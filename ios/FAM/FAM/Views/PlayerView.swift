@@ -30,6 +30,8 @@ struct PlayerView: View {
     /// Your story, opened from "Vibed to your story · View".
     @State private var myStory: StoryReel?
     @State private var popup: PlayerPopup?
+    /// The Go Deeper sheet up is the one an episode ended into (§886).
+    @State private var endedIntoSheet = false
     /// The count the Queue's badge shows while a flight is on its way: the
     /// count before it, rolled up as it lands (round three, `queue` A).
     @State private var heldCount: Int?
@@ -77,9 +79,6 @@ struct PlayerView: View {
             .contentShape(Rectangle())
             // Swipe down to put the player away (11.18 notes).
             .gesture(collapseDrag)
-            if !now.nextUp.isEmpty {
-                NextUpOverlay(onBack: backFromNextUp)
-            }
             popupLayer
             ToastView()
                 .padding(.bottom, 8)
@@ -95,8 +94,24 @@ struct PlayerView: View {
             if shown { pull = 0 }
         }
         .animation(.easeOut(duration: 0.2), value: popup)
-        // What's next comes and goes on its own transition's timings.
-        .animation(.easeOut(duration: 0.2), value: now.nextUp.isEmpty)
+        // An episode that ended opens Go Deeper (§886), never over another
+        // of the player's popups.
+        .onChange(of: now.endedIntoGoDeeper) { _, _ in
+            guard popup == nil else { return }
+            endedIntoSheet = true
+            openGoDeeper()
+            Task {
+                await model.surveys.offerEpisode(id: model.player.episodeID, title: now.title,
+                                                 signedIn: model.listener?.authenticated == true)
+            }
+        }
+        .onChange(of: popup) { _, shown in
+            // The sheet went: so does its episode check.
+            if shown == nil && endedIntoSheet {
+                endedIntoSheet = false
+                model.surveys.clearPulse()
+            }
+        }
         .famSheet(item: Binding(get: { sheet == .vibe ? nil : sheet }, set: { sheet = $0 })) { which in
             sheetView(which)
                 .environmentObject(model)
@@ -211,14 +226,6 @@ struct PlayerView: View {
                                   : .spring(response: 0.3, dampingFraction: 0.86)) { pull = 0 }
                 }
             }
-    }
-
-    /// What's next's Back: to the search page for a search, else DailyFAM
-    /// (`Back to search` / `Back to DailyFAM`).
-    private func backFromNextUp() {
-        let fromSearch = now.episode?.surface == "search"
-        model.tabRequest = fromSearch ? .search : .daily
-        model.showPlayer = false
     }
 
     /// `viewMyNewStory`: your story read again, once the editor has gone.
@@ -640,7 +647,9 @@ struct PlayerView: View {
     @ViewBuilder private func popupContent(_ which: PlayerPopup) -> some View {
         switch which {
         case .goDeeper:
-            GoDeeperSheet(close: { popup = nil })
+            GoDeeperSheet(close: { popup = nil },
+                          episodeCheck: endedIntoSheet
+                            ? AnyView(SurveyPulse(surveys: model.surveys, onTouch: {})) : nil)
         case .sources:
             SourcesSheet(close: { popup = nil })
         case .playback:

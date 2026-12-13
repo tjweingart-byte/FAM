@@ -608,7 +608,7 @@ struct ExploreLiveRails: View {
                 ForEach(Array(markets.enumerated()), id: \.offset) { i, item in
                     card(item.body.id, popular: item.popular, why: item.why,
                          follow: item.follow, key: "m\(i)", kind: .quote,
-                         play: { asking = LiveAsk(tile: item.body.tile, subject: item.body.name) }) {
+                         play: { asking = LiveAsk(tile: item.body.tile, subject: item.body.name, quote: item.body) }) {
                         QuoteCardFace(quote: item.body)
                     }
                 }
@@ -1451,6 +1451,8 @@ struct LiveCardWidth: ViewModifier {
 struct LiveAsk {
     let tile: Tile
     let subject: String
+    /// A price's card (§887): it opens its stock page.
+    var quote: StockQuote? = nil
 }
 
 /// **A game or a price asks before it makes anything** (12.9.26 packet,
@@ -1458,8 +1460,10 @@ struct LiveAsk {
 /// a popup that says 'hear an episode about spurs vs grizzlies'"), as the
 /// web's `askLiveCard`. **A game opens its matchup page** instead (§865,
 /// the owner: the popup "looks terrible"): records, the betting line,
-/// season stats and one button that plays. A price keeps the popup: one
-/// button naming it, and Cancel.
+/// season stats and one button that plays. **A price opens its stock
+/// page** (§887, the owner 12.13.26: "Build option 2"): chart, day's range
+/// and figures, one button. Anything else keeps the popup: one button
+/// naming it, and Cancel.
 struct AskBeforePlaying: ViewModifier {
     @EnvironmentObject private var model: AppModel
     @Binding var asking: LiveAsk?
@@ -1471,11 +1475,16 @@ struct AskBeforePlaying: ViewModifier {
         return !card.home.isEmpty && !card.away.isEmpty
     }
 
+    /// Whether a tap opens a page rather than the popup.
+    static func hasPage(_ ask: LiveAsk) -> Bool {
+        isGame(ask.tile) || !(ask.quote?.symbol.isEmpty ?? true)
+    }
+
     func body(content: Content) -> some View {
         content
             .confirmationDialog(
                 "",
-                isPresented: Binding(get: { asking.map { !Self.isGame($0.tile) } ?? false },
+                isPresented: Binding(get: { asking.map { !Self.hasPage($0) } ?? false },
                                      set: { if !$0 { asking = nil } }),
                 titleVisibility: .hidden,
                 presenting: asking
@@ -1483,9 +1492,15 @@ struct AskBeforePlaying: ViewModifier {
                 Button("Hear an episode about \(ask.subject)") { play(ask.tile) }
                 Button("Cancel", role: .cancel) {}
             }
-            .sheet(isPresented: Binding(get: { asking.map { Self.isGame($0.tile) } ?? false },
+            .sheet(isPresented: Binding(get: { asking.map { Self.hasPage($0) } ?? false },
                                         set: { if !$0 { asking = nil } })) {
-                if let ask = asking {
+                if let ask = asking, let quote = ask.quote, !Self.isGame(ask.tile) {
+                    StockView(quote: quote, play: play)
+                        .environmentObject(model)
+                        .presentationDetents([.large])
+                        .presentationDragIndicator(.visible)
+                        .presentationCornerRadius(24)
+                } else if let ask = asking {
                     MatchupView(tile: ask.tile, play: play)
                         .environmentObject(model)
                         .presentationDetents([.large])

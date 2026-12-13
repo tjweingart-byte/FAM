@@ -46,17 +46,16 @@ def _fn(name):
     return INDEX.split("function " + name + "(", 1)[1].split("\n  }\n", 1)[0]
 
 
-def test_the_lead_tile_is_what_go_deeper_would_offer():
-    body = _fn("buildNextUpTiles")
-    # The `<<NEXT:>>` line, or no lead tile: the title-built follow-up
-    # ("What's the bigger story behind ...?") asked for the episode just
-    # heard and is gone (§807).
-    assert "var text = episodeThread;" in body
+def test_the_lead_tile_is_go_deepers_own_suggestion():
+    # §886: What's next's lead tile is the Go Deeper sheet's suggestion now,
+    # drawn as that tile was - the line, then the yellow GO DEEPER pill.
+    chip = _fn("showThreadSuggestion")
+    assert '<span class="chip-pill">GO DEEPER</span>' in chip
+    assert "Pick up the thread" not in chip
+    # The `<<NEXT:>>` line or nothing: the title-built follow-up is gone (§807).
     assert "nextUpFallback" not in INDEX and "goDeeperFallback" not in INDEX
     assert "What's the bigger story behind" not in INDEX.replace(
         '("What\'s the bigger story behind ...?")', "")
-    # And it plays the way Go Deeper does: a follow-up on this episode.
-    assert "startFollowUp(tile.query, tile.baseKey, tile.minutes)" in _fn("playNextUp")
     # Corrected at send first (§247), then the same follow-up.
     go = _fn("confirmGoDeeper")
     assert "var minutes = goDeeperMinutes;" in go
@@ -64,21 +63,14 @@ def test_the_lead_tile_is_what_go_deeper_would_offer():
     assert "startFollowUp(r.query, baseKey, minutes, true, shown)" in go
 
 
-def test_the_search_box_sits_above_back_and_nothing_starts_itself():
-    card = INDEX.split('id="nextUpOverlay"', 1)[1].split('id="sheetOverlay"', 1)[0]
-    assert card.index('id="nextUpSearch"') < card.index('id="nextUpBack"')
-    # §686: no countdown - every tile waits for a tap, so a player left
-    # alone never chains new episodes.
-    show = _fn("showNextUp")
-    assert "playNextUp" not in show.replace("onclick=\"playNextUp(", "")
-    assert "setInterval" not in show and "setTimeout" not in show
+def test_nothing_on_the_sheet_starts_itself():
+    # §686: no countdown - a player left alone never chains new episodes.
+    offer = _fn("maybeOfferNextUp")
+    assert "setInterval" not in offer and "setTimeout" not in offer
     assert "NEXT_UP_SECONDS" not in INDEX and "nextUpTimer" not in INDEX
-    assert "starts in" not in card.lower()
-    # A typed search is a follow-up on what just played.
-    # Corrected at send like every search box (§247).
-    body = _fn("submitNextUpSearch")
-    assert "acCorrectQuestion(val)" in body
-    assert "startFollowUp(r.query, baseKey, minutes, true)" in body
+    # The sheet's own box is a follow-up on what just played (§886: What's
+    # next's search box went with its card).
+    assert 'id="nextUpSearch"' not in INDEX and 'id="goDeeperInput"' in INDEX
 
 
 # --- 4. interests as one line on a profile ---------------------------------

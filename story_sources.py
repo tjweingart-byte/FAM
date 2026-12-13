@@ -514,6 +514,35 @@ class TiingoSignals(stories.StorySource):
             return f"markets are not on {self.name} ({provider or 'none'})"
         return ""
 
+    async def read_history(self, timeout: float, now: Optional[float] = None) -> int:
+        """Read the daily closes of followed companies not yet read today,
+        at most `STOCK_HISTORY_PER_SWEEP` (§887). Each is one Tiingo request
+        under the shared ration; a refusal ends the round, and a failure
+        is that company's alone. Returns how many were read."""
+        cap = int(settings.stock_history_per_sweep or 0)
+        if cap <= 0 or not settings.tiingo_api_key:
+            return 0
+        import live_sources
+        import tiingo
+
+        read = 0
+        for symbol in list(self.followed()):
+            if read >= cap:
+                break
+            if live_sources.history_read_today(symbol, now):
+                continue
+            try:
+                closes = await tiingo.daily_closes(symbol, now, timeout)
+            except tiingo.Rationed:
+                break
+            except Exception as exc:  # noqa: BLE001 - the next sweep asks again
+                log.info("stories/tiingo: %s closes failed: %s", symbol, exc)
+                read += 1
+                continue
+            live_sources.remember_history(symbol, closes, now)
+            read += 1
+        return read
+
     async def quotes(self, symbols: list, timeout: float) -> tuple:
         """`([(symbol, quote or None)], session open?)` in one request."""
         import tiingo
@@ -533,6 +562,10 @@ class TiingoSignals(stories.StorySource):
         # Every watchlist price, for the history archive (§315): the latest
         # per symbol per trading day. No request of its own, never awaited.
         _keep_prices(rows, is_open, self.name)
+        # A followed company's month of closes, for its stock page (§887):
+        # once a day each, a few a sweep, after the quotes and never in
+        # their way.
+        await self.read_history(timeout)
         threshold = float(settings.stories_market_move_percent)
         # A company somebody follows has a lower bar of its own (§715, the
         # owner: "A follower should hear about smaller moves in their own

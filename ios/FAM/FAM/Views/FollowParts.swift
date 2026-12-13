@@ -300,7 +300,7 @@ struct TeamStrip: View {
                             card(game, subject: LiveCardText.subject(game: game), kind: .game) { ScoreCardFace(game: game) }
                         }
                         ForEach(prices, id: \.symbol) { quote in
-                            card(quote.tile, subject: quote.name, kind: .quote) { QuoteCardFace(quote: quote) }
+                            card(quote.tile, subject: quote.name, kind: .quote, quote: quote) { QuoteCardFace(quote: quote) }
                         }
                     }
                     // Every card as tall as the tallest (`.team-rail`'s
@@ -320,14 +320,16 @@ struct TeamStrip: View {
     /// `.team-game`: the card's box, and a tap that asks before it plays
     /// (`askLiveCard`, §833).
     private func card<Face: View>(_ tile: Tile, subject: String, kind: LiveCardKind,
+                                  quote: StockQuote? = nil,
                                   @ViewBuilder face: () -> Face) -> some View {
         let inner = face()
-        return Button { asking = LiveAsk(tile: tile, subject: subject) } label: {
+        return Button { asking = LiveAsk(tile: tile, subject: subject, quote: quote) } label: {
             LiveCardBox(kind: kind) { inner }
                 .frame(maxHeight: .infinity, alignment: .top)
         }
         .buttonStyle(.press)
         .accessibilityElement(children: .combine)
-        .accessibilityHint(AskBeforePlaying.isGame(tile) ? "Opens the matchup" : "Asks whether to make an episode about it")
+        .accessibilityHint(AskBeforePlaying.isGame(tile) ? "Opens the matchup"
+                           : quote != nil ? "Opens its stock page" : "Asks whether to make an episode about it")
     }
 }

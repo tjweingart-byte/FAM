@@ -1724,46 +1724,34 @@ def main() -> int:
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
-        def whats_next_offers_four_and_waits_for_a_tap():
-            """The popup, driven the way an ended episode drives it. Nothing
-            on it starts by itself (§686)."""
+        def an_ended_episode_opens_go_deeper_and_waits_for_a_tap():
+            """§886: one sheet, not two. An episode that ends on the player
+            opens the Go Deeper sheet, its suggestion drawn as What's next's
+            lead tile was. Nothing on it starts by itself (§686)."""
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
             page.evaluate("showScreen('player')")
-            # The lead is Go Deeper's own suggestion (9.30 #2): the episode's
-            # `<<NEXT:>>` line when it has one.
             page.evaluate("episodeThread = 'What does the Fed do next?'")
             page.evaluate("maybeOfferNextUp('what the fed did to interest rates', '')")
-            page.wait_for_selector("#nextUpOverlay.active .nextup-tile",
-                                   timeout=10000)
-            tiles = page.eval_on_selector_all(".nextup-tile", "e => e.length")
-            assert tiles == 4, f"expected a 2x2 grid, saw {tiles} tiles"
-            # Nothing starts by itself (§686): no countdown anywhere.
-            assert not page.query_selector(".nextup-timer"), \
-                "the grid still draws a countdown"
-            assert "starts in" not in page.text_content("#nextUpSub").lower()
-            # The lead tile is what Go Deeper would offer, and says so.
-            lead = page.text_content(".nextup-tile.lead .nextup-tile-sub").strip()
-            assert lead.lower() == "go deeper", \
-                f"the lead tile does not say why it is first: {lead!r}"
-            # ...as the player's yellow GO DEEPER pill (the 12.12 note).
+            page.wait_for_selector("#goDeeperOverlay.active #goDeeperSuggestion", timeout=10000)
+            assert not page.query_selector("#nextUpOverlay"), "What's next's grid is still on the page"
+            assert not page.query_selector("#goDeeperOverlay .nextup-tile"), \
+                "the sheet draws more than Go Deeper's own tile"
+            # The lead is Go Deeper's own suggestion, with the yellow pill.
+            line = page.text_content("#goDeeperSuggestion .chip-line") or ""
+            assert "Fed do next" in line, f"the tile is not Go Deeper's suggestion: {line!r}"
             pill_bg = page.eval_on_selector(
-                ".nextup-tile.lead .nextup-deeper-pill",
-                "e => getComputedStyle(e).backgroundColor")
+                "#goDeeperSuggestion .chip-pill", "e => getComputedStyle(e).backgroundColor")
             assert pill_bg == "rgb(255, 210, 63)", \
-                f"the lead's GO DEEPER is not the yellow pill: {pill_bg!r}"
-            lead_title = page.text_content(".nextup-tile.lead .nextup-tile-title")
-            assert "Fed do next" in lead_title, \
-                f"the lead is not Go Deeper's suggestion: {lead_title!r}"
-            # The search box sits above Back to myFAM.
-            assert page.evaluate(
-                "document.getElementById('nextUpSearch').compareDocumentPosition("
-                "document.getElementById('nextUpBack')) & Node.DOCUMENT_POSITION_FOLLOWING"), \
-                "the search box is not above Back to myFAM"
+                f"the tile's GO DEEPER is not the yellow pill: {pill_bg!r}"
+            # The same sheet the player's button opens: the box and lengths.
+            assert page.is_visible("#goDeeperInput") and page.is_visible("#goDeeperLengths")
+            page.wait_for_timeout(600)
+            assert page.query_selector("#goDeeperOverlay.active"), "the sheet closed by itself"
             page.evaluate("episodeThread = ''")
-            page.evaluate("closeNextUp()")
+            page.evaluate("closeGoDeeper()")
             page.wait_for_timeout(300)
-            assert not page.query_selector("#nextUpOverlay.active")
+            assert not page.query_selector("#goDeeperOverlay.active")
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
@@ -2059,9 +2047,8 @@ def main() -> int:
                 ".classList.contains('active')"), "the end of the playlist was not shown"
             said = page.text_content("#mixDoneH") or ""
             assert name in said and "for today" in said, f"the end screen said {said!r}"
-            assert not page.evaluate(
-                "() => document.getElementById('nextUpOverlay')"
-                ".classList.contains('active')"), "What's next ran after a playlist"
+            assert not page.evaluate("goDeeperIsOpen()"), \
+                "an ended episode's Go Deeper ran after a playlist"
             assert page.evaluate("() => mixPlay === null"), "the queue kept going"
             assert page.eval_on_selector("#mixSkipBtn", "e => e.hidden"), \
                 "the skip button outlived its playlist"
@@ -5323,38 +5310,13 @@ def main() -> int:
             page.evaluate("followOpen = {}; followPage = 1; cancelIntroFromSettings()")
 
         def following_reaches_dailyfam():
-            """§696: after a search DailyFAM asks whether to follow its
-            subject, a card there because of a followed topic says so, and
-            the followed teams' held games stand above the rails."""
+            """§696, as §886 left it: nothing asks to follow, no card says
+            why it is there, and the followed teams' held games stand above
+            the rails."""
             page.evaluate("openMyFamTab()")
             page.wait_for_selector("#myfamFeed .seed-card", timeout=10000)
-            if not page.evaluate("AUTH.authenticated"):
-                # A guest is never asked: their choices are not kept.
-                page.evaluate("saveFollowAsk({ ask: { topic: 'Taylor Swift', q: 'x' } });"
-                              " paintFollowAsk()")
-                assert page.eval_on_selector("#followAsk", "e => e.hidden"), \
-                    "a guest was asked to follow a topic"
-                page.evaluate("saveFollowAsk({})")
-                return
-            page.evaluate("saveFollowAsk({ ask: { topic: 'Taylor Swift',"
-                          " q: 'taylor swift tour dates' } }); paintFollowAsk()")
-            card = page.text_content("#followAsk") or ""
-            assert not page.eval_on_selector("#followAsk", "e => e.hidden") \
-                and "Follow Taylor Swift?" in card and "taylor swift tour dates" in card, card
-            # Not now: gone, and not asked about again.
-            page.evaluate("answerFollowAsk(false)")
-            assert page.eval_on_selector("#followAsk", "e => e.hidden")
-            assert "taylor swift" in page.evaluate("followAskState().no || []")
-            # Follow: the topic is theirs.
-            before = page.evaluate("chosenTopics.length")
-            page.evaluate("saveFollowAsk({ ask: { topic: 'Nvidia', q: 'why is nvidia down' } });"
-                          " paintFollowAsk()")
-            page.evaluate("answerFollowAsk(true)")
-            page.wait_for_function(f"chosenTopics.length === {before + 1}", timeout=5000)
-            assert page.eval_on_selector("#followAsk", "e => e.hidden")
-            page.evaluate("chosenTopics = chosenTopics.filter(function(t){ return t.id !== 'Nvidia'; });"
-                          " saveFollowAsk({})")
-            page.wait_for_selector("#myfamFeed .seed-card", timeout=10000)
+            # §886: no "Follow X?" anywhere - the card is not on the page.
+            assert not page.query_selector("#followAsk"), "a 'Follow X?' card is on the page"
             # A reason, and the strip, drawn from what the server sends.
             page.evaluate("""
                 var first = Object.assign({}, railTiles.from_history[0] || railTiles.world_trending[0],
@@ -5367,15 +5329,14 @@ def main() -> int:
             # A followed topic's own card says nothing (the owner, 12.8)...
             assert not page.query_selector("#myfamFeed .seed-because"), \
                 "a followed topic's own card says 'Because you follow'"
-            # ...and one from the subject next door says which brought it.
+            # ...nor, since §886, one from the subject next door.
             page.evaluate("""
                 var next = Object.assign({}, railTiles.from_history[0] || railTiles.world_trending[0],
                                          { why: '', related: 'Boston Celtics' });
                 renderMyFamFeed([{ key: 'from_history', title: 'Made for you', topics: [next] }]);
             """)
-            assert "Because you follow Boston Celtics" in (
-                page.text_content("#myfamFeed .seed-because") or ""), \
-                "a related card does not say which followed topic brought it"
+            assert "Because you follow" not in (page.text_content("#myfamFeed") or ""), \
+                "a related card still says 'Because you follow'"
             page.evaluate("""
                 renderMyFamFeed([{ key: 'from_history', title: 'Made for you', topics: [first] }]);
             """)
@@ -5696,8 +5657,8 @@ def main() -> int:
               an_episode_can_be_shared_outside_fam)
         check("Messages is its own screen, and the hub keeps its shape",
               your_fam_is_messages_and_only_messages)
-        check("What's next offers four with a countdown",
-              whats_next_offers_four_and_waits_for_a_tap)
+        check("An ended episode opens Go Deeper, and nothing starts itself",
+              an_ended_episode_opens_go_deeper_and_waits_for_a_tap)
         check("The bar can be dragged to seek", the_bar_can_be_dragged_to_seek)
         check("The account gate reads as a choice", the_account_gate_reads_as_a_choice)
         check("The profile tab is a door until there is an account",
@@ -6208,6 +6169,26 @@ def main() -> int:
 
         check("§747/§830: the new picker from Settings, league circles, and friend requests",
               the_747_packet_picker_chips_and_requests)
+
+        def a_price_card_opens_its_stock_page():
+            # §887: a price card grows into its own page - the chart, the
+            # day's range and figures, one button - and nothing plays.
+            page.evaluate("""() => { myFamTopics['quote-MRVL'] = { id: 'quote-MRVL', symbol: 'MRVL',
+                name: 'Marvell Technology', price: 84.12, change: 3.41, open: true,
+                as_of: Date.now() / 1000, closed_at: 0, title: 'Marvell Technology stock today' };
+                askLiveCard('quote-MRVL'); }""")
+            page.wait_for_selector("#screen-stock.active #stkBody .stk-chart svg", timeout=5000)
+            body = page.inner_text("#stkBody")
+            for words in ("Marvell Technology", "MRVL", "DAY\u2019S RANGE", "Prev close", "Volume",
+                          "Hear what moved Marvell Technology", "Market data powered by Tiingo."):
+                assert words.lower() in body.lower(), (words, body[:300])
+            assert "Hear an episode about" not in (page.inner_text("#sheetCard") or ""), "the old popup opened"
+            assert not page.query_selector("#screen-player.active"), "opening the page started an episode"
+            page.evaluate("goBack()")
+            page.wait_for_timeout(400)
+
+        check("§887: a price card opens its stock page, and nothing plays",
+              a_price_card_opens_its_stock_page)
 
         if errors:
             failures.append(f"page errors: {errors}")

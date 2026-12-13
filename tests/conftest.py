@@ -141,7 +141,7 @@ FAM_ENVIRONMENT = (
     "STORIES_EFFORT", "STORIES_MAX_TOKENS", "STORIES_COMPOSE_TIMEOUT_SECONDS",
     "STORIES_MARKET_MOVE_PERCENT", "STORIES_POLYMARKET",
     # Polymarket's prices on game cards (§747).
-    "GAME_ODDS", "MATCHUP_STATS", "MATCHUP_STORE",
+    "GAME_ODDS", "MATCHUP_STATS", "MATCHUP_STORE", "STOCK_HISTORY_PER_SWEEP",
     "MARKETS_WATCHLIST",
     # The trending bank and GNews (§139). A developer with GNEWS_KEY set must
     # not run a suite that reaches gnews.io and spends their plan.
@@ -877,6 +877,7 @@ def isolated_live_caches(monkeypatch):
     import live_sources
 
     monkeypatch.setattr(live_sources, "QUOTES", {})
+    monkeypatch.setattr(live_sources, "HISTORY", {})
     for name in ("TEAMS", "STANDINGS", "SCHEDULES", "CARDS", "SWEPT_AT",
                  "FAILURES", "WEEK", "WEEK_AT", "BOXES"):
         monkeypatch.setattr(balldontlie_scores, name, {})

@@ -422,6 +422,42 @@ def swept_quote(symbol: str) -> Optional[dict]:
     return QUOTES.get((symbol or "").upper())
 
 
+#: symbol -> {"closes": [[unix time, close], ...] oldest first, "day": the UTC
+#: day it was read}. A stock page's chart (§887), read by the markets sweep
+#: (`story_sources.TiingoSignals.collect`) once a day per followed company.
+HISTORY: dict = {}
+
+
+def remember_history(symbol: str, closes: list, now: Optional[float] = None) -> None:
+    now = time.time() if now is None else now
+    HISTORY[(symbol or "").upper()] = {
+        "closes": [list(p) for p in closes or []],
+        "day": time.strftime("%Y-%m-%d", time.gmtime(now))}
+
+
+def history_read_today(symbol: str, now: Optional[float] = None) -> bool:
+    now = time.time() if now is None else now
+    held = HISTORY.get((symbol or "").upper())
+    return bool(held) and held.get("day") == time.strftime("%Y-%m-%d", time.gmtime(now))
+
+
+def chart_closes(symbol: str, held: Optional[dict] = None) -> list:
+    """The page's line: the month's daily closes, and the price the card
+    shows as its last point when it is newer than the last close - so the
+    chart ends where the header's figure is."""
+    closes = [list(p) for p in (HISTORY.get((symbol or "").upper()) or {}).get("closes") or []]
+    data = (held or {}).get("data") or {}
+    price, stamp = data.get("c"), data.get("t")
+    if price and stamp:
+        same_day = closes and time.strftime("%Y-%m-%d", time.gmtime(closes[-1][0])) \
+            == time.strftime("%Y-%m-%d", time.gmtime(float(stamp)))
+        if same_day:
+            closes[-1] = [int(stamp), float(price)]
+        elif not closes or float(stamp) > closes[-1][0]:
+            closes.append([int(stamp), float(price)])
+    return closes
+
+
 def usable_sweep(held: Optional[dict], now: Optional[float] = None) -> bool:
     """Whether a swept quote may stand in for a live one at all (§267).
 

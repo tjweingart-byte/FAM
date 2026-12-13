@@ -1744,7 +1744,15 @@
   /* A length picked recolours in 150 ms (go-deeper-box: B, §643). */
   .deeper-len{ transition:background-color var(--dur-colour) var(--ease-out), border-color var(--dur-colour) var(--ease-out),
     color var(--dur-colour) var(--ease-out); }
-  .deeper-chip .chip-line{ display:block; }
+  #goDeeperOverlay .modal-card{ max-height:calc(100% - 24px); overflow-y:auto; }
+  .deeper-chip .chip-line{ display:block; font-family:'Bricolage Grotesque', sans-serif;
+    font-size:13.5px; font-weight:600; line-height:1.3; margin-bottom:9px; overflow-wrap:anywhere; }
+  /* Go Deeper's suggestion is What's next's old lead tile (§886): the deeper
+     yellow border and the player's pill (§884). */
+  .deeper-chip{ border:1.5px solid var(--deeper); padding:12px 14px 13px; }
+  .deeper-chip .chip-pill{ display:inline-block; padding:6px 14px; border-radius:999px;
+    background:var(--deeper); color:var(--ink); font-family:'Geist',sans-serif;
+    font-size:10.5px; font-weight:700; letter-spacing:0.06em; line-height:1.2; }
   /* The episode's other loose ends (§710): more ways down, quieter than the
      lead chip - a hairline instead of copper, one line each. */
   .deeper-threads{ display:flex; flex-direction:column; gap:6px; margin:-4px 0 10px; }
@@ -2930,7 +2938,14 @@
   .fam-dev{ position:relative; width:100%; max-width:280px; aspect-ratio:4/3; }
   .fam-dev-pic{ position:absolute; inset:0; border-radius:16px; overflow:hidden;
     background:var(--surface-2); box-shadow:0 14px 30px -14px rgba(0,0,0,.45); }
-  .fam-dev-pic img{ display:block; width:100%; height:100%; object-fit:cover; }
+  .fam-dev-pic img.fam-dev-photo{ display:block; width:100%; height:100%; object-fit:cover; }
+  /* Never an empty frame (§886): FAM's double chevron, or a game's two logos. */
+  .fam-dev-mark, .fam-dev-logos{ position:absolute; inset:0; display:flex;
+    align-items:center; justify-content:center; }
+  .fam-dev-mark svg{ width:44%; height:auto; }
+  .fam-dev-mark g{ stroke:var(--text-faint); opacity:.55; }
+  .fam-dev-logos{ gap:18%; }
+  .fam-dev-logos .sc-badge{ transform:scale(2.1); }
   /* Two speeds (picture-develop: B, §641): a ready tile - written and
      voiced ahead, so its audio is a few hundred ms away - is sharp in
      420 ms, before the loader can leave, so the last frame of it is the
@@ -3892,16 +3907,7 @@
   @media (prefers-reduced-motion: reduce){
     .fw-tile{ animation:none; } .fw-world, .fw-chip{ transition:none; }
   }
-  /* "Follow this?" on DailyFAM after a search, and the reason on a card
-     that is there because of a followed topic (§696). */
-  .follow-ask{ margin:0 0 14px; padding:13px 15px 14px; border-radius:14px;
-    background:var(--surface); border:1px solid var(--border-strong); }
-  .follow-ask[hidden]{ display:none; }
-  .follow-ask-from{ font-size:12px; color:var(--text-muted); line-height:1.4; overflow-wrap:anywhere; }
-  .follow-ask-from b{ color:var(--text); font-weight:600; }
-  .follow-ask-q{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:17px;
-    line-height:1.2; margin:3px 0 10px; color:var(--text); overflow-wrap:anywhere; }
-  .follow-ask .fw-chips{ gap:8px; }
+  /* The reason on a card that is there because of a followed topic (§696). */
   .seed-because{ font-family:'Geist Mono', monospace; font-size:8.5px; letter-spacing:0.08em;
     text-transform:uppercase; color:var(--copper); margin-top:5px; line-height:1.35;
     overflow-wrap:anywhere; }
@@ -4218,26 +4224,6 @@
   .nextup-card{ background:var(--surface); border-radius:20px; padding:18px;
     width:86%; border:1px solid var(--border-strong);
     box-shadow:0 30px 60px -20px rgba(0,0,0,0.6); }
-  /* The card used to appear instantly at the moment the voice stopped,
-     which reads as an interruption rather than as the episode handing over.
-     Now one soft rise (nextup: B, §640): 8 px up, a 2 px blur clearing, on
-     the arrival curve - the calmest arrival in the app, at the end people
-     remember. `--nextup-fade` is set from NEXT_UP_FADE_MS in the script, so
-     the two timings cannot drift apart. With reduced motion the card is
-     simply there. */
-  #nextUpOverlay.active > .nextup-card{ opacity:1; transform:none; filter:blur(0px);
-    transition:opacity var(--nextup-fade, var(--dur-nextup)) var(--ease-out),
-      transform var(--nextup-fade, var(--dur-nextup)) var(--ease-out),
-      filter var(--nextup-fade, var(--dur-nextup)) var(--ease-out); }
-  #nextUpOverlay.closing > .nextup-card{ opacity:0; transform:translateY(8px); filter:blur(2px);
-    transition:opacity var(--dur-modal-out) var(--ease-in), transform var(--dur-modal-out) var(--ease-in),
-      filter var(--dur-modal-out) var(--ease-in); }
-  @starting-style{
-    #nextUpOverlay.active > .nextup-card{ opacity:0; transform:translateY(8px); filter:blur(2px); }
-  }
-  @media (prefers-reduced-motion: reduce){
-    #nextUpOverlay.active > .nextup-card{ transition:none; }
-  }
   .nextup-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:16px;
     color:var(--text); margin-bottom:3px; }
   .nextup-sub{ font-family:'Geist Mono', monospace; font-size:9px;
@@ -4294,8 +4280,6 @@
   .svy-pulse{ margin:0 0 12px; padding:11px 12px 12px; border-radius:14px;
     background:var(--bg); border:1px solid var(--border); }
   .svy-pulse[hidden]{ display:none; }
-  /* With the follow-up open the card outgrows a small phone: it scrolls. */
-  #nextUpOverlay .nextup-card{ max-height:calc(100% - 24px); overflow-y:auto; }
   .svy-head{ display:flex; align-items:center; gap:8px; }
   .svy-head .svy-title{ flex:1; min-width:0; font-family:'Bricolage Grotesque', sans-serif;
     font-weight:600; font-size:14px; color:var(--text); }
@@ -5205,6 +5189,34 @@
     font:600 16px 'Geist', sans-serif; cursor:pointer; }
   .mu-play:active{ transform:scale(.98); }
   .mu-sec{ margin-top:22px; padding:16px 14px 6px; border-radius:20px; background:var(--surface); }
+  /* A stock's page (§887): the card grown into a screen. */
+  .stk-head{ padding:16px 16px 14px; border-radius:20px; background:var(--surface); border:1px solid var(--border); }
+  .stk-id{ display:flex; align-items:baseline; gap:8px; min-width:0; }
+  .stk-id i{ font-style:normal; font-family:'Geist Mono', monospace; font-size:12px; letter-spacing:.08em; color:var(--text-muted); }
+  .stk-id b{ font-family:'Bricolage Grotesque', sans-serif; font-size:21px; font-weight:600; line-height:1.2; overflow-wrap:anywhere; }
+  .stk-price{ display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin-top:8px; }
+  .stk-price b{ font-family:'Geist Mono', monospace; font-size:32px; font-weight:600; letter-spacing:-.01em; }
+  .stk-price span{ font-family:'Geist Mono', monospace; font-size:15px; font-weight:600; }
+  .stk-at{ display:block; margin-top:4px; font-family:'Geist Mono', monospace; font-size:11.5px; color:var(--text-muted); }
+  .stk-chart{ margin-top:12px; padding:12px 6px 8px; border-radius:20px; background:var(--surface); }
+  .stk-chart svg{ display:block; width:100%; height:auto; }
+  .stk-axis{ display:flex; justify-content:space-between; padding:4px 8px 0; font-family:'Geist Mono', monospace;
+    font-size:10.5px; color:var(--text-faint); }
+  .stk-wait{ display:grid; place-items:center; min-height:120px; padding:0 18px; text-align:center;
+    font-family:'Geist Mono', monospace; font-size:11.5px; line-height:1.5; color:var(--text-muted); }
+  .stk-range{ margin-top:12px; padding:14px 16px; border-radius:20px; background:var(--surface); }
+  .stk-range h3, .stk-figs h3{ margin:0 0 10px; font-family:'Geist Mono', monospace; font-size:10.5px; font-weight:500;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--text-muted); }
+  .stk-bar{ position:relative; height:6px; border-radius:3px; background:var(--border); }
+  .stk-bar em{ position:absolute; top:50%; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%;
+    background:var(--text); border:3px solid var(--surface); box-sizing:border-box; }
+  .stk-ends{ display:flex; justify-content:space-between; margin-top:8px; font-family:'Geist Mono', monospace; font-size:12.5px; }
+  .stk-figs{ margin-top:12px; padding:14px 16px 4px; border-radius:20px; background:var(--surface); }
+  .stk-figs dl{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 16px; margin:0; }
+  .stk-figs div{ display:flex; justify-content:space-between; gap:8px; padding:9px 0; border-top:1px solid var(--border); min-width:0; }
+  .stk-figs dt{ color:var(--text-muted); font-size:13.5px; }
+  .stk-figs dd{ margin:0; font-family:'Geist Mono', monospace; font-size:13.5px; font-weight:600; text-align:right; }
+  .stk .mu-src{ text-align:center; margin-top:12px; }
   .mu-sec h3{ margin:0 0 10px; font-family:'Bricolage Grotesque', sans-serif; font-size:19px; font-weight:600; }
   .mu-cols{ display:flex; align-items:center; gap:8px; padding:8px 0; border-top:1px solid var(--border);
     border-bottom:1px solid var(--border); font-size:13px; }
@@ -6610,8 +6622,6 @@
             </div>
           </div>
           <div class="fm-card" id="freeMonthCard" hidden></div>
-          <!-- "Follow this?", after a search (§696). -->
-          <div class="follow-ask" id="followAsk" hidden></div>
           <div class="myfam-circle" id="myfamCircle" hidden></div>
           <div id="goDeeperBlock"></div>
           <div id="myfamFeed"></div>
@@ -7015,6 +7025,19 @@
         <div class="scroll"><div class="mu" id="muBody"></div></div>
       </section>
 
+      <!-- ============ A STOCK'S PAGE (§887) ============
+           A price card grows into its own page: the price, a month's
+           chart, the day's range and figures, and one button. Nothing is
+           made until it is pressed. -->
+      <section class="screen" id="screen-stock">
+        <div class="screen-top" aria-hidden="true"></div>
+        <div class="yf-bar mu-bar">
+          <button class="yf-back" onclick="goBack()" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <span class="mu-league">Stock</span>
+        </div>
+        <div class="scroll"><div class="mu stk" id="stkBody"></div></div>
+      </section>
+
       <!-- ============ VIBES AS POSTS (§547) ============
            A vibe tapped on your own YourFAM grid or a friend's: that
            person's vibes as posts, opened at the one tapped. Each plays
@@ -7172,26 +7195,6 @@
 
       <!-- It stays until the listener leaves it (the 11.25 packet, §694):
            a tile, a search, Back, or a tap outside the card. -->
-      <div class="modal-overlay" id="nextUpOverlay" onclick="if(event.target === this) closeNextUp()">
-        <div class="nextup-card">
-          <div class="nextup-h">What&rsquo;s next</div>
-          <!-- Nothing here starts by itself (§686): every tile waits for a tap. -->
-          <div class="nextup-sub" id="nextUpSub">Tap one to keep listening</div>
-          <!-- The episode check (surveys.py): only when the server offers it. -->
-          <div class="svy-pulse" id="surveyPulse" hidden></div>
-          <div class="nextup-grid" id="nextUpGrid"></div>
-          <!-- Your own prompt (9.30 #2): a follow-up on what just played. -->
-          <form class="nextup-search" id="nextUpSearch" onsubmit="submitNextUpSearch(event)">
-            <input class="nextup-search-input" id="nextUpSearchInput" type="search"
-                   enterkeyhint="search" autocomplete="off" autocorrect="on"
-                   autocapitalize="sentences" spellcheck="true" data-autocorrect aria-label="Search"
-                   placeholder="Search for anything">
-            <button class="nextup-search-go" type="submit" aria-label="Search">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
-            </button>
-          </form>
-          <button class="nextup-back" id="nextUpBack" onclick="dismissNextUp()">Back to DailyFAM</button>
-        </div>
       </div>
 
 
@@ -7258,6 +7261,12 @@
           <button class="modal-x" id="goDeeperX" onclick="closeGoDeeper()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           <div class="modal-title">Go deeper</div>
           <div class="gc-label" style="margin-bottom:8px;">Ask a follow-up, or steer where this goes next</div>
+          <!-- The episode check (surveys.py), when an episode ended into this
+               sheet and the server offers it (§886: the What's next card it
+               rode on is gone). -->
+          <div class="svy-pulse" id="surveyPulse" hidden></div>
+          <!-- Go Deeper's own suggestion, drawn as What's next's lead tile
+               was: the title and the yellow GO DEEPER pill (§884, §886). -->
           <button class="deeper-chip" id="goDeeperSuggestion" style="display:none;" onclick="useThreadSuggestion()"></button>
           <!-- The episode's other loose ends (§710): more ways down. -->
           <div class="deeper-threads" id="goDeeperThreads"></div>
@@ -9740,7 +9749,7 @@
     // as the real picture, which shows again when it lands.
     function intoLoader(loader){
       var pic = loader && loader.querySelector(".fam-dev .fam-dev-pic");
-      if(!on() || !pic || !pic.querySelector("img") || !seen(pic)) return;
+      if(!on() || !pic || !pic.querySelector("img.fam-dev-photo") || !seen(pic)) return;
       if(!tapped.el || !tapped.picture || !tapped.screen || Date.now() - tapped.at > 1500) return;
       settle();
       var from = seen(tapped.el) && tapped.screen.contains(tapped.el) ? box(tapped.el) : tapped.box;
@@ -9769,7 +9778,7 @@
       // A mix's glide fades out as a copy (mix-glide: B, §642).
       if(!loader.querySelector(".fam-dev")){ if(loader.querySelector(".fam-glide")) glideOut(loader); return; }
       settle();
-      var pic = loader.querySelector(".fam-dev .fam-dev-pic"), img = pic && pic.querySelector("img");
+      var pic = loader.querySelector(".fam-dev .fam-dev-pic"), img = pic && pic.querySelector("img.fam-dev-photo");
       var bg = document.getElementById("playerBg");
       var copy = inertCopy(loader);
       copy.classList.add("motion-loader-out");
@@ -12425,6 +12434,27 @@
     return shown.join(", ") + " and " + rest + (rest === 1 ? " other" : " others") + " listened";
   }
 
+  function loaderPhotoHTML(src){
+    return '<img class="fam-dev-photo" src="' + escapeHtml(src) + '" alt="" decoding="async"'
+      + ' onerror="loaderPhotoFailed(this)">';
+  }
+  function loaderMarkHTML(){
+    return '<div class="fam-dev-mark">' + seedThumbSVG() + '</div>';
+  }
+  function loaderStandInHTML(tile){
+    var c = (tile && tile.card) || {};
+    if(c.home && c.away){
+      return '<div class="fam-dev-logos">' + teamLogoHTML(c.away, c.away_logo)
+        + teamLogoHTML(c.home, c.home_logo) + '</div>';
+    }
+    return loaderMarkHTML();
+  }
+  // A picture that would not load leaves the mark, never a grey frame.
+  function loaderPhotoFailed(img){
+    var box = img.parentNode;
+    img.remove();
+    if(box && !box.querySelector("img.fam-dev-photo")) box.innerHTML = loaderMarkHTML();
+  }
   function paintLoadingVariant(kind, t){
     var el = famLoadingEl();
     var alt = document.getElementById("famLoadingAlt");
@@ -12442,15 +12472,20 @@
       var faces = (tile.friendKeys || []).map(function(k){ return FRIEND_FACE_BOOK[k]; })
         .filter(Boolean).slice(0, LOADING_FACES);
       var thumb = tile.thumb || "";
+      // **Never an empty frame** (§886, the owner's 12.13.26 packet:
+      // "Consistently display a thumbnail on the DailyFAM loading screen").
+      // The tile's picture; else a game's two logos, else FAM's double
+      // chevron (the 12.1.26 stand-in for a picture not yet here), until
+      // the player's own picture lands; and the chevron if an image fails.
       html = '<div class="fam-ld-kick">DailyFAM' + (heading ? ' \u00b7 <b>' + escapeHtml(String(heading).replace(/\n/g, " ")) + '</b>' : '') + '</div>'
         // A ready tile develops fast and its friends are already there (§641).
         + '<div class="fam-dev ' + (faces.length ? 'friends' : 'develop') + (tile.cached ? ' ready' : '') + '" aria-hidden="true">'
-        + '<div class="fam-dev-pic">' + (thumb ? '<img src="' + escapeHtml(thumb) + '" alt="" decoding="async" onerror="this.remove()">' : '') + '</div>'
+        + '<div class="fam-dev-pic">' + (thumb ? loaderPhotoHTML(thumb) : loaderStandInHTML(tile)) + '</div>'
         + (faces.length ? '<div class="fam-dev-faces">' + faces.map(friendFaceHtml).join("") + '</div>' : '')
         + '</div>'
         + (faces.length ? '<div class="fam-dev-names">' + friendsListenedLine(faces, tile.friends_listened) + '</div>' : '');
-      // No tile behind it (a story opened from a notification): the
-      // player's own picture, asked for once; the screen develops onto it.
+      // No picture on the tile (a story opened from a notification, a game
+      // card): the player's own, asked for once; the screen develops onto it.
       if(!thumb && t.prompt){
         var asked = t;
         fetch("/api/episode/card?q=" + encodeURIComponent(t.prompt) + "&title=" + encodeURIComponent(title)
@@ -12458,8 +12493,8 @@
           .then(function(r){ return r.ok ? r.json() : null; })
           .then(function(d){
             var box = alt.querySelector(".fam-dev-pic");
-            if(!d || !d.thumb || !box || alt._for !== asked || box.querySelector("img")) return;
-            box.innerHTML = '<img src="' + escapeHtml(d.thumb) + '" alt="" decoding="async" onerror="this.remove()">';
+            if(!d || !d.thumb || !box || alt._for !== asked || box.querySelector("img.fam-dev-photo")) return;
+            box.innerHTML = loaderPhotoHTML(d.thumb);
           }).catch(function(){});
       }
     } else if(kind === "glide"){
@@ -13752,7 +13787,6 @@
           episodeTitleFinal = !!data.title_final;
         }
         if(data.sourced_at) applySourcedStamp(data.sourced_at);
-        if(!episodeReplay) maybeAskFollow(parts[0], data.subject || "");
         if(data.explicit && !episodeExplicit){
           episodeExplicit = true;
           paintExplicit();
@@ -14169,9 +14203,10 @@
     // already open.
     var line = chip.querySelector(".chip-line");
     var open = goDeeperIsOpen() && chip.style.display !== "none" && was && was !== text && line;
-    chip.innerHTML = '<span class="chip-label">'
-                   + "Pick up the thread"
-                   + '</span><span class="chip-line">' + escapeHtml(sentenceStart(text)) + '</span>';
+    // What's next's lead tile, now the sheet's (§886): the line, then the
+    // player's yellow GO DEEPER pill (§884).
+    chip.innerHTML = '<span class="chip-line">' + escapeHtml(sentenceStart(text)) + '</span>'
+                   + '<span class="chip-pill">GO DEEPER</span>';
     chip.style.display = "block";
     if(open) Motion.wipeIn(chip.querySelector(".chip-line"));
   }
@@ -16402,11 +16437,7 @@
     document.getElementById("p-src").textContent = "from " + t.source;
     document.getElementById("cc-text").innerHTML =
       "Displayed here when captions are turned on.";
-    var isFromSearch = pendingFromSearch;
     pendingFromSearch = false;
-    // Decides where the popup's "Back to ..." goes, so it names the place the
-    // listener actually came from.
-    nextUpFromSearch = isFromSearch;
     playerSpeechToken++;
     var myToken = playerSpeechToken;
     // `prompt` is set by Go Deeper and carries what the listener actually
@@ -17760,6 +17791,7 @@
   }
   function closeGoDeeper(){
     document.getElementById("goDeeperOverlay").classList.remove("active");
+    hideSurveyPulse();
     // A card's base only ever applies to the one Go Deeper it opened.
     // Cleared after the confirm has read it (`closeGoDeeper` runs inside it).
     setTimeout(function(){ goDeeperBaseOverride = null; goDeeperThreadOverride = "";
@@ -22106,9 +22138,9 @@
     // A tile of a topic they follow says nothing: they know why it is there
     // (the owner, 12.8: "Only have it display that when it recommends a
     // topic/episode you don't follow"). `why` is still sent; it is not drawn.
-    // The subject next door says which followed topic brought it.
-    if(topic.why) return "";
-    if(topic.related) return '<div class="seed-because">Because you follow ' + escapeHtml(topic.related) + '</div>';
+    // Nor does the subject next door any more (§886, the owner's 12.13.26
+    // packet: "remove the 'because you follow' line").
+    if(topic.why || topic.related) return "";
     if(topic.filler) return '<div class="seed-because filler">' + escapeHtml(topic.filler) + '</div>';
     return "";
   }
@@ -22425,8 +22457,7 @@
     return '<div class="sc-odds" title="What Polymarket\u2019s markets price it at, not a result">'
       + bits.join(" \u00b7 ") + '<span class="sc-odds-src">Polymarket</span></div>';
   }
-  function quoteCardHTML(q){
-    var up = Number(q.change) >= 0;
+  function quoteAtText(q){
     var asOf = q.as_of ? new Date(q.as_of * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
     // A price past the sweep's window is its last close, with its day
     // when that is not today ("Fri close", 12.1.26: shown at all times).
@@ -22437,8 +22468,12 @@
         closed = on.toLocaleDateString([], { weekday: "short" }) + " close";
       }
     }
+    return q.open ? asOf : closed;
+  }
+  function quoteCardHTML(q){
+    var up = Number(q.change) >= 0;
     return '<div class="qt-top"><i>' + escapeHtml(q.symbol) + '</i><span class="qt-name">' + escapeHtml(q.name) + '</span>'
-      + '<i class="qt-at">' + (q.open ? escapeHtml(asOf) : escapeHtml(closed)) + '</i></div>'
+      + '<i class="qt-at">' + escapeHtml(quoteAtText(q)) + '</i></div>'
       + '<div class="qt-price"><b>' + Number(q.price).toFixed(2) + '</b>'
       + '<span class="qt-move ' + (up ? 'qt-up' : 'qt-down') + '">' + (up ? '\u25b2' : '\u25bc') + ' '
       + Math.abs(Number(q.change)).toFixed(2) + '%</span></div>';
@@ -22780,10 +22815,104 @@
     if(!t) return;
     // A game: its page (§865).
     if(t.card && t.card.home && t.card.away){ openMatchup(topicId); return; }
+    // A price: its stock page (§887).
+    if(t.symbol){ openStock(topicId); return; }
     showActionSheet([
       { label: "Hear an episode about " + escapeHtml(liveCardSubject(t)),
         action: function(){ startBankTopic(topicId); } }
     ]);
+  }
+  // **A stock's page** (§887, the owner 12.13.26: "Build option 2" - the
+  // card grows into a stock page). The header is the card's own figures at
+  // once; the chart, the day's range and figures follow from
+  // `/api/live/stock`, which reads memory only. Its one button is the
+  // question the old sheet asked: nothing is made before it is pressed.
+  var stockReq = 0;
+  function openStock(topicId){
+    var t = myFamTopics[topicId];
+    if(!t || !t.symbol) return;
+    var req = ++stockReq;
+    drawStock(t, null);
+    navigate("stock");
+    fetch("/api/live/stock?symbol=" + encodeURIComponent(t.symbol))
+      .then(function(r){ return r.ok ? r.json() : { failed: true }; })
+      .then(function(d){ if(req === stockReq && d) drawStock(t, d); })
+      .catch(function(){ if(req === stockReq) drawStock(t, { failed: true }); });
+  }
+  function stockMoney(v){
+    return v === null || v === undefined || isNaN(Number(v)) ? "\u2014"
+      : Number(v).toLocaleString([], { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function stockVolume(v){
+    if(!v) return "\u2014";
+    v = Number(v);
+    if(v >= 1e9) return (v / 1e9).toFixed(2) + "B";
+    if(v >= 1e6) return (v / 1e6).toFixed(1) + "M";
+    if(v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+    return String(Math.round(v));
+  }
+  // The month's line: closes left to right, coloured by the month's way,
+  // its high and low marked, and the dates of its two ends under it.
+  function stockChartHTML(closes){
+    var W = 320, H = 150, pad = 10;
+    var ys = closes.map(function(p){ return Number(p[1]); });
+    var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), span = (hi - lo) || 1;
+    var pts = closes.map(function(p, i){
+      var x = pad + (W - 2 * pad) * (closes.length === 1 ? 1 : i / (closes.length - 1));
+      var y = pad + (H - 2 * pad) * (1 - (Number(p[1]) - lo) / span);
+      return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+    });
+    var up = ys[ys.length - 1] >= ys[0], colour = up ? "#2e9e5b" : "#d0453b";
+    var line = pts.map(function(p, i){ return (i ? "L" : "M") + p[0] + " " + p[1]; }).join(" ");
+    var area = line + " L" + pts[pts.length - 1][0] + " " + (H - 2) + " L" + pts[0][0] + " " + (H - 2) + " Z";
+    var last = pts[pts.length - 1];
+    var day = function(p){ return new Date(p[0] * 1000).toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" }); };
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="A month of closing prices, from '
+      + escapeHtml(stockMoney(ys[0])) + ' to ' + escapeHtml(stockMoney(ys[ys.length - 1])) + '">'
+      + '<defs><linearGradient id="stkFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + colour + '" stop-opacity=".28"/>'
+      + '<stop offset="1" stop-color="' + colour + '" stop-opacity="0"/></linearGradient></defs>'
+      + '<path d="' + area + '" fill="url(#stkFill)"/>'
+      + '<path d="' + line + '" fill="none" stroke="' + colour + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'
+      + '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="4" fill="' + colour + '"/></svg>'
+      + '<div class="stk-axis"><span>' + escapeHtml(day(closes[0])) + '</span><span>Month high ' + escapeHtml(stockMoney(hi))
+      + ' \u00b7 low ' + escapeHtml(stockMoney(lo)) + '</span><span>' + escapeHtml(day(closes[closes.length - 1])) + '</span></div>';
+  }
+  function drawStock(t, d){
+    var el = document.getElementById("stkBody");
+    if(!el) return;
+    // The page's figures are the sweep's when it answers, else the card's.
+    var q = (d && d.quote) || { price: t.price, change: t.change, open: t.open, as_of: t.as_of, closed_at: t.closed_at };
+    var change = q.change === null || q.change === undefined ? null : Number(q.change);
+    var up = change === null || change >= 0;
+    var at = quoteAtText(q);
+    var html = '<div class="stk-head"><div class="stk-id"><i>' + escapeHtml(t.symbol) + '</i><b>' + escapeHtml(t.name || t.symbol) + '</b></div>'
+      + '<div class="stk-price"><b>' + escapeHtml(stockMoney(q.price)) + '</b>'
+      + (change === null ? '' : '<span class="' + (up ? 'qt-up' : 'qt-down') + '">' + (up ? '\u25b2' : '\u25bc') + ' '
+        + Math.abs(change).toFixed(2) + '%</span>') + '</div>'
+      + '<span class="stk-at">' + escapeHtml((q.open && at ? 'As of ' : '') + at) + '</span></div>';
+    var closes = (d && d.closes) || [];
+    html += '<div class="stk-chart">' + (closes.length >= 2 ? stockChartHTML(closes)
+      : '<div class="stk-wait">' + escapeHtml(!d ? "" : d.failed ? "The chart could not be read just now."
+        : d.why === "off" ? "No chart is read for this company."
+        : "The month\u2019s chart arrives with the next markets read.") + '</div>') + '</div>';
+    if(d && d.quote && d.quote.low && d.quote.high && d.quote.high > d.quote.low){
+      var where = Math.max(0, Math.min(100, (Number(q.price) - d.quote.low) / (d.quote.high - d.quote.low) * 100));
+      html += '<div class="stk-range"><h3>Day\u2019s range</h3><div class="stk-bar"><em style="left:' + where.toFixed(1) + '%"></em></div>'
+        + '<div class="stk-ends"><span>' + escapeHtml(stockMoney(d.quote.low)) + '</span><span>' + escapeHtml(stockMoney(d.quote.high)) + '</span></div></div>';
+    }
+    if(d && d.quote){
+      var fig = function(label, value){ return '<div><dt>' + escapeHtml(label) + '</dt><dd>' + escapeHtml(value) + '</dd></div>'; };
+      html += '<div class="stk-figs"><h3>Today</h3><dl>'
+        + fig("Open", stockMoney(d.quote.open_price)) + fig("Prev close", stockMoney(d.quote.prev_close))
+        + fig("High", stockMoney(d.quote.high)) + fig("Low", stockMoney(d.quote.low))
+        + fig("Volume", stockVolume(d.quote.volume)) + fig("Change", change === null ? "\u2014" : (up ? "+" : "\u2212") + Math.abs(change).toFixed(2) + "%")
+        + '</dl></div>';
+    }
+    html += '<button type="button" class="mu-play" onclick="startBankTopic(\'' + escapeHtml(String(t.id).replace(/'/g, "")) + '\')">'
+      + '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>'
+      + escapeHtml("Hear what moved " + (t.name || t.symbol)) + '</button>'
+      + '<p class="mu-src">Market data powered by Tiingo.</p>';
+    el.innerHTML = html;
   }
   // **A game's matchup page** (§865, the owner 12.11.26: "Build option 9.
   // This should have the teams records, the odds and the betting line of
@@ -23298,140 +23427,10 @@
     else if(names.length) setLiveFollow(names[0], true, liveSearchKind === "stocks" ? row.symbol : "");
   }
 
-  // **"Follow this?"** (§696, the owner: "more easily add topics to what
-  // they want to follow without having to go to their profile page"). After
-  // a search the server names the one subject worth following
-  // (`/api/follow/suggest`); it waits here, on this device, until it is
-  // answered. Never for a private search or a guest, never one already
-  // followed, never one they said "Not now" to.
-  // Kept with whose it is, as the remembered feed is: a second account on
-  // this device never sees the first one's search (§697).
-  function followAskState(){
-    try{
-      var kept = JSON.parse(localStorage.getItem("fam.followAsk") || "{}") || {};
-      return kept.who === (AUTH.user_id || "") ? (kept.data || {}) : {};
-    } catch(e){ return {}; }
-  }
-  function saveFollowAsk(state){
-    try{ localStorage.setItem("fam.followAsk",
-           JSON.stringify({ who: AUTH.user_id || "", data: state })); }catch(e){}
-  }
-  var followAskTried = {};
-  function maybeAskFollow(query, subject){
-    if(!AUTH.authenticated || privateSearch || currentPlaySurface !== "search") return;
-    var key = String(query || "").toLowerCase();
-    // Asked again when the brief's subject arrives, then no more.
-    var tries = followAskTried[key] || 0;
-    if(!key || tries >= 2 || (tries === 1 && !subject)) return;
-    followAskTried[key] = subject ? 2 : 1;
-    fetch("/api/follow/suggest?q=" + encodeURIComponent(query)
-          + "&subject=" + encodeURIComponent(subject || ""))
-      .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(d){
-        var topic = d && d.topic;
-        if(!topic) return;
-        var state = followAskState();
-        if((state.no || []).indexOf(topic.toLowerCase()) !== -1) return;
-        state.ask = { topic: topic, q: query };
-        saveFollowAsk(state);
-        paintFollowAsk();
-      })
-      .catch(function(){});
-  }
-  // The same question from listening (§713): the server names the one
-  // topic they keep playing and do not follow (`follow_ask` on the page).
-  // What they play never orders Made for you; it may ask this. One question
-  // at a time, and never one they said "Not now" to.
-  function noteListeningAsk(found){
-    if(!AUTH.authenticated || !found || !found.topic) return;
-    var state = followAskState();
-    if(state.ask) return;
-    if((state.no || []).indexOf(String(found.topic).toLowerCase()) !== -1) return;
-    if(hasChosenTopic(found.topic)) return;
-    state.ask = { topic: found.topic, plays: Number(found.plays) || 0 };
-    saveFollowAsk(state);
-  }
-  // **A question left unanswered stops** (§747, the owner: "if I go on the
-  // app more than once and don't click this stop recommending it"). A visit
-  // is a page load, or coming back to the app after half an hour away. The
-  // card is drawn on at most FOLLOW_ASK_VISITS visits; on the next one it is
-  // put away as a "Not now", so it is never asked again.
-  var FOLLOW_ASK_VISITS = 2, FOLLOW_ASK_AWAY_MS = 30 * 60 * 1000;
-  var appVisit = String(Date.now()), appHiddenAt = 0;
-  document.addEventListener("visibilitychange", function(){
-    if(document.hidden){ appHiddenAt = Date.now(); return; }
-    if(appHiddenAt && Date.now() - appHiddenAt >= FOLLOW_ASK_AWAY_MS) appVisit = String(Date.now());
-    appHiddenAt = 0;
-  });
-  function followAskSeen(state){
-    var ask = state.ask;
-    var seen = ask.seen || [];
-    if(seen.indexOf(appVisit) !== -1) return true;
-    if(seen.length >= FOLLOW_ASK_VISITS){
-      delete state.ask;
-      state.no = (state.no || []).concat([ask.topic.toLowerCase()]).slice(-50);
-      saveFollowAsk(state);
-      return false;
-    }
-    ask.seen = seen.concat([appVisit]);
-    saveFollowAsk(state);
-    return true;
-  }
-  function paintFollowAsk(){
-    var el = document.getElementById("followAsk");
-    if(!el) return;
-    var state = AUTH.authenticated ? followAskState() : {};
-    var ask = state.ask && state.ask.topic && followAskSeen(state) ? state.ask : null;
-    if(!ask || !ask.topic){ el.hidden = true; el.innerHTML = ""; return; }
-    el.hidden = false;
-    el.innerHTML = (ask.plays
-        ? '<div class="follow-ask-from">You have played <b>' + ask.plays + ' episodes</b> on this</div>'
-        : '<div class="follow-ask-from">After you searched <b>“' + escapeHtml(ask.q) + '”</b></div>')
-      + '<div class="follow-ask-q">Follow ' + escapeHtml(ask.topic) + '?</div>'
-      + '<div class="fw-chips"><button type="button" class="fw-chip on" onclick="answerFollowAsk(true)">Follow</button>'
-      + '<button type="button" class="fw-chip" onclick="answerFollowAsk(false)">Not now</button></div>';
-  }
-  function answerFollowAsk(yes){
-    var state = followAskState();
-    var ask = state.ask;
-    if(!ask) return;
-    delete state.ask;
-    if(!yes){
-      state.no = (state.no || []).concat([ask.topic.toLowerCase()]).slice(-50);
-      saveFollowAsk(state);
-      paintFollowAsk();
-      return;
-    }
-    saveFollowAsk(state);
-    paintFollowAsk();
-    fetch("/api/follow", { method: "POST", headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({ topic: ask.topic }) })
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      .then(function(d){
-        // The server says whether it was kept: a full list keeps nothing.
-        if(!d || !d.following){
-          // Not asked again on every page: the list is full until they
-          // make room (§716).
-          var full = followAskState();
-          full.no = (full.no || []).concat([ask.topic.toLowerCase()]).slice(-50);
-          saveFollowAsk(full);
-          toast("You follow as many topics as FAM keeps. Remove one in Settings first.");
-          return;
-        }
-        if(!hasChosenTopic(ask.topic)) chosenTopics.push({ id: ask.topic, label: ask.topic, typed: true });
-        toast("Following " + ask.topic);
-        // The row is rebuilt around it at once.
-        loadMyFamFeed();
-      })
-      .catch(function(){
-        // Not followed: the question comes back rather than vanishing.
-        var again = followAskState();
-        again.ask = ask;
-        saveFollowAsk(again);
-        paintFollowAsk();
-        toast("Could not follow that just now.");
-      });
-  }
+  // **No "Follow X?" anywhere** (§886, the owner's 12.13.26 packet: "I no
+  // longer want 'Follow ____?' popups to be anywhere in the app"). The card
+  // after a search (§696) and the one from listening (§713) are gone; the
+  // server names no subject for either (`topics.FOLLOW_ASKS`).
 
   // **A tile played is off the rails** (12.1.26 packet, the owner: "After
   // I listen to an episode, I don't want it to still be displayed when I
@@ -24519,8 +24518,6 @@
         myFamTeams = data.teams || [];
         myFamQuotes = data.quotes || [];
         renderMyFamFeed(data.sections);
-        noteListeningAsk(data.follow_ask);
-        paintFollowAsk();
         // Remembered only once it has drawn, so a page that fails to draw
         // is never the one an offline open falls back to.
         rememberFeed(data);
@@ -28333,7 +28330,7 @@
     // are in, never over a step.
     var ob = document.getElementById("screen-ob");
     var onDoor = !!(ob && ob.classList.contains("active"));
-    if(document.getElementById("nextUpOverlay").classList.contains("active") || onDoor){
+    if(goDeeperIsOpen() || onDoor){
       // One wait per person, however often the friends list is re-read.
       if(followerWaiting[person.user_id]) return;
       followerWaiting[person.user_id] = setTimeout(function(){
@@ -28395,7 +28392,6 @@
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({ user_id: person.user_id })
     }).catch(function(){});
-    closeNextUp();
     followerNow = person;
     followerJoined = true;
     var av = document.getElementById("nfAvatar");
@@ -37623,23 +37619,17 @@
     generate(key);
   }
 
-  // ---------------- What's next (post-episode) ----------------
-  // Fires when an episode ends on the search/myFAM player and on the segmented
-  // player. It deliberately does NOT fire on Explore or Explore New: both are
-  // already continuous exploration, and a popup between cards there interrupts
-  // rather than helps.
-  var nextUpTiles = [];
-  var nextUpFromSearch = false;
-  // **Nothing on this card starts by itself** (PROBLEMS.md §686, at the
-  // owner's direction). The lead tile used to start itself after fifteen
-  // seconds - a Go Deeper follow-up, written and voiced for nobody if the
-  // phone had been put down - and that episode ended on this same card, so
-  // an unattended player chained new episodes for as long as it was left.
-  // Every tile now waits for a tap.
-  // The card's soft rise (nextup: B, §640). It used to arrive in 180ms,
-  // which reads as an interruption rather than as the episode handing over.
-  var NEXT_UP_FADE_MS = 280;
-
+  // ---------------- After an episode: the Go Deeper sheet ----------------
+  // **One sheet, not two** (§886, the owner's 12.13.26 packet: "There should
+  // not be two different popups for the go deeper button and when the
+  // episode ends. It should look like the second one [Go Deeper], with the
+  // addition of just the top left go deeper tile from the first picture").
+  // An episode that ends on the full player opens the Go Deeper sheet - its
+  // suggestion drawn as What's next's lead tile was, the box, the lengths -
+  // and nothing else: no album tile, no ranked three, no "Back to" button.
+  // It never fires on Explore, which is continuous, nor off the player.
+  // **Nothing on it starts by itself** (§686): every way down waits for a
+  // tap; Cancel, the X or a tap outside closes it.
   function nextUpAllowedHere(){
     var active = document.querySelector(".screen.active");
     if(!active) return false;
@@ -37652,157 +37642,19 @@
     if(!nextUpAllowedHere()) return;
     nextUpEpisode = { id: FamAudio.episode() || "", title: String(query || "").slice(0, 300) };
     // A guest on the sample pages can play only episodes already made, and
-    // every tile here would be refused into the sign-up sheet - which the
-    // tap would raise. So a guest's sample episode simply ends (§154).
+    // a Go Deeper would be refused into the sign-up sheet (§154). Their
+    // sample simply ends.
     if(!AUTH.authenticated
        && (currentPlaySurface === "myfam" || currentPlaySurface === "dailyfam")) return;
-    buildNextUpTiles(query, topicId, function(tiles){
-      // **Shown after every episode** (the 11.25 packet, §694, the owner:
-      // "I still want that screen to display after the episode"). One tile
-      // used to show nothing; the lead is Go Deeper's suggestion and the
-      // card has its own search, so one is enough. Only none shows nothing.
-      // Not offline: its one tile would be a Go Deeper that cannot run.
-      if(!tiles.length || !nextUpAllowedHere() || goDeeperIsOpen() || navigator.onLine === false) return;
-      showNextUp(tiles);
-    });
-  }
-
-  // The four tiles, and which one leads.
-  //
-  // **The lead tile is the most likely next listen, and the other three
-  // are the same ranking behind it.** All four come from `/api/nextup`, which
-  // is `build_feed`'s own signals over a profile seeded with the episode that
-  // just ended - the popup is the feed's opinion arrived at one tap earlier,
-  // never a second recommender. It draws on the live story pool as well as
-  // the bank now, exactly as Made for you does; it used to be bank-only,
-  // which meant somebody who had just heard about today's news was offered
-  // four standing explainers.
-  //
-  // **The lead tile is Go Deeper's own suggestion** (9.30 #2): the
-  // `<<NEXT:>>` line the model wrote on this very episode, else the follow-up
-  // built from its title - exactly what the Go Deeper chip offers - and it
-  // plays the way Go Deeper would, as a follow-up on this episode at its
-  // length. It is the answer to "having heard this, what next", read off
-  // what was actually covered, which no ranking over a bank can see; and
-  // there is always one, so the lead is never a stranger's pick.
-  //
-  // The album's next episode, when one is playing, comes second: inside an
-  // album it is the thing the listener already chose, so it stays one tap
-  // away, but the follow-up leads, at the owner's direction.
-  function buildNextUpTiles(query, topicId, done){
-    var album = currentAlbumForPlayer && BRANCHES[currentAlbumForPlayer];
-    var albumTile = null;
-    if(album && currentTopicIndexInAlbum > -1
-       && currentTopicIndexInAlbum < album.topics.length - 1){
-      var nextKey = album.topics[currentTopicIndexInAlbum + 1];
-      if(TOPICS[nextKey]){
-        albumTile = { title: TOPICS[nextKey].title, sub: "next in " + album.name,
-                      album: true };
-      }
-    }
-    var context = nextUpContext();
-    var baseKey = getGoDeeperBaseKey(context);
-    fetch(withInterests("/api/nextup?topic_id=" + encodeURIComponent(topicId || "")
-                        + "&q=" + encodeURIComponent(query || "")))
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      .then(function(d){ return d; }, function(){ return {}; })
-      .then(function(d){
-        // Read after the round trip, so a `<<NEXT:>>` line fetched when the
-        // episode ended has had the same time to land.
-        // The way down when there is one; no lead tile otherwise (§807).
-        var text = episodeThread;
-        var lead = text ? { title: text, sub: "go deeper", deeper: true,
-                            query: text, baseKey: baseKey,
-                            minutes: currentPlayMinutes } : null;
-        var tiles = lead ? [lead] : [];
-        if(albumTile) tiles.push(albumTile);
-        (d.topics || []).forEach(function(t, i){
-          if(tiles.length >= 4) return;
-          tiles.push({
-            title: t.title,
-            // Says *why* this one, the way a feed card does, and says it
-            // loudest on the lead tile. A live story's angle
-            // beats every generic sentence - it is about today, where
-            // "recommended" is about nothing.
-            sub: t.angle || t.subtitle
-                 || ((!lead && i === 0) ? "most likely next" : "recommended"),
-            query: t.query, topicId: t.id });
-        });
-        done(tiles.slice(0, 4));
-      })
-      .catch(function(){ done([]); });
+    // Not offline: a Go Deeper cannot run. Never over one already open.
+    if(goDeeperIsOpen() || navigator.onLine === false) return;
+    openGoDeeper(nextUpContext());
+    hideSurveyPulse();
+    offerEpisodeSurvey(nextUpEpisode);
   }
   function nextUpContext(){
     var active = document.querySelector(".screen.active");
     return active && active.id === "screen-playall" ? "playall" : "player";
-  }
-
-  function showNextUp(tiles){
-    nextUpTiles = tiles;
-    document.getElementById("nextUpGrid").innerHTML = tiles.map(function(t, i){
-      // Go Deeper's tile carries the player's yellow pill (12.12 note).
-      var pill = i === 0 && t.deeper;
-      return '<div class="nextup-tile' + (i === 0 ? " lead" : "")
-        + (pill ? " deeper" : "")
-        + '" onclick="playNextUp(' + i + ')">'
-        + '<div class="nextup-tile-title">' + escapeHtml(t.title) + '</div>'
-        + (pill
-           ? '<div class="nextup-tile-sub nextup-deeper-pill">GO DEEPER</div>'
-           : '<div class="nextup-tile-sub">' + escapeHtml(t.sub || "") + '</div>')
-        + '</div>';
-    }).join("");
-    document.getElementById("nextUpSub").textContent = "Tap one to keep listening";
-    document.getElementById("nextUpOverlay").style.setProperty(
-      "--nextup-fade", NEXT_UP_FADE_MS + "ms");
-    document.getElementById("nextUpBack").textContent =
-      nextUpFromSearch ? "Back to search" : "Back to DailyFAM";
-    document.getElementById("nextUpSearchInput").value = "";
-    hideSurveyPulse();
-    document.getElementById("nextUpOverlay").classList.add("active");
-    offerEpisodeSurvey(nextUpEpisode);
-  }
-
-  function submitNextUpSearch(ev){
-    if(ev) ev.preventDefault();
-    var input = document.getElementById("nextUpSearchInput");
-    var val = input.value.trim();
-    if(!val){ input.focus(); return; }
-    var baseKey = getGoDeeperBaseKey(nextUpContext());
-    var minutes = currentPlayMinutes;
-    closeNextUp();
-    input.blur();
-    // Corrected whole at send, as every search box is (`acCorrectQuestion`).
-    var fixed = acCorrectQuestion(val);
-    if(!fixed.then){ startFollowUp(fixed.query, baseKey, minutes, true); return; }
-    fixed.then(function(r){ startFollowUp(r.query, baseKey, minutes, true); });
-  }
-
-  function closeNextUp(){
-    hideSurveyPulse();
-    document.getElementById("nextUpOverlay").classList.remove("active");
-  }
-
-  // A tap is the only thing that starts one.
-  function playNextUp(index){
-    var tile = nextUpTiles[index];
-    closeNextUp();
-    if(!tile) return;
-    if(tile.album){ playNextInAlbum(); return; }
-    if(tile.deeper){ startFollowUp(tile.query, tile.baseKey, tile.minutes); return; }
-    var key = "next_" + index + "_" + Date.now();
-    TOPICS[key] = {
-      title: tile.title,
-      source: tile.topicId ? "recommended" : "your thread",
-      caption: "Live captions will appear here as this plays—",
-      prompt: tile.query, bankTopicId: tile.topicId || "",
-      titleOverridden: true
-    };
-    generate(key);
-  }
-
-  function dismissNextUp(){
-    closeNextUp();
-    if(nextUpFromSearch){ openSearchFAM(); } else { openMyFamTab(); }
   }
 
   // ---------------- Optional surveys (surveys.py, §560) ----------------
@@ -37993,7 +37845,7 @@
     surveyPost("/api/surveys/offer", { moment: "episode_end" }).then(function(d){
       var def = d && d.survey;
       if(!def || (SURVEY.def && SURVEY.where === "sheet")
-         || !document.getElementById("nextUpOverlay").classList.contains("active")) return;
+         || !goDeeperIsOpen()) return;
       SURVEY = { def: def, answers: {}, where: "pulse", episode: episode, busy: false };
       var pulse = document.getElementById("surveyPulse");
       pulse.innerHTML = '<div class="svy-head"><div class="svy-title">'

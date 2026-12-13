@@ -69,9 +69,14 @@ final class LoadingModel: ObservableObject {
     struct Dial: Hashable {
         /// The rail's heading, one line ("" when the tile is on no rail).
         var heading: String
-        /// The tile's picture (`thumb`); nil draws the plain surface.
+        /// The tile's picture (`thumb`); nil draws the stand-in below, until
+        /// the player's own picture lands (`adoptPicture`, §886).
         var picture: URL?
         var title: String
+        /// A game's two sides, away first, and their logos: the stand-in
+        /// for a game with no picture (§886, `loaderStandInHTML`).
+        var teams: [String] = []
+        var teamLogos: [URL?] = []
         /// Up to three friends who listened; none develops the picture.
         var faces: [FriendFace] = []
         /// "Maya, Jordan and 4 others listened" (`friendsListenedLine`).
@@ -163,6 +168,15 @@ final class LoadingModel: ObservableObject {
     func closeEarly() {
         guard early, visible else { return }
         stop()
+    }
+
+    /// The player's own picture, for a DailyFAM wait that has none (§886,
+    /// the owner: "Consistently display a thumbnail on the DailyFAM loading
+    /// screen"). Only the same wait, and never over a picture it has.
+    func adoptPicture(_ url: URL, title: String) {
+        guard var d = dial, d.picture == nil, d.title == title else { return }
+        d.picture = url
+        dial = d
     }
 
     func start(ask: @escaping () async -> Progress?, glide: Glide? = nil, dial: Dial? = nil) {
@@ -911,8 +925,14 @@ struct DailyLoadingView: View {
         return ZStack(alignment: .bottomLeading) {
             ZStack {
                 FAMColor.surface2
+                // Never an empty frame (§886): under the picture, a game's
+                // two logos or FAM's double chevron - what shows while it
+                // comes, and if it never does.
+                standIn
                 if let url = dial.picture {
-                    AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
+                    }
                 }
                 if develop && !dial.ready { DevelopSheen() }
             }
@@ -938,6 +958,33 @@ struct DailyLoadingView: View {
                        value: shown)
             .shadow(color: .black.opacity(0.22), radius: 14, y: 10)
             if friends { faces.offset(x: 12, y: 18) }
+        }
+    }
+
+    @ViewBuilder private var standIn: some View {
+        if dial.teams.count == 2 {
+            HStack(spacing: 44) {
+                ForEach(0..<2, id: \.self) { i in
+                    ZStack {
+                        Circle().fill(FAMColor.text.opacity(0.08))
+                        Text(LiveCardText.badge(dial.teams[i]))
+                            .font(FAMFont.mono(15, bold: true))
+                            .foregroundStyle(FAMColor.textMuted)
+                        if i < dial.teamLogos.count, let logo = dial.teamLogos[i] {
+                            AsyncImage(url: logo) { phase in
+                                if let image = phase.image {
+                                    image.resizable().scaledToFit().padding(8)
+                                        .background(FAMColor.surface2, in: Circle())
+                                } else { Color.clear }
+                            }
+                        }
+                    }
+                    .frame(width: 64, height: 64)
+                }
+            }
+        } else {
+            SeedThumb(icon: "")
+                .padding(.horizontal, 60)
         }
     }
 

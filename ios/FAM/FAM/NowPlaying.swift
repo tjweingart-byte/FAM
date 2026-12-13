@@ -132,6 +132,9 @@ final class NowPlayingModel: ObservableObject {
     @Published private(set) var captionsDone = false
     @Published private(set) var queue: [QueueEntry] = []
     @Published private(set) var nextUp: [NextUpTile] = []
+    /// Counts the episodes that ended into the Go Deeper sheet (§886): the
+    /// player opens the sheet each time this moves.
+    @Published private(set) var endedIntoGoDeeper = 0
     @Published private(set) var toast: Toast?
     /// The friends who listened to the episode playing (§543), drawn top
     /// left of the picture; nil draws nothing (`playerFriends`).
@@ -934,34 +937,12 @@ final class NowPlayingModel: ObservableObject {
     // while a playlist or the Queue plays through (`carryOn`), under an open
     // Go Deeper (`ended`), or off the full player.
 
+    // **One sheet, not two** (§886, the owner's 12.13.26 packet): an
+    // episode that ends on the full player opens the Go Deeper sheet, its
+    // suggestion drawn as What's next's lead tile was - and nothing else.
     private func offerNextUp(_ mine: Int) async {
-        guard let ep = episode, !offline() else { return }
-        let topics = (try? await api.nextUp(topicID: ep.topicID, query: ep.key.query)) ?? []
-        guard mine == run else { return }
-        // The lead is read after the round trip (`buildNextUpTiles`), so a
-        // `<<NEXT:>>` line fetched as the episode ended has had the same
-        // time to land.
-        var tiles: [NextUpTile] = []
-        let lead = goDeeperSuggestion
-        if !lead.isEmpty {
-            tiles.append(NextUpTile(title: lead, sub: "go deeper", deeper: true, episode: nil))
-        }
-        // A tile says where it was tapped from - the tab under the player -
-        // and is that surface's length (`historySurface`, `episodeMinutes`).
-        let surface = tabSurface()
-        let browse = surface == "myfam" || surface == "dailyfam"
-        let minutes = browse ? FAMAPI.browseMinutes : searchLength()
-        for (i, t) in topics.enumerated() where tiles.count < 4 {
-            let sub = !t.angle.isEmpty ? t.angle : !t.subtitle.isEmpty ? t.subtitle
-                : (i == 0 && lead.isEmpty ? "most likely next" : "recommended")
-            var next = Episode(key: EpisodeKey(query: t.query, minutes: minutes),
-                               title: t.title, surface: surface,
-                               topicID: t.id, picture: api.picture(t.thumb))
-            next.logos = t.logos
-            tiles.append(NextUpTile(title: t.title, sub: sub, deeper: false, episode: next))
-        }
-        guard mine == run, !tiles.isEmpty else { return }
-        nextUp = tiles
+        guard episode != nil, !offline(), mine == run, !goDeeperOpen else { return }
+        endedIntoGoDeeper += 1
     }
 
     func stopNextUp() {

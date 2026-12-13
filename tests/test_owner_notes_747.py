@@ -91,15 +91,12 @@ def test_the_server_passes_yesterdays_impressions_to_the_feed():
 
 # --- 3. "Follow X?" stops after two visits unanswered ----------------------
 
-def test_the_follow_question_is_drawn_on_two_visits_at_most():
+def test_the_follow_question_is_never_drawn():
+    # §886 supersedes the two-visit limit: the question is gone.
     page = _read("static", "index.html")
-    assert "var FOLLOW_ASK_VISITS = 2" in page
-    seen = _fn(page, "  function followAskSeen(state){", 700)
-    assert "seen.length >= FOLLOW_ASK_VISITS" in seen and "state.no" in seen
-    assert "followAskSeen(state)" in _fn(page, "  function paintFollowAsk(){", 500)
-    swift = _read("ios", "FAM", "FAM", "AppModel.swift")
-    assert "static let followAskVisits = 2" in swift
-    assert "followAskSeen(&state)" in _fn(swift, "    func paintFollowAsk() {", 400)
+    assert "function paintFollowAsk(" not in page
+    daily = _read("ios", "FAM", "FAM", "Views", "DailyView.swift")
+    assert "FollowAskCard()" not in daily
 
 
 # --- 6 and 7. A to Z, and sports by league ----------------------------------

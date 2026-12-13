@@ -45,7 +45,10 @@ def test_a_price_keeps_symbol_name_time_price_and_move():
     card = _fn("quoteCardHTML", 1400)
     top = card.split('class="qt-top"', 1)[1]
     assert top.index("q.symbol") < top.index("q.name") < top.index("qt-at")
-    assert "qt-price" in card and "qt-move" in card and "closed" in card
+    # The time or close line is its own function since §887 (the stock
+    # page says it too).
+    assert "qt-price" in card and "qt-move" in card and "quoteAtText(q)" in card
+    assert "closed" in _fn("quoteAtText", 800)
     face = SWIFT.split("struct QuoteCardFace", 1)[1].split("struct LiveCardBox", 1)[0]
     assert face.index("quote.symbol") < face.index("quote.name") < face.index("LiveCardText.asOf(quote)")
 

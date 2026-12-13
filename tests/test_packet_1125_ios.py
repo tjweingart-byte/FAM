@@ -50,7 +50,11 @@ def test_one_explore_card_plays_one_episode_and_queues_nothing():
 def test_whats_next_is_offered_with_one_tile_and_to_a_replay():
     now = _swift("NowPlaying.swift")
     offer = _func(now, "private func offerNextUp(_ mine: Int) async")
-    assert "guard mine == run, !tiles.isEmpty else { return }" in offer
+    # §886: the episode ends into the Go Deeper sheet, which the player opens.
+    assert "endedIntoGoDeeper += 1" in offer
+    player = _swift("Views/PlayerView.swift")
+    assert "NextUpOverlay(" not in player
+    assert ".onChange(of: now.endedIntoGoDeeper)" in player
     assert "tiles.count >= 2" not in now
     # Nothing leaves out an Explore replay.
     assert "cachedOnly" not in offer and "fromCategory" not in offer

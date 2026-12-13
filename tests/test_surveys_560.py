@@ -205,9 +205,12 @@ def test_deleting_an_account_anonymises_its_answers():
 
 # --- the interface ----------------------------------------------------------
 
-def test_the_episode_check_rides_on_whats_next():
-    show = INDEX.split("function showNextUp(", 1)[1].split("\n  }\n", 1)[0]
-    assert "offerEpisodeSurvey(" in show
+def test_the_episode_check_rides_on_the_sheet_an_episode_ends_into():
+    # §886: What's next's card is gone; the check rides on Go Deeper's.
+    offer = INDEX.split("function maybeOfferNextUp(", 1)[1].split("\n  }\n", 1)[0]
+    assert "offerEpisodeSurvey(" in offer
+    sheet = INDEX.split('id="goDeeperOverlay"', 1)[1].split('id="goDeeperInput"', 1)[0]
+    assert 'id="surveyPulse"' in sheet
 
 
 def test_every_survey_can_be_put_off():
