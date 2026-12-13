@@ -1,6 +1,6 @@
 # One-command deploy: `render blueprint launch` (or point Render at this repo
-# and it reads this file). Chosen because it deploys from a Dockerfile and
-# redeploys on every push - which is the part that matters for a fast loop.
+# and it reads this file). Chosen because it deploys from a Dockerfile.
+# Production (`fam`) has autoDeploy: false and is deployed by hand (§762).
 # Production keeps nothing on Render's disk (§339): every store is in
 # Postgres (`DATABASE_URL`, POSTGRES.md), kept audio and pictures are in R2
 # (AUDIO_STORE.md), and the history archive is in MongoDB Atlas.

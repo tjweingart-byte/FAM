@@ -361,8 +361,8 @@ Tracking: **No.** FAM shows no ads, shares nothing with data brokers and
 combines nothing with other companies' data. Everything below is linked to
 the user and none of it is used for tracking. It must agree with
 `ios/FAM/FAM/PrivacyInfo.xcprivacy` (build 4 added Customer Support, Other
-Diagnostic Data and Analytics on Other User Content; it declares the twelve
-types in the first table, checked 2026-12-13).
+Diagnostic Data and Analytics on Other User Content; it declares the fifteen
+types in the table below, checked 2026-12-13).
 
 | Apple's type | What FAM stores | Purposes |
 |---|---|---|
@@ -378,19 +378,14 @@ types in the first table, checked 2026-12-13).
 | Location: Coarse location | the typed town or region (never sensed, `preferences.clean_place`) | App functionality, product personalization |
 | Diagnostics: Other diagnostic data | build and device string on a feedback report | App functionality |
 | Other data types | date of birth and gender from the activation step (counting, can be turned off) | App functionality, analytics |
-
-**Collected since the table was drafted, and in neither the manifest nor (as
-far as this repository shows) App Store Connect** - add both before
-submitting:
-
-| Apple's type | What FAM stores | Purposes |
-|---|---|---|
 | Contact Info: Phone number | the optional phone on the waitlist join and the door's account (§791, iPhone since build 19), used for the let-in text (`sms.py`) and as a sign-in name | App functionality |
 | Purchases: Purchase history | the plan, its status and period from an App Store transaction (`apple_iap.py`, `BillingStore.record_apple`, §657) | App functionality |
+| Diagnostics: Performance data | the launch report (`POST /api/client/launch`, §782): each first read's timing with the listener's id, kept in memory for `/api/admin/requests` (`request_times.note_launch`) | App functionality |
 
-Worth a decision: the launch report (`POST /api/client/launch`, §782) sends
-each first read's timing with the listener's id; it is kept in memory only
-(`request_times`), which may still count as Diagnostics: Performance data.
+These three were added to `ios/FAM/FAM/PrivacyInfo.xcprivacy` on 2026-12-13
+(the manifest now declares 15 types, one per row above). **App Store
+Connect's App Privacy answers are set by hand and must be given the same three
+before the next submission** - this repository cannot see them.
 
 Not collected from the app: precise location, contacts (Find your friends
 sends numbers and addresses to be matched and keeps none of them, §665 -

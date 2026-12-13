@@ -104,7 +104,7 @@ longer in this table; a rail tap is an on-demand episode (0.6).
 | Render staging (`fam-staging`, Starter + 1 GB disk) | zero-spend staging | $7.25 ($7, checked 2026-12-13; disk $0.25/GB, not re-checked) | $7.25 |
 | Render Postgres (Basic-1gb, `DATABASE_MEMORY_MB=1024`) | every store (§243, §339) | $19 (checked 2026-12-13) | $19; a larger plan on `/api/health` -> `database.fit` (§764) |
 | Cloudflare R2 | kept audio, pictures (served by a signed link, §800) | < $1 ($0.015/GB-month, $0 egress; checked 2026-12-13) | a few dollars |
-| MongoDB Atlas | the history archive and, since §876, the matchup pages' figures | Flex ($8-30, not re-checked) | M10 ~$57 from ~1,000 listeners (`operations/07_MONGODB.md`, not re-checked) |
+| MongoDB Atlas | the history archive and, since §876, the matchup pages' figures | Flex ($8-30, not re-checked) | M10 from $60 from ~1,000 listeners (MongoDB's pages read 2026-11-06, §484; not re-checked) |
 | RunPod | the voice: one always-on worker on a 16 GB card, one flex worker (§651) | **~$420 (Measured: $13.75-14.00 a day × 30, §784)** | the same, plus flex seconds past one card |
 | RunPod network volume | the voices and their rights records (weights are in the image since §783) | ~$1.40 (20 GB at ~$0.07/GB, not re-checked) | the same |
 | **BALLDONTLIE** | scores, standings, players, every league | free tier unless `BALLDONTLIE_TIER` is set | **ALL-ACCESS $299.99** (§419, `financials.BALLDONTLIE_ALL_ACCESS_USD`) |

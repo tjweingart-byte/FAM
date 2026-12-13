@@ -142,6 +142,16 @@ replay from your history.
 
 1. Check it is not you: try the address again, and on your phone with Wi-Fi
    off.
+
+   Then open `<production address>/api/alive`. It is answered from memory,
+   without the database (§794).
+
+   > **If `/api/alive` answers but `/api/health` does not:** the server is
+   > running but jammed. Copy the whole `/api/alive` page (it names what the
+   > waiting requests are stuck on, under `threads`, `database_pool` and
+   > `slow_stacks`; it holds no keys) and send it to the owner, or paste it
+   > into a Claude session with the "Find out what is wrong in production"
+   > prompt ([03](03_CLAUDE.md#prompts-to-copy)). Then go on with step 2.
 2. Render → **FAM** → **Events**. Read the top few lines.
    - **A deploy went live shortly before it broke?** Probably that. Go to
      step 3.

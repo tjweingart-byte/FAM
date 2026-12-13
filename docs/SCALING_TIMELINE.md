@@ -132,7 +132,7 @@ in MongoDB Atlas (Flex).
 |---|---|---|---|
 | **Done (§243, §293, §339)** | SQLite on one disk was the one-instance ceiling | Postgres for the stores, R2 for audio | — |
 | **Any stage** | `/api/health` -> `database.fit` says `compact`, or "near the plan's memory" (§764) | Compact first; then the next Postgres plan | per Render |
-| **~1,000 MAU** | Atlas emails that the Flex cluster is near its limits | M10 (~$57/mo, not re-checked) - the owner's decision (`operations/07_MONGODB.md`) | +~$30-50/mo |
+| **~1,000 MAU** | Atlas emails that the Flex cluster is near its limits | M10 (from $60/mo, MongoDB's pages 2026-11-06, §484; not re-checked) - the owner's decision (`operations/07_MONGODB.md`) | +~$30-50/mo |
 
 ## 6. BALLDONTLIE — live scores, standings, matchup pages
 
