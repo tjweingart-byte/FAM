@@ -20,7 +20,7 @@ the names the owner gave them (eight on 2026-10-28; Egan 2026-11-13, Hermione
 | Retriever | **Sonic** | Reads MongoDB only; brings back a date-ordered history packet |
 | IT guy | **Keith Wong** | Watches errors, usage and agents; fixes what it may; owns `/admin` |
 | Categorizer | **Nando** | Pins each request to one node of the category tree |
-| Outreach | **Egan** | On `/admin/groups`: judges an online community's fit and drafts what FAM's team might post |
+| Outreach | **Egan** | On `/admin/groups`: judges an online community's fit, imagines three episodes for it, drafts the first message to its admins |
 | Pronunciation | **Hermione** | On `/admin`: flags respellings worth a listen; changes none |
 
 **The names are internal.** They are for the owner and for sessions; they
@@ -304,8 +304,8 @@ built from this guide's plugin tabs, with deep dives on four of them; §346).
 Every pick is a Claude model, so the layer needs only its `anthropic`
 adapter for the decided agents; the `google-genai` and `openai` adapters
 wait until an agent is moved to one. The outside models this guide priced
-lowest are being retired - GPT-5 nano on 11 December 2026 (OpenAI's
-deprecations page), Gemini 2.5 Flash-Lite with a retirement date on Google
+lowest are being retired - GPT-5 nano was due to shut down on 11 December
+2026 (OpenAI's deprecations page; not re-checked 2026-12-13), Gemini 2.5 Flash-Lite with a retirement date on Google
 Cloud - and their replacements (gpt-5.6-luna, Gemini 3.1 and 3.5
 Flash-Lite, $0.20-0.30 in and $1.20-2.50 out per million, third-party
 prices) cost more than Haiku 5.5.
@@ -317,11 +317,14 @@ prices) cost more than Haiku 5.5.
 | Nando | Code first, folded into the brief's call, Haiku 5.5 whenever nothing solid files the request (§379); always the closest node it is truly about. His answer key: Sonnet 5.5 (Opus until §503), in the background (§381) |
 | Sonic | An embedding router chooses the lookup; the code mapping is its fallback |
 | Shakespeare | Haiku 5.5 on searchFAM, in tandem with the writer; ahead of the tap **Haiku 5.5 at high effort** (the owner, 2026-11-03, on the comparison of §437: no editor / Haiku 5.5 high / Sonnet 5.5); Opus 5.5 for the playbook and the eval |
-| Mclovin | Haiku 5.5 on unsure sentences and unsettled pages; **the grounding checker not decided** (its own analysis) |
+| Mclovin | Haiku 5.5 on unsure sentences and unsettled pages (`SUPERVISOR_MODEL`, `SUPERVISOR_SCREEN_MODEL`); his nightly reviewer Opus 5.5 (`SUPERVISOR_JUDGE_MODEL`, §440); **the grounding checker measured and not installed** (§451-§453) |
 | Consuela | Haiku 5.5 low, batched, for consolidation; Haiku 5.5 then Sonnet 5.5 on duplicate pairs |
-| Keith | Haiku 5.5 for incidents; Sonnet 5.5 for `/admin`'s summaries |
+| Keith | Haiku 5.5 for incidents; Sonnet 5.5 for `/admin`'s summaries (`IT_MODEL`, `IT_SUMMARY_MODEL`; neither called yet, §860) |
+| Egan | Haiku 5.5, low effort (`OUTREACH_MODEL`, the owner, 2026-11-13) |
+| Hermione | Haiku 5.5, low effort (`PRONUNCIATION_MODEL`, the owner, 2026-11-30: "start on haiku") |
 
-Claude list prices per million tokens (cached 2026-10-06; check
+Claude list prices per million tokens (cached 2026-10-06; they agree with
+`metering.PRICES`, checked 2026-12-13; check
 <https://platform.claude.com/docs/en/about-claude/pricing>):
 
 | Model | ID | In / out | Use for |
@@ -405,7 +408,7 @@ The models are the ones decided (Models decided, and §440, §455, §456).
 | **Mclovin** | Code: source screen, quotes, figures, dates, websites, advice, superlatives, mixed stories; the writer's one rewrite of a failed sentence (none in 20 measured episodes, §438); Haiku on pages the screen cannot settle, ahead of the tap only. **Support is off** (§452-§453): no grounding checker and no second look | Haiku 5.5 (screen); the writer (rewrites) | **~$1** *(est.)* | ~$0.0001 |
 | **Consuela** | ~5 new articles digested; dedupe pairs and periodic combs (code first, Haiku on unsure pairs, Sonnet on the few still unsure); demographic totals in code | Haiku 5.5, batched; Sonnet 5.5 review | **~$5-6** *(est.)* | ~$0.0006 |
 | **Keith** | Code watching; a write-up per incident (not per episode); usage APIs free; email through `mail.py` | Haiku 5.5; Sonnet 5.5 summaries | **<$1** *(est.)* | ~$0 |
-| **All eight** | | | **~$45-50** | **~0.45-0.5¢** |
+| **All eight on the episode path** (Egan and Hermione are an admin's button and a nightly run, below) | | | **~$45-50** | **~0.45-0.5¢** (`IT_COST_PLAN_AGENTS_CENTS` = 0.45) |
 
 **Nightly, whatever the volume** (a month): Mclovin's review - 40 of his
 verdicts each night on Opus 5.5 (`SUPERVISOR_REVIEW_PER_RUN`), ~$0.011 a
@@ -417,8 +420,13 @@ API at half price (`NANDO_JUDGE_BATCH`, §502): **~$0.80** if the batch
 reads the cached tree, up to ~$3 if it never does *(est. from the measured
 prompt: ~5,850 tokens of rule books and tree, ~1,100 of episode, ~200
 out)*. The owner's own reviews on /admin (Categories) cost nothing; the
-one-time comparison against Opus, once only, about **$1.50** in all. About
-**$14 a month** together, only while each agent is on. Neither grows with
+one-time comparison against Opus, once only, about **$1.50** in all.
+Hermione's nightly read (§860, `pronunciation:read` at 06:00 Eastern): at most
+400 names a night and only names not yet read at their present respelling -
+§707's ~15 cents for her first ~1,800 names, spread over about five nights,
+then only each day's new respellings: **under $1 a month** *(est.)*. About
+**$14-17 a month** together *(13 + 0.80-3 + under 1)*, only while each agent is
+on. Neither grows with
 listeners: each is capped per night.
 
 **Fixed machines**: **none needed now.** The grounding checker was measured
@@ -430,8 +438,9 @@ first, M10 at about 1,000 monthly listeners).
 
 **Where the money goes:** Shakespeare is ~80% of all agent spend - ~$37 per
 10,000 episodes on Haiku, against ~$68 in the old Sonnet-ahead plan (§437: no
-arm measurably better; the owner chose Haiku, §440). Everything else together is ~$8-9 per
-10,000 episodes plus the nightly ~$30 a month.
+arm measurably better; the owner chose Haiku, §440). Everything else together is ~$9-14 per
+10,000 episodes *(C3P0 1.5 + Nando 1-5 + Mclovin 1 + Consuela 5-6 + Keith under 1)*,
+plus the nightly ~$14-17 a month.
 
 **How to keep it low without costing quality** - safe levers, per agent:
 
@@ -473,7 +482,10 @@ to do. **Status:** built as code, with no planner model (§350): `agents/netenya
 routes each episode (`for_episode`, the pipeline's one hook), checks the
 closed vocabulary (`validate`), holds an agent after `HOLD_AFTER` failures
 in a row (never for spend), and runs the background loop (`tick`), only
-when `AGENTS=1`. No agent is built, so it routes no work yet.
+when `AGENTS=1`. Every agent is built now, so he routes the work of each
+one that is switched on; a hold is released only by the owner from /admin
+(`netenyahu.release`, §810), and a vendor's 429/5xx (`UNAVAILABLE`) never
+counts towards one.
 
 **Purpose.** One place that knows **every agent's limits, capabilities and
 purpose**: whether it is on for this surface, its ceiling, its fallback,
@@ -484,7 +496,8 @@ call each other; Netenyahu hands each one the typed output of the last.
 
 1. **Keep the roster** - each agent registers its purpose, its tasks, its
    surfaces, its triggers, its ceilings, its fallback, its rule book and its
-   pipeline stage: C3P0, Nando, Sonic, Shakespeare, Mclovin, Consuela, Keith.
+   pipeline stage: C3P0, Nando, Sonic, Shakespeare, Mclovin, Consuela, Keith,
+   and since §580 and §707 Egan and Hermione (`agents/roster.py`).
 2. **Per episode, direct who works** - from settings and surface: C3P0 and
    Nando with EI at the request; the plugins and Sonic in parallel; Mclovin
    screening each packet as it lands; Shakespeare and the writer once both
@@ -603,7 +616,7 @@ Each case is a test with a fake agent or planner returning the bad answer.
 | Setting (proposed) | What it is |
 |---|---|
 | `AGENTS` | `0` (default) / `1` |
-| `AGENTS_EXPECTED_CENTS_PER_EPISODE` | The cost plan Keith compares against (proposed) |
+| `IT_COST_PLAN_AGENTS_CENTS` | 0.45: the cost plan per episode Keith compares against (built as this name, §492; below `IT_COST_WELL_BELOW` = 0.25 of it is an urgent incident, §810) |
 | `OVERLORD_TICK_SECONDS`, `OVERLORD_MAX_TASKS_PER_TICK` | 300, 3 |
 | `OVERLORD_PLANNER_MODEL` | Empty = rules only |
 | `AGENT_RULES_PUBLIC_KEY` | The owner's public key that checks the rule-book manifest (Locked rule books); no setting turns the check off |
@@ -620,7 +633,9 @@ per surface (editions first) or per agent.
 **alongside Episode Intelligence**, with Nando - one stage, before any
 source is asked; on searchFAM in front of the first word, on myFAM, DailyFAM,
 Trending and the write-ahead before the tap, warmed with the brief
-([myfam-warms-briefs]). **Status:** planned (§314).
+([myfam-warms-briefs]). **Status:** built (§370, §375, §425-§431; "Built"
+notes under Plugin options), off by default (`CONTEXTUALIZER=0`); while he
+works his title is the episode's (`CONTEXTUALIZER_TITLES=1`, §375).
 
 **Purpose.** Analyse the search or call: work out exactly what is being
 asked about, which plugins to call and with what, what Sonic should fetch
@@ -833,7 +848,7 @@ latency matters more here than for any other agent.
 | `CONTEXTUALIZER` | `0` / `1`, off by default |
 | `CONTEXTUALIZER_MODEL` | `anthropic:claude-haiku-5-5`, inside the brief's call (decided 2026-10-30); empty = code rules |
 | `EI_AHEAD_EFFORT` | `high` ahead of the tap with C3P0 on (decided 2026-10-30); the search path keeps `EI_EFFORT` |
-| `ARCHIVE_ALONE`, `ARCHIVE_ALONE_TTL_SECONDS` | The archive answering an empty search alone, past or settled things only (responsibility 8, decided 2026-10-28) |
+| `ARCHIVE_ALONE`, `ARCHIVE_ALONE_TTL_SECONDS` | Proposed, not in `config.py` (2026-12-13): the archive answering an empty search alone, past or settled things only (responsibility 8, decided 2026-10-28) |
 | `CONTEXTUALIZER_TITLES` | `1`: C3P0's title is the episode's title (decided by the owner, 2026-10-28; built, §371); `0` keeps the writer's `<<TITLE:>>` |
 
 Open: in tandem as part of EI's own call, or a separate call run alongside it?
@@ -853,8 +868,9 @@ writer writes. On searchFAM a listener waits through its work; on myFAM,
 DailyFAM, Trending and the write-ahead it runs before the tap. **Status:**
 built ahead of the tap, off by default (`agents/editor.py`, §437): the
 outline by sentence number, checked in code; the comparison of item 37 in
-`tools/editor_eval.py`. searchFAM's hand-over waits on the first-chunk
-measurement (§438).
+`tools/editor_eval.py`. On searchFAM he plans beside the writer, at low
+effort, when `EDITOR_TANDEM=1` (§455-§456; off by default in code, 8 s,
+`EDITOR_TIMEOUT_SECONDS`).
 
 **Purpose.** Be the journalist in the room. The writer today reads the
 packets raw and plans in its head; Shakespeare decides what matters, what the
@@ -995,8 +1011,8 @@ Per episode ~10k in / 1k out; costs at **10k episodes/month** (×10 for 100k).
 |---|---|
 | `EDITOR_AGENT` | `0` / `1`, off until the eval says it helps (not `EDITOR`, which most machines already set for a text editor; the owner, 2026-10-30) |
 | `EDITOR_MODEL`, `EDITOR_SEARCH_MODEL` | Editions and write-ahead (`anthropic:claude-haiku-5-5` at `EDITOR_EFFORT=high`, decided 2026-11-03 on §437's comparison); searchFAM (`anthropic:claude-haiku-5-5`, decided 2026-10-30) |
-| `EDITOR_TIMEOUT_SECONDS`, `EDITOR_AHEAD_TIMEOUT_SECONDS` | Ceilings; past them the writer reads the packets |
-| `EDITOR_RERANKER` | Empty, or the reranker |
+| `EDITOR_TIMEOUT_SECONDS`, `EDITOR_AHEAD_TIMEOUT_SECONDS` | 8, 60: ceilings; past them the writer reads the packets |
+| `EDITOR_RERANKER` | Proposed, not in `config.py` (2026-12-13): empty, or the reranker |
 | `EDITOR_PLAYBOOK` | The journalism playbook's file |
 | `EDITOR_TANDEM`, `EDITOR_TANDEM_OPENING_WORDS`, `EDITOR_TANDEM_WAIT_SECONDS` | `0` (off), 30, 7: on searchFAM he plans beside the writer at low effort - never in front of the first word; once 30 words are spoken the writer waits for his plan until 7 s from its start, then a second writer call writes the rest from it; late or empty, the writer carries on as today (§456) |
 | *(no setting)* the story's shape | Ahead of the tap he may change the brief's shape (`EditorAnswer.shape`, a closed list of `episode_intelligence.STRUCTURES`, `in_progress` included); the writer's shape note and the quality row follow him. On searchFAM the brief's shape stands (the owner, 2026-11-09, §524) |
@@ -1229,11 +1245,11 @@ unsure sentence (~1.5k in / 50 out); costs at **10k episodes/month**
 | Setting (proposed) | What it is |
 |---|---|
 | `SUPERVISOR` | `0` / `1`, off by default |
-| `SUPERVISOR_SCREEN` | On: opinion pieces and blog posts dropped from both packets |
-| `SUPERVISOR_MODEL`, `SUPERVISOR_GROUNDING` | `anthropic:claude-haiku-5-5` on unsure sentences (decided 2026-10-30); the grounding checker (not decided) |
-| `SUPERVISOR_UNSURE_BAND` | The checker's score range sent to the model (proposed) |
-| `SUPERVISOR_REPAIRS` | `1` repair per sentence |
-| `SUPERVISOR_TIMEOUT_SECONDS` | Per-sentence ceiling; past it the sentence plays unchecked, and the miss is recorded and reported to Keith (decided 2026-10-29) |
+| *(no switch of its own)* the source screen | Runs whenever `SUPERVISOR=1` (§434): opinion pieces and blog posts dropped from both packets; `SUPERVISOR_SCREEN_MODEL` (Haiku 5.5), `SUPERVISOR_SCREEN_TIMEOUT_SECONDS` 20, `SUPERVISOR_SCREEN_MAX_TOKENS` 2000 |
+| `SUPERVISOR_MODEL`, `SUPERVISOR_GROUNDING` | `anthropic:claude-haiku-5-5` on unsure sentences (decided 2026-10-30); the grounding checker, empty - measured and not installed (§451-§453) |
+| `SUPERVISOR_GROUNDING_HIGH`, `SUPERVISOR_GROUNDING_LOW` | 0.8, 0.2: the checker's score band sent to the model (built under these names; proposed as `SUPERVISOR_UNSURE_BAND`) |
+| `SUPERVISOR_MAX_REPAIRS`, `SUPERVISOR_REPAIR_TIMEOUT_SECONDS`, `SUPERVISOR_ENFORCE` | 4 rewrites an episode at most, one per sentence, 2 s each; the checks that send a sentence back (`quote,quote_length,website,advice,superlative,dates,mixed`) |
+| `SUPERVISOR_TIMEOUT_SECONDS` | 2 s (§453): per-sentence ceiling; past it the sentence plays unchecked, and the miss is recorded and reported to Keith (decided 2026-10-29) |
 
 Decided: an opinion is kept only when the request explicitly asks for a
 person's view (2026-10-28). `FigureGuard` was kept narrow so a story survives it
@@ -1255,8 +1271,10 @@ blogs dropped; "analysis" kept as reporting; no advice.
 Database inventory specialist, §307; consolidated with the archive intake,
 2026-10-26). **Works in:** the background, **inside the backend database
 (MongoDB)** - its only writer. A listener reaches its work only through Sonic
-and packet two. **Status:** planned; the archive is built (§308,
-`history_archive.py`, `ARCHIVE.md`), so Consuela is next. Phase 2 has begun:
+and packet two. **Status:** built (Phase 2, §396-§402, §466-§467), off by
+default (`HOUSEKEEPER=0`) and a dry run when on (`HOUSEKEEPER_DRY_RUN=1`,
+`HOUSEKEEPER_DEDUPE_DRY_RUN=1`); the archive is §308's (`history_archive.py`,
+`ARCHIVE.md`). What Phase 2 built:
 the archive is filed by node and keeps live readings as a series (§396),
 only an approved provider's material is stored (§397), and she consolidates
 each article as it enters, as a dry run first (§399, `agents/housekeeper.py`),
@@ -1677,7 +1695,11 @@ answer an empty search alone for past or settled things only (closing §316).
 
 **Keith Wong, the IT guy** (named by the owner, 2026-10-26). **Works in:**
 operations, beside Netenyahu - it watches every box and touches none of an
-episode's content. **Status:** planned (§340). **Solution-oriented:** it
+episode's content. **Status:** built as code (Phase 4, §480-§496; emails
+§802), off by default (`IT_AGENT=0`): usage monitors hourly, incidents with
+a plan every few minutes, the nightly tag check, the rule-book checks, cost
+per episode against the plan, his fixes; `IT_MODEL` is not called yet
+(§860). **Solution-oriented:** it
 fixes what it may, and brings a plan for what it may not.
 
 **Responsibilities.**
@@ -1884,7 +1906,7 @@ pick from the list. After the shared preamble:
 | `IT_BUDGETS` | The owner's monthly budget per service in dollars, `runpod=300,anthropic=200`; empty shows the spend with no share (built, §483) |
 | `IT_FIXES` | Empty: observe only, each fix that would apply written to the fix report as "would"; then a list of those switched on - `reverify_voice`, `rerun_job` (once in the server's life, §495), `hold_agent` (built, §490) |
 | `IT_MODEL`, `IT_SUMMARY_MODEL` | `anthropic:claude-haiku-5-5` for incidents, `anthropic:claude-sonnet-5-5` for `/admin` summaries (decided 2026-10-30) |
-| `IT_NOTIFY_WARN`, `IT_NOTIFY_URGENT` | The channels: the pop-up for every alert, email too for urgent ones (decided 2026-10-28) |
+| *(no setting)* the channels | The pop-up on every admin page for every alert, email too for urgent ones (decided 2026-10-28; built in code, §489; proposed as `IT_NOTIFY_WARN`, `IT_NOTIFY_URGENT`); at most four emails a day, once a day a cause (§802) |
 | `IT_ALERT_EMAIL` | `Admin@familiarize.net` (the owner, 2026-10-28) - set in the environment, never in code |
 | `RENDER_API_KEY`, `RUNPOD_API_KEY`, `ATLAS_PUBLIC_KEY` + `ATLAS_PRIVATE_KEY` (with `ATLAS_PROJECT_ID`, `ATLAS_CLUSTER`), `CLOUDFLARE_ANALYTICS_TOKEN` | Usage keys via `FAM_SECRETS`; RunPod's is the voice's own (§483), Atlas's a Project Read Only key (§484) |
 
@@ -1905,7 +1927,10 @@ no budget cap - Keith watches cost per episode instead.
 **Nando, the categorizer** (named by the owner, 2026-10-28). **Works in:**
 at the request, **in tandem with Episode Intelligence and C3P0** - before
 anything is researched - and once more after the writer, to confirm.
-**Status:** planned (§340).
+**Status:** built (§371-§391, §501-§505; "Built in code" under Plugin
+options), off by default (`CATEGORIZER=0`): code first, his own Haiku call
+when nothing solid files the request (§379), graded nightly by his answer key
+(§381, Sonnet since §503).
 
 **Purpose.** Nando has **complete responsibility for pinpointing the
 category** a request falls into, within FAM's category tree. One decision,

@@ -62,7 +62,7 @@ Filter for each of these ([how](README.md#reading-the-health-page)):
 
 > **If any differs:** find that symptom in the list at the top of this page.
 > **If `build → short` differs from step 1:** the latest merge has not
-> deployed. Render → **fam** → **Events** says why
+> deployed. Render → **FAM** → **Events** says why
 > ([04 Task 1](04_RENDER.md#task-1-watch-a-deploy)), and check Auto-Deploy
 > ([04 Task 3 step 6](04_RENDER.md#roll-back-to-the-last-good-version)).
 
@@ -105,7 +105,7 @@ replay from your history.
    > **Check:** each is close to last week. **Anything that has doubled goes
    > to the owner.**
 
-2. **Heavy users.** Render → **fam** → **Shell**
+2. **Heavy users.** Render → **FAM** → **Shell**
    ([how](04_RENDER.md#using-the-shell)), and run:
 
        python tools/usage_report.py --days 7 --flagged
@@ -135,7 +135,7 @@ replay from your history.
 
 1. Check it is not you: try the address again, and on your phone with Wi-Fi
    off.
-2. Render → **fam** → **Events**. Read the top few lines.
+2. Render → **FAM** → **Events**. Read the top few lines.
    - **A merge deployed shortly before it broke?** Probably that. Go to
      step 3.
    - **A setting was saved shortly before it broke?** Put that setting back
@@ -150,7 +150,7 @@ replay from your history.
    > **Check:** within 5 minutes, `/api/health` loads and shows the older
    > code, and the app works.
 
-4. Render → **fam** → **Logs**. Scroll to the bottom.
+4. Render → **FAM** → **Logs**. Scroll to the bottom.
 
    > **Look for:** `Traceback`, `ERROR`, or anything about the database.
    > Copy the last 50 lines.
@@ -195,7 +195,7 @@ These are two different problems. Both are about the Anthropic key.
 | `mode` = `live`, `credentials → state` = `rejected` | The key is set, but the start-up check failed: usually Anthropic **refused** it, sometimes Anthropic was down at that moment (`detail` says which). New episodes fail. | step 3 |
 | `mode` = `live`, `credentials → state` = `ok`, but episodes still fail | The key worked at start-up, and has since been disabled, run out of spend, or Anthropic is down | step 3 |
 
-**2. The setting is empty.** Render → **fam** → **Environment**. Is
+**2. The setting is empty.** Render → **FAM** → **Environment**. Is
 `ANTHROPIC_API_KEY` there?
 - **It has gone:** someone deleted it. Look at **Events** for when. Tell the
   owner, then put a key back ([03 → Replace the key](03_CLAUDE.md#replace-the-key-only-if-it-leaked-or-the-owner-asks)).
@@ -253,12 +253,12 @@ Look at **Perplexity** and **Parallel** first.
    > **Check:** `database → backend` is `postgres`, `database → reachable` is
    > `true`, `storage → ephemeral` is `[]`.
 
-2. Render → **fam** → **Environment**.
+2. Render → **FAM** → **Environment**.
 
    > **Check:** a setting named `DATABASE_URL` is there. (Do not open it or
    > change it.)
 
-3. Render → **fam** → **Events**: did anyone change a setting recently?
+3. Render → **FAM** → **Events**: did anyone change a setting recently?
 4. Render → the database: is it **Available**? Any recent restore or change?
 5. **Call the owner** with what you found, whatever it is. **Do not restore
    anything yourself**: a restore deletes everything written since the
@@ -372,7 +372,7 @@ listed here:
 
 3. **One or two accounts:** copy that part of the report and send it to the
    owner. The owner can move an account to the limited free plan.
-4. **Everyone:** Render → **fam** → **Environment**: is `ENFORCE_QUOTAS`
+4. **Everyone:** Render → **FAM** → **Environment**: is `ENFORCE_QUOTAS`
    still `1`? Did a recent merge change something? Tell the owner either way.
 
 ---

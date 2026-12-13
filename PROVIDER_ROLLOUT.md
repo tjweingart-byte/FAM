@@ -1,5 +1,12 @@
 # Turning the live providers on
 
+> **As of 2026-12-13 (PROBLEMS.md §1-§888).** The four live providers are
+> GDELT, BALLDONTLIE (sports), Tiingo (markets, since §418; Finnhub is
+> removed) and Polymarket. Trending's GNews is set up in `TRENDING.md`;
+> weather and local news in `LOCAL_NEWS_AND_WEATHER.md`. The research
+> ladder is Perplexity, then Parallel, then GDELT (`research.FALLBACK_RUNGS`;
+> `RESEARCH_BACKEND` defaults to `perplexity`).
+
 Step-by-step, per provider. **Every step here has to be run somewhere with
 network** — the build container's egress policy blocks all of these hosts, so
 nothing below has been executed against a live service.
@@ -16,11 +23,13 @@ routing around it:
     data.gdeltproject.org   (GDELT's export files, §211)
     gamma-api.polymarket.com
     api.balldontlie.io
-    finnhub.io
+    api.tiingo.com          (was finnhub.io until §418)
+    gnews.io                (Trending, TRENDING.md)
 
-`api.exa.ai` is blocked from the build container too, and Exa works in
+The research backends are blocked from the build container too and work in
 production — which is how we know this is a container policy and not
-provider-specific.
+provider-specific (written when Exa was the backend; not re-checked
+2026-12-13).
 
 ---
 
@@ -49,7 +58,8 @@ last rung of the research ladder when the search comes back empty. No proxy and 
 paid plan are needed.
 
 **`GDELT_CROSS_CHECK`** (off by default) searches GDELT on every researched
-episode *after* Exa has answered. It was left off on Render in §144: on 24/09
+episode *after* the web search has answered (Exa when this was written;
+Perplexity or Parallel now). It was left off on Render in §144: on 24/09
 it was on, and every episode waited out a DOC API timeout for nothing. Since
 §211 it searches the local copy, so it costs GDELT nothing and the episode a
 local read. If you turn it on, watch `/api/sources` for `retrievers` showing
@@ -60,20 +70,10 @@ The Trending row is built from GNews now (`trending_bank.py`). Set, it adds
 the old GDELT theme sweep as a second input to the story pool, which already
 reads GDELT's local copy directly.
 
-**Step 4, and this is a judgement call rather than a config change.** Look at
-the row. The tile questions are currently templated:
-
-    what is actually driving the news about {subject} right now
-
-That is only just on the right side of the rule that a tile carries a question
-rather than a headline. If the row reads thin, the fix is one model call per
-refresh window turning the top themes into real questions — one call for
-everybody, which the shared clock makes affordable. **Decide this with the row
-in front of you**, not in advance.
-
-**Also decide:** connecting any source means the bank stops being entirely
-hand-written, and CLAUDE.md treats "one bank for everyone" as settled. The 28
-written topics have taste in them a generated row will not.
+*(Steps 4 and "Also decide" asked whether templated GDELT theme tiles
+belonged on the row. Both are settled: the story pool composes every tile
+with one model call per refresh window (`stories.compose`, §135), and the
+Trending row is GNews's edition, never GDELT, since §139.)*
 
 ---
 
@@ -84,14 +84,16 @@ scoreboard, the myFAM sweep's live scores, standings, last and next games,
 Formula 1, UFC, and player and injury reports (§275).
 
 **Step 1.** Sign up at balldontlie.io. The free plan reads rosters, teams and
-games at 5 requests a minute - enough to verify; standings, injuries and
-season figures need ALL-STAR, soccer injuries and golf and tennis figures
-GOAT.
+games at 5 requests a minute - enough to verify; standings, injuries,
+season figures and box scores need ALL-STAR, soccer injuries and golf and
+tennis figures GOAT (`balldontlie.ENDPOINT_TIERS`). **FAM's own plan is
+ALL-ACCESS** (every sport and endpoint, §419; `BALLDONTLIE_TIER=all-access`),
+which the matchup pages (§865-§876) and the league scoreboard (§883) rely on.
 
 **Step 2.**
 
     BALLDONTLIE_API_KEY=...
-    BALLDONTLIE_TIER=free          # the plan you bought: free | all-star | goat
+    BALLDONTLIE_TIER=free          # the plan you bought: free | all-star | goat | all-access
     python tools/verify_live.py --domain sports --query "Kansas City Chiefs game"
 
 The key is the switch (`LIVE_SPORTS_PROVIDER` unset means `balldontlie` once
@@ -109,11 +111,32 @@ asked, and `/admin` counts every request with a row per league. Set
 
 ---
 
-## 3. Finnhub — $0 to start, $11.99/mo when you monetise
+## 3. Tiingo — markets (Finnhub until §418)
+
+**Step 1.** Sign up at tiingo.com and set:
+
+    TIINGO_API_KEY=...
+    TIINGO_PLAN=free               # free | power | commercial | redistribution
+    python tools/verify_live.py --domain markets --query "Apple"
+
+The key is the switch (`LIVE_MARKETS_PROVIDER` unset means `tiingo`). The
+free plan has FAM's own stops (45 an hour, 950 a day; `TIINGO_HOURLY_REQUESTS`
+and `TIINGO_DAILY_REQUESTS` set a stop on any plan, §421). Only
+`redistribution` is licensed for listeners; `/admin` and `/api/health` flag
+any other plan in red (§207, `render.yaml`). Prices are on Tiingo's own page
+and are not kept here.
+
+**Step 2.** Check the session wording (computed by `tiingo.session`, since
+Tiingo has no status endpoint) and the credit: an episode that used Tiingo
+ends "Market data powered by Tiingo." and lists Tiingo first in its sources
+(§566). The markets sweep (every two hours) also reads a month of closes for
+followed companies' stock pages (`STOCK_HISTORY_PER_SWEEP`, 8 a sweep, §887).
+
+### Finnhub — history
 
 > **Removed (PROBLEMS.md §418).** Finnhub and API-Sports are out of the code.
-> Markets are Tiingo's: set `TIINGO_API_KEY` and `TIINGO_PLAN` (free | power |
-> commercial | redistribution). This section is history.
+> The steps below are what Finnhub needed; prices are as they were then
+> (not re-checked 2026-12-13).
 
 **Step 1.** Sign up at finnhub.io. Free is 60 req/min.
 
@@ -232,7 +255,7 @@ and not the one you are turning on.
     GDELT=1                  # the attention half, keyless, does the most work
     STORIES_POLYMARKET=1     # keyless; a betting product, so it is opt-in
     BALLDONTLIE_API_KEY=...  # today's games; already set if you did §2 above
-    FINNHUB_KEY=...          # what moved; already set if you did §3 above
+    TIINGO_API_KEY=...       # what moved; already set if you did §3 above
 
 **What to watch afterwards.** `/api/health` carries `stories`, which reports
 per source and includes `degraded` - how many tiles in the pool were templated
@@ -258,18 +281,20 @@ on demand.
 2. **Polymarket** — free, no account, broadest topical coverage for the least
    work.
 3. **BALLDONTLIE** — the motivating case, and the first one that costs money.
-4. **Finnhub** — narrowest audience of the four; do it when someone asks about
+4. **Tiingo** — narrowest audience of the four; do it when someone asks about
    a price.
 
-Total to run all four: **$0** until BALLDONTLIE's free plan bites, then its
-flat plan for every league.
+Total to run all four: **$0** on the free plans (GDELT and Polymarket are
+keyless; BALLDONTLIE and Tiingo have free plans), but neither free plan is
+licensed for listeners, so a public FAM pays BALLDONTLIE's flat plan and
+Tiingo's redistribution plan (prices on their own pages; not kept here).
 
 ## After each one
 
     python tools/verify_live.py          # what is configured and whether it answers
     python tools/stories_report.py --dry # what myFAM would offer, without spending
     curl localhost:8000/api/health       # live_facts, live_sources, trending,
-                                         # gdelt, stories
+                                         # trending_bank, gdelt, stories
 
 `/api/health` distinguishes three states on purpose — configured and
 operational, configured but unavailable, and not configured. **None of them

@@ -5,12 +5,12 @@ FAM keeps files in a Cloudflare storage service called **R2**, in a
 
 | Folder in the bucket | What | Kept for |
 |---|---|---|
-| `recent/` | Every episode's audio | 7 days |
-| `kept/` | Audio someone saved, shared or vibed | As long as someone holds it |
-| `images/` | Every picture: profile photos, mix covers, category pictures | As long as FAM uses it |
+| `recent/` | Every episode's audio | 7 days (FAM's own clean-up); the bucket's own rule deletes anything still there at 8 days (`deploy/r2-lifecycle.json`) |
+| `kept/` | Audio someone saved, shared or vibed | As long as someone holds it. Moved to Cloudflare's cheaper "Infrequent Access" storage after a day (`deploy/r2-lifecycle.json`) |
+| `images/` | Every picture: profile photos, mix covers, category pictures, team logos | As long as FAM uses it |
 
-FAM adds and deletes these files itself, every hour. **You never need to
-touch the files.**
+FAM adds and deletes these files itself, every hour (the clean-up runs on
+`fam-worker`, §795). **You never need to touch the files.**
 
 Why it matters: when a listener **replays** an episode, their phone fetches
 the audio straight from Cloudflare (free). If that fails, FAM streams it
@@ -97,7 +97,7 @@ permission.
    > **Check:** you see an **Access Key ID** and a **Secret Access Key**.
    > They are shown only once. Keep this page open until step 3 is done.
 
-3. Render → **fam** → **Environment** → **Edit**. Replace the values of
+3. Render → **FAM** → **Environment** → **Edit**. Replace the values of
    **only these two**: `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`. Leave
    every other `R2_…` and `AUDIO_…` setting alone. **Save, rebuild, and
    deploy**.
@@ -120,7 +120,7 @@ permission.
 ## Emergency switches
 
 You may use this without asking. Tell the owner afterwards. Set it on Render
-**fam** → **Environment** ([how](04_RENDER.md#task-4-change-a-setting-environment-variable)).
+**FAM** → **Environment** ([how](04_RENDER.md#task-4-change-a-setting-environment-variable)).
 
 | Problem | Set | Result |
 |---|---|---|

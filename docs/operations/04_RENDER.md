@@ -305,12 +305,13 @@ and the history archive are in MongoDB Atlas instead ([07](07_MONGODB.md)).
    > **Check:** below 80%. Above that, tell the owner (a bigger plan is
    > their decision).
 
-4. Health page → filter for `fit` (under `database`).
+4. Health page → filter for `advice` (under `database → fit`).
 
-   > **Check:** the advice word is `fits`. `compact` (a fifth or more of
-   > what is stored is deleted rows waiting to be reclaimed) or "near the
-   > plan's memory" (live data past 80% of `DATABASE_MEMORY_MB`, 1024): tell
-   > the owner. Both come from `/api/health` → `database.fit` (§764).
+   > **Check:** it says `fits`. If it starts `compact` (a fifth or more of
+   > what is stored is deleted rows waiting to be reclaimed) or says the
+   > live data is near the plan's memory (past 80% of `DATABASE_MEMORY_MB`,
+   > 1024 MB): tell the owner. (`app.py`, `FIT_DEAD_SHARE` and
+   > `FIT_FULL_SHARE`, §764.)
 
 <a id="take-a-database-backup"></a>
 ### Take a database backup

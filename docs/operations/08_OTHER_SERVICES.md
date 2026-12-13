@@ -2,7 +2,7 @@
 
 FAM uses about a dozen other services for research, news, sports, markets,
 weather, pictures, email and sign-in. Each one has a key stored on Render
-**fam** → **Environment**. **None of them are on staging.**
+**FAM** → **Environment**. **None of them are on staging.**
 
 **FAM is built so that losing any one of these makes episodes worse, never
 absent.** It records every failure, so the quickest way to find a failing
@@ -40,8 +40,9 @@ service is the admin page.
 | **Parallel** | `PARALLEL_API_KEY` | Second choice for research | FAM falls back to GDELT |
 | **GDELT** | `GDELT` = `1` (no key) | World news; the last research fallback | Fewer live stories |
 | **Wikimedia** | `WIKIMEDIA_ENTERPRISE_USERNAME`, `…_PASSWORD` | Facts about named people and organisations | Falls back to free Wikipedia |
-| **GNews** | `GNEWS_KEY`, `GNEWS_PLAN` | The **Trending** row, rebuilt at 05:00 and 17:00 Eastern | Trending is empty (no fallback, on purpose) |
-| **BALLDONTLIE** | `BALLDONTLIE_API_KEY`, `BALLDONTLIE_TIER` | Every sports score and schedule | Sports episodes say they have no score. FAM never makes one up. |
+| **GNews** | `GNEWS_KEY`, `GNEWS_PLAN`, `GNEWS_DAILY_REQUESTS` | The **Trending** row, rebuilt at 05:00 and 17:00 Eastern; also the watcher's headlines for followed subjects, which only spends what Trending leaves (§848) | Trending is empty (no fallback, on purpose) |
+| **BALLDONTLIE** | `BALLDONTLIE_API_KEY`, `BALLDONTLIE_TIER` | Every sports score and schedule, and the game pages' figures | Sports episodes say they have no score. FAM never makes one up. |
+| **TheSportsDB** | `SPORTSDB_API_KEY` | Team and league logos on score cards and episode pictures (§816, §819) | Cards show the team's initials instead |
 | **Tiingo** | `TIINGO_API_KEY`, `TIINGO_PLAN` | Every market price | Market episodes have no figures |
 | **Polymarket** | `LIVE_ELECTIONS_PROVIDER`, `STORIES_POLYMARKET` (no key) | Election and event forecasts | The forecast line is missing |
 | **NWS** | none | US weather | Falls back to Open-Meteo |
@@ -50,7 +51,9 @@ service is the admin page.
 | **Email** (**TODO(owner):** which provider) | `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Password resets, **and every alert email** | "Forgot password?" disappears, **and you stop getting alerts** |
 | **Google sign-in** | `GOOGLE_CLIENT_IDS` | Sign in with Google | That button fails; email sign-in still works |
 | **Apple** | `APPLE_CLIENT_IDS`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `IOS_BUNDLE_ID` | Sign in with Apple; the iOS app's links | Apple sign-in fails |
-| **Web push** | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | "Your mix is ready" notifications | No notifications |
+| **Web push** | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | "Your mix is ready" notifications in the browser | No notifications. (None of the three was on `FAM` on 12.7, by `render-worker.yaml`'s copy of its list. **TODO(owner):** set up, or delete this row.) |
+| **Twilio** | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Text messages: the "you're off the waitlist" text | The text is not sent; the email still is. (On 12.7 Twilio refused every text: the From number did not match the account, §794.) |
+| **Stripe** | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*` | Paid plans on the web | Nobody can buy a plan on the web. (Plans are not enforced yet: `ENFORCE_QUOTAS` is `0`.) |
 | **Viral Loops** | `VIRAL_LOOPS_CAMPAIGN_ID`, `VIRAL_LOOPS_API_TOKEN` | The waitlist's referral programme | Nothing is lost: sign-ups queue up and are sent when it is back |
 
 **If it has been suspiciously quiet** (no alerts for a long time), check
@@ -89,17 +92,24 @@ Until that is filled in, send the problem to the owner instead.
 these, tell the owner within the hour instead of replacing them yourself:
 `VAPID_PRIVATE_KEY` (every listener's notifications depend on it),
 `RUNPOD_API_KEY`, `DATABASE_URL`, `APPLE_PRIVATE_KEY`, `SMTP_PASSWORD`,
-`VOICE_REGISTRY_TOKEN`.
+`VOICE_REGISTRY_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+`TWILIO_AUTH_TOKEN`, `WORKER_DEPLOY_HOOK`.
 
 Do this with nobody watching your screen.
 
 1. On the vendor's website, create a new key. Name it with today's date if
    it lets you. Copy it.
-2. Render → **fam** → **Environment** → **Edit**. Find the setting from the
+2. Render → **FAM** → **Environment** → **Edit**. Find the setting from the
    table above. Delete the whole old value, paste the new key, and click
    **Save, rebuild, and deploy**.
 
    > **Check:** **Events** shows `Deploy live` within 15 minutes.
+
+   Then Render → **fam-worker** → **Environment**: the same setting is
+   read from `FAM`. **Check** it shows the new value (last four
+   characters). If not, tell the owner before step 4: the worker would
+   still use the old key (GNews in particular is used by Trending, which
+   runs on `fam-worker`).
 
 3. Check the service is being used again. When depends on the service:
 

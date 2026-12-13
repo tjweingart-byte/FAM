@@ -1,7 +1,15 @@
 # Tile pictures
 
+> **As of 2026-12-13 (PROBLEMS.md §1-§888).** Since the last sweep: a new
+> category gets no first picture of its own - it borrows the nearest painted
+> one above it (`THUMBNAILS_NEW_NODES=0`, §826); a sports episode also wears
+> its team's real logo laid over the painting (§818-§846, `TEAM_LOGOS.md`);
+> `/admin/thumbnails` has Replace and Add on every card (§813) and a search
+> (§815); rails have no "View more" (§803); DailyFAM's loader draws a
+> stand-in while the picture comes (§886).
+
 One generated picture per branch of the category tree, shown on every myFAM
-tile and "View more" card whose episode falls under that branch. The word on
+tile whose episode falls under that branch. The word on
 the picture is the branch's broad facet - SPORTS, TECH, MONEY - never the
 branch itself. PROBLEMS.md §160 is the engineering log entry; this file is how
 to run it.
@@ -72,12 +80,18 @@ the same picture as another node's (a difference hash within
 live.
 
 A running server picks up pictures painted or approved from
-`tools/thumbnails.py` against the same database within 30 seconds; no
+`tools/thumbnails.py` against the same database within 30 seconds
+(`thumbnails.REFRESH_SECONDS`); no
 restart is needed.
 
 Pictures are painted **only** in the background (after the two-hourly category
-sweep, when `THUMBNAILS=1`), from `/admin/thumbnails`, or from
-`tools/thumbnails.py`. Nothing on a browse page can paint anything.
+sweep, `app._grow_categories`, run by the worker since §795, when
+`THUMBNAILS=1`), from `/admin/thumbnails`, or from `tools/thumbnails.py`.
+Nothing on a browse page can paint anything. **Since §826 the sweep paints
+no first picture for a category that has none** (`THUMBNAILS_NEW_NODES=0`):
+it borrows the nearest painted one above it, and nothing grows the tree
+without the owner (`rule:tree-candidates`). An admin can also put their own
+picture on any card (Replace, Add; §813).
 
 ## The look
 
@@ -145,12 +159,13 @@ team kit still fails the checker.
 
 | | |
 |---|---|
-| The 188 seed nodes, once | about **$12.70** (`tools/thumbnails.py plan` prints it) |
-| Each new node the vocabulary grows | about $0.07 - one image, no retries by default |
+| The 188 seed nodes, once (§160) | about **$13.60** (estimate: 188 × ~$0.0725; `tools/thumbnails.py plan` prints the current figure) |
+| Each node painted | about $0.0725 - one image at `THUMBNAILS_IMAGE_PRICE` ($0.067) plus ~$0.005 of Claude for the scene and the check (`tools/thumbnails.py plan`, 2026-12-13: $0.58 for 8 nodes); no retries by default |
 | Serving | nothing: one indexed read, cached for a year per device |
-| Ceiling | `THUMBNAILS_DAILY_IMAGES` images a day (60 by default, about $2.40) |
+| Ceiling | `THUMBNAILS_DAILY_IMAGES` images a day (60 by default, about $4.35 at ~$0.0725 each; it said $2.40 when an image was priced at $0.04) |
 
-These are list prices, not bills. Spend is recorded per image in
+These are estimates from list prices (Gemini's image price is the
+`THUMBNAILS_IMAGE_PRICE` setting, not re-checked 2026-12-13), not bills. Spend is recorded per image in
 `thumbnails.db` and shown on `/admin/thumbnails`, `/api/health` and
 `tools/thumbnails.py status`.
 
@@ -192,9 +207,11 @@ These are list prices, not bills. Spend is recorded per image in
    at once. **Repaint never takes a live picture away on its own**: a repaint
    that needs approval waits beside the live one (tiles keep the old picture
    until you approve the new), and a repaint that fails keeps the old one.
-9. **Turn on painting for new branches.** Set `THUMBNAILS=1`. Every sweep
-   then paints up to `THUMBNAILS_PER_SWEEP` new nodes inside the daily
-   ceiling, and they appear on tiles as they are approved.
+9. **Turn on background painting.** Set `THUMBNAILS=1`. Every sweep then
+   paints up to `THUMBNAILS_PER_SWEEP` nodes inside the daily ceiling, and
+   they appear on tiles as they are approved. Since §826 that is extras and
+   repaints only - a node with no picture borrows one unless
+   `THUMBNAILS_NEW_NODES=1`.
 
 ## Settings
 
@@ -212,6 +229,7 @@ These are list prices, not bills. Spend is recorded per image in
 | `THUMBNAILS_BROAD_NODES` | `10` | How many nodes directly under a facet, most searched first, get extras, beside the facets (§778); `0` paints no more |
 | `THUMBNAILS_BROAD_MIN_SEARCHES` | `3` | Kept searches at or under a broad node before it gets any extra (§778) |
 | `THUMBNAILS_PER_SWEEP` | `20` | Nodes one background sweep paints |
+| `THUMBNAILS_NEW_NODES` | `0` | `1` paints a first picture for a node that has none (off since §826: it borrows) |
 | `THUMBNAILS_REVIEW` | `flagged` | `flagged` / `all` / `none` - which clean pictures wait for a person |
 | `THUMBNAILS_DB` | project root | `/data/thumbnails.db` in the Dockerfile |
 
@@ -234,12 +252,14 @@ then answered **404 NOT_FOUND**, which is what the first real Paint run hit
 
 ## What is not done
 
-- **Nobody has seen a picture.** There is no Gemini key in the build
-  container. Every part of the loop is tested with fakes, and the request
-  shape follows Google's published `:predict` format. The first real run is
-  the test.
-- **Explore and DailyFAM covers are unchanged.** This covers myFAM rails and
-  their "View more" screens, which are the surfaces that drew the old icons.
-  DailyFAM mixes have their own square covers; Explore is a full-screen reel.
-- **A live game's subject never reaches the tree (§157),** so game cards show
-  the facet's picture until that is fixed.
+- **No picture has been painted from the build container** - there is no
+  Gemini key here, and every part of the loop is tested with fakes. Production
+  has painted since §164 (the first real run, which found Imagen 4 gone) and
+  the owner chose the look from real pictures (§166, §167).
+- **Playlist covers are separate.** This covers the rails and the player.
+  DailyFAM mixes (playlists on the listener's screen) have their own covers
+  (§741's grid of the day's pictures); exploreFAM's reel is out of the app.
+- **A game card wears its teams' logos, not a painting** (§816, §830): the
+  score cards draw both logos, and the loader draws them while the player's
+  picture comes (§886). An episode about a team wears the painting with the
+  team's logo laid over it (`TEAM_LOGOS.md`).

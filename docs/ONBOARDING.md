@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Official documentation, v1 |
-| **As of** | 2026-10-05 (code at `Main` after §207: quotas enforced in production) |
+| **As of** | 2026-12-13 (reflects `PROBLEMS.md` through §888; quotas off, §519) |
 | **Audience** | A new engineer or technical operator, in their first week |
 | **Companion docs** | [`BACKEND.md`](BACKEND.md) (server wiring), [`FRONTEND.md`](FRONTEND.md) (app wiring), [`DATA.md`](DATA.md) (stores), [`FINANCIAL.md`](FINANCIAL.md) and [`SCALING_TIMELINE.md`](SCALING_TIMELINE.md) (costs), [`PRODUCT_HISTORY.md`](PRODUCT_HISTORY.md) (every owner request), [`algorithm/ALGORITHM.md`](algorithm/ALGORITHM.md) (ranking, generated) |
 
@@ -25,9 +25,9 @@ about into short audio stories, when they want them and for as long as they
 have. Copy, onboarding and features are judged against that frame.
 
 What you hear is a **generated episode**. Claude writes it from fresh research
-and Chatterbox reads it aloud on a rented GPU. Nothing is pre-recorded, and
-A first play streams to the player as it is voiced; a replay may be read
-straight from cloud storage (§252).
+and Chatterbox reads it aloud on a rented GPU. Nothing is pre-recorded. A first
+play streams to the player as it is voiced; a replay may be read straight
+from cloud storage (§252).
 
 **The one-sentence spec:** *type a question, and within about a second audio
 starts giving the answer.* Seconds in front of the first word are wrong.
@@ -53,7 +53,7 @@ Two further facts shape most decisions:
   work is about inputs (the brief, the evidence packet, `examples/`), not
   about the prompt (§82, §108).
 - **Nobody has heard an episode in the production voice end to end.** That
-  listening test is the next move (`RUNPOD_PRODUCTION.md`).
+  listening test is the next move (`RUNPOD_PRODUCTION.md`, `[op-voice]`).
 
 ---
 
@@ -67,18 +67,18 @@ Learn these words before reading code. A `§` number is a section of
 | Term | Meaning |
 |---|---|
 | **Episode** | One generated audio story: a question, a length in minutes, a script and the PCM spoken from it. It is satisfied first and curious second. It is a story, not decoration. It lands on its most concrete line and stops, with no tease (`[satisfy-first]`, `[endings-do-not-tease]`). |
-| **searchFAM** | The search screen. You type or speak a question, choose a length (default 2 min, reset on every return to the app), and get an episode. It is the only surface where a model writes on the tap. |
-| **myFAM** (code name) | The rails screen. Its rails are Made for you, Trending, Most played episodes today, friends, What you missed last week and Pick up where you left off. **The listener sees "DailyFAM" here** (§185). |
-| **DailyFAM** (code name) | Named **mixes** of followed subjects, plus the A to Z catalogue. **The listener sees "myFAM" here** (§185). Code, ids, routes, history keys and these docs keep the code names. |
-| **Explore** | A reel of other listeners' *searched* episodes, replayed from the cache only. It has comments, vibes and saves, and it never generates (§203). It is opened by the exploreFAM pill. |
-| **Rail** | One horizontal row of four tiles on the rails screen (`SECTION_SIZE`). "View more" shows eight at a time. |
+| **searchFAM** | The search screen, the centre tab. You type or speak a question (voice search, §151; an opt-in "Hey FAM" wake word, §158), choose a length (1-5 min; it goes back to 1.5 on every return to the app, code `DEFAULT_LENGTH_MINUTES = 1.5`) and a voice, and get an episode. A **Private** lock keeps a search out of the library, history and friends' pages (§282). It is the only surface where a model writes on the tap. Its bookshelf button opens the **episode library**, an A to Z of others' cached episodes (`/api/myfam/catalog`). |
+| **myFAM** (code name) | The rails screen. Its rails are Made for you, Trending, Most played episodes today, What your friends are listening to and What you missed last week, with friends' faces, a teams-and-stocks strip and Pick up where you left off above them. **The listener sees "dailyFAM" here** (§185, §725). |
+| **DailyFAM** (code name) | `playfam` in code: named **mixes** of followed subjects. **The listener sees "myFAM" here, and a mix is shown as a "playlist"** (§185, §725). The screen has two tabs, **Explore** (first) and **Playlists** (§691). Code, ids, routes, history keys and these docs keep the code names. |
+| **Explore** | The first tab of the myFAM screen (§691): today's stories, the Trending edition first, then today's most played, filtered by category chips, with live Sports and Markets rails (`/api/explore/live`). Cached episodes only. The old exploreFAM reel (a swiping pill) is **gone from the app** (`[explore-reel]`); `/api/explore` stays for old clients. |
+| **Matchup / stock page** | A game card opens its matchup page (`screen-matchup`, §865); a price card its stock page (`screen-stock`, §887). Each has one play button; nothing is written before it is pressed. |
+| **Rail** | One horizontal row of **eight** tiles on the rails screen (`topics.SECTION_SIZE = 8`). There is no View more (§803). |
 | **Tile** | A title and an angle. It is scripted on tap unless already written or kept. |
-| **Mix** | A DailyFAM list of subjects or topic ids, such as `f:nfl` or `f:nfl~Eagles`. **It never holds audio.** It is public by default, and a (+) copy starts private. |
-| **Go Deeper** | The follow-up offered during and after an episode. It shows the predicted next question, a box and a length from 1 to 5 minutes. Opening it never stops the playing episode. |
-| **NEXT** | The writer's `<<NEXT: ...>>` line, a prediction of the likeliest follow-up. It is stored beside the script and served free by `/api/next`. The episode never mentions it. |
-| **Post-episode grid** | Four recommendations after an episode. The first auto-starts in 15 s. |
-| **Vibe** | A listener reposting an episode to friends, optionally with a caption. It shows as a 24-hour story. **In code it is `echo`** (`/api/vibe` and `/api/echo` are one handler). |
-| **Queue** | Add to / Go to Queue. It is client state only. |
+| **Mix** | A list of subjects or topic ids, such as `f:nfl` or `f:nfl~Eagles`. **It never holds audio.** It is public by default, and a (+) copy starts private. A topic's day is its top five stories in about 90 s (`[mix-top-five]`); a mix unplayed for 48 h goes dormant. |
+| **Go Deeper** | The follow-up offered during and after an episode: one sheet (§886) with the predicted next question drawn as a yellow lead tile, a box and a length from 1 to 5 minutes. Opening it never stops the playing episode. When an episode ends on the full player the same sheet opens, and **nothing starts by itself** (§686). |
+| **NEXT** | The writer's `<<NEXT: ...>>` line, a prediction of the likeliest follow-up. It is stored beside the script, filled after the store if missing (§807), and served free by `/api/next`. The episode never mentions it. |
+| **Vibe** | A listener reposting an episode to friends as a story made in a story editor (a layout, never an image). It shows as a 24-hour story. **In code it is `echo`** (`/api/vibe` and `/api/echo` are one handler). |
+| **Queue** | Add to / Go to Queue from the player's ⋯ and a dailyFAM tile's ⋯. It is client state only. |
 | **Saved for later** | A pointer and a toggle. There is no download button. |
 
 ### The machinery
@@ -86,19 +86,19 @@ Learn these words before reading code. A `§` number is a section of
 | Term | Meaning |
 |---|---|
 | **EI / brief** | Episode intelligence (`episode_intelligence.py`). One Claude call turns the typed question into a `Brief`: the retrieval query, the recency window, the story shape and the cautions. It may say a request is `outcome_dependent`. It never asserts a fact. If it fails, the raw query is used and `Brief.degraded` records that. |
-| **Research ladder** | `research.ladder()`: Parallel, then one retry on Perplexity without the recency window, then Perplexity as a rung, then GDELT. No rung raises an error, and every fallback is recorded. The model never searches the web itself; that was deleted in §135. |
+| **Research ladder** | `research.ladder()`: the configured backend (`RESEARCH_BACKEND`, default `perplexity`), then the other rungs of `research.FALLBACK_RUNGS` (Perplexity, Parallel, GDELT) that can serve - GDELT only where `GDELT` is on. Parallel is also the second look on a thin packet. No rung raises an error, and every fallback is recorded. The model never searches the web itself; that was deleted in §135. |
 | **Packet** | The evidence handed to the writer. Each source carries a date and a credibility grade, **never a hostname**. Recency filters the sources; credibility sorts them. |
 | **Live facts** | `live_facts.py`. Scores, prices and results come from a provider (BALLDONTLIE, Tiingo, Polymarket), use a closed status vocabulary, and are enforced fresh in code. The model never supplies them. |
 | **Writer** | `script_generator.py`. A streaming Claude call with no tools. It emits sentences plus stripped control lines: `<<TITLE:>>`, `<<NEXT:>>`, `<<CATEGORY:>>` and `<<SAY: Name = respelling>>`. |
 | **`key_for` / `bucket_for`** | `pipeline.key_for` and `pipeline.bucket_for` are the **only** cache key. Prefetch and live requests write the same cache under the same key. A new field that changes an episode goes there and nowhere else. |
-| **Cache hit / miss** | A hit is an exact key, or a near match by stored embedding (`CACHE_VECTOR`, on by default). A hit with kept audio plays from SQLite with no Claude and no GPU. A miss runs the whole pipeline. |
-| **Kept audio** | zlib PCM stored beside its script in `scripts.db` (§132). It is production voice only, whole episodes only, capped by `AUDIO_CACHE_MAX_MB`, and evicted LRU. This is not an audio file. |
+| **Cache hit / miss** | A hit is an exact key, or a near match by stored embedding (`CACHE_VECTOR`, on by default). A hit with kept audio replays with no Claude and no GPU. A miss runs the whole pipeline. |
+| **Kept audio** | Opus at 24 kbps (`AUDIO_OPUS_BITRATE`), in a Cloudflare R2 bucket in production with only its name in `scripts.db` (§237), plus a capped hot copy (`AUDIO_CACHE_MAX_MB`). Production voice only, whole episodes only. Kept a week for all; saved, shared or vibed episodes move to `kept/` (`[no-audio-files]`). |
 | **Kept a week / current** | A cached episode is replayable for a week from `sourced_at`. Whether it is *current* is `ttl_for`, which is decided by the evidence the script was built on, never by the words of the question. |
-| **Prefetch** | Warms **briefs** (by default) for likely taps when myFAM is drawn. Warming whole scripts is opt-in. It never warms anything personal and never competes with a live listener. |
-| **Live story pool** | Stories the background sweeps collect: GDELT news, sports and markets. They feed Made for you and What you missed. Trending does not use it. |
+| **Prefetch** | Warms **briefs** (by default) for likely taps when the rails screen is drawn. Warming whole scripts is opt-in. It never warms anything personal and never competes with a live listener. |
+| **Live story pool** | Stories the background sweeps collect: GDELT news, sports and markets. A live story reaches Made for you only when it names something followed (`[op-taste-scoring]`). Trending and What you missed (cached episodes others heard 3-7 days ago) never use it. |
 | **Evergreen bank** | The fixed set of timeless tiles. It is what a guest's page shows. An account sees live stories plus the "Start here" set instead. |
 | **Trending edition** | Ten GNews stories with their episodes written ahead at 05:00 and 17:00 Eastern. There is no fallback source. It is ranked by `topics.rank_world` on popularity and country only. |
-| **DailyFAM edition** | `daily_edition.py`. At 05:00 Eastern it writes every followed mix's episodes ahead, with EI. |
+| **DailyFAM edition** | `daily_edition.py`. At 05:00 Eastern it writes every active (not dormant) mix's episodes ahead, with EI. |
 | **Voice ladder** | `voice_control.ladder()`. It discovers the RunPod worker's address and verifies it with a real call. It never starts or stops a pod. |
 | **Placeholder tone** | What plays when no Chatterbox is reachable. `/api/health` reports `interim: true`. There is no second voice. |
 
@@ -108,11 +108,11 @@ Learn these words before reading code. A `§` number is a section of
 |---|---|
 | **Listener** | A server-minted id held in a cookie or a bearer token. An **account** is credentials attached to that id. You can listen without one. |
 | **Tier / plan** | `free`, `plus` or `unlimited` (`entitlements.TIERS`). A tier is what you may *spend*, never what you may *reach*. Every tier has every feature. |
-| **Quota** | The per-tier episode and Explore counts (`quotas.py`). **Off everywhere for now** (`ENFORCE_QUOTAS=0` on `fam`, §519; it was on in production from §207). Admins are `unlimited`. There is no checkout yet. |
+| **Quota** | The per-tier limits (`entitlements.py`, counted by `quotas.py`). **Off everywhere for now** (`ENFORCE_QUOTAS=0`, the code default and `render.yaml`'s value on `fam`, §519). When on, a free listener gets one search or Go Deeper a week (`FREE_ASKS_PER_WEEK`, default 1) and unlimited browse episodes. Admins are `unlimited`. Checkout is built (Stripe on the web, Apple IAP on the iPhone, `billing.py`) and offered only when the server says it is on (`[web-billing]`). |
 | **Waitlist** | `WAITLIST=1` closes the app to every account that is not `active`. A `/waitlist` join is always waitlisted. Admins grant access. |
-| **Staging** | `fam-staging`, which follows the `staging` branch. **It spends nothing and cannot be configured to.** Episodes there are a sample script read in the tone. |
+| **Staging** | `fam-staging`, which follows the `staging` branch. **It spends nothing and cannot be configured to.** New episodes there are a sample script read in the tone; kept episodes replay. |
 | **Preview** | `static/index.html` built into a single HTML file that runs against fixtures (`fam-artifact.html`) or a live database (`fam-live-artifact.html`, the bookmarked artifact). It is good for layout and flow. It tells you nothing about writing quality or latency. |
-| **§ numbers** | Sections of `PROBLEMS.md`, the engineering log (§1 to §207 so far). `PROBLEMS_INDEX.md` lists each with its line offset. |
+| **§ numbers** | Sections of `PROBLEMS.md`, the engineering log (§1 to §888 as of 2026-12-13). `PROBLEMS_INDEX.md` lists each with its line offset. |
 | **Rule IDs** | `[transport]`, `[no-filler]` and the rest. One line each in `CLAUDE.md`, with full text under `<!-- rule:ID -->` in `docs/claude/*.md`. A `> **Current:**` note marks text that a later rule overrides. |
 | **Packet** (owner sense) | A batch of owner requests with a date, such as "the 10.5 packet" (§203). This is a different sense from the evidence packet. |
 
