@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Official documentation, v2 |
-| **As of** | 2026-10-05 (code at `Main` after PR #103, plus PROBLEMS.md §207) |
+| **As of** | 2026-12-13 (code at `Main`, PROBLEMS.md §1-§888) |
 | **Audience** | Engineers joining FAM, and anyone who needs to know why a screen shows what it shows |
 | **Companion docs** | [`ONBOARDING.md`](ONBOARDING.md) (start here), [`FRONTEND.md`](FRONTEND.md) (the app that calls these routes), [`PRODUCT_HISTORY.md`](PRODUCT_HISTORY.md) (why each piece exists), [`FINANCIAL.md`](FINANCIAL.md) (what each call costs), [`SCALING_TIMELINE.md`](SCALING_TIMELINE.md) (when to change each service), [`DATA.md`](DATA.md) (what is stored), [`algorithm/ALGORITHM.md`](algorithm/ALGORITHM.md) (how Made for you ranks, generated from the code), and the topic files `MYFAM.md`, `TRENDING.md`, `LIVE_FACTS.md`, `LOCAL_NEWS_AND_WEATHER.md`, `REMOTE_VOICE.md`, `WAITLIST.md`, `STAGING.md`, `METERING.md` |
 
@@ -25,17 +25,28 @@ How to read this document:
 
 ## 1. System at a glance
 
-One FastAPI process (`app.py`) on Render serves the web app, the API, the
-admin pages and every background job. Speech is synthesised on RunPod. Every
-store is a SQLite file on Render's `/data` disk.
+Two Render services run the same image and code (§795). **`fam`**
+(`FAM_ROLE=web`, one instance, `numInstances: 1`, §764) is one FastAPI
+process (`app.py`) serving the web app, the API, the admin pages and the
+background loops that hand a request something in memory. **`fam-worker`**
+(`FAM_ROLE=worker`, `render-worker.yaml`) serves nobody and runs the rest
+(`worker_role.WORKER_LOOPS`, §4); it writes a heartbeat the web reports, and
+follows fam's commit through its deploy hook (§844). Locally, on staging and
+in the tests `FAM_ROLE` is `all`: one process does everything.
+
+Every store is a schema in Render Postgres (`fam-db`, `DATABASE_URL`, §243,
+§339) except GDELT's copy, a file on fam's own disk (§763). Kept audio and
+pictures are in Cloudflare R2 (§237, §330); the history archive and the
+matchup pages' figures are in MongoDB Atlas (§308, §876). Speech is
+synthesised on RunPod. Production deploys by hand (§762).
 
 ```mermaid
 flowchart LR
   subgraph Client["Phone / browser"]
     UI["static/index.html + app.js<br/>fam-audio.js (Web Audio player)<br/>sw.js (offline shell)"]
   end
-  subgraph Render["Render web service 'fam' (one process)"]
-    MW["Middleware:<br/>client_version, version_prefix,<br/>carry_the_session (+ waitlist gate)"]
+  subgraph Render["Render: 'fam' (web) and 'fam-worker' (background)"]
+    MW["Middleware:<br/>coalesce_reads, security_headers, client_version,<br/>version_prefix, carry_the_session (+ waitlist gate)"]
     APP["app.py routes"]
     PIPE["pipeline.py<br/>PodcastPipeline"]
     GEN["script_generator.py<br/>ScriptGenerator"]
@@ -43,8 +54,13 @@ flowchart LR
     RES["research.py / local_news.py"]
     LF["live_facts.py + live_sources.py<br/>+ weather.py"]
     RANK["topics.py ranker"]
-    BG["Background loops:<br/>stories, trending_bank, daily_edition,<br/>push, local_news, weather, GDELT export files,<br/>voice supervisor, Viral Loops outbox"]
-    DB[("21 SQLite files on /data")]
+    BG["Background loops (§4), split web / worker:<br/>stories, rails and DailyFAM editions, watcher,<br/>trending_bank, push, local_news, weather, GDELT,<br/>voice ahead and supervisor, outboxes, agents"]
+    GDF[("gdelt_export.db<br/>(local file)")]
+  end
+  subgraph Stores["Managed stores"]
+    DB[("Postgres fam-db<br/>36 stores")]
+    R2S[("Cloudflare R2<br/>audio, pictures")]
+    ATL[("MongoDB Atlas<br/>archive, matchup")]
   end
   subgraph Ext["Outside services"]
     CL["Claude API"]
@@ -52,13 +68,16 @@ flowchart LR
     GD["GDELT"]
     GN["GNews"]
     AS["BALLDONTLIE (every league)"]
-    FH["Finnhub"]
+    FH["Tiingo (markets)"]
+    TSD["TheSportsDB (team logos)"]
     PM["Polymarket"]
     WX["NWS / Open-Meteo"]
     FEEDS["Local outlets' RSS"]
     GEM["Gemini image model"]
     VL["Viral Loops"]
     WP["Web Push services"]
+    PAY["Stripe, Apple IAP"]
+    MSG["Mail provider, Twilio"]
   end
   subgraph RunPod
     TTS["Chatterbox worker<br/>voice_worker/"]
@@ -71,32 +90,51 @@ flowchart LR
   GEN -- "writer stream" --> CL
   PIPE -- "text chunks" --> TTS
   APP --> RANK --> DB
-  PIPE --> DB
-  BG --> CL & GN & GD & AS & FH & PM & WX & FEEDS & GEM & VL & WP
-  BG --> DB
+  PIPE --> DB & R2S
+  APP --> PAY & MSG & ATL
+  BG --> CL & GN & GD & AS & FH & PM & WX & FEEDS & GEM & VL & WP & TSD
+  BG --> DB & GDF & ATL
 ```
 
 ### 1.1 What happens at boot (`app.py:lifespan`)
 
-In order, and none of it can stop the server starting:
+In order, and none of it can stop the server starting except step 2:
 
 1. `spend_guard.check_loop` - confirms staging's network guard can see the
    event loop (uvloop goes round it, so staging runs `UVICORN_LOOP=asyncio`).
-2. `tts.warm_up` - pays the in-process voice model's load cost (a no-op for
-   `VOICE_BACKEND=remote`). The autocorrect word list warms in a thread.
-3. `_verify_credentials` - one free `models.retrieve` call proves the Claude
-   key works; on rejection it re-reads `FAM_SECRETS`, then fails over a key
-   pool, then reports `credentials.state=rejected` on `/api/health`.
-4. `_announce_research`, `_announce_storage` - loud log lines if research
-   cannot run or a store would be erased by the next deploy.
-5. Purges expired script rows and attachments (one `DELETE` each).
-6. Installs registries: `live_sources.install()` (live-fact providers, plus
+2. `_refuse_an_uncopied_database` - with `DATABASE_URL` set, a Postgres that
+   holds no accounts while the disk does stops the boot, so no listener sees
+   an app whose accounts seem gone (§254).
+3. `tts.warm_up` - pays the in-process voice model's load cost (a no-op for
+   `VOICE_BACKEND=remote`). The autocorrect word list and the pronouncing
+   dictionary (`hard_words`) warm in threads. FAM's own house episodes go
+   into the cache, never awaited (worker).
+4. `_verify_credentials` and `_verify_small_models` - one free
+   `models.retrieve` call proves the Claude key works; on rejection it
+   re-reads `FAM_SECRETS`, then fails over a key pool, then reports
+   `credentials.state=rejected` on `/api/health`.
+5. `_announce_research`, `_announce_storage`, `_warn_unclaimed_admins` - loud
+   log lines if research cannot run, a store would be erased by the next
+   deploy, or an admin address nobody holds is configured (§620).
+6. The rule-book lock (`agent_rulebooks.load`) and, with `AGENTS=1`, the
+   agents' registrations; Netenyahu's round runs on the worker.
+7. Starts the hourly tidy (`_tidy_stores_forever`: expired scripts and
+   attachments, reference answers, old edition rows; first pass a minute
+   after boot, §763) - no purge waits on boot any more.
+8. Installs registries: `live_sources.install()` (live-fact providers, plus
    `weather.WeatherSource` when `WEATHER=1`), `trending.install()`,
    `stories.install()` (story-pool sources), `prefetch_sources.install()`.
-7. Seeds the category tree (`categories.apply_seed`, awaited, no network) and
-   schedules one growth sweep and one story sweep.
-8. Warms the ranker's tile vectors in a thread (`taste_vectors.warm`).
-9. Starts the long-lived loops in §4.
+9. Reads the matchup pages' figures back from Atlas in a thread
+   (`matchup.restore_from_store`, §876).
+10. Seeds the category tree (`categories.apply_seed`, awaited, no network).
+    The worker then grows it (every 10 min, when `categories.is_stale`); the
+    web re-reads it every 10 min (§795).
+11. The worker starts its heartbeat (`worker_role.beat_forever`); the web
+    starts `worker_role.follow_web`, which moves fam-worker to fam's commit
+    120 s after boot (§844).
+12. Warms the ranker's tile vectors in a thread (`taste_vectors.warm`).
+13. Starts the long-lived loops in §4, each where `worker_role.runs_here`
+    says, and hands every one to Keith's watch (`incidents.watch_task`, §488).
 
 ### 1.2 The middleware stack, outermost first
 

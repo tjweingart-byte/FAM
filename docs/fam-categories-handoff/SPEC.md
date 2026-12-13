@@ -2,6 +2,8 @@
 
 Status: proposal, 2026-12-08. Author of the audit: Brady, with Claude. This spec is written for Claude Code to implement in the FAM repo.
 
+> **Implemented (2026-12-13):** PROBLEMS.md §826-§829 and §834, with section 7's eight-category fallback (the owner's decision A, `PLAN.md` section 4); `PLAN.md`'s status names the files. This spec is kept as written.
+
 The spec explains why each decision was made. Where a reason is given, treat the decision as deliberate: do not revert it because the old shape looks more complete or more familiar. If the code makes a decision impossible, stop and say so rather than quietly choosing something else.
 
 ## 1. Goal

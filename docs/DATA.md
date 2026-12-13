@@ -237,6 +237,11 @@ live in page memory (§4).
   anyone; erased with the account.
 - `sessions`: the **hash** of each session token, `expires` (90 days,
   `accounts.SESSION_TTL`). `identities`: Google/Apple subject per account.
+  `password_resets`: the hash of each emailed reset code (§244).
+  `ambassadors`: admin-made codes, who holds each and since when.
+  `demos` (§847): a table demo's exit PIN and one-use hand-off code, both as
+  hashes; the demo's account row is marked `demo_at`, has no credentials and
+  is erased when the demo ends.
 - `waitlist_settings` (the admin's `access_cutoff`) and `waitlist_outbox`:
   every Viral Loops call to make, with `attempts`, `next_at`, `last_error`,
   `done_at`. Retries at 60 s, 5 min, 15 min, 1 h (`waitlist.RETRY_DELAYS`); a
@@ -253,12 +258,16 @@ live in page memory (§4).
   Kept indefinitely (§162); the story ring shows the last 24 h.
 - `ratings`: likes (and old dislikes from installed clients), keyed
   `(user_id, query, minutes)`.
+- `vibe_likes`, `notes` (words on a story with no episode, ≤ 280 chars),
+  `story_views` (who watched which story item, §803), `close_friends`,
+  `joined_notices` (one "just joined" notice per contact match, §669).
 - `comments` and `comment_likes` (§203): keyed `(query, minutes)` so every
   listener reads one thread; one level of replies (`parent_id`); text ≤ 500
   (`MAX_COMMENT`), slurs removed. Read by anyone, written with an account.
 
 **messages.db** (`messages.py`): `messages` (text ≤ 1,000 chars, or an
-episode), `reads` (read marks), `clears` (per-side "Delete chat", as a row id).
+episode), `reads` (read marks), `clears` (per-side "Delete chat", as a row id),
+`groups` and `group_members` (group chats, a `g:` thread, ≤ 32 people).
 
 **saved.db** (`saved.py`): `items` (Save for later pointers; the old
 `downloaded`/`bytes` columns are unused), `folders` (kind `saved` or `vibe`,
@@ -275,15 +284,20 @@ shared episode through the waitlist gate.
 was playing: transcript ≤ 30,000 chars, ≤ 30 sources, §175), `resolved_at`,
 `note`.
 
-**mixes.db** (`mixes.py`, `push.py`, `daily_edition.py`)
+**mixes.db** (`mixes.py`, `push.py`, `push_stories.py`, `daily_edition.py`, `watch.py`)
 
 - `mixes`: `name`, `items` (followed subjects such as `f:nfl~Eagles`, typed
-  topics, picks; never audio), `public` (new mixes public), `cover`
-  (≤ 200,000 chars), `source_id`/`source_user` (copies), `listen_at` and
-  `listen_tz` (§184, when the "ready" push is sent).
-- `push_subscriptions` (endpoint, keys) and `push_sent` (one row per mix per
-  day).
-- `daily_editions`: the 05:00 Eastern edition's build ledger (claimed, built).
+  topics, picks; never audio), `public` (new mixes public), `cover` (a
+  bucket path since §330), `source_id`/`source_user` (copies), `listen_at`
+  and `listen_tz` (§184). `mix_members`: a joint mix's collaborators.
+- `push_subscriptions` (endpoint, keys), `push_prefs` (what each listener is
+  told and when, §562), `push_log` (what was sent, so "myFAM is ready" goes
+  once a day per person) and `push_stories` (big stories found, and the
+  admin's decision).
+- `daily_editions`: the 05:00 Eastern edition's build ledger (claimed, built),
+  30 days.
+- `watch_*` (§706): the watcher's followed subjects, what it looked at, the
+  events it found and its state.
 
 **quotas.db**: `counters` and per-episode `charges` per window, kept 60 days
 (`quotas.KEEP_SECONDS`). Enforced in production from §207 until §519, which
@@ -732,7 +746,10 @@ worked example (a Bengals fan), is
 from the code by `tools/algorithm_docs.py` (also as a PDF and a PPTX), and
 `tests/test_algorithm_docs.py` fails when the code moves without it. **Read
 it rather than copying numbers from here.** This section shows only which
-stores feed which step.
+stores feed which step. Since §705 Made for you ranks on chosen topics alone
+(no listening, place, crowd or learned order; `rule:mfy-chosen-only`), with
+the watcher's events first (§706); the chain below is the general ranker the
+other choosing rails and the semantic term still use.
 
 ```mermaid
 flowchart TB
@@ -747,7 +764,7 @@ flowchart TB
   EV --> SEM["taste_vectors.scores() — numpy<br/>tiles @ history.T · discount → max"]
   SEM --> SCORE
   AFF --> SCORE["score = (affinity + semantic)<br/>× fatigue × freshness × local × engagement"]
-  IMP[(impressions, 30 d)] --> FAT[fatigue per tile] --> SCORE
+  IMP[(impressions, 14 d)] --> FAT[fatigue per tile] --> SCORE
   IMP --> ENG[engagement: global CTR] --> SCORE
   SCORE --> FLOOR{"score > 0.12?"}
   FLOOR -->|no| DROP[not offered]
@@ -755,8 +772,8 @@ flowchart TB
   LR --> READY["ready_first: scripts.db hits first"]
   READY --> DIV[diversify: ≤ 2 per heading]
   DIV --> REP["drop repeats: is_repeat<br/>(saved.db history, events)"]
-  REP --> MIN[top up to 4 from the evergreen bank]
-  MIN --> TILE[[4 tiles on screen]]
+  REP --> MIN[top up to 8 from the evergreen bank]
+  MIN --> TILE[[8 tiles on screen]]
 ```
 
 ### 7.1 Inputs, by store
@@ -858,7 +875,11 @@ searches, the story pool's subjects and typed interests:
 
 - A phrase is promoted when **≥ 3 listeners** used it in **≥ 2 wordings**.
 - A fragment whose support equals a longer phrase containing it is dropped.
-- One Claude call per sweep places new nodes under parents.
+- One Claude call per sweep places new nodes under parents. **Since §826 nothing
+  grows the tree on its own**: every would-be node goes through one resolver
+  (`category_resolve.py`), becomes a candidate an agent screens, and reaches
+  the tree only when the owner adds it (`/admin` categories; §829, §834). No
+  new pictures are painted for new nodes.
 - The seed (`category_seed.py`) is a floor: broad headings plus, since §202,
   most NFL/NBA/MLB/NHL teams. A team whose name is also weather, nature, a
   place or the news is left to grow (`LEFT_TO_GROW`).

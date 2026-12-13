@@ -1,5 +1,7 @@
 # FAM categories tree: instructions for Claude Code
 
+> **Status (2026-12-13): done.** These instructions were followed on 2026-12-09: the bundle is unpacked in `docs/fam-categories-handoff/` and the migration is built (PROBLEMS.md §826-§829, §834; `docs/fam-categories-handoff/PLAN.md`). Kept as the record of the handoff; do not follow it again. The archive below is unchanged, so its checksum still holds.
+
 **To Claude Code:** this single file is a handoff from a categories audit done in Claude on 2026-12-08. It contains the full spec, the operating rules, and (at the end) a compressed archive of the data files and a validator. Follow the steps in section A in order. Stop where it says stop.
 
 **To Brady:** attach or drag this file into Claude Code, opened on the FAM repo, and send: *"Follow the instructions in this file."* You don't need Terminal; Claude Code runs the commands.

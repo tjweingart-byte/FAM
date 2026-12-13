@@ -126,14 +126,18 @@ Learn these words before reading code. A `§` number is a section of
 flowchart LR
   subgraph Clients
     WEB["Web app<br/>static/index.html"]
-    IOS["iOS app (coming)<br/>native client of the same API"]
+    IOS["iOS app<br/>native client of the same API"]
     PAGES["/s/&lt;id&gt; share page<br/>/waitlist page"]
   end
-  subgraph Render["Render: 'fam' (prod) and 'fam-staging'"]
+  subgraph Render["Render: 'fam' + 'fam-worker' (prod), 'fam-staging'"]
     APP["app.py (FastAPI)"]
     PIPE["pipeline.py → script_generator.py<br/>EI · research · live_facts"]
-    BG["Background loops: stories, trending_bank,<br/>daily_edition, categories, prefetch,<br/>local_news, weather, thumbnails, outbox"]
-    DB[("SQLite stores<br/>on one disk at /data")]
+    BG["fam-worker (FAM_ROLE=worker): stories, trending_bank,<br/>daily_edition, categories, prefetch,<br/>local_news, weather, thumbnails, watcher, outbox"]
+    DB[("Postgres in production<br/>(SQLite on /data for staging and dev)")]
+  end
+  subgraph Storage["Other storage"]
+    R2[("Cloudflare R2<br/>kept audio, pictures")]
+    ATL[("MongoDB Atlas<br/>history archive, matchup figures")]
   end
   subgraph Writing
     CL["Claude<br/>(EI, writer, composer, admin Q&A)"]
@@ -161,6 +165,8 @@ flowchart LR
   PIPE -- "~33-word chunks" --> TTS
   TTS -- PCM --> PIPE
   APP <--> DB
+  APP <--> R2
+  APP <--> ATL
   BG --> CL & GN & GD & AS & FH & PM & WX & RSS & GEM
   BG --> DB
   APP -- "outbox, retried" --> VL
@@ -168,16 +174,21 @@ flowchart LR
 
 Points to hold on to:
 
-- **One web service, one disk.** Every store is SQLite on the Render disk at
-  `/data`. A service cannot be scaled out by adding instances (`STAGING.md`).
-  [`DATA.md`](DATA.md) lists the stores.
+- **One web process, one worker, one database.** Production keeps every store
+  in Render Postgres (`DATABASE_URL`, §339, `POSTGRES.md`), kept audio and
+  pictures in R2 (§237), and the history archive and matchup figures in
+  MongoDB Atlas (§308, §876). The background jobs run in a second service,
+  `fam-worker` (§795, `render-worker.yaml`). `fam` runs one instance (§764):
+  more room is a bigger plan, not a copy. Staging and a local run keep SQLite
+  files under `/data`. [`DATA.md`](DATA.md) lists the stores.
 - **The voice is the only GPU work.** Render has no GPU.
   `VOICE_BACKEND=remote` sends text to a Chatterbox worker on RunPod
   (`REMOTE_VOICE.md`).
 - **The client is thin about decisions.** The listener id, the date and
   length of a DailyFAM tap, the refusal wording and every gate are decided
-  on the server. The iOS app will be a native client of the same API, not a
-  web view (`[ios-native-client]`).
+  on the server. The iOS app is a native client of the same API, not a web
+  view (`[ios-native-client]`); version 1.0.0 is in `releases/registry.json`
+  (build 25, 2026-12-11).
 
 ### 3.2 The life of one search episode, in ten steps
 
@@ -194,42 +205,52 @@ Points to hold on to:
    the listener was doing), picks the voice, and wakes the GPU without
    waiting.
 3. **The cache.** `key_for(plan)` gives the exact key, then a near match by
-   embedding is tried. A hit with kept audio streams straight from SQLite,
-   with no Claude and no GPU. The steps below run only on a miss.
+   embedding is tried. A hit with kept audio streams straight from storage,
+   with no Claude and no GPU (from R2, or the hot copy beside the row). The
+   steps below run only on a miss.
 4. **The brief.** EI makes one Claude call, or a brief already warmed by
    prefetch is used. If EI fails, the raw query is used and the failure is
    recorded.
-5. **The evidence.** The research ladder (Perplexity, then Parallel wider, then GDELT)
+5. **The evidence.** The research ladder (Perplexity, then Parallel, then
+   GDELT where it is on; Parallel also takes the second look on a thin packet)
    and, for sports, markets and elections, the live-facts lookup run
    concurrently. A local question uses the local-news ladder instead (town
-   RSS, then county, then a web search on known outlets, then weather; never GDELT).
-   If a question depends on current events and nothing comes back, it is
-   refused and refunded. An evergreen question is never refused.
+   RSS, then county, then a web search on known outlets, then weather; never
+   GDELT). **Nothing is refused for want of evidence** (`[always-researched]`):
+   a missed search establishes nothing, volatile facts are not supplied from
+   memory, and the gap is not announced (`[missed-not-absent]`).
 6. **The writer.** It holds the brief and the packet before its first token.
    It has no tools and reasons first. It streams sentences, and the opening
    is decided last. `OpeningGuard` drops meta-disclaimers and logs each one.
 7. **To speech.** Sentences become spoken text (numbers expanded, hard names
-   respelled from `<<SAY:>>` and the `/admin` lexicon). They are chunked at
-   about 33 words and sent to Chatterbox with four in flight.
-8. **To the ear.** After 1.5 s of preroll the server sends headers and
-   streams raw 16-bit PCM. The app's five loading steps tick off from the
-   server's own marks (`/api/progress`) and hold the audio to the fifth.
+   respelled from `<<SAY:>>` and the `/admin` lexicon). They are chunked
+   (median 33 words, measured in the Phase 6 RTX 4090 run,
+   `speech_assembly.py`) and sent to Chatterbox with up to four in flight
+   (code, `REMOTE_VOICE_CONCURRENCY = 4`).
+8. **To the ear.** After 1.5 s of preroll (code, `PREROLL_SECONDS`) the
+   server sends headers and streams 16-bit PCM, or Opus to a browser that
+   decodes it. The app's five loading steps tick off from the server's own
+   marks (`/api/progress`), each at least 2 s on screen (the first 0.5 s),
+   and hold the audio to the fifth.
    Captions publish each sentence as it is voiced (`live_captions.py`), and
    the title swaps from a derived one to the writer's `<<TITLE:>>`.
 9. **Kept.** At the end the script, title, NEXT, sources and audio are
-   written under the key (`scripts.db`). One metering row records what this
+   written under the key (`scripts.db`, the audio itself in R2). One metering row records what this
    listener's episode actually cost. History stores the `episode_id` so a
    replay plays this exact episode.
 10. **What next.** Go Deeper offers the stored NEXT line through `/api/next`
-    at no cost. When the episode ends, the post-episode grid counts down
-    15 s. Plays, finishes, skips, saves and vibes become events that feed the
-    taste model, but only for account holders.
+    at no cost. When the episode ends on the full player, the Go Deeper sheet
+    opens with that line as its lead tile, and nothing starts until a tap
+    (§686, §886). Plays, finishes, skips, saves and vibes become events that
+    feed the taste model, but only for account holders.
 
 The rails and mixes follow the same steps from step 3 onward. The difference
-is *when*. Trending and DailyFAM editions are written at 05:00 and 17:00 or
-05:00 Eastern, and myFAM briefs are warmed when the page is drawn. A browse
-tap usually starts at step 3 with a hit, or at step 5 with its brief ready.
-Explore stops at step 3: if the card is no longer cached, it says so.
+is *when*. The Trending edition is written at 05:00 and 17:00 Eastern and the
+DailyFAM (playlist) edition at 05:00 Eastern, and the rails' briefs are
+warmed when the page is drawn. A browse tap usually starts at step 3 with a
+hit, or at step 5 with its brief ready, and shows the tile's picture rather
+than the five steps. Explore's cards stop at step 3: they play cached
+episodes only.
 
 ---
 
@@ -275,7 +296,8 @@ Before you touch code that a rule covers, read the full text:
 - Failures must be visible. Announcing one is not enough if the thing keeps a record. `[failures-visible]`
 - Verify, do not inspect. Readiness checks perform the real action. `[verify-not-inspect]`
 - A control with nothing behind it is worse than no control, and never fabricate people. `[no-dead-controls]`
-- No "not interested" and no dislike anywhere. `[no-not-interested]` (§203)
+- "Not interested" lives only in a tile's ⋯ (§499), and there is no dislike anywhere. `[no-not-interested]` `[explore-reel]`
+- No "Follow X?" popup anywhere, and no "Because you follow" line (§886). `[follow-topics]` `[mfy-topics]`
 - Prefetch-on-typing-pause was removed at the owner's request. Do not add it back. `[no-typing-prefetch]`
 
 ---
@@ -294,10 +316,11 @@ question, the reading named that day has the answer.
 
 **Do.**
 1. Set up and get a green baseline (section 6.1). Count the smoke behaviours
-   with `grep -c '^        check(' tools/smoke_preview.py` and confirm the run
-   printed that number twice.
-2. Open `preview/fam-preview.html` on your phone. Visit every tab. Note where
-   the screen name differs from the code name (§185).
+   with `grep -c '^        check(' tools/smoke_preview.py` (117, measured
+   2026-12-13) and confirm the run printed `all checks passed` twice.
+2. Open `preview/fam-preview.html` on your phone. Visit every tab (dailyFAM,
+   myFAM, search, Messages, yourFAM). Note where the screen name differs from
+   the code name (§185, §725).
 3. If you have an Anthropic key, run `./demo.sh` and play one search episode.
    Listen to its last two sentences.
 
@@ -354,9 +377,10 @@ for the rails screen, mixes, Explore and the player.
   show when GNews is unset?
 - When can a live story reach Made for you, and what tops up the rail when
   there are too few?
-- Which rails may invent a tile to reach four, and which never do?
+- Which rail may be topped up to reach eight (`RAIL_MINIMUM`), and which never
+  invent a tile?
 - What does a mix hold? What happens at 05:00 Eastern?
-- Why can Explore never generate an episode, and where is that enforced?
+- Why can myFAM's Explore cards never generate an episode?
 
 ### Day 4: data, accounts and costs
 
@@ -365,8 +389,9 @@ and Decisions); `METERING.md`; [`FINANCIAL.md`](FINANCIAL.md);
 [`SCALING_TIMELINE.md`](SCALING_TIMELINE.md); `STAGING.md`; §207.
 
 **Do.**
-1. List every SQLite store and the environment variable that pins it to
-   `/data`. Check your list against `tests/test_data_paths.py`.
+1. List every store and the environment variable that pins it to `/data`
+   when it is SQLite (`data_path`), and where it lives when `DATABASE_URL` is
+   set. Check your list against `tests/test_data_paths.py`.
 2. Run `python tools/usage_report.py --days 30` against a local database
    that has some episodes in it. Read which lines are *billed*, *priced* and
    *assumed*.
@@ -375,8 +400,8 @@ and Decisions); `METERING.md`; [`FINANCIAL.md`](FINANCIAL.md);
 
 **You understand it when you can answer:**
 - What erases accounts on a Render deploy, and which command detects it?
-- What does a free listener get per day in production, and how does an
-  admin move someone to `plus`?
+- What would a free listener get if `ENFORCE_QUOTAS` were turned on, and how
+  does an admin move someone to `plus`?
 - Why is the GPU cost never folded into a per-listener average?
 - What must be bought before FAM charges money, and which health field says
   it is done?
@@ -396,8 +421,8 @@ change taught you something. Open the PR against `staging`, not `Main`.
 - Why must a check added to `dev.sh` also be added to `ci.yml` by hand?
 - What happens if you publish the preview without `downloads` in its
   capabilities?
-- Why does CI on 3.12 sometimes disagree with a green local run on 3.11, and
-  what do you do about it?
+- Why does CI on 3.12 sometimes disagree with a green local run on 3.13 (this
+  container's Python, measured 2026-12-13), and what do you do about it?
 - How do you add a new rule so that `tests/test_claude_md.py` stays green?
 
 ---
@@ -415,8 +440,12 @@ pip install -r requirements-docs.txt      # optional: lets dev.sh rebuild the al
 ```
 
 A complete run ends with `all checks passed` **twice**, once per preview
-build, plus the landing page's `all N landing behaviours passed`. Every skip
-announces itself. Tests need no API key and no speech engine.
+build, plus the landing page's `all N landing behaviours passed` (15,
+measured 2026-12-13) and the Opus, activation and reconnect runs. Every skip
+announces itself. Tests need no API key and no speech engine. With
+`pytest-xdist` installed the tests run on every core: §797 measured 6 min 4 s
+on four cores (not re-timed 2026-12-13). The suite is 564 test files and
+10,157 collected tests (measured 2026-12-13).
 
 **Before starting work, check CI on `Main`** (`[ci-green-first]`). CI has
 been red for ten merges without anyone noticing, twice. The answer tells you
@@ -429,7 +458,7 @@ whether a failure you hit is yours.
 | `./dev.sh` | Tests, checks, both previews, then serve on your LAN with a phone address |
 | `./dev.sh check` | The same without the server. Run it on every change |
 | `./demo.sh` | The real product with real episodes. It refuses to start quietly broken (no key or no voice); `--anyway` overrides |
-| `python tools/seed_demo.py` | Fills Explore and the crowd rails on a fresh database (costs model calls) |
+| `python tools/seed_demo.py` | Fills the crowd rows (Most played, the library, Explore's cards) on a fresh database (costs model calls) |
 | `python write.py "<query>" --minutes 3` | **The loop for writing quality.** Prints the brief above the script, with no audio. `--no-ei` compares |
 | `python tools/ei_eval.py` | The milestone check for EI |
 | `python setup_key.py` | Stores the Anthropic key once per machine in `~/.fam/` |
@@ -451,13 +480,15 @@ feature branch --PR--> staging --(batched PR)--> Main
 
 - Develop on the branch your session is assigned. Do not open a PR unless
   asked.
-- `staging` deploys to `fam-staging`. Production follows `Main` and gets
-  `staging` in batches. Back up production's `/data` before any batch that
-  changes a database.
+- `staging` deploys itself to `fam-staging`. Production follows `Main`, gets
+  `staging` in batches, and is **deployed by hand** (`autoDeploy: false`,
+  §762). Back up production's database before any batch that changes one.
 - CI (`.github/workflows/ci.yml`) runs on Python 3.12. It runs the tests,
-  `check_js`, `check_stretch`, `check_css`, all three preview builds, and
-  both smoke drivers against both previews and the landing page. It also
-  replays every installed client's contract (`tests/test_client_contracts.py`).
+  `check_js`, `check_stretch`, `check_css`, all three preview builds, and six
+  browser runs: `smoke_preview` against both previews, `smoke_landing`,
+  `smoke_opus`, `smoke_activation` and `smoke_reconnect`. A second job runs
+  the suite on Postgres. The tests replay every installed client's contract
+  (`tests/test_client_contracts.py`).
 
 ### 6.4 The ship loop (every change, without being asked)
 
@@ -477,7 +508,8 @@ themselves (`tools/algorithm_docs.py`). Never edit them by hand.
 
 ### 6.5 History, the log, and rules
 
-- **`PROBLEMS.md` is the engineering log.** It is about 15,600 lines. Add a
+- **`PROBLEMS.md` is the engineering log.** It is 53,486 lines (measured
+  2026-12-13, `wc -l`). Add a
   new numbered section for anything that taught you something. Do not start
   separate notes.
 - **To find history**, look up the section in `PROBLEMS_INDEX.md`, which
@@ -498,31 +530,34 @@ themselves (`tools/algorithm_docs.py`). Never edit them by hand.
 
 ## 7. Operating production
 
-### 7.1 The two services
+### 7.1 The services
 
-Both are created from `render.yaml`, which is a Render Blueprint. A service
-made by hand in the dashboard gets **no disk**, and every deploy then erases
-its accounts.
+`fam` and `fam-staging` are created from `render.yaml`, and `fam-worker` from
+`render-worker.yaml` (Render Blueprints). A service made by hand in the
+dashboard gets **no disk and no database**, and every deploy then erases its
+accounts.
 
-| | `fam` | `fam-staging` |
-|---|---|---|
-| Branch | `Main` (autoDeploy on until the App Store) | `staging` |
-| `FAM_ENV` | `production` | `staging` (spend guard plus network guard) |
-| Storage | Render Postgres via `DATABASE_URL`; no disk since §339 | `fam-staging-data` disk at `/data` |
-| Keys | every paid key, set in the dashboard or `FAM_SECRETS` | none, and any that arrive are removed |
-| Quotas | `ENFORCE_QUOTAS=0` (§519; `1` from §207) | off (code default) |
-| Voice | `VOICE_BACKEND=remote`, RunPod | placeholder tone |
+| | `fam` | `fam-worker` | `fam-staging` |
+|---|---|---|---|
+| Branch | `Main`, **deployed by hand** (`autoDeploy: false`, §762) | `Main`, by hand; follows `fam`'s commit (§844) | `staging`, `autoDeploy: true` |
+| Role | `FAM_ROLE=web`: serves listeners, one instance (§764) | `FAM_ROLE=worker`: the background loops only, serves nobody (§795) | everything in one process |
+| `FAM_ENV` | `production` | `production` | `staging` (spend guard plus network guard) |
+| Storage | Render Postgres via `DATABASE_URL` (§339); kept audio and pictures in R2; archive in MongoDB Atlas | the same database, read from `fam` | `fam-staging-data` disk at `/data` |
+| Keys | every paid key, set in the dashboard or `FAM_SECRETS` | `fam`'s own, listed in `render-worker.yaml` | none, and any that arrive are removed |
+| Quotas | `ENFORCE_QUOTAS=0` (§519; `1` from §207 to §519) | — | off (code default) |
+| Voice | `VOICE_BACKEND=remote`, RunPod | the same | placeholder tone |
 
-They share nothing: no disk, key, admin token or voice worker.
+Production and staging share nothing: no disk, database, key, admin token or
+voice worker.
 
 ### 7.2 The environment variables that matter
 
 | Variable | What it does |
 |---|---|
 | `ANTHROPIC_API_KEY`, `PARALLEL_API_KEY`, `PERPLEXITY_API_KEY` | Writing and research. Without the first, every episode is the demo script |
-| `MODEL` | The writer model (`claude-sonnet-5` in `render.yaml`) |
+| `WRITER_MODEL`, `MODEL` | The writer (`WRITER_MODEL`, default `claude-haiku-5-5`, code `config.SMALL_MODEL`) and the larger calls - composer, placer, thumbnails, quality grader (`MODEL`, `claude-sonnet-5` in `render.yaml` and the code default) |
 | `VOICE_BACKEND`, `REMOTE_VOICE_TRANSPORT`, `RUNPOD_ENDPOINT_ID`, `RUNPOD_API_KEY`, `RUNPOD_POD`, `VOICE_REGISTRY_TOKEN`, `VOICE_WORKER_PORT`, `VOICE_ALLOW_PLAIN_HTTP` | Where the voice is and how it is found (`REMOTE_VOICE.md`) |
-| `ENFORCE_QUOTAS`, `FREE_EPISODES_PER_DAY` (5), `FREE_EXPLORE_PER_DAY` (25) | Tier limits (§207) |
+| `ENFORCE_QUOTAS`, `FREE_ASKS_PER_WEEK` (1), `FREE_EPISODES_PER_DAY` and `FREE_EXPLORE_PER_DAY` (unlimited), the `PLUS_*` limits | Tier limits (code defaults in `entitlements.py`; enforced only with `ENFORCE_QUOTAS=1`) |
 | `WAITLIST`, `VIRAL_LOOPS_CAMPAIGN_ID`, `VIRAL_LOOPS_API_TOKEN` | The pre-launch gate and its vendor (`WAITLIST.md`) |
 | `FAM_ADMIN_ACCOUNTS`, `FAM_ADMIN_TOKEN` | Who can open `/admin` (by account), and the token for terminals. With neither set, admin routes return 404 |
 | `GNEWS_KEY`, `GNEWS_DAILY_REQUESTS`, `GNEWS_PLAN` | Trending's only source, its daily ceiling, and the plan bought |
@@ -559,14 +594,22 @@ curl -s https://<host>/api/health | python -m json.tool
 
 ### 7.4 The admin pages
 
-All three ask for an admin account's email and password on **every** load.
-Being signed in to the app does not open them.
+Every admin page is a shell that asks for an admin account's email and
+password on load; its data comes from `/api/admin/...` endpoints that check
+the credential on every call. Being signed in to the app does not open them.
+With no admin configured they answer 404.
 
 | Page | What is on it |
 |---|---|
-| `/admin` | The live tracker over every store. "Ask the database" (a recipe, or one read-only SELECT that Claude writes). New accounts. Top searches. **Outside services, requests per day**, with licence flags in red. Newest accounts. The voice bank. How names are said (the pronunciation lexicon) |
+| `/admin` | The live tracker over every store. "Ask the database" (a recipe, or one read-only SELECT that Claude writes). New accounts. Top searches. **Outside services, requests per day**, with licence flags in red. The voice bank and listening trials. How names are said (the pronunciation lexicon). Feedback and episode quality (`/admin/quality` lands here, §310). The category tree's candidates (§826-§829) |
 | `/admin/waitlist` | The waitlist table, grant one or the top N, the cutoff, and Viral Loops outbox status |
-| `/admin/thumbnails` | Tile pictures waiting for a decision |
+| `/admin/thumbnails` | Tile pictures waiting for a decision; Replace and Add on every card (§813) |
+| `/admin/episode-logos` | Team logos from TheSportsDB, to approve, reject or block (§819, §842, §846) |
+| `/admin/push` | Big stories the detector found, and the one button that sends one to everybody (§562) |
+| `/admin/groups` | Community outreach (`community-outreach`) |
+| `/admin/signup` | Every step of joining and signing in, on the real pages (§722) |
+| `/admin/ambassadors` | Ambassador codes (`ambassadors`, §648) |
+| `/admin/demo` | The table demo: three topics typed, a dummy account, `/demo` (§847, §851) |
 
 ### 7.5 Admin endpoints from a terminal
 
@@ -629,11 +672,14 @@ top N, because nothing about a signup is verified.
 
 ### 7.8 What to buy before charging money (§207)
 
-There is no checkout yet. Before one exists:
+Checkout is built (Stripe on the web, Apple IAP on the iPhone; `billing.py`,
+`apple_iap.py`) but nothing is on sale until the owner turns it on, and the
+licences below come first:
 
-1. **GNews Essential.** Then set `GNEWS_PLAN=essential`,
-   `GNEWS_DAILY_REQUESTS=950` and `GNEWS_MAX_ARTICLES=25`. The free plan is
-   for development only.
+1. **GNews Essential** (bought at the owner's direction, §421). `render.yaml`
+   already sets `GNEWS_DAILY_REQUESTS=950` and `GNEWS_MAX_ARTICLES=25`; set
+   `GNEWS_PLAN=essential` in the dashboard (code defaults: 90, 10, `free`).
+   The free plan is for development only.
 2. **Tiingo with redistribution.** Then set `TIINGO_PLAN=redistribution`.
    Power and Commercial are internal use only (§418; Finnhub was removed).
 3. **Open-Meteo API Standard.** Set `OPEN_METEO_API_KEY` and keep

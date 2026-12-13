@@ -1,7 +1,7 @@
 # FAM Backend Operations
 - Keeping FAM running during the work week
 - Handbook: docs/operations/
-> Draft, 2026-11-08. Every slide points to a page in docs/operations/ with the full steps. Edit this file and run `python docs/operations/build_deck.py` to rebuild.
+> Draft, 2026-11-08; checked against the code and PROBLEMS.md to §888 on 2026-12-13. Every slide points to a page in docs/operations/ with the full steps. Edit this file and run `python docs/operations/build_deck.py` to rebuild.
 
 # Why this exists
 - One person built the backend and knows how to run it
@@ -20,10 +20,10 @@
 
 # The system on one page
 - GitHub (tjweingart-byte/fam): the code. Branch Main = production
-- Render: fam (production) and fam-staging (zero spend), plus Postgres
-- RunPod Serverless: the voice, rebuilt from Main on every push
+- Render: fam (FAM in the dashboard; production, deployed by hand), fam-worker (its background jobs) and fam-staging (zero spend), plus Postgres
+- RunPod Serverless: the voice, rebuilt from Main on every push, one always-on worker
 - Cloudflare R2 (fam-audio): kept audio and every picture
-- MongoDB Atlas: the history archive (earlier reporting)
+- MongoDB Atlas: the history archive, and the game pages' figures
 - Anthropic: Claude writes the episodes, and Claude Code writes the code
 - Around a dozen data vendors: research, news, sports, markets, weather
 > 00_SYSTEM_MAP.md. Walk through one episode: account check in Postgres, Claude decides the search, Perplexity/Parallel/GDELT plus BALLDONTLIE/Tiingo/weather plus Atlas, Claude writes, RunPod voices, Render streams, R2 keeps. A replay is a link to R2.
@@ -76,7 +76,7 @@
 - 1. Feature branch (claude/...) into staging
 - 2. fam-staging updates. Test it there
 - 3. staging into Main
-- 4. Production updates. Check it
+- 4. Manual Deploy on FAM: production updates, fam-worker follows. Check it
 - 5. Main back into staging, so they match again
 - Several features can ride in one batch through steps 3 to 5
 > 02_GITHUB.md. Before starting: CI on Main is green, and github.com/tjweingart-byte/fam/compare/staging...Main says there is nothing to compare.
@@ -107,8 +107,10 @@
 > 02_GITHUB.md, Step 4.
 
 # Steps 5 and 6: production, then level up
-- Merge. Render, fam, Events. Check: "Deploy live"
+- Merge. Nothing changes for listeners yet: production deploys by hand
+- Render, FAM, Manual Deploy, Deploy latest commit. Check: "Deploy live"
 - Production /api/health: commit matches, mode live, database reachable, interim false
+- 5-20 minutes later: worker_role, worker, in_step true
 - Play one new episode and one replay. Check: the real voice
 - Then compare staging...Main, Create pull request (base staging), merge
 - Check: "There isn't anything to compare"
@@ -117,7 +119,7 @@
 # Undoing a change
 - Production broken right now: Render, Events, Rollback (2-5 minutes)
 - Then always revert on GitHub: the merged PR, Revert, merge the revert
-- A rollback alone lasts only until the next merge
+- A rollback alone lasts only until the next Manual Deploy
 - Then Main back into staging (Step 6)
 - Conflicts: ask Claude to merge staging in. Never use the web conflict editor
 > 02_GITHUB.md, "Undoing a change"; 04_RENDER.md, Task 3.
@@ -139,15 +141,17 @@
 > 03_CLAUDE.md, "Task 2. Check Claude's work before merging".
 
 # Render
-- fam: production, follows Main, auto-deploys, Postgres, no disk
-- fam-staging: follows staging, no keys, no outbound network
-- Both made by hand: render.yaml documents them but changes nothing
-- Environment page holds every key. Saving redeploys
+- fam (FAM in the dashboard): production, follows Main, deployed by hand, Postgres, no disk
+- fam-worker: the background jobs; follows fam's commit by itself through a deploy hook
+- fam-staging: follows staging, deploys itself, no keys, no outbound network
+- fam and fam-staging made by hand: render.yaml documents them but changes nothing
+- fam-worker comes from render-worker.yaml: a setting added to FAM must be added there too
+- FAM's Environment page holds every key. Saving redeploys
 - Shell runs FAM's own tools against production. Never edit files there
 > 04_RENDER.md
 
 # Render: deploy and rollback
-- Watch: fam, then Events. Then the health page: build, short matches the merge
+- Deploy: FAM, Manual Deploy. Watch Events. Then the health page: build, short matches the merge
 - Failed deploy: the old version keeps serving. Read the log
 - Bad deploy: Events, then Rollback. Then revert the PR on GitHub
 - A rollback is temporary and never rolls back the database
@@ -156,7 +160,9 @@
 
 # RunPod: the voice
 - Serverless endpoint FAM (g65qlmwz4sc02u), built from Main's Dockerfile.voice
-- Scales to zero, max 4 workers, idle timeout 180 s
+- One always-on worker (~$14 a day) and Max 2, as last recorded; FAM reads the console's counts
+- Worker counts and GPU types are the owner's decision: never change them
+- Expression 0.7 / 0.35 in code; a sung note is retaken or silenced on the worker
 - The app emails SUPPORT_EMAIL when the voice goes down
 - Check: health page tts, and python tools/voice_doctor.py --speak in Render Shell
 - Stalls: idle timeout, Requests delay, GPU supply, a fresh build
@@ -175,20 +181,21 @@
 - The history archive: past articles and facts, filed after every episode
 - Never on an episode's critical path: an outage is a quality problem
 - Two users: read/write (MONGODB_URI) and read-only for Sonic
-- Connection refused? Render's outbound IPs must be in Network Access
+- Also the game pages' figures (matchup), kept across deploys; MATCHUP_STORE=0 turns it off
+- Connection refused? FAM's and fam-worker's outbound IPs must be in Network Access
 - Emergency: ARCHIVE_RECALL=0 or ARCHIVE=0
 > 07_MONGODB.md
 
 # Everything else
 - Research: Perplexity, Parallel, GDELT, Wikimedia
 - Live: GNews (Trending), BALLDONTLIE (sports), Tiingo (markets), Polymarket, NWS, Open-Meteo
-- Pictures: Gemini. Email: SMTP. Sign-in: Google, Apple. Waitlist: Viral Loops
+- Pictures: Gemini; team logos: TheSportsDB. Email: SMTP. Texts: Twilio. Sign-in: Google, Apple. Waitlist: Viral Loops. Payments: Stripe
 - Losing one makes episodes worse, never absent. /admin shows each one's use
 - If email breaks, alerts stop. Check it first when things are oddly quiet
 > 08_OTHER_SERVICES.md
 
 # Agent rule books: the lock
-- Eight agents, each with a plain-English rule book in docs/agent_rules/
+- Ten agents, each with a plain-English rule book in docs/agent_rules/
 - MANIFEST.json holds every book's fingerprint, signed with the owner's key
 - A changed or unsigned book holds its agent. FAM runs on without it
 - CI fails on an unsigned book. CODEOWNERS requires the owner's review
@@ -220,7 +227,7 @@
 > 10_RUNBOOKS.md has every runbook step by step.
 
 # Every day, every week
-- Daily: health page, reported content (answer within 24 hours), /admin errors and outside services, CI on Main, inboxes, play two episodes
+- Daily: health page (fam-worker alive and in step too), reported content (answer within 24 hours), /admin errors and outside services, CI on Main, inboxes, play two episodes
 - Weekly: spend on every dashboard, usage_report, waitlist outbox, stale PRs
 - Keep an incident note; send it to the owner
 > 10_RUNBOOKS.md, "Routine checks".
