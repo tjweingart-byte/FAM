@@ -1746,6 +1746,12 @@ def main() -> int:
             lead = page.text_content(".nextup-tile.lead .nextup-tile-sub").strip()
             assert lead.lower() == "go deeper", \
                 f"the lead tile does not say why it is first: {lead!r}"
+            # ...as the player's yellow GO DEEPER pill (the 12.12 note).
+            pill_bg = page.eval_on_selector(
+                ".nextup-tile.lead .nextup-deeper-pill",
+                "e => getComputedStyle(e).backgroundColor")
+            assert pill_bg == "rgb(255, 210, 63)", \
+                f"the lead's GO DEEPER is not the yellow pill: {pill_bg!r}"
             lead_title = page.text_content(".nextup-tile.lead .nextup-tile-title")
             assert "Fed do next" in lead_title, \
                 f"the lead is not Go Deeper's suggestion: {lead_title!r}"

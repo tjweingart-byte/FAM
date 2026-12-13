@@ -874,3 +874,4 @@ and `limit` = Lines.
 | 52860 | 60 | 881. Why browse episodes run past 2:45, and the length report (2026-12-11) |
 | 52920 | 205 | 882. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11) |
 | 53125 | 125 | 883. The scoreboard for a named team or league (2026-12-12) |
+| 53250 | 18 | 884. What's next's Go Deeper tile wears the player's yellow pill (2026-12-12) |
