@@ -11,7 +11,7 @@ judgement, decided in code and spending nothing:
 * **sports** - the question or the brief names a team in `ROSTER` (the four
   US major leagues), a named broadcast slot (`named_slots`), a team in a
   league catalogue this server already read (`balldontlie_scores.TEAMS`), or
-  a league the scoreboard covers by its own name (`leagues_in`, §882);
+  a league the scoreboard covers by its own name (`leagues_in`, §883);
 * **markets** - the question says a market word *and* the brief's
   `live_entity` could be a listing (`live_sources.looks_like_a_listing`).
 
@@ -253,9 +253,9 @@ def catalogue_team(text: str) -> str:
 #: a game in the park. Only a league's own name routes (`leagues_in`).
 _SPORT_WORDS = frozenset({"basketball", "baseball", "hockey", "tennis", "golf",
                           "men's tennis", "women's tennis",
-                          # "F1 visa" is a student visa (§882 review).
+                          # "F1 visa" is a student visa (§883 review).
                           "f1"})
-#: A World Cup of another sport is not FIFA's (§882 review).
+#: A World Cup of another sport is not FIFA's (§883 review).
 _OTHER_CUPS = re.compile(r"\b(?:rugby|cricket|t20|ski|skiing|darts|hockey|golf|"
                          r"climbing|biathlon|snooker|polo)\b", re.I)
 

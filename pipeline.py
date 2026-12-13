@@ -85,14 +85,14 @@ def _note_cut_at_length(stats, spoken, unspoken) -> None:
 
 
 #: How far past its selected time a kept script may run before a search or
-#: Go Deeper writes its own instead (§881): the estimate's own error, not
+#: Go Deeper writes its own instead (§882): the estimate's own error, not
 #: a way past the choice.
 SELECTED_SLACK = 1.1
 
 
 def _runs_past_selected(plan, sentences) -> bool:
     """Whether a kept script would run past the length a search or Go Deeper
-    selected (§881). Only for a selected-length plan - never a
+    selected (§882). Only for a selected-length plan - never a
     content-driven browse plan, a replay of a heard episode or a replay
     surface (`cached_only`), which play what was kept. Never raises."""
     try:
@@ -154,7 +154,7 @@ def _log_length(stats) -> None:
             "episode_type", "status", "path", "assessment", "selected", "held",
             "widened_retrieval", "budget_words", "estimated_sec", "tandem",
             "revised")}
-        # A structured script's sections, as spoken (§881).
+        # A structured script's sections, as spoken (§882).
         structure = record.get("structure")
         if isinstance(structure, dict):
             line["structure"] = {k: structure.get(k) for k in (
@@ -1955,12 +1955,12 @@ class PodcastPipeline:
             else:
                 cached = self.cache.get(key, current=not plan.cached_only)
             #: The key this request writes under if nothing kept is played:
-            #: always its own, never a neighbour's (§882 review).
+            #: always its own, never a neighbour's (§883 review).
             own_key = key
             if cached and _runs_past_selected(plan, cached):
                 # A search or Go Deeper chose its length: a kept script
                 # longer than that - a browse row under the same words - is
-                # not its episode, so it writes its own (§881).
+                # not its episode, so it writes its own (§882).
                 log.info("LENGTH kept script for %r runs past its %s min; "
                          "writing it at the length chosen", plan.query, plan.minutes)
                 cached = None
@@ -1981,8 +1981,8 @@ class PodcastPipeline:
                     cached = self.cache.get(near[0])
                     if cached and _runs_past_selected(plan, cached):
                         # A neighbour longer than the length chosen is not
-                        # this episode either (§881), and its row is never
-                        # written over (§882 review): the key stays our own.
+                        # this episode either (§882), and its row is never
+                        # written over (§883 review): the key stays our own.
                         log.info("LENGTH near script for %r runs past its %s "
                                  "min; writing it at the length chosen",
                                  plan.query, plan.minutes)

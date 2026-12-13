@@ -870,6 +870,6 @@ and `limit` = Lines.
 | 52577 | 55 | 877. A playlist topic's daily episode is its top five, in a minute and a half (2026-12-12) |
 | 52632 | 36 | 878. College basketball's season totals drawn as "Avg. per game" (2026-12-12) |
 | 52668 | 60 | 879. Two loud noises in the episodes: a written "Hmm.", and a sung note that broke (2026-12-12) |
-| 52728 | 60 | 880. Why browse episodes run past 2:45, and the length report (2026-12-11) |
-| 52788 | 205 | 881. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11) |
-| 52993 | 111 | 882. The scoreboard for a named team or league (2026-12-12) |
+| 52728 | 60 | 881. Why browse episodes run past 2:45, and the length report (2026-12-11) |
+| 52788 | 205 | 882. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11) |
+| 52993 | 111 | 883. The scoreboard for a named team or league (2026-12-12) |

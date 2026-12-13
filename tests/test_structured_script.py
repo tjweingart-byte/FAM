@@ -1,4 +1,4 @@
-"""Structured scripts (PROBLEMS.md §881): the JSON reader, its limits, the
+"""Structured scripts (PROBLEMS.md §882): the JSON reader, its limits, the
 config's derived numbers and the writer's reader around it. No key, no model."""
 import dataclasses
 import json
@@ -342,7 +342,7 @@ def test_the_player_report_and_the_deep_preview_put_injuries_last():
     assert "only when a leading player is out or doubtful" in preview
 
 
-# --- the first measurement's four fixes (§881) ----------------------------------
+# --- the first measurement's four fixes (§882) ----------------------------------
 
 def test_a_body_that_retells_the_lede_is_asked_to_change():
     doc = _doc(
@@ -411,7 +411,7 @@ def test_the_writer_is_told_never_to_retell():
     assert "a close that repeats the lede is a recap" in prompt
 
 
-# --- the next two fixes (§881, third run) ---------------------------------------
+# --- the next two fixes (§882, third run) ---------------------------------------
 
 def test_the_figure_guard_reads_decimals_said_as_one_number():
     import figure_guard
@@ -447,7 +447,7 @@ def test_a_markets_episode_is_told_which_session_to_report():
 
 
 def test_a_plain_text_kind_keeps_its_margin_under_the_hard_cap():
-    """Merging Main (§882): the top five (§877, ceiling 90 s, 225 words) is
+    """Merging Main (§883): the top five (§877, ceiling 90 s, 225 words) is
     plain text, so its valve keeps the old margin - never 90 s and 180 words,
     which cut its fifth story and close - and never passes the 2:15 cap."""
     import episode_length as L

@@ -955,7 +955,7 @@ class ScoreBoard(LiveSource):
                     # A league named and no team of it (the owner 12.12:
                     # "always look up the scoreboard for a named team or
                     # league"): its latest results and the top of its table -
-                    # once no other league placed a team (§882 review).
+                    # once no other league placed a team (§883 review).
                     league_only = key
                 continue
             row = await self._find_game(league, found, slot, catalogue)

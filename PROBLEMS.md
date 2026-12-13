@@ -52725,7 +52725,7 @@ subset of files nothing had. Reproduced here with the shard's files. The test
 now loads `tag_sync.py` by its path; `test_agents_categorizer` and
 `test_agents_request_path` put `tools/` on the path only while a tool imports.
 
-## 880. Why browse episodes run past 2:45, and the length report (2026-12-11)
+## 881. Why browse episodes run past 2:45, and the length report (2026-12-11)
 
 **Asked.** The owner's plan "Structured scripts and hard length limits": since
 §836 browse episodes run long, many past 2:45, against a 1:30 target and a
@@ -52785,9 +52785,9 @@ one-time compile per schema version (then cached 24 h) and cannot ride a
 `max_tokens: 0` warm-up; JSON asked for in the prompt and validated in code
 avoids both (the search warm-up is unaffected either way: search stays text).
 
-## 881. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11)
+## 882. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11)
 
-**The owner (12.11):** "angle-first, go ahead with the build", after §880's
+**The owner (12.11):** "angle-first, go ahead with the build", after §881's
 findings. And: "for sports episodes it always starts with who is injured and
 what injuries they have, it should briefly mention that at the end but not
 say it unless a major player is out". Intent: 1:30 target, 2:15 hard cap;
@@ -52827,7 +52827,7 @@ fewer and keeps its lede and close (`ScriptGenerator._settle_structure`).
 the four parts, the same frame limits, and a body of the selected budget minus
 the typical frame (`selected_structure`); `tests/fixtures/legacy_prompts.json`
 was regenerated on purpose. A kept script whose estimate runs more than 10%
-past the selected time - the drift §880 found, a browse row under the same
+past the selected time - the drift §881 found, a browse row under the same
 words - is treated as a miss and the search writes its own
 (`pipeline._runs_past_selected`); replays and replay surfaces are untouched.
 
@@ -52990,10 +52990,10 @@ What reading the scripts found:
   Friday's close and names no session it lacks; no figure-guard false
   alarm in the log.
 
-## 882. The scoreboard for a named team or league (2026-12-12)
+## 883. The scoreboard for a named team or league (2026-12-12)
 
 **The owner (12.12):** "always look up the scoreboard for a named team or
-league", after §881's eval showed the score guard removing every article
+league", after §882's eval showed the score guard removing every article
 score from the sports episodes ("there is no scoreboard"): the Eagles' and
 Cowboys' ledes, the Celtics' NBA Cup result, Premier League's leader, every
 Champions League score.
@@ -53030,18 +53030,18 @@ unverified.
 - `tools/length_eval.py` records each topic's live lookup (brief domain,
   route, outcome, detail, providers tried, facts) in its rows and report.
 
-**Tests:** `tests/test_league_scoreboard_882.py` (24). The 1,409 tests that
+**Tests:** `tests/test_league_scoreboard_883.py` (24). The 1,409 tests that
 touch routing, the scoreboard, the guard and live facts pass.
 
 **Not verified:** nothing here has been run against BALLDONTLIE (no key
 in this container); the league path's real rows (soccer's `matches`, the
 college leagues' sizes) are read through the same shapes as the week
-sweep, untested live. The curling sentence §881 lost ("semifinals were set
+sweep, untested live. The curling sentence §882 lost ("semifinals were set
 for nine-thirty Saturday morning", read as 9-30) is still a false positive.
 
 **Merging Main (2026-12-12).** Main took §877 (a playlist topic's daily top
-five, length kind `roundup`, 90 s ceiling, 225 words), §878 and §879, so this
-branch's §877-§879 are §880-§882. The two met in `episode_length`: §881's
+five, length kind `roundup`, 90 s ceiling, 225 words), §878, §879 and §880, so this
+branch's §877-§879 are §881-§883. The two met in `episode_length`: §882's
 `valve_words`/`valve_seconds` took every kind's ceiling as the hard stop,
 which for the top five is 90 s and 180 words - the fifth story and the close
 would have been cut. A kind that is not structured (the top five is
@@ -53073,7 +53073,7 @@ the lookup did not carry.
 - `app._already_written` called such a request a replay, so it skipped
   consent and pacing while the pipeline wrote. It now reads the kept script
   and is false when `_runs_past_selected`.
-- §881's session patterns removed "So Sunday is the last day the exhibit is
+- §882's session patterns removed "So Sunday is the last day the exhibit is
   open" and "The last day we can vote early is Tuesday" on any episode. A
   bare "day" now needs "the story/reporting can"; "so X is the last
   session/day" needs "we/the story can" or "with a reported close".
@@ -53098,5 +53098,5 @@ revision ahead of the tap is an unbatched call (`rule:writer-savings`);
 `writer_warm` warms only the plain writer's block; `note_heard` runs before
 the reader's tail is added.
 
-Tests: `tests/test_review_fixes_882.py`, two more in
-`test_league_scoreboard_882.py`.
+Tests: `tests/test_review_fixes_883.py`, two more in
+`test_league_scoreboard_883.py`.

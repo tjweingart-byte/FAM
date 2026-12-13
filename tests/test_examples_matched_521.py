@@ -61,7 +61,7 @@ def test_off_the_request_is_as_it_was(monkeypatch):
     monkeypatch.setattr(sg, "settings", dataclasses.replace(sg.settings, example_matching=False))
     off = build_prompt(_plan("sports"))
     assert "closest to this kind of story" not in off
-    # The one difference a sports facet makes now: injuries last (§881).
+    # The one difference a sports facet makes now: injuries last (§882).
     assert off.replace(sg.SPORTS_INJURIES, "") == build_prompt(_plan(""))
 
 

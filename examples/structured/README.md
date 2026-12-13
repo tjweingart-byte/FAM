@@ -1,4 +1,4 @@
-# Structured examples (PROBLEMS.md §881)
+# Structured examples (PROBLEMS.md §882)
 
 The examples a structured writer (myFAM, DailyFAM, Trending, Start here, push)
 is shown instead of the long examples in `examples/`. Each is one JSON file:

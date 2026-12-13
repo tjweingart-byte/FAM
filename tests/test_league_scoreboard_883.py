@@ -1,4 +1,4 @@
-"""§882: the scoreboard is asked for a named team or a named league.
+"""§883: the scoreboard is asked for a named team or a named league.
 
 The owner (12.12), after the score guard removed every article score from the
 eval's sports episodes: "always look up the scoreboard for a named team or
@@ -238,7 +238,7 @@ def test_a_game_state_is_still_held_to_the_scoreboard(sentence):
 
 
 def test_a_named_league_never_shadows_a_team_placed_in_another(wire, monkeypatch):
-    """§882 review: the first named league with no team of it used to answer
+    """§883 review: the first named league with no team of it used to answer
     at once, before the roster's league found the team the question named."""
     use(monkeypatch)
     wire.routes["/nba/v1/teams"] = {"data": [{"id": 1, "full_name": "Boston Celtics",

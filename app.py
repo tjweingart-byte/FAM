@@ -2470,8 +2470,8 @@ def _already_written(plan) -> bool:
         if not _cache_holds(key):
             return False
         # A kept script longer than the length a search or Go Deeper chose is
-        # not played: the pipeline writes one (§881), so it is paced, metered
-        # and asked consent for as one (§882 review).
+        # not played: the pipeline writes one (§882), so it is paced, metered
+        # and asked consent for as one (§883 review).
         import pipeline as _pipeline
 
         reader = getattr(SCRIPT_CACHE, "script", None)

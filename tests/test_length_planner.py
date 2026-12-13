@@ -61,7 +61,7 @@ def settings_for(monkeypatch, **changes):
 @pytest.fixture(autouse=True)
 def _plain_text_writer(monkeypatch):
     """These are the editor's beats and the plain-text writer: the path
-    `STRUCTURED_SCRIPTS=0` keeps (§881). The structured writer is
+    `STRUCTURED_SCRIPTS=0` keeps (§882). The structured writer is
     `tests/test_structured_script.py`."""
     settings_for(monkeypatch, structured_scripts=False)
 
@@ -112,7 +112,7 @@ def test_apply_mode_leaves_the_key_and_minutes_alone():
     assert made.minutes == plain.minutes == 1.5
     assert asyncio.run(pipeline.key_for(made)) == asyncio.run(pipeline.key_for(plain))
     # The voice is never cut at the old minute and a half; it stops at the
-    # hard cap, 2:15 (§881), no longer the valve's 178 seconds.
+    # hard cap, 2:15 (§882), no longer the valve's 178 seconds.
     assert 90 < made.target_seconds <= 135
 
 
@@ -142,11 +142,11 @@ def test_the_open_prompt_lets_the_writer_choose_by_the_same_bar():
 
 
 def test_the_valve_is_the_script_cap():
-    # Until §881 the valve sat past the ceiling (446 words) and episodes ran
+    # Until §882 the valve sat past the ceiling (446 words) and episodes ran
     # to 2:58; it is the script's word cap now, inside the 2:15 hard cap.
     reader = sg._ScriptReader(dataclasses.replace(browse(), length_plan=lplan()), None)
     # Plain text here (the module's fixture): its valve keeps the margin,
-    # never past the words of the 2:15 cap (§882 review).
+    # never past the words of the 2:15 cap (§883 review).
     valve = L.valve_words("myfam")
     assert valve <= L.limits_for("").ceiling_words
     reader.emitted_words = valve - 1
@@ -435,7 +435,7 @@ def test_a_repair_passes_the_same_guards_and_keeps_the_credit_last():
 
 
 def test_a_structured_tap_runs_no_planner_beside_its_writer(monkeypatch):
-    """§881: the structured writer chooses its own points and its reader holds
+    """§882: the structured writer chooses its own points and its reader holds
     the cap - one request, the JSON passage, and no editor beside it."""
     settings_for(monkeypatch, structured_scripts=True)
     called = []

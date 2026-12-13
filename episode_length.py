@@ -186,9 +186,9 @@ def limits_for(kind: str, cfg: Optional[dict] = None) -> Limits:
 
 
 #: Kept for the margin a kept script's clock allows its words (below); no
-#: longer a way past the ceiling. Until §881 the writer's valve and the
+#: longer a way past the ceiling. Until §882 the writer's valve and the
 #: voice's stop sat at ceiling x 1.1 x this - 446 words and 178 s - and
-#: episodes ran to 2:58 (PROBLEMS.md §880).
+#: episodes ran to 2:58 (PROBLEMS.md §881).
 VALVE_FACTOR = 1.2
 
 
@@ -198,7 +198,7 @@ def valve_words(kind: str, cfg: Optional[dict] = None) -> int:
     cfg = cfg or config()
     if not structured_output(kind, cfg):
         # A plain-text kind (the top five, §877) keeps its margin past its
-        # ceiling, as before §881, and never past a structured script's cap.
+        # ceiling, as before §882, and never past a structured script's cap.
         limits = limits_for(kind, cfg)
         return min(int(limits.ceiling_words
                        * float(cfg["thresholds"]["repair_above_ceiling"]) * VALVE_FACTOR),
@@ -209,7 +209,7 @@ def valve_words(kind: str, cfg: Optional[dict] = None) -> int:
 def valve_seconds(kind: str, cfg: Optional[dict] = None) -> int:
     """The pipeline's hard stop for a content-driven episode
     (`EpisodePlan.target_seconds`): the hard cap itself (2:15). Nothing is
-    spoken past it - an episode over the cap is a bug (PROBLEMS.md §881)."""
+    spoken past it - an episode over the cap is a bug (PROBLEMS.md §882)."""
     cfg = cfg or config()
     if not structured_output(kind, cfg):
         # A plain-text kind keeps its margin (§877), never past the hard cap.
@@ -224,7 +224,7 @@ def valve_seconds(kind: str, cfg: Optional[dict] = None) -> int:
 def replay_seconds(words: int, cfg: Optional[dict] = None) -> int:
     """The clock a kept browse script is voiced against: what its words take
     at the measured WPM with the old margin, and never past the hard cap - a
-    script kept from before §881 is stopped at 2:15 like a new one."""
+    script kept from before §882 is stopped at 2:15 like a new one."""
     cfg = cfg or config()
     wanted = int(round(estimated_seconds(words, cfg) * VALVE_FACTOR
                        * float(cfg["thresholds"]["repair_above_ceiling"]))) + 2
@@ -232,7 +232,7 @@ def replay_seconds(words: int, cfg: Optional[dict] = None) -> int:
 
 
 # --------------------------------------------------------------------------
-# Structure: lede / nut graf / body / close (PROBLEMS.md §881)
+# Structure: lede / nut graf / body / close (PROBLEMS.md §882)
 # --------------------------------------------------------------------------
 #: The sections of a structured script, in the order they are written and
 #: spoken. `angle` and `body_points` are planning fields: never spoken.
@@ -400,7 +400,7 @@ def apply_mode(plan, kind: str):
             # What the pacing reads until the plan exists; never shown to
             # the writer (the target is a calibration point).
             word_budget=limits.target_words,
-            # JSON from the writer, sections held in code (§881).
+            # JSON from the writer, sections held in code (§882).
             structured=structured_output(kind))
     except Exception:  # noqa: BLE001
         log.warning("could not apply the length mode; legacy", exc_info=True)

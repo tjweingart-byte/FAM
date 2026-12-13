@@ -1,4 +1,4 @@
-"""A structured script, read as it streams (PROBLEMS.md §881).
+"""A structured script, read as it streams (PROBLEMS.md §882).
 
 A myFAM or DailyFAM writer answers with one JSON object, in this order:
 
@@ -56,19 +56,19 @@ _MARKER = re.compile(r"<<[^<>]*>>", re.S)
 _PROSE_AFTER = 24
 #: ... and only once a sentence of it has ended, or it runs this long: "Here
 #: is the episode, as the JSON object:" is a preamble the object follows, and
-#: deciding on it spoke the object aloud (§882 review).
+#: deciding on it spoke the object aloud (§883 review).
 _SENTENCE_DONE = re.compile(r"[.!?][\"')\]]*\s")
 _PREAMBLE_MOST = 240
 
 
-#: Words a repeat is not judged by (§881).
+#: Words a repeat is not judged by (§882).
 _STOP = frozenset("""a an and are as at be been but by for from had has have he
 her his in into is it its of on or that the their them they this to was were
 which who will with would than then there these those after before about over
 under said says not more most also just only very what when where while why
 how""".split())
 #: A body or close sentence of at least `REPEAT_LEAST` content words, this
-#: share of them already said, retells (§881: measured on the first five
+#: share of them already said, retells (§882: measured on the first five
 #: structured episodes; the examples score under it).
 REPEAT_SHARE = 0.65
 REPEAT_LEAST = 6
@@ -123,7 +123,7 @@ class _Section:
 def _ended(text: str) -> str:
     """`text` with a full stop if it has no end of its own: a section or a
     paragraph written without one ran into the next as one sentence ("The
-    Eagles won on Sunday they lead.", §882 review)."""
+    Eagles won on Sunday they lead.", §883 review)."""
     stripped = text.rstrip()
     if not stripped or re.search(r"[.!?…][\"'’”)\]]*$", stripped):
         return text
@@ -325,11 +325,11 @@ class StructuredStream:
             return self._paragraph(value)
         elif depth == 1 and self.key == _BODY:
             # A body written as one string, not a list: one paragraph, never
-            # lost (§882 review).
+            # lost (§883 review).
             return self._paragraph(value)
         elif depth == 2 and self.key in _STREAMED and self.stack[-1] == "[":
             # A lede, nut graf or close written as a list of sentences: each
-            # is said as its section's, never lost (§882 review).
+            # is said as its section's, never lost (§883 review).
             section = self.sections[self.key]
             section.raw += value + " "
             section.pending += value + " "
@@ -354,7 +354,7 @@ class StructuredStream:
             tail, section.pending = section.pending, ""
             if tail.strip():
                 # A section that closed is a whole thought, so its last
-                # sentence gets an end (§882 review); a tail the answer was
+                # sentence gets an end (§883 review); a tail the answer was
                 # cut off in stays as it is, for the reader's own
                 # `finish(cut_off=...)` to judge.
                 out.append(self._sentence(section, _ended(tail) if ended else tail))
@@ -425,7 +425,7 @@ class StructuredStream:
     def note_heard(self, heard: list) -> None:
         """What the reader actually passed on, after its checks. A lede
         every sentence of which a check removed (a score no scoreboard
-        confirms, §881's Eagles episode) leaves the nut graf opening on
+        confirms, §882's Eagles episode) leaves the nut graf opening on
         nothing: marked, for the one revision ahead of the tap."""
         lede = self.sections["lede"].spoken
         if not lede:
@@ -440,7 +440,7 @@ class StructuredStream:
 
     def repeats(self) -> list:
         """Body and close sentences that retell what was already said - the
-        lede, the nut graf or an earlier paragraph (§881)."""
+        lede, the nut graf or an earlier paragraph (§882)."""
         seen = set()
         for name in ("lede", "nut_graf"):
             for sentence in split_sentences(self.sections[name].raw):

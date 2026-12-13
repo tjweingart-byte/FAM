@@ -1,4 +1,4 @@
-"""§882's review of the branch before it merged: each finding, held.
+"""§883's review of the branch before it merged: each finding, held.
 
 1. A search that turns down a neighbour's longer script writes under its own
    key, never over the neighbour's row.
