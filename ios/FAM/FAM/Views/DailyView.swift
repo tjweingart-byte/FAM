@@ -57,9 +57,9 @@ struct DailyView: View {
                                 // and a way back.
                                 if model.isOffline { OfflineBar() }
                                 if !model.isDemo { FreeMonthCard() }
-                                // "Follow this?", after a search (§696,
-                                // `#followAsk`): until it is answered.
-                                FollowAskCard()
+                                // No "Follow this?" (§886, the owner:
+                                // "I no longer want 'Follow ____?' popups
+                                // to be anywhere in the app").
                                 // Friends' stories need the connection
                                 // the page does not have (`.is-offline
                                 // .myfam-circle`).
@@ -977,10 +977,10 @@ struct TileCard: View {
     /// `.seed-because`: Geist Mono 8.5, spaced 0.08em, upper case, copper;
     /// it wraps, never cut.
     private var becauseText: String {
-        // A followed topic's own tile says nothing (the owner, 12.8); the
-        // subject next door says which followed topic brought it.
-        if !tile.why.isEmpty { return "" }
-        if !tile.related.isEmpty { return "Because you follow " + tile.related }
+        // A followed topic's own tile says nothing (the owner, 12.8), nor
+        // does the subject next door (§886: "remove the 'because you
+        // follow' line").
+        if !tile.why.isEmpty || !tile.related.isEmpty { return "" }
         return tile.filler
     }
 

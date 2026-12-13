@@ -53297,3 +53297,104 @@ limit (eight unrelated failures); those eight pass alone, and
 
 Not verified: whether other process globals (memos in `app.py` not cleared
 by `isolated_stores`) leak the same way. None failed here.
+
+## 886. The 12.13.26 implementations packet: a deck for the stock popup, Made for you on subject, no "Follow X?", one Go Deeper sheet, a loader that is never empty (2026-12-13)
+
+**The ask.** Four pages from the owner, each a screenshot and a line.
+
+1. *Markets popup.* Over the "Hear an episode about Marvell Technology"
+   bubble a price card opens: "Make a slideshow of 10 options [for] what
+   this popup can look like to generate the markets episode when you click
+   on it. It looks terrible right now."
+2. *Made for you.* Over a card "Eagles and Braves battle it out" (a Florida
+   Gulf Coast college basketball game, "Because you follow Philadelphia
+   Eagles"): "Be careful not to veer too far away from what the followed
+   topic is. This is not closely enough related. Also, remove the 'because
+   you follow' line."
+3. *"Follow Japan?"* after a search: "Remove this recommended popup
+   entirely. I no longer want 'Follow ____?' popups to be anywhere in the
+   app."
+4. *What's next and Go Deeper.* "There should not be two different popups
+   for the go deeper button and when the episode ends. It should look like
+   the second one [Go Deeper], with the addition of just the top left go
+   deeper tile from the first picture [What's next]."
+5. *DailyFAM's loader* (an iPhone screenshot, "Boston Celtics vs San Antonio
+   Spurs" over an empty grey frame): "Consistently display a thumbnail on
+   the DailyFAM loading screen."
+
+**1. The deck.** Ten options, drawn as phone mock-ups, published as a deck
+artifact (https://claude.ai/artifact/6dRqBnEw91qxPt8Lm7fMbr), the way §865's
+game popup was decided: a quote sheet; the card growing into a stock page
+(§865's shape for prices); the card flipping in place; a bar above the
+tabs; three angles; a centred card with the logo; the sheet with lengths;
+a press-and-peek menu; a full-screen poster; and the new Go Deeper sheet
+for a stock. Each slide says what it needs that is not built (intraday
+points for a chart, logos for companies, the length rule's extension).
+Nothing is built until the owner picks.
+
+**2. Made for you on subject** (`rule:mfy-topics`). The local seed does not
+reproduce the card: "Eagles" alone matches nothing (§739, §746), and a
+college basketball story's tags (`basketball`, `college basketball`) are
+not next to `philadelphia eagles` or `nfl`. So on the deployment the story
+carried a followed tag it should not have - a writer's or a placer's
+category, or a grown node, misreading the nickname. Rather than chase each
+source of a bad tag, the ranking now checks the sport: `topics.sport_of`
+reads a subject's sport from the tree (the node under "sports" above it)
+or its name ("college football" is American football, "college basketball"
+basketball); `wrong_sport` says a story is filed under a subject but played
+in another game when the story's *other* tags name sports and the
+subject's is not among them; `misfiled_for` is that for every chosen tag
+a story carries. Made for you's ranking (`rank_from_history` with `kin`)
+skips such a story, and `_kin_tag` never calls one next door. A bare
+"football" (soccer in the tree, but read in every American football
+question - it broke Cal Football's own kin in the first version) never
+outvotes American football. A story or a subject with no sport is
+untouched, so news, money and the rest rank as before. The "Because you
+follow X" line is gone from both clients, and `related` is no longer sent,
+so an installed iPhone draws nothing either; the filler's "More to
+explore" stays.
+
+**3. No "Follow X?"** (`rule:follow-topics`). `topics.FOLLOW_ASKS` (False)
+empties both questions at the server: `/api/follow/suggest` answers no
+topic and the page's `follow_ask` is `{}` - so builds already installed
+stop asking without an update. The web's card and its code
+(`maybeAskFollow`, `noteListeningAsk`, `paintFollowAsk`, the visits count
+of §747) are removed; the iPhone no longer draws `FollowAskCard` or calls
+its askers (the Swift is left in place, unused). Following itself - the
+topics step, Settings, live cards, `POST /api/follow` - is unchanged.
+
+**4. One sheet** (`rule:post-episode-grid`). `maybeOfferNextUp` keeps its
+gates (the full player only, never a guest's sample, never offline, never
+over an open Go Deeper; a playlist and the Queue still play through) and
+opens `openGoDeeper` instead of the grid. The sheet's suggestion
+(`#goDeeperSuggestion`) is drawn as §884's lead tile: the line in the
+heading face, then the yellow GO DEEPER pill, a yellow border - on the
+button's sheet too, so the two are one. The grid's overlay, its search
+box, Back, album tile and ranked three are removed; the episode check
+(surveys.py) moves onto the sheet and goes when it closes; a "just
+joined" card waits for the sheet as it waited for the grid. The iPhone's
+`offerNextUp` bumps `endedIntoGoDeeper`, which opens the player's Go Deeper
+popup with the episode check; `NextUpOverlay` is no longer drawn.
+`/api/nextup` stays for installed clients.
+
+**5. The loader** (`rule:browse-loaders`). The web drew the tile's picture
+or nothing, asked `/api/episode/card` only when the tile had none, and an
+image that failed was removed - the grey frame. The iPhone never asked at
+all, so a game card (no `thumb`) always waited on an empty frame - the
+screenshot. Now both draw, at once, a stand-in: a game's two logos, else
+FAM's double chevron (the 12.1.26 placeholder), replaced by the player's
+picture when it lands (iOS `LoadingModel.adoptPicture`, asked from
+`AppModel.play`); a failed image leaves the chevron. §507's "an episode
+nothing places has no picture" stands: the chevron is the placeholder,
+never a borrowed picture. Only a photo flies into the player (`Motion`).
+
+**Tests.** `tests/test_implementations_886.py` (the loader);
+`test_mfy_topics_713.py` gains the misfiled-sport and "football" cases and
+loses the `related` labels; the follow, What's next, survey, smoke and iOS
+parity tests that pinned the old behaviour now pin the new.
+
+**Not verified.** The deployment's own tags for the Florida Gulf Coast game
+(no access here); the guard is tested on the tags such a story would
+carry. The Swift is written without a compiler; the iOS workflow compiles
+it. Nobody has looked at the sheet with the episode check in it on a small
+phone (it scrolls, `#goDeeperOverlay .modal-card`).

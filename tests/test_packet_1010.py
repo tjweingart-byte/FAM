@@ -55,12 +55,13 @@ def test_a_swap_far_less_common_than_another_fix_is_not_taken():
 
 def test_every_search_box_is_corrected_at_send():
     html = _read("static", "index.html")
-    for box in ('id="goDeeperInput"', 'id="nextUpSearchInput"'):
+    # What's next's own box went with its card (§886): Go Deeper's is the one.
+    for box in ('id="goDeeperInput"',):
         tag = html[html.index(box) - 200: html.index(box) + 400]
         tag = tag[tag.rindex("<input"):]
         tag = tag[:tag.index(">")]
         assert "data-autocorrect" in tag and 'autocorrect="on"' in tag, box
-    assert html.count("acCorrectQuestion(val)") == 2
+    assert html.count("acCorrectQuestion(val)") == 1
 
 
 def test_ei_is_told_a_near_name_is_the_real_thing():

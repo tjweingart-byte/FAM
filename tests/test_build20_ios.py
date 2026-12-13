@@ -78,8 +78,8 @@ def test_the_player_keeps_a_tiles_logos_else_the_cards():
     model = _swift("AppModel.swift")
     for start in ("func episode(for tile: Tile) -> Episode {", "func playSample(_ tile: Tile) {"):
         assert ".logos = tile.logos" in _between(model, start), start
-    assert "ep.logos = tile.logos\n        startPlaying(ep, dial:" in model
-    assert "next.logos = t.logos" in now
+    assert "ep.logos = tile.logos\n        let waiting = dial(for: tile, railKey: railKey)\n        startPlaying(ep, dial: waiting)" in model
+    # What's next's tiles carried them too, until its grid went (§886).
 
 
 def test_the_player_and_the_mini_player_draw_them():

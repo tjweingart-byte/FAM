@@ -213,7 +213,7 @@ def test_the_player_swipes_sideways_through_a_playlist():
     assert "!mixBtn.hidden" in block      # nothing outside a playlist
     assert "> 28" in block                # never the edge's back drag
     swift = (ROOT / "ios/FAM/FAM/Views/PlayerView.swift").read_text(encoding="utf-8")
-    drag = swift[swift.index("private var collapseDrag"):swift.index("private func backFromNextUp")]
+    drag = swift[swift.index("private var collapseDrag"):swift.index("private func showMyStory")]
     assert "model.skipMixItem()" in drag and "model.prevMixItem()" in drag
     assert re.search(r"across < 0, showsNext", drag)
     assert re.search(r"across > 0, model\.mixPlay != nil", drag)

@@ -131,7 +131,8 @@ def test_rails_and_tiles_decode():
     # `related` / `filler` likewise, on a Made-for-you tile only (§713);
     # `card` on a followed team's game alone (§720, `topics.score_cards`).
     topics_source = inspect.getsource(topics_mod)
-    assert 'tile["related"] = related' in topics_source
+    # `related` is no longer sent (§886); an installed app decodes it
+    # leniently, so its absence draws nothing.
     assert 'tile["filler"] = FILLER_LABEL' in topics_source
     assert 'd["card"] = card' in topics_source
     # `league` on a game card alone (§734, the card's top right).

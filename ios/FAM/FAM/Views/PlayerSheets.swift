@@ -28,6 +28,9 @@ struct GoDeeperSheet: View {
     var onGo: ((String, Double, Bool) -> Void)? = nil
     /// Set when drawn as the player's modal: how it closes.
     var close: (() -> Void)? = nil
+    /// The episode check (`#surveyPulse`), when an episode ended into this
+    /// sheet (§886: the What's next card it rode on is gone).
+    var episodeCheck: AnyView? = nil
     @State private var typed = ""
     @State private var minutes: Double = 1.5
     @State private var baseThread = ""
@@ -88,6 +91,7 @@ struct GoDeeperSheet: View {
                 .monoLabel(9.5, tracking: 0.76)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 8)
+            if let episodeCheck { episodeCheck }
             if !chipLine.isEmpty {
                 chip.padding(.bottom, 10)
             }
@@ -182,11 +186,11 @@ struct GoDeeperSheet: View {
             pressedLine = nil
             go(line, typed: false)
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Pick up the thread")
-                    .monoLabel(8, tracking: 0.64)
+            // What's next's old lead tile, now this sheet's (§886): the line,
+            // then the player's yellow GO DEEPER pill (§884).
+            VStack(alignment: .leading, spacing: 9) {
                 Text(chipLine.sentenceStart)
-                    .font(FAMFont.body(12, .semibold))
+                    .font(FAMFont.heading(13.5, .semibold))
                     .foregroundStyle(FAMColor.text)
                     .multilineTextAlignment(.leading)
                     .lineSpacing(12 * 0.35 - 3)
@@ -196,12 +200,20 @@ struct GoDeeperSheet: View {
                             Rectangle().frame(width: geo.size.width * lineReveal)
                         }
                     }
+                Text("GO DEEPER")
+                    .font(FAMFont.body(10.5, .bold))
+                    .tracking(0.63)
+                    .foregroundStyle(FAMColor.ink)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .background(FAMColor.deeper, in: Capsule())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 14)
-            .padding(.vertical, 11)
+            .padding(.top, 12)
+            .padding(.bottom, 13)
             .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(FAMColor.copper))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(FAMColor.deeper, lineWidth: 1.5))
         }
         .buttonStyle(.press)
         // What the chip showed at touch-down is what is sent.

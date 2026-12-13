@@ -64,7 +64,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - The from-knowledge cover half on search is deleted; search's wait is
   in front of the first word and honest - five loading steps from the
   server's marks, each ≥2s (first ≥0.5s, §263), audio held to the fifth; a replay skips them. [search-no-cover]
-- DailyFAM's picture develops or gathers friends; mixes glide; audio never held [browse-loaders]
+- DailyFAM's picture develops or gathers friends, never an empty frame (§886); mixes glide; audio never held [browse-loaders]
 - **The spec: type a question, and within about a second audio starts giving
   the answer.** Seconds in front of the first word are wrong. [one-sentence-spec]
 - **Amended for search only**, at the owner's direction: EI
@@ -135,10 +135,9 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   follow-up reads its parent's script, drops its articles (3+ new) and
   retold lines. Every Go Deeper: that line or none, a box, 1-5 min;
   opening never stops the episode, one ending under it starts none. [next-is-prediction]
-- After an episode: four recommendations, **none starts itself** - a tap
-  only (§686); the lead is Go Deeper's own suggestion, played as its follow-up,
-  then album next, then `topics.rank_next_up` over both inventories; a search
-  box above Back; stays till left (§694). [post-episode-grid]
+- After an episode: **the Go Deeper sheet**, one sheet, not two (§886); its
+  suggestion drawn as the old grid's lead tile, yellow pill; **nothing
+  starts itself** (§686); stays till left (§694). [post-episode-grid]
 - **One episode, one category**: Nando's stored node, else the
   writer's `<<CATEGORY:>>`, via `app._episode_category` for tile, picture,
   ranking and tags; events name the heard episode; a written story ranks
@@ -236,8 +235,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   no = nothing; events lead Made for you, play in mixes; quiet says so
   while alive. [watcher]
 - **Made for you stays in chosen topics** (§713): the subject one step up
-  (`chosen_kin`), ≤2, after theirs; cards say related/filler; no new
-  rails, ever (§734); 3 plays ask "Follow X?", never rank. [mfy-topics]
+  (`chosen_kin`), ≤2, after theirs; never another sport (§886); no
+  "Because you follow"; no new rails, ever (§734); no "Follow X?" anywhere. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one whose name is an everyday

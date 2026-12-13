@@ -39,10 +39,11 @@ def test_a_card_says_related_to_or_the_fillers_words_after_because():
     assert 'forKey: .related)) ?? ""' in api and 'forKey: .filler)) ?? ""' in api
     card = _swift("Views/DailyView.swift")
     because = _func(card, "private var becauseText: String", 400)
-    # The web's order (`seedBecauseHTML`): why, else related, else filler.
+    # The web's order (`seedBecauseHTML`): why or related say nothing
+    # (§886), else the filler's words.
     assert because.index("tile.why") < because.index("tile.related") < because.index("tile.filler")
-    assert '"Because you follow " + tile.related' in because
-    assert "Because you follow ' + escapeHtml(topic.related)" in HTML
+    assert "Because you follow" not in because
+    assert "Because you follow '" not in HTML
     assert "Related to" not in because
     # Filler is said as filler: faint, not gold (`.seed-because.filler`) -
     # on DailyFAM's dark card since §831, so the card's own colours.
@@ -67,22 +68,14 @@ def test_the_page_asks_for_the_followed_topics_rows_and_draws_them_as_the_web():
 
 # --- "Follow X?" from listening (§713, §716) --------------------------------------
 
-def test_the_page_may_ask_follow_x_from_listening():
+def test_the_page_no_longer_asks_follow_x_from_listening():
+    # §886 supersedes §713's question: the field is decoded and ignored.
     api = _swift("API.swift")
     assert "let followAsk: ListeningAsk?" in api
     model = _swift("AppModel.swift")
-    assert "var plays: Int? = nil" in model
     load = _func(model, "func loadRails() async", 2400)
-    assert load.index("noteListeningAsk(page.followAsk)") < load.index("paintFollowAsk()")
-    note = _func(model, "func noteListeningAsk(", 900)
-    # One question at a time, never a "Not now", never one already followed.
-    assert "if state.ask != nil { return }" in note
-    assert "found.topic.lowercased()" in note
-    assert "topicsChosen?.contains" in note
-    assert "noteListeningAsk(data.follow_ask)" in HTML
-    card = _swift("Views/FollowParts.swift")
-    assert 'Text("You have played ")' in card and 'Text(" on this")' in card
-    assert "You have played <b>' + ask.plays + ' episodes</b> on this" in HTML
+    assert "noteListeningAsk(page.followAsk)" not in load
+    assert "noteListeningAsk(data.follow_ask)" not in HTML
 
 
 def test_a_full_list_is_not_asked_again():

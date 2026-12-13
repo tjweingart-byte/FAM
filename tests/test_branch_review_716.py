@@ -166,7 +166,9 @@ def test_a_topics_own_row_names_that_topic(on, tmp_path, monkeypatch):
     feed, _t = made(log, ["Boston Celtics", "Los Angeles Lakers"], shelves=True)
     for shelf in (s for s in feed["sections"] if s.get("shelf")):
         topic = shelf["title"][len("More "):]
-        assert {t.get("related") for t in shelf["topics"]} == {topic}
+        # §886: the subject next door is no longer sent (no "Because you
+        # follow" line); the row's own title still names it.
+        assert topic and not any(t.get("related") for t in shelf["topics"])
 
 
 def test_nothing_asks_to_follow_a_team_followed_under_a_shorter_name(on, tmp_path):

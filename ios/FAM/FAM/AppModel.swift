@@ -638,7 +638,8 @@ final class AppModel: ObservableObject {
             self?.nowPlaying.say(text, action: action, perform: perform)
         }
         nowPlaying.signedIn = { [weak self] in self?.listener?.authenticated == true }
-        nowPlaying.askFollow = { [weak self] ep, subject in self?.maybeAskFollow(ep, subject: subject) }
+        // No "Follow this?" after a search (§886): nothing is asked.
+        nowPlaying.askFollow = { _, _ in }
         // The player's save and a playlist row's heart are one shelf (§691).
         nowPlaying.savedChanged = { [weak self] query, minutes, on in
             guard let self else { return }
@@ -1531,8 +1532,7 @@ final class AppModel: ObservableObject {
             quotes = page.quotes ?? []
             railsProblem = ""
             if requestFailed { setOffline(false) }
-            noteListeningAsk(page.followAsk)
-            paintFollowAsk()
+            // No "Follow X?" from listening either (§886).
             // Remembered only once it has drawn, so a page that fails to
             // draw is never the one an offline open falls back to.
             shelf.rememberFeed(data)
@@ -2135,7 +2135,19 @@ final class AppModel: ObservableObject {
                          picture: api.picture(tile.thumb))
         // Its team logos, drawn at once rather than after the card (§822).
         ep.logos = tile.logos
-        startPlaying(ep, dial: dial(for: tile, railKey: railKey))
+        let waiting = dial(for: tile, railKey: railKey)
+        startPlaying(ep, dial: waiting)
+        // No picture on the tile (a game card): the player's own, asked for
+        // once, and the wait develops onto it (§886, the web's
+        // `/api/episode/card` in `paintLoadingVariant`).
+        if waiting.picture == nil {
+            let api = self.api, loading = self.loading, key = ep.key, title = ep.title
+            Task { @MainActor in
+                guard let card = try? await api.card(key, title: title, episode: ""),
+                      let url = api.picture(card.thumb ?? "") else { return }
+                loading.adoptPicture(url, title: waiting.title)
+            }
+        }
     }
 
     /// A tile's friends who listened, resolved against its page's face
@@ -2208,11 +2220,16 @@ final class AppModel: ObservableObject {
         if title.hasSuffix(" \u{00B7} today") { title = String(title.dropLast(" \u{00B7} today".count)) }
         let friends = nowPlaying.tileFriends[tile.id]
         let faces = Array((friends?.faces ?? []).prefix(3))
-        return LoadingModel.Dial(heading: heading, picture: api.picture(tile.thumb), title: title,
-                                 faces: faces,
-                                 friendsLine: faces.isEmpty ? ""
-                                     : Self.friendsListenedLine(faces, count: friends?.count ?? faces.count),
-                                 ready: tile.cached)
+        var out = LoadingModel.Dial(heading: heading, picture: api.picture(tile.thumb), title: title,
+                                    faces: faces,
+                                    friendsLine: faces.isEmpty ? ""
+                                        : Self.friendsListenedLine(faces, count: friends?.count ?? faces.count),
+                                    ready: tile.cached)
+        if let card = tile.card, !card.home.isEmpty, !card.away.isEmpty {
+            out.teams = [card.away, card.home]
+            out.teamLogos = [api.picture(card.awayLogo), api.picture(card.homeLogo)]
+        }
+        return out
     }
 
     /// "Maya listened", "Maya and Jordan listened", "Maya, Jordan and 4

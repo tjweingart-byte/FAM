@@ -76,7 +76,8 @@ def test_no_cal_football_goes_to_another_football_story(log):
     titles = [t["title"] for t in tiles]
     assert FOOTBALL.title in titles
     at = titles.index(FOOTBALL.title)
-    assert tiles[at]["related"] == "Cal Football"
+    # §886: its card no longer says which followed topic brought it.
+    assert "related" not in tiles[at] and not tiles[at].get("why")
     # Ahead of every tile that only filled the row.
     fillers = [n for n, t in enumerate(tiles) if t.get("filler")]
     assert fillers and at < min(fillers)
@@ -168,7 +169,7 @@ def test_a_followed_topic_gets_a_row_only_when_asked_for(log, monkeypatch):
     # No tile is on the page twice.
     on_rail = {t["id"] for t in tiles}
     assert not on_rail & {t["id"] for t in shelf["topics"]}
-    assert all(t.get("related") == "Cal Football" for t in shelf["topics"])
+    assert not any(t.get("related") for t in shelf["topics"])  # §886
 
 
 def test_one_tile_is_not_a_row(log):
@@ -182,22 +183,19 @@ def played(log, text, at_ago=3600.0, kind="complete"):
                        at=time.time() - at_ago))
 
 
-def test_three_plays_on_one_subject_is_a_question_never_a_ranking(log):
+def test_three_plays_on_one_subject_ask_nothing_and_rank_nothing(log):
+    # §886: "Follow X?" is gone; three plays still never rank.
     stories.seed([FOOTBALL])
     before = [t["id"] for t in made(log, ["Cal Football"])[1]]
     for text in ("cincinnati bengals injury report",
-                 "how the cincinnati bengals rebuilt their line"):
+                 "how the cincinnati bengals rebuilt their line",
+                 "cincinnati bengals playoff chances"):
         played(log, text)
-    feed, _t = made(log, ["Cal Football"])
-    assert feed["follow_ask"] == {}
-    played(log, "cincinnati bengals playoff chances")
     feed, tiles = made(log, ["Cal Football"])
-    assert feed["follow_ask"]["plays"] == 3
-    assert "Bengals" in feed["follow_ask"]["topic"]
-    assert [t["id"] for t in tiles] == before
-    # Followed, it is not asked about again; and an old play does not count.
-    feed, _t = made(log, ["Cal Football", feed["follow_ask"]["topic"]])
     assert feed["follow_ask"] == {}
+    assert [t["id"] for t in tiles] == before
+    # The mechanism is kept behind the switch.
+    assert T.listening_suggestion(log.for_user("me"), ["Cal Football"])["plays"] == 3
 
 
 def test_the_same_episode_three_times_is_one_play(log):
@@ -231,10 +229,10 @@ def test_a_school_side_is_its_college_sport_and_nothing_above_it(log):
 def test_soccer_is_not_next_door_to_cal_football(log):
     stories.seed(SOCCER + [FOOTBALL])
     _feed, tiles = made(log, ["Cal Football"])
-    related = [t["title"] for t in tiles if t.get("related")]
-    assert related == [FOOTBALL.title]
-    assert not any(t["title"] in {s.title for s in SOCCER} and
-                   (t.get("related") or t.get("why")) for t in tiles)
+    # The subject next door is no longer labelled (§886): read by title.
+    titles = [t["title"] for t in tiles]
+    assert FOOTBALL.title in titles
+    assert not any(s.title in titles for s in SOCCER)
 
 
 def test_the_subject_next_door_is_capped_and_comes_after_their_own(log):
@@ -245,7 +243,8 @@ def test_the_subject_next_door_is_capped_and_comes_after_their_own(log):
                 ("sports", "american football", "college football"), strength=0.5)
     stories.seed(games + [own])
     _feed, tiles = made(log, ["Cal Football"])
-    related = [n for n, t in enumerate(tiles) if t.get("related")]
+    # Unlabelled since §886: the next-door tiles are the college games.
+    related = [n for n, t in enumerate(tiles) if t["title"].startswith("College game")]
     assert len(related) == T.RELATED_MAX
     titles = [t["title"] for t in tiles]
     assert titles.index(own.title) < min(related)
@@ -264,3 +263,33 @@ def test_the_cap_never_touches_a_followed_subjects_own_stories(log):
     stories.seed(games)
     _feed, tiles = made(log, ["college football"])
     assert sum(t["title"].startswith("Cowboys and Eagles") for t in tiles) == T.RELATED_MAX
+
+
+# --- §886: the owner's 12.13.26 packet, over a Florida Gulf Coast Eagles
+# basketball game shown to a Philadelphia Eagles follower: "Be careful not to
+# veer too far away from what the followed topic is".
+
+def test_a_story_filed_under_a_followed_team_but_another_sport_is_not_theirs(log):
+    misfiled = story("Eagles and Braves battle it out",
+                     ("sports", "basketball", "college basketball",
+                      "philadelphia eagles"), domain=stories.SPORTS)
+    real = story("Eagles visit the Cowboys",
+                 ("sports", "american football", "nfl", "philadelphia eagles"),
+                 domain=stories.SPORTS)
+    stories.seed([misfiled, real])
+    _feed, tiles = made(log, ["Philadelphia Eagles"])
+    titles = [t["title"] for t in tiles]
+    assert real.title in titles and misfiled.title not in titles
+
+
+def test_the_sport_guard_reads_the_story_not_the_word_football(log):
+    assert T.sport_of("philadelphia eagles") == "american football"
+    assert T.sport_of("college basketball") == "basketball"
+    assert T.sport_of("college football") == "american football"
+    assert T.sport_of("premier league") == "football"
+    assert T.sport_of("money") == ""
+    # A college game's question says "football", which the tree reads as
+    # soccer: it never outvotes the story's American football.
+    stories.seed([FOOTBALL])
+    _feed, tiles = made(log, ["Cal Football"])
+    assert FOOTBALL.title in [t["title"] for t in tiles]

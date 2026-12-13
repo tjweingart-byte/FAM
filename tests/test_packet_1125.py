@@ -227,25 +227,23 @@ def test_the_chip_row_is_all_and_the_main_categories_whatever_is_picked():
 
 # --- the web: What's next ---------------------------------------------------
 
-def test_whats_next_is_offered_with_one_tile_and_only_none_shows_nothing():
+def test_the_episode_ends_into_go_deeper_never_over_one_or_offline():
+    # §886: one sheet, not two - What's next's grid is gone.
     offer = _fn("maybeOfferNextUp")
-    assert "if(!tiles.length || !nextUpAllowedHere() || goDeeperIsOpen() || navigator.onLine === false) return;" in offer
-    assert "tiles.length < 2" not in HTML
+    assert "if(goDeeperIsOpen() || navigator.onLine === false) return;" in offer
+    assert "openGoDeeper(nextUpContext());" in offer
+    assert 'id="nextUpOverlay"' not in HTML and "function showNextUp(" not in HTML
 
 
-def test_nothing_but_the_listener_closes_whats_next():
-    # Every caller of `closeNextUp` is a tap: a tile, the search, Back, the
-    # dim around the card - or the "just joined" card, which never goes up
-    # over another overlay in the first place.
-    assert 'id="nextUpOverlay" onclick="if(event.target === this) closeNextUp()"' in HTML
+def test_nothing_but_the_listener_closes_the_sheet():
+    # Its ways out are taps: the X, Cancel, the dim, a way down, Continue.
+    # The "just joined" card waits for it rather than closing it (§694).
+    assert 'id="goDeeperOverlay" onclick="if(event.target===this) closeGoDeeper()"' in HTML
     follower = _fn("showFollowerPopup")
-    assert "closeNextUp()" not in follower
-    assert 'getElementById("nextUpOverlay").classList.contains("active")' in follower
-    joined = _fn("showNextJoined")
-    assert joined.index('document.querySelector(".modal-overlay.active")') < joined.index("closeNextUp()")
+    assert "closeGoDeeper()" not in follower and "if(goDeeperIsOpen() || onDoor){" in follower
     # And still nothing starts by itself (§686).
-    shown = _fn("showNextUp")
-    assert "setTimeout" not in shown and "setInterval" not in shown
+    offer = _fn("maybeOfferNextUp")
+    assert "setTimeout" not in offer and "setInterval" not in offer
 
 
 # --- the web: a playlist's page ---------------------------------------------

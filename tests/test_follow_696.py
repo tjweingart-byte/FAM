@@ -202,9 +202,11 @@ def test_the_tree_and_the_preview_are_apis(client):
 
 
 def test_following_from_inside_the_app(client):
+    # §886: no "Follow X?" anywhere - the suggestion names nothing, while
+    # following itself still works.
     asked = client.get("/api/follow/suggest", params={
         "q": "taylor swift tour dates", "subject": "Taylor Swift"}).json()
-    assert asked == {"topic": "Taylor Swift"}
+    assert asked == {"topic": ""}
     done = client.post("/api/follow", json={"topic": "Taylor Swift"}).json()
     assert done["following"] and "Taylor Swift" in done["topics"]
     again = client.get("/api/follow/suggest", params={
@@ -288,9 +290,10 @@ def test_the_row_is_built_as_topics_are_chosen():
         assert "paintFollowPreview()" in _fn(change), change
 
 
-def test_a_private_search_is_never_asked_about():
-    ask = _fn("maybeAskFollow")
-    assert "privateSearch" in ask and 'currentPlaySurface !== "search"' in ask
+def test_no_search_is_asked_about_any_more():
+    # §886: the card after a search is gone from the page.
+    assert "function maybeAskFollow(" not in INDEX
+    assert 'id="followAsk"' not in INDEX
 
 
 # --- §697: found reviewing the branch -------------------------------------
@@ -343,7 +346,7 @@ def test_a_preview_of_an_unknown_heading_is_refused_not_broken(client):
 
 
 def test_follow_this_is_kept_with_whose_it_is():
-    assert "kept.who === (AUTH.user_id" in _fn("followAskState")
+    # §886: nothing is asked; an old device's kept question is still cleared.
     assert 'localStorage.removeItem("fam.followAsk")' in _fn("forgetOfflineCopies")
 
 

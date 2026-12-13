@@ -876,3 +876,4 @@ and `limit` = Lines.
 | 53125 | 125 | 883. The scoreboard for a named team or league (2026-12-12) |
 | 53250 | 18 | 884. What's next's Go Deeper tile wears the player's yellow pill (2026-12-12) |
 | 53268 | 33 | 885. PR #509's red check: the live story pool leaked between tests (2026-12-13) |
+| 53301 | 101 | 886. The 12.13.26 implementations packet: a deck for the stock popup, Made for you on subject, no "Follow X?", one Go Deeper sheet, a loader that is never empty (2026-12-13) |

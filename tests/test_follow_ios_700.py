@@ -214,12 +214,13 @@ def test_settings_says_topics_you_follow_and_a_profile_still_says_interests():
 
 # --- 4. "Follow this?" -----------------------------------------------------------
 
-def test_follow_this_is_asked_after_a_search_that_is_not_private():
+def test_follow_this_is_no_longer_asked_after_a_search():
     now = _swift("NowPlaying.swift")
     assert "var askFollow: (Episode, String) -> Void" in now
     assert 'if !ep.cachedOnly { askFollow(ep, answer.subject ?? "") }' in now
     model = _swift("AppModel.swift")
-    assert "nowPlaying.askFollow = { [weak self] ep, subject in self?.maybeAskFollow(ep, subject: subject) }" in model
+    # §886: the hook is kept, and answers nothing.
+    assert "nowPlaying.askFollow = { _, _ in }" in model
     ask = _func(model, "func maybeAskFollow(", 1500)
     assert "listener?.authenticated == true, !privateSearch, !ep.isPrivate" in ask
     assert 'ep.surface == "search"' in ask
@@ -230,31 +231,16 @@ def test_follow_this_is_asked_after_a_search_that_is_not_private():
     assert "if (state.no ?? []).contains(topic.lowercased()) { return }" in ask
 
 
-def test_the_card_is_first_on_dailyfam_and_answers_as_the_web_does():
+def test_the_card_is_drawn_on_neither_client():
+    """§886, the owner: "I no longer want 'Follow ____?' popups to be
+    anywhere in the app" - this test pinned the iPhone's card to the web's;
+    now it pins that neither draws one."""
     daily = _swift("Views/DailyView.swift")
-    # 600: §770's comment over FacesRow() pushed it past the 400 this read.
-    page = daily[daily.index("FreeMonthCard()"):][:600]
-    assert page.index("FreeMonthCard()") < page.index("FollowAskCard()") < page.index("FacesRow()")
-    card = _struct(_swift("Views/FollowParts.swift"), "FollowAskCard")
-    assert "if let ask = model.followAsk {" in card
-    assert 'Text("After you searched ")' in card and 'Text("Follow " + ask.topic + "?")' in card
-    assert 'FollowChip(label: "Follow", on: true) { model.answerFollowAsk(true) }' in card
-    assert 'FollowChip(label: "Not now") { model.answerFollowAsk(false) }' in card
+    assert "FollowAskCard()" not in daily
+    assert 'id="followAsk"' not in HTML and "function paintFollowAsk(" not in HTML
     model = _swift("AppModel.swift")
-    answer = _func(model, "func answerFollowAsk(", 2600)
-    assert "suffix(50)" in answer
-    assert "api.followTopic(ask.topic)" in answer
-    # §697 (8): a full list keeps nothing, and the card never says "Following".
-    assert answer.index("guard answer.following == true else {") < answer.index('say("Following " + ask.topic)')
-    full = "You follow as many topics as FAM keeps. Remove one in Settings first."
-    assert f'static let followFullLine = "{full}"' in model and full in HTML
-    assert "await self.loadRails()" in answer
-    # Not followed: the question comes back rather than vanishing.
-    failed = answer[answer.index("} catch {"):]
-    assert "again.ask = ask" in failed and 'say("Could not follow that just now.")' in failed
-    assert "Could not follow that just now." in HTML
-    # Painted with the page, as the web paints it after the feed.
-    assert "paintFollowAsk()" in _func(model, "func loadRails() async", 1900)
+    assert "nowPlaying.askFollow = { _, _ in }" in model
+    assert "noteListeningAsk(page.followAsk)" not in model
 
 
 def test_the_card_is_kept_with_whose_it_is_and_cleared_on_sign_out():
@@ -262,7 +248,8 @@ def test_the_card_is_kept_with_whose_it_is_and_cleared_on_sign_out():
     account to sign in never sees the last one's search."""
     model = _swift("AppModel.swift")
     assert 'static let followAskKey = "fam.followAsk"' in model
-    assert 'localStorage.getItem("fam.followAsk")' in HTML
+    # The web keeps nothing now (§886); it still clears an old device's.
+    assert 'localStorage.removeItem("fam.followAsk")' in HTML
     kept = _struct(model, "FollowAskKept")
     assert "var who: String" in kept and "var data: FollowAskState" in kept
     read = _func(model, "private func followAskState()", 500)
@@ -291,12 +278,12 @@ def test_a_cards_reason_is_its_own_line_and_the_hook_is_untouched():
     assert "if !becauseText.isEmpty { because.padding(.top, 5) }" in body
     # The hook right under it (§831: "right under the title").
     assert body.index("because.padding") < body.index("hook.padding(.top, 2)")
-    # Since 12.8 (the owner) a followed topic's own tile says nothing; the
-    # subject next door says "Because you follow X".
-    assert 'if !tile.why.isEmpty { return "" }' in card
-    assert 'if(topic.why) return "";' in HTML
-    assert 'return "Because you follow " + tile.related' in card
-    assert "Because you follow ' + escapeHtml(topic.related)" in HTML
+    # Since 12.8 (the owner) a followed topic's own tile says nothing; since
+    # §886 nor does the subject next door ("remove the 'because you follow'
+    # line").
+    assert 'if !tile.why.isEmpty || !tile.related.isEmpty { return "" }' in card
+    assert 'if(topic.why || topic.related) return "";' in HTML
+    assert "Because you follow" not in card and "Because you follow '" not in HTML
     # The hook reads what it always read.
     hook = _func(card, "private var hook: some View", 900)
     assert "tile.why" not in hook and "Text(tile.hook)" in hook

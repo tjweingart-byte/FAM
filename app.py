@@ -12357,7 +12357,8 @@ async def follow_suggest(
     are not kept. No model call."""
     _read_limit(request)
     listener = getattr(request.state, "listener", None)
-    if listener is None or not listener.is_authenticated or not q.strip():
+    if (listener is None or not listener.is_authenticated or not q.strip()
+            or not topics_mod.FOLLOW_ASKS):
         return {"topic": ""}
     prefs = PREFS.get(listener.user_id)
     label = topics_mod.follow_suggestion(

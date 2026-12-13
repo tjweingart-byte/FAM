@@ -468,6 +468,14 @@ surfaces; on search, keep the work small enough that there is no gap to fill.
 **DailyFAM and a mix have their own loading screens** *(PROBLEMS.md §509, the
 owner's pick from a six-option page, 11.9).*
 
+> **Current (§886, the owner's 12.13.26 packet: "Consistently display a
+> thumbnail on the DailyFAM loading screen"):** the developing frame is
+> never empty. The tile's picture; else a game's two logos, else FAM's
+> double chevron (the 12.1.26 stand-in for a picture not yet here), shown
+> at once and replaced by the player's own picture when `/api/episode/card`
+> answers - now asked on the iPhone too (`adoptPicture`). An image that
+> fails leaves the chevron. Only a photo flies into the player.
+
 > **Current (§592, the owner's 11.13 pick from a second deck):** a DailyFAM
 > tile no longer shows the tuning dial. Its picture comes into focus from a
 > soft grey blur, a light sweeping across it (option 1, Picture Develop); when
@@ -752,6 +760,7 @@ earn the next tap on their own, which is what the predicted follow-up and the
 prefetch plan are for.
 
 <!-- rule:post-episode-grid -->
+> **Current (PROBLEMS.md §886, the owner's 12.13.26 packet: "There should not be two different popups for the go deeper button and when the episode ends. It should look like the second one [Go Deeper], with the addition of just the top left go deeper tile from the first picture"):** **the grid is gone.** An episode that ends on the full player opens the Go Deeper sheet (`maybeOfferNextUp` -> `openGoDeeper`; iOS `endedIntoGoDeeper`), and the sheet's suggestion is drawn as the grid's lead tile was - the `<<NEXT:>>` line, then the yellow GO DEEPER pill, a yellow border - on both entry points. No album tile, no ranked three, no "Back to" or search box of its own (the sheet's box is the follow-up); the episode check rides on the sheet. Still nothing starts by itself (§686); still not over an open Go Deeper, off the full player, offline, for a guest's sample, or while a playlist or the Queue plays through. `/api/nextup` is kept for installed clients. Everything below is history.
 > **Current (PROBLEMS.md §884, the owner's 12.12 note):** the lead tile, when it is Go Deeper's, draws the player's yellow GO DEEPER pill in place of its small label, with a yellow border; a tap anywhere on it still plays the follow-up.
 > **Current (PROBLEMS.md §694, the owner's 11.25 packet, "I still want that screen to display after the episode. Just without it counting down"):** the grid is shown after every episode that ends on the full player - with one tile as well as four (only none shows nothing), and after a story played from Explore, whose tap no longer queues the page behind it. It leaves only when the listener leaves it: a tile, its search, Back, or a tap outside the card; a new-follower popup waits for it rather than closing it. Still nothing starts by itself (§686); still not over an open Go Deeper, off the full player, for a guest's sample, or while a playlist or the listener's own queue plays through.
 > **Current (PROBLEMS.md §686, at the owner's direction):** nothing on the grid starts by itself - no countdown, no timer bar, on the web and the iPhone. The auto-started lead was a Go Deeper follow-up, written and voiced for nobody if the phone was down, and it ended on the same grid, so an unattended player chained new episodes indefinitely. Every tile, the lead included, waits for a tap; the §656 swap (the counted Go Deeper moved off the countdown tile) went with the countdown. The 15-second history below stays as history.
