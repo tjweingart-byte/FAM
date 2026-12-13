@@ -1,0 +1,19 @@
+{
+ "query": "how did apollo 13 get home",
+ "script": {
+  "angle": "A lander built for two on the Moon had to carry three men home.",
+  "lede": "In April 1970, fifty-five hours into the flight, an oxygen tank on Apollo 13 blew apart. The three men aboard went from heading for the Moon to living in a vehicle never built to bring anyone home.",
+  "nut_graf": "The tank fed the command module, Odyssey, the only part with a heat shield. So the crew shut it down to save it for the last hour of the trip. They climbed into the lunar module, Aquarius, a lander built to keep two people alive for two days.",
+  "body_points": [
+   "the carbon dioxide filters",
+   "the fix built in Houston",
+   "the swing around the Moon"
+  ],
+  "body": [
+   "It now had to keep three alive for four days. The air filled with carbon dioxide, and the lander's filters were nearly spent. The spare filters were square, and the lander's slots were round.",
+   "Engineers in Houston built a fix from plastic bags, flight-manual cardboard, spacesuit hoses and duct tape. They read the steps up over the radio, and the carbon dioxide started to fall.",
+   "Rather than turn around, they swung behind the Moon and let its gravity throw them back toward Earth. They rode most of the way in the dark, near freezing, to save power."
+  ],
+  "close": "On the seventeenth of April they cut Aquarius loose and came down in the Pacific, in the one part of the ship that could."
+ }
+}

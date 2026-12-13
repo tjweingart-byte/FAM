@@ -84,6 +84,31 @@ def _note_cut_at_length(stats, spoken, unspoken) -> None:
         log.debug("could not note an episode cut at its length", exc_info=True)
 
 
+#: How far past its selected time a kept script may run before a search or
+#: Go Deeper writes its own instead (§882): the estimate's own error, not
+#: a way past the choice.
+SELECTED_SLACK = 1.1
+
+
+def _runs_past_selected(plan, sentences) -> bool:
+    """Whether a kept script would run past the length a search or Go Deeper
+    selected (§882). Only for a selected-length plan - never a
+    content-driven browse plan, a replay of a heard episode or a replay
+    surface (`cached_only`), which play what was kept. Never raises."""
+    try:
+        if (getattr(plan, "episode", "") or getattr(plan, "cached_only", False)
+                or str(getattr(plan, "length_mode", "") or "").startswith("content_driven")):
+            return False
+        import episode_length
+
+        words = episode_length.count_words(" ".join(str(s) for s in (sentences or ())))
+        selected = float(getattr(plan, "minutes", 0) or 0) * 60.0
+        return selected > 0 and episode_length.estimated_seconds(words) > selected * SELECTED_SLACK
+    except Exception:  # noqa: BLE001
+        log.debug("could not compare a kept script with its length", exc_info=True)
+        return False
+
+
 def _kept_length(pace, cache, key: str, sentences) -> None:
     """A written browse episode voiced from its script - a cache hit, the
     write-ahead's voicing - is never cut at the old fixed minute and a half
@@ -127,7 +152,15 @@ def _log_length(stats) -> None:
 
         line = {k: record.get(k) for k in (
             "episode_type", "status", "path", "assessment", "selected", "held",
-            "widened_retrieval", "budget_words", "estimated_sec", "tandem")}
+            "widened_retrieval", "budget_words", "estimated_sec", "tandem",
+            "revised")}
+        # A structured script's sections, as spoken (§882).
+        structure = record.get("structure")
+        if isinstance(structure, dict):
+            line["structure"] = {k: structure.get(k) for k in (
+                "mode", "spoken_words", "trimmed", "long_sentences")}
+            line["structure"]["body_paragraphs"] = (
+                structure.get("body") or {}).get("spoken_paragraphs")
         words = int(getattr(stats, "words", 0) or 0)
         line.update(final_words=words, actual_audio_sec=round(stats.audio_seconds, 1),
                     first_audio_at=round(getattr(stats, "first_audio_at", 0.0) or 0.0, 2))
@@ -1921,7 +1954,17 @@ class PodcastPipeline:
                 cached = self.cache.get(key, current=False) if key else None
             else:
                 cached = self.cache.get(key, current=not plan.cached_only)
-            if cached:
+            #: The key this request writes under if nothing kept is played:
+            #: always its own, never a neighbour's (§883 review).
+            own_key = key
+            if cached and _runs_past_selected(plan, cached):
+                # A search or Go Deeper chose its length: a kept script
+                # longer than that - a browse row under the same words - is
+                # not its episode, so it writes its own (§882).
+                log.info("LENGTH kept script for %r runs past its %s min; "
+                         "writing it at the length chosen", plan.query, plan.minutes)
+                cached = None
+            elif cached:
                 stats.match = "exact"
             elif bucket and not plan.cached_only:
                 # Nobody has asked this in these words. Someone may have asked
@@ -1936,10 +1979,20 @@ class PodcastPipeline:
                 near = self.cache.nearest(bucket, plan.query)
                 if near:
                     cached = self.cache.get(near[0])
+                    if cached and _runs_past_selected(plan, cached):
+                        # A neighbour longer than the length chosen is not
+                        # this episode either (§882), and its row is never
+                        # written over (§883 review): the key stays our own.
+                        log.info("LENGTH near script for %r runs past its %s "
+                                 "min; writing it at the length chosen",
+                                 plan.query, plan.minutes)
+                        cached = None
                     if cached:
                         key = near[0]
                         stats.match, stats.match_score = "near", near[1]
                         log.info("near cache hit %.3f for %r", near[1], plan.query)
+            if not cached:
+                key = own_key
             if cached:
                 stats.cache = "hit"
                 if plan.episode:

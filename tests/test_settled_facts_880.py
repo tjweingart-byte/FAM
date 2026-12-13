@@ -26,7 +26,17 @@ import live_facts
 import score_guard
 import script_generator as sg
 
-from tests.test_length_planner import browse
+import pytest
+
+from tests.test_length_planner import browse, settings_for
+
+
+@pytest.fixture(autouse=True)
+def _plain_text_writer(monkeypatch):
+    """The hand-over is the plain-text writer's (`STRUCTURED_SCRIPTS=0`): a
+    structured browse script is written in one call, with no opening spoken
+    before its plan (§882)."""
+    settings_for(monkeypatch, structured_scripts=False)
 
 NBA = balldontlie.LEAGUES["nba"]
 

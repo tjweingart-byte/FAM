@@ -52856,3 +52856,393 @@ is §880. Main's §879 also fixed the CI shard failure this branch caused
 (`tools/tag_sync.py` shadowing `tag_sync.py`); its fix was kept. The
 roundup's opening before its plan (`ROUNDUP_HOW`, Main's §877) is a tap
 hand-over too and carries `CONTENT_OPEN_SETTLED` as well.
+
+## 881. Why browse episodes run past 2:45, and the length report (2026-12-11)
+
+**Asked.** The owner's plan "Structured scripts and hard length limits": since
+§836 browse episodes run long, many past 2:45, against a 1:30 target and a
+2:15 cap. Phase 1 read-only first, then a report script.
+
+**Found (read-only).**
+- §836 did not leave the length without a number: 45/90/135 s live in
+  `episode_length_config.json`. But nothing holds the 135 s. The writer's
+  valve is ceiling x 1.1 x 1.2 = **446 words** (`VALVE_FACTOR`), and the
+  voice's hard stop `valve_seconds` is **178 s (2:58)**; a script written
+  ahead is checked and repaired once and, still over, "accepted and logged";
+  a tap that found nothing written is never checked. The old stop it replaced
+  was 225 words and a cut at 90 s (`fit_to_budget`).
+- The 90 s target is never shown to the planner or the writer: every beat the
+  planner selects adds 30/50/70 words, up to the ceiling. `voice_wpm` 150 is
+  unmeasured; a slower voice makes every estimate short.
+- The writer is told to cover the planner's beats "first" where Shakespeare's
+  outline differs, so it may cover both.
+- `examples/`: 11 of 12 run 286-693 words (one under 225), each labelled with
+  its words in the one system prompt every writer call shares, search and Go
+  Deeper included - a pull toward 300 words.
+- Non-script audio: no intro or outro; 0.12 s between sentences; up to 6 s of
+  room tone after the last (always the full 6 s on a browse episode, whose
+  clock is 178 s).
+- **Search and Go Deeper drift too, through the shared key**: a search at the
+  default 1.5 minutes asked in an edition's words is served the browse row,
+  and `pipeline._kept_length` stretches its clock to fit (§836's open
+  decision 1). Otherwise the legacy path stops at the chosen time + 0.6 s.
+- Production figures (median/p90/max by type, WPM by voice) could not be
+  measured here: no production data.
+
+**The owner's decisions (12.11).** Search and Go Deeper must not drift off
+the selected time. Lede / nut graf / body / close wins for every episode, with
+sentence limits on all but the body; in Search and Go Deeper the body's length
+is set by the selected time. JSON output for every myFAM and DailyFAM episode,
+tap or ahead - and how much a tap's wait grows.
+
+**Built: `tools/length_report.py`** (read-only; `tests/test_length_report.py`).
+Joins `episode_audio` (true length: frames / sample rate), `scripts` (origin,
+minutes; a row asked in another row's NEXT or THREADS words is a Go Deeper)
+and the quality row (`measures.length`), and prints, per type, duration /
+words / WPM / tail after the last sentence (median, p90, max), the shares over
+2:15, over 2:45 and under 1:50, for Search and Go Deeper the share over the
+selected length and how many played a browse script, and for content-driven
+episodes the planned budget and how often the repair fired. `--json` for the
+numbers. Run on production: `python tools/length_report.py --days 14`.
+
+**The tap's wait with JSON (estimate; Haiku's published 165-235 tokens/s,
+unmeasured here).** Spoken text can only start when the lede's string starts,
+so the reader must parse the JSON as it streams; waiting for the whole object
+would put ~450-600 tokens (2-3.5 s) in front of the first word. Streamed, the
+cost is what comes before the lede: `angle` (~35 tokens) plus `body_points`
+(~80-150 tokens) plus keys, ~130-200 tokens = **~0.6-1.2 s** on a first
+sentence measured at 1.3 s median (§438, search, Mclovin off). Angle alone first, the
+points after the nut graf: ~0.2 s. A schema (`output_config.format`) adds a
+one-time compile per schema version (then cached 24 h) and cannot ride a
+`max_tokens: 0` warm-up; JSON asked for in the prompt and validated in code
+avoids both (the search warm-up is unaffected either way: search stays text).
+
+## 882. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11)
+
+**The owner (12.11):** "angle-first, go ahead with the build", after §881's
+findings. And: "for sports episodes it always starts with who is injured and
+what injuries they have, it should briefly mention that at the end but not
+say it unless a major player is out". Intent: 1:30 target, 2:15 hard cap;
+"Concise first, insightful second. An episode under target is a success. An
+episode over the cap is a bug."
+
+**One config.** `episode_length_config.json` gains `structure`: safety margin
+10 s, non-script audio 8 s (sentence gaps plus the tail pad), 25 words a
+sentence, lede 1-2 sentences / 40 words, nut graf 2-3 / 60, close 1-2 / 35,
+body paragraphs 1-3 sentences, ~10% tolerance on section words, and which
+kinds answer in JSON. `episode_length.Structure` derives the rest at 150 wpm
+(unmeasured; `tools/length_report.py` measures it): target 225 words, script
+cap 292 ((135 - 10 - 8) x 150 / 60), body target 135, body maximum 202. The
+writer's valve is now the cap (was 446) and the voice's stop the hard cap,
+135 s (was 178); a kept script's replay clock is clamped to it.
+
+**The structured writer** (`rule:structured-scripts`, `STRUCTURED_SCRIPTS=1`).
+myFAM, DailyFAM, Trending, Start here and push writers answer one JSON object -
+`angle`, `lede`, `nut_graf`, `body_points`, `body[]`, `close` - with any
+`<<SAY:>>` lines before it and the five closing lines after. The prompt's
+passage is rendered from the config (`structured_length_blocks`); the
+system prompt shows two short JSON examples built from sentences of the vetted
+Apollo 13 and Suez examples (206 and 122 words, `examples/structured/`) in
+place of the 286-693-word ones, with no word counts. `structured_script.py`
+reads the object as it streams, inside `_ScriptReader`, so every guard sees
+plain sentences exactly as before: the lede streams sentence by sentence; a
+sentence past its section's limit is not spoken; each body paragraph is held
+whole and dropped - with every one after it - when it does not fit the room
+kept for the close; nothing over the cap is handed on. A prose answer is
+spoken as prose. At a tap the length planner no longer runs beside the writer
+(the writer's angle and points choose); ahead of the tap it still runs, for
+the one widened retrieval and as candidate points. Ahead, a script that broke
+a limit is revised once with the exact numbers and kept only when it breaks
+fewer and keeps its lede and close (`ScriptGenerator._settle_structure`).
+
+**Search and Go Deeper** (`rule:selected-length-holds`). Their prompt now has
+the four parts, the same frame limits, and a body of the selected budget minus
+the typical frame (`selected_structure`); `tests/fixtures/legacy_prompts.json`
+was regenerated on purpose. A kept script whose estimate runs more than 10%
+past the selected time - the drift §881 found, a browse row under the same
+words - is treated as a miss and the search writes its own
+(`pipeline._runs_past_selected`); replays and replay surfaces are untouched.
+
+**Sports** (`rule:sports-injuries-last`). `SPORTS_INJURIES` on every sports
+prompt (brief's live domain, a player report or a sports scoreboard): never
+open on or list the injury report; one short sentence near the end only for a
+major player out or doubtful. The player report's rule and the
+`SPORTS_DEPTH` preview outline say the same.
+
+**Logging and measuring.** The quality row's `measures.length.structure`
+holds sections as written and spoken, dropped sentences, trimmed paragraphs,
+long sentences; `revised` and `violations` ahead of the tap; the `LENGTH
+heard` line carries them beside the real audio length. `tools/length_report.py`
+adds per type: frame held, a sentence over the limit, trimmed, revised, prose,
+body paragraphs. `tools/length_eval.py` now writes the structured arm, has 28
+topics and prints the acceptance table (none over 2:15, median 1:15-1:40, 80%
+under 1:50, frame held, revised under 20%, trimmed under 5%).
+
+**Rollback.** `STRUCTURED_SCRIPTS=0`: the plain-text content-driven writer
+(its valve stays the new cap). `LENGTH_MODE=legacy`: every browse type back to
+the fixed minute and a half.
+
+**Not verified.**
+- No episode has been written with this: no key here. The eval is
+  `python tools/length_eval.py` through the Writing run workflow, on the
+  owner's yes (28 topics, two writes each plus planner and any revision; price
+  it from five).
+- Whether Haiku keeps the JSON at low effort, how often it answers in prose,
+  and the tap's first-word cost (estimated ~0.2 s for the angle) are
+  unmeasured.
+- 150 wpm is the config's, not the production voice's.
+- After synthesis nothing re-synthesizes: the voice stop at 2:15 is the last
+  guarantee; a cut is the existing "cut at its length" notice.
+- The close may name a scheduled next step "as a fact"; whether listeners hear
+  that as a tease (`rule:endings-do-not-tease`) is for the listening test.
+- With `STRUCTURED_SCRIPTS=0` the planner's ceiling (337 words) sits above the
+  valve (292), so a plan near its ceiling is cut by the valve.
+
+**First measurement (2026-12-12, Writing run 48998125514, `--only 5`, on the
+owner's yes; run 48997543691 before it wrote the same five and lost them to a
+bug in the tool's report, fixed).** Estimated seconds (words at 150 wpm):
+
+| | old browse | structured |
+|---|---|---|
+| mean | 90 s | 67 s |
+| range | 82-108 s | 59-75 s |
+
+None over 2:15; median 66 s, *under* the 1:15-1:40 band; all under 1:50; the
+frame's sentence counts held in all five; nothing trimmed; one revision (Fed:
+a 26-word sentence), accepted. No prose answers. Model calls the tool counts:
+about $0.015 for the old arm and $0.029 for the structured arm (planner
+included) per five; the brief and the research are not in that count. The
+ahead planner took 12-16 s (nobody waits on it).
+
+What reading the scripts found, which the numbers do not:
+- **Sections repeat each other.** Trending says "Zelenskyy has agreed in
+  principle" in the lede and again in the body, Zaporizhzhia twice; the Fed
+  episode says Trump wanted a cut twice and closes on the nut graf's
+  "highest since October 2025"; markets closes on the lede's 1,589 points. A
+  close that repeats is the recap the rule forbids. The prompt does not yet
+  say the body never retells the lede or nut graf.
+- **The score guard dropped the Eagles lede** ("lost 39-38", no scoreboard),
+  so the episode opened on "The loss left Philadelphia at four and eight".
+  The old arm lost the same sentence; with a structure, losing the lede
+  leaves a nut graf with nothing before it.
+- **The Eagles episode is still an injury list in the body** (Woolen,
+  Trotter, Hurts, Goedert): the planner's candidate beats were injuries, and
+  whether `SPORTS_INJURIES` reached that prompt (it needs a sports live
+  domain or a player report) the log does not say.
+- Two openings speak about the material: "Markets were shut today, so the
+  last session with a reported close is Thursday"; NFL's "Sunday's games
+  have not been played yet."
+
+**The four fixes (2026-12-12, the owner: "yes, fix those four and rerun the
+five").**
+- *No retelling.* The prompt says each body paragraph adds something not yet
+  said and the close repeats no fact or figure; `StructuredStream.repeats`
+  flags a body or close sentence of six or more content words, 65% of them
+  already said (measured on run 48998125514's repeats; both examples score
+  under it), and a flagged one is a reason for the one revision ahead of the
+  tap. At a tap nothing is cut for it.
+- *A lede a check removed.* The reader tells the stream what passed its
+  checks (`note_heard`); a lede none of whose sentences was heard is marked
+  `lede_lost`, and ahead of the tap the revision is asked for a lede without
+  the unconfirmed score or figure. At a tap the episode still opens on the
+  nut graf: unfixed there.
+- *The planner* is told an injury is a beat only for a major player out or
+  doubtful, never the lead, priority 3.
+- *Sports is known more widely* (`_is_sports`): also by the brief's sports
+  structure, a roster team or a league or sport named in the question or the
+  brief's subject, or a sports category - so `SPORTS_INJURIES` reaches an
+  episode with no scoreboard.
+
+**After the four fixes (2026-12-12, Writing run 49004777057, the same five).**
+Structured: mean 62 s (59-70 s apart from markets at 56 s), median 61 s, none
+over 2:15, frame held 5/5, nothing trimmed, revised 2/5 (one 26-word
+sentence, one retelling the code caught: both revisions kept). Old arm: mean
+93 s. Writer and planner calls the tool counts: about $0.016 old, $0.027
+structured, per five.
+- The Eagles episode has no injury list: the planner chose Milton's future
+  and the next game, and the lede is the loss and his interceptions.
+- No lede was lost this time, so the revision for it is untested on a real
+  script.
+- Repeats are fewer but not gone: the Fed body says Trump wanted a cut again
+  (under the 65% line), and the Trending close repeats the body's first
+  window.
+- Still to fix, outside the four: markets opened "Markets are closed on
+  Saturday, so the last session was Friday", then told Thursday (Friday's
+  close was not in the material) - a sentence about the material, and wrong;
+  the figure guard removed "four point fifteen percent" as a "19%" that is
+  not in the material, a false alarm in its spelled-number reading.
+
+**Two more fixes (2026-12-12, the owner: "yes, fix those two and run the
+remaining 23").**
+- *Figure guard:* "four point fifteen percent" was read 4 + 15 = 19% and the
+  sentence removed. `figure_guard._read_number` now reads decimals said as
+  one number ("point fifteen", "point twenty-five") as 4.15 and 4.25.
+- *Which session is the latest:* `MaterialGuard` drops a sentence explaining
+  it ("Markets are closed on Saturday, so the last session was Friday", "the
+  last session with a reported close is Thursday", "so Thursday is the most
+  recent day the story can describe", "the closing figures we can report") -
+  never a holiday closing or the last session of Congress; and every markets
+  episode's prompt carries `MARKET_SESSIONS`: report the latest session the
+  material gives a close for, by its day, never why it is the latest and
+  never one with no close. `tools/length_eval.py --skip 5` runs topics 6-28.
+
+**All 28 topics (2026-12-12, run 49004777057 for 1-5 and run 49005772925 for
+6-28).** Estimated seconds at 150 wpm.
+
+| | old browse | structured |
+|---|---|---|
+| median | 91 s | 64 s |
+| mean | 87 s | 62 s |
+| longest | 129 s | 79 s |
+| over 2:15 | 0 | 0 |
+
+Acceptance: none over 2:15 - met; median 1:15-1:40 - not met (64 s, under
+the band: 22 of 28 under 75 s); 80% under 1:50 - met (all); frame held -
+met (28/28); revised under 20% - not met (11/28, 39%: long sentences 5,
+repeats 6, a lost lede 3, a three-sentence lede 1; every revision but one
+was kept); trimmed under 5% - met (none). No prose answers. Model calls the
+tool counts for 6-28: $0.069 old, $0.124 structured.
+
+What reading the scripts found:
+- **Sports results are removed wherever no scoreboard was read**, in both
+  arms: the score guard drops every score, standing and "top of the table"
+  sentence from articles when the episode has no live lookup (`there is no
+  scoreboard`). Premier League came out at 26 s and opens mid-thought
+  ("Liverpool have won only one of their last four"), never saying Arsenal
+  lead; Champions League names no score; the Cowboys lede ("lost 36-10 to
+  Seattle") was removed, its revision lost it again, and the episode opens on
+  "Owner Jerry Jones called the loss terrible". It is `rule:score-guard` and
+  `rule:live-facts` ("no score without a provider") working as written on
+  "what's new" questions that never ask for a live state - the owner's to
+  decide, not a length fix.
+- A sentence about the material got through: Celtics, "Its result is not
+  something we can give you yet" (`MaterialGuard`'s "not something we can
+  give" needs a standing or trading clause).
+- The two fixes held: "Why is the stock market moving today" opens on
+  Friday's close and names no session it lacks; no figure-guard false
+  alarm in the log.
+
+## 883. The scoreboard for a named team or league (2026-12-12)
+
+**The owner (12.12):** "always look up the scoreboard for a named team or
+league", after §882's eval showed the score guard removing every article
+score from the sports episodes ("there is no scoreboard"): the Eagles' and
+Cowboys' ledes, the Celtics' NBA Cup result, Premier League's leader, every
+Champions League score.
+
+**What was found.** `live_route` routed only rostered US teams, named slots
+and catalogue teams; a league named by its own name ("the NFL", "Premier
+League", "Champions League", "college football") routed nowhere, and
+`ScoreBoard.resolve` with a league and no team returned nothing, so a
+league question had no scoreboard even when the brief said `sports`. Why
+the three team questions (Eagles, Cowboys, Celtics) had none is **not
+known**: the eval's log is at warning level and the lookup's outcome is
+logged at info. The resolve path would have found the Cowboys' Monday game
+(four days before the run) off their schedule, so a refused or failing
+BALLDONTLIE key in the workflow's secrets is the likeliest cause and is
+unverified.
+
+**What changed.**
+- `live_route.leagues_in`: a league the scoreboard covers, named by its own
+  words (never "basketball", "golf" and other sport words alone), routes to
+  `sports`. The route still only asks; a miss is dropped as before.
+- `ScoreBoard.resolve`: a league named with no team of it resolves to the
+  league (`<key>:league`). `fetch` gives its finals of the last
+  `RECENT_DAYS` (7) days, newest `RECENT_FINALS` (12) first, in one dated
+  request (a tournament's season cut to the week), then the top
+  `TABLE_TOP` (4) of its table. A game the feed cannot vouch is over is
+  never a result. Status `final`, a header sentence first, so no winner,
+  leader or level state is read off the roundup.
+- A team's lookup also says its `EARLIER_FINALS` (3) finals before its last
+  (`earlier_finals`), so "a week ago Saturday" results are vouched for.
+- Score guard: a table is a season, not a game. "Arsenal lead the Premier
+  League" / "lead the table" are not who is ahead; "top of the table" /
+  "top of the Premier League" are not an inning ("top of the" is one only
+  before an ordinal or "inning"). Scores themselves are held as ever.
+- `tools/length_eval.py` records each topic's live lookup (brief domain,
+  route, outcome, detail, providers tried, facts) in its rows and report.
+
+**Tests:** `tests/test_league_scoreboard_883.py` (24). The 1,409 tests that
+touch routing, the scoreboard, the guard and live facts pass.
+
+**Not verified:** nothing here has been run against BALLDONTLIE (no key
+in this container); the league path's real rows (soccer's `matches`, the
+college leagues' sizes) are read through the same shapes as the week
+sweep, untested live. The curling sentence §882 lost ("semifinals were set
+for nine-thirty Saturday morning", read as 9-30) is still a false positive.
+
+**Merging Main (2026-12-12).** Main took §877 (a playlist topic's daily top
+five, length kind `roundup`, 90 s ceiling, 225 words), §878, §879 and §880, so this
+branch's §877-§879 are §881-§883. The two met in `episode_length`: §882's
+`valve_words`/`valve_seconds` took every kind's ceiling as the hard stop,
+which for the top five is 90 s and 180 words - the fifth story and the close
+would have been cut. A kind that is not structured (the top five is
+plain text, `structured_output_by_type` does not name it) keeps the margin
+it had (ceiling x 1.1 x `VALVE_FACTOR`: 119 s, 292 words) and never passes
+the structured cap (2:15, 292 words). The top five is not lede / nut graf /
+body / close; whether it should be is the owner's.
+
+**Merging Main again (2026-12-13), and PR #509's red check.** §880's
+hand-over tests (`tests/test_settled_facts_880.py`) built a myFAM plan, which
+on this branch is structured and written in one call - no opening spoken
+before its plan, so no hand-over. They now pin `STRUCTURED_SCRIPTS=0`, as
+`tests/test_length_planner.py` does; the rule they test is the plain-text
+writer's and is unchanged. The PR run's one failure,
+`test_a_draw_reads_the_cache_a_handful_of_times` (13 probes against 12), was
+order: the live story pool is a process global no fixture resets, and a
+story an earlier test left in it is a tile whose written category
+(`topics.set_written_category`, §209) is read one key at a time. Seeding the
+pool before the test reproduces it (37 probes); the fixture now resets the
+pool before and after. The push run on the same commit passed; nothing on
+this branch touches that path.
+
+**The rerun, with the scoreboard installed (Writing run 49016636419).** The
+first rerun (49014398427) showed why every eval sports episode had no
+scoreboard: `tools/length_eval.py` never called `live_sources.install()`,
+which the app and `write.py` (§857) call at startup - "no sports provider is
+configured" on all eight. Not a production fault. Installed, seven of eight
+got BALLDONTLIE facts (12-13 each); the Cowboys lookup was refused on the
+free plan's five requests a minute (the workflow sets no
+`BALLDONTLIE_TIER`; production is all-access). Structured: mean 51 s, median
+54 s, none over 2:15, frame held 8/8, trimmed 0, revised 3/8. The score
+guard removed 17 sentences against 60-plus before; the scores it had been
+deleting (Eagles 39-38, Cowboys 36-10, Celtics 94-84, Madrid 4-2) were
+spoken. What it still removed: "one hundred seventeen to one hundred three"
+read as 17-1 (fixed below); an MVP race's "leads" and a playoff's "first
+round" read as game states (old, unchanged); a Celtics result a week back
+the lookup did not carry.
+
+**The review before merging.** A reviewer read the whole branch; fixed:
+- A search that turned down a longer near neighbour kept the neighbour's key
+  and wrote its own script over the neighbour's row. The key is now always
+  the request's own when nothing kept is played (`pipeline`, `own_key`).
+- `app._already_written` called such a request a replay, so it skipped
+  consent and pacing while the pipeline wrote. It now reads the kept script
+  and is false when `_runs_past_selected`.
+- §882's session patterns removed "So Sunday is the last day the exhibit is
+  open" and "The last day we can vote early is Tuesday" on any episode. A
+  bare "day" now needs "the story/reporting can"; "so X is the last
+  session/day" needs "we/the story can" or "with a reported close".
+- A preamble ("Here is the episode, as the JSON object:") switched the
+  reader to prose and read the object aloud. Prose is decided only once a
+  sentence of it has ended, or after 240 characters.
+- A body written as one string, or a lede/nut graf/close as a list, was
+  silently lost; both are spoken now. A section with no full stop ran into
+  the next ("The Eagles won on Sunday they lead."); a closed section or
+  paragraph gets one. A tail the answer was cut off in does not.
+- A league roundup was `final`, so the cache kept it current a week.
+  `LiveFacts.moving` marks it; its window is a preview's (2 hours).
+- A named league with no team answered before a later league placed the
+  named team; it now answers only if none does. "F1 visa" and another
+  sport's World Cup no longer route to the scoreboard.
+- With `STRUCTURED_SCRIPTS=0` (or the top five), the plain-text valve is
+  capped at the 2:15 cap's words (338), not the structured cap's 292.
+- Score guard: "one hundred seventeen" is one number.
+Not fixed, the owner's to weigh: a search that writes past 1.1x its time
+is rewritten on every repeat (the writer's valve allows 1.35x); the one
+revision ahead of the tap is an unbatched call (`rule:writer-savings`);
+`writer_warm` warms only the plain writer's block; `note_heard` runs before
+the reader's tail is added.
+
+Tests: `tests/test_review_fixes_883.py`, two more in
+`test_league_scoreboard_883.py`.
