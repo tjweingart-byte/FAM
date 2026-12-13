@@ -1,6 +1,6 @@
 {
-  "commit": "665bb72899a2aaa79d5f3a65a33ff48f1725d4e5",
-  "cut": "2026-12-11",
+  "commit": "4d430d31b9d8c445794b19636f63297e6dd4f90d",
+  "cut": "2026-12-13",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -70,6 +70,7 @@
     "/api/listened",
     "/api/live/matchup",
     "/api/live/now",
+    "/api/live/stock",
     "/api/logo/",
     "/api/markets/search",
     "/api/me",
@@ -399,6 +400,7 @@
       "live_sources": "any",
       "local_news": "any",
       "mail": "any",
+      "matchup": "any",
       "max_minutes": "any",
       "memory": "any",
       "min_minutes": "any",
