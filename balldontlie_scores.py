@@ -253,9 +253,15 @@ def _period(row: dict) -> Optional[int]:
     return _int(row.get("period"))
 
 
-def _overtime(period: int, shape: Shape) -> bool:
-    """A quarter past the fourth is overtime, never a "5th Quarter"."""
-    return shape.period == "quarter" and period > 4
+#: How many parts a game has before overtime, where the count is the rule.
+_REGULATION = {"quarter": 4, "half": 2}
+
+
+def _overtime(period: int, shape: Shape) -> int:
+    """Which overtime a period is (1, 2 ...), else 0: a quarter past the
+    fourth or a half past the second is overtime, never a "5th Quarter"."""
+    regulation = _REGULATION.get(shape.period)
+    return period - regulation if regulation and period > regulation else 0
 
 
 def where_said(row: dict, shape: Shape) -> str:
@@ -270,8 +276,9 @@ def where_said(row: dict, shape: Shape) -> str:
     if not (period and shape.period):
         return _status_said(row)
     said = f"the {_ordinal(period)} {shape.period}"
-    if _overtime(period, shape):
-        said = "overtime" if period == 5 else f"the {_ordinal(period - 4)} overtime"
+    extra = _overtime(period, shape)
+    if extra:
+        said = "overtime" if extra == 1 else f"the {_ordinal(extra)} overtime"
     if row.get("in_intermission"):
         return f"the intermission after {said}"
     clock = str(row.get("time_remaining") or row.get("time")
@@ -294,8 +301,9 @@ def where_shown(row: dict, shape: Shape) -> str:
     if not (period and shape.period):
         return _status_said(row)
     said = f"{_ordinal(period)} {shape.period.capitalize()}"
-    if _overtime(period, shape):
-        said = "OT" if period == 5 else f"{period - 4}OT"
+    extra = _overtime(period, shape)
+    if extra:
+        said = "OT" if extra == 1 else f"{extra}OT"
     if row.get("in_intermission"):
         return f"End of {said}"
     # Only the clock itself: a provider's "Q2 5:21" would say the quarter

@@ -228,8 +228,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   minor-league game from another continent unless followed; market moves on
   any money taste; ranks every held story. [mfy-field-variety]
 - **Made for you ranks on chosen topics alone** (§705): no listening,
-  place, crowd, learned order; none: Start here; yesterday's unplayed
-  drop (§747). [mfy-chosen-only]
+  place, crowd, learned order; none: Start here; a past open's
+  unplayed drop §894. [mfy-chosen-only]
 - **The watcher** (`watch.py`, §706, §712-6): followed subjects' headlines from
   the GDELT copy, GNews, web search (daily ceilings); one judge call;
   no = nothing; events lead Made for you, play in mixes; quiet says so

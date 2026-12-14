@@ -91,6 +91,8 @@ def test_an_nfl_card_says_its_quarter_and_clock():
 def test_a_quarter_past_the_fourth_is_overtime():
     assert _detail("nfl", period=5, time="4:00") == "4:00 - OT"
     assert _detail("nba", period=6, time="1:12") == "1:12 - 2OT"
+    # A half past the second, too (college basketball plays halves).
+    assert _detail("ncaab", period=3, time="2:40") == "2:40 - OT"
     said = bs.game_facts(balldontlie.LEAGUES["nfl"], _row(period=5, time="4:00"),
                          live_facts.IN_PROGRESS)
     assert said[-1] == "They are in overtime, 4:00 left."

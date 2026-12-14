@@ -3956,7 +3956,7 @@
      ends at them. */
   .feed-rail .seed-why, .sec-grid .seed-why{ display:block; -webkit-line-clamp:unset;
     overflow:visible; margin-top:2px; font-size:10px; line-height:1.38; }
-  /* **Four lines of words, shared** (§895, the owner 12.14: "go with option
+  /* **Four lines of words, shared** (§896, the owner 12.14: "go with option
      A, and build the levels of option E as well, character caps"). The
      server caps a title at 38 characters and its line at 52, or 80 under a
      one-line title (`startup.card_line_limit`); `fitSeedWords` measures the
@@ -4158,6 +4158,10 @@
     color:var(--text-muted); display:flex; flex-wrap:nowrap; gap:0 6px; align-items:baseline;
     min-height:1.35em; white-space:nowrap; overflow:hidden; }
   .sc-odds-src{ color:var(--text-faint); font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; }
+  /* On one line (§895), the prices shorten with "…" and the source never
+     does: it is what says this is a forecast. */
+  .sc-odds-bits{ flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .sc-odds-src{ flex:none; }
   /* §747: the league filter on the team search, a sports app's chip row. */
   .ls-leagues{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:4px 18px 10px; }
   .ls-leagues::-webkit-scrollbar{ display:none; }
@@ -22182,12 +22186,9 @@
   }
 
   function seedHook(sectionKey, topic){
-    // The card's own short line (§747), else the whole one. A short line the
-    // server could only cut with an ellipsis is not drawn (§831, the owner:
-    // "the whole descriptive sentence should be visible"): the whole angle
-    // is, rather than a sentence that stops mid-thought. One cut at a clause
-    // is a whole clause and stays.
-    // Since §895 the card's line is drawn as the server cut it, within the
+    // The card's own short line (§747), else the whole one. Until §896 a
+    // line the server could only cut with an ellipsis gave way to the whole
+    // angle (§831); since §896 the card's line is drawn as the server cut it, within the
     // lines its title leaves: the whole angle no longer stands in for a cut
     // one, as the tile is one height (the owner chose character caps, with
     // the clamp as the net for a line written before them).
@@ -22202,12 +22203,12 @@
     return "Playing across FAM now";
   }
 
-  // **A tile's words are four lines, shared** (§895): two of title at most
+  // **A tile's words are four lines, shared** (§896): two of title at most
   // (clamped), the line the rest. Measured as drawn, so a title that wraps
   // where the server's count guessed it would not still leaves the tile its
   // height. A card is fitted once it is on screen (a hidden rail measures
   // nothing), and again when the fonts arrive or the window changes.
-  var SEED_WORD_LINES = 4, seedFitSeen = null;
+  var SEED_WORD_LINES = 4, seedFitSeen = null, seedFitWaiting = [];
   function fitSeedCard(card){
     var body = card.querySelector(".seed-card-body"), title = body && body.querySelector(".seed-card-title"),
         why = body && body.querySelector(".seed-why");
@@ -22237,10 +22238,18 @@
     return true;
   }
   function fitSeedWords(all){
+    // A card a redraw took away is let go, so the watcher holds no old rails.
+    seedFitWaiting = seedFitWaiting.filter(function(card){
+      if(card.isConnected) return true;
+      if(seedFitSeen) seedFitSeen.unobserve(card);
+      return false;
+    });
     var cards = document.querySelectorAll(".feed-rail .seed-card, .sec-grid .seed-card");
     cards.forEach(function(card){
       if(!all && card.getAttribute("data-fit")) return;
-      if(!fitSeedCard(card) && seedFitSeen) seedFitSeen.observe(card);
+      if(fitSeedCard(card) || !seedFitSeen || seedFitWaiting.indexOf(card) !== -1) return;
+      seedFitSeen.observe(card);
+      seedFitWaiting.push(card);
     });
   }
   (function(){
@@ -22257,7 +22266,15 @@
         });
       });
     }
-    new MutationObserver(function(){ soon(false); })
+    // A fitted card whose words change under it (a game's score line
+    // rolls) is fitted again.
+    new MutationObserver(function(muts){
+      muts.forEach(function(m){
+        var card = m.target && m.target.closest && m.target.closest(".seed-card[data-fit]");
+        if(card) card.removeAttribute("data-fit");
+      });
+      soon(false);
+    })
       .observe(document.documentElement, { childList: true, subtree: true });
     window.addEventListener("resize", function(){ soon(true); });
     if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ soon(true); });
@@ -22551,7 +22568,7 @@
     if(o.total) bits.push(escapeHtml(o.total));
     if(!bits.length) return "";
     return '<div class="sc-odds" title="What Polymarket\u2019s markets price it at, not a result">'
-      + bits.join(" \u00b7 ") + '<span class="sc-odds-src">Polymarket</span></div>';
+      + '<span class="sc-odds-bits">' + bits.join(" \u00b7 ") + '</span><span class="sc-odds-src">Polymarket</span></div>';
   }
   function quoteAtText(q){
     var asOf = q.as_of ? new Date(q.as_of * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
@@ -36703,8 +36720,10 @@
       logoOf(label);
       return (logoMemo.grounds || {})[String(label || "").toLowerCase()] || "light";
     }
+    // A league always opens, to its teams with its own row on top (the
+    // owner's 12.13.26 packet II: "you click it and it shows the teams").
     function cellHTML(w, label){
-      var on = picked(label), opens = kidsOf(w, label).length > 0;
+      var on = picked(label), opens = kidsOf(w, label).length > 0 || isLeague(w, label);
       return '<button type="button" class="ob-row ob-cell' + (groundOf(label) === "dark" ? " ob-on-dark" : "") + '" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(w.label)
         + '" data-world="' + escapeHtml(w.id) + '" data-opens="' + (opens ? "1" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"'
         + ' aria-label="' + escapeHtml(label) + (opens ? ", opens what is under it" : "") + '" onclick="Onboarding.cell(this)">'
@@ -36719,17 +36738,15 @@
       return html || '<p class="ob-empty">Nothing here yet. Type any topic above to follow it.</p>';
     }
     // One subject opened: back to the circles, a league's own row (to
-    // follow every game of it), then what is under it - a grid of logos
-    // when its teams have them (§822), else rows, each with its own way
-    // down. A sport is never followed whole (§841): it has no row here.
+    // follow every game of it), then what is under it A to Z, one row
+    // each with its logo on the left (the owner's 12.13.26 packet II; it
+    // was a grid of logos, §822), each with its own way down. A sport is
+    // never followed whole (§841): it has no row here.
     function openedHTML(w, label){
       var kids = kidsOf(w, label);
       var back = '<button type="button" class="ob-back" data-world="' + escapeHtml(w.id) + '"'
         + ' onclick="Onboarding.league(this.dataset.world, \'\')">‹ All sports</button>';
-      var grid = kids.some(function(k){ return !!logoOf(k.label); });
-      var under = grid
-        ? '<div class="ob-teams">' + kids.map(function(k){ return teamHTML(k.label, label, w.id); }).join("") + '</div>'
-        : kids.map(function(k){
+      var under = kids.map(function(k){
             var more = kidsOf(w, k.label);
             return rowHTML(k.label, label, w.id, "", more.length > 0)
               + (expanded[k.label] ? '<div class="ob-sub-rows">' + more.map(function(m){

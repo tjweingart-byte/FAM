@@ -1,4 +1,4 @@
-"""Every DailyFAM tile is one height (§895).
+"""Every DailyFAM tile is one height (§896).
 
 The owner, 12.14, over tiles whose bottoms did not line up: "go with option
 A, and build the levels of option E as well, character caps". A title is at
