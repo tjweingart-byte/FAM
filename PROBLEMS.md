@@ -53733,9 +53733,8 @@ the circles with the + in the owner's screenshot.
   `sportsView`), A to Z, the league's row on top. This replaces §822's
   three-column grid there; the other worlds' league chips keep it.
 - **The cut-off sentence.** "On the top of that list of names, it
-  should..." is read as the league's own row, which is what is on top now.
-  Unconfirmed: the owner may have meant something else (a search box, a
-  "follow all" wording).
+  should..." is the league's own row, which is what is on top now
+  (confirmed by the owner 12.14: "League row is right").
 - Champions League's sides come only from the provider's catalogue (the
   2026-27 field is not seeded): until the sweep has read it, the opened
   page is the league's own row alone.
