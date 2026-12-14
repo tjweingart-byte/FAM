@@ -210,7 +210,8 @@ def alone(store, as_json: bool = False) -> int:
         return 0
     print("  One-word nodes the tree grew, then the grown phrases left out")
     print("  because they hold a category_seed.NEVER_ALONE word (§513). An")
-    print("  everyday word in the first list belongs in NEVER_ALONE (§512).")
+    print("  everyday word in the first list belongs in NEVER_ALONE (§512);")
+    print("  a nickname several teams share is left out too (§895).")
     print()
     for row in rows:
         mark = "  silenced" if row["silenced"] else ""
