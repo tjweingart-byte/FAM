@@ -133,54 +133,61 @@ struct ScoreCardFace: View {
         VStack(alignment: .leading, spacing: 6) {
             if let card = game.card {
                 // Logos with a centre clock (§910, the owner 12.14.26: "much
-                // thinner", then "Build option 4"; `scoreCardHTML`): a logo,
-                // its short name and, before kickoff, its moneyline either
-                // side; between them the big line (start time, then score)
-                // over the day, clock or Final, then the spread and total,
-                // then the source ("The moneyline for each team should be
-                // under the logo, and in the middle ... the over/under and
-                // the spread"). Every line is always drawn, so a game is one
-                // height before, during and after (§898).
-                HStack(alignment: .top, spacing: 10) {
+                // thinner", then "Build option 4"; `scoreCardHTML`). Before
+                // kickoff each side's moneyline under its name, and under
+                // the start time the source then the spread and total ("The
+                // moneyline for each team should be under the logo, and in
+                // the middle ... the over/under for the game and the
+                // spread"). Every card is the priced card's height, no line
+                // drawn empty ("remove the empty space on live and final
+                // cards"): a card without prices draws its logos and score
+                // larger, centred in the same height.
+                let big = !priced(card)
+                HStack(alignment: .center, spacing: 10) {
                     side(card.away.isEmpty ? game.title : card.away, abbr: card.awayAbbr,
-                         logo: card.awayLogo, line: moneyline(card, home: false))
+                         logo: card.awayLogo, line: moneyline(card, home: false), big: big)
                     VStack(spacing: 0) {
                         Text(bigLine(card))
-                            .font(FAMFont.mono(18, bold: true))
+                            .font(FAMFont.mono(big ? 22 : 18, bold: true))
                             .monospacedDigit()
                             .foregroundStyle(FAMColor.text)
                             .lineLimit(1)
                             .fixedSize()
-                            .frame(minHeight: 22)
-                        // Read again each minute, so a clock going stale
-                        // (§910) drops its time with no new score.
-                        TimelineView(.periodic(from: .now, by: 60)) { _ in
-                            Text(smallLine(card))
-                                .font(FAMFont.mono(10, bold: true))
-                                .foregroundStyle(card.state == "live" ? FAMColor.coral : FAMColor.textMuted)
+                            .frame(minHeight: big ? 28 : 22)
+                        if card.state == "live" || card.state == "final" {
+                            // Read again each minute, so a clock going stale
+                            // (§910) drops its time with no new score.
+                            TimelineView(.periodic(from: .now, by: 60)) { _ in
+                                Text(smallLine(card))
+                                    .font(FAMFont.mono(big ? 11 : 10, bold: true))
+                                    .foregroundStyle(card.state == "live" ? FAMColor.coral : FAMColor.textMuted)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .frame(minHeight: 14)
+                            }
+                        }
+                        if !big {
+                            Text("POLYMARKET")
+                                .font(FAMFont.mono(8))
+                                .tracking(0.6)
+                                .foregroundStyle(FAMColor.textFaint)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(minHeight: 13)
+                            Text(oddsLine(card).isEmpty ? " " : oddsLine(card))
+                                .font(FAMFont.mono(10))
+                                .monospacedDigit()
+                                .foregroundStyle(FAMColor.textMuted)
                                 .lineLimit(1)
                                 .fixedSize()
                                 .frame(minHeight: 13)
                         }
-                        Text(oddsLine(card).isEmpty ? " " : oddsLine(card))
-                            .font(FAMFont.mono(10))
-                            .monospacedDigit()
-                            .foregroundStyle(FAMColor.textMuted)
-                            .lineLimit(1)
-                            .fixedSize()
-                            .frame(minHeight: 13)
-                        Text(priced(card) ? "POLYMARKET" : " ")
-                            .font(FAMFont.mono(8))
-                            .tracking(0.6)
-                            .foregroundStyle(FAMColor.textFaint)
-                            .lineLimit(1)
-                            .fixedSize()
-                            .frame(minHeight: 11)
                     }
                     .frame(maxWidth: .infinity)
                     side(card.home.isEmpty ? game.title : card.home, abbr: card.homeAbbr,
-                         logo: card.homeLogo, line: moneyline(card, home: true))
+                         logo: card.homeLogo, line: moneyline(card, home: true), big: big)
                 }
+                .frame(minHeight: 48)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spoken(card))
             } else {
@@ -208,13 +215,14 @@ struct ScoreCardFace: View {
             return "\(away)\u{2013}\(home)"
         }
         guard card.state == "scheduled" else { return " " }
+        // The day only when it is not today (the owner 12.14.26: "Take away
+        // the 'Today'"): "7:00 PM", "Tue 7:00 PM".
         let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
-        guard let space = start.firstIndex(of: " ") else { return start }
+        guard let space = start.firstIndex(of: " "), start[..<space] == "Today" else { return start }
         return String(start[start.index(after: space)...])
     }
 
-    /// `.sc-clock`: where a live game stands ("Q2 10:53"), "Final", or
-    /// the day it starts on this phone's clock.
+    /// `.sc-clock`: where a live game stands ("Q2 10:53") or "Final".
     private func smallLine(_ card: ScoreCard) -> String {
         if card.state == "live" {
             var said = !card.clock.isEmpty ? card.clock : card.detail
@@ -226,30 +234,29 @@ struct ScoreCardFace: View {
             }
             return said.isEmpty ? "Live" : said
         }
-        if card.state == "final" { return "Final" }
-        let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
-        guard let space = start.firstIndex(of: " ") else { return " " }
-        return String(start[..<space])
+        return card.state == "final" ? "Final" : ""
     }
 
-    /// `.sc-side`: a team's logo, its short name, then its moneyline (or a
-    /// held blank line).
-    private func side(_ name: String, abbr: String, logo: String, line: String) -> some View {
-        VStack(spacing: 0) {
-            mark(name, logo: logo, size: 22)
+    /// `.sc-side`: a team's logo and short name, then its moneyline on a
+    /// priced card; larger on a card without prices (`.is-big`).
+    private func side(_ name: String, abbr: String, logo: String, line: String, big: Bool) -> some View {
+        VStack(spacing: big ? 2 : 0) {
+            mark(name, logo: logo, size: big ? 30 : 22)
             Text(LiveCardText.teamShort(name, abbr))
                 .font(FAMFont.mono(10))
                 .foregroundStyle(FAMColor.textMuted)
                 .lineLimit(1)
                 .fixedSize()
                 .frame(minHeight: 13)
-            Text(line.isEmpty ? " " : line)
-                .font(FAMFont.mono(10, bold: true))
-                .monospacedDigit()
-                .foregroundStyle(FAMColor.text)
-                .lineLimit(1)
-                .fixedSize()
-                .frame(minHeight: 13)
+            if !big {
+                Text(line.isEmpty ? " " : line)
+                    .font(FAMFont.mono(10, bold: true))
+                    .monospacedDigit()
+                    .foregroundStyle(FAMColor.text)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(minHeight: 13)
+            }
         }
         .frame(minWidth: 34)
     }

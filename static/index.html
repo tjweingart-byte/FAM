@@ -4031,7 +4031,7 @@
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
     justify-content:center; gap:3px; }
   /* A game's card is option 4 of six (§910, the owner 12.14.26: "much
-     thinner"): one height whatever its state, Polymarket's lines included,
+     thinner"): 64 tall whatever its state, Polymarket's lines included,
      and 240 wide - room for "BOS −6.5 · O/U 224.5" between the moneylines -
      so a game starting never narrows it; long names widen it. */
   .team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:7px 12px; }
@@ -4043,7 +4043,7 @@
      side, the big line (start time, then score) over the small one (day,
      then the clock, then Final). Both lines always drawn, so a game is one
      height before, during and after; heights are floors (large text). */
-  .sc-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; }
   /* Lines on one grid: a name beside the day or clock, a moneyline beside
      the spread and total, so each row reads across the card. */
   .sc-side{ flex:0 0 auto; min-width:34px; display:flex; flex-direction:column; align-items:center; }
@@ -4055,7 +4055,7 @@
   .sc-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:center; }
   .sc-line{ font-family:'Geist Mono', monospace; font-size:10px; line-height:13px; color:var(--text-muted);
     white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:11px; letter-spacing:.08em;
+  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:13px; letter-spacing:.08em;
     text-transform:uppercase; color:var(--text-faint); white-space:nowrap; }
   .sc-nums{ font-family:'Geist Mono', monospace; font-size:18px; font-weight:600; line-height:22px;
     font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--text); }
@@ -4063,6 +4063,12 @@
   .sc-clock{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
     color:var(--text-muted); white-space:nowrap; }
   .sc-clock.is-live{ color:var(--coral); }
+  /* A card without prices - live, final, or a game nobody priced - fills
+     the same 48 with larger logos and score, centred (§910). */
+  .sc-row.is-big .sc-side .sc-badge{ width:30px; height:30px; font-size:10px; }
+  .sc-row.is-big .sc-ab{ margin-top:2px; }
+  .sc-row.is-big .sc-nums{ font-size:22px; line-height:28px; }
+  .sc-row.is-big .sc-clock{ font-size:11px; line-height:14px; }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
   [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
@@ -22554,38 +22560,43 @@
       + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
     var scored = c.home_score !== null && c.home_score !== undefined;
     var start = scoreStart(c.starts_utc, c.starts_at), cut = start.indexOf(" ");
-    // The big line: the score, else a game to come's start time. A live
-    // score too old to stand comes without one: nothing, never the start
-    // time - the line keeps its height empty.
+    // The big line: the score, else a game to come's start time - with its
+    // day only when that is not today (the owner 12.14.26: "Take away the
+    // 'Today'"). A live score too old to stand comes without one: nothing,
+    // never the start time.
     var big = scored
       ? Number(c.away_score) + '<i>–</i>' + Number(c.home_score)
-      : c.state === "scheduled" ? escapeHtml(cut < 0 ? start : start.slice(cut + 1)) : "";
-    // The small line: where a live game stands, "Final", or the day.
+      : c.state === "scheduled" ? escapeHtml(cut < 0 || start.slice(0, cut) === "Today"
+          ? (cut < 0 ? start : start.slice(cut + 1)) : start) : "";
+    // The small line: where a live game stands, or "Final".
     var small = c.state === "live" ? escapeHtml(cardClock(t, c))
-      : c.state === "final" ? "Final"
-      : cut < 0 ? "" : escapeHtml(start.slice(0, cut));
+      : c.state === "final" ? "Final" : "";
     // Before kickoff, Polymarket's prices (§747; the owner 12.14.26: "The
     // moneyline for each team should be under the logo, and in the middle
     // it should show the over/under for the game and the spread"): each
-    // side's moneyline under its name, the spread and total under the day,
-    // and the source under those - a forecast, named as one. Every state
-    // keeps the lines, empty, so a game is one height (§898).
+    // side's moneyline under its name, the source and then the spread and
+    // total under the time - a forecast, named as one.
     var o = c.state === "scheduled" ? c.odds : null;
     var odds = scoreOddsText(o, c);
     var moneyline = function(key){ return o && o[key] ? escapeHtml(signed(o[key])) : ""; };
-    var named = !!(odds || moneyline("away_moneyline") || moneyline("home_moneyline"));
+    var priced = !!(odds || moneyline("away_moneyline") || moneyline("home_moneyline"));
+    // Every card is the priced card's height (the owner 12.14.26: "remove
+    // the empty space on live and final cards, make all of them the size of
+    // the pregame card"): no line is drawn empty; a card without prices
+    // draws its logos and score larger, centred in the same height.
     var side = function(name, abbr, logo, line){
       return '<span class="sc-side">' + teamLogoHTML(name, logo)
         + '<span class="sc-ab">' + escapeHtml(teamShort(name, abbr)) + '</span>'
-        + '<span class="sc-ml">' + (line || "&#160;") + '</span></span>';
+        + (priced ? '<span class="sc-ml">' + (line || "&#160;") + '</span>' : '') + '</span>';
     };
-    return '<div class="sc-row" title="' + escapeHtml((c.away || "") + " vs " + (c.home || "")) + '">'
+    return '<div class="sc-row' + (priced ? ' is-priced' : ' is-big') + '" title="'
+      + escapeHtml((c.away || "") + " vs " + (c.home || "")) + '">'
       + side(c.away, c.away_abbr, c.away_logo, moneyline("away_moneyline"))
       + '<span class="sc-mid"><span class="sc-nums">' + (big || "&#160;") + '</span>'
-      + '<span class="sc-clock' + (c.state === "live" ? ' is-live' : '') + '">' + (small || "&#160;") + '</span>'
-      + '<span class="sc-line">' + (odds || "&#160;") + '</span>'
-      + '<span class="sc-src"' + (named ? ' title="What Polymarket’s markets price it at, not a result">Polymarket'
-        : ' aria-hidden="true">&#160;') + '</span></span>'
+      + (small ? '<span class="sc-clock' + (c.state === "live" ? ' is-live' : '') + '">' + small + '</span>' : '')
+      + (priced ? '<span class="sc-src" title="What Polymarket’s markets price it at, not a result">Polymarket</span>'
+        + '<span class="sc-line">' + (odds || "&#160;") + '</span>' : '')
+      + '</span>'
       + side(c.home, c.home_abbr, c.home_logo, moneyline("home_moneyline")) + '</div>';
   }
   // A price with a typographic minus ("-245" -> "−245").

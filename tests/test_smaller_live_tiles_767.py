@@ -22,14 +22,14 @@ def test_a_game_is_logos_with_a_centre_clock():
     # Google's card (12.8.26) gave way to option 4 of six (§910, the owner
     # 12.14.26: "much thinner"): a logo and short name either side, the
     # start time or score between them over the day, clock or Final.
-    card = _fn("scoreCardHTML")
-    assert card.index("side(c.away") < card.index('class="sc-mid"') < card.index("side(c.home")
+    card = _fn("scoreCardHTML", 4000)
+    assert card.index("side(c.away") < card.index('class="sc-mid"') < card.index("side(c.home, c.home_abbr")
     assert "sc-top" not in card and "lg + pill" not in card
     assert "LiveCardTop" not in SWIFT
 
 
 def test_what_a_game_card_still_says():
-    card = _fn("scoreCardHTML")
+    card = _fn("scoreCardHTML", 4000)
     for piece in ("cardClock(t, c)", '"Final"', "scoreStart(c.starts_utc, c.starts_at)",
                   "teamLogoHTML(name, logo)", "teamShort(name, abbr)", 'class="sc-nums"', 'class="sc-clock'):
         assert piece in card, piece

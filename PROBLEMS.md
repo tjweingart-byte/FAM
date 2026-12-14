@@ -54613,10 +54613,19 @@ market as American moneylines (`moneyline`: 0.71 -> "-245", 0.29 ->
 "+245", 0.5 -> "+100" - Polymarket's price is the chance itself, so this is
 a conversion, not a sportsbook's line), the spread's `spread_side` and
 `spread_points`, and `total_points`; the old keys stay for installed
-clients. Every line is drawn in every state, empty where it has nothing,
-and the lines sit on one grid across the card. The card is 75 tall and 240
-wide in every state (240 holds the middle line between two moneylines);
-long names widen it. A game's odds read before this change carry no
+clients. The card is 240 wide in every state (240 holds the middle line
+between two moneylines); long names widen it.
+
+**One height, nothing empty.** The owner, 12.14.26: "remove the empty
+space on live and final cards, make all of them the size of the pregame
+card. Take away the 'Today'". No line is drawn empty any more: the day
+line is gone (a game on another day says it beside the time, "Tue 7:00
+PM"), the clock line is drawn only live or final, and the prices' lines
+only on a priced card. Every card is the priced card's height - 64 - with
+its content centred in a 48 floor; a card without prices (live, final, or
+a game nobody priced) draws its logos (30, from 22) and score (22, from 18)
+larger to fill it. Before kickoff the middle reads the start time, then
+"POLYMARKET", then the spread and total. A game's odds read before this change carry no
 moneylines until the sweep reads them again (at most two hours).
 
 **A stale clock keeps only its period.** The score sweep runs every 15

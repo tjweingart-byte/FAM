@@ -45,11 +45,22 @@ def test_a_card_carries_its_short_clock_and_keeps_detail():
     assert bs.score_card("Starts 20:15 UTC", "A vs B")["clock"] == ""
 
 
-def test_every_state_draws_the_same_two_lines():
-    card = HTML.split("function scoreCardHTML", 1)[1][:2600]
-    # Both lines always drawn, an empty one held by a space.
-    assert "(big || \"&#160;\")" in card and "(small || \"&#160;\")" in card
-    # The live clock replaces the start time's day line, in coral.
+def test_every_card_is_the_priced_card_s_height_with_no_empty_line():
+    # The owner, 12.14.26: "remove the empty space on live and final cards,
+    # make all of them the size of the pregame card. Take away the 'Today'".
+    card = HTML.split("  function scoreCardHTML(t){", 1)[1][:4000]
+    # No line drawn empty: the clock only when there is one, the prices'
+    # lines only on a priced card, which a card without them makes up for
+    # with larger logos and score in the same height.
+    assert "(small ? '<span class=\"sc-clock" in card
+    assert "(priced ? '<span class=\"sc-ml\">'" in card
+    assert "(priced ? ' is-priced' : ' is-big')" in card
+    assert ".sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; }" in HTML
+    assert ".sc-row.is-big .sc-nums{ font-size:22px; line-height:28px; }" in HTML
+    # "Today" is never said; another day is, beside the time.
+    assert 'start.slice(0, cut) === "Today"' in card
+    assert ': c.state === "final" ? "Final" : "";' in card
+    # The live clock in coral.
     assert 'c.state === "live" ? escapeHtml(cardClock(t, c))' in card
     assert 'String(c.clock || c.detail || "")' in HTML
     assert ".sc-clock.is-live{ color:var(--coral); }" in HTML
@@ -57,6 +68,9 @@ def test_every_state_draws_the_same_two_lines():
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
     assert "Text(bigLine(card))" in face and "Text(smallLine(card))" in face
     assert 'card.state == "live" ? FAMColor.coral : FAMColor.textMuted' in face
+    assert "let big = !priced(card)" in face and ".frame(minHeight: 48)" in face
+    assert 'start[..<space] == "Today"' in face
+    assert 'return card.state == "final" ? "Final" : ""' in face
 
 
 def test_the_phone_reads_the_clock_and_an_older_server_still_works():
