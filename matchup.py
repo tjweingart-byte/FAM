@@ -75,7 +75,7 @@ NFL_DEFENSE: dict = {}
 NFL_GAMES_PER_READ = 4
 #: A hockey side's goaltenders read for the table (§871), most starts first.
 NHL_GOALIES = 3
-#: **Hockey's season from its box scores** (§892): the leader lists and the
+#: **Hockey's season from its box scores** (§893): the leader lists and the
 #: goalies' `season_stats` were read by guessed names and came back empty on
 #: production, while the box score's fields are the spec's own. (league,
 #: team id) -> {"season", "games": {game id: {player id: line}}}. A game is
@@ -86,7 +86,7 @@ NHL_GOALIES = 3
 NHL_BOX: dict = {}
 NHL_GAMES_PER_REQUEST = 4
 NHL_BOX_REQUESTS = 2
-#: **Hockey's starting goalies** (§892): game id -> {"at", "found": {team id:
+#: **Hockey's starting goalies** (§893): game id -> {"at", "found": {team id:
 #: player}}. The box score marks the starter (`starter`), so a game is asked
 #: only once it is under way or over, at most every `PITCHERS_SECONDS`
 #: until both are named; nothing names one before the puck drops (the
@@ -716,7 +716,7 @@ def nhl_side(team_id, pairs: list, standing: Optional[dict], leaders: dict) -> d
         if not current:
             return False
         # The player's team this season: the entry with the latest `season`
-        # (the spec's team carries one), else the last listed (§892).
+        # (the spec's team carries one), else the last listed (§893).
         dated = [t for t in current if _num(t.get("season")) is not None]
         latest = max(dated, key=lambda t: _num(t.get("season"))) if dated else current[-1]
         return latest.get("id") == team_id
@@ -817,7 +817,7 @@ def _goalie_played(line: dict) -> bool:
 def nhl_box_side(held: dict, finished: list) -> dict:
     """Hockey's leaders, goalie table and goalies' season figures from the
     summed box scores, or {} while any finished game is still unread
-    (§892): a sum over part of a season is never printed as the season's."""
+    (§893): a sum over part of a season is never printed as the season's."""
     games = (held or {}).get("games") or {}
     if not finished or any(g not in games for g in finished):
         return {}
@@ -928,7 +928,7 @@ def nhl_starters(rows: list) -> dict:
 
 async def _read_goalie_starters(client, league, game_ids: list, now: float) -> None:
     """One box read for the card's games under way or over still missing a
-    starting goalie (§892). Never raises past the caller's guard."""
+    starting goalie (§893). Never raises past the caller's guard."""
     import balldontlie_scores as bs
 
     rows = await bs._pages(client, league, "box", "box_scores",  # noqa: SLF001
@@ -1178,7 +1178,7 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
         except Exception as exc:  # noqa: BLE001 - the box sums are sections, never the page
             log.info("matchup: nhl %s box scores not read: %s", team_id, exc)
         if box:
-            # The box score's own fields win over the guessed names (§892).
+            # The box score's own fields win over the guessed names (§893).
             side["leaders"] = {**side["leaders"], **box["leaders"]}
             side["goalie_season"] = box["goalie_season"]
             if box["goalies"]:
@@ -1397,7 +1397,7 @@ def sections(kind: str, home: dict, away: dict, starters: Optional[dict] = None,
     """The page's sections from two held sides. A row with neither side's
     figure is left out; a side without one shows a blank, never a 0.
     `starters` is baseball's {"home": player, "away": player} (§866);
-    `goalies` is hockey's starting goalies in the same shape (§892)."""
+    `goalies` is hockey's starting goalies in the same shape (§893)."""
     out = []
     if starters and (starters.get("home") or starters.get("away")):
         row = {"label": "Probable",

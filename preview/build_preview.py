@@ -207,7 +207,30 @@ FOLLOW_JS = """
       [74.2, 75.1, 73.8, 72.9, 74.6, 76.3, 77.0, 76.1, 78.4, 79.2, 78.8, 80.5, 79.7, 81.1,
        82.6, 81.9, 80.4, 79.8, 81.3, 81.35].forEach(function (c, i) { mkCloses.push([mkAt + i * mkDay * 1.5, c]); });
       mkCloses.push([mkNow - 300, 84.12]);
-      return json({ symbol: "MRVL", why: "", credit: "Market data powered by Tiingo.", closes: mkCloses,
+      // §892: the four ranges, made up the same way - a wavy line from a
+      // start to the shown price, in the market's own steps.
+      var mkLine = function (stamps, from, to, swing) {
+        return stamps.map(function (t, i) {
+          var f = i / (stamps.length - 1);
+          return [t, Math.round((from + (to - from) * f + swing * (1 - f) * Math.sin(i * 0.9) * Math.sin(i * 0.23 + 1)) * 100) / 100];
+        });
+      };
+      var mkSession = Math.floor(mkNow / mkDay) * mkDay + 14.5 * 3600, mkSteps = function (start, n, step) {
+        var out = []; for (var k = 0; k < n; k++) out.push(start + k * step); return out; };
+      var mkWeek = [];
+      var mkDays = [];
+      for (var mkD = 0; mkDays.length < 5; mkD++) {
+        var mkWd = new Date((mkSession - mkD * mkDay) * 1000).getUTCDay();
+        if (mkWd > 0 && mkWd < 6) mkDays.unshift(mkSession - mkD * mkDay); }
+      mkDays.forEach(function (start) { mkWeek = mkWeek.concat(mkSteps(start, 14, 1800)); });
+      var mkHalf = []; for (var mkK = 125; mkK >= 0; mkK--) mkHalf.push(mkAt + 30 * mkDay - mkK * mkDay * 1.45);
+      var mkRanges = {
+        "1D": { points: mkLine(mkSteps(mkDays[4], 79, 300), 81.6, 84.12, 0.9), base: 81.35 },
+        "1W": { points: mkLine(mkWeek, 78.3, 84.12, 1.6) },
+        "1M": { points: mkCloses },
+        "6M": { points: mkLine(mkHalf, 66.4, 84.12, 4.5) } };
+      ["1W", "1M", "6M"].forEach(function (k) { mkRanges[k].base = mkRanges[k].points[0][1]; });
+      return json({ symbol: "MRVL", why: "", credit: "Market data powered by Tiingo.", closes: mkCloses, ranges: mkRanges,
         quote: { price: 84.12, change: 3.41, open_price: 81.6, high: 84.9, low: 81.2, prev_close: 81.35,
           volume: 18400000, open: true, as_of: mkNow - 300, closed_at: 0 } });
     }

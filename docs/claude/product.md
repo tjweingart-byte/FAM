@@ -176,7 +176,7 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > **Current (PROBLEMS.md §871, the owner 12.11.26):** NFL sacks and
 > tackles (summed per game, shown only once every finished game is in)
 > and hockey's goaltenders table.
-> **Current (PROBLEMS.md §892, the owner 12.14.26):** hockey's leaders
+> **Current (PROBLEMS.md §893, the owner 12.14.26):** hockey's leaders
 > and goaltenders are summed from the box scores once every finished game
 > is in, and a game under way or over leads with **the starting goalies**,
 > each with his season save percentage and games played; nothing names a
@@ -195,6 +195,25 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > (`rule:sweep-on-demand`); `/api/live/stock` reads memory only, and a
 > chart not read yet says it comes with the next markets read. "A price
 > card still asks with the sheet" above is history.
+
+> **Current (PROBLEMS.md §892, the owner 12.14.26: "Build option 1" of six -
+> "choose to see the last day, week, month, or 6 months", "drag along the
+> stock chart ... see the price at a given time", "price on the left and
+> time on the right"):** the chart has **1D / 1W / 1M / 6M pills**, a price
+> axis on the left and times along the bottom; dragging moves a dot whose
+> bubble says the time and price, and the header becomes the price at the
+> dot with its move from the range's start (the day's from the previous
+> close). A range the server has not read is not offered. The closes request
+> now reaches six months (`tiingo.HISTORY_DAYS`, the same one request); the
+> day and week come from **one IEX request a company for a week of
+> five-minute bars** (`tiingo.intraday_prices`), read inside the sweep only
+> when the sweep's own price is more than a quarter hour past the line
+> (`live_sources.intraday_due`) - about five a trading day per followed
+> company, none at weekends - and counted in the same
+> `STOCK_HISTORY_PER_SWEEP` cap and ration. The day and week are offered
+> only while the line reaches the session of the price shown. `closes`
+> stays the month for older clients; `ranges` is new. §887's "an intraday
+> line was considered and refused" is history.
 
 <!-- rule:tour -->
 **A tour, once, after sign-up (§594, the owner's ask: "walk them through all of

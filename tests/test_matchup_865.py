@@ -853,7 +853,7 @@ def test_nfl_team_season_stats_sends_team_ids_as_an_array():
         assert "team_ids" not in params
 
 
-# ---- Hockey's season from its box scores (§892) ---------------------------
+# ---- Hockey's season from its box scores (§893) ---------------------------
 def _box(gid, team, pid, first, last, pos="C", **kw):
     return dict({"game": {"id": gid}, "team": {"id": team}, "position": pos,
                  "player": {"id": pid, "first_name": first, "last_name": last,

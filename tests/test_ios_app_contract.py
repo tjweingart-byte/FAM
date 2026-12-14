@@ -717,6 +717,18 @@ def test_share_targets_are_keyed_as_the_server_keys_them_584():
     assert snake("sms") == "sms"
 
 
+def ShareTarget_snake(key):
+    """`ShareTarget.snakeKey` as the app runs it: an upper-case letter
+    becomes "_" and its lower case."""
+    out = ""
+    for ch in key:
+        if ch.isupper():
+            out += ("_" if out else "") + ch.lower()
+        else:
+            out += ch
+    return out
+
+
 def test_every_server_keyed_dictionary_is_put_back_to_snake_case_584():
     """Audit 4: survey `detail` and the catalogue's `tag_parent` / `tag_labels`
     are dictionaries keyed by server ids. A future id with an underscore
@@ -730,6 +742,12 @@ def test_every_server_keyed_dictionary_is_put_back_to_snake_case_584():
     # Every [String: ...] the app decodes is one of the known, normalised ones.
     decoded = re.findall(r"^    let (\w+): \[String: (\w+)\]\??", api, re.M)
     normalised = {"targets", "detail", "tagParent", "tagLabels", "products", "leagueMarks"}
+    # §892: a stock page's `ranges` is keyed "1D" / "1W" / "1M" / "6M" - no
+    # underscore for the decoder to touch, and `serverKeyed` would turn
+    # "1D" into "1_d", so it is decoded as sent.
+    assert "ranges = ShareTarget.serverKeyed(" not in api
+    assert ShareTarget_snake("1D") != "1D"
+    normalised |= {"ranges"}
     assert {name for name, _ in decoded} == normalised
     for name, _ in decoded:
         assert name in normalised or re.search(r"%s = ShareTarget\.serverKeyed\(" % name, api), name

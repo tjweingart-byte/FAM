@@ -423,28 +423,105 @@ def swept_quote(symbol: str) -> Optional[dict]:
 
 
 #: symbol -> {"closes": [[unix time, close], ...] oldest first, "day": the UTC
-#: day it was read}. A stock page's chart (§887), read by the markets sweep
-#: (`story_sources.TiingoSignals.collect`) once a day per followed company.
+#: day they were read, "intraday": [[unix time, price], ...] oldest first,
+#: "intraday_day": the UTC day that was last asked}. A stock page's chart
+#: (§887, §892), read by the markets sweep (`story_sources.TiingoSignals.
+#: collect`): the closes once a day per followed company, the in-day line
+#: when the sweep's own price is newer than its last point.
 HISTORY: dict = {}
+
+#: The market's clock: a session's day is New York's, not UTC's (§892).
+MARKET_ZONE = "America/New_York"
+
+#: The ranges a stock page offers, in the order it draws them (§892, the
+#: owner 12.14.26: "choose to see the last day, week, month, or 6 months").
+CHART_RANGES = ("1D", "1W", "1M", "6M")
+
+#: The 1W line's step: the in-day five-minute line thinned to half hours.
+WEEK_STEP_SECONDS = 1800
+
+#: How much newer than the in-day line's last point the sweep's price must
+#: be before the line is asked again: a quarter hour of trading not drawn.
+INTRADAY_LAG_SECONDS = 900
+
+
+def _entry(symbol: str) -> dict:
+    return HISTORY.setdefault((symbol or "").upper(), {})
 
 
 def remember_history(symbol: str, closes: list, now: Optional[float] = None) -> None:
     now = time.time() if now is None else now
-    HISTORY[(symbol or "").upper()] = {
+    _entry(symbol).update({
         "closes": [list(p) for p in closes or []],
-        "day": time.strftime("%Y-%m-%d", time.gmtime(now))}
+        "day": time.strftime("%Y-%m-%d", time.gmtime(now))})
+
+
+def remember_intraday(symbol: str, points: list, now: Optional[float] = None) -> None:
+    now = time.time() if now is None else now
+    entry = _entry(symbol)
+    if points or not entry.get("intraday"):
+        entry["intraday"] = [list(p) for p in points or []]
+    entry["intraday_day"] = time.strftime("%Y-%m-%d", time.gmtime(now))
 
 
 def history_read_today(symbol: str, now: Optional[float] = None) -> bool:
     now = time.time() if now is None else now
     held = HISTORY.get((symbol or "").upper())
-    return bool(held) and held.get("day") == time.strftime("%Y-%m-%d", time.gmtime(now))
+    return bool(held) and bool(held.get("day")) \
+        and held.get("day") == time.strftime("%Y-%m-%d", time.gmtime(now))
+
+
+def intraday_due(symbol: str, now: Optional[float] = None) -> bool:
+    """Whether the sweep should ask for `symbol`'s in-day line (§892): never
+    read, or the sweep's own price is more than `INTRADAY_LAG_SECONDS` past
+    its last point - trading the line has not drawn. A read that came back
+    empty is not asked again that UTC day, so a plan without the endpoint
+    costs one request a day, not one a sweep."""
+    now = time.time() if now is None else now
+    held = HISTORY.get((symbol or "").upper()) or {}
+    points = held.get("intraday") or []
+    today = time.strftime("%Y-%m-%d", time.gmtime(now))
+    if not points:
+        return held.get("intraday_day") != today
+    stamp = ((QUOTES.get((symbol or "").upper()) or {}).get("data") or {}).get("t")
+    try:
+        return float(stamp) > points[-1][0] + INTRADAY_LAG_SECONDS
+    except (TypeError, ValueError):
+        return held.get("intraday_day") != today
+
+
+def intraday_last(symbol: str) -> float:
+    """When `symbol`'s in-day line ends, 0 when there is none: the sweep
+    reads the oldest lines first."""
+    points = (HISTORY.get((symbol or "").upper()) or {}).get("intraday") or []
+    return float(points[-1][0]) if points else 0.0
+
+
+def _market_day(stamp: float):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    return datetime.fromtimestamp(float(stamp), ZoneInfo(MARKET_ZONE)).date()
+
+
+def _ends_at_shown(points: list, held: Optional[dict]) -> list:
+    """The line, ending at the price the card shows: added when newer than
+    the last point, put in its place when it is that same bar's moment."""
+    data = (held or {}).get("data") or {}
+    price, stamp = data.get("c"), data.get("t")
+    if not (points and price and stamp):
+        return points
+    if float(stamp) > points[-1][0]:
+        return points + [[int(float(stamp)), float(price)]]
+    if float(stamp) >= points[-1][0] - 300:
+        return points[:-1] + [[points[-1][0], float(price)]]
+    return points
 
 
 def chart_closes(symbol: str, held: Optional[dict] = None) -> list:
-    """The page's line: the month's daily closes, and the price the card
-    shows as its last point when it is newer than the last close - so the
-    chart ends where the header's figure is."""
+    """The page's daily line: the closes held (six months, §892), and the
+    price the card shows as its last point when it is newer than the last
+    close - so the chart ends where the header's figure is."""
     closes = [list(p) for p in (HISTORY.get((symbol or "").upper()) or {}).get("closes") or []]
     data = (held or {}).get("data") or {}
     price, stamp = data.get("c"), data.get("t")
@@ -456,6 +533,52 @@ def chart_closes(symbol: str, held: Optional[dict] = None) -> list:
         elif not closes or float(stamp) > closes[-1][0]:
             closes.append([int(stamp), float(price)])
     return closes
+
+
+def month_closes(closes: list) -> list:
+    """The last month of a daily line: `closes` on a stock page as §887
+    drew it, kept for every installed client (`rule:old-clients`)."""
+    if not closes:
+        return []
+    start = closes[-1][0] - 31 * 86400
+    return [p for p in closes if p[0] >= start]
+
+
+def chart_ranges(symbol: str, held: Optional[dict] = None) -> dict:
+    """A stock page's four lines (§892): `{"1D"|"1W"|"1M"|"6M": {"points":
+    [[unix time, price], ...], "base": price}}`. `base` is what the range's
+    change is measured from: the previous close for the day (as the card's
+    move is), else the line's first point. The day and week come from the
+    in-day line, and only while it reaches the session the card's price is
+    from - a line of yesterday under today's price would be a wrong picture,
+    so the page offers only the ranges it has. Fewer than two points: left
+    out."""
+    out: dict = {}
+    entry = HISTORY.get((symbol or "").upper()) or {}
+    data = (held or {}).get("data") or {}
+    intra = [list(p) for p in entry.get("intraday") or []]
+    if intra:
+        last_day = _market_day(intra[-1][0])
+        shown = data.get("c") and data.get("t")
+        if not shown or _market_day(float(data["t"])) == last_day:
+            day = _ends_at_shown([p for p in intra if _market_day(p[0]) == last_day], held)
+            sessions = sorted({_market_day(p[0]) for p in intra})[-5:]
+            week = [p for i, p in enumerate(intra) if _market_day(p[0]) in sessions
+                    and (p[0] % WEEK_STEP_SECONDS == 0 or i == len(intra) - 1
+                         or _market_day(intra[i + 1][0]) != _market_day(p[0]))]
+            week = _ends_at_shown(week, held)
+            prev = data.get("pc")
+            out["1D"] = {"points": day,
+                         "base": float(prev) if shown and prev else (day[0][1] if day else 0)}
+            out["1W"] = {"points": week, "base": week[0][1] if week else 0}
+    daily = chart_closes(symbol, held)
+    month = month_closes(daily)
+    out["1M"] = {"points": month, "base": month[0][1] if month else 0}
+    # Six months only once the closes reach past the month: right after a
+    # restart or §887's 31-day read, 6M would be 1M again.
+    if daily and daily[-1][0] - daily[0][0] > 45 * 86400:
+        out["6M"] = {"points": daily, "base": daily[0][1]}
+    return {k: out[k] for k in CHART_RANGES if k in out and len(out[k]["points"]) >= 2}
 
 
 def usable_sweep(held: Optional[dict], now: Optional[float] = None) -> bool:

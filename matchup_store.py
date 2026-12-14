@@ -16,7 +16,7 @@ archive's database (`ARCHIVE_DB_NAME`):
 * ``nfl``       - a team's NFL defence, summed a game at a time
   (`matchup.NFL_DEFENSE`): a game is read once, ever;
 * ``nhl``       - a team's hockey box scores, summed a game at a time
-  (`matchup.NHL_BOX`, §892); ``goalies`` - hockey's starting goalies
+  (`matchup.NHL_BOX`, §893); ``goalies`` - hockey's starting goalies
   (`matchup.NHL_STARTERS`);
 * ``standings`` - a league's table, which the records come from
   (`balldontlie_scores.STANDINGS`).
