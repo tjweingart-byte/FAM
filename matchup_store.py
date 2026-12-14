@@ -337,7 +337,8 @@ def load_all(now: Optional[float] = None, kinds: tuple = SPORTS_KINDS) -> list:
     """Every kept figure of `kinds` still current: `(kind, key, body, at)`.
     The boot's one read, in a thread."""
     now = time.time() if now is None else now
-    found = [row for row in _read({"expires": {"$gt": datetime.fromtimestamp(now, tz=timezone.utc)}})
+    found = [row for row in _read({"kind": {"$in": list(kinds)},
+                                   "expires": {"$gt": datetime.fromtimestamp(now, tz=timezone.utc)}})
              if row[0] in kinds]
     STATS["restored"] += len(found)
     STATS["restored_at"] = now
@@ -381,6 +382,9 @@ def load_symbol(symbol: str, now: Optional[float] = None) -> list:
     symbol = (symbol or "").strip().upper()
     if not symbol or now - _SYMBOLS_ASKED.get(symbol, 0.0) < PAIR_AGAIN_SECONDS:
         return []
+    if len(_SYMBOLS_ASKED) > 2000:  # any ticker may be asked: never grows unbounded
+        for stale in [k for k, at in _SYMBOLS_ASKED.items() if now - at >= PAIR_AGAIN_SECONDS]:
+            _SYMBOLS_ASKED.pop(stale, None)
     _SYMBOLS_ASKED[symbol] = now
     STATS["symbols_asked"] += 1
     found = _read({"_id": {"$in": [doc_id(kind, symbol) for kind in MARKET_KINDS]}})
