@@ -53605,14 +53605,14 @@ goalie", so the pre-game page keeps the goaltenders table instead.
 Baseball's starting-pitcher row is now asked for baseball pages only
 (game ids are per league).
 
-**Requests.** `REQUESTS["nhl"]` is 11 (the schedule and two box requests
+**Requests.** `REQUESTS["nhl"]` is 13 (the schedule and two box reads of up to two pages each
 added). A full season's backfill (about thirty games at this point) takes
 four sweep reads, an hour apart.
 
-**Tests.** `tests/test_matchup_865.py` (4 new): the sums and the table,
+**Tests.** `tests/test_matchup_865.py` (5 new): the sums and the table,
 another team's rows ignored, part of a season withheld; one request for
 both games and none the second time; the starters and their row; no
-starter asked before the puck drops.
+starter asked before the puck drops; a refused box read waits six hours, not one.
 
 **Not verified.** No BALLDONTLIE key here: the box score's field names are
 the published spec's, and `decision`'s values ("W", "L", "O") are

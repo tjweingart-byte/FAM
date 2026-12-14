@@ -80,7 +80,8 @@ NHL_GOALIES = 3
 #: production, while the box score's fields are the spec's own. (league,
 #: team id) -> {"season", "games": {game id: {player id: line}}}. A game is
 #: read once, ever, `NHL_GAMES_PER_REQUEST` to a request (about twenty rows
-#: a side a game), at most `NHL_BOX_REQUESTS` requests a read; the leaders and
+#: a side a game; two pages in case both sides come back), at most
+#: `NHL_BOX_REQUESTS` reads of them a sweep; the leaders and
 #: the goalie table are drawn from it only once every finished game is in.
 NHL_BOX: dict = {}
 NHL_GAMES_PER_REQUEST = 4
@@ -99,7 +100,7 @@ NHL_STARTER_GAMES = 5
 #: leader lists left out). Soccer: 3 match pages, `soccer_pages(40)`, the
 #: team rows and the roster.
 REQUESTS = {"nba": 4, "basketball": 3, "nfl": 4 + 2 * NFL_GAMES_PER_READ, "ncaaf": 3,
-            "soccer": 19, "nhl": 4 + 1 + NHL_GOALIES + 1 + NHL_BOX_REQUESTS,
+            "soccer": 19, "nhl": 4 + 1 + NHL_GOALIES + 1 + 2 * NHL_BOX_REQUESTS,
             "mlb": 3}
 #: How long the page reads after a sweep may run (§872): in a task of their
 #: own since the sweep's twelve-second ceiling left them nothing on
@@ -899,7 +900,7 @@ async def _nhl_box(client, league, team_id, season) -> tuple:
             break
         rows = await bs._pages(client, league, "box", "box_scores",  # noqa: SLF001
                                {"game_ids": chunk, "team_ids[]": [team_id], "per_page": 100},
-                               pages=1)
+                               pages=2)
         lines = nhl_game_lines(rows, team_id)
         for gid in chunk:
             held["games"][gid] = lines.get(gid) or {}
@@ -1166,15 +1167,16 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
                                 {"season": season})
         leaders = await _nhl_leaders(client, league, season)
         side = nhl_side(team_id, (data or {}).get("data") or [], standings.get(team_id), leaders)
-        box, complete = {}, False
+        box = {}
         try:
             box, complete = await _nhl_box(client, league, team_id, season)
+            # Games still unread: asked again after `RETRY_SECONDS`. A read
+            # that failed waits the six hours a side does, never hourly.
+            side["partial"] = not complete
         except balldontlie.RateLimited:
             raise
         except Exception as exc:  # noqa: BLE001 - the box sums are sections, never the page
             log.info("matchup: nhl %s box scores not read: %s", team_id, exc)
-        # Games still unread: asked again after `RETRY_SECONDS`.
-        side["partial"] = not complete
         if box:
             # The box score's own fields win over the guessed names (§892).
             side["leaders"] = {**side["leaders"], **box["leaders"]}

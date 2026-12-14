@@ -934,9 +934,34 @@ def test_the_starting_goalies_lead_a_hockey_page(monkeypatch):
     assert first["rows"][0]["away"]["value"] == "—", "a goalie the sums lack is his name alone"
 
 
+def matchup_store_mod():
+    import matchup_store
+    return matchup_store
+
+
+def test_a_failed_hockey_box_read_waits_the_six_hours(monkeypatch):
+    import balldontlie_scores as bs
+
+    monkeypatch.setattr(matchup, "NHL_BOX", {})
+    monkeypatch.setattr(bs, "SCHEDULES", {})
+
+    class C(_Client):
+        async def get(self, league, kind, path, params, timeout=4.0):
+            if path == "box_scores":
+                raise RuntimeError("refused")
+            return await _HockeyBoxClient().get(league, kind, path, params, timeout)
+
+    side = asyncio.run(matchup._read_team(C(), balldontlie.LEAGUES["nhl"], 4, {}))
+    assert not side.get("partial"), "a refused read is not retried hourly"
+
+
 def test_hockey_starting_goalies_are_asked_only_once_a_game_is_on(monkeypatch):
-    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("NHL_STARTERS", {})):
+    import balldontlie_scores as bs
+
+    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("NHL_STARTERS", {}), ("NHL_BOX", {})):
         monkeypatch.setattr(matchup, name, value)
+    monkeypatch.setattr(bs, "SCHEDULES", {})
+    monkeypatch.setattr(matchup_store_mod(), "save", lambda *a, **k: None)
     league = balldontlie.LEAGUES["nhl"]
 
     class C(_Client):
