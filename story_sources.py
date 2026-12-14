@@ -455,8 +455,8 @@ _HISTORY_LOCK: tuple = (None, None)
 
 
 def _history_lock() -> asyncio.Lock:
-    """One chart round at a time, so the sweep and the chart job never ask
-    for the same company twice. One lock per event loop."""
+    """One chart round at a time, so two rounds (a slow one and the next)
+    never ask for the same company twice. One lock per event loop."""
     global _HISTORY_LOCK
     loop = asyncio.get_running_loop()
     if _HISTORY_LOCK[0] is not loop:
@@ -581,9 +581,9 @@ class TiingoSignals(stories.StorySource):
         failure is that company's alone. On the free plan at most
         `STOCK_HISTORY_PER_SWEEP` a round; on a paid plan everything due
         (`stock_history_cap`), since a full catalogue is a few dozen
-        requests a day against hundreds of thousands. Called by the markets
-        sweep and every `STOCK_CHARTS_SECONDS` by the chart job
-        (`fill_charts_forever`); one round at a time. Returns how many
+        requests a day against hundreds of thousands. Called every
+        `STOCK_CHARTS_SECONDS` by the chart job (`fill_charts_forever`),
+        not by the markets sweep; one round at a time. Returns how many
         requests were made."""
         if int(settings.stock_history_per_sweep or 0) <= 0 or not settings.tiingo_api_key:
             return 0
@@ -640,10 +640,9 @@ class TiingoSignals(stories.StorySource):
         # Every watchlist price, for the history archive (§315): the latest
         # per symbol per trading day. No request of its own, never awaited.
         _keep_prices(rows, is_open, self.name)
-        # A followed company's lines, for its stock page (§887, §892): the
-        # closes once a day, the in-day line as the price moves past it, a
-        # few a sweep, after the quotes and never in their way.
-        await self.read_history(timeout)
+        # The stock pages' lines (§887, §892) are the chart job's since
+        # §910 (`fill_charts_forever`, every STOCK_CHARTS_SECONDS): the
+        # sweep stays the one request it was.
         threshold = float(settings.stories_market_move_percent)
         # A company somebody follows has a lower bar of its own (§715, the
         # owner: "A follower should hear about smaller moves in their own

@@ -54596,9 +54596,10 @@ was the free plan's arithmetic.
   a paid one. 0 still reads nothing (staging forces it).
 - `fill_charts_forever`: every `STOCK_CHARTS_SECONDS` (900), on the
   listeners' process (whose memory `/api/live/stock` reads), whoever is
-  looking, the same `read_history` round. First round 30 s after boot, after
-  §902's restore from Atlas, so a deploy asks only what Atlas lacked. A
-  lock keeps it and the sweep's round from asking for the same company.
+  looking, the `read_history` round. First round 30 s after boot, after
+  §902's restore from Atlas, so a deploy asks only what Atlas lacked. The
+  markets sweep no longer reads lines itself: it stays one request
+  (`test_tiingo_418`), and the job is the one reader of lines.
 - Everything read is kept in Atlas as before (§902).
 
 **Cost.** About 25 requests for six months of closes on the first round,
