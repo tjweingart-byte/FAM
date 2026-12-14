@@ -1,5 +1,5 @@
-"""§894: every topic in the picker wears a drawing of its own, chosen by the
-server (`subject_icons`), drawn alike by both clients; grey until picked, then the gradient (§895); the +
+"""§895: every topic in the picker wears a drawing of its own, chosen by the
+server (`subject_icons`), drawn alike by both clients; grey until picked, then the gradient (§896); the +
 in one column and a real three-state button; no repeated tab label.
 
 The owner, over the News tab: "This still doesn't feel like a finished
@@ -149,7 +149,7 @@ def test_the_drawings_are_credited():
 
 
 def test_quiet_until_picked_on_both_clients():
-    """§895 (the owner's Mix I) replaced §894's tint per tab: a drawing has
+    """§896 (the owner's Mix I) replaced §895's tint per tab: a drawing has
     no box, is grey until picked and takes the FAM gradient once picked; a
     team's logo keeps its colours in both states."""
     assert "data-w" not in _fn("icoHTML") and "--tint" not in HTML

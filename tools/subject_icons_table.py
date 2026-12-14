@@ -7,7 +7,7 @@ Reads both vocabularies without a database: the seed tree
 (`category_seed.rows()`) and the owner's handoff tree with its additions
 (`docs/fam-categories-handoff/data/`), each shaped as `/api/follow/tree`
 shapes it, then dressed by `subject_icons.dress_follow_tree`. The test
-(`tests/test_subject_icons_894.py`) reads the same trees (`trees()`).
+(`tests/test_subject_icons_895.py`) reads the same trees (`trees()`).
 """
 from __future__ import annotations
 

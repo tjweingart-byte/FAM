@@ -884,5 +884,6 @@ and `limit` = Lines.
 | 53554 | 13 | 891. `test_cost_watch_492` failed whenever a suite crossed UTC midnight (2026-12-14) |
 | 53567 | 69 | 892. The stock page picks a range and reads a moment (2026-12-14) |
 | 53636 | 54 | 893. Hockey's player stats from its box scores, and the starting goalies (2026-12-14) |
-| 53690 | 80 | 894. Every topic in the picker wears a drawing of its own (2026-12-14) |
-| 53770 | 31 | 895. The picker's drawings: quiet until picked (2026-12-14) |
+| 53690 | 91 | 894. The 12.13.26 implementations packet II: a league opens to its teams, and Made for you moves on after an open (2026-12-14) |
+| 53781 | 80 | 895. Every topic in the picker wears a drawing of its own (2026-12-14) |
+| 53861 | 33 | 896. The picker's drawings: quiet until picked (2026-12-14) |
