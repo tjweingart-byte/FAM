@@ -132,7 +132,7 @@ def test_the_page_reads_memory_only(monkeypatch):
     body = src[src.index('@app.get("/api/live/stock")'):]
     body = body[:body.index("\n#: The most rows")]
     assert "tiingo." not in body
-    # The one wait is Atlas's kept copy, never a provider (§896).
+    # The one wait is Atlas's kept copy, never a provider (§902).
     assert body.count("await") == 1 and "restore_symbol" in body
 
     client = TestClient(appmod.app)

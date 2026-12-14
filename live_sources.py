@@ -409,7 +409,7 @@ QUOTES: dict = {}
 
 
 def _keep_market(kind: str, symbol: str, body: dict, at: float) -> None:
-    """Keep a stock page's figures in Atlas beside the matchup pages' (§896,
+    """Keep a stock page's figures in Atlas beside the matchup pages' (§902,
     `matchup_store`): written behind memory, never awaited, nothing where
     the store is off."""
     try:
@@ -482,7 +482,7 @@ def remember_intraday(symbol: str, points: list, now: Optional[float] = None) ->
 
 
 def restore_market(found: list) -> int:
-    """Put kept stock lines and quotes back in memory (§896): `(kind, key,
+    """Put kept stock lines and quotes back in memory (§902): `(kind, key,
     body, at)` rows from `matchup_store`. Memory's own newer copy wins,
     line by line - the closes by the day they were read, the in-day line
     by its last bar, a quote by its trade time. Returns how many."""

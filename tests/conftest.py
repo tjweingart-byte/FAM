@@ -107,7 +107,7 @@ FAM_ENVIRONMENT = (
     # suite that quietly skips every tree behaviour and still reports green -
     # and one with a tree on their machine must not have it rank a test's
     # feed, which is what `CATEGORIES_DB` reaching the suite would do.
-    "CATEGORIES", "CATEGORIES_PLACE", "CATEGORIES_MODEL", "CATEGORIES_EFFORT",
+    "CATEGORIES", "CATEGORIES_PLACE", "CATEGORIES_MODEL", "CATEGORY_SCREEN_MODEL", "CATEGORIES_EFFORT",
     "CATEGORIES_MAX_TOKENS", "CATEGORIES_PLACE_TIMEOUT_SECONDS",
     "CATEGORIES_WINDOW_DAYS",
     "CATEGORIES_GATE", "CATEGORIES_GATE_BATCH",

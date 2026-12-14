@@ -1073,6 +1073,7 @@
   rule episode intelligence lives by.
 
 <!-- rule:card-hook-startup -->
+> **Current (PROBLEMS.md §899, the owner 12.14: "go with option A, and build the levels of option E as well, character caps"):** every DailyFAM tile on a rail is one height. Its words are four lines, shared: the title at most two (clamped), the line the rest - three under a one-line title, two under a two-line one, one fewer for a score or filler line. Caps are in characters, because characters decide lines: a title `MAX_CARD_TITLE_CHARS` (38), a line `MAX_CARD_LINE` (52), or `MAX_CARD_LINE_LONG` (80) under a title of `TITLE_ONE_LINE_CHARS` (18) or fewer (`startup.card_line_limit`), each under the fit measured with the app's fonts. The writer, composer and watcher are asked in characters too. The page measures the drawn title and holds the line to the lines left (`fitSeedWords`); iOS uses the server's count. This supersedes §831's "whole angle for a cut line": the line is drawn as cut, and the clamp's "…" is only the net for words written before the caps.
 > **Current (PROBLEMS.md §831, the owner 12.9: "the whole descriptive sentence should be visible ... capitalize the first letter"):** on DailyFAM's rail and its full view the hook is not clamped and its first letter is a capital; a `card_angle` that `short_hook` could only end with an ellipsis is not drawn - the whole `angle` is. `MAX_HOOK` still shortens the server's `card_angle`.
 > **Current (PROBLEMS.md §747, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
 > **Current (PROBLEMS.md §811):** the §696 line below is no longer drawn on a followed topic's own card - only on one from the subject next door (`related`), see `mfy-topics`.
@@ -1528,6 +1529,15 @@
   > same call at the same effort, the first answer taken and the other
   > cancelled; never the outline; never C3P0's half (the agent layer allows
   > one call). `/api/health` reports `hedges` per part.
+  >
+  > **Current:** the category placer and auditor (`CATEGORIES_MODEL`) and
+  > the category screen (`CATEGORY_SCREEN_MODEL`, its own setting) default
+  > to `config.SMALL_MODEL` (Haiku 5.5) and no longer follow `MODEL`, at the
+  > owner's direction after the cost audit (PROBLEMS.md §900), and so do
+  > the thumbnails (`THUMBNAILS_MODEL`, priced at Haiku's 0.10 / 0.50). The
+  > composer alone still follows `MODEL`: the owner kept it on Sonnet.
+  > `CATEGORIES_MODEL=claude-sonnet-5` restores §249's placer without a
+  > deploy of code.
 
 <!-- rule:writer-savings -->
 - **Savings on the writer never change what is written, and never cost an
@@ -2932,7 +2942,7 @@
 > `matchup`'s memory and read back at boot. Only where the archive is on
 > Atlas (same `MONGODB_URI`); anywhere else it is off and the pages keep to
 > memory, as before - never a file on the disk. No listener's data.
-> Since §896 the same collection keeps the stock pages' lines and the
+> Since §902 the same collection keeps the stock pages' lines and the
 > markets sweep's prices (kinds `stock`, `quote`), read back at boot and
 > for a page memory holds no chart for.
 > **Current (PROBLEMS.md §763):** a second store does not go through

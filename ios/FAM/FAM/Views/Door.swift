@@ -79,6 +79,7 @@ final class DoorModel: ObservableObject {
         didSet {
             teamLogos = Self.logos(in: tree)
             darkGrounds = Self.darkGrounds(in: tree)
+            treeIcons = Self.icons(in: tree)
         }
     }
     /// The labels whose league mark is pale and keeps the dark circle
@@ -119,6 +120,30 @@ final class DoorModel: ObservableObject {
 
     /// A team's logo, "" for anything without one.
     func logoOf(_ label: String) -> String { teamLogos[label.lowercased()] ?? "" }
+
+    /// The drawing the server names for every entry (§896, `icon`), by its
+    /// lowercased label, the first it is listed with.
+    private(set) var treeIcons: [String: String] = [:]
+
+    private static func icons(in tree: [FollowWorld]) -> [String: String] {
+        var map: [String: String] = [:]
+        for w in tree {
+            for sub in w.subtopics ?? [] {
+                if let i = sub.icon, !i.isEmpty, map[sub.label.lowercased()] == nil { map[sub.label.lowercased()] = i }
+                for m in sub.more ?? [] {
+                    if let i = m.icon, !i.isEmpty, map[m.label.lowercased()] == nil { map[m.label.lowercased()] = i }
+                }
+            }
+        }
+        return map
+    }
+
+    /// A subject's drawing: the server's (§896), else the word list's for a
+    /// typed topic the tree does not hold, else its tab's.
+    func iconFor(_ label: String, world: String) -> String {
+        if let named = treeIcons[label.lowercased()], SubjectIcons.names.contains(named) { return named }
+        return Self.icon(label, world: world)
+    }
     @Published var popular: [String] = []
 
     static let allMoments: [DoorMoment] = [
@@ -169,7 +194,7 @@ final class DoorModel: ObservableObject {
     func entry(_ label: String, kicker: String = "", world: String = "") -> DoorPick {
         let place = placeOf(label)
         let k = kicker.isEmpty ? (place.kicker.isEmpty ? "Topic" : place.kicker) : kicker
-        return DoorPick(label: label, kicker: k, icon: Self.icon(label, world: world.isEmpty ? place.world : world))
+        return DoorPick(label: label, kicker: k, icon: iconFor(label, world: world.isEmpty ? place.world : world))
     }
 
     /// A label's heading and general topic, from the tree.
@@ -201,9 +226,10 @@ final class DoorModel: ObservableObject {
         return out
     }
 
-    static let worldIcons = ["sports": "ball", "world": "news", "tech": "chip", "money": "chart",
+    /// The tab's own drawing, as `subject_icons.WORLDS` names it (§896).
+    static let worldIcons = ["sports": "trophy", "world": "globe", "tech": "chip", "money": "chart",
                              "culture": "palette", "business": "briefcase", "health": "pulse",
-                             "science": "atom", "local": "home"]
+                             "science": "atom", "local": "pin"]
     static let worldTabs = ["sports": "Sports", "world": "News", "tech": "Tech", "money": "Markets",
                             "culture": "Culture", "business": "Business", "health": "Health",
                             "science": "Science"]
@@ -226,12 +252,18 @@ final class DoorModel: ObservableObject {
         ("athletic training|injur", "pulse"), ("sports media|broadcast", "mic"),
         ("ownership|franchise|stadium|contract|trade deadline", "briefcase"),
         ("film|movie|cinema", "film"),
-        ("music|song|album", "note"), ("book|novel", "doc"), ("food|cook|chef|wine|restaurant", "chef"),
-        ("space|rocket|nasa", "rocket"), ("artificial|\\bai\\b|software|tech", "chip"), ("game|gaming", "gamepad"),
-        ("market|stock|econom|finance|bank|rate|money", "chart"), ("weather", "sparkle"),
-        ("elect|politic|vote", "ballot"), ("health|medic|mental", "pulse"), ("travel|airline", "plane"),
-        ("real estate|housing|home", "home"), ("\\bcars?\\b|motor|automo", "car"), ("pet|dog|cat|wildlife|animal", "paw"),
-        ("climate|environment", "tree"),
+        // Whole words only (§896), as the web's.
+        ("music|\\bsongs?\\b|\\balbums?\\b", "note"), ("\\bbooks?\\b|\\bnovels?\\b", "book"),
+        ("\\bfood|\\bcook|\\bchefs?\\b|\\bwine\\b|restaurant", "chef"),
+        ("\\bspace\\b|\\brockets?\\b|\\bnasa\\b", "rocket"), ("artificial|\\bai\\b", "sparkles"),
+        ("software|\\btech\\b", "chip"), ("\\bgames?\\b|\\bgaming\\b", "gamepad"),
+        ("\\bmarkets?\\b|\\bstocks?\\b|econom|\\bfinance\\b|\\bbank|\\brates?\\b|\\bmoney\\b", "chart"),
+        ("weather|\\bstorms?\\b", "storm"),
+        ("\\belections?\\b|politic|\\bvot(e|es|ing)\\b", "vote"), ("health|medic|mental", "stethoscope"),
+        ("\\btravel", "luggage"), ("\\bairlines?\\b", "plane"),
+        ("real estate|housing|\\bhomes?\\b", "home"), ("\\bcars?\\b|\\bmotor|automo", "car"),
+        ("\\b(pets?|dogs?|cats?|wildlife|animals?)\\b", "paw"),
+        ("climate|environment", "leaf"), ("\\blocal\\b|\\bnews\\b$", "pin"),
     ]
     static func icon(_ label: String, world: String) -> String {
         let l = label.lowercased()
@@ -393,7 +425,7 @@ struct DoorTray: View {
                 ForEach(picks, id: \.self) { p in
                     TeamLogoIcon(logo: logos[p.label.lowercased()] ?? "", side: 34) {
                         SubjectIcon(name: p.icon, size: 18)
-                            .foregroundStyle(FAMColor.copper)
+                            .foregroundStyle(DoorIconGradient.picked)
                             .frame(width: 34, height: 34)
                             .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
                     }
@@ -952,7 +984,7 @@ struct DoorTopicsStep: View {
                 if !all.isEmpty { leagueChips(w, all) }
                 if !league.isEmpty && all.contains(league) {
                     let home = (w.subtopics ?? []).first { ($0.more ?? []).contains { $0.under == league } }
-                    row(league, home?.label ?? w.label, w.id)
+                    row(league, home?.label ?? w.label, w.id, quiet: true)
                     let teams = (w.subtopics ?? []).flatMap { $0.more ?? [] }.filter { $0.under == league }
                         .map(\.label).sorted { $0.lowercased() < $1.lowercased() }
                     // A league whose teams have logos is a grid of them, each
@@ -965,23 +997,33 @@ struct DoorTopicsStep: View {
                         .padding(.top, 12)
                         .padding(.bottom, 6)
                     } else {
-                        ForEach(teams, id: \.self) { t in row(t, league, w.id) }
+                        ForEach(teams, id: \.self) { t in row(t, league, w.id, quiet: true) }
                     }
                 } else {
+                // §896: in a list where some rows open, one that does not
+                // keeps the arrow's room, so every + stands in one column;
+                // the arrow is drawn only on a subject with something under it.
+                let opens = (w.subtopics ?? []).contains { !($0.more ?? []).isEmpty }
                 ForEach(w.subtopics ?? [], id: \.label) { sub in
                     HStack(spacing: 0) {
-                        row(sub.label, w.label, w.id)
+                        row(sub.label, w.label, w.id, quiet: true)
                         if !(sub.more ?? []).isEmpty {
                             Button { toggleOpen(sub.label) } label: {
                                 Image(systemName: open.contains(sub.label) ? "minus" : "chevron.right")
                                     .foregroundStyle(FAMColor.textMuted).frame(width: 40, height: 44)
                             }
                             .accessibilityLabel("What is under \(sub.label)")
+                        } else if opens {
+                            Color.clear.frame(width: 40, height: 44).accessibilityHidden(true)
                         }
                     }
                     if open.contains(sub.label) {
                         ForEach(sub.more ?? [], id: \.label) { leaf in
-                            row(leaf.label, sub.label, w.id).padding(.leading, 22)
+                            HStack(spacing: 0) {
+                                row(leaf.label, sub.label, w.id, quiet: true)
+                                Color.clear.frame(width: 40, height: 44).accessibilityHidden(true)
+                            }
+                            .padding(.leading, 22)
                         }
                     }
                 }
@@ -1009,7 +1051,12 @@ struct DoorTopicsStep: View {
                 }
             }
         }
-        return out.sorted { $0.label.lowercased() < $1.label.lowercased() }
+        // A college side sorts by its conference's place first (12.14.26).
+        return out.sorted { a, b in
+            let ra = a.conference == nil ? Int.max : (a.conferenceRank ?? Int.max)
+            let rb = b.conference == nil ? Int.max : (b.conferenceRank ?? Int.max)
+            return ra != rb ? ra < rb : a.label.lowercased() < b.label.lowercased()
+        }
     }
 
     /// The leagues (marked by the server) wherever the tree has them, then
@@ -1048,25 +1095,44 @@ struct DoorTopicsStep: View {
             // A league's own row follows every game of it; a sport is
             // never followed whole (§841), so it has none - unless it was
             // followed before, and the row is how it is let go.
-            if isLeague(w, league) || door.picked(league) { row(league, w.label, w.id) }
             // What is under it A to Z, one row each with its logo on the
             // left (the owner's 12.13.26 packet II; it was a grid, §822).
+            // Rows on a tab carry no tab label, and where some open the rest
+            // keep the arrow's room (§896).
             let under = kids(w, league)
-            ForEach(under, id: \.label) { k in
-                let more = kids(w, k.label)
+            let opens = under.contains { !kids(w, $0.label).isEmpty }
+            if isLeague(w, league) || door.picked(league) {
                 HStack(spacing: 0) {
-                    row(k.label, league, w.id)
+                    row(league, w.label, w.id, quiet: true)
+                    if opens { Color.clear.frame(width: 40, height: 44).accessibilityHidden(true) }
+                }
+            }
+            // A college league is broken down by conference (the owner
+            // 12.14.26), a heading over each conference's schools.
+            ForEach(Array(under.enumerated()), id: \.element.label) { i, k in
+                let more = kids(w, k.label)
+                if let conf = k.conference, i == 0 || under[i - 1].conference != conf {
+                    section(conf)
+                }
+                HStack(spacing: 0) {
+                    row(k.label, league, w.id, quiet: true)
                     if !more.isEmpty {
                         Button { toggleOpen(k.label) } label: {
                             Image(systemName: open.contains(k.label) ? "minus" : "chevron.right")
                                 .foregroundStyle(FAMColor.textMuted).frame(width: 40, height: 44)
                         }
                         .accessibilityLabel("What is under \(k.label)")
+                    } else if opens {
+                        Color.clear.frame(width: 40, height: 44).accessibilityHidden(true)
                     }
                 }
                 if open.contains(k.label) {
                     ForEach(more, id: \.label) { m in
-                        row(m.label, k.label, w.id).padding(.leading, 22)
+                        HStack(spacing: 0) {
+                            row(m.label, k.label, w.id, quiet: true)
+                            Color.clear.frame(width: 40, height: 44).accessibilityHidden(true)
+                        }
+                        .padding(.leading, 22)
                     }
                 }
             }
@@ -1116,7 +1182,7 @@ struct DoorTopicsStep: View {
                     withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: w.label, world: w.id) }
                 }
             } label: {
-                SportCircle(logo: door.logoOf(label), icon: DoorModel.icon(label, world: w.id), on: on,
+                SportCircle(logo: door.logoOf(label), icon: door.iconFor(label, world: w.id), on: on,
                             lightDisc: !door.darkGrounds.contains(label.lowercased()))
             }
             .buttonStyle(.plain)
@@ -1179,23 +1245,30 @@ struct DoorTopicsStep: View {
         .padding(.top, 16).padding(.bottom, 4)
     }
 
-    private func row(_ label: String, _ kicker: String, _ world: String) -> some View {
+    /// `quiet` (§896): a row on a tab draws no small label - it was the
+    /// tab's own name on every row. It stays where rows come from every
+    /// tab (For You, search).
+    private func row(_ label: String, _ kicker: String, _ world: String, quiet: Bool = false) -> some View {
         let on = door.picked(label)
         return Button {
             withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: kicker, world: world) }
         } label: {
             HStack(spacing: 12) {
                 // A team's logo on a light disc in the icon box (§822,
-                // `icoHTML`); its drawing back if the file fails.
+                // `icoHTML`), in its colours whatever the state; its drawing
+                // back if the file fails. A drawing has no box (§897, Mix I):
+                // grey until picked, then the FAM gradient.
                 TeamLogoIcon(logo: door.logoOf(label), side: 34) {
-                    SubjectIcon(name: DoorModel.icon(label, world: world), size: 18)
-                        .foregroundStyle(FAMColor.copper)
+                    SubjectIcon(name: door.iconFor(label, world: world), size: 20)
+                        .foregroundStyle(on ? AnyShapeStyle(DoorIconGradient.picked) : AnyShapeStyle(DoorIconGradient.quiet))
                         .frame(width: 34, height: 34)
-                        .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(kicker.uppercased()).font(FAMFont.mono(8.5)).tracking(1.2).foregroundStyle(FAMColor.textFaint)
-                    Text(label).font(FAMFont.body(14, .semibold)).foregroundStyle(FAMColor.text)
+                    if !quiet {
+                        Text(kicker.uppercased()).font(FAMFont.mono(8.5)).tracking(1.2).foregroundStyle(FAMColor.textFaint)
+                    }
+                    Text(label).font(FAMFont.body(14, on ? .semibold : .medium))
+                        .foregroundStyle(on ? FAMColor.text : FAMColor.textMuted)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 8)
@@ -1219,7 +1292,7 @@ struct DoorTopicsStep: View {
         } label: {
             VStack(spacing: 8) {
                 TeamLogoIcon(logo: door.logoOf(label), side: 58) {
-                    SubjectIcon(name: DoorModel.icon(label, world: world), size: 24)
+                    SubjectIcon(name: door.iconFor(label, world: world), size: 24)
                         .foregroundStyle(FAMColor.copper)
                         .frame(width: 58, height: 58)
                         .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
@@ -1301,20 +1374,43 @@ struct SportCircle: View {
 }
 
 /// G8: a ring with a + that fills copper and draws a tick.
+/// The + (§896): open, a ring the eye finds with a + in the text's colour;
+/// picked, copper with a tick, and a pop as it fills (in, past, home, 180
+/// ms, the web's `codePop`); with reduced motion, no pop.
 struct DoorCheck: View {
     let on: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pop: CGFloat = 1
     var body: some View {
         ZStack {
             Circle().fill(on ? FAMColor.copper : .clear)
-            Circle().stroke(on ? FAMColor.copper : FAMColor.borderStrong, lineWidth: 1.5)
+            Circle().stroke(on ? FAMColor.copper : FAMColor.textFaint, lineWidth: 1.6)
             Image(systemName: on ? "checkmark" : "plus")
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(on ? FAMColor.ink : FAMColor.textMuted)
+                .foregroundStyle(on ? FAMColor.ink : FAMColor.text)
                 .transition(.scale.combined(with: .opacity))
         }
-        .frame(width: 26, height: 26)
+        .frame(width: 28, height: 28)
+        .scaleEffect(pop)
         .animation(.easeOut(duration: 0.15), value: on)
+        .onChange(of: on) { _, now in
+            guard now, !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 0.06)) { pop = 0.85 }
+            withAnimation(.spring(response: 0.18, dampingFraction: 0.55).delay(0.06)) { pop = 1 }
+        }
     }
+}
+
+/// A topic's drawing in the picker (§897, the web's `--ico-*`): quiet grey
+/// until picked, then copper to rose to violet, top left to bottom right.
+enum DoorIconGradient {
+    // The door is dark in either appearance (§735), so dark's colours only.
+    static let quiet = Color(hex: 0xCFC8DE)
+    static let picked = LinearGradient(
+        stops: [.init(color: Color(hex: 0xF2C46B), location: 0),
+                .init(color: Color(hex: 0xE88FA8), location: 0.55),
+                .init(color: Color(hex: 0x9F8CF0), location: 1)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 /// When do you have a free ear? (01-S4): the moments they listen; the one

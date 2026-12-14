@@ -21,7 +21,7 @@ archive's database (`ARCHIVE_DB_NAME`):
 * ``standings`` - a league's table, which the records come from
   (`balldontlie_scores.STANDINGS`);
 * ``stock``     - a company's stock-page lines, six months of daily closes
-  and the week's in-day line (`live_sources.HISTORY`, §896); ``quote`` -
+  and the week's in-day line (`live_sources.HISTORY`, §902); ``quote`` -
   the markets sweep's last price for a symbol (`live_sources.QUOTES`).
 
 Each body is stored as tagged JSON text (`pack`), so the provider's numeric
@@ -61,7 +61,7 @@ log = logging.getLogger(__name__)
 
 COLLECTION = "matchup"
 SPORTS_KINDS = ("team", "game", "pitchers", "nfl", "standings", "nhl", "goalies")
-#: The markets' kinds (§896): kept whether or not the matchup pages are on.
+#: The markets' kinds (§902): kept whether or not the matchup pages are on.
 MARKET_KINDS = ("stock", "quote")
 KINDS = SPORTS_KINDS + MARKET_KINDS
 #: How long each kind is kept past its last write (`expires`, a TTL index).
@@ -138,7 +138,7 @@ def doc_id(kind: str, key: Any) -> str:
 # ------------------------------------------------------------------ where
 def diagnose(markets: bool = False) -> tuple[bool, str]:
     """Whether the store is used here, and why, in one sentence. Sends
-    nothing. `markets`: for the stock pages' kinds (§896), which do not
+    nothing. `markets`: for the stock pages' kinds (§902), which do not
     wait on the matchup pages being on."""
     if not getattr(settings, "matchup_store", True):
         return False, "MATCHUP_STORE=0"
@@ -374,7 +374,7 @@ def load_pair(home: str, away: str, now: Optional[float] = None) -> list:
 
 
 def load_symbol(symbol: str, now: Optional[float] = None) -> list:
-    """One company's kept stock lines and quote (§896): a stock page memory
+    """One company's kept stock lines and quote (§902): a stock page memory
     holds no chart for - a server restarted before its sweep, or another
     process's sweep. At most once a minute a symbol; [] when asked lately
     or the store is off."""

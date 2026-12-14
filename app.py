@@ -256,7 +256,8 @@ async def _verify_small_models() -> None:
         return
     refused: set = set()
     small = sorted({settings.ei_model, settings.stories_model,
-                    settings.categories_model, settings.thumbnails_model,
+                    settings.categories_model, settings.category_screen_model,
+                    settings.thumbnails_model,
                     settings.image_check_model, settings.writer_model,
                     settings.topic_title_model,
                     settings.edition_writer_model or settings.model}
@@ -945,7 +946,7 @@ async def lifespan(_: FastAPI):
         import matchup as _matchup
 
         _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_matchup.restore_from_store)))
-    # The stock pages' lines and prices, kept beside them (§896): a deploy
+    # The stock pages' lines and prices, kept beside them (§902): a deploy
     # starts with the charts it had, not "arrives with the next markets read".
     if worker_role.serves_listeners():
         import live_sources as _live_sources
@@ -12297,7 +12298,8 @@ async def follow_tree(request: Request) -> dict:
     subjects under each, and what is under those. The shared vocabulary -
     nothing of the listener in it, no model, no network. A team with an
     approved logo carries its address (`logo`, §822): the picker draws the
-    logo with the name under it."""
+    logo with the name under it. Every entry names its drawing (`icon`,
+    §896)."""
     _read_limit(request)
     import episode_logos
     import team_logos
@@ -12305,11 +12307,15 @@ async def follow_tree(request: Request) -> dict:
     # A league wears its own mark (§830, `team_logos.LEAGUE_MARKS`), drawn
     # in a circle as ESPN's Browse page draws them; a team its approved logo.
     # Every league opens to its sides (the owner's 12.13.26 packet II), the
-    # ones the tree does not hold listed by `followable_teams`.
+    # ones the tree does not hold listed by `followable_teams`. Every entry's
+    # drawing (§896, `subject_icons`), chosen last so a listed side is drawn
+    # too: the server chooses, so both clients draw one answer and a node the
+    # tree grows is drawn the day it appears.
     import followable_teams
+    import subject_icons
 
-    return team_logos.dress_follow_tree(episode_logos.dress_follow_tree(
-        followable_teams.dress_follow_tree(topics_mod.follow_tree())))
+    return subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
+        episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(topics_mod.follow_tree()))))
 
 
 #: Followed by at least this many accounts before a topic is "popular on
@@ -12548,7 +12554,7 @@ async def live_stock(
         raise HTTPException(status_code=400, detail="Name a stock by its ticker.")
     now = time.time()
     # A company memory holds no chart for - a server restarted before its
-    # sweep read it (§896): that company from Atlas, at most once a minute,
+    # sweep read it (§902): that company from Atlas, at most once a minute,
     # never longer than `PAIR_SECONDS`; late or failed, memory's answer stands.
     if not live_sources.chart_ranges(symbol):
         import matchup_store
@@ -12719,7 +12725,6 @@ async def teams_search(
     followed = {topics_mod._name_key(n)  # noqa: SLF001
                 for n in topics_mod.followed_teams(mine)}
     rows = []
-    import power_conferences
 
     def typed(said: list) -> bool:
         return not words or all(any(w.startswith(t) for w in said) for t in words)
@@ -12731,13 +12736,26 @@ async def teams_search(
         rows.append({"name": label, "league": league,
                      "following": name in followed, "shown": typed(said),
                      "groups": [league] if league else [], "conference": ""})
-    # The SEC, Big Ten, Big 12 and ACC (12.1.26 packet): a college team
-    # starred here is the listener's own, its games on the rail.
-    for name, conference in power_conferences.teams():
-        rows.append({"name": power_conferences.display(name), "league": conference,
+    # Every Division I school (the owner 12.14.26: "San Diego State is not
+    # in the app ... it should be broken down by conference"; it was the
+    # SEC, Big Ten, Big 12 and ACC alone). A school's conference is per
+    # sport (`conferences`, by chip: Notre Dame is an FBS independent and
+    # ACC in basketball); `conference` is its basketball one, else its
+    # football one, for the clients already installed.
+    import college_conferences
+
+    chip_league = {chip: key for chip, key, _follow in TEAM_SEARCH_LEAGUES
+                   if chip in _COLLEGE_CHIPS}
+    for name in college_conferences.schools():
+        by_chip = {chip: college_conferences.conference_of(name, key)
+                   for chip, key in chip_league.items()}
+        by_chip = {chip: c for chip, c in by_chip.items() if c}
+        rows.append({"name": name, "league": by_chip.get("NCAAM") or by_chip.get("NCAAF", ""),
                      "following": topics_mod._name_key(name) in followed,  # noqa: SLF001
-                     "shown": typed(name.split()),
-                     "groups": list(_COLLEGE_CHIPS), "conference": conference})
+                     "shown": typed(topics_mod._name_key(name).split()),  # noqa: SLF001
+                     "groups": [c for c in _COLLEGE_CHIPS if c in by_chip],
+                     "conference": by_chip.get("NCAAM") or by_chip.get("NCAAF", ""),
+                     "conferences": by_chip})
     # Every other team the scoreboard names (§746): the soccer clubs, the
     # WNBA, every college - the seed and the provider's catalogue in memory.
     import followable_teams
@@ -12746,7 +12764,8 @@ async def teams_search(
     shown = {topics_mod._name_key(r["name"]) for r in rows}  # noqa: SLF001
     folded = {followable_teams.key_of(n) for n in followed}
     for key, (name, league) in followable_teams.known().items():
-        if key in shown or power_conferences.conference_of(name):
+        if key in shown or (league in followable_teams.COLLEGE
+                            and college_conferences.canonical(name)):
             continue
         shown.add(key)
         label = followable_teams.LEAGUES.get(league, "")
@@ -12766,7 +12785,7 @@ async def teams_search(
         leagues.append({
             "key": chip, "label": chip, "follow": follow,
             "following": key in own_leagues,
-            "conferences": list(power_conferences.CONFERENCES) if college else [],
+            "conferences": list(college_conferences.ORDER.get(key, ())) if college else [],
             "top25": _ranked_teams(key, followed | folded) if college else []})
     rows = [r for r in rows if r.pop("shown")]
     rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))
@@ -13087,7 +13106,11 @@ def _short_cards(tiles: list[dict]) -> None:
         if tile.get("title"):
             tile["card_title"] = startup.short_title(tile["title"])
         if tile.get("angle"):
-            tile["card_angle"] = startup.short_hook(tile["angle"])
+            # The title and its line share four lines (§899): the line's
+            # budget is what the title leaves.
+            tile["card_angle"] = startup.short_hook(
+                tile["angle"], startup.card_line_limit(
+                    tile.get("card_title") or tile.get("title") or ""))
 
 
 #: The lengths a "Start here" question is looked for at, in this order:

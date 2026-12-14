@@ -1,5 +1,5 @@
 """The stock pages' lines and prices kept in MongoDB Atlas beside the
-matchup pages' figures (§896).
+matchup pages' figures (§902).
 
 The owner, 12.14: "The market data should be stored in mongoDB(atlas) with
 the sports data, and should be able to show up already." A fake collection

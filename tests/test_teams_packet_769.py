@@ -71,7 +71,10 @@ def test_the_top_row_names_the_college_sports_not_their_conferences(client):
     for conference in ("SEC", "Big Ten", "Big 12", "ACC"):
         assert conference not in keys
     by = {l["key"]: l for l in page["leagues"]}
-    assert by["NCAAF"]["conferences"] == ["SEC", "Big Ten", "Big 12", "ACC"]
+    # 12.14.26: every Division I conference, the power four first.
+    assert by["NCAAF"]["conferences"][:4] == ["SEC", "Big Ten", "Big 12", "ACC"]
+    assert {"Pac-12", "Mountain West", "Big Sky", "SWAC"} <= set(by["NCAAF"]["conferences"])
+    assert "Big East" in by["NCAAM"]["conferences"] and "Big East" not in by["NCAAF"]["conferences"]
     assert by["NBA"]["conferences"] == []
     duke = next(r for r in page["teams"] if r["name"] == "Duke Blue Devils")
     assert duke["groups"] == ["NCAAF", "NCAAM", "NCAAW"]
@@ -261,9 +264,9 @@ def test_the_womens_card_is_all_that_is_kept():
 
 
 def test_typing_never_leaves_a_filter_on_that_shows_nothing():
-    assert "rows(typed && !kept.length ? indexed : kept)" in WEB
+    assert "if(typed && !kept.length) return out + rows(indexed);" in WEB
     cards = (ROOT / "ios/FAM/FAM/Views/LiveCards.swift").read_text(encoding="utf-8")
-    assert "typed && kept.isEmpty ? teams : kept" in cards
+    assert "if typed && kept.isEmpty { return [(\"\", teams.sorted(by: byName))] }" in cards
 
 
 def test_a_sideways_scroller_keeps_its_own_drag():
