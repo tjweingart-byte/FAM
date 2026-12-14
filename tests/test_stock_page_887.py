@@ -67,6 +67,10 @@ class _Sweep(story_sources.TiingoSignals):
     def followed(self):
         return self._f
 
+    def chart_symbols(self):
+        # §909 widened this to every card; these tests pin the reads alone.
+        return list(self._f)
+
 
 def test_the_sweep_reads_each_followed_company_once_a_day_and_capped(monkeypatch):
     calls = []
