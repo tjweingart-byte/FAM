@@ -54056,3 +54056,78 @@ was 226 until a score line's margin was counted).
 
 **Not verified.** The iPhone build (no Xcode here), and the writer's
 compliance with a character count, which needs paid runs (`writing.yml`).
+
+---
+
+## 900. What made Claude per episode rise, and three changes (2026-12-14)
+
+**What the owner saw.** /admin's Claude per episode read 2.08¢ over seven
+days against a 1¢ plan, and 1.32¢ on 12-08. The owner asked whether this is
+changeable or just what episodes cost.
+
+**Audit, from the day table and the code (no production data read here).**
+From 12-08 to 12-13 the figure rose 1.06¢:
+
+- C3P0 (`agent:contextualizer`), on from 12-09, $0.43-0.58 a day: +0.74¢.
+  His call is the brief's search half, so he runs on every brief, and
+  prefetch alone may write 400 a day (`PREFETCH_DAILY_BRIEFS`) that expire
+  in an hour; ahead of the tap he ran at `EI_AHEAD_EFFORT=high`. Haiku and a
+  cached system block make each call cheap: the count is the cost. The
+  `prefetch` row did not fall when he took the search half, so he adds.
+- The category screen, from 12-09, $0.11-0.39 a day: +0.24¢. A background
+  sweep on `CATEGORIES_MODEL`, which follows `MODEL` (Sonnet 5), and its
+  source had no `:nightly`, so it sat in the per-episode cents.
+- Fewer episodes, 90 to 74 a day: +0.29¢.
+- Thumbnails off: -0.35¢. Small drift elsewhere: +0.14¢.
+- `agent:supervisor` becoming `agent:supervisor:nightly` on 12-10 is a
+  rename (§840); it was already taken out.
+
+Most of Claude's day is fixed work (editions, prefetch, the composer,
+Trending); the `episodes` source, writing what a listener asked for, is
+$0.04-0.22 a day. At ~75 episodes a day the fixed work alone is over 1¢ an
+episode, so the plan was not met before 12-09 either (12-07: 1.87¢).
+
+**Changed, at the owner's direction ("make all three changes").**
+
+1. `EI_AHEAD_EFFORT` defaults to `medium` (was `high`, decided item 36);
+   `EI_AHEAD_EFFORT=high` restores it without a deploy.
+2. `CATEGORY_SCREEN_MODEL`, the screen's own model, defaults to
+   `config.SMALL_MODEL` (Haiku 5.5); the placer and the auditor keep
+   `CATEGORIES_MODEL`. In the boot model check.
+3. The screen's spend source is `category screen:nightly`, so `cost_watch`
+   takes it out with the agents' nightly jobs. The tile reads "Nightly
+   jobs" and says it holds the screen; the day table's row "less nightly
+   jobs".
+
+Also: /admin's stat grids no longer show a purple block for a short last
+row (each tile draws its own line).
+
+**Tests.** `tests/test_episode_cost_895.py` (6).
+
+**Not verified.** No production data here: the per-source dollars are the
+owner's screenshot, and the C3P0 call count (~250-350 a day) is inferred
+from his dollars at Haiku's price. Whether medium effort changes C3P0's
+plans ahead of the tap is unmeasured; watch his fallbacks on /admin's
+Agents. A production deploy that sets `EI_AHEAD_EFFORT` or
+`CATEGORY_SCREEN_MODEL` in its environment overrides these defaults.
+
+**Then, the same day: the placer and the auditor too.** The owner asked
+to move them to Haiku as well. `CATEGORIES_MODEL` (the category placer,
+`categories.py`, and the auditor, `category_gate.py`) now defaults to
+`config.SMALL_MODEL` and no longer follows `MODEL` (§249);
+`CATEGORIES_MODEL=claude-sonnet-5` restores it. `rule:small-calls-haiku`
+carries a Current note; `tests/test_small_model_227.py` now holds two calls
+to `MODEL` (composer, thumbnails), not three. Not verified: how well Haiku
+places and audits categories; the owner still decides every addition on
+/admin, so a worse proposal costs a refusal, not a wrong node.
+
+**Then: the thumbnails, not the composer.** The owner asked how much each
+change affects the agents. Only C3P0's effort reaches episodes; the screen
+and the auditor reach the owner's queue; the placer does not run with
+growth off; the composer writes the text of every Trending and live tile
+for about 0.2¢ an episode. The owner kept the composer on Sonnet and moved
+the thumbnails: `THUMBNAILS_MODEL` defaults to `config.SMALL_MODEL` and its
+prices (`THUMBNAILS_CLAUDE_*_PER_MTOK`) to Haiku's 0.10 / 0.50.
+Production runs `THUMBNAILS=0`, so nothing changes until pictures are back
+on. The scene writer and the logo-and-people check on Haiku are unmeasured;
+the checker's misses would show as a person or a logo in a picture.

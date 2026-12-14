@@ -1529,6 +1529,15 @@
   > same call at the same effort, the first answer taken and the other
   > cancelled; never the outline; never C3P0's half (the agent layer allows
   > one call). `/api/health` reports `hedges` per part.
+  >
+  > **Current:** the category placer and auditor (`CATEGORIES_MODEL`) and
+  > the category screen (`CATEGORY_SCREEN_MODEL`, its own setting) default
+  > to `config.SMALL_MODEL` (Haiku 5.5) and no longer follow `MODEL`, at the
+  > owner's direction after the cost audit (PROBLEMS.md §900), and so do
+  > the thumbnails (`THUMBNAILS_MODEL`, priced at Haiku's 0.10 / 0.50). The
+  > composer alone still follows `MODEL`: the owner kept it on Sonnet.
+  > `CATEGORIES_MODEL=claude-sonnet-5` restores §249's placer without a
+  > deploy of code.
 
 <!-- rule:writer-savings -->
 - **Savings on the writer never change what is written, and never cost an

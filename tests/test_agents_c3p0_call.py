@@ -119,7 +119,7 @@ def test_the_effort_is_the_briefs_on_the_tap_and_ahead_effort_before_it(model, c
     on_tap, ahead = c3p0["requests"]
     from config import settings
     assert on_tap.effort == settings.ei_effort and on_tap.surface == "search"
-    assert ahead.effort == settings.ei_ahead_effort == "high" and ahead.surface == "ahead"
+    assert ahead.effort == settings.ei_ahead_effort == "medium" and ahead.surface == "ahead"
     from agents import roster
 
     assert on_tap.timeout == roster.get("contextualizer").ceiling("search")[0]
