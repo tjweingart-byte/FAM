@@ -946,6 +946,13 @@ async def lifespan(_: FastAPI):
         import matchup as _matchup
 
         _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_matchup.restore_from_store)))
+    # The stock pages' lines and prices, kept beside them (§902): a deploy
+    # starts with the charts it had, not "arrives with the next markets read".
+    if worker_role.serves_listeners():
+        import live_sources as _live_sources
+
+        _BACKGROUND.add(asyncio.create_task(
+            asyncio.to_thread(_live_sources.restore_market_from_store)))
     if (settings.stories and settings.stories_background_seconds > 0
             and worker_role.runs_here("stories")):
         _BACKGROUND.add(asyncio.create_task(_refresh_stories_forever()))
@@ -12546,6 +12553,18 @@ async def live_stock(
     if not symbol or not re.fullmatch(r"[A-Z0-9.\-]{1,12}", symbol):
         raise HTTPException(status_code=400, detail="Name a stock by its ticker.")
     now = time.time()
+    # A company memory holds no chart for - a server restarted before its
+    # sweep read it (§902): that company from Atlas, at most once a minute,
+    # never longer than `PAIR_SECONDS`; late or failed, memory's answer stands.
+    if not live_sources.chart_ranges(symbol):
+        import matchup_store
+
+        if matchup_store.active(markets=True):
+            try:
+                await asyncio.wait_for(asyncio.to_thread(live_sources.restore_symbol, symbol),
+                                       timeout=matchup_store.PAIR_SECONDS)
+            except Exception:  # noqa: BLE001
+                pass
     held = live_sources.shown_quote(live_sources.swept_quote(symbol), now)
     data = (held or {}).get("data") or {}
     quote = None

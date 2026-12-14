@@ -54209,3 +54209,47 @@ until the sweep reads them; a spelling the table does not hold still lists
 (it did before) but as its own row.
 
 **Also.** Numbered §901: Main took §895-§900 while this was in review.
+
+## 902. The stock pages' lines and prices kept in MongoDB Atlas (2026-12-14)
+
+**Reported.** The owner, with two stock pages from the iPhone: Boeing's
+said "The month's chart arrives with the next markets read", Meta's showed
+a month's line and no range pills. "The market data should be stored in
+mongoDB(atlas) with the sports data, and should be able to show up already."
+
+**Why.** Two causes.
+- §887 and §892 kept a stock page's lines only in the web process's memory
+  (`live_sources.HISTORY`), and the sweep's prices too (`QUOTES`). Every
+  deploy emptied them, and the sweep reads at most
+  `STOCK_HISTORY_PER_SWEEP` (8) lines every two hours, so after a deploy a
+  followed company could wait hours for its chart. Boeing was one of those.
+- The phone runs build 26 (§889), which predates §892: it draws `closes`, a
+  month, and has no pills. That needs the next iOS build, not the server.
+
+**Built.** The matchup store's collection (§876) keeps two more kinds:
+`stock` (a company's `HISTORY` entry: six months of closes, the week's
+in-day line, the days they were read) and `quote` (the sweep's last price).
+- **Written behind memory** by `live_sources.remember_history`,
+  `remember_intraday` and `remember_quote`: queued, written by the store's
+  own thread, never awaited. Expire after 10 and 5 days.
+- **Read at boot** on the process that serves listeners
+  (`restore_market_from_store`, in a thread): memory's own newer copy wins
+  line by line. A company's closes come back with the day they were read,
+  so the sweep does not ask Tiingo for them again that day.
+- **Read for a page** memory holds no chart for (`restore_symbol`): that
+  company alone, at most once a minute, under `PAIR_SECONDS`. A page still
+  never asks Tiingo (`rule:sweep-on-demand`). §887's test that the page
+  awaits nothing now allows this one wait.
+- The sports boot read asks only for the sports kinds; the per-symbol
+  minute guard prunes itself, since any ticker may be asked.
+- The markets' kinds do not wait on `MATCHUP_STATS`; `MATCHUP_STORE=0`
+  turns both off. `/api/health` -> `matchup.store` adds `markets`,
+  `symbols_asked` and `symbols_found`.
+
+**Tests.** `tests/test_stock_store_902.py` (8, a fake collection).
+
+**Not verified here.** No `MONGODB_URI` here. After the deploy,
+production's `/api/health` -> `matchup.store` should show `markets: atlas`
+and `written` rising after the first markets sweep. The first deploy still
+starts empty, because nothing was kept before it. From the second deploy on,
+the charts come back at boot.
