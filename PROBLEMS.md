@@ -53860,9 +53860,206 @@ test holds every alias off `shared_nicknames`. Aliases are read from the seed
 at each reload, so the deployment needs no migration; "Boston Bruins" and
 "Edmonton Oilers" still match their nodes by name.
 
+## 896. Every topic in the picker wears a drawing of its own (2026-12-14)
+
+**What the owner said.** Over a screenshot of "Pick what you care about",
+News tab, the left column and the right column circled: "This still
+doesn't feel like a finished product. It looks like a place holder for
+something that's more polished." Asked for ten options, the owner picked
+1 (a picture of its own for every topic - "make sure this covers all
+topics and is logical (make a full plan first, then execute)"), 3 (one
+consistent set), 5 (a tint per section), 6 (the + in one column), 7 (the +
+as a real three-state button) and 9 (no repeated section label). Not 4
+(bigger tinted circles), not 10 (tray). Not 8 (a "6 more" line in place of
+the arrow): "that is a bad solution. It should only have an arrow if it has
+subcategories."
+
+**Why every row looked the same.** Both clients chose a drawing with a word
+list and fell back to the tab's. Nothing on the News tab matched
+("Africa", "Diplomacy & foreign policy", "International Organizations"),
+so every row drew the newspaper. Three patterns also matched inside words:
+`cat` drew a paw for Education, `rate` a chart for Corporate news, `elect`
+a ballot for Electric vehicles; `athletics` drew a running shoe for the
+Oakland Athletics.
+
+**The plan** (`docs/picker-icons.md`, with the whole table written from the
+code by `tools/subject_icons_table.py --write`).
+
+- **The server chooses** (`subject_icons.py`): `/api/follow/tree` carries
+  `icon` on every entry, and both clients draw the name, keeping their word
+  list (now whole words) only for a typed topic the tree does not hold. A
+  node's drawing is its own name in `NAMED` (every heading of the seed tree
+  and of the owner's handoff tree, by hand), else a whole-word pattern (on
+  Sports the sports patterns alone: "Carolina Hurricanes", "Houston
+  Rockets"), else its parent's (Boeing draws Airlines' plane, France
+  Europe's map, a team its league), else its tab's. So a node the tree grows
+  is drawn the day it appears. Faiths: Christianity and the Catholic Church
+  draw a church; Islam, Judaism, Hinduism and Buddhism the neutral praying
+  hands - the set has no accurate symbol for them, and a wrong one is worse.
+- **One set.** 119 new drawings from Lucide (ISC; notice beside
+  `CAT_ICONS`), drawn at FAM's 1.6 stroke like the existing sports drawings.
+  The six regions are a circular lens on the map, cut from Natural Earth's
+  110m coastlines (public domain, via `world-atlas`) in an orthographic
+  projection centred on each region, simplified to about 1.3 KB each.
+  `tools/ios_icons.py` regenerated `SubjectIcons.swift` (182 drawings).
+  Hand-traced continent outlines were tried first and read as scribbles at
+  18 px.
+- **Tints**: News copper, Sports green, Tech blue, Markets teal, Culture
+  rose, Business amber, Health red, Science violet - ground at 14%, line at
+  full; For You's rows take their own tab's. Box size unchanged (option 4
+  was declined).
+- **The + column**: in a list where some rows open, a row that does not
+  keeps an empty slot the arrow's width (`.ob-more-slot`; Swift a clear 40
+  pt frame). Sub-rows keep it too.
+- **The +**: 28 px, ring in `--text-faint` with a + in the text's colour
+  (was a near-invisible `--border-strong` ring with a muted +); picked
+  fills copper, draws the tick and pops 0.85 -> 1.08 -> 1 over `codePop`
+  (180 ms). Reduced motion: no pop (`A()` drops a move that hides nothing;
+  Swift checks `accessibilityReduceMotion`).
+- **No repeated label**: rows on a tab (and a league's or a sport's opened
+  list) draw no small label; For You and search keep it, since their rows
+  come from every tab.
+
+**Coverage.** Both trees, 1,365 entries: every heading is chosen by
+name or pattern (none defaulted to its tab); within a tab every heading
+differs but the NBA and the WNBA (both basketball, both wear their logo).
+
+**Tests.** `tests/test_subject_icons_896.py` (15): every drawing named is
+drawable on both clients; no heading of either tree defaults; every entry
+of both trees wears one; headings on a tab told apart; regions; children
+inherit; team names are not subjects; whole words; faiths; endpoint and
+preview dress the tree; both clients draw the server's first; credits;
+tints on both; quiet rows and the arrow's room; the check's states and pop.
+`test_logos_picker_830` updated for the league row's new call (the same
+condition).
+
+**Not verified.** The Swift was not compiled (no toolchain here); the iOS
+changes are small and mirror the web, but build 27 should be looked at on
+a phone. The production tree holds nodes neither vocabulary here has (the
+screenshot's "International Organizations" is in neither; it is named in
+`NAMED`); anything else new is drawn by its parent, which the test cannot
+see until it exists.
+
+## 897. The picker's drawings: quiet until picked (2026-12-14)
+
+The owner did not like §896's drawings ("These don't look very good to me")
+and asked for a slideshow of ten styles. They chose two of them (3, a
+gradient line; 10, a minimal drawing with a dot in the tab's colour), saw
+nine ways to mix them in a second deck, and picked Mix I: "Go mix 1, but
+remove the dots from the top right. Sports teams should keep their logos,
+and they should have color the whole time."
+
+So a topic's drawing in the picker now has no box, no tint and no dot. It
+is grey (#CFC8DE) until its + is tapped, then stroked in the FAM gradient
+(#F2C46B, #E88FA8, #9F8CF0, top left to bottom right), and its name goes
+from muted to full weight. The tray's picked slots use the gradient too.
+A team's logo keeps its colours in both states, and the Sports tab's circles
+are untouched. (Merged with §894, which made a league's teams rows with the
+logo on the left: those rows wear the logo in colour, picked or not; a side
+without a logo is grey until picked, like any topic.)
+
+- Web: one `<linearGradient id="obIcoGrad">` at the top of the body, in
+  each glyph's 24-unit user space, so every drawing runs the same way.
+  The picker is dark in either theme (§735), so the colours are declared
+  once, with the door's palette (`--ico-quiet`, `--ico-g2` for fills, as
+  a gradient cannot be a currentColor). `icoHTML` no longer writes
+  `data-w`; the eight `--tint` rules are gone.
+- iOS: `DoorTint` is replaced by `DoorIconGradient` (quiet grey, picked
+  gradient), applied as the row's `foregroundStyle`; the tray uses it too.
+- `tests/test_subject_icons_896.py`: the tint test is replaced by one that
+  pins the states on both clients and the absence of a dot.
+
+Not verified: the Swift is not compiled here (no toolchain); look at the
+picker on a phone in the next build. The web was checked in screenshots of
+the preview in both themes.
+
+## 898. An NFL card's quarter, and one height for every game card (2026-12-14)
+
+**What the owner saw.** DailyFAM's "Your teams and stocks" strip: UCLA vs
+WASH (NCAAB) live with "14:32 / 2nd Half" under the score, Bills vs Packers
+(NFL) live with nothing under it, and the two cards different heights. "Can
+we add quarter and time to the NFL tiles?"; "A game being live versus not
+live shouldn't change the size vertically, and every game that's live should
+display the score and the time of the game."
+
+**Cause.** `balldontlie_scores.SHAPES["nfl"]` had `period=""`, so a live NFL
+card built no "5:21 - 2nd Quarter". BALLDONTLIE's published NFL spec
+(`www.balldontlie.io/openapi/nfl.yml`, read this time) shows why it matters
+less than it looks: `NFLGame` has **no** period or clock field at all - only
+`status`, `status_state` and the quarters' points. The clock exists only in
+play-by-play (`/nfl/v1/plays`: `period`, `clock_display`), which is
+chronological and paged (two or more reads per game to reach the latest
+play), so it was not added to the sweep unasked ([sweep-on-demand]).
+
+**Changed.** `where_shown` / `where_said` read the provider's detail, then a
+numbered `period` (NFL now `quarter`, like the NCAAF), and only when there is
+no period, a `status` that names a part of the game ("2nd Quarter",
+"Halftime", "Q3 0:12", "End of 3rd"; never a state word or a start time) -
+an NBA row's "2nd Qtr" never wins over the clock built from `period` and
+`time`. A quarter past the fourth, or a half past the second, is overtime
+("OT", "2OT"; said "overtime"), never a "5th Quarter". Every game card (web `scoreCardHTML`,
+iOS `ScoreCardFace`) keeps a two-line slot for the clock and one line for
+Polymarket's prices whatever its state, and a start time sits on a score's
+line height, so a game going live, or final, never changes the strip's
+height. Odds stay on one line: the prices shorten with "…", and the
+"Polymarket" label, which is what marks them as a forecast, never does.
+
+**Not verified.** No key here: what the NFL's `status` says mid-game is
+unseen. If it is only "In Progress", NFL cards still show no quarter, and
+the honest next step is a play-by-play read per live NFL game (the owner's
+call: it costs reads every sweep).
+
+**Also.** A study of six ways to keep DailyFAM's episode tiles one height
+(character caps, ellipsis clamp, title only, words on the picture, a shared
+four-line budget, wide stacked cards), drawn at 2.4x with the app's fonts,
+was published as a deck for the owner. Measured with Bricolage and Geist:
+two lines of a tile's title hold 42-48 characters and two of its line 55-61,
+so the 8-word title cap (57 characters for the Nvidia title) cannot hold two
+lines. Nothing in the tiles was changed.
+
+**Tests.** `tests/test_implementations_757.py` (3 new): the NFL's status
+read as its quarter, a start time never; overtime; a built clock beats an
+NBA status word.
+
+## 899. Every DailyFAM tile one height: character caps, four lines shared (2026-12-14)
+
+**Asked.** Over §898's deck of six ways ("DailyFAM tiles: six ways to one
+height"), the owner: "go with option A, and build the levels of option E as
+well, character caps".
+
+**Measured first.** With Bricolage Grotesque and Geist loaded, at the tile's
+proportions: one line of title holds 18-23 characters, two 42-48; two lines
+of the line 55-61, three 86-93. Words never decided lines: §747's eight-word
+title cap let "Lawmakers grill Nvidia CEO Huang over closed-door hearing"
+(57 characters) run to three lines.
+
+**Built.** `startup.MAX_CARD_TITLE_CHARS` (38) joins the eight words in
+`short_title` (still cut only at a clause; a title with none stays whole and
+the clamp is the net). `card_line_limit` gives the line 80 characters under
+a title of 18 or fewer, else 52, and `app._short_cards` cuts `card_angle` to
+it. The writer's TITLE and SUMMARY, the composer's title and angle and the
+watcher's title and direction are asked in characters too. On the page the
+rail's title clamps at two lines and `fitSeedWords` measures each tile's
+drawn title (on screen, via an IntersectionObserver, and again on fonts and
+resize), takes off a score or filler line, and gives the line the rest of
+four lines as a clamp and an exact height. A card whose words change under it
+(a score line rolling) is fitted again, and cards a redraw removed are let go. `seedHook` no longer swaps a cut
+line for the whole angle (§831's rule, superseded). The iPhone tile reserves
+two lines of each under the words and clips to it, with the line's share
+from the server's count.
+
+**Checked.** The preview's four DailyFAM rails: every tile 224px tall (one
+was 226 until a score line's margin was counted).
+
+**Tests.** `tests/test_dailyfam_tile_895.py` (6); §831's sentence test and
+§747's writer-wording test now pin the new wording.
+
+**Not verified.** The iPhone build (no Xcode here), and the writer's
+compliance with a character count, which needs paid runs (`writing.yml`).
+
 ---
 
-## 896. What made Claude per episode rise, and three changes (2026-12-14)
+## 900. What made Claude per episode rise, and three changes (2026-12-14)
 
 **What the owner saw.** /admin's Claude per episode read 2.08¢ over seven
 days against a 1¢ plan, and 1.32¢ on 12-08. The owner asked whether this is

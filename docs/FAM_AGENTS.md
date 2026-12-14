@@ -308,7 +308,7 @@ prices) cost more than Haiku 5.5.
 | Agent | Decided |
 |---|---|
 | Netenyahu | No planner model; the rules in code |
-| C3P0 | Haiku 5.5 folded into the brief's call: at the brief's effort (medium) on the tap, at medium ahead of the tap too since §896 (`EI_AHEAD_EFFORT`; high was decided 2026-10-30) |
+| C3P0 | Haiku 5.5 folded into the brief's call: at the brief's effort (medium) on the tap, at medium ahead of the tap too since §900 (`EI_AHEAD_EFFORT`; high was decided 2026-10-30) |
 | Nando | Code first, folded into the brief's call, Haiku 5.5 whenever nothing solid files the request (§379); always the closest node it is truly about. His answer key: Sonnet 5.5 (Opus until §503), in the background (§381) |
 | Sonic | An embedding router chooses the lookup; the code mapping is its fallback |
 | Shakespeare | Haiku 5.5 on searchFAM, in tandem with the writer; ahead of the tap **Haiku 5.5 at high effort** (the owner, 2026-11-03, on the comparison of §437: no editor / Haiku 5.5 high / Sonnet 5.5); Opus 5.5 for the playbook and the eval |
@@ -827,7 +827,7 @@ latency matters more here than for any other agent.
 |---|---|
 | `CONTEXTUALIZER` | `0` / `1`, off by default |
 | `CONTEXTUALIZER_MODEL` | `anthropic:claude-haiku-5-5`, inside the brief's call (decided 2026-10-30); empty = code rules |
-| `EI_AHEAD_EFFORT` | `medium` ahead of the tap with C3P0 on (§896, for cost; `high` was decided 2026-10-30 and restores it); the search path keeps `EI_EFFORT` |
+| `EI_AHEAD_EFFORT` | `medium` ahead of the tap with C3P0 on (§900, for cost; `high` was decided 2026-10-30 and restores it); the search path keeps `EI_EFFORT` |
 | `ARCHIVE_ALONE`, `ARCHIVE_ALONE_TTL_SECONDS` | The archive answering an empty search alone, past or settled things only (responsibility 8, decided 2026-10-28) |
 | `CONTEXTUALIZER_TITLES` | `1`: C3P0's title is the episode's title (decided by the owner, 2026-10-28; built, §371); `0` keeps the writer's `<<TITLE:>>` |
 

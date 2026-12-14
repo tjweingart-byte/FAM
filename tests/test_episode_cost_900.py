@@ -1,4 +1,4 @@
-"""§896: the cost audit's three changes (the owner, 2026-12-14).
+"""§900: the cost audit's three changes (the owner, 2026-12-14).
 
 1. C3P0 ahead of the tap runs at medium, not high (`EI_AHEAD_EFFORT`).
 2. The category screen runs on its own model, Haiku; the placer and the

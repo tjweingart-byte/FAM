@@ -273,11 +273,12 @@ def test_a_cards_reason_is_its_own_line_and_the_hook_is_untouched():
     assert "let why: String" in _struct(api, "Tile")
     card = _struct(_swift("Views/DailyView.swift"), "TileCard")
     # Longer since §831 put the subject line above the title.
-    body = _func(card, "private func card(faded: Bool)", 2400)
+    # The words moved into `words` with §899's four shared lines.
+    body = _func(card, "private var words: some View", 2400)
     # Since §713 the line is the reason; since §811 "Because you follow X" (related) or the filler's words.
     assert "if !becauseText.isEmpty { because.padding(.top, 5) }" in body
     # The hook right under it (§831: "right under the title").
-    assert body.index("because.padding") < body.index("hook.padding(.top, 2)")
+    assert body.index("because.padding") < body.index("hook.lineLimit(hookLines).padding(.top, 2)")
     # Since 12.8 (the owner) a followed topic's own tile says nothing; since
     # §886 nor does the subject next door ("remove the 'because you follow'
     # line").

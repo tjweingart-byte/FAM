@@ -50,7 +50,7 @@ def _small_models(settings):
 
 def _following_model(settings):
     """The one that still follows `MODEL`, the composer; the brief has its
-    own (§261), and the category placer and thumbnails moved to Haiku (§896)."""
+    own (§261), and the category placer and thumbnails moved to Haiku (§900)."""
     return (settings.stories_model,)
 
 
@@ -61,7 +61,7 @@ def test_the_composer_follows_the_writers_model(fresh_config):
 
 
 def test_the_category_placer_is_on_haiku_whatever_model_says(fresh_config, monkeypatch):
-    """§896: the placer, the auditor and thumbnails no longer follow `MODEL`."""
+    """§900: the placer, the auditor and thumbnails no longer follow `MODEL`."""
     monkeypatch.setenv("MODEL", "claude-opus-5-5")
     config = fresh_config()
     assert config.settings.categories_model == config.SMALL_MODEL

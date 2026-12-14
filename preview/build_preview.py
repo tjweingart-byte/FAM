@@ -69,11 +69,13 @@ def _follow_tree() -> dict:
         topics_mod._CATEGORIES = store
         topics_mod.reset_topic_tags()
         try:
-            # Every league's sides, as the server lists them (§894).
+            # Every league's sides, as the server lists them (§894), and
+            # each entry's drawing (§896), as `/api/follow/tree` names them.
             import followable_teams
+            import subject_icons
 
-            return dress_follow_tree(json.loads(json.dumps(
-                followable_teams.dress_follow_tree(topics_mod.follow_tree()))))
+            return dress_follow_tree(subject_icons.dress_follow_tree(json.loads(json.dumps(
+                followable_teams.dress_follow_tree(topics_mod.follow_tree())))))
         finally:
             topics_mod._CATEGORIES = was
             topics_mod.reset_topic_tags()

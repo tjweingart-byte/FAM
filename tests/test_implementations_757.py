@@ -72,3 +72,32 @@ def test_a_badge_is_the_first_two_words():
 def test_a_link_s_card_says_audio():
     assert link_preview._length(1.5) == "1.5 MINUTE AUDIO EPISODE"
     assert link_preview._length(3) == "3 MINUTE AUDIO EPISODE"
+
+
+def test_an_nfl_card_says_its_quarter_and_clock():
+    # 12.14.26, the owner over a live Bills-Packers card: "can we add
+    # quarter and time to the NFL tiles?"
+    # The NFL row's own `status` is where it says the quarter (its spec has
+    # no period or clock field); a `period`, should it come, is read too.
+    assert _detail("nfl", status="8:41 - 2nd Quarter") == "8:41 - 2nd Quarter"
+    assert _detail("nfl", status="Q3 0:12") == "Q3 0:12"
+    assert _detail("nfl", status="Halftime") == "Halftime"
+    assert _detail("nfl", status="In Progress") == ""
+    assert _detail("nfl", period=2, time="8:41") == "8:41 - 2nd Quarter"
+    # A status that is only a start time is not where the game stands.
+    assert _detail("nfl", status="2026-12-14T18:00:00Z") == ""
+
+
+def test_a_quarter_past_the_fourth_is_overtime():
+    assert _detail("nfl", period=5, time="4:00") == "4:00 - OT"
+    assert _detail("nba", period=6, time="1:12") == "1:12 - 2OT"
+    # A half past the second, too (college basketball plays halves).
+    assert _detail("ncaab", period=3, time="2:40") == "2:40 - OT"
+    said = bs.game_facts(balldontlie.LEAGUES["nfl"], _row(period=5, time="4:00"),
+                         live_facts.IN_PROGRESS)
+    assert said[-1] == "They are in overtime, 4:00 left."
+
+
+def test_a_built_clock_beats_a_status_word():
+    # An NBA row says "2nd Qtr" beside its period and clock: the clock stays.
+    assert _detail("nba", period=2, time="5:21", status="2nd Qtr") == "5:21 - 2nd Quarter"

@@ -227,7 +227,7 @@ def by_day(now: Optional[float] = None, days: Optional[float] = None,
     return {"days": [out_days[d] for d in order], "sources": sources,
             "note": "Claude's dollars by spend source and the episodes written, "
                     "per UTC day; the nightly jobs (agents' and the category "
-                    "screen's, §896) are counted in their "
+                    "screen's, §900) are counted in their "
                     "source and taken out of the cents, as in the 7-day figure"}
 
 

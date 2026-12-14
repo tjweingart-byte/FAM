@@ -118,7 +118,8 @@ def test_iphone_a_league_circle_always_opens_and_lists_rows():
     assert "let opens = !kids(w, label).isEmpty || isLeague(w, label)" in cell
     view = DOOR.split("@ViewBuilder private func sportsView(", 1)[1].split("private func circleGrid(", 1)[0]
     assert "teamCell(" not in view and "LazyVGrid" not in view
-    assert "row(k.label, league, w.id)" in view
+    # One row each (§896 adds `quiet:`: no tab label on a tab's rows).
+    assert "row(k.label, league, w.id, quiet: true)" in view
 
 
 # --- 2. Made for you rotates on a new open ---------------------------------

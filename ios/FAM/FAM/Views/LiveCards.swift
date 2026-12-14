@@ -165,14 +165,28 @@ struct ScoreCardFace: View {
                         } else if card.state == "scheduled" {
                             let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
                             if let space = start.firstIndex(of: " ") {
-                                Text(String(start[start.index(after: space)...]))
-                                    .font(FAMFont.body(13, .medium))
-                                    .foregroundStyle(FAMColor.text)
-                                    .fixedSize()
+                                // On a score's line height, so a game is one
+                                // height before, during and after (12.14.26).
+                                ZStack {
+                                    Text("0  -  0").font(FAMFont.body(20, .semibold)).hidden()
+                                    Text(String(start[start.index(after: space)...]))
+                                        .font(FAMFont.body(13, .medium))
+                                        .foregroundStyle(FAMColor.text)
+                                        .fixedSize()
+                                }
+                                .accessibilityElement(children: .combine)
                             }
                         }
-                        if card.state == "live" {
-                            ForEach(LiveCardText.detailLines(card.detail), id: \.self) { part in line(part) }
+                        // The clock's two lines are kept whatever the state
+                        // (12.14.26, the owner: "A game being live versus not
+                        // live shouldn't change the size vertically").
+                        ZStack(alignment: .top) {
+                            VStack(spacing: 0) { line(" "); line(" ") }.hidden()
+                            if card.state == "live" {
+                                VStack(spacing: 0) {
+                                    ForEach(LiveCardText.detailLines(card.detail), id: \.self) { part in line(part) }
+                                }
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -185,7 +199,7 @@ struct ScoreCardFace: View {
                         Text(odds.line)
                             .font(FAMFont.mono(10))
                             .foregroundStyle(FAMColor.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
                         Text("POLYMARKET")
                             .font(FAMFont.mono(8.5))
                             .tracking(0.7)
@@ -194,6 +208,10 @@ struct ScoreCardFace: View {
                     .padding(.top, 2)
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("Polymarket: \(odds.line). A forecast, not a result.")
+                } else {
+                    // The prices' line, held empty, so every game is one height.
+                    Text(" ").font(FAMFont.mono(10)).padding(.top, 2).hidden()
+                        .accessibilityHidden(true)
                 }
             } else {
                 Text(game.title)
