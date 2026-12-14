@@ -54587,8 +54587,9 @@ its short name (`teamShort`) under it, and between them a big line (Geist
 Mono 18: the start time, then the score) over a small one (Geist Mono 10:
 the day, then the live clock in coral, then "Final"). Both lines are always
 drawn - an empty one holds a space - so a game is one height before,
-during and after; heights stay floors for large text. The card starts at
-176 wide (was 200) and grows for its names. The clock is shortened once, on
+during and after; heights stay floors for large text. The card is 204
+wide (was 200 at least) - room for "10:00 PM" or "114-108", so a game
+starting never narrows it - and grows only for long names. The clock is shortened once, on
 the server: `balldontlie_scores.short_clock` turns `detail` into the part
 of the game then its clock ("10:53 - 2nd Quarter" -> "Q2 10:53", "14:58 -
 1st Half" -> "H1 14:58", "End of 2nd Period" -> "End P2", "Halftime" ->

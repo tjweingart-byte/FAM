@@ -330,10 +330,10 @@ struct QuoteCardFace: View {
 enum LiveCardKind {
     case game, quote
 
-    var width: CGFloat { self == .game ? 176 : 172 }
+    var width: CGFloat { self == .game ? 204 : 172 }
     /// How far past `width` a card may grow for its text: a game's for its
     /// teams' whole names (12.8.26, `.team-game.is-game` max-width 340).
-    var grows: CGFloat { self == .game ? 124 : 0 }
+    var grows: CGFloat { self == .game ? 96 : 0 }
     static let star: CGFloat = 44
 }
 

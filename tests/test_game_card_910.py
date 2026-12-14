@@ -53,7 +53,7 @@ def test_every_state_draws_the_same_two_lines():
     assert 'c.state === "live" ? escapeHtml(cardClock(t, c))' in card
     assert 'String(c.clock || c.detail || "")' in HTML
     assert ".sc-clock.is-live{ color:var(--coral); }" in HTML
-    assert ".team-game.is-game{ width:auto; min-width:176px; max-width:300px; gap:0; padding:7px 12px; }" in HTML
+    assert ".team-game.is-game{ width:auto; min-width:204px; max-width:300px; gap:0; padding:7px 12px; }" in HTML
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
     assert "Text(bigLine(card))" in face and "Text(smallLine(card))" in face
     assert 'card.state == "live" ? FAMColor.coral : FAMColor.textMuted' in face

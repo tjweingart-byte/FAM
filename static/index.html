@@ -4031,8 +4031,9 @@
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
     justify-content:center; gap:3px; }
   /* A game's card is option 4 of six (§910, the owner 12.14.26: "much
-     thinner"): 52 tall whatever its state, as wide as its short names. */
-  .team-game.is-game{ width:auto; min-width:176px; max-width:300px; gap:0; padding:7px 12px; }
+     thinner"): 52 tall whatever its state, and 204 wide - room for "10:00 PM"
+     or "114–108" - so a game starting never narrows it; long names widen it. */
+  .team-game.is-game{ width:auto; min-width:204px; max-width:300px; gap:0; padding:7px 12px; }
   .team-game.is-quote{ width:172px; gap:2px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
@@ -4094,8 +4095,8 @@
      the question is up. */
   .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-wrap:wrap; position:relative; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); }
-  .lr-card.is-game{ width:auto; min-width:176px; max-width:300px; } .lr-card.is-quote{ width:172px; }
-  .lr-card.is-game.has-star{ min-width:220px; max-width:344px; } .lr-card.is-quote.has-star{ width:216px; }
+  .lr-card.is-game{ width:auto; min-width:204px; max-width:300px; } .lr-card.is-quote{ width:172px; }
+  .lr-card.is-game.has-star{ min-width:248px; max-width:344px; } .lr-card.is-quote.has-star{ width:216px; }
   .lr-card.lr-pop{ background:transparent; border-color:var(--border-strong); }
   .lr-card > .team-game{ width:auto; max-width:none; flex:1 1 auto; min-width:0; background:none; border:0; border-radius:14px; }
   .lr-card > .lr-still{ cursor:default; }
