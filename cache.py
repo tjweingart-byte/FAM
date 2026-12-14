@@ -744,7 +744,7 @@ class ScriptCache(Protocol):
     #: script's lines. Optional on a backend: callers use `getattr`.
     def set_ways_down(self, key: str, sentences: list[str], thread: str,
                       threads: tuple = ()) -> bool: ...
-    #: The one-line summary filled in after the store (§904, the same call):
+    #: The one-line summary filled in after the store (§906, the same call):
     #: written only while the row still holds `sentences` and no summary, so
     #: neither a re-write nor the writer's own line is ever written over.
     #: Optional on a backend: callers use `getattr`.

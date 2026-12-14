@@ -1,4 +1,4 @@
-"""§904: an episode stored without its one-line summary gets one filled in
+"""§906: an episode stored without its one-line summary gets one filled in
 after the store, by the same small call that fills a missing way down.
 
 The summary eval (Writing run 49381766397) came back with no summary on 4 of

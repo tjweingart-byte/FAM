@@ -21,7 +21,7 @@ writer's own form, held to the writer's own checks
   both the model's own writing (`rule:app-review-safety`).
 - The title is not touched: an episode is still named with no extra call
   (`rule:title-from-content`).
-- The one-line summary too (§904): a writer that skipped its
+- The one-line summary too (§906): a writer that skipped its
   `<<SUMMARY:>>` line - or every closing line - left catalogue and history
   rows drawing the script's cut first sentence. The same call writes it,
   held to the writer's cap (`startup.MAX_CARD_LINE`) and the writer's check
