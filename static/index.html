@@ -3956,6 +3956,17 @@
      ends at them. */
   .feed-rail .seed-why, .sec-grid .seed-why{ display:block; -webkit-line-clamp:unset;
     overflow:visible; margin-top:2px; font-size:10px; line-height:1.38; }
+  /* **Four lines of words, shared** (§895, the owner 12.14: "go with option
+     A, and build the levels of option E as well, character caps"). The
+     server caps a title at 38 characters and its line at 52, or 80 under a
+     one-line title (`startup.card_line_limit`); `fitSeedWords` measures the
+     title as drawn and gives the line the lines it leaves, and the words
+     hold that height, so every tile on a rail is one height. The clamps
+     are only a net for a title written before the caps. */
+  .feed-rail .seed-card-title, .sec-grid .seed-card-title{ display:-webkit-box;
+    -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .feed-rail .seed-why.fit, .sec-grid .seed-why.fit{ display:-webkit-box;
+    -webkit-box-orient:vertical; overflow:hidden; }
   .seed-topic{ font-family:'Geist Mono', monospace; font-size:8.5px; letter-spacing:0.1em;
     text-transform:uppercase; color:#E0B563; line-height:1.35; margin-bottom:3px;
     overflow-wrap:anywhere; }
@@ -22176,10 +22187,12 @@
     // "the whole descriptive sentence should be visible"): the whole angle
     // is, rather than a sentence that stops mid-thought. One cut at a clause
     // is a whole clause and stays.
+    // Since §895 the card's line is drawn as the server cut it, within the
+    // lines its title leaves: the whole angle no longer stands in for a cut
+    // one, as the tile is one height (the owner chose character caps, with
+    // the clamp as the net for a line written before them).
     if(topic && (topic.card_angle || topic.angle)){
-      var line = topic.card_angle || topic.angle;
-      if(topic.angle && /\u2026$/.test(line)) line = topic.angle;
-      return escapeHtml(capFirst(line));
+      return escapeHtml(capFirst(topic.card_angle || topic.angle));
     }
     if(topic && topic.subtitle) return escapeHtml(capFirst(topic.subtitle));
     if(sectionKey === "missed")       return "<b>Went past you</b> this week";
@@ -22188,6 +22201,67 @@
     if(sectionKey === "from_history") return "Because of what you have played";
     return "Playing across FAM now";
   }
+
+  // **A tile's words are four lines, shared** (§895): two of title at most
+  // (clamped), the line the rest. Measured as drawn, so a title that wraps
+  // where the server's count guessed it would not still leaves the tile its
+  // height. A card is fitted once it is on screen (a hidden rail measures
+  // nothing), and again when the fonts arrive or the window changes.
+  var SEED_WORD_LINES = 4, seedFitSeen = null;
+  function fitSeedCard(card){
+    var body = card.querySelector(".seed-card-body"), title = body && body.querySelector(".seed-card-title"),
+        why = body && body.querySelector(".seed-why");
+    if(!title || !why || !card.offsetParent) return false;
+    var tLH = parseFloat(getComputedStyle(title).lineHeight) || 15,
+        hLH = parseFloat(getComputedStyle(why).lineHeight) || 14;
+    why.classList.remove("fit");
+    why.style.webkitLineClamp = "";
+    why.style.height = "";
+    var tLines = Math.max(1, Math.min(2, Math.round(title.getBoundingClientRect().height / tLH)));
+    var extras = 0;
+    body.querySelectorAll(".seed-live, .seed-because").forEach(function(el){
+      var st = getComputedStyle(el);
+      extras += el.getBoundingClientRect().height + (parseFloat(st.marginTop) || 0) + (parseFloat(st.marginBottom) || 0);
+    });
+    // What is left of the four lines once the title (and a game's score or a
+    // filler line) has taken its share; never less than one line.
+    var left = 2 * tLH + (SEED_WORD_LINES - 2) * hLH - tLines * tLH - extras;
+    // A whole number of lines, in a box exactly the height left, so a share
+    // that is not whole (a score line is not a line of this size) never
+    // makes one tile two pixels taller than the next.
+    var lines = Math.max(1, Math.floor((left + 2) / hLH));
+    why.classList.add("fit");
+    why.style.webkitLineClamp = String(lines);
+    why.style.height = Math.max(hLH, left) + "px";
+    card.setAttribute("data-fit", "1");
+    return true;
+  }
+  function fitSeedWords(all){
+    var cards = document.querySelectorAll(".feed-rail .seed-card, .sec-grid .seed-card");
+    cards.forEach(function(card){
+      if(!all && card.getAttribute("data-fit")) return;
+      if(!fitSeedCard(card) && seedFitSeen) seedFitSeen.observe(card);
+    });
+  }
+  (function(){
+    var queued = false;
+    function soon(all){
+      if(queued) return;
+      queued = true;
+      requestAnimationFrame(function(){ queued = false; fitSeedWords(all); });
+    }
+    if("IntersectionObserver" in window){
+      seedFitSeen = new IntersectionObserver(function(entries){
+        entries.forEach(function(e){
+          if(e.isIntersecting && fitSeedCard(e.target)) seedFitSeen.unobserve(e.target);
+        });
+      });
+    }
+    new MutationObserver(function(){ soon(false); })
+      .observe(document.documentElement, { childList: true, subtree: true });
+    window.addEventListener("resize", function(){ soon(true); });
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ soon(true); });
+  })();
 
   // **What sits on a card's picture: its subject, on every rail.** Trending
   // cards used to say where they were trending ("Worldwide", "Canada",

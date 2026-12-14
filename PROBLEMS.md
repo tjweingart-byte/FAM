@@ -53733,3 +53733,38 @@ lines. Nothing in the tiles was changed.
 **Tests.** `tests/test_implementations_757.py` (3 new): the NFL's status
 read as its quarter, a start time never; overtime; a built clock beats an
 NBA status word.
+
+## 895. Every DailyFAM tile one height: character caps, four lines shared (2026-12-14)
+
+**Asked.** Over §894's deck of six ways ("DailyFAM tiles: six ways to one
+height"), the owner: "go with option A, and build the levels of option E as
+well, character caps".
+
+**Measured first.** With Bricolage Grotesque and Geist loaded, at the tile's
+proportions: one line of title holds 18-23 characters, two 42-48; two lines
+of the line 55-61, three 86-93. Words never decided lines: §747's eight-word
+title cap let "Lawmakers grill Nvidia CEO Huang over closed-door hearing"
+(57 characters) run to three lines.
+
+**Built.** `startup.MAX_CARD_TITLE_CHARS` (38) joins the eight words in
+`short_title` (still cut only at a clause; a title with none stays whole and
+the clamp is the net). `card_line_limit` gives the line 80 characters under
+a title of 18 or fewer, else 52, and `app._short_cards` cuts `card_angle` to
+it. The writer's TITLE and SUMMARY, the composer's title and angle and the
+watcher's title and direction are asked in characters too. On the page the
+rail's title clamps at two lines and `fitSeedWords` measures each tile's
+drawn title (on screen, via an IntersectionObserver, and again on fonts and
+resize), takes off a score or filler line, and gives the line the rest of
+four lines as a clamp and an exact height. `seedHook` no longer swaps a cut
+line for the whole angle (§831's rule, superseded). The iPhone tile reserves
+two lines of each under the words and clips to it, with the line's share
+from the server's count.
+
+**Checked.** The preview's four DailyFAM rails: every tile 224px tall (one
+was 226 until a score line's margin was counted).
+
+**Tests.** `tests/test_dailyfam_tile_895.py` (6); §831's sentence test and
+§747's writer-wording test now pin the new wording.
+
+**Not verified.** The iPhone build (no Xcode here), and the writer's
+compliance with a character count, which needs paid runs (`writing.yml`).

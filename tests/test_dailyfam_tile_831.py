@@ -73,16 +73,17 @@ def test_same_markup_so_every_tap_still_lands():
     assert at == sorted(at)
 
 
-def test_the_whole_sentence_shows_capitalised_under_the_title():
+def test_the_sentence_shows_capitalised_under_the_title():
     """The owner, 12.9: "the whole descriptive sentence should be visible
     (and right under the title). Also, capitalize the first letter of those
-    sentences." No clamp on these cards, a short line the server could only
-    cut with an ellipsis gives way to the whole angle, and the first letter
-    is a capital."""
+    sentences." Since §895 (the owner 12.14: "go with option A ... character
+    caps") the line is written short enough to be whole, and is drawn as the
+    server cut it inside the lines its title leaves; the first letter is
+    still a capital."""
     why = _rule(".feed-rail .seed-why, .sec-grid .seed-why")
-    assert "-webkit-line-clamp:unset" in why and "margin-top:auto" not in why
+    assert "margin-top:auto" not in why
     hook = INDEX.split("function seedHook(", 1)[1].split("\n  }\n", 1)[0]
-    assert "/" + "\\" + "u2026$/.test(line)" in hook and "line = topic.angle" in hook
+    assert "line = topic.angle" not in hook
     assert hook.count("capFirst(") == 2
     cap = INDEX.split("function capFirst(", 1)[1].split("\n  }\n", 1)[0]
     assert "toUpperCase()" in cap

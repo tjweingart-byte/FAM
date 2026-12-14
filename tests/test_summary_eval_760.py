@@ -29,8 +29,9 @@ def test_the_candidate_changes_only_the_summarys_instruction():
                                     summary_eval.CANDIDATE_REQUEST)
     assert during_rules == rules.replace(summary_eval.CURRENT_RULE,
                                          summary_eval.CANDIDATE_RULE)
-    assert "<<SUMMARY: six to ten words>>" in during, "the owner's length (§747) is kept"
-    assert "six to ten words" in summary_eval.CANDIDATE_RULE
+    # The owner's length is kept: §747's words, and since §895 characters.
+    assert "<<SUMMARY: six to ten words, at most 52 characters>>" in during, "the owner's length is kept"
+    assert "at most 52 characters" in summary_eval.CANDIDATE_RULE
 
 
 def test_nothing_is_left_swapped_afterwards():

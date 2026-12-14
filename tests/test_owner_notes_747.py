@@ -231,11 +231,12 @@ def test_every_card_surface_is_budgeted_and_the_writers_are_asked_for_less():
     app_src = _read("app.py")
     assert "    _short_cards(tiles)" in _fn(app_src, "def _name_written_tiles(", 1800)
     writer = _read("script_generator.py")
-    assert "<<TITLE: three to six words>>" in writer
-    assert "<<SUMMARY: six to ten words>>" in writer
+    # In characters too, since §895: characters decide a tile's lines.
+    assert writer.count("<<TITLE: at most 38 characters>>") == 2
+    assert "<<SUMMARY: six to ten words, at most 52 characters>>" in writer
     assert "three to eight words" not in writer and "twelve to twenty" not in writer
-    assert "up to eight words on what the" in _read("watch.py")
-    assert "3-6 words. The tile's name." in _read("stories.py")
+    assert "up to eight \"\n    \"words on what the episode will explain, 52 characters" in _read("watch.py")
+    assert "3-6 words, 38 characters at most. The tile's name." in _read("stories.py")
 
 
 # --- 2. Settings opens the door's own picker -------------------------------
@@ -384,7 +385,9 @@ def test_odds_ride_only_on_a_card_not_yet_started_and_never_on_staging():
     src = _fn(_read("topics.py"), "def score_cards(", 2400)
     assert 'card["state"] == "scheduled"' in src and "game_odds.for_game" in src
     page = _read("static", "index.html")
-    assert '(c.state === "scheduled" ? scoreOddsHTML(c.odds) : "")' in page
+    # Before kickoff only; any other state keeps the line, empty, so a game
+    # is one height whatever its state (§894).
+    assert '((c.state === "scheduled" && scoreOddsHTML(c.odds)) || \'<div class="sc-odds" aria-hidden="true"></div>\')' in page
     assert "Polymarket" in _fn(page, "  function scoreOddsHTML(o){", 900)
     swift = _read("ios", "FAM", "FAM", "Views", "LiveCards.swift")
     assert 'card.state == "scheduled", let odds = card.odds' in swift
