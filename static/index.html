@@ -4017,9 +4017,12 @@
   .sc-nums{ font-family:'Geist', sans-serif; font-size:20px; font-weight:600; line-height:1.15;
     font-variant-numeric:tabular-nums; white-space:nowrap; }
   .sc-nums i{ font-style:normal; margin:0 6px; color:var(--text-muted); }
-  .sc-nums.sc-at{ font-size:13px; font-weight:500; }
+  /* A start time keeps a score's line height (12.14.26: one height
+     whatever the state): 20px x 1.15 at 13px. */
+  .sc-nums.sc-at{ font-size:13px; font-weight:500; line-height:1.77; }
   .sc-detail{ display:flex; flex-direction:column; align-items:center;
-    font-family:'Geist Mono', monospace; font-size:9px; line-height:1.25; color:var(--text-muted); }
+    font-family:'Geist Mono', monospace; font-size:9px; line-height:1.25; color:var(--text-muted);
+    min-height:2.5em; }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
   [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
@@ -4140,8 +4143,9 @@
   .ls-main .qt-price{ display:flex; align-items:baseline; gap:8px; }
   .ls-note{ padding:16px 18px; }
   /* §747: a game's Polymarket prices before kickoff. */
-  .sc-odds{ margin-top:6px; font-family:'Geist Mono', monospace; font-size:10px; line-height:1.35;
-    color:var(--text-muted); display:flex; flex-wrap:wrap; gap:0 6px; align-items:baseline; }
+  .sc-odds{ margin-top:2px; font-family:'Geist Mono', monospace; font-size:10px; line-height:1.35;
+    color:var(--text-muted); display:flex; flex-wrap:nowrap; gap:0 6px; align-items:baseline;
+    min-height:1.35em; white-space:nowrap; overflow:hidden; }
   .sc-odds-src{ color:var(--text-faint); font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; }
   /* §747: the league filter on the team search, a sports app's chip row. */
   .ls-leagues{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:4px 18px 10px; }
@@ -22440,8 +22444,13 @@
       ? '<span class="sc-nums">' + Number(c.away_score) + '<i>-</i>' + Number(c.home_score) + '</span>'
       : c.state === "scheduled" && cut >= 0
         ? '<span class="sc-nums sc-at">' + escapeHtml(start.slice(cut + 1)) + '</span>' : '';
-    var detail = c.state === "live" && c.detail
-      ? '<span class="sc-detail">' + scoreDetailHTML(c.detail) + '</span>' : '';
+    // Every game keeps the same two slots whatever its state (12.14.26,
+    // the owner: "A game being live versus not live shouldn't change the
+    // size vertically"): the clock's two lines under the score, and one
+    // line under the logos for Polymarket's prices before kickoff. Empty,
+    // they hold their height, so a game going live never moves the strip.
+    var detail = '<span class="sc-detail">'
+      + (c.state === "live" && c.detail ? scoreDetailHTML(c.detail) : "") + '</span>';
     var away = teamShort(c.away, c.away_abbr), home = teamShort(c.home, c.home_abbr);
     return '<div class="sc-top"><span class="sc-teams" title="' + escapeHtml((c.away || "") + " vs " + (c.home || "")) + '">'
       + escapeHtml(away) + ' vs ' + escapeHtml(home) + '</span>'
@@ -22449,7 +22458,7 @@
       + '<div class="sc-row">' + teamLogoHTML(c.away, c.away_logo)
       + '<span class="sc-mid">' + mid + detail + '</span>'
       + teamLogoHTML(c.home, c.home_logo) + '</div>'
-      + (c.state === "scheduled" ? scoreOddsHTML(c.odds) : "");
+      + ((c.state === "scheduled" && scoreOddsHTML(c.odds)) || '<div class="sc-odds" aria-hidden="true"></div>');
   }
   function scoreDetailHTML(detail){
     return String(detail || "").split(/\s+[-\u2013\u2014\u00b7]\s+/).filter(Boolean).map(function(part){
