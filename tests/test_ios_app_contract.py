@@ -748,6 +748,10 @@ def test_every_server_keyed_dictionary_is_put_back_to_snake_case_584():
     assert "ranges = ShareTarget.serverKeyed(" not in api
     assert ShareTarget_snake("1D") != "1D"
     normalised |= {"ranges"}
+    # §895: a team search row's `conferences` is keyed by chip ("NCAAF",
+    # "NCAAM", "NCAAW") - no underscore, decoded as sent, as `ranges` is.
+    assert "conferences = ShareTarget.serverKeyed(" not in api
+    normalised |= {"conferences"}
     assert {name for name, _ in decoded} == normalised
     for name, _ in decoded:
         assert name in normalised or re.search(r"%s = ShareTarget\.serverKeyed\(" % name, api), name
