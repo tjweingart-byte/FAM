@@ -439,7 +439,8 @@ async def ensure(cache, client=None, now: Optional[float] = None,
             import go_deeper
 
             go_deeper.fill_after_store(cache, key, list(ep.sentences), "",
-                                       ep.query, "", ep.title)
+                                       ep.query, "", ep.title,
+                                       summary=ep.summary or "")
             out[ep.query] = "written"
             log.info("house episode %r put under %s", ep.title, key)
         except Exception:  # noqa: BLE001 - a boot is never stopped for this

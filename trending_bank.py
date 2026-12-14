@@ -981,7 +981,8 @@ def _finish(story, plan, key: str, notes, sentences: list, cache, minutes: int,
     import go_deeper
 
     go_deeper.fill_after_store(cache, key, sentences, notes.thread, story.query,
-                               getattr(plan, "context", ""), notes.title)
+                               getattr(plan, "context", ""), notes.title,
+                               summary=notes.summary or "")
     # What each categoriser said about it (§209): the composer's category is
     # the story's own, so it is not looked up.
     import category_audit

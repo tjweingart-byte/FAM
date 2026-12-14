@@ -2283,7 +2283,8 @@ class PodcastPipeline:
             import go_deeper
 
             go_deeper.fill_after_store(self.cache, key, stats.script, stats.thread,
-                                       plan.query, plan.context, stats.title)
+                                       plan.query, plan.context, stats.title,
+                                       summary=stats.summary or "")
             # What each categoriser said about it (§209), for the audit.
             import category_audit
 
