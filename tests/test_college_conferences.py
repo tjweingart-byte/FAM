@@ -100,6 +100,13 @@ def test_a_school_is_one_team_by_any_of_its_names():
     assert name == "San Diego State Aztecs"
 
 
+def test_the_rail_knows_a_followed_school_by_the_scoreboards_spelling():
+    own = {F.key_of("San Diego State Aztecs")}
+    assert T._side_followed("San Diego St Aztecs", own, "ncaab")  # noqa: SLF001
+    assert not T._side_followed("San Diego Toreros", own, "ncaab")  # noqa: SLF001
+    assert not T._side_followed("San Diego St Aztecs", own, "nba")  # noqa: SLF001
+
+
 def test_a_school_named_for_an_everyday_subject_is_never_followed_by_that_word():
     for word in ("Army", "Navy", "Liberty", "Temple", "Rice"):
         assert F.team_named(word) == ("", "", ""), word
