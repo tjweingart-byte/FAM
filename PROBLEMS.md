@@ -54681,3 +54681,22 @@ plan's opening slots.
   Monday's title came from the typed-topic prompt, which this row no longer
   sends.
 - Two runs are anecdotes, not a measurement.
+
+**Tightened, 2026-12-14.** The placing line now asks for "a few words inside
+the sentence that names it ... never a sentence of its own, and never an
+explanation of what the sport or event is". `opening_where` is held to the
+kind of thing, as the other slots are: "never the place itself or facts
+about it" (run 2's plan had put Savoie there).
+- Run 3 (49424221700): the plan missed its 0.5 s grace, so the writer never
+  saw the line. Like run 1, the episode never said Val d'Isère is in France.
+  This tests nothing about the wording; it is the live-search case, where
+  the plan often misses its grace.
+- Run 4 (49424447440, `EI_OUTLINE_GRACE_SECONDS=20`, the wait an episode
+  written ahead already gets): the slot read "the Val d'Isere venue and the
+  country it is in"; the opening read "Lucas Pinheiro Braathen won the men's
+  World Cup slalom at Val d'Isère, in the French Alps, on Sunday." A clause,
+  no explainer. Stored title: "Pinheiro Braathen Takes Val d'Isère".
+- Seen in passing, not this work's: the score guard "mended" a standings
+  sentence by deleting its number, leaving "he is points ahead of
+  Switzerland's Marco Odermatt" to be spoken. A guard that mends a sentence
+  into nonsense should drop it instead.
