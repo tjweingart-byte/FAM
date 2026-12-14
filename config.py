@@ -951,17 +951,17 @@ class Settings:
         default_factory=lambda: os.environ.get("CATEGORIES_PLACE", "1")
         not in ("0", "false", "False", ""))
     # One call per sweep for the whole deployment, batching every new subject
-    # at once. Same model as everything else here (§249).
+    # at once. The placer and the auditor (category_gate) read it. Haiku since
+    # §895 (the owner, 2026-12-14, for cost); it followed `MODEL` from §249.
+    # `CATEGORIES_MODEL=claude-sonnet-5` restores that without a deploy.
     categories_model: str = field(
-        default_factory=lambda: os.environ.get("CATEGORIES_MODEL") or os.environ.get("MODEL")
-        or "claude-sonnet-5")
+        default_factory=lambda: os.environ.get("CATEGORIES_MODEL") or SMALL_MODEL)
     categories_effort: str = field(
         default_factory=lambda: os.environ.get("CATEGORIES_EFFORT", "low"))
     # **The category screen's model, its own** (§895, the owner, 2026-12-14):
-    # a background sweep that judges candidates against the tree, on Haiku
-    # rather than following `CATEGORIES_MODEL` (Sonnet through `MODEL`). The
-    # placer and the auditor keep `CATEGORIES_MODEL`.
-    # `CATEGORY_SCREEN_MODEL=claude-sonnet-5` restores it.
+    # a background sweep that judges candidates against the tree, on Haiku.
+    # The placer and the auditor read `CATEGORIES_MODEL`, also Haiku since
+    # §895. `CATEGORY_SCREEN_MODEL=claude-sonnet-5` moves the screen alone.
     category_screen_model: str = field(
         default_factory=lambda: os.environ.get("CATEGORY_SCREEN_MODEL") or SMALL_MODEL)
     categories_max_tokens: int = _env_int("CATEGORIES_MAX_TOKENS", 4000)

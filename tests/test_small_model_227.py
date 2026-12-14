@@ -49,19 +49,26 @@ def _small_models(settings):
 
 
 def _following_model(settings):
-    """The three that still follow `MODEL`; the brief has its own (§261)."""
-    return (settings.stories_model, settings.categories_model,
-            settings.thumbnails_model)
+    """The two that still follow `MODEL`; the brief has its own (§261), and
+    the category placer moved to Haiku (§895)."""
+    return (settings.stories_model, settings.thumbnails_model)
 
 
-def test_three_calls_follow_the_writers_model(fresh_config):
+def test_two_calls_follow_the_writers_model(fresh_config):
     config = fresh_config()
     assert config.settings.model == "claude-sonnet-5"
     assert set(_following_model(config.settings)) == {"claude-sonnet-5"}
 
 
+def test_the_category_placer_is_on_haiku_whatever_model_says(fresh_config, monkeypatch):
+    """§895: the placer and the auditor no longer follow `MODEL`."""
+    monkeypatch.setenv("MODEL", "claude-opus-5-5")
+    config = fresh_config()
+    assert config.settings.categories_model == config.SMALL_MODEL
+
+
 def test_setting_model_moves_them_with_the_writer(fresh_config, monkeypatch):
-    """`render.yaml` sets MODEL; the three move with the writer."""
+    """`render.yaml` sets MODEL; the two move with the writer."""
     monkeypatch.setenv("MODEL", "claude-opus-5-5")
     config = fresh_config()
     assert set(_following_model(config.settings)) == {"claude-opus-5-5"}
@@ -87,7 +94,7 @@ def test_an_empty_setting_is_the_default_not_an_empty_model(fresh_config,
     monkeypatch.setenv(name, "")
     config = fresh_config()
     assert set(_following_model(config.settings)) == {"claude-sonnet-5"}
-    assert config.settings.ei_model == config.SMALL_MODEL
+    assert config.settings.ei_model == config.settings.categories_model == config.SMALL_MODEL
 
 
 def test_the_admin_box_stays_on_the_writers_model(fresh_config):

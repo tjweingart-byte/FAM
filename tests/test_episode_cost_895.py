@@ -1,8 +1,8 @@
 """§895: the cost audit's three changes (the owner, 2026-12-14).
 
 1. C3P0 ahead of the tap runs at medium, not high (`EI_AHEAD_EFFORT`).
-2. The category screen runs on its own model, Haiku, not `CATEGORIES_MODEL`
-   (which follows `MODEL`, Sonnet); the placer and the auditor keep it.
+2. The category screen runs on its own model, Haiku; the placer and the
+   auditor's `CATEGORIES_MODEL` is Haiku too, no longer following `MODEL`.
 3. The category screen is a background sweep, so its spend is counted as a
    nightly job and taken out of Claude per episode.
 """
@@ -48,7 +48,7 @@ def test_c3p0_ahead_of_the_tap_is_medium_by_default_and_high_restores():
 def test_the_screen_has_its_own_model_on_haiku():
     s = _settings(CATEGORY_SCREEN_MODEL=None, CATEGORIES_MODEL=None, MODEL="claude-sonnet-5")
     assert s.category_screen_model == config.SMALL_MODEL == "claude-haiku-5-5"
-    assert s.categories_model == "claude-sonnet-5"          # placer and auditor unchanged
+    assert s.categories_model == config.SMALL_MODEL         # placer and auditor too
     assert _settings(CATEGORY_SCREEN_MODEL="claude-sonnet-5").category_screen_model \
         == "claude-sonnet-5"
     assert config.SMALL_MODEL in metering.PRICES
@@ -101,3 +101,4 @@ def test_env_example_agrees():
     env = open(os.path.join(ROOT, ".env.example")).read()
     assert "\nEI_AHEAD_EFFORT=medium\n" in env
     assert "\nCATEGORY_SCREEN_MODEL=claude-haiku-5-5\n" in env
+    assert "\nCATEGORIES_MODEL=claude-haiku-5-5\n" in env

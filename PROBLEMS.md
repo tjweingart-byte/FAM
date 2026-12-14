@@ -53831,3 +53831,13 @@ from his dollars at Haiku's price. Whether medium effort changes C3P0's
 plans ahead of the tap is unmeasured; watch his fallbacks on /admin's
 Agents. A production deploy that sets `EI_AHEAD_EFFORT` or
 `CATEGORY_SCREEN_MODEL` in its environment overrides these defaults.
+
+**Then, the same day: the placer and the auditor too.** The owner asked
+to move them to Haiku as well. `CATEGORIES_MODEL` (the category placer,
+`categories.py`, and the auditor, `category_gate.py`) now defaults to
+`config.SMALL_MODEL` and no longer follows `MODEL` (§249);
+`CATEGORIES_MODEL=claude-sonnet-5` restores it. `rule:small-calls-haiku`
+carries a Current note; `tests/test_small_model_227.py` now holds two calls
+to `MODEL` (composer, thumbnails), not three. Not verified: how well Haiku
+places and audits categories; the owner still decides every addition on
+/admin, so a worse proposal costs a refusal, not a wrong node.
