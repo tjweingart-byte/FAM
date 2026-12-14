@@ -389,7 +389,7 @@ Caching and prefetch
 - A prefetch candidate carries a reason; sources never call a model or
   network. [candidate-reason]
 - **Brief: Haiku 5.5, medium**, untimed; **writer: Haiku, low; medium ahead**;
-  composer, placer, thumbnails `MODEL`; priced per model. [small-calls-haiku]
+  composer `MODEL`, the rest Haiku; priced per model. [small-calls-haiku]
 - **Writer savings change no word and cost no episode**: its
   instructions are one cacheable block (`PROMPT_CACHE`); every writer
   written ahead is batched (editions, write-ahead, prefetch), read by the same
