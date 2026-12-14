@@ -231,7 +231,7 @@ def test_every_card_surface_is_budgeted_and_the_writers_are_asked_for_less():
     app_src = _read("app.py")
     assert "    _short_cards(tiles)" in _fn(app_src, "def _name_written_tiles(", 1800)
     writer = _read("script_generator.py")
-    # In characters too, since §897: characters decide a tile's lines.
+    # In characters too, since §899: characters decide a tile's lines.
     assert writer.count("<<TITLE: at most 38 characters>>") == 2
     assert "<<SUMMARY: six to ten words, at most 52 characters>>" in writer
     assert "three to eight words" not in writer and "twelve to twenty" not in writer
@@ -386,7 +386,7 @@ def test_odds_ride_only_on_a_card_not_yet_started_and_never_on_staging():
     assert 'card["state"] == "scheduled"' in src and "game_odds.for_game" in src
     page = _read("static", "index.html")
     # Before kickoff only; any other state keeps the line, empty, so a game
-    # is one height whatever its state (§896).
+    # is one height whatever its state (§898).
     assert '((c.state === "scheduled" && scoreOddsHTML(c.odds)) || \'<div class="sc-odds" aria-hidden="true"></div>\')' in page
     assert "Polymarket" in _fn(page, "  function scoreOddsHTML(o){", 900)
     swift = _read("ios", "FAM", "FAM", "Views", "LiveCards.swift")

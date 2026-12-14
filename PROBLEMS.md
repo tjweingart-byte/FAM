@@ -53860,7 +53860,7 @@ test holds every alias off `shared_nicknames`. Aliases are read from the seed
 at each reload, so the deployment needs no migration; "Boston Bruins" and
 "Edmonton Oilers" still match their nodes by name.
 
-## 896. An NFL card's quarter, and one height for every game card (2026-12-14)
+## 898. An NFL card's quarter, and one height for every game card (2026-12-14)
 
 **What the owner saw.** DailyFAM's "Your teams and stocks" strip: UCLA vs
 WASH (NCAAB) live with "14:32 / 2nd Half" under the score, Bills vs Packers
@@ -53908,9 +53908,9 @@ lines. Nothing in the tiles was changed.
 read as its quarter, a start time never; overtime; a built clock beats an
 NBA status word.
 
-## 897. Every DailyFAM tile one height: character caps, four lines shared (2026-12-14)
+## 899. Every DailyFAM tile one height: character caps, four lines shared (2026-12-14)
 
-**Asked.** Over §896's deck of six ways ("DailyFAM tiles: six ways to one
+**Asked.** Over §898's deck of six ways ("DailyFAM tiles: six ways to one
 height"), the owner: "go with option A, and build the levels of option E as
 well, character caps".
 

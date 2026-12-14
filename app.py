@@ -13068,7 +13068,7 @@ def _short_cards(tiles: list[dict]) -> None:
         if tile.get("title"):
             tile["card_title"] = startup.short_title(tile["title"])
         if tile.get("angle"):
-            # The title and its line share four lines (§897): the line's
+            # The title and its line share four lines (§899): the line's
             # budget is what the title leaves.
             tile["card_angle"] = startup.short_hook(
                 tile["angle"], startup.card_line_limit(

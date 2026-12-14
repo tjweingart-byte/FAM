@@ -273,7 +273,7 @@ def test_a_cards_reason_is_its_own_line_and_the_hook_is_untouched():
     assert "let why: String" in _struct(api, "Tile")
     card = _struct(_swift("Views/DailyView.swift"), "TileCard")
     # Longer since §831 put the subject line above the title.
-    # The words moved into `words` with §897's four shared lines.
+    # The words moved into `words` with §899's four shared lines.
     body = _func(card, "private var words: some View", 2400)
     # Since §713 the line is the reason; since §811 "Because you follow X" (related) or the filler's words.
     assert "if !becauseText.isEmpty { because.padding(.top, 5) }" in body

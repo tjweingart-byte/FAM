@@ -732,7 +732,7 @@ struct TileCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, 3)
                 }
-                // Four lines of words, shared (§897, `fitSeedWords`): a
+                // Four lines of words, shared (§899, `fitSeedWords`): a
                 // hidden two lines of title and two of line set the height
                 // at any text size, and the words lie over it, so every
                 // tile on a rail is one height.
@@ -824,7 +824,7 @@ struct TileCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The line's share of the four (§897): three under a title short enough
+    /// The line's share of the four (§899): three under a title short enough
     /// to be one line whatever its letters (`startup.TITLE_ONE_LINE_CHARS`),
     /// two under a longer one, one fewer for a score or a filler line. The
     /// web measures the title as drawn; here the server's count decides.
@@ -1044,7 +1044,7 @@ struct TileCard: View {
             default: text = Text("Playing across FAM now")
             }
         }
-        // Held to its share of the tile's four lines by `words` (§897).
+        // Held to its share of the tile's four lines by `words` (§899).
         return text
             .font(FAMFont.body(10))
             .foregroundStyle(Self.cardText.opacity(0.86))
