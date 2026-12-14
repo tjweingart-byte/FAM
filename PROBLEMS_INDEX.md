@@ -893,5 +893,5 @@ and `limit` = Lines.
 | 54062 | 73 | 900. What made Claude per episode rise, and three changes (2026-12-14) |
 | 54135 | 78 | 901. Every Division I college team, by conference (2026-12-14) |
 | 54213 | 44 | 902. The stock pages' lines and prices kept in MongoDB Atlas (2026-12-14) |
-| 54257 | 64 | 903. An episode stopped at 0:20 of a 1:30 tile: five guards against an episode that ends early (2026-12-14) |
-| 54321 | 50 | 904. A missing summary filled after the store (2026-12-14) |
+| 54257 | 72 | 903. An episode stopped at 0:20 of a 1:30 tile: five guards against an episode that ends early (2026-12-14) |
+| 54329 | 50 | 904. A missing summary filled after the store (2026-12-14) |

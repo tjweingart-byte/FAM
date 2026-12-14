@@ -191,8 +191,10 @@
      (`_continue_if_short`, `CONTINUE_SHORT=1`): when the writer ended under
      the floor or without its close, the same writer is asked once to carry
      on from what was said - no repeats, no filler, close last - inside the
-     room the cap leaves. Search and Go Deeper only; written-ahead episodes
-     are not kept instead (2). Not a cold open and not filler
+     room the cap leaves. At every tap a listener is waiting on - a search,
+     Go Deeper, and a tile tapped before it was written ahead
+     (`_writer_path == "search"`); a written-ahead episode is never
+     continued, it is not kept instead (2). Not a cold open and not filler
      (`rule:no-filler`): it is the rest of the same piece, from the same
      material, and nothing plays until it is written.
 <!-- rule:structured-scripts -->
