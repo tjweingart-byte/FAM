@@ -886,5 +886,7 @@ and `limit` = Lines.
 | 53636 | 54 | 893. Hockey's player stats from its box scores, and the starting goalies (2026-12-14) |
 | 53690 | 91 | 894. The 12.13.26 implementations packet II: a league opens to its teams, and Made for you moves on after an open (2026-12-14) |
 | 53781 | 82 | 895. A college game reached a Lakers follower through a shared nickname: games in their league, the level checked, shared nicknames out of the tree (2026-12-14) |
-| 53863 | 48 | 896. An NFL card's quarter, and one height for every game card (2026-12-14) |
-| 53911 | 36 | 897. Every DailyFAM tile one height: character caps, four lines shared (2026-12-14) |
+| 53863 | 80 | 896. Every topic in the picker wears a drawing of its own (2026-12-14) |
+| 53943 | 33 | 897. The picker's drawings: quiet until picked (2026-12-14) |
+| 53976 | 48 | 898. An NFL card's quarter, and one height for every game card (2026-12-14) |
+| 54024 | 36 | 899. Every DailyFAM tile one height: character caps, four lines shared (2026-12-14) |
