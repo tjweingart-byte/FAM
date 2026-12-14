@@ -76,7 +76,7 @@ def test_same_markup_so_every_tap_still_lands():
 def test_the_sentence_shows_capitalised_under_the_title():
     """The owner, 12.9: "the whole descriptive sentence should be visible
     (and right under the title). Also, capitalize the first letter of those
-    sentences." Since §896 (the owner 12.14: "go with option A ... character
+    sentences." Since §897 (the owner 12.14: "go with option A ... character
     caps") the line is written short enough to be whole, and is drawn as the
     server cut it inside the lines its title leaves; the first letter is
     still a capital."""

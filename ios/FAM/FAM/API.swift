@@ -2027,7 +2027,7 @@ struct Tile: Decodable, Identifiable, Hashable {
 
     /// The card's one line under the title: its short line, else the angle,
     /// else the subtitle (`seedHook` on the web), drawn as the server cut it
-    /// to fit the lines its title leaves (§896), with a capital first letter
+    /// to fit the lines its title leaves (§897), with a capital first letter
     /// (§831, the owner 12.9: "capitalize the first letter of those
     /// sentences").
     var hook: String {

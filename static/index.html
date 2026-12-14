@@ -3956,7 +3956,7 @@
      ends at them. */
   .feed-rail .seed-why, .sec-grid .seed-why{ display:block; -webkit-line-clamp:unset;
     overflow:visible; margin-top:2px; font-size:10px; line-height:1.38; }
-  /* **Four lines of words, shared** (§896, the owner 12.14: "go with option
+  /* **Four lines of words, shared** (§897, the owner 12.14: "go with option
      A, and build the levels of option E as well, character caps"). The
      server caps a title at 38 characters and its line at 52, or 80 under a
      one-line title (`startup.card_line_limit`); `fitSeedWords` measures the
@@ -4158,7 +4158,7 @@
     color:var(--text-muted); display:flex; flex-wrap:nowrap; gap:0 6px; align-items:baseline;
     min-height:1.35em; white-space:nowrap; overflow:hidden; }
   .sc-odds-src{ color:var(--text-faint); font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; }
-  /* On one line (§895), the prices shorten with "…" and the source never
+  /* On one line (§896), the prices shorten with "…" and the source never
      does: it is what says this is a forecast. */
   .sc-odds-bits{ flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .sc-odds-src{ flex:none; }
@@ -22186,9 +22186,9 @@
   }
 
   function seedHook(sectionKey, topic){
-    // The card's own short line (§747), else the whole one. Until §896 a
+    // The card's own short line (§747), else the whole one. Until §897 a
     // line the server could only cut with an ellipsis gave way to the whole
-    // angle (§831); since §896 the card's line is drawn as the server cut it, within the
+    // angle (§831); since §897 the card's line is drawn as the server cut it, within the
     // lines its title leaves: the whole angle no longer stands in for a cut
     // one, as the tile is one height (the owner chose character caps, with
     // the clamp as the net for a line written before them).
@@ -22203,7 +22203,7 @@
     return "Playing across FAM now";
   }
 
-  // **A tile's words are four lines, shared** (§896): two of title at most
+  // **A tile's words are four lines, shared** (§897): two of title at most
   // (clamped), the line the rest. Measured as drawn, so a title that wraps
   // where the server's count guessed it would not still leaves the tile its
   // height. A card is fitted once it is on screen (a hidden rail measures
