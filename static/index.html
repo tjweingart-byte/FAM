@@ -36620,8 +36620,10 @@
       logoOf(label);
       return (logoMemo.grounds || {})[String(label || "").toLowerCase()] || "light";
     }
+    // A league always opens, to its teams with its own row on top (the
+    // owner's 12.13.26 packet II: "you click it and it shows the teams").
     function cellHTML(w, label){
-      var on = picked(label), opens = kidsOf(w, label).length > 0;
+      var on = picked(label), opens = kidsOf(w, label).length > 0 || isLeague(w, label);
       return '<button type="button" class="ob-row ob-cell' + (groundOf(label) === "dark" ? " ob-on-dark" : "") + '" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(w.label)
         + '" data-world="' + escapeHtml(w.id) + '" data-opens="' + (opens ? "1" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"'
         + ' aria-label="' + escapeHtml(label) + (opens ? ", opens what is under it" : "") + '" onclick="Onboarding.cell(this)">'
@@ -36636,17 +36638,15 @@
       return html || '<p class="ob-empty">Nothing here yet. Type any topic above to follow it.</p>';
     }
     // One subject opened: back to the circles, a league's own row (to
-    // follow every game of it), then what is under it - a grid of logos
-    // when its teams have them (§822), else rows, each with its own way
-    // down. A sport is never followed whole (§841): it has no row here.
+    // follow every game of it), then what is under it A to Z, one row
+    // each with its logo on the left (the owner's 12.13.26 packet II; it
+    // was a grid of logos, §822), each with its own way down. A sport is
+    // never followed whole (§841): it has no row here.
     function openedHTML(w, label){
       var kids = kidsOf(w, label);
       var back = '<button type="button" class="ob-back" data-world="' + escapeHtml(w.id) + '"'
         + ' onclick="Onboarding.league(this.dataset.world, \'\')">‹ All sports</button>';
-      var grid = kids.some(function(k){ return !!logoOf(k.label); });
-      var under = grid
-        ? '<div class="ob-teams">' + kids.map(function(k){ return teamHTML(k.label, label, w.id); }).join("") + '</div>'
-        : kids.map(function(k){
+      var under = kids.map(function(k){
             var more = kidsOf(w, k.label);
             return rowHTML(k.label, label, w.id, "", more.length > 0)
               + (expanded[k.label] ? '<div class="ob-sub-rows">' + more.map(function(m){

@@ -1033,8 +1033,7 @@ struct DoorTopicsStep: View {
     }
 
     /// Leagues, then Sports, a circle each; or one subject opened: back to
-    /// the circles, its own row, then what is under it (a grid of logos
-    /// when its teams have them, §822).
+    /// the circles, its own row, then what is under it as rows, logo left.
     @ViewBuilder private func sportsView(_ w: FollowWorld) -> some View {
         if !league.isEmpty {
             Button {
@@ -1050,31 +1049,24 @@ struct DoorTopicsStep: View {
             // never followed whole (§841), so it has none - unless it was
             // followed before, and the row is how it is let go.
             if isLeague(w, league) || door.picked(league) { row(league, w.label, w.id) }
+            // What is under it A to Z, one row each with its logo on the
+            // left (the owner's 12.13.26 packet II; it was a grid, §822).
             let under = kids(w, league)
-            if under.contains(where: { !door.logoOf($0.label).isEmpty }) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
-                          spacing: 10) {
-                    ForEach(under, id: \.label) { t in teamCell(t.label, league, w.id) }
-                }
-                .padding(.top, 12)
-                .padding(.bottom, 6)
-            } else {
-                ForEach(under, id: \.label) { k in
-                    let more = kids(w, k.label)
-                    HStack(spacing: 0) {
-                        row(k.label, league, w.id)
-                        if !more.isEmpty {
-                            Button { toggleOpen(k.label) } label: {
-                                Image(systemName: open.contains(k.label) ? "minus" : "chevron.right")
-                                    .foregroundStyle(FAMColor.textMuted).frame(width: 40, height: 44)
-                            }
-                            .accessibilityLabel("What is under \(k.label)")
+            ForEach(under, id: \.label) { k in
+                let more = kids(w, k.label)
+                HStack(spacing: 0) {
+                    row(k.label, league, w.id)
+                    if !more.isEmpty {
+                        Button { toggleOpen(k.label) } label: {
+                            Image(systemName: open.contains(k.label) ? "minus" : "chevron.right")
+                                .foregroundStyle(FAMColor.textMuted).frame(width: 40, height: 44)
                         }
+                        .accessibilityLabel("What is under \(k.label)")
                     }
-                    if open.contains(k.label) {
-                        ForEach(more, id: \.label) { m in
-                            row(m.label, k.label, w.id).padding(.leading, 22)
-                        }
+                }
+                if open.contains(k.label) {
+                    ForEach(more, id: \.label) { m in
+                        row(m.label, k.label, w.id).padding(.leading, 22)
                     }
                 }
             }
@@ -1114,7 +1106,8 @@ struct DoorTopicsStep: View {
     /// with nothing under it is followed by the tap, its check in the corner.
     private func sportCell(_ label: String, _ w: FollowWorld) -> some View {
         let on = door.picked(label)
-        let opens = !kids(w, label).isEmpty
+        // A league always opens, to its teams (the owner's 12.13.26 packet II).
+        let opens = !kids(w, label).isEmpty || isLeague(w, label)
         return VStack(spacing: 9) {
             Button {
                 if opens {

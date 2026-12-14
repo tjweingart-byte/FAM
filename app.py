@@ -12297,8 +12297,12 @@ async def follow_tree(request: Request) -> dict:
 
     # A league wears its own mark (§830, `team_logos.LEAGUE_MARKS`), drawn
     # in a circle as ESPN's Browse page draws them; a team its approved logo.
-    return team_logos.dress_follow_tree(
-        episode_logos.dress_follow_tree(topics_mod.follow_tree()))
+    # Every league opens to its sides (the owner's 12.13.26 packet II), the
+    # ones the tree does not hold listed by `followable_teams`.
+    import followable_teams
+
+    return team_logos.dress_follow_tree(episode_logos.dress_follow_tree(
+        followable_teams.dress_follow_tree(topics_mod.follow_tree())))
 
 
 #: Followed by at least this many accounts before a topic is "popular on
@@ -15483,11 +15487,18 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
     written = _written_probe(minutes, shared)
     place = _place_for(request)
     circle = _listening_shown(SOCIAL.circle_of(user))
-    # What Made for you showed before today and they never played (§747).
+    # What Made for you showed before today and they never played (§747),
+    # and what it showed on an earlier open today (the owner's 12.13.26
+    # packet II), longest ago first: left off while there is anything new.
     today = _day_start()
     passed = (EVENTS.passed_over(user, "from_history", before=today,
                                  since=today - topics_mod.PASSED_OVER_DAYS * 86400.0)
               if remembers else set())
+    skipped = ([t for t in EVENTS.passed_over(
+                    user, "from_history", ordered=True, since=today,
+                    before=time.time() - topics_mod.PASSED_OVER_GAP)
+                if t not in passed]
+               if remembers else [])
     feed = topics_mod.build_feed(
         EVENTS, user, interests=_interests_for(request, interests),
         circle=circle, written=written,
@@ -15497,7 +15508,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         place=place.words, place_name=place.label,
         has_account=_has_account(request),
         country=_country_for(request, place), shelves=shelves, passed=passed,
-        own_tiles=_demo_tiles(request))
+        own_tiles=_demo_tiles(request), skipped=skipped)
     ask = feed.get("follow_ask") or {}
     if ask and content_filter.scrub(ask.get("topic", "")) != ask.get("topic"):
         feed["follow_ask"] = {}

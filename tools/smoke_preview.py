@@ -6135,6 +6135,18 @@ def main() -> int:
             teams = page.eval_on_selector_all("#obList .ob-row", "e => e.map(x => x.dataset.label)")
             assert teams[0] == "NFL" and "Philadelphia Eagles" in teams, teams[:5]
             assert teams[1:] == sorted(teams[1:], key=str.lower), "the league's teams are not A to Z"
+            # §894: every league opens, MLS too (it was tap-to-follow),
+            # to rows A to Z under its own row - no grid.
+            page.click("#obList .ob-back")
+            page.wait_for_selector('#obList .ob-cell[data-label="Major League Soccer"]', timeout=5000)
+            assert not page.query_selector('#obList .ob-cell[data-label="Major League Soccer"] .ob-check'), \
+                "a league's circle is still tap-to-follow"
+            page.click('#obList .ob-cell[data-label="Major League Soccer"] .ob-cell-n')
+            page.wait_for_timeout(200)
+            clubs = page.eval_on_selector_all("#obList .ob-row", "e => e.map(x => x.dataset.label)")
+            assert clubs[0] == "Major League Soccer" and "Seattle Sounders" in clubs, clubs[:5]
+            assert clubs[1:] == sorted(clubs[1:], key=str.lower), "a league's sides are not A to Z"
+            assert not page.query_selector("#obList .ob-teams"), "an opened league is still a grid"
             # §841: a sport opens to what is under it and is never
             # followed whole - no check on its circle, no row of its own.
             page.click("#obList .ob-back")
@@ -6196,6 +6208,12 @@ def main() -> int:
             # switch redraws the line ending at the shown price.
             page.evaluate("""() => askLiveCard('quote-MRVL')""")
             page.wait_for_selector("#screen-stock.active #stkPlot", timeout=5000)
+            # The page is still sliding in: measured now, the chart sits
+            # 240px right of where it lands, and the drag reads its last
+            # point (§894). Wait until it has stopped moving.
+            page.wait_for_function("""() => { const b = document.getElementById('stkPlot').getBoundingClientRect();
+                const was = window.__stkX; window.__stkX = b.left; return was === b.left; }""",
+                                   polling=100, timeout=5000)
             tabs = page.eval_on_selector_all(".stk-tabs button", "bs => bs.map(b => b.textContent)")
             assert tabs == ["1D", "1W", "1M", "6M"], tabs
             assert page.get_attribute('.stk-tabs [data-range="1D"]', "aria-pressed") == "true"
