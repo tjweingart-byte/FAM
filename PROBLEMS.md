@@ -53550,3 +53550,16 @@ each team cost a wasted request every sweep.
 **Tests.** `tests/test_matchup_865.py::test_nfl_team_season_stats_sends_team_ids_as_an_array`
 (fails on the old code). The other two §865 guesses (hockey's stat names,
 hockey's leader lists) are still unread against the real API.
+
+## 891. `test_cost_watch_492` failed whenever a suite crossed UTC midnight (2026-12-14)
+
+**Seen.** CI on `Main` (7fb963f, 00:04 UTC) and a local `dev.sh check`
+the same night: `assert 7.5 == 0.5` on the Claude cents per episode.
+
+**Cause.** The test took `NOW = time.time()` at import; the spend it records
+is stamped with the real clock minutes later. Across midnight the spend lands
+on a UTC day the report, built at the import-time `NOW`, never reaches, so
+the nightly 7.00 is not taken out. The code was right; the test's clock was
+stale. Reproduced by pinning the old `NOW` to 23:59:59.
+
+**Fix.** Each test reads the clock after its spend. No module-level `NOW`.
