@@ -900,3 +900,4 @@ and `limit` = Lines.
 | 54472 | 29 | 907. NHL box scores, NHL goalies and fight cards sent a list parameter without its brackets (2026-12-14) |
 | 54501 | 54 | 908. iOS build 27: the audit of Main since build 26 (2026-12-14) |
 | 54555 | 18 | 909. `test_he_is_never_in_front_of_the_first_word` failed on a loaded CI runner (2026-12-14) |
+| 54573 | 39 | 910. Hockey's scoring leaders as ESPN prints them (2026-12-14) |

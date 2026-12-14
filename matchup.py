@@ -100,7 +100,7 @@ NHL_STARTER_GAMES = 5
 #: leader lists left out). Soccer: 3 match pages, `soccer_pages(40)`, the
 #: team rows and the roster.
 REQUESTS = {"nba": 4, "basketball": 3, "nfl": 4 + 2 * NFL_GAMES_PER_READ, "ncaaf": 3,
-            "soccer": 19, "nhl": 4 + 1 + NHL_GOALIES + 1 + 2 * NHL_BOX_REQUESTS,
+            "soccer": 19, "nhl": 4 + 1 + NHL_GOALIES + 1 + 2 * NHL_BOX_REQUESTS + 3,
             "mlb": 3}
 #: How long the page reads after a sweep may run (§872): in a task of their
 #: own since the sweep's twelve-second ceiling left them nothing on
@@ -794,12 +794,21 @@ def nhl_game_lines(rows: list, team_id) -> dict:
             continue
         pos = str(r.get("position") or player.get("position_code") or "").upper()
         goalie = pos.startswith("G")
-        line = {"player": {k: player.get(k) for k in ("id", "first_name", "last_name", "full_name",
-                                                       "sweater_number", "position_code")},
+        kept = {k: player.get(k) for k in ("id", "first_name", "last_name", "full_name",
+                                            "sweater_number", "position_code")}
+        if kept.get("sweater_number") in (None, "") and r.get("sweater_number") not in (None, ""):
+            kept["sweater_number"] = r.get("sweater_number")
+        if not kept.get("position_code") and pos:
+            kept["position_code"] = pos
+        line = {"player": kept,
                 "goalie": goalie, "g": _num(r.get("goals")) or 0.0,
                 "a": _num(r.get("assists")) or 0.0,
                 "p": _num(r.get("points")) if _num(r.get("points")) is not None
-                else (_num(r.get("goals")) or 0.0) + (_num(r.get("assists")) or 0.0)}
+                else (_num(r.get("goals")) or 0.0) + (_num(r.get("assists")) or 0.0),
+                # ESPN's sub-lines (§910): power-play goals, shots, plus-minus.
+                "ppg": _num(r.get("power_play_goals")) or 0.0,
+                "s": _num(r.get("shots_on_goal")) or 0.0,
+                "pm": _num(r.get("plus_minus")) or 0.0}
         if goalie:
             line.update(saves=_num(r.get("saves")), sa=_num(r.get("shots_against")),
                         ga=_num(r.get("goals_against")),
@@ -807,6 +816,82 @@ def nhl_game_lines(rows: list, team_id) -> dict:
                         decision=str(r.get("decision") or "").upper()[:2],
                         starter=bool(r.get("starter")))
         out.setdefault(gid, {})[player["id"]] = line
+    return out
+
+
+#: A skater's figures the leader rows print, from a box line or a
+#: `season_stats` pair (§910). A box game kept before §910 has no "s".
+SKATER_FIGURES = ("g", "a", "p", "ppg", "s", "pm")
+
+
+def _whole(v) -> str:
+    return _fmt(v or 0.0, 0)
+
+
+def nhl_leader(cat: str, player: dict, v: dict) -> dict:
+    """One hockey leader row as ESPN prints it (§910): the category's
+    figure large, then points "8 G, 32 A", goals "7 PPG, 108 S", assists
+    "17 PPA, 2 +/-". A figure the sums lack is left out, never a 0."""
+    have = v.get("detail", True)
+    if cat == "points":
+        value, sub = v["p"], [f"{_whole(v['g'])} G", f"{_whole(v['a'])} A"]
+    elif cat == "goals":
+        value, sub = v["g"], ([f"{_whole(v['ppg'])} PPG", f"{_whole(v['s'])} S"] if have else [])
+    else:
+        value, sub = v["a"], []
+        if v.get("ppa") is not None:
+            sub.append(f"{_whole(v['ppa'])} PPA")
+        if have:
+            sub.append(f"{_whole(v['pm'])} +/-")
+    return _person(player, _whole(value), ", ".join(sub))
+
+
+#: A skater's `season_stats` pair names, normalised, each with the other
+#: spellings read (the leader types' snake case normalises the same).
+SKATER_STATS = {"gp": ("gamesplayed",), "g": ("goals",), "a": ("assists",), "p": ("points",),
+                "ppg": ("powerplaygoals",), "ppp": ("powerplaypoints",),
+                "s": ("shots", "shotsongoal"), "pm": ("plusminus",)}
+
+
+def skater_season(pairs: list) -> dict:
+    """A skater's `players/{id}/season_stats` pairs -> {gp, g, a, p, ppg,
+    ppp, s, pm}, each None when not given."""
+    values = {_norm(p.get("name")): _num(p.get("value")) for p in pairs or []
+              if isinstance(p, dict) and _num(p.get("value")) is not None}
+    return {k: next((values[n] for n in names if values.get(n) is not None), None)
+            for k, names in SKATER_STATS.items()}
+
+
+def nhl_official_leaders(box: dict, seasons: dict) -> dict:
+    """The box score's leaders with each one's own season line laid over
+    (§910): the provider's figures, power-play assists among them. Only
+    for a player whose games played match the team's box scores - a
+    player traded in carries another club's games in his line."""
+    out = dict(box.get("leaders") or {})
+    for cat, who in (box.get("leader_whos") or {}).items():
+        line = seasons.get(who["id"]) or {}
+        if line.get("gp") is None or line["gp"] != who["gp"]:
+            continue
+        if any(line.get(k) is None for k in ("g", "a", "p")):
+            continue
+        v = {k: line.get(k) for k in ("g", "a", "p", "ppg", "s", "pm")}
+        v["detail"] = all(v[k] is not None for k in ("ppg", "s", "pm"))
+        if line.get("ppp") is not None and line.get("ppg") is not None:
+            v["ppa"] = line["ppp"] - line["ppg"]
+        out[cat] = nhl_leader(cat, who["player"], v)
+    return out
+
+
+async def _nhl_leader_seasons(client, league, box: dict, season) -> dict:
+    """Each box leader's own season line, one request a player (at most
+    three, usually two: points and assists are often one man)."""
+    out = {}
+    for who in (box.get("leader_whos") or {}).values():
+        if who["id"] in out:
+            continue
+        data = await client.get(league, "season", f"players/{who['id']}/season_stats",
+                                {"season": season})
+        out[who["id"]] = skater_season((data or {}).get("data") or [])
     return out
 
 
@@ -828,10 +913,12 @@ def nhl_box_side(held: dict, finished: list) -> dict:
         played = [pid for pid, line in lines.items() if line.get("goalie") and _goalie_played(line)]
         for pid, line in lines.items():
             if not line.get("goalie"):
-                t = skaters.setdefault(pid, {"player": line.get("player") or {}, "g": 0.0, "a": 0.0,
-                                             "p": 0.0, "gp": 0})
-                for k in ("g", "a", "p"):
+                t = skaters.setdefault(pid, dict({k: 0.0 for k in SKATER_FIGURES},
+                                                 player=line.get("player") or {}, gp=0,
+                                                 detail=True))
+                for k in SKATER_FIGURES:
                     t[k] += line.get(k) or 0.0
+                t["detail"] = t["detail"] and "s" in line
                 t["gp"] += 1
                 continue
             if pid not in played:
@@ -855,12 +942,15 @@ def nhl_box_side(held: dict, finished: list) -> dict:
             # A shutout: a win he played alone without a goal against.
             if decision.startswith("W") and not line.get("ga") and len(played) == 1:
                 k["so"] += 1
-    leaders = {}
+    leaders, leader_whos = {}, {}
     rows = list(skaters.values())
     for cat, field in (("points", "p"), ("goals", "g"), ("assists", "a")):
         best = _best(rows, lambda r, f=field: r[f])
         if best:
-            leaders[cat] = _person(best["player"], _fmt(best[field], 0), f"{best['gp']} GP")
+            leaders[cat] = nhl_leader(cat, best["player"], best)
+            if (best["player"] or {}).get("id") is not None:
+                leader_whos[cat] = {"id": best["player"]["id"], "gp": best["gp"],
+                                   "player": best["player"]}
     table, season = [], {}
     for k in keepers.values():
         sv = k["saves"] / k["sa"] if k["sa"] else None
@@ -874,8 +964,8 @@ def nhl_box_side(held: dict, finished: list) -> dict:
                                 f"{sv:.3f}".lstrip("0") if sv is not None else "\u2014",
                                 _fmt(k["so"], 0)]})
     table.sort(key=lambda x: -(x["starts"] or 0))
-    return {"leaders": leaders, "goalies": [{"person": x["person"], "cells": x["cells"]}
-                                            for x in table[:2]],
+    return {"leaders": leaders, "leader_whos": leader_whos,
+            "goalies": [{"person": x["person"], "cells": x["cells"]} for x in table[:2]],
             "goalie_season": season}
 
 
@@ -893,7 +983,10 @@ async def _nhl_box(client, league, team_id, season) -> tuple:
     finished = [g.get("id") for g in games if isinstance(g, dict) and g.get("id") is not None
                 and not g.get("postseason") and bs.status_of(g) == live_facts.FINAL
                 and (g.get("season") in (None, season))]
-    new = [g for g in finished if g not in held["games"]]
+    # A game kept before §910 lacks the sub-line figures: read again after
+    # every unread one, and the side stays partial (asked hourly) till done.
+    stale = [g for g in finished if g in held["games"] and _stale_box(held["games"][g])]
+    new = [g for g in finished if g not in held["games"]] + stale
     for n in range(NHL_BOX_REQUESTS):
         chunk = new[n * NHL_GAMES_PER_REQUEST:(n + 1) * NHL_GAMES_PER_REQUEST]
         if not chunk:
@@ -904,7 +997,12 @@ async def _nhl_box(client, league, team_id, season) -> tuple:
         lines = nhl_game_lines(rows, team_id)
         for gid in chunk:
             held["games"][gid] = lines.get(gid) or {}
-    return nhl_box_side(held, finished), all(g in held["games"] for g in finished)
+    return nhl_box_side(held, finished), all(g in held["games"] and not _stale_box(held["games"][g])
+                                             for g in finished)
+
+
+def _stale_box(lines: dict) -> bool:
+    return any(not line.get("goalie") and "s" not in line for line in (lines or {}).values())
 
 
 def nhl_starters(rows: list) -> dict:
@@ -1178,8 +1276,18 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
         except Exception as exc:  # noqa: BLE001 - the box sums are sections, never the page
             log.info("matchup: nhl %s box scores not read: %s", team_id, exc)
         if box:
-            # The box score's own fields win over the guessed names (§893).
-            side["leaders"] = {**side["leaders"], **box["leaders"]}
+            # The box score's own fields win over the guessed names (§893),
+            # and each leader's own season line over the sums (§910).
+            leaders = box["leaders"]
+            if box.get("leader_whos"):
+                try:
+                    seasons = await _nhl_leader_seasons(client, league, box, season)
+                    leaders = nhl_official_leaders(box, seasons)
+                except balldontlie.RateLimited:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - the sums stand without it
+                    log.info("matchup: nhl %s leaders' season lines not read: %s", team_id, exc)
+            side["leaders"] = {**side["leaders"], **leaders}
             side["goalie_season"] = box["goalie_season"]
             if box["goalies"]:
                 side["goalies"] = box["goalies"]

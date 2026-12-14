@@ -54569,3 +54569,42 @@ never broken.
 4 s wait), and the test asserts the first sentence came before that moment.
 A writer that waited for the plan still fails it; a slow machine does not.
 `run(..., absolute=True)` gives the sentences' times on the same clock.
+
+## 910. Hockey's scoring leaders as ESPN prints them (2026-12-14)
+
+**What the owner saw.** Mammoth at Avalanche on TestFlight: the
+goaltenders table and the team bars, and no player figures; beside it
+ESPN's Panthers-Flyers page. "Hockey should show individual stats too, in
+the same format as basketball. It should show the points leader, assists
+leader, and goals leader on each team. Make the numbers the same that
+espn has."
+
+**Cause.** The section was there (`LEADERS["nhl"]`, "Scoring leaders",
+drawn by the same `leaders` renderer as basketball's), but §893 fills it
+from the summed box scores only once every finished game is in, a backfill
+of about four hourly reads a team; until then only the league leader lists
+fill in, which came back empty on production. Its sub-line was "34 GP",
+not ESPN's.
+
+**Fix.** Each leader row now carries ESPN's sub-line: points "8 G, 32 A",
+goals "7 PPG, 108 S", assists "17 PPA, 2 +/-" (`matchup.nhl_leader`). The
+box line keeps `power_play_goals`, `shots_on_goal`, `plus_minus` and the
+row's `sweater_number` (the spec's `NHLBoxScore` fields). Power-play
+assists are not in a box score, so once the sums name a side's leaders
+their own `players/{id}/season_stats` are read (one request a player,
+usually two) and laid over: the provider's season figures, and PPA as
+power-play points less power-play goals (`nhl_official_leaders`). A line
+is used only when its games played equal the player's games in this
+team's box scores - a player traded in carries another club's games.
+Without it the row keeps the sums and leaves PPA out, never a 0. A box
+game kept before this has no shots: such games are read again after the
+unread ones, the side stays partial (asked hourly) meanwhile, and the
+goals and assists sub-lines stay blank until they are in.
+`REQUESTS["nhl"]` +3.
+
+**Tests.** `tests/test_matchup_865.py` (4 new, 1 changed).
+
+**Not verified.** No BALLDONTLIE key here: `season_stats` pair names for a
+skater (`gamesPlayed`, `powerPlayPoints`, `plusMinus`, `shots`, or their
+snake-case forms) are read by normalised name, as the goalies' are; if
+they differ, the rows keep the box sums and drop PPA.

@@ -160,7 +160,8 @@ follow the game's phase ("Hear the preview", "Hear the game so far", "Hear
 how it ended") - the old sheet's question, so nothing is written before it
 is pressed; then, per sport, season leaders (basketball: points, rebounds,
 assists per game; football: passing, rushing, receiving yards; hockey:
-points, goals, assists), soccer's top three scorers and assisters, and team
+points, goals, assists, each with ESPN's sub-line - "8 G, 32 A", "7 PPG,
+108 S", "17 PPA, 2 +/-" - from the leader's own season line, §910), soccer's top three scorers and assisters, and team
 stats drawn as bars. **The figures are read on the sports sweep's clock,
 never by the page** (`rule:sweep-on-demand`): `matchup.refresh` beside the
 odds, each team at most every six hours, inside the minute's listener
