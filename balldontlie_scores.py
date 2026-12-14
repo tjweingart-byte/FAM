@@ -77,7 +77,10 @@ SHAPES = {
     "wnba": Shape("games"),
     "ncaab": Shape("games", period="half"),
     "ncaaw": Shape("games"),
-    "nfl": Shape("games", max_live_hours=5.0, period=""),
+    # Quarters, like college football (12.14.26, the owner over a live
+    # Bills-Packers card with no clock: "can we add quarter and time to
+    # the NFL tiles?"): blank, a live NFL card had nothing under its score.
+    "nfl": Shape("games", max_live_hours=5.0),
     "ncaaf": Shape("games", max_live_hours=5.0),
     "mlb": Shape("games", unit="runs", max_live_hours=6.0, period="inning"),
     "cbb": Shape("games", unit="runs", max_live_hours=6.0, period="inning"),
@@ -241,24 +244,66 @@ def _ordinal(n: int) -> str:
     return f"{n}{suffix}"
 
 
+def _provider_detail(row: dict) -> str:
+    """Where the game stands in the provider's own words: its detail field."""
+    detail = str(row.get("period_detail") or row.get("status_detail")
+                 or "").strip()
+    if detail and not re.fullmatch(r"(?i)(in progress|live|in_progress)", detail):
+        return detail
+    return ""
+
+
+def _status_said(row: dict) -> str:
+    """A `status` that names a part of the game, read only when the row
+    gives no period ("2nd Quarter", "Halftime", "End of 3rd") - never one
+    that is only a state word or a start time."""
+    # The NFL's game row has no period or clock of its own (its published
+    # spec: `status`, `status_state` and the quarters' points; the clock is
+    # only in play-by-play), so its `status` is where the quarter is said.
+    status = str(row.get("status") or "").strip()
+    if status and len(status) <= 28 and re.search(
+            r"(?i)\b(qtr|quarter|half|halftime|period|\d?OT|overtime|inning|end of|Q[1-4])\b",
+            status):
+        return status
+    return ""
+
+
+def _period(row: dict) -> Optional[int]:
+    """The part of the game under way, as the provider numbers it."""
+    return _int(row.get("period"))
+
+
+#: How many parts a game has before overtime, where the count is the rule.
+_REGULATION = {"quarter": 4, "half": 2}
+
+
+def _overtime(period: int, shape: Shape) -> int:
+    """Which overtime a period is (1, 2 ...), else 0: a quarter past the
+    fourth or a half past the second is overtime, never a "5th Quarter"."""
+    regulation = _REGULATION.get(shape.period)
+    return period - regulation if regulation and period > regulation else 0
+
+
 def where_said(row: dict, shape: Shape) -> str:
     """Where a game under way stands, from the provider's own fields only.
     "" when it does not say - the writer then names no period, which is what
     ScoreGuard requires without a stated one."""
     row = row or {}
-    detail = str(row.get("period_detail") or row.get("status_detail")
-                 or "").strip()
-    if detail and not re.fullmatch(r"(?i)(in progress|live|in_progress)", detail):
+    detail = _provider_detail(row)
+    if detail:
         return detail
-    period = _int(row.get("period"))
-    if period and shape.period:
-        if row.get("in_intermission"):
-            return f"the intermission after the {_ordinal(period)} {shape.period}"
-        clock = str(row.get("time_remaining") or row.get("time")
-                    or row.get("display_clock") or "").strip()
-        said = f"the {_ordinal(period)} {shape.period}"
-        return f"{said}, {clock} left" if clock and shape.period != "inning" else said
-    return ""
+    period = _period(row)
+    if not (period and shape.period):
+        return _status_said(row)
+    said = f"the {_ordinal(period)} {shape.period}"
+    extra = _overtime(period, shape)
+    if extra:
+        said = "overtime" if extra == 1 else f"the {_ordinal(extra)} overtime"
+    if row.get("in_intermission"):
+        return f"the intermission after {said}"
+    clock = str(row.get("time_remaining") or row.get("time")
+                or row.get("display_clock") or "").strip()
+    return f"{said}, {clock} left" if clock and shape.period != "inning" else said
 
 
 def where_shown(row: dict, shape: Shape) -> str:
@@ -269,14 +314,16 @@ def where_shown(row: dict, shape: Shape) -> str:
     Half"), else the same shape built from its period and clock: "5:21 - 2nd
     Quarter", "2nd Quarter". `where_said` stays the spoken sentence's."""
     row = row or {}
-    detail = str(row.get("period_detail") or row.get("status_detail")
-                 or "").strip()
-    if detail and not re.fullmatch(r"(?i)(in progress|live|in_progress)", detail):
+    detail = _provider_detail(row)
+    if detail:
         return detail
-    period = _int(row.get("period"))
+    period = _period(row)
     if not (period and shape.period):
-        return ""
+        return _status_said(row)
     said = f"{_ordinal(period)} {shape.period.capitalize()}"
+    extra = _overtime(period, shape)
+    if extra:
+        said = "OT" if extra == 1 else f"{extra}OT"
     if row.get("in_intermission"):
         return f"End of {said}"
     # Only the clock itself: a provider's "Q2 5:21" would say the quarter

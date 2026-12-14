@@ -218,6 +218,21 @@ MAX_HOOK = 58
 #: written before that, or one that ran on, is cut back here at a clause.
 MAX_CARD_TITLE_WORDS = 8
 
+#: **Characters decide a tile's height, not words** (§899, the owner 12.14:
+#: "go with option A, and build the levels of option E as well, character
+#: caps"). A DailyFAM tile's words are four lines, shared: two lines of a
+#: title hold 42-48 characters and one line 18-23 (measured with Bricolage
+#: Grotesque and Geist at the tile's 156px), two lines of its line 55-61 and
+#: three 86-93. So a title is at most `MAX_CARD_TITLE_CHARS`, and its line
+#: `MAX_CARD_LINE`, or `MAX_CARD_LINE_LONG` under a title short enough to be
+#: one line whatever the letters (`TITLE_ONE_LINE_CHARS`). Each sits under
+#: the shortest measured fit, so wide letters still fit. The page measures
+#: the title it drew and holds the line to the lines left (`fitSeedWords`).
+MAX_CARD_TITLE_CHARS = 38
+TITLE_ONE_LINE_CHARS = 18
+MAX_CARD_LINE = 52
+MAX_CARD_LINE_LONG = 80
+
 _CLAUSE = (": ", " - ", " — ", " – ", "; ", ", ")
 _LOOSE_END = {"a", "an", "the", "and", "or", "but", "of", "to", "in", "on",
               "for", "with", "as", "at", "by", "from", "after", "over", "is",
@@ -256,12 +271,21 @@ def short_hook(text: str, limit: int = MAX_HOOK) -> str:
     return " ".join(words).rstrip(" ,;:-.") + "…"
 
 
-def short_title(text: str, limit: int = MAX_CARD_TITLE_WORDS) -> str:
-    """A card's title within `limit` words (§747). Cut only at a clause, so
-    what is left still names the subject; a title with no clause to cut at is
-    left whole rather than ended mid-thought."""
+def short_title(text: str, limit: int = MAX_CARD_TITLE_WORDS,
+                chars: int = MAX_CARD_TITLE_CHARS) -> str:
+    """A card's title within `limit` words and `chars` characters (§747,
+    §899). Cut only at a clause, so what is left still names the subject; a
+    title with no clause to cut at is left whole rather than ended
+    mid-thought (the page's two-line clamp is then the only cut)."""
     text = " ".join(str(text or "").split())
-    if len(text.split()) <= limit:
+    if len(text.split()) <= limit and len(text) <= chars:
         return text
-    head = _clause_head(text, lambda h: 3 <= len(h.split()) <= limit)
+    head = _clause_head(text, lambda h: 3 <= len(h.split()) <= limit and len(h) <= chars)
     return head or text
+
+
+def card_line_limit(card_title: str) -> int:
+    """How long a card's line may be under `card_title` (§899): a title on
+    one line leaves three lines for it, one on two leaves two."""
+    title = " ".join(str(card_title or "").split())
+    return MAX_CARD_LINE_LONG if len(title) <= TITLE_ONE_LINE_CHARS else MAX_CARD_LINE

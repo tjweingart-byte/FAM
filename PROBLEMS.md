@@ -53972,3 +53972,87 @@ without a logo is grey until picked, like any topic.)
 Not verified: the Swift is not compiled here (no toolchain); look at the
 picker on a phone in the next build. The web was checked in screenshots of
 the preview in both themes.
+
+## 898. An NFL card's quarter, and one height for every game card (2026-12-14)
+
+**What the owner saw.** DailyFAM's "Your teams and stocks" strip: UCLA vs
+WASH (NCAAB) live with "14:32 / 2nd Half" under the score, Bills vs Packers
+(NFL) live with nothing under it, and the two cards different heights. "Can
+we add quarter and time to the NFL tiles?"; "A game being live versus not
+live shouldn't change the size vertically, and every game that's live should
+display the score and the time of the game."
+
+**Cause.** `balldontlie_scores.SHAPES["nfl"]` had `period=""`, so a live NFL
+card built no "5:21 - 2nd Quarter". BALLDONTLIE's published NFL spec
+(`www.balldontlie.io/openapi/nfl.yml`, read this time) shows why it matters
+less than it looks: `NFLGame` has **no** period or clock field at all - only
+`status`, `status_state` and the quarters' points. The clock exists only in
+play-by-play (`/nfl/v1/plays`: `period`, `clock_display`), which is
+chronological and paged (two or more reads per game to reach the latest
+play), so it was not added to the sweep unasked ([sweep-on-demand]).
+
+**Changed.** `where_shown` / `where_said` read the provider's detail, then a
+numbered `period` (NFL now `quarter`, like the NCAAF), and only when there is
+no period, a `status` that names a part of the game ("2nd Quarter",
+"Halftime", "Q3 0:12", "End of 3rd"; never a state word or a start time) -
+an NBA row's "2nd Qtr" never wins over the clock built from `period` and
+`time`. A quarter past the fourth, or a half past the second, is overtime
+("OT", "2OT"; said "overtime"), never a "5th Quarter". Every game card (web `scoreCardHTML`,
+iOS `ScoreCardFace`) keeps a two-line slot for the clock and one line for
+Polymarket's prices whatever its state, and a start time sits on a score's
+line height, so a game going live, or final, never changes the strip's
+height. Odds stay on one line: the prices shorten with "…", and the
+"Polymarket" label, which is what marks them as a forecast, never does.
+
+**Not verified.** No key here: what the NFL's `status` says mid-game is
+unseen. If it is only "In Progress", NFL cards still show no quarter, and
+the honest next step is a play-by-play read per live NFL game (the owner's
+call: it costs reads every sweep).
+
+**Also.** A study of six ways to keep DailyFAM's episode tiles one height
+(character caps, ellipsis clamp, title only, words on the picture, a shared
+four-line budget, wide stacked cards), drawn at 2.4x with the app's fonts,
+was published as a deck for the owner. Measured with Bricolage and Geist:
+two lines of a tile's title hold 42-48 characters and two of its line 55-61,
+so the 8-word title cap (57 characters for the Nvidia title) cannot hold two
+lines. Nothing in the tiles was changed.
+
+**Tests.** `tests/test_implementations_757.py` (3 new): the NFL's status
+read as its quarter, a start time never; overtime; a built clock beats an
+NBA status word.
+
+## 899. Every DailyFAM tile one height: character caps, four lines shared (2026-12-14)
+
+**Asked.** Over §898's deck of six ways ("DailyFAM tiles: six ways to one
+height"), the owner: "go with option A, and build the levels of option E as
+well, character caps".
+
+**Measured first.** With Bricolage Grotesque and Geist loaded, at the tile's
+proportions: one line of title holds 18-23 characters, two 42-48; two lines
+of the line 55-61, three 86-93. Words never decided lines: §747's eight-word
+title cap let "Lawmakers grill Nvidia CEO Huang over closed-door hearing"
+(57 characters) run to three lines.
+
+**Built.** `startup.MAX_CARD_TITLE_CHARS` (38) joins the eight words in
+`short_title` (still cut only at a clause; a title with none stays whole and
+the clamp is the net). `card_line_limit` gives the line 80 characters under
+a title of 18 or fewer, else 52, and `app._short_cards` cuts `card_angle` to
+it. The writer's TITLE and SUMMARY, the composer's title and angle and the
+watcher's title and direction are asked in characters too. On the page the
+rail's title clamps at two lines and `fitSeedWords` measures each tile's
+drawn title (on screen, via an IntersectionObserver, and again on fonts and
+resize), takes off a score or filler line, and gives the line the rest of
+four lines as a clamp and an exact height. A card whose words change under it
+(a score line rolling) is fitted again, and cards a redraw removed are let go. `seedHook` no longer swaps a cut
+line for the whole angle (§831's rule, superseded). The iPhone tile reserves
+two lines of each under the words and clips to it, with the line's share
+from the server's count.
+
+**Checked.** The preview's four DailyFAM rails: every tile 224px tall (one
+was 226 until a score line's margin was counted).
+
+**Tests.** `tests/test_dailyfam_tile_895.py` (6); §831's sentence test and
+§747's writer-wording test now pin the new wording.
+
+**Not verified.** The iPhone build (no Xcode here), and the writer's
+compliance with a character count, which needs paid runs (`writing.yml`).
