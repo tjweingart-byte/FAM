@@ -79,7 +79,7 @@ def test_no_cal_football_goes_to_another_football_story(log):
     # §886: its card no longer says which followed topic brought it.
     assert "related" not in tiles[at] and not tiles[at].get("why")
     # Ahead of every tile that only filled the row.
-    fillers = [n for n, t in enumerate(tiles) if t.get("filler")]
+    fillers = [n for n, t in enumerate(tiles) if "filler" in t]
     assert fillers and at < min(fillers)
     # And basketball and the Fed are nobody's kin here.
     assert NBA.title not in titles and FED.title not in titles
@@ -124,10 +124,12 @@ def test_a_filler_says_so_and_a_cold_rail_labels_nothing(log, monkeypatch):
     assert tiles[0]["why"] == "Cal Football"
     # A tile under their own heading is theirs; one from another heading
     # only filled the row, and says so.
+    # §910: the filler line is sent empty, so no card draws it.
     for tile in tiles[1:]:
         ours = "sports" in tile["tags"]
-        assert bool(tile.get("filler")) == (not ours), tile["title"]
-    assert tiles[-1]["filler"] == T.FILLER_LABEL
+        assert ("filler" in tile) == (not ours), tile["title"]
+        assert not tile.get("filler"), tile["title"]
+    assert T.FILLER_LABEL == ""
     feed, cold = made(log, [])
     assert feed["taste_source"] == "startup"
     # §720, the switch off: nothing names Cal Football here, so nothing

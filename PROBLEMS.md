@@ -54569,3 +54569,15 @@ never broken.
 4 s wait), and the test asserts the first sentence came before that moment.
 A writer that waited for the plan still fails it; a slow machine does not.
 `run(..., absolute=True)` gives the sentences' times on the same clock.
+
+## 910. "More to explore" cut off the card's description (2026-12-14)
+
+The owner, with a screenshot of Made for you: "Take out the 'More to
+explore' it cuts off the descriptive sentence." A tile that only filled
+the rail's floor drew `filler` ("More to explore") as a line of its own,
+and both clients take a line from the hook for it (`hookLines` on iOS,
+`fitSeedWord` on the web), so the episode's sentence was clipped to one.
+
+**Fixed.** `topics.FILLER_LABEL` is now empty. The field is still sent
+(`test_ios_app_contract`), so an installed app decodes it, draws no line
+and gives the hook its lines back; no client change was needed.
