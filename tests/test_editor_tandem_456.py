@@ -183,7 +183,7 @@ def test_a_plan_in_time_writes_the_rest_from_it(monkeypatch):
 
 def test_he_is_never_in_front_of_the_first_word(monkeypatch):
     """The first sentence is spoken before his plan comes back. Measured as
-    an order, not a wall-clock budget (§908): a loaded CI runner took 0.65 s
+    an order, not a wall-clock budget (§909): a loaded CI runner took 0.65 s
     to the first word against a 0.4 s ceiling, with the plan still behind it."""
     settings_for(monkeypatch, words=8, wait=4.0)
     returned = []

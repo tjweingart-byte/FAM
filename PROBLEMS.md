@@ -54498,7 +54498,61 @@ error per service, and no NFL call here sends a bare list; the deploy log
 for 12.14 will say which endpoint. The NHL and fight-card fixes are read
 from the error and the code, not from a real request (no key here).
 
-## 908. `test_he_is_never_in_front_of_the_first_word` failed on a loaded CI runner (2026-12-14)
+## 908. iOS build 27: the audit of Main since build 26 (2026-12-14)
+
+**Asked.** The owner, with the sessions merged since build 26: "Ok, its time
+for a new iOS build. Run a full audit to make sure nothing is left out since
+the old build."
+
+**Since build 26** (7fb963f, §889): #515-#531, §890-§907. `staging` held
+nothing `Main` did not. Every commit since build 26 that touched
+`static/index.html` or `fam-audio.js` also touched `ios/`; each section was
+read against the Swift.
+
+| Change | On the iPhone |
+|---|---|
+| §890, §907 BALLDONTLIE list parameters with brackets | Nothing: the sweep |
+| §891 a test across UTC midnight | Nothing: the suite |
+| §892 the stock page's ranges and a moment | Built: `StockChart` in `StockView.swift`, 1D/1W/1M/6M pills, the dot to drag, VoiceOver's adjustable action |
+| §893 hockey's player stats and starting goalies | Nothing new: "Starting goalies" is a `leaders` section, which `MatchupView` already draws |
+| §894 a league opens to its teams; Made for you moves on | Built: `Door.sportCell` opens on `isLeague`, rows not a grid. The rail is the server's |
+| §895 games inside their league and level, shared nicknames | Nothing: the ranker and the tree |
+| §896-§897 a drawing per picker topic, quiet until picked | Built: `SubjectIcons.swift` (182 drawings), `DoorIconGradient` |
+| §898 an NFL card's quarter, one height for game cards | Built: `LiveCards` `ScoreCardFace` |
+| §899 one height for DailyFAM tiles | Built: `DailyView`, four lines shared |
+| §900 Claude per episode | Nothing: models |
+| §901 every Division I team by conference | Built: `Door.sportsView` headings and order |
+| §902 the stock lines kept in Atlas | Nothing: the server's store |
+| §903 episodes that end early | Built: `Player.brokeOff` needs the Opus end marker and says so; the rest is the server's |
+| §904-§906 FCS against ncaa.com, logos on the review page, summary fill | Nothing: server and /admin |
+
+Nothing the iPhone lacked was found.
+
+**The compile.** The last iOS run on `Main` (61ce23d) reads "failure", but
+it never had a runner: queued 39 minutes, then cancelled, no step run.
+`Main`'s `ios/` tree is the same tree as d08a7c3 (9948684), which the iOS
+workflow compiled green (Release, device, unsigned) on its branch.
+
+**Build 26 on phones** (`rule:old-clients`): `/api/follow/tree` gains
+`icon`, which build 26 ignores; `/api/live/stock`
+still sends `closes`, which build 26 draws as a month. Nothing build 26
+decodes was removed.
+
+**The build.** `CURRENT_PROJECT_VERSION` 27. The contract is recut from
+`Main` at 1e0fe9e (`tools/cut_release.py --platform ios --version 1.0.0
+--build 27 --source ios/FAM/FAM --force`): `/api/follow/tree`'s shape now
+holds `icon`; no route added or removed. The cut wiped the registry's
+`notes`; they were put back and a line added.
+
+Tests: `tests/test_build27_ios.py` (4).
+
+**Not verified here:** nothing ran on a phone, and §892-§903's iPhone
+changes, each written without Xcode, have not been seen on one. Look first
+at the picker's drawings and conference headings, the stock page's ranges
+and drag, and DailyFAM's tile heights. The upload is the owner's (Xcode,
+Product > Archive).
+
+## 909. `test_he_is_never_in_front_of_the_first_word` failed on a loaded CI runner (2026-12-14)
 
 **Seen.** PR #525's push run failed one test of 10,222:
 `test_editor_tandem_456::test_he_is_never_in_front_of_the_first_word`,
