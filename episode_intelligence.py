@@ -1446,10 +1446,8 @@ their latest game", "the day it was played". These are slots the writer \
 fills from the evidence.
 - **opening_where** - where it happened, when the place is part of what \
 happened, as the kind of thing: "the race's venue and the country it is \
-in". A place most listeners could not find on a map is placed - its \
-country or region said with it - and an event in a sport many do not \
-follow is named for what it is ("the race", not only its venue). Empty \
-when no place matters.
+in". Never the place itself or facts about it - the writer finds those. \
+Empty when no place matters.
 - **ending** - what the last line should land on: the most concrete thing \
 the episode will have, as a kind of thing ("the figure that settles the \
 question"). Never a question, a tease, or what happens next."""
@@ -2490,10 +2488,11 @@ def build_outline_note(brief: "Brief") -> str:
                      "them from the evidence.")
         if "where" in brief.outline_opening:
             # §911: "in Val d'Isere" left a listener guessing Switzerland.
-            lines.append("A place or event a listener may not know gets what "
-                         "places it, the first time it is named: its country "
-                         "or region and what kind of event it is (\"a World "
-                         "Cup slalom in Val d'Isère, in the French Alps\").")
+            lines.append("A place a listener may not know is placed in a few "
+                         "words inside the sentence that names it - \"the "
+                         "World Cup slalom at Val d'Isère, in the French "
+                         "Alps\" - never a sentence of its own, and never "
+                         "an explanation of what the sport or event is.")
     if brief.outline_ending:
         lines.append(f"It should land on: {brief.outline_ending}.")
     lines.append(
