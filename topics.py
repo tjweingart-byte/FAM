@@ -4675,6 +4675,119 @@ def sport_of(tag: str) -> str:
     return ""
 
 
+#: The sports nodes that are a game or a level, never one league: what
+#: `game_leagues` leaves out of a game card's declared tags (§895).
+_NOT_A_LEAGUE = frozenset(GAME_SPORTS) | {"college sports"}
+
+#: The professional leagues a college side's nickname collides with (§895):
+#: the Alabama State Hornets are not the Charlotte Hornets.
+PRO_LEAGUES = frozenset({"nba", "wnba", "nfl", "mlb", "nhl"})
+
+
+def level_of(tag: str) -> str:
+    """"college" or "pro" for a subject that names one, else "" (§895):
+    `college basketball` and anything under `college sports` are college;
+    anything under the NBA, WNBA, NFL, MLB or NHL is pro."""
+    chain = [tag] + lineage(tag)
+    if "college sports" in chain or any(
+            n.startswith("college ") or n == "ncaa" for n in chain):
+        return "college"
+    if any(n in PRO_LEAGUES for n in chain):
+        return "pro"
+    return ""
+
+
+def _story_evidence(topic: Topic, tag: str, chosen=()) -> list:
+    """The story's tags that may vote on what `tag` is checked against
+    (§886, §895): never `tag` or the chosen ones, and never `tag`'s own
+    branch - its headings, and anything filed under it or under its league.
+    A misfiled nickname ("hornets" under the Charlotte Hornets) brings the
+    NBA and basketball with it; counted as the story's own, the misfiling
+    would vote for itself."""
+    above = [tag] + lineage(tag)
+    branch = set(above) - set(TAG_LABELS)
+    under = branch - set(GAME_SPORTS)
+    out = []
+    for t in topic_tags(topic):
+        if t == tag or t in chosen or t in branch:
+            continue
+        if any(a in under for a in lineage(t)):
+            continue
+        out.append(t)
+    return out
+
+
+def league_node(names: Iterable[str]) -> str:
+    """The deepest tree node a provider's own names for a league match
+    ("men's college basketball" -> `college basketball`, "NBA" -> `nba`), or
+    "" when the tree places none (§895)."""
+    tree = category_tree()
+    best, depth = "", -1
+    for name in names:
+        try:
+            found = tree.match(str(name))
+        except Exception:  # noqa: BLE001
+            continue
+        for node in found:
+            if node in TAG_LABELS:
+                continue
+            d = tree.depth_of(node)
+            if d > depth:
+                best, depth = node, d
+    return best
+
+
+def _same_branch(a: str, b: str) -> bool:
+    return a == b or b in lineage(a) or a in lineage(b)
+
+
+def within_league(tags: Iterable[str], node: str) -> tuple:
+    """`tags`, with every sports tag outside `node`'s branch left out
+    (§895): a game's provider says which league it is, and a team name the
+    tree also files under another league ("Alabama State Hornets" holding
+    "hornets") is a coincidence of words. Tags of another field are kept;
+    nothing is dropped when `node` is ""."""
+    tags = tuple(tags)
+    if not node:
+        return tags
+    return tuple(t for t in tags
+                 if _root_facet(t) != "sports" or _same_branch(t, node))
+
+
+def game_leagues(topic: Topic) -> set:
+    """A game card's declared league and teams (§895): its sports tags short
+    of a game or a level. Empty for anything that is not a game."""
+    if not getattr(topic, "live_status", ""):
+        return set()
+    return {t for t in topic.tags if t not in TAG_LABELS
+            and t not in _NOT_A_LEAGUE and _root_facet(t) == "sports"}
+
+
+def wrong_level(topic: Topic, tag: str, chosen=()) -> bool:
+    """Whether a game filed under `tag` is played at the other level (§895,
+    the owner 12.14.26, over Auburn against Alabama State shown to a Lakers
+    follower: "This happens most consistently with ncaa sports. Because the
+    team names are the same for different sports"). A college game is never
+    the NBA's, however a nickname was filed: its provider's own league
+    ("men's college basketball") says college. Games only - a news story may
+    fairly name a college and a pro side at once (a draft pick)."""
+    if not getattr(topic, "live_status", ""):
+        return False
+    want = level_of(tag)
+    if not want:
+        return False
+    levels = {level_of(t) for t in _story_evidence(topic, tag, chosen)} - {""}
+    if want == "pro":
+        return "college" in levels
+    return "pro" in levels and "college" not in levels
+
+
+def off_subject(topic: Topic, tag: str, chosen=()) -> bool:
+    """`wrong_sport` or `wrong_level`: filed under `tag`, but another game or
+    the other level - neither theirs nor next door."""
+    return wrong_sport(topic, tag, chosen) or wrong_level(topic, tag, chosen)
+
+
 def wrong_sport(topic: Topic, tag: str, chosen=()) -> bool:
     """Whether `topic` is filed under `tag` but played in another game
     (§886, the owner's 12.13.26 packet, over a Florida Gulf Coast Eagles
@@ -4688,8 +4801,8 @@ def wrong_sport(topic: Topic, tag: str, chosen=()) -> bool:
     # The story's own sport, from every tag but the chosen ones: those are
     # what is being checked. The headings above them stay - "american
     # football" on a college game is the story agreeing with itself.
-    sports = {sport_of(t) for t in topic_tags(topic)
-              if t != tag and t not in chosen} - {""}
+    # §895: and never the tag's own branch, which a misfiling brings with it.
+    sports = {sport_of(t) for t in _story_evidence(topic, tag, chosen)} - {""}
     # "football" is soccer in the tree, but the word is read in any American
     # football story's question: it never outvotes American football.
     if want == "american football" and "football" in sports:
@@ -4701,7 +4814,7 @@ def misfiled_for(topic: Topic, chosen: dict) -> bool:
     """A story whose every chosen subject tag (`chosen`, `chosen_kin`'s
     keys) is another game's: not theirs, and not next door either."""
     found = [t for t in topic_tags(topic) if t in chosen]
-    return bool(found) and all(wrong_sport(topic, t, chosen) for t in found)
+    return bool(found) and all(off_subject(topic, t, chosen) for t in found)
 
 
 def _kin_tag(topic: Topic, kin: dict) -> str:
@@ -4712,7 +4825,7 @@ def _kin_tag(topic: Topic, kin: dict) -> str:
     if not kin or not _is_live_story(topic) or getattr(topic, "minor_league", False):
         return ""
     found = [t for t in topic_tags(topic) if t in kin
-             and not wrong_sport(topic, t, kin)]
+             and not off_subject(topic, t, kin)]
     if not found:
         return ""
     tree = category_tree()
@@ -5169,7 +5282,7 @@ def _side_followed(label: str, own: set, league: str = "",
         return True
     if league in ft.SOCCER and any(ft.same_team(label, o, league) for o in own):
         return True
-    # A school by any of its names (§895): the scoreboard's "San Diego St
+    # A school by any of its names (§896): the scoreboard's "San Diego St
     # Aztecs" is the "San Diego State Aztecs" the picker followed.
     if league in ft.COLLEGE and any(ft.same_team(label, o, league) for o in own):
         return True
@@ -6390,6 +6503,14 @@ def topic_tags(topic: Topic) -> tuple[str, ...]:
     fields = _tile_facets(topic)
     if fields:
         extra = {t for t in extra if _in_field(_root_facet(t), fields)}
+    # **And a game within its own league** (§895). A game card's tags are its
+    # provider's league; the question names the teams, and a nickname the
+    # tree files under another league ("Alabama State Hornets" -> the
+    # Charlotte Hornets -> the NBA) is the same coincidence of words.
+    leagues = game_leagues(topic)
+    if leagues and extra:
+        extra = {t for t in extra if _root_facet(t) != "sports"
+                 or any(_same_branch(t, l) for l in leagues)}
     # Returned unchanged when the tree has nothing to add, rather than sorted
     # into the same set. The guarantee worth being able to state is the
     # strong one - a deployment with no tree gets back the identical tuple -
