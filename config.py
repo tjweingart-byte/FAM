@@ -1089,16 +1089,17 @@ class Settings:
     # An estimate for a 1K image; set it from the pricing page.
     thumbnails_image_price: float = _env_float("THUMBNAILS_IMAGE_PRICE", 0.067)
     # The model that writes scenes and checks pictures for logos and people:
-    # follows `MODEL` (§249).
+    # Haiku since §895 (the owner, 2026-12-14, for cost); it followed `MODEL`
+    # from §249. `THUMBNAILS_MODEL=claude-sonnet-5` with the two prices below
+    # at 2.0 / 10.0 restores that.
     thumbnails_model: str = field(
-        default_factory=lambda: os.environ.get("THUMBNAILS_MODEL") or os.environ.get("MODEL")
-        or "claude-sonnet-5")
-    # Its list prices, per million tokens, for the spend record - Sonnet 5's.
+        default_factory=lambda: os.environ.get("THUMBNAILS_MODEL") or SMALL_MODEL)
+    # Its list prices, per million tokens, for the spend record - Haiku 5.5's.
     # Change them with THUMBNAILS_MODEL.
     thumbnails_claude_input_per_mtok: float = _env_float(
-        "THUMBNAILS_CLAUDE_INPUT_PER_MTOK", 2.0)
+        "THUMBNAILS_CLAUDE_INPUT_PER_MTOK", 0.10)
     thumbnails_claude_output_per_mtok: float = _env_float(
-        "THUMBNAILS_CLAUDE_OUTPUT_PER_MTOK", 10.0)
+        "THUMBNAILS_CLAUDE_OUTPUT_PER_MTOK", 0.50)
     # How many paid paintings a node gets per run. One by default (§169): a picture that fails a check is held for a
     # person rather than paid for again. Raise it to repaint on a logo, text,
     # a real person or a real product.

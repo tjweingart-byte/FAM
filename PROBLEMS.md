@@ -53841,3 +53841,14 @@ carries a Current note; `tests/test_small_model_227.py` now holds two calls
 to `MODEL` (composer, thumbnails), not three. Not verified: how well Haiku
 places and audits categories; the owner still decides every addition on
 /admin, so a worse proposal costs a refusal, not a wrong node.
+
+**Then: the thumbnails, not the composer.** The owner asked how much each
+change affects the agents. Only C3P0's effort reaches episodes; the screen
+and the auditor reach the owner's queue; the placer does not run with
+growth off; the composer writes the text of every Trending and live tile
+for about 0.2¢ an episode. The owner kept the composer on Sonnet and moved
+the thumbnails: `THUMBNAILS_MODEL` defaults to `config.SMALL_MODEL` and its
+prices (`THUMBNAILS_CLAUDE_*_PER_MTOK`) to Haiku's 0.10 / 0.50.
+Production runs `THUMBNAILS=0`, so nothing changes until pictures are back
+on. The scene writer and the logo-and-people check on Haiku are unmeasured;
+the checker's misses would show as a person or a logo in a picture.
