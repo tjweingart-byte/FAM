@@ -73,8 +73,8 @@ CHANGES: list[tuple[str, str, list[str]]] = [
         "on the subject next to it - another football story for a Cal "
         "Football follower - before anything generic. One step up the tree "
         "and no further; never a minor-league fixture.",
-        f"A tile that only filled the row says '{T.FILLER_LABEL}' on its "
-        "card; a story from the subject next door says what it is related "
+        "A tile that only filled the row says nothing on its card (§910: "
+        "'More to explore' cut off the hook); a story from the subject next door says what it is related "
         "to.",
         "A chosen topic with two or more tiles gets a row of its own under "
         "Made for you ('More Cal Football').",
