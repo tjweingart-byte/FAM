@@ -156,7 +156,11 @@ FOLLOW_JS = """
       sections: [
         { kind: "leaders", title: "Scoring leaders", unit: "Season totals", rows: [
           { label: "Points", away: previewLeader("Sample Center", "63", "C", "38", ""),
-            home: previewLeader("Sample Wing", "93", "RW", "35", "") } ] },
+            home: previewLeader("Sample Wing", "93", "RW", "35", "") },
+          { label: "Goals", away: previewLeader("Sample Sniper", "88", "RW", "17", ""),
+            home: previewLeader("Sample Wing", "93", "RW", "15", "") },
+          { label: "Assists", away: previewLeader("Sample Center", "63", "C", "24", ""),
+            home: previewLeader("Sample Playmaker", "10", "C", "22", "") } ] },
         { kind: "table", title: "Goaltenders", columns: ["GP", "W-L-OT", "GAA", "SV%", "SO"], rows: [
           { side: "away", person: previewLeader("Sample Keeper", "1", "G", "", ""), cells: ["24", "13-8-2", "2.61", ".912", "2"] },
           { side: "away", person: previewLeader("Sample Backup", "35", "G", "", ""), cells: ["8", "2-4-2", "3.10", ".897", "0"] },

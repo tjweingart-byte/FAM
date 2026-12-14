@@ -176,6 +176,11 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > **Current (PROBLEMS.md §871, the owner 12.11.26):** NFL sacks and
 > tackles (summed per game, shown only once every finished game is in)
 > and hockey's goaltenders table.
+> **Current (PROBLEMS.md §892, the owner 12.14.26):** hockey's leaders
+> and goaltenders are summed from the box scores once every finished game
+> is in, and a game under way or over leads with **the starting goalies**,
+> each with his season save percentage and games played; nothing names a
+> starter before the puck drops.
 
 > **Current (PROBLEMS.md §887, the owner 12.13.26: "Build option 2" of the
 > deck of ten for the price card's popup, "It looks terrible right now"):**

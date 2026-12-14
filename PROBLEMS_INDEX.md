@@ -882,3 +882,4 @@ and `limit` = Lines.
 | 53488 | 45 | 889. iOS build 26: the audit of Main since build 25 (2026-12-13) |
 | 53533 | 21 | 890. The NFL matchup sweep sent `team_ids` where BALLDONTLIE wants `team_ids[]` (2026-12-13) |
 | 53554 | 13 | 891. `test_cost_watch_492` failed whenever a suite crossed UTC midnight (2026-12-14) |
+| 53567 | 54 | 892. Hockey's player stats from its box scores, and the starting goalies (2026-12-14) |
