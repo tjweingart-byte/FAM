@@ -53778,9 +53778,91 @@ EuroLeague. Logos appear only for sides with an approved file
 How often a real listener's Made for you recycles depends on how many
 stories their chosen topics hold, which the test inventory does not show.
 
+## 895. A college game reached a Lakers follower through a shared nickname: games in their league, the level checked, shared nicknames out of the tree (2026-12-14)
+
+**The ask.** The owner, 12.14.26, over a Made for you card "Auburn Tigers
+face Alabama State Hornets" (men's college basketball, live, "Because you
+follow Los Angeles Lakers"): "Be careful not to veer too far away from what
+the followed topic is. This happens most consistently with ncaa sports.
+Because the team names are the same for different sports, investigate
+potential solutions to this." Three fixes were proposed; the owner chose
+the first two (a game tagged by its own league; a college-vs-pro check),
+then the third (shared nicknames out of the tree).
+
+**The cause.** A BALLDONTLIE card was tagged by reading "home away
+league-label" against the whole tree (`balldontlie_scores` `_signal`).
+The seed has no one-word nicknames, but the deployment's tree grew them
+before §826 (the §886 Eagles card had the same shape): with "hornets"
+under the Charlotte Hornets, the Alabama State Hornets carried
+`charlotte hornets`, `nba` and `basketball`, and the NBA is the Lakers'
+subject next door (`chosen_kin`). §886's `wrong_sport` passed it - college
+basketball and the NBA are both basketball. And it had a second hole: the
+story's sports were read from every tag but the checked one, so a misfiled
+tag's own headings voted for it. With "tigers" under the Detroit Tigers,
+the same game reached a Detroit Tigers follower (MLB and baseball came
+with the misfile). Both reproduced locally by minting the two nodes.
+
+**1. A game in its league.** `game_tags` keeps only the sports tags in the
+branch of the node BALLDONTLIE's own league names place
+(`topics.league_node`: "men's college basketball" -> `college basketball`,
+"NBA" -> `nba`; `within_league`). A league the tree cannot place is tagged
+as before. And `topic_tags`, which adds what the tree finds in a tile's
+question, adds no sports tag outside a game's declared league and teams
+(`game_leagues`) - the question names the sides, so the nickname would
+come back there.
+
+**2. The level, and evidence that is the story's.** `_story_evidence`
+leaves out the checked tag's own branch: its headings and anything filed
+under it or its league. `wrong_level` says a game filed under a pro
+subject (anything under the NBA, WNBA, NFL, MLB, NHL) is a college game
+when the story's own tags say college (`level_of`: `college sports` above
+it, or a `college ...` node), and the other way round when they say only
+pro. Games only (`live_status`): a news story about a draft names both
+levels fairly. `off_subject` is either check, read by `misfiled_for` and
+`_kin_tag`, so such a game is neither theirs nor next door.
+
+**3. A shared nickname is never a node alone** (`rule:taste-tree`; the
+owner, after 1 and 2: "Build fix 3 too"). `category_seed.shared_nicknames`
+counts the nickname of every team the repo knows - the four major leagues'
+(`all_teams`), the WNBA's (`followable_teams.SEEDED`), the power
+conferences' mascots - and keeps those two teams share or that are also an
+everyday subject (`followable_teams.EVERYDAY`): 93 today, "tigers",
+"hornets", "wildcats", "bulldogs", "eagles" among them; "bengals", "lakers",
+"crimson tide" are one team's and stay. `categories._silenced` treats a
+grown node that is only one of these as §513 treats a `NEVER_ALONE`
+phrase: refused at mint, left out of the tree as read (row kept, so the
+deployment needs no migration and `silenced()` and
+`categories_report.py --alone` still list it). With its school or city
+("alabama state hornets") it is a team and is kept; the seed's and the
+owner's nodes are exempt. On the deployment this takes away the nodes that
+caused this card and §886's before either fix runs; fixes 1 and 2 stay for
+a nickname the list does not hold (a small school's mascot two of the
+repo's teams do not share).
+
+**Tests.** `tests/test_league_scope_895.py`: the tags at the sweep and in
+`topic_tags`, the Lakers and Detroit Tigers followers, a real Lakers game
+and a college game for Cal Football still arriving, games-only (with the
+nickname check off, so each fix is pinned alone); the derived list, a
+refused mint, a grown row left out as read, the seed's teams kept.
+`test_category_review_585.py` used a grown "penguins" as its misplaced
+team; that is a shared nickname now (the animal too), so it uses "flyers".
+
+**Not verified.** The deployment's tree (no access here): which grown
+nodes it holds is inferred from the card and §886. Cards already in the
+live pool keep their old tags until the sweep sees them again; fix 2
+covers them meanwhile. A league the tree places only at its sport ("college
+baseball" -> `baseball`) is scoped to the whole sport, and its college
+level is not read; women's college basketball is placed through "college
+basketball" in its name. Two seed aliases were shared nicknames by this
+list, `bruins` (UCLA's too) and `oilers` (an everyday word). The owner,
+12.14.26: "Remove bruins and oilers from the seed aliases" - removed, and a
+test holds every alias off `shared_nicknames`. Aliases are read from the seed
+at each reload, so the deployment needs no migration; "Boston Bruins" and
+"Edmonton Oilers" still match their nodes by name.
+
 ---
 
-## 895. What made Claude per episode rise, and three changes (2026-12-14)
+## 896. What made Claude per episode rise, and three changes (2026-12-14)
 
 **What the owner saw.** /admin's Claude per episode read 2.08¢ over seven
 days against a 1¢ plan, and 1.32¢ on 12-08. The owner asked whether this is

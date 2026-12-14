@@ -186,4 +186,4 @@ How six tiles score (affinity, before the multipliers):
 | `READY_REACH` | 48 | How deep the rail looks for already-written episodes |
 | `STARTUP_PRIOR_STEP` | 0.08 | Cold start: drop per rank of a heading's popularity |
 
-Fingerprint `ff39464611bbd338`.
+Fingerprint `eb1f14511015d0b7`.

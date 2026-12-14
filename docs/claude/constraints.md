@@ -1532,10 +1532,11 @@
   > **Current:** the category placer and auditor (`CATEGORIES_MODEL`) and
   > the category screen (`CATEGORY_SCREEN_MODEL`, its own setting) default
   > to `config.SMALL_MODEL` (Haiku 5.5) and no longer follow `MODEL`, at the
-  > owner's direction after the cost audit (PROBLEMS.md §895), and so do
+  > owner's direction after the cost audit (PROBLEMS.md §896), and so do
   > the thumbnails (`THUMBNAILS_MODEL`, priced at Haiku's 0.10 / 0.50). The
-  > composer alone still follows `MODEL`: the owner kept it on Sonnet. `CATEGORIES_MODEL=claude-sonnet-5`
-  > restores §249's placer without a deploy of code.
+  > composer alone still follows `MODEL`: the owner kept it on Sonnet.
+  > `CATEGORIES_MODEL=claude-sonnet-5` restores §249's placer without a
+  > deploy of code.
 
 <!-- rule:writer-savings -->
 - **Savings on the writer never change what is written, and never cost an

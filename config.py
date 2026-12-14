@@ -577,7 +577,7 @@ class Settings:
     # before any tap - an edition, the write-ahead, prefetch - its call runs
     # at this effort; a brief a listener waits on keeps `EI_EFFORT`. Read
     # only by C3P0's call (§375): with the agents off nothing reads it.
-    # Medium since §895 (the owner, 2026-12-14): at high he ran on every
+    # Medium since §896 (the owner, 2026-12-14): at high he ran on every
     # prefetched brief and was most of Claude's rise per episode;
     # `EI_AHEAD_EFFORT=high` restores it without a deploy of code.
     ei_ahead_effort: str = field(
@@ -952,16 +952,16 @@ class Settings:
         not in ("0", "false", "False", ""))
     # One call per sweep for the whole deployment, batching every new subject
     # at once. The placer and the auditor (category_gate) read it. Haiku since
-    # §895 (the owner, 2026-12-14, for cost); it followed `MODEL` from §249.
+    # §896 (the owner, 2026-12-14, for cost); it followed `MODEL` from §249.
     # `CATEGORIES_MODEL=claude-sonnet-5` restores that without a deploy.
     categories_model: str = field(
         default_factory=lambda: os.environ.get("CATEGORIES_MODEL") or SMALL_MODEL)
     categories_effort: str = field(
         default_factory=lambda: os.environ.get("CATEGORIES_EFFORT", "low"))
-    # **The category screen's model, its own** (§895, the owner, 2026-12-14):
+    # **The category screen's model, its own** (§896, the owner, 2026-12-14):
     # a background sweep that judges candidates against the tree, on Haiku.
     # The placer and the auditor read `CATEGORIES_MODEL`, also Haiku since
-    # §895. `CATEGORY_SCREEN_MODEL=claude-sonnet-5` moves the screen alone.
+    # §896. `CATEGORY_SCREEN_MODEL=claude-sonnet-5` moves the screen alone.
     category_screen_model: str = field(
         default_factory=lambda: os.environ.get("CATEGORY_SCREEN_MODEL") or SMALL_MODEL)
     categories_max_tokens: int = _env_int("CATEGORIES_MAX_TOKENS", 4000)
@@ -1089,7 +1089,7 @@ class Settings:
     # An estimate for a 1K image; set it from the pricing page.
     thumbnails_image_price: float = _env_float("THUMBNAILS_IMAGE_PRICE", 0.067)
     # The model that writes scenes and checks pictures for logos and people:
-    # Haiku since §895 (the owner, 2026-12-14, for cost); it followed `MODEL`
+    # Haiku since §896 (the owner, 2026-12-14, for cost); it followed `MODEL`
     # from §249. `THUMBNAILS_MODEL=claude-sonnet-5` with the two prices below
     # at 2.0 / 10.0 restores that.
     thumbnails_model: str = field(

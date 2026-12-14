@@ -135,7 +135,7 @@ is large: at 1,000 listeners it is about half the bill.
 | Rails edition (`rails_edition.py`) | 05:00 and 17:00 ET, every held story (≤ 96) | ~150 scripts a day × $0.0056 ≈ **$25** (§359 had $20 with search left out) |
 | Trending edition (`trending_bank.py`) | 05:00 and 17:00 ET, 10 each | ~600 a month ≈ **$4** |
 | DailyFAM mixes (`daily_edition.py`) | 05:00 ET, one per distinct active subject | **$0.17 per subject a month** ($0.0056 × 30) |
-| Story composer and category placer | every 15 min when new stories / every 2 h | **$25-55** (composer on `MODEL`, Sonnet 5; the category calls on Haiku 5.5 since §895, so this reads high; ceilings in 3.3) |
+| Story composer and category placer | every 15 min when new stories / every 2 h | **$25-55** (composer on `MODEL`, Sonnet 5; the category calls on Haiku 5.5 since §896, so this reads high; ceilings in 3.3) |
 | Prefetched briefs | when myFAM is drawn | under the $2/day ceiling; ~$0.003 a brief |
 
 `financials.py`'s Projections tab takes **$60** as the base (was $120).
