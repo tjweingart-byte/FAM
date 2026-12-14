@@ -53753,6 +53753,8 @@ repo's teams do not share).
 and a college game for Cal Football still arriving, games-only (with the
 nickname check off, so each fix is pinned alone); the derived list, a
 refused mint, a grown row left out as read, the seed's teams kept.
+`test_category_review_585.py` used a grown "penguins" as its misplaced
+team; that is a shared nickname now (the animal too), so it uses "flyers".
 
 **Not verified.** The deployment's tree (no access here): which grown
 nodes it holds is inferred from the card and §886. Cards already in the
