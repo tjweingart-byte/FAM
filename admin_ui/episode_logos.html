@@ -26,8 +26,10 @@
   .eyebrow { font:11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--amber); margin-bottom:6px; }
   h1 { font-family:var(--serif); font-size:clamp(1.6rem,4vw,2.2rem); font-weight:600; margin:0 0 4px; }
   .sub { color:var(--muted); font-size:12.5px; margin:0 0 14px; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:14px; }
-  .kpi { background:var(--panel); padding:12px 14px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:14px; }
+  /* Lines drawn by each tile, not by the grid showing through its gaps: a
+     short last row leaves panel, never a block of line colour. */
+  .kpi { background:var(--panel); padding:12px 14px; box-shadow:0 0 0 1px var(--line); }
   .kpi span { display:block; font:10px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
   .kpi b { display:block; font-family:var(--serif); font-size:24px; font-variant-numeric:tabular-nums; }
   .kpi em { display:block; font-style:normal; font-size:11.5px; color:var(--muted); }

@@ -256,7 +256,8 @@ async def _verify_small_models() -> None:
         return
     refused: set = set()
     small = sorted({settings.ei_model, settings.stories_model,
-                    settings.categories_model, settings.thumbnails_model,
+                    settings.categories_model, settings.category_screen_model,
+                    settings.thumbnails_model,
                     settings.image_check_model, settings.writer_model,
                     settings.topic_title_model,
                     settings.edition_writer_model or settings.model}
@@ -12290,7 +12291,8 @@ async def follow_tree(request: Request) -> dict:
     subjects under each, and what is under those. The shared vocabulary -
     nothing of the listener in it, no model, no network. A team with an
     approved logo carries its address (`logo`, §822): the picker draws the
-    logo with the name under it."""
+    logo with the name under it. Every entry names its drawing (`icon`,
+    §896)."""
     _read_limit(request)
     import episode_logos
     import team_logos
@@ -12298,11 +12300,15 @@ async def follow_tree(request: Request) -> dict:
     # A league wears its own mark (§830, `team_logos.LEAGUE_MARKS`), drawn
     # in a circle as ESPN's Browse page draws them; a team its approved logo.
     # Every league opens to its sides (the owner's 12.13.26 packet II), the
-    # ones the tree does not hold listed by `followable_teams`.
+    # ones the tree does not hold listed by `followable_teams`. Every entry's
+    # drawing (§896, `subject_icons`), chosen last so a listed side is drawn
+    # too: the server chooses, so both clients draw one answer and a node the
+    # tree grows is drawn the day it appears.
     import followable_teams
+    import subject_icons
 
-    return team_logos.dress_follow_tree(episode_logos.dress_follow_tree(
-        followable_teams.dress_follow_tree(topics_mod.follow_tree())))
+    return subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
+        episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(topics_mod.follow_tree()))))
 
 
 #: Followed by at least this many accounts before a topic is "popular on
@@ -13081,7 +13087,11 @@ def _short_cards(tiles: list[dict]) -> None:
         if tile.get("title"):
             tile["card_title"] = startup.short_title(tile["title"])
         if tile.get("angle"):
-            tile["card_angle"] = startup.short_hook(tile["angle"])
+            # The title and its line share four lines (§899): the line's
+            # budget is what the title leaves.
+            tile["card_angle"] = startup.short_hook(
+                tile["angle"], startup.card_line_limit(
+                    tile.get("card_title") or tile.get("title") or ""))
 
 
 #: The lengths a "Start here" question is looked for at, in this order:

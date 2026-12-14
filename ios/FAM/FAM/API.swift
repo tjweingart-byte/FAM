@@ -2033,14 +2033,12 @@ struct Tile: Decodable, Identifiable, Hashable {
     var logos: [EpisodeLogo] = []
 
     /// The card's one line under the title: its short line, else the angle,
-    /// else the subtitle (`seedHook` on the web). A short line the server
-    /// could only cut with an ellipsis gives way to the whole angle, and the
-    /// first letter is a capital (§831, the owner 12.9: "the whole
-    /// descriptive sentence should be visible ... capitalize the first
-    /// letter of those sentences").
+    /// else the subtitle (`seedHook` on the web), drawn as the server cut it
+    /// to fit the lines its title leaves (§899), with a capital first letter
+    /// (§831, the owner 12.9: "capitalize the first letter of those
+    /// sentences").
     var hook: String {
-        var line = !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle
-        if line.hasSuffix("\u{2026}") && !angle.isEmpty { line = angle }
+        let line = !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle
         guard let first = line.first else { return line }
         return first.uppercased() + line.dropFirst()
     }
@@ -5044,6 +5042,8 @@ struct FollowSubject: Decodable, Hashable {
     var logo: String? = nil
     /// "dark" when the mark is pale and keeps the dark circle, else "light".
     var logoGround: String? = nil
+    /// The drawing the server names for it (§896, `subject_icons`).
+    var icon: String? = nil
 }
 
 /// Something under a subject: a league, a team. Its label is what is followed.
@@ -5059,6 +5059,8 @@ struct FollowLeaf: Decodable, Hashable {
     var league: String? = nil
     /// "dark" when its mark is pale and keeps the dark circle (§830).
     var logoGround: String? = nil
+    /// The drawing the server names for it (§896, `subject_icons`).
+    var icon: String? = nil
     /// 12.14.26: a college side's conference in this league ("Pac-12"),
     /// and that conference's place in the league's order.
     var conference: String? = nil

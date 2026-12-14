@@ -577,8 +577,11 @@ class Settings:
     # before any tap - an edition, the write-ahead, prefetch - its call runs
     # at this effort; a brief a listener waits on keeps `EI_EFFORT`. Read
     # only by C3P0's call (§375): with the agents off nothing reads it.
+    # Medium since §900 (the owner, 2026-12-14): at high he ran on every
+    # prefetched brief and was most of Claude's rise per episode;
+    # `EI_AHEAD_EFFORT=high` restores it without a deploy of code.
     ei_ahead_effort: str = field(
-        default_factory=lambda: os.environ.get("EI_AHEAD_EFFORT", "high"))
+        default_factory=lambda: os.environ.get("EI_AHEAD_EFFORT", "medium"))
     # A ceiling on the brief's thinking and its JSON together; a brief that
     # hits it is cut off mid-JSON and searched as the raw query (§248). 1200
     # was sized on Sonnet 5, whose briefs ran ~400-1,200 tokens and sometimes
@@ -948,12 +951,19 @@ class Settings:
         default_factory=lambda: os.environ.get("CATEGORIES_PLACE", "1")
         not in ("0", "false", "False", ""))
     # One call per sweep for the whole deployment, batching every new subject
-    # at once. Same model as everything else here (§249).
+    # at once. The placer and the auditor (category_gate) read it. Haiku since
+    # §900 (the owner, 2026-12-14, for cost); it followed `MODEL` from §249.
+    # `CATEGORIES_MODEL=claude-sonnet-5` restores that without a deploy.
     categories_model: str = field(
-        default_factory=lambda: os.environ.get("CATEGORIES_MODEL") or os.environ.get("MODEL")
-        or "claude-sonnet-5")
+        default_factory=lambda: os.environ.get("CATEGORIES_MODEL") or SMALL_MODEL)
     categories_effort: str = field(
         default_factory=lambda: os.environ.get("CATEGORIES_EFFORT", "low"))
+    # **The category screen's model, its own** (§900, the owner, 2026-12-14):
+    # a background sweep that judges candidates against the tree, on Haiku.
+    # The placer and the auditor read `CATEGORIES_MODEL`, also Haiku since
+    # §900. `CATEGORY_SCREEN_MODEL=claude-sonnet-5` moves the screen alone.
+    category_screen_model: str = field(
+        default_factory=lambda: os.environ.get("CATEGORY_SCREEN_MODEL") or SMALL_MODEL)
     categories_max_tokens: int = _env_int("CATEGORIES_MAX_TOKENS", 4000)
     # A ceiling, not a target. Nobody waits on this: the tree that exists is
     # used and the new subjects are placed on the next sweep.
@@ -1079,16 +1089,17 @@ class Settings:
     # An estimate for a 1K image; set it from the pricing page.
     thumbnails_image_price: float = _env_float("THUMBNAILS_IMAGE_PRICE", 0.067)
     # The model that writes scenes and checks pictures for logos and people:
-    # follows `MODEL` (§249).
+    # Haiku since §900 (the owner, 2026-12-14, for cost); it followed `MODEL`
+    # from §249. `THUMBNAILS_MODEL=claude-sonnet-5` with the two prices below
+    # at 2.0 / 10.0 restores that.
     thumbnails_model: str = field(
-        default_factory=lambda: os.environ.get("THUMBNAILS_MODEL") or os.environ.get("MODEL")
-        or "claude-sonnet-5")
-    # Its list prices, per million tokens, for the spend record - Sonnet 5's.
+        default_factory=lambda: os.environ.get("THUMBNAILS_MODEL") or SMALL_MODEL)
+    # Its list prices, per million tokens, for the spend record - Haiku 5.5's.
     # Change them with THUMBNAILS_MODEL.
     thumbnails_claude_input_per_mtok: float = _env_float(
-        "THUMBNAILS_CLAUDE_INPUT_PER_MTOK", 2.0)
+        "THUMBNAILS_CLAUDE_INPUT_PER_MTOK", 0.10)
     thumbnails_claude_output_per_mtok: float = _env_float(
-        "THUMBNAILS_CLAUDE_OUTPUT_PER_MTOK", 10.0)
+        "THUMBNAILS_CLAUDE_OUTPUT_PER_MTOK", 0.50)
     # How many paid paintings a node gets per run. One by default (§169): a picture that fails a check is held for a
     # person rather than paid for again. Raise it to repaint on a logo, text,
     # a real person or a real product.

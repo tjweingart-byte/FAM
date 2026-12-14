@@ -1,4 +1,4 @@
-"""Every Division I college side, by conference (PROBLEMS.md §896; the owner
+"""Every Division I college side, by conference (PROBLEMS.md §901; the owner
 12.14.26: "It doesn't seem like we have every college sports team within
 the app right now. For all college sports, it should be broken down by
 conference when you are looking through any sport. For example, San Diego
