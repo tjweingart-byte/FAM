@@ -685,7 +685,8 @@ def _finish(pending: "_Pending", sentences: list, cache, length: int,
     import go_deeper
 
     go_deeper.fill_after_store(cache, key, sentences, notes.thread, query,
-                               getattr(pending.plan, "context", ""), notes.title)
+                               getattr(pending.plan, "context", ""), notes.title,
+                               summary=notes.summary or "")
     # What each categoriser said about it (§209), for the audit.
     import category_audit
 

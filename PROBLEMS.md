@@ -54418,3 +54418,53 @@ TCU's and UTEP's women's sides). They wait on the page as `missing`, where
 the Assign box takes TheSportsDB's id by hand, and the refresh's name
 search (§845) keeps trying.
 **Also.** Numbered §904 and §905: Main took §902 and §903 while this was in review.
+
+## 906. A missing summary filled after the store (2026-12-14)
+
+The owner asked for the Writing run on §899's character caps ("run the
+writing.yml check on the character caps"): Writing run 49381766397,
+`tools/summary_eval.py`, its eight questions, `Main` at 39ae49f6. Under
+today's wording 5 of 8 titles kept to 38 characters (the misses were 39, 48
+and 52); of the summaries that came back 3 of 4 kept to 52 (one was 56). But
+**4 of 8 episodes had no summary at all**. The log says why for two: "the
+writer ended without its closing lines (TITLE, SUMMARY, CATEGORY, NEXT,
+THREADS missing)", §710's skip, still of unknown cause (the titles shown
+were the brief's, §759). The other three (Panama Canal and AI chip export
+rules under today's wording, creatine under the candidate's) logged no
+notice, which `_note_if_unclosed` raises only for a missing TITLE or NEXT -
+so the writer wrote those and left the SUMMARY line out. The writer's raw
+output was not readable from the session (the run's attached folder is on a
+host its network does not allow), so a malformed marker is not ruled out;
+`episode_title.line` drops only a summary that is the title or request word
+for word, which none of these would be. Nothing filled a summary in: a tile
+kept its line written ahead, but catalogue and history rows drew the
+script's cut first sentence (`app._hook_episodes`).
+
+The owner: "Extend the fill". §807's after-store call now writes a missing
+summary too (`go_deeper.py`):
+- `fill_after_store(..., summary=)` is told what was stored; every writer
+  path passes it (pipeline, prefetch, Trending, the edition, the house
+  episodes). It asks for what is missing - `WAYS`, `SUMMARY` or both - in
+  one call; `system(need)` and `schema(need)` build the prompt and the JSON
+  shape from the parts asked for, so the way down alone is asked as before
+  (`SYSTEM`, `SCHEMA` unchanged in content apart from the opening sentence,
+  which now covers both).
+- The summary is told the writer's wording and its cap
+  (`startup.MAX_CARD_LINE`, 52), keeps its semicolons (a way down's `_line`
+  drops them as separators), goes through `extract_summary` (the marker's
+  cleaning and the slur filter) and `episode_title.line`, and is stored by
+  the new `ScriptCache.set_summary` only while the row holds that script and
+  no summary (memory and SQL), so a re-write or the writer's own line is
+  never written over. Like the writer's, a line over the cap is cut where it
+  is drawn (`short_hook`), not refused.
+- Prefetch's fill is still spent from its own ceiling and only while it has
+  dollars left. Metered as before ("go deeper fill").
+
+Tests: `tests/test_summary_fill_906.py` (7); §807's fakes take the new
+keyword.
+
+**Not verified.** No paid run of the fill itself. Unmeasured: how often a
+summary is filled in production and how often the filled line passes; why
+a writer drops only its SUMMARY line. A catalogue row's line is memoised for
+`CATEGORY_MEMO_SECONDS`, so a fill that lands after a row was first drawn
+shows on the next read after that.

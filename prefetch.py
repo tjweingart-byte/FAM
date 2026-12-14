@@ -907,7 +907,8 @@ class Prefetcher:
                 go_deeper.fill_after_store(self.cache, key, sentences, notes.thread,
                                            candidate.query, getattr(plan, "context", ""),
                                            getattr(notes, "title", ""),
-                                           charge=self._charge_fill)
+                                           charge=self._charge_fill,
+                                           summary=getattr(notes, "summary", "") or "")
             # What each categoriser said about it (§209), for the audit.
             import category_audit
 

@@ -21,6 +21,13 @@ writer's own form, held to the writer's own checks
   both the model's own writing (`rule:app-review-safety`).
 - The title is not touched: an episode is still named with no extra call
   (`rule:title-from-content`).
+- The one-line summary too (§906): a writer that skipped its
+  `<<SUMMARY:>>` line - or every closing line - left catalogue and history
+  rows drawing the script's cut first sentence. The same call writes it,
+  held to the writer's cap (`startup.MAX_CARD_LINE`) and the writer's check
+  (`episode_title.line`), stored by `ScriptCache.set_summary` only while the
+  row holds that script and no summary. When the way down is missing too it
+  is one call, not two.
 - Off with `GO_DEEPER_FILL=0`, with no key, and on staging (no key there,
   `rule:zero-spend-staging`). Every call is counted (`metering.count_call`),
   and a fill that failed is a notice on /admin.
@@ -37,11 +44,15 @@ log = logging.getLogger("fam.go_deeper")
 #: Tasks in flight, so none is collected before it finishes.
 _PENDING: set = set()
 
-SYSTEM = """\
-You read a finished audio episode's script and say where a listener who \
-wants more goes down from it.
+#: What every answer is told, whatever it is asked for.
+_ABOUT = """\
+You read a finished audio episode's script and write the short lines that \
+sit beside it in the app."""
 
-"next": the one narrower thing the script said only in passing that has a \
+#: The way down (§807).
+_WAYS = """\
+"next": where a listener who wants more goes down from it: the one \
+narrower thing the script said only in passing that has a \
 story of its own - a person, a mechanism, a precedent, a number, a place, \
 an earlier event. Narrower than the episode, never broader, never the same \
 subject again, never simply what happens next to the same story. Written \
@@ -52,20 +63,55 @@ the next episode's request, so it promises something the script did not \
 already tell.
 
 "threads": two or three more such loose ends, each a different thing the \
-script named without explaining, in the same headline form.
+script named without explaining, in the same headline form."""
 
+
+def _summary_rule() -> str:
+    """The writer's own summary instruction, with the writer's own cap
+    (`startup.MAX_CARD_LINE`), so a filled line reads like a written one."""
+    from startup import MAX_CARD_LINE
+
+    return (
+        '"summary": one short plain sentence saying what the episode is, for '
+        "somebody deciding from a list whether to come back to it - the "
+        "subject and the angle, no tease, no question, nothing the title "
+        f"already says. At most {MAX_CARD_LINE} characters.")
+
+
+_NAMED_ONLY = """\
 Name only what the script itself named, as it named it: never a person, \
 place, date, year or figure it did not give."""
 
-SCHEMA = {
-    "type": "object",
-    "properties": {
-        "next": {"type": "string"},
-        "threads": {"type": "array", "items": {"type": "string"}},
-    },
-    "required": ["next", "threads"],
-    "additionalProperties": False,
-}
+#: What a fill may be asked for: the way down, the summary, or both.
+WAYS, SUMMARY = "ways", "summary"
+
+
+def system(need=frozenset({WAYS})) -> str:
+    parts = [_ABOUT]
+    if WAYS in need:
+        parts.append(_WAYS)
+    if SUMMARY in need:
+        parts.append(_summary_rule())
+    parts.append(_NAMED_ONLY)
+    return "\n\n".join(parts)
+
+
+def schema(need=frozenset({WAYS})) -> dict:
+    properties, required = {}, []
+    if WAYS in need:
+        properties.update(next={"type": "string"},
+                          threads={"type": "array", "items": {"type": "string"}})
+        required += ["next", "threads"]
+    if SUMMARY in need:
+        properties["summary"] = {"type": "string"}
+        required.append("summary")
+    return {"type": "object", "properties": properties, "required": required,
+            "additionalProperties": False}
+
+
+#: The way down alone, as §807 asked for it.
+SYSTEM = system()
+SCHEMA = schema()
 
 
 def will_call() -> bool:
@@ -150,8 +196,10 @@ def prompt(script: str, title: str = "") -> str:
     return f"{head}<script>\n{script}\n</script>"
 
 
-async def ask(script: str, title: str = "", charge=None) -> Optional[dict]:
-    """The model's `{"next", "threads"}` for `script`, or None - never raises.
+async def ask(script: str, title: str = "", charge=None,
+              need=frozenset({WAYS})) -> Optional[dict]:
+    """The model's answer for `script` - `{"next", "threads"}`, with
+    `"summary"` when `need` holds `SUMMARY` - or None; never raises.
     `charge(usd)` is told what the answer cost, for a caller with its own
     ceiling (prefetch)."""
     from config import settings
@@ -167,9 +215,10 @@ async def ask(script: str, title: str = "", charge=None) -> Optional[dict]:
             client.messages.create(
                 model=settings.go_deeper_fill_model,
                 max_tokens=settings.go_deeper_fill_max_tokens,
-                system=SYSTEM,
+                system=system(need),
                 output_config={"effort": "low",
-                               "format": {"type": "json_schema", "schema": SCHEMA}},
+                               "format": {"type": "json_schema",
+                                          "schema": schema(need)}},
                 messages=[{"role": "user", "content": prompt(script, title)}]),
             timeout=float(settings.go_deeper_fill_timeout_seconds))
     except Exception as exc:  # noqa: BLE001 - the chip is never worth an error
@@ -204,15 +253,43 @@ def _failed(detail: str) -> None:
         pass
 
 
+def summary_of(answer: dict, title: str = "", query: str = "") -> str:
+    """The answer's summary, cleaned and checked as the writer's is: through
+    `extract_summary` (its marker's cleaning and the slur filter) and
+    `episode_title.line` (nothing that only says the title or the request
+    again). "" when it does not pass."""
+    if not isinstance(answer, dict):
+        return ""
+    import episode_title
+    from script_generator import extract_summary
+
+    # Only the angle brackets go (the marker stops at one); a summary may
+    # keep the semicolon a way down may not.
+    text = " ".join(str(answer.get("summary") or "").replace("<", " ")
+                    .replace(">", " ").split())[:MAX_LINE]
+    if not text:
+        return ""
+    return episode_title.line(extract_summary(f"<<SUMMARY: {text}>>"), title, query)
+
+
 async def fill(cache, key: str, sentences: list, query: str = "",
-               context: str = "", title: str = "", charge=None) -> tuple:
-    """Ask, check and store. `(thread, threads)` stored, or ("", ())."""
+               context: str = "", title: str = "", charge=None,
+               need=frozenset({WAYS})) -> tuple:
+    """Ask, check and store what `need` names. `(thread, threads)` stored,
+    or ("", ()) - a summary is stored beside them and not returned."""
     from script_generator import settle_ways_down
 
+    need = frozenset(need or ())
+    if not need:
+        return "", ()
     script = " ".join(str(s) for s in (sentences or ()))
     async with _gate():
-        answer = await ask(script, title, charge)
+        answer = await ask(script, title, charge, need=need)
     if not answer:
+        return "", ()
+    if SUMMARY in need:
+        _store_summary(cache, key, sentences, summary_of(answer, title, query), query)
+    if WAYS not in need:
         return "", ()
     thread, threads = settle_ways_down(as_lines(answer), script, query, context)
     if not thread:
@@ -226,20 +303,38 @@ async def fill(cache, key: str, sentences: list, query: str = "",
     return thread, tuple(threads)
 
 
+def _store_summary(cache, key: str, sentences: list, summary: str, query: str) -> bool:
+    if not summary:
+        log.info("go_deeper: the filled summary did not pass the checks for %r", query)
+        return False
+    writer = getattr(cache, "set_summary", None)
+    if writer is None or not writer(key, list(sentences), summary):
+        return False
+    log.info("go_deeper: filled the summary for %r: %r", query, summary)
+    return True
+
+
 def fill_after_store(cache, key: str, sentences: list, thread: str,
                      query: str = "", context: str = "", title: str = "",
-                     charge=None):
+                     charge=None, summary=None):
     """Called beside every `cache.put` of a written script: when it was
-    stored without a way down, fill one in a task. Returns the task, or
-    None when nothing is needed or nothing can be asked. Never raises."""
+    stored without a way down, or without a summary, fill what is missing in
+    one task. `summary` is what was stored: None for a caller that does not
+    say, which is never filled. Returns the task, or None when nothing is
+    needed or nothing can be asked. Never raises."""
     try:
-        if thread or not cache or not key or not sentences or not will_call():
+        need = set()
+        if not thread:
+            need.add(WAYS)
+        if summary is not None and not str(summary).strip():
+            need.add(SUMMARY)
+        if not need or not cache or not key or not sentences or not will_call():
             return None
         loop = asyncio.get_running_loop()
     except Exception:  # noqa: BLE001 - no loop, no key: nothing to do
         return None
     task = loop.create_task(fill(cache, key, list(sentences), query, context,
-                                 title, charge))
+                                 title, charge, need=frozenset(need)))
     _PENDING.add(task)
     task.add_done_callback(_PENDING.discard)
     return task

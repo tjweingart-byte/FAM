@@ -744,6 +744,11 @@ class ScriptCache(Protocol):
     #: script's lines. Optional on a backend: callers use `getattr`.
     def set_ways_down(self, key: str, sentences: list[str], thread: str,
                       threads: tuple = ()) -> bool: ...
+    #: The one-line summary filled in after the store (§906, the same call):
+    #: written only while the row still holds `sentences` and no summary, so
+    #: neither a re-write nor the writer's own line is ever written over.
+    #: Optional on a backend: callers use `getattr`.
+    def set_summary(self, key: str, sentences: list[str], summary: str) -> bool: ...
     #: The episode's own title, written by the model on the same kind of
     #: trailing line as `thread` and stored for the same reason: a replayed
     #: episode has no `notes`, so without this a shared or Explore episode
@@ -1346,6 +1351,15 @@ class MemoryScriptCache:
         self._data[key] = (entry[0], entry[1], thread[:200], *entry[3:])
         self._threads[key] = tuple(t.replace("\n", " ")[:160]
                                    for t in (threads or ())[:4])
+        return True
+
+    def set_summary(self, key: str, sentences: list[str], summary: str) -> bool:
+        """See `ScriptCache.set_summary`."""
+        entry = self._data.get(key)
+        if (not entry or not summary or self._summaries.get(key)
+                or list(entry[1]) != list(sentences)):
+            return False
+        self._summaries[key] = summary[:240]
         return True
 
     def sources(self, key: str) -> str:
@@ -2786,6 +2800,20 @@ class SqliteScriptCache:
             return bool(getattr(cursor, "rowcount", 0))
         except Exception:
             log.exception("script cache could not fill Go Deeper's lines")
+            return False
+
+    def set_summary(self, key: str, sentences: list[str], summary: str) -> bool:
+        """See `ScriptCache.set_summary`. Never raises."""
+        if not summary:
+            return False
+        try:
+            cursor = self._conn().execute(
+                "UPDATE scripts SET summary = ?"
+                " WHERE key = ? AND summary = '' AND sentences = ?",
+                (summary[:240], key, json.dumps(sentences)))
+            return bool(getattr(cursor, "rowcount", 0))
+        except Exception:
+            log.exception("script cache could not fill the summary")
             return False
 
     def threads(self, key: str) -> tuple:
