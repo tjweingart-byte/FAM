@@ -237,6 +237,7 @@ def test_a_circle_that_opens_has_no_check_and_a_sport_no_row_of_its_own():
     assert ".ob-check" not in _fn("cell")
     opened = _fn("openedHTML")
     # A sport followed before §841 keeps its row, so it can be let go.
-    assert '(isLeague(w, label) || picked(label) ? rowHTML(label, w.label, w.id) : "")' in opened
-    assert "if isLeague(w, league) || door.picked(league) { row(league, w.label, w.id) }" in DOOR
+    # (§894: the row draws no tab label and keeps the arrow's room.)
+    assert '(isLeague(w, label) || picked(label) ? rowHTML(label, w.label, w.id, "", false, o) : "")' in opened
+    assert "if isLeague(w, league) || door.picked(league) {\n                HStack(spacing: 0) {\n                    row(league, w.label, w.id, quiet: true)" in DOOR
     assert "if !opens {" in DOOR.split("private func sportCell(", 1)[1].split("private var forYou", 1)[0]

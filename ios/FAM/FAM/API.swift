@@ -5037,6 +5037,8 @@ struct FollowSubject: Decodable, Hashable {
     var logo: String? = nil
     /// "dark" when the mark is pale and keeps the dark circle, else "light".
     var logoGround: String? = nil
+    /// The drawing the server names for it (§894, `subject_icons`).
+    var icon: String? = nil
 }
 
 /// Something under a subject: a league, a team. Its label is what is followed.
@@ -5052,6 +5054,8 @@ struct FollowLeaf: Decodable, Hashable {
     var league: String? = nil
     /// "dark" when its mark is pale and keeps the dark circle (§830).
     var logoGround: String? = nil
+    /// The drawing the server names for it (§894, `subject_icons`).
+    var icon: String? = nil
 }
 
 /// `POST /api/follow/preview`.

@@ -12290,15 +12290,21 @@ async def follow_tree(request: Request) -> dict:
     subjects under each, and what is under those. The shared vocabulary -
     nothing of the listener in it, no model, no network. A team with an
     approved logo carries its address (`logo`, §822): the picker draws the
-    logo with the name under it."""
+    logo with the name under it. Every entry names its drawing (`icon`,
+    §894)."""
     _read_limit(request)
     import episode_logos
     import team_logos
 
     # A league wears its own mark (§830, `team_logos.LEAGUE_MARKS`), drawn
     # in a circle as ESPN's Browse page draws them; a team its approved logo.
-    return team_logos.dress_follow_tree(
-        episode_logos.dress_follow_tree(topics_mod.follow_tree()))
+    # Every entry's drawing (§894, `subject_icons`): the server chooses, so
+    # both clients draw one answer and a node the tree grows is drawn the
+    # day it appears.
+    import subject_icons
+
+    return subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
+        episode_logos.dress_follow_tree(topics_mod.follow_tree())))
 
 
 #: Followed by at least this many accounts before a topic is "popular on
