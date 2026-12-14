@@ -186,7 +186,7 @@ LEFT_LEAGUE = {
 _ALL_TEAMS: dict = {}
 
 
-_SHARED_NICKNAMES: set = set()
+_SHARED_NICKNAMES: list = []
 
 
 def shared_nicknames() -> frozenset:
@@ -203,7 +203,7 @@ def shared_nicknames() -> frozenset:
     (`followable_teams.EVERYDAY`). A nickname only one known team has
     ("bengals", "crimson tide") is the team, and stays matchable. Built once."""
     if _SHARED_NICKNAMES:
-        return frozenset(_SHARED_NICKNAMES)
+        return _SHARED_NICKNAMES[0]
     import followable_teams
     import power_conferences
 
@@ -222,9 +222,12 @@ def shared_nicknames() -> frozenset:
     for schools in power_conferences.CONFERENCES.values():
         for _aliases, mascot in schools:
             count[mascot] = count.get(mascot, 0) + 1
-    out = {n for n, c in count.items() if c >= 2 or n in followable_teams.EVERYDAY}
-    _SHARED_NICKNAMES.update(out)
-    return frozenset(out)
+    out = frozenset(n for n, c in count.items()
+                    if c >= 2 or n in followable_teams.EVERYDAY)
+    # Kept as the one frozenset: `categories._silenced` asks for every node
+    # of every reload.
+    _SHARED_NICKNAMES.append(out)
+    return out
 
 
 def all_teams() -> dict:
