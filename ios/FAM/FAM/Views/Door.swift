@@ -1009,7 +1009,12 @@ struct DoorTopicsStep: View {
                 }
             }
         }
-        return out.sorted { $0.label.lowercased() < $1.label.lowercased() }
+        // A college side sorts by its conference's place first (12.14.26).
+        return out.sorted { a, b in
+            let ra = a.conference == nil ? Int.max : (a.conferenceRank ?? Int.max)
+            let rb = b.conference == nil ? Int.max : (b.conferenceRank ?? Int.max)
+            return ra != rb ? ra < rb : a.label.lowercased() < b.label.lowercased()
+        }
     }
 
     /// The leagues (marked by the server) wherever the tree has them, then
@@ -1051,9 +1056,14 @@ struct DoorTopicsStep: View {
             if isLeague(w, league) || door.picked(league) { row(league, w.label, w.id) }
             // What is under it A to Z, one row each with its logo on the
             // left (the owner's 12.13.26 packet II; it was a grid, §822).
+            // A college league is broken down by conference (the owner
+            // 12.14.26), a heading over each conference's schools.
             let under = kids(w, league)
-            ForEach(under, id: \.label) { k in
+            ForEach(Array(under.enumerated()), id: \.element.label) { i, k in
                 let more = kids(w, k.label)
+                if let conf = k.conference, i == 0 || under[i - 1].conference != conf {
+                    section(conf)
+                }
                 HStack(spacing: 0) {
                     row(k.label, league, w.id)
                     if !more.isEmpty {

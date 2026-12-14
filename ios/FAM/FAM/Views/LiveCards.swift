@@ -1064,12 +1064,27 @@ struct LiveSearchSheet: View {
             let conference = chosenSub == "top25" ? "" : chosenSub
             let kept: [TeamSearchRow] = teams.filter { row in
                 guard row.groups.contains(league) else { return false }
-                return conference.isEmpty || row.conference == conference
+                return conference.isEmpty || row.conference(in: league) == conference
             }
             // Typing never leaves a filter on that shows nothing (§747):
             // what was typed for is shown wherever it is.
-            let shown: [TeamSearchRow] = typed && kept.isEmpty ? teams : kept
-            return [("", shown.sorted(by: byName))]
+            if typed && kept.isEmpty { return [("", teams.sorted(by: byName))] }
+            // A college sport with no conference picked: a section per
+            // conference, in the server's order (the owner 12.14.26: "it
+            // should be broken down by conference").
+            let confs = chosenTop?.conferences ?? []
+            if chosenSub.isEmpty && !confs.isEmpty {
+                var out: [(String, [TeamSearchRow])] = []
+                for c in confs + [""] {
+                    let group = kept.filter { row in
+                        let mine = row.conference(in: league)
+                        return c.isEmpty ? !confs.contains(mine) : mine == c
+                    }
+                    if !group.isEmpty { out.append((c.isEmpty ? "Other" : c, group.sorted(by: byName))) }
+                }
+                return out
+            }
+            return [("", kept.sorted(by: byName))]
         }
         let mine = typed ? [] : teams.filter { $0.following || model.liveFollowed.contains($0.name) }
         var out: [(String, [TeamSearchRow])] = []

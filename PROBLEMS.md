@@ -53777,3 +53777,79 @@ EuroLeague. Logos appear only for sides with an approved file
 (`/admin/episode-logos`); the new ones draw the sport's glyph until then.
 How often a real listener's Made for you recycles depends on how many
 stories their chosen topics hold, which the test inventory does not show.
+
+## 895. Every Division I college team, by conference (2026-12-14)
+
+**What the owner saw.** "It doesn't seem like we have every college sports
+team within the app right now. For all college sports, it should be broken
+down by conference when you are looking through any sport. For example, San
+Diego State is not in the app right now."
+
+**Why.** The picker's college list (`followable_teams.picker_teams`) and the
+team search's college rows were `power_conferences` alone - the SEC, Big
+Ten, Big 12 and ACC, 68 schools - because that module was written as the
+Sports rail's gate (12.1.26: which college games anybody is offered). Any
+other school reached the team search only after the sweep had read a card
+naming it, and never the picker. San Diego State, in the Mountain West
+until June 2026 and the Pac-12 since, was in neither.
+
+**What changed.**
+- `college_conferences.py` is the directory: every Division I school with
+  its nickname and other names, and two tables of conferences - basketball
+  (men's and women's; 2026-27: 32 conferences, 365 schools, which matches
+  the published count) and football (2026: the 138 FBS schools in 11
+  groups, then the FCS conferences). Membership is after the July 1, 2026
+  moves: the Pac-12 rebuilt (Boise State, Colorado State, Fresno State,
+  Gonzaga, Oregon State, San Diego State, Texas State, Utah State,
+  Washington State), the Mountain West with Hawaii, UC Davis, UTEP and
+  Grand Canyon (and Northern Illinois and North Dakota State for football),
+  Louisiana Tech in the Sun Belt, the WAC renamed the UAC with five ASUN
+  football schools and Little Rock, the MAAC renamed the Metro, Sacramento
+  State in the Big West (MAC for football), Southern Utah and Utah Tech in
+  the Big Sky, Tennessee Tech in the Southern, Denver in the WCC, West
+  Florida new to Division I, Saint Francis gone from it, Villanova and
+  William & Mary to Patriot League football. The power four are read from
+  `power_conferences`, never copied (a test holds them equal).
+- The picker: a college league opens to every school of that sport, each
+  side carrying `conference` and `conference_rank`; the web (`openedHTML`)
+  and the iPhone (`Door.sportsView`) draw a heading over each conference.
+  Order: SEC, Big Ten, Big 12, ACC, then the Big East in basketball and the
+  rest of the FBS in football, then the rest A to Z.
+- The team search: every school, `league` and `conference` its conference
+  (basketball's, else football's) and `conferences` by chip; each college
+  chip's `conferences` is every conference of that sport; under a college
+  chip with no conference picked the rows come in a section per conference
+  (web and iPhone).
+- Following: `known()` seeds every school, so "San Diego State" is a team
+  before any card; the provider's spelling of a listed school ("San Diego
+  St Aztecs") is that school, never a second row; `same_team` matches a
+  college side by any of its names; `_school_of` reads every school's
+  mascot. A school whose name alone is an everyday subject ("Army",
+  "Navy", "Liberty", "Temple", "Rice", "Southern", "American", "Pacific",
+  "Queens", "Charleston", "Howard") is never followed by that word alone,
+  and a few more cities a school is named for ("Omaha", "Portland",
+  "Green Bay", ...) joined `_PLACES`.
+
+**Unchanged on purpose.** `power_conferences` is still the gate: a college
+game reaches anybody's rail only with a power-four side or a Top 25 team.
+Who can be *followed* is every school; who is *offered* is not.
+
+**Rules.** `rule:follow-topics` carries a Current note.
+
+**Tests.** `tests/test_college_conferences.py` (13): the counts and no
+school twice; San Diego State in the Pac-12 by four spellings; per-sport
+conferences (Notre Dame, Gonzaga, Northern Illinois, Villanova); the power
+four equal to `power_conferences`; the gate unchanged; the order; names,
+everyday words, the provider's spelling; the dressed tree's conferences and
+ranks and the tree itself untouched; the web and iPhone headings; the team
+search's rows. `test_followable_teams_746` (Gonzaga now says "Pac-12") and
+`test_teams_packet_769` (every conference; the typed-filter line moved) were
+updated.
+
+**Not verified.** Membership was checked against news reports of the July
+2026 moves (Wikipedia and the conferences' sites are not reachable from
+here), not an official NCAA list; the owner should glance at the smaller
+conferences, especially FCS football. The iPhone change is not built (no
+Xcode here). BALLDONTLIE's own spelling of the smaller schools is not known
+until the sweep reads them; a spelling the table does not hold still lists
+(it did before) but as its own row.
