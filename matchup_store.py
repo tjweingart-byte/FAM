@@ -15,6 +15,9 @@ archive's database (`ARCHIVE_DB_NAME`):
 * ``pitchers``  - baseball's starting pitchers (`matchup.PITCHERS`);
 * ``nfl``       - a team's NFL defence, summed a game at a time
   (`matchup.NFL_DEFENSE`): a game is read once, ever;
+* ``nhl``       - a team's hockey box scores, summed a game at a time
+  (`matchup.NHL_BOX`, §893); ``goalies`` - hockey's starting goalies
+  (`matchup.NHL_STARTERS`);
 * ``standings`` - a league's table, which the records come from
   (`balldontlie_scores.STANDINGS`).
 
@@ -54,10 +57,11 @@ from config import settings
 log = logging.getLogger(__name__)
 
 COLLECTION = "matchup"
-KINDS = ("team", "game", "pitchers", "nfl", "standings")
+KINDS = ("team", "game", "pitchers", "nfl", "standings", "nhl", "goalies")
 #: How long each kind is kept past its last write (`expires`, a TTL index).
 KEEP_SECONDS = {"team": 36 * 3600.0, "game": 36 * 3600.0, "pitchers": 36 * 3600.0,
-                "standings": 36 * 3600.0, "nfl": 200 * 86400.0}
+                "standings": 36 * 3600.0, "nfl": 200 * 86400.0,
+                "nhl": 200 * 86400.0, "goalies": 36 * 3600.0}
 #: A page's look-up of one pairing: how long it may wait, and how soon the
 #: same pairing may be asked again.
 PAIR_SECONDS = 1.5
@@ -344,8 +348,10 @@ def load_pair(home: str, away: str, now: Optional[float] = None) -> list:
         for tid in (body.get("home_id"), body.get("away_id")):
             ids.append(doc_id("team", (league, tid)))
             ids.append(doc_id("nfl", (league, tid)))
+            ids.append(doc_id("nhl", (league, tid)))
         if body.get("game_id") is not None:
             ids.append(doc_id("pitchers", body["game_id"]))
+            ids.append(doc_id("goalies", body["game_id"]))
         ids.append(doc_id("standings", league))
     return games + _read({"_id": {"$in": ids}})
 

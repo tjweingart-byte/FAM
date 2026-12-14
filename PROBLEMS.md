@@ -53632,3 +53632,57 @@ compiled by the iOS workflow on push (passed) but has not run on a phone;
 on the iPhone a drag that starts on the chart scrubs rather than scrolls
 the page. The release contract is not
 recut: a field was added, nothing removed.
+
+## 893. Hockey's player stats from its box scores, and the starting goalies (2026-12-14)
+
+**What the owner saw.** Bruins at Hurricanes, final, on the phone: records,
+score and team-stat bars, and nothing else. "There should be player stats
+for hockey too (most points, most assists, most goals, and the starting
+goalies save percentage and games played".
+
+**Cause.** §865 and §871 built hockey's Scoring leaders and Goaltenders
+from guesses the spec did not settle (§890 named them as still unread):
+the league leader lists cut to the team by the player's last-listed team,
+and each goalie's `season_stats` read by guessed pair names after a
+`players` read. On production both came back empty for both sides, while
+the team figures beside them were read. BALLDONTLIE's published NHL spec
+(`www.balldontlie.io/openapi/nhl.yml`) shows the leader row's player
+carries `teams`, each with a `season`, and that `box_scores` rows carry
+typed fields: `goals`, `assists`, `points`, `saves`, `shots_against`,
+`goals_against`, `time_on_ice`, `decision` and `starter`.
+
+**Fix.** `matchup._nhl_box` sums a team's finished regular-season games
+from `box_scores` (`game_ids`, unbracketed as the spec has it, and
+`team_ids[]`), four games to a request, two requests a read, each game read
+once, ever, and kept (`NHL_BOX`, Atlas kind `nhl`). Once every finished
+game is in (`rule:missed-not-absent` in spirit, as §871's NFL sums), it
+gives the points, goals and assists leaders (sub-line: games played) and
+the goaltenders table (GP, W-L-OT from `decision`, GAA from minutes, SV%
+from saves over shots, a shutout being a win played alone with no goal
+against), which replace the guessed reads; until then the old reads still
+fill in, and the side is asked again after an hour. The leader lists now
+take a player's team from the entry with the latest `season`.
+
+**Starting goalies.** A new first section on a hockey page, "Starting
+goalies": each side's starter with his season save percentage large and
+his games played under it. Named only from the box score's `starter`, so
+only once a game is under way or over (`NHL_STARTERS`, Atlas kind
+`goalies`, asked at most every 30 minutes until both are named, five
+games to one read). Nothing names a hockey starter before the puck drops:
+the projected lineups say their order "does not confirm the starting
+goalie", so the pre-game page keeps the goaltenders table instead.
+Baseball's starting-pitcher row is now asked for baseball pages only
+(game ids are per league).
+
+**Requests.** `REQUESTS["nhl"]` is 13 (the schedule and two box reads of up to two pages each
+added). A full season's backfill (about thirty games at this point) takes
+four sweep reads, an hour apart.
+
+**Tests.** `tests/test_matchup_865.py` (5 new): the sums and the table,
+another team's rows ignored, part of a season withheld; one request for
+both games and none the second time; the starters and their row; no
+starter asked before the puck drops; a refused box read waits six hours, not one.
+
+**Not verified.** No BALLDONTLIE key here: the box score's field names are
+the published spec's, and `decision`'s values ("W", "L", "O") are
+assumed. Check `/api/health`'s matchup failures after the deploy.
