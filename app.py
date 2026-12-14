@@ -9561,8 +9561,17 @@ def _mix_plays(found, query: str) -> bool:
     # An item whose subject the watcher holds an event for plays the event's
     # own question (§706), which is no daily template.
     plain = mixes_mod._plain(query)
-    return any(getattr(i, "follow", False)
-               and mixes_mod._plain(daily_edition.prompt_for(i)) == plain
+    if any(getattr(i, "follow", False)
+           and mixes_mod._plain(daily_edition.prompt_for(i)) == plain
+           for i in found.items):
+        return True
+    # A trending row plays its pick (§911): any of the edition's stories in
+    # its subject, since which one is the viewer's.
+    import mix_trending
+
+    edition = trending_bank.stories_in_memory()
+    return any(getattr(i, "trending", False)
+               and mix_trending.plays(i.base[2:], edition, query)
                for i in found.items)
 
 
@@ -10391,6 +10400,11 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     read it (the list reads it once for every mix); None reads it here.
     `profile` likewise their taste profile, for today's order (§616)."""
     body = _mix_body(mix, viewer, people, joint)
+    if history is None:
+        history = _mix_history(viewer)
+    # A "Trending in <subject>" row plays this viewer's pick (§911) - before
+    # the titles, so the row wears the picked episode's title and picture.
+    _mix_trending(viewer, mix, body, history)
     # Titles first: a row with today's episode written wears its picture (§833).
     _mix_episode_titles(body)
     _mix_pictures(mix, body)
@@ -10398,8 +10412,6 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     # with no episode today; an event's title last, so an episode nobody
     # has written is never read as written (§716).
     found = _mix_watch(mix, body)
-    if history is None:
-        history = _mix_history(viewer)
     _mix_signals(viewer, [(mix, body)], history)
     for out in body.get("items") or ():
         if out.get("quiet"):
@@ -10408,6 +10420,58 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     _mix_today(viewer, mix, body, history, profile, today)
     _mix_event_titles(body, found)
     return body
+
+
+def _chosen_interests(user: str) -> tuple:
+    """What this listener chose - facets and named subjects - or () for a
+    guest or an unreadable row (`_interests_for`'s account half)."""
+    if not user:
+        return ()
+    try:
+        prefs = PREFS.get(user)
+        return tuple(prefs.interests) + tuple(prefs.topics)
+    except Exception:  # noqa: BLE001
+        log.exception("could not read the chosen interests for a trending pick")
+        return ()
+
+
+def _mix_trending(viewer: str, mix, body: dict, history) -> None:
+    """Each "Trending in <subject>" row's pick for this viewer (§911, the
+    owner 12.14: "Popular, but still relevant to ME").
+
+    The row's `prompt` becomes the picked story's question and its `minutes`
+    the Trending edition's, so a tap is a hit on the episode that edition
+    already wrote; `trending_pick` says which story and why ("followed",
+    "taste", "popular"). With no story in the subject the row keeps its
+    shared words - the subject's top five. A read of what is held, never a
+    write or a model call, and never fails the mix."""
+    rows = [(i, o) for i, o in zip(mix.items, body.get("items") or ())
+            if getattr(i, "trending", False)]
+    if not rows:
+        return
+    import mix_trending
+
+    try:
+        now = time.time()
+        edition = trending_bank.stories_in_memory(now)
+        held = trending_bank.edition_in_memory(now)
+        minutes = as_minutes(getattr(held, "minutes", 0) or 0) or BROWSE_MINUTES
+        interests = _chosen_interests(viewer)
+        heard = {normalize_query(r.get("query") or "") for r in history or ()}
+        followed = [i for i in mix.items if getattr(i, "follow", False)]
+        for item, out in rows:
+            found = mix_trending.pick(item.base[2:], edition, interests, heard,
+                                      now, followed)
+            if found is None:
+                continue
+            out["prompt"] = found.story.query
+            out["minutes"] = minutes
+            out["trending_pick"] = {
+                "title": found.story.title, "why": found.why,
+                "named": found.named,
+                "coverage": int(getattr(found.story, "coverage", 0) or 0)}
+    except Exception:  # noqa: BLE001 - the shared words still play
+        log.exception("could not pick a playlist's trending story")
 
 
 def _mix_taste(user: str) -> dict:

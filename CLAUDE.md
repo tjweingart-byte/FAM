@@ -210,9 +210,10 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   Refresh deal 16; no wheel, language picker, interest cap;
   impressions only damp (`FATIGUE_WEIGHT`); `FILL_ORDER` skips `UNSHELVED`.
   One bank: personalise order, not inventory. [op-taste-scoring]
-- **DailyFAM mixes**: topic ids, never audio; **public by default**, copies
-  private; dormant after 48h unplayed; a topic's day: **top five**, 90 s.
-  [op-dailyfam-mixes] [mix-dormancy] [mix-top-five]
+- **DailyFAM mixes**: topic ids, not audio; public, copies private;
+  dormant 48h; a topic's day: **top five**, 90 s; Trending in X:
+  a per-listener pick (§911).
+  [op-dailyfam-mixes] [mix-dormancy] [mix-top-five] [trending-pick]
 - **A mix is made by naming it**, filled on its page; plays
   best first; Edit topics: X. [mix-made-by-naming] Long typed topics are named short.
   [mix-topic-title] Joint: members edit topics only. [joint-mixes]
@@ -560,8 +561,7 @@ Every change ends the same way, without being asked [ship-loop]:
 ## Picking up a session (`workflow.md`)
 
 - Push to the session's branch; no PR unasked [branch-no-pr]
-- Reading order and reference docs: `workflow.md`; recent history:
-  `PROBLEMS_INDEX.md`. [reading-order]
+- Reading order: `workflow.md`; history: `PROBLEMS_INDEX.md`. [reading-order]
 - Setup: `pip install -r requirements.txt playwright`. [setup-deps]
 - Run `./dev.sh check` first; it ends `all checks passed` twice, smoke
   count from `grep -c '^        check(' tools/smoke_preview.py`. [baseline-check-counts]

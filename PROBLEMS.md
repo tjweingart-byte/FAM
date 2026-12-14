@@ -54581,3 +54581,81 @@ and both clients take a line from the hook for it (`hookLines` on iOS,
 **Fixed.** `topics.FILLER_LABEL` is now empty. The field is still sent
 (`test_ios_app_contract`), so an installed app decodes it, draws no line
 and gives the hook its lines back; no client change was needed.
+
+## 911. A playlist's "Trending in <subject>" is a pick: popular, but still relevant to the listener (2026-12-14)
+
+**Seen.** The owner's notes, 12.14 (a whiteboard and one episode): "Define
+'Trending': popular, but still relevant to ME. We want myFAM playlists to
+provide good, relevant stories over 90% of the time ... a habit only happens
+if there's a consistent reward." And: "What is the brain behind story
+selection? ... Why is it sometimes one story in the episode and other times
+it rattles off 4-5 headlines?" On Monday morning their playlist row
+"Trending Sports Story" played a World Cup slalom in Val d'Isere, titled "The
+Sports Story Dominating Monday's Headlines", when they wanted the Sunday
+night comeback.
+
+**Why.** No step chose that story. "Trending Sports Story" was a typed
+topic, sent as `mixes.TYPED_HEAD` ("Today's daily episode of ... if it asks
+for a kind of thing (a lesson, a tip, a story), give a new one"). Episode
+intelligence read "a story" as a kind of thing and searched for one, and
+nothing in that path saw the Trending edition's popularity ranking or the
+listener's choices. It could not have known the listener anyway: a playlist's
+daily episode is shared by its words, written at 05:00 ET, and prefetch
+never warms anything personal. One story vs. five headlines is how the row
+was added: a followed catalogue subject plays its top five (§877); a typed
+topic keeps its own prompt.
+
+The title named the request, not the story: none of its words appear in
+the script. The opening never said Val d'Isere is in France or that it was a
+slalom. The owner's notes guessed "Switzerland skiing".
+
+**Built.**
+- `mixes.trending_item` (`t:<catalogue id>`, "Trending in Sports"). A typed
+  topic asking for a catalogue subject's trending or top story ("Trending
+  Sports Story", "top NFL story", `mixes.trending_subject`) becomes one,
+  whether it is added now or was saved before (`MixItem.from_dict`). Its
+  shared words are the subject's top five, the same words a follower of the
+  subject sends.
+- `mix_trending.pick`, per viewer, in code, from what is held. Popular: the
+  candidates are the Trending edition's stories in the subject (chosen by
+  press coverage, already written ahead). Relevant: ranked on what the
+  listener chose - names a chosen team or person (a chosen name, a chosen
+  row of the same playlist such as "NFL · Eagles", or a chosen team named
+  second in a game, same league only per §895), then in a chosen catalogue
+  subject, then taste for its best tag, then coverage. A heard story is never
+  offered again.
+- `app._mix_trending` sets the row's `prompt` to the pick's question and
+  `minutes` to the edition's, so a tap is a cache hit on the episode the
+  Trending edition wrote; `trending_pick` says which story and why
+  ("followed", "taste", "popular"). With nothing in the subject the row keeps
+  its top five. `_mix_plays` accepts any story it could pick.
+  `daily_edition.subjects` skips writing the top five while the edition
+  holds a story to pick. The web player no longer treats the row as a bank
+  tile (`bankTopicId`).
+- Title: `episode_title.names_its_story` refuses a title none of whose words,
+  beyond request words ("story", "headlines", "dominating", day names), is
+  said in the script. It applies to C3P0's title and the writer's, then the
+  brief's; with none left, shelves show `shown` as before.
+- Opening: the plan's slots gain `where` (`OUTLINE_SCHEMA.opening_where`).
+  When the plan fills it, the writer's plan note adds: a place or event a
+  listener may not know gets its country or region and what kind of event
+  it is ("a World Cup slalom in Val d'Isère, in the French Alps"). It sits
+  in the plan note, not `SYSTEM_PROMPT`: that was already at its
+  7,800-character ceiling (`test_the_prompt_stays_lean`), and a line there
+  went over it.
+
+**Not verified.**
+- Nothing here was heard or written by a model: no key in this container.
+  The `where` slot and its line reach every episode whose plan fills it,
+  and are unmeasured. A search whose plan misses its 0.5 s grace gets
+  neither. The writing loop would show them:
+  `python write.py "Who won the Val d'Isere slalom?" --minutes 2`.
+- The title check was measured on three house episodes and the test
+  cases only. Its risk is refusing a good title whose words the script says
+  in another form; a refused title falls to the brief's, then to `shown`.
+- The pick only sees the Trending edition: at most `MAX_PER_SECTION` (3)
+  stories per GNews section, so a game the press is not leading with is not a
+  candidate, and the scoreboard's finals are not read. "Trending Stock/Finance"
+  names no catalogue subject and stays a typed topic.
+- Trending is built at 05:00 like the playlist edition; when the playlist
+  edition runs first it still writes the subject's top five.
