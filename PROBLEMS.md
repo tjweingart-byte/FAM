@@ -54302,11 +54302,19 @@ the `STRUCTURE '<query>'` log line and the new errors below will say which.
 4. `/api/audio` re-raises after recording "stream broke mid-flight"; the
    web player's `pumpOpus(..., needsMarker)` and the iPhone's `brokeOff`
    require the Opus end marker and say the episode broke off.
-5. `_continue_if_short` (`CONTINUE_SHORT=1`): at a search or Go Deeper tap,
-   an episode under its floor or without its close is continued once by the
+5. `_continue_if_short` (`CONTINUE_SHORT=1`): at any tap a listener is
+   waiting on - a search, Go Deeper, or a tile tapped before it was written
+   ahead (`_writer_path == "search"`) - an episode under its floor or without its close is continued once by the
    same writer, from what was said, inside the cap's room; no filler, no
    repeats, close last. Written-ahead episodes are not continued - fix 2
    keeps them out of the cache instead.
+
+*Corrected the same day:* the first write-up, the PR and the rule said
+"search and Go Deeper only". The code was always gated on a listener
+waiting, so a tile tapped before it was written ahead - the reported
+Bills-Packers tile - is continued too; the words were wrong, not the code.
+The tests already covered it - their plan is a myfam tile. `tools/cutoff_eval.py` (in the "Writing run"
+workflow) reports these guards on real episodes.
 
 **Tests.** `tests/test_cutoff_903.py` (46). `tests/conftest.py` turns the
 continuation off unless a test is marked `continuation` (fake writers end
