@@ -666,9 +666,10 @@ class ScoreGuard:
         taken out when that leaves a whole sentence the guard passes (§896),
         else "" - removed, as `allow` removes it.
 
-        The owner (12.14), over a Bills-Packers recap with no scoreboard:
+        Found in §896's Bills-Packers recap, written with no scoreboard:
         removing the whole sentence took "The Bills beat the Packers ... on
-        Sunday night" with the score, and the episode never said who won.
+        Sunday night" with the score, and an episode can then never say who
+        won.
         Only a score's numbers and a period's phrase are taken out; a result
         said as tonight's, who is ahead and "under way" are claims of their
         own and still remove the sentence."""
