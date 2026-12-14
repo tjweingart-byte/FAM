@@ -1,6 +1,6 @@
 {
-  "commit": "4d430d31b9d8c445794b19636f63297e6dd4f90d",
-  "cut": "2026-12-13",
+  "commit": "1e0fe9eeb9284bcfc62142b8c94de066c4b78a34",
+  "cut": "2026-12-14",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -350,9 +350,11 @@
           "label": "string",
           "subtopics": [
             {
+              "icon": "string",
               "label": "string",
               "more": [
                 {
+                  "icon": "string",
                   "label": "string",
                   "league": "string"
                 }
