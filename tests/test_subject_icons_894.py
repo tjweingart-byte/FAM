@@ -1,5 +1,5 @@
 """§894: every topic in the picker wears a drawing of its own, chosen by the
-server (`subject_icons`), drawn alike by both clients; a tint per tab; the +
+server (`subject_icons`), drawn alike by both clients; grey until picked, then the gradient (§895); the +
 in one column and a real three-state button; no repeated tab label.
 
 The owner, over the News tab: "This still doesn't feel like a finished
@@ -148,12 +148,23 @@ def test_the_drawings_are_credited():
     assert "Natural Earth" in HTML
 
 
-def test_a_tint_per_tab_on_both_clients():
-    for world in ("world", "sports", "tech", "money", "culture", "business", "health", "science"):
-        assert f'.ob-ico[data-w="{world}"]{{ --tint:' in HTML, world
-        assert f'case "{world}"' in DOOR.split("enum DoorTint", 1)[1], world
-    assert ".ob-row:not(.ob-cell) > .ob-ico[data-w]:not(.ob-logo)" in HTML
-    assert "data-w=" in _fn("icoHTML")
+def test_quiet_until_picked_on_both_clients():
+    """§895 (the owner's Mix I) replaced §894's tint per tab: a drawing has
+    no box, is grey until picked and takes the FAM gradient once picked; a
+    team's logo keeps its colours in both states."""
+    assert "data-w" not in _fn("icoHTML") and "--tint" not in HTML
+    assert "DoorTint" not in DOOR
+    assert '<linearGradient id="obIcoGrad" gradientUnits="userSpaceOnUse"' in HTML
+    row = ".ob-row:not(.ob-cell):not(.ob-team)"
+    assert row + ' > .ob-ico:not(.ob-logo){ background:none; color:var(--ico-quiet);' in HTML
+    assert row + '[aria-pressed="true"] > .ob-ico:not(.ob-logo) svg' in HTML
+    assert "stroke:url(#obIcoGrad)" in HTML
+    # The picker is dark in either theme (§735): its colours are declared
+    # once, with the door's dark palette.
+    assert HTML.count("--ico-quiet:") == 1 and "--ico-quiet:#CFC8DE; --ico-g2:#E88FA8;" in HTML
+    assert "on ? AnyShapeStyle(DoorIconGradient.picked) : AnyShapeStyle(DoorIconGradient.quiet)" in DOOR
+    # No dot anywhere: the colour is the state, not a mark.
+    assert "ob-dot" not in HTML
 
 
 def test_rows_on_a_tab_carry_no_tab_label_and_keep_the_arrows_room():

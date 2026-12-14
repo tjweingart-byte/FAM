@@ -885,3 +885,4 @@ and `limit` = Lines.
 | 53567 | 69 | 892. The stock page picks a range and reads a moment (2026-12-14) |
 | 53636 | 54 | 893. Hockey's player stats from its box scores, and the starting goalies (2026-12-14) |
 | 53690 | 80 | 894. Every topic in the picker wears a drawing of its own (2026-12-14) |
+| 53770 | 31 | 895. The picker's drawings: quiet until picked (2026-12-14) |

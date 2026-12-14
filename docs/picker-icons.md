@@ -1,5 +1,10 @@
 # The picker's topic icons - plan (PROBLEMS.md §894)
 
+> **Current (PROBLEMS.md §895):** the tints per tab below are gone. A drawing has
+> no box: grey (#CFC8DE) until picked, then stroked in the FAM gradient
+> (#F2C46B, #E88FA8, #9F8CF0, top left to bottom right). Team logos and the
+> Sports tab's circles keep their colours in both states.
+
 The owner, over a screenshot of "Pick what you care about" (News tab):
 "This still doesn't feel like a finished product. It looks like a place
 holder for something that's more polished." Picked from ten options: **1**

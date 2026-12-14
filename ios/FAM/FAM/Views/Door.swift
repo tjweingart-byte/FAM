@@ -425,7 +425,7 @@ struct DoorTray: View {
                 ForEach(picks, id: \.self) { p in
                     TeamLogoIcon(logo: logos[p.label.lowercased()] ?? "", side: 34) {
                         SubjectIcon(name: p.icon, size: 18)
-                            .foregroundStyle(FAMColor.copper)
+                            .foregroundStyle(DoorIconGradient.picked)
                             .frame(width: 34, height: 34)
                             .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
                     }
@@ -1245,31 +1245,25 @@ struct DoorTopicsStep: View {
     /// tab (For You, search).
     private func row(_ label: String, _ kicker: String, _ world: String, quiet: Bool = false) -> some View {
         let on = door.picked(label)
-        let tint = DoorTint.of(world.isEmpty ? door.placeOf(label).world : world)
         return Button {
             withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: kicker, world: world) }
         } label: {
             HStack(spacing: 12) {
                 // A team's logo on a light disc in the icon box (§822,
-                // `icoHTML`); its drawing back if the file fails. The box
-                // takes its tab's tint (§894, the web's `data-w`).
+                // `icoHTML`), in its colours whatever the state; its drawing
+                // back if the file fails. A drawing has no box (§895, Mix I):
+                // grey until picked, then the FAM gradient.
                 TeamLogoIcon(logo: door.logoOf(label), side: 34) {
-                    SubjectIcon(name: door.iconFor(label, world: world), size: 18)
-                        .foregroundStyle(tint ?? FAMColor.copper)
+                    SubjectIcon(name: door.iconFor(label, world: world), size: 20)
+                        .foregroundStyle(on ? AnyShapeStyle(DoorIconGradient.picked) : AnyShapeStyle(DoorIconGradient.quiet))
                         .frame(width: 34, height: 34)
-                        .background {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 10).fill(FAMColor.surface)
-                                RoundedRectangle(cornerRadius: 10).fill((tint ?? .clear).opacity(0.14))
-                            }
-                        }
-                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder((tint ?? .clear).opacity(0.16), lineWidth: 1))
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     if !quiet {
                         Text(kicker.uppercased()).font(FAMFont.mono(8.5)).tracking(1.2).foregroundStyle(FAMColor.textFaint)
                     }
-                    Text(label).font(FAMFont.body(14, .semibold)).foregroundStyle(FAMColor.text)
+                    Text(label).font(FAMFont.body(14, on ? .semibold : .medium))
+                        .foregroundStyle(on ? FAMColor.text : FAMColor.textMuted)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 8)
@@ -1402,23 +1396,16 @@ struct DoorCheck: View {
     }
 }
 
-/// A tab's tint (§894), as the web's `.ob-ico[data-w]`: News copper,
-/// Sports green, Tech blue, Markets teal, Culture rose, Business amber,
-/// Health red, Science violet. nil: the copper every box had.
-enum DoorTint {
-    static func of(_ world: String) -> Color? {
-        switch world {
-        case "world", "local": return Color(hex: 0xE0B563)
-        case "sports": return Color(hex: 0x7CC79B)
-        case "tech": return Color(hex: 0x7FB2E8)
-        case "money": return Color(hex: 0x5EC4B6)
-        case "culture": return Color(hex: 0xE49AB4)
-        case "business": return Color(hex: 0xE8A56A)
-        case "health": return Color(hex: 0xEE8C8C)
-        case "science": return Color(hex: 0xAE9BEA)
-        default: return nil
-        }
-    }
+/// A topic's drawing in the picker (§895, the web's `--ico-*`): quiet grey
+/// until picked, then copper to rose to violet, top left to bottom right.
+enum DoorIconGradient {
+    // The door is dark in either appearance (§735), so dark's colours only.
+    static let quiet = Color(hex: 0xCFC8DE)
+    static let picked = LinearGradient(
+        stops: [.init(color: Color(hex: 0xF2C46B), location: 0),
+                .init(color: Color(hex: 0xE88FA8), location: 0.55),
+                .init(color: Color(hex: 0x9F8CF0), location: 1)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 /// When do you have a free ear? (01-S4): the moments they listen; the one

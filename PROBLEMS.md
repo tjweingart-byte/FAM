@@ -53766,3 +53766,34 @@ a phone. The production tree holds nodes neither vocabulary here has (the
 screenshot's "International Organizations" is in neither; it is named in
 `NAMED`); anything else new is drawn by its parent, which the test cannot
 see until it exists.
+
+## 895. The picker's drawings: quiet until picked (2026-12-14)
+
+The owner did not like §894's drawings ("These don't look very good to me")
+and asked for a slideshow of ten styles. They chose two of them (3, a
+gradient line; 10, a minimal drawing with a dot in the tab's colour), saw
+nine ways to mix them in a second deck, and picked Mix I: "Go mix 1, but
+remove the dots from the top right. Sports teams should keep their logos,
+and they should have color the whole time."
+
+So a topic's drawing in the picker now has no box, no tint and no dot. It
+is grey (#CFC8DE) until its + is tapped, then stroked in the FAM gradient
+(#F2C46B, #E88FA8, #9F8CF0, top left to bottom right), and its name goes
+from muted to full weight. The tray's picked slots use the gradient too.
+A team's logo keeps its colours in both states, and the Sports tab's circles
+and the league team grids are untouched.
+
+- Web: one `<linearGradient id="obIcoGrad">` at the top of the body, in
+  each glyph's 24-unit user space, so every drawing runs the same way.
+  The picker is dark in either theme (§735), so the colours are declared
+  once, with the door's palette (`--ico-quiet`, `--ico-g2` for fills, as
+  a gradient cannot be a currentColor). `icoHTML` no longer writes
+  `data-w`; the eight `--tint` rules are gone.
+- iOS: `DoorTint` is replaced by `DoorIconGradient` (quiet grey, picked
+  gradient), applied as the row's `foregroundStyle`; the tray uses it too.
+- `tests/test_subject_icons_894.py`: the tint test is replaced by one that
+  pins the states on both clients and the absence of a dot.
+
+Not verified: the Swift is not compiled here (no toolchain); look at the
+picker on a phone in the next build. The web was checked in screenshots of
+the preview in both themes.

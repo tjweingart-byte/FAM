@@ -3482,6 +3482,10 @@
     --coral:#E2694F; --sage:#8FAE9A; --text:#F4EFE4; --text-muted:#ABA3C4; --text-faint:#8A83A0;
     --border:rgba(244,239,228,0.10); --border-strong:rgba(244,239,228,0.20);
     --fg-rgb:244,239,228; --bg-rgb:42,39,51; color-scheme:dark; color:var(--text);
+    /* A topic's drawing (§895): quiet grey until picked, then the FAM
+       gradient (#obIcoGrad: #F2C46B, #E88FA8, #9F8CF0); its fills take
+       the middle stop. */
+    --ico-quiet:#CFC8DE; --ico-g2:#E88FA8;
   }
   .ob{ background:
       radial-gradient(420px 320px at 85% 8%, rgba(224,181,99,0.13), transparent 65%),
@@ -3612,20 +3616,22 @@
     min-height:54px; font:inherit; }
   .ob-ico{ flex:none; width:34px; height:34px; border-radius:10px; background:var(--surface);
     color:var(--copper); display:flex; align-items:center; justify-content:center; }
-  /* A tint per tab (§894): the square keeps its size; its ground and line
-     take the tab's colour, quietly, so a mixed list says where each thing
-     lives. A sports circle and a logo keep their own grounds. */
-  .ob-ico[data-w="world"]{ --tint:224,181,99; }
-  .ob-ico[data-w="sports"]{ --tint:124,199,155; }
-  .ob-ico[data-w="tech"]{ --tint:127,178,232; }
-  .ob-ico[data-w="money"]{ --tint:94,196,182; }
-  .ob-ico[data-w="culture"]{ --tint:228,154,180; }
-  .ob-ico[data-w="business"]{ --tint:232,165,106; }
-  .ob-ico[data-w="health"]{ --tint:238,140,140; }
-  .ob-ico[data-w="science"]{ --tint:174,155,234; }
-  .ob-row:not(.ob-cell) > .ob-ico[data-w]:not(.ob-logo){ color:rgb(var(--tint));
-    background:linear-gradient(rgba(var(--tint),0.14), rgba(var(--tint),0.14)), var(--surface);
-    box-shadow:inset 0 0 0 1px rgba(var(--tint),0.16); }
+  /* Quiet until picked (§895, the owner's Mix I): a topic's drawing has
+     no box and no tint; it is grey until its + is tapped, then drawn in
+     the FAM gradient (#obIcoGrad), so a glance shows what was chosen. A
+     team's logo keeps its colours in both states, and the Sports tab's
+     circles keep theirs. Fills (a lens region's land) take the middle
+     stop, as a gradient cannot be a currentColor. */
+  .ob-row:not(.ob-cell):not(.ob-team) > .ob-ico:not(.ob-logo){ background:none; color:var(--ico-quiet);
+    transition:color var(--dur-colour) ease; }
+  .ob-row:not(.ob-cell):not(.ob-team)[aria-pressed="true"] > .ob-ico:not(.ob-logo){ color:var(--ico-g2); }
+  .ob-row:not(.ob-cell):not(.ob-team)[aria-pressed="true"] > .ob-ico:not(.ob-logo) svg,
+  .ob-slot.filled:not(.ob-logo) svg{ stroke:url(#obIcoGrad); }
+  .ob-slot.filled:not(.ob-logo){ color:var(--ico-g2); }
+  .ob-ico svg{ width:20px; height:20px; }
+  .ob-row:not(.ob-cell):not(.ob-team) .ob-row-t b{ font-weight:500; color:var(--text-muted);
+    transition:color var(--dur-colour) ease; }
+  .ob-row:not(.ob-cell):not(.ob-team)[aria-pressed="true"] .ob-row-t b{ font-weight:600; color:var(--text); }
   .ob-row-t{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
   .ob-row-t small{ font-family:'Geist Mono', monospace; font-size:8.5px; letter-spacing:.14em;
     text-transform:uppercase; color:var(--text-faint); }
@@ -5639,6 +5645,15 @@
 </style>
 </head>
 <body>
+<!-- The picker's gradient (§895): a picked topic's drawing is stroked with
+     it. The picker is dark in either theme (§735), so one set of stops.
+     User space is each glyph's own 24-unit box, so every drawing runs
+     copper (top left) to violet (bottom right) alike. -->
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <linearGradient id="obIcoGrad" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22">
+    <stop offset="0" stop-color="#F2C46B"/><stop offset=".55" stop-color="#E88FA8"/>
+    <stop offset="1" stop-color="#9F8CF0"/></linearGradient>
+</svg>
 <!-- The table demo's way out (§847): drawn only for a demo session
      (`body.table-demo`), behind the PIN the admin started it with. -->
 <button type="button" class="demo-exit" id="demoExit" onclick="openDemoExit()" aria-label="End the demo">Demo</button>
@@ -35878,13 +35893,12 @@
     }
     // The icon box: the logo on its light disc, the glyph under it for
     // when the file fails (then the box is a glyph again).
-    // `data-w`: the tab it lives on, for its tint (§894); "local" is News's.
+    // No tint (§895): grey until picked, the gradient once picked (CSS).
     function icoHTML(label, world){
-      var logo = logoOf(label), w = world || placeOf(label).world;
-      var tint = w ? ' data-w="' + escapeHtml(w === "local" ? "world" : w) + '"' : "";
-      if(!logo) return '<span class="ob-ico"' + tint + '>' + catIcon(iconFor(label, world)) + '</span>';
+      var logo = logoOf(label);
+      if(!logo) return '<span class="ob-ico">' + catIcon(iconFor(label, world)) + '</span>';
       var src = teamLogoSrc(logo);
-      return '<span class="ob-ico ob-logo"' + tint + '>' + catIcon(iconFor(label, world))
+      return '<span class="ob-ico ob-logo">' + catIcon(iconFor(label, world))
         + '<img src="' + escapeHtml(src) + '" alt="" decoding="async" loading="lazy"'
         + ' onerror="this.parentNode.classList.remove(\'ob-logo\');this.remove()"></span>';
     }
