@@ -137,8 +137,7 @@ struct ScoreCardFace: View {
                 // and its short name either side, the big line (start time,
                 // then score) over the small one (day, clock, Final). Both
                 // lines are always drawn, so a game is one height before,
-                // during and after. Polymarket's prices are on the matchup
-                // page (§865), off the face.
+                // during and after.
                 HStack(alignment: .center, spacing: 10) {
                     side(card.away.isEmpty ? game.title : card.away, abbr: card.awayAbbr, logo: card.awayLogo)
                     VStack(spacing: 1) {
@@ -163,6 +162,33 @@ struct ScoreCardFace: View {
                     side(card.home.isEmpty ? game.title : card.home, abbr: card.homeAbbr, logo: card.homeLogo)
                 }
                 .accessibilityLabel("\(card.away) versus \(card.home), \(bigLine(card)), \(smallLine(card))")
+                // Before kickoff, Polymarket's prices (§747, `scoreOddsHTML`;
+                // the owner 12.14.26: "put the Polymarket line back on the
+                // card"); held empty in any other state, so every game is
+                // one height (§898).
+                // The line's height is always held; the prices lie over it,
+                // so they shorten to the card's width and never widen it.
+                Text(" ").font(FAMFont.mono(10)).padding(.top, 2).hidden()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHidden(true)
+                    .overlay(alignment: .bottomLeading) {
+                        if card.state == "scheduled", let odds = card.odds, !odds.line.isEmpty {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(odds.line)
+                                    .font(FAMFont.mono(10))
+                                    .foregroundStyle(FAMColor.textMuted)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                Text("POLYMARKET")
+                                    .font(FAMFont.mono(8.5))
+                                    .tracking(0.7)
+                                    .foregroundStyle(FAMColor.textFaint)
+                                    .fixedSize()
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityLabel("Polymarket: \(odds.line). A forecast, not a result.")
+                        }
+                    }
             } else {
                 Text(game.title)
                     .font(FAMFont.body(12.5, .semibold))

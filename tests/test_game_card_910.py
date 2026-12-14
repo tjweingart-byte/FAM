@@ -53,7 +53,7 @@ def test_every_state_draws_the_same_two_lines():
     assert 'c.state === "live" ? escapeHtml(cardClock(t, c))' in card
     assert 'String(c.clock || c.detail || "")' in HTML
     assert ".sc-clock.is-live{ color:var(--coral); }" in HTML
-    assert ".team-game.is-game{ width:auto; min-width:204px; max-width:300px; gap:0; padding:7px 12px; }" in HTML
+    assert ".team-game.is-game{ width:auto; min-width:204px; max-width:300px; gap:2px; padding:7px 12px; }" in HTML
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
     assert "Text(bigLine(card))" in face and "Text(smallLine(card))" in face
     assert 'card.state == "live" ? FAMColor.coral : FAMColor.textMuted' in face
@@ -88,3 +88,15 @@ def test_a_clock_past_fifteen_minutes_keeps_only_its_period():
 def test_a_score_too_old_to_stand_takes_its_clock_with_it():
     src = (ROOT / "topics.py").read_text(encoding="utf-8")
     assert src.count('card.update(home_score=None, away_score=None, detail="", clock="")') == 2
+
+
+def test_the_polymarket_line_is_back_and_never_widens_the_card():
+    # The owner, 12.14.26: "put the Polymarket line back on the card". It
+    # takes the card's width and shortens, so the card is as wide before
+    # kickoff as after, and its empty line holds the height in other states.
+    card = HTML.split("function scoreCardHTML", 1)[1][:3000]
+    assert "scoreOddsHTML(c.odds)" in card and 'class="sc-odds" aria-hidden="true"' in card
+    assert ".team-game.is-game .sc-odds{ width:0; min-width:100%; }" in HTML
+    face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
+    assert ".overlay(alignment: .bottomLeading)" in face and "odds.line" in face
+    assert '"POLYMARKET"' in face

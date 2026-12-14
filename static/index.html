@@ -4031,9 +4031,9 @@
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
     justify-content:center; gap:3px; }
   /* A game's card is option 4 of six (§910, the owner 12.14.26: "much
-     thinner"): 52 tall whatever its state, and 204 wide - room for "10:00 PM"
+     thinner"): 70 tall whatever its state, the Polymarket line included, and 204 wide - room for "10:00 PM"
      or "114–108" - so a game starting never narrows it; long names widen it. */
-  .team-game.is-game{ width:auto; min-width:204px; max-width:300px; gap:0; padding:7px 12px; }
+  .team-game.is-game{ width:auto; min-width:204px; max-width:300px; gap:2px; padding:7px 12px; }
   .team-game.is-quote{ width:172px; gap:2px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
@@ -4168,6 +4168,18 @@
     letter-spacing:0.06em; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ls-main .qt-price{ display:flex; align-items:baseline; gap:8px; }
   .ls-note{ padding:16px 18px; }
+  /* §747: a game's Polymarket prices before kickoff. */
+  .sc-odds{ margin-top:2px; font-family:'Geist Mono', monospace; font-size:10px; line-height:1.35;
+    color:var(--text-muted); display:flex; flex-wrap:nowrap; gap:0 6px; align-items:baseline;
+    min-height:1.35em; white-space:nowrap; overflow:hidden; }
+  .sc-odds-src{ color:var(--text-faint); font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; }
+  /* On one line (§898), the prices shorten with "…" and the source never
+     does: it is what says this is a forecast. */
+  .sc-odds-bits{ flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .sc-odds-src{ flex:none; }
+  /* On the card (§910) the line never widens it: it takes the card's width
+     and shortens, so a game is as wide before kickoff as after. */
+  .team-game.is-game .sc-odds{ width:0; min-width:100%; }
   /* §747: the league filter on the team search, a sports app's chip row. */
   .ls-leagues{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:4px 18px 10px; }
   .ls-leagues::-webkit-scrollbar{ display:none; }
@@ -22534,8 +22546,10 @@
   // then the score - over one small line: the day, then the clock
   // (`card.clock`, shortened on the server), then "Final". Every state
   // fills the same two lines, so a score arriving never moves the card.
-  // Google's top line, the league and Polymarket's prices are off the
-  // face; the prices stay on the matchup page a tap away (§865).
+  // Google's top line and the league are off the face. Under the row,
+  // before kickoff, Polymarket's prices (§747; the owner 12.14.26: "put the
+  // Polymarket line back on the card"); any other state holds the line
+  // empty, so a game is one height whatever its state (§898).
   function scoreCardHTML(t){
     var c = t.card || {};
     if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
@@ -22560,7 +22574,22 @@
       + side(c.away, c.away_abbr, c.away_logo)
       + '<span class="sc-mid"><span class="sc-nums">' + (big || "&#160;") + '</span>'
       + '<span class="sc-clock' + (c.state === "live" ? ' is-live' : '') + '">' + (small || "&#160;") + '</span></span>'
-      + side(c.home, c.home_abbr, c.home_logo) + '</div>';
+      + side(c.home, c.home_abbr, c.home_logo) + '</div>'
+      + ((c.state === "scheduled" && scoreOddsHTML(c.odds)) || '<div class="sc-odds" aria-hidden="true"></div>');
+  }
+  // **Before kickoff, what Polymarket prices it at** (§747, the owner: "add
+  // the spread and betting data on those sports previews"): the spread,
+  // the favourite's chance and the total, named as Polymarket's - a
+  // forecast, never a fact about the game, and gone once it starts.
+  function scoreOddsHTML(o){
+    if(!o) return "";
+    var bits = [];
+    if(o.spread) bits.push(escapeHtml(String(o.spread).replace(/(^|\s)-(\d)/, "$1\u2212$2")));
+    if(o.favourite && o.win_percent) bits.push(escapeHtml(o.favourite) + " " + Number(o.win_percent) + "%");
+    if(o.total) bits.push(escapeHtml(o.total));
+    if(!bits.length) return "";
+    return '<div class="sc-odds" title="What Polymarket\u2019s markets price it at, not a result">'
+      + '<span class="sc-odds-bits">' + bits.join(" \u00b7 ") + '</span><span class="sc-odds-src">Polymarket</span></div>';
   }
   // **The clock only while it is fresh** (§910, the owner 12.14.26: "show
   // the period only when the clock is past 15 minutes"). Scores are read on

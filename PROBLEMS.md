@@ -54570,7 +54570,7 @@ never broken.
 A writer that waited for the plan still fails it; a slow machine does not.
 `run(..., absolute=True)` gives the sentences' times on the same clock.
 
-## 910. Game cards: logos with a centre clock, 52 tall in every state (2026-12-14)
+## 910. Game cards: logos with a centre clock, one height in every state (2026-12-14)
 
 **Asked.** The owner, 12.14.26, with a TestFlight screenshot of Explore's
 Sports rail: "The sports tiles are far too big. They should be much
@@ -54598,11 +54598,16 @@ of the game then its clock ("10:53 - 2nd Quarter" -> "Q2 10:53", "14:58 -
 still read. The phone decodes `clock` and falls back to `detail` from an
 older server.
 
-**Taken off the face.** Google's "DAL vs SEA" top line (12.8.26), the
-league and its pill, and the Polymarket line (§747, §898) - none were in
-option 4. Polymarket's prices stay on the matchup page (§865), a tap away,
-before the game only. `scoreOddsHTML`, `scoreDetailHTML`,
-`LiveCardText.detailLines` and their CSS are gone.
+**Taken off the face.** Google's "DAL vs SEA" top line (12.8.26) and the
+league with its pill - neither was in option 4. `scoreDetailHTML` and
+`LiveCardText.detailLines` are gone. The Polymarket line went too, then
+came back: the owner, 12.14.26, "put the Polymarket line back on the card".
+It sits under the row before kickoff and is held empty in every other
+state (§898), so the card is 70 tall (was 52 without it) in every state.
+It takes the card's width rather than setting it - the web's `.sc-odds`
+is `width:0; min-width:100%`, the phone's lies in an overlay on the held
+line - so the prices shorten with "…" (the spread and the Polymarket label
+stay) and the card is 204 wide before kickoff and after.
 
 **A stale clock keeps only its period.** The score sweep runs every 15
 minutes while a followed game is on ([sweep-on-demand]), so a clock like
@@ -54615,7 +54620,7 @@ goes stale with no new reading, and the phone reads the line again each
 minute. Past `SCORE_CARD_MAX_AGE` (30 minutes) the server now drops
 `clock` along with the score and `detail`.
 
-**Tests.** `tests/test_game_card_910.py` (16); §720's, §734's, §747's,
+**Tests.** `tests/test_game_card_910.py` (17); §720's, §734's, §747's,
 §767's, build 14's and 12.8.26's card tests now pin option 4. The preview
 smoke's strip check reads "Q3 5:21".
 
