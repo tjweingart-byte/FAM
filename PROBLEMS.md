@@ -54659,3 +54659,25 @@ slalom. The owner's notes guessed "Switzerland skiing".
   names no catalogue subject and stays a typed topic.
 - Trending is built at 05:00 like the playlist edition; when the playlist
   edition runs first it still writes the subject's top five.
+
+**Written, 2026-12-14** (two Writing runs of `write.py "Who won the Val
+d'Isere slalom?" --minutes 2` on this branch, runs 49422787767 and
+49423533717; read, not heard). `write.py` now prints the stored title and the
+plan's opening slots.
+- Run 1: the plan's slots were not printed yet. The opening named the
+  race ("the men's World Cup slalom at Val d'Isère") but not its country;
+  France came only through "Antoine Azzolin of France". The writer ended
+  without its closing lines, so there was no title to check.
+- Run 2: the plan filled `where` ("Val d'Isère, the ski resort in the Savoie
+  region of the French Alps, in France"). The second sentence placed it, as
+  a sentence of its own that also explains what a slalom is: "Val d'Isère is
+  a ski resort in the Savoie region of the French Alps, and this was a World
+  Cup slalom, the technical race of gates that skiers take one at a time."
+  That is orienting, which `rule:situate` forbids: an over-correction.
+  "Savoie" is not in the packet (a settled fact, `rule:missed-not-absent`).
+  Stored title: "Pinheiro Braathen Wins Val d'Isère Slalom", which the
+  check keeps.
+- Neither run made a request-shaped title, so the check refused nothing.
+  Monday's title came from the typed-topic prompt, which this row no longer
+  sends.
+- Two runs are anecdotes, not a measurement.
