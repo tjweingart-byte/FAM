@@ -53687,7 +53687,98 @@ starter asked before the puck drops; a refused box read waits six hours, not one
 the published spec's, and `decision`'s values ("W", "L", "O") are
 assumed. Check `/api/health`'s matchup failures after the deploy.
 
-## 894. A college game reached a Lakers follower through a shared nickname: games in their league, the level checked, shared nicknames out of the tree (2026-12-14)
+## 894. The 12.13.26 implementations packet II: a league opens to its teams, and Made for you moves on after an open (2026-12-14)
+
+**What the owner sent.** Two pages. The picker's Sports tab, on the
+iPhone: "There's no way to pick the team/school within each category. The
+leagues displayed here shouldn't be either you click it or you don't...
+they should be you click it and it shows the teams in that category", with
+"If you click on a league. That should take you into a new page with all
+of the teams in that league (in alphabetical order, with the teams logo on
+the left. On the top of that list of names, it should" - the sentence ends
+there. And Made for you: "Every time I've opened the app today, these have
+been the episodes that have been displayed. I haven't clicked on them
+because I wasn't interested in listening to them. Develop some way of the
+app, knowing when to recommend new episodes if the person isn't clicking on
+them when they open the app for a new time."
+
+**1. A league opens to its teams.** §830/§841 already opened a circle with
+something under it; a circle with nothing under it was followed by the
+tap. Of the seventeen leagues the seeded tree marks, only the NFL, NBA, MLB
+and NHL had teams under them, so College Football, College Basketball,
+WNBA, MLS, the Premier League, Bundesliga, Champions League, Formula One,
+IndyCar, NASCAR, the IPL, the EuroLeague and UFC were all tap-to-follow -
+the circles with the + in the owner's screenshot.
+
+- `followable_teams.picker_teams(league)` lists a league's sides: the
+  WNBA's and the soccer leagues' from `SEEDED` plus the provider's
+  catalogue (`known`), the 68 power-conference schools
+  (`power_conferences.display`) for both college sports, and a new
+  `PICKER_SEEDED` for MLS (30), Formula One (11, the 2026 grid), IndyCar
+  (11), NASCAR Cup (14), the IPL (10), the EuroLeague (20, 2025-26) and
+  UFC's eleven divisions. Picker-only: nothing in `PICKER_SEEDED` is read
+  as a fixture's side, so a stale name costs a row nobody taps. A
+  EuroLeague club carries its basketball name ("Real Madrid Baloncesto"),
+  so following it is never following the football club.
+- `followable_teams.dress_follow_tree` adds them to `/api/follow/tree`
+  the way the tree lists a team: in the league subject's `more` with
+  `under`. Only sides the tree does not already hold (MLB and NHL gain St.
+  Louis and Utah, which the seed could not hold). A side two series share
+  (Team Penske) is under both. The memoised tree is not changed.
+- **Web** (`cellHTML`) and **iPhone** (`sportCell`): a league circle
+  always opens (`isLeague`), so it has no + of its own; its row on the
+  opened page follows every game, as before. A sport with nothing under it
+  (Pickleball) is still followed by a tap.
+- **The opened page is rows, logo on the left** (`openedHTML`,
+  `sportsView`), A to Z, the league's row on top. This replaces §822's
+  three-column grid there; the other worlds' league chips keep it.
+- **The cut-off sentence.** "On the top of that list of names, it
+  should..." is the league's own row, which is what is on top now
+  (confirmed by the owner 12.14: "League row is right").
+- Champions League's sides come only from the provider's catalogue (the
+  2026-27 field is not seeded): until the sweep has read it, the opened
+  page is the league's own row alone.
+
+**2. Made for you moves on after an open.** §747 left off what the rail
+showed on an earlier *day*; inside one day the same eight came back on
+every open. Now `_draw_myfam` also reads what it showed **earlier today, at
+least `PASSED_OVER_GAP` (30 minutes) ago**, never played
+(`EventStore.passed_over(ordered=True)`, longest ago first), and hands it to
+`build_feed(skipped=...)`, which leaves it off the ranking and the top-up
+as `passed` is. The gap is shorter than `FATIGUE_BUCKET` because an
+impression is written once an hour at its first showing: a page drawn again
+inside half an hour (back to the tab) is the same visit and keeps its tiles.
+
+**It never empties the rail.** Simulated on the test inventory, leaving
+every open's tiles off emptied Made for you by the fifth open (8, 8, 8, 5,
+6, 1, 0). So `skipped` is soft: when the rail would fall short of its floor
+after the top-up, the skipped tiles come back, the one shown longest ago
+first. The same simulation now holds 8 on every one of ten opens, the
+first three wholly new. An earlier day's tiles (§747) are still a hard
+removal, as the owner asked then.
+
+**Rules.** `rule:mfy-chosen-only` and `rule:follow-topics` carry a Current
+note each; the CLAUDE.md line for the first says "a past open's unplayed drop".
+
+**Tests.** `tests/test_packet_1213_ii.py` (22): each league's list is A to
+Z and unrepeated; no basketball club shares a football club's key; every
+league on the dressed Sports tab opens to something but the Champions
+League; Team Penske under both series; the tree itself unchanged; the web
+and iPhone circles open on `isLeague` and list rows, not a grid; the
+ordered read; a second open shows none of the first's and ten opens never
+run short; recycling starts with the longest ago; the server's wiring and
+the gap's bounds.
+
+**Not verified.** The iPhone change is not built (no Xcode here):
+`Door.swift` was edited by hand and only checked by tests that read its
+text. The team lists are from memory as of the 2025-26 seasons and the
+2026 motor-racing grids; the owner should glance at MLS, NASCAR and the
+EuroLeague. Logos appear only for sides with an approved file
+(`/admin/episode-logos`); the new ones draw the sport's glyph until then.
+How often a real listener's Made for you recycles depends on how many
+stories their chosen topics hold, which the test inventory does not show.
+
+## 895. A college game reached a Lakers follower through a shared nickname: games in their league, the level checked, shared nicknames out of the tree (2026-12-14)
 
 **The ask.** The owner, 12.14.26, over a Made for you card "Auburn Tigers
 face Alabama State Hornets" (men's college basketball, live, "Because you
@@ -53748,7 +53839,7 @@ caused this card and §886's before either fix runs; fixes 1 and 2 stay for
 a nickname the list does not hold (a small school's mascot two of the
 repo's teams do not share).
 
-**Tests.** `tests/test_league_scope_894.py`: the tags at the sweep and in
+**Tests.** `tests/test_league_scope_895.py`: the tags at the sweep and in
 `topic_tags`, the Lakers and Detroit Tigers followers, a real Lakers game
 and a college game for Cal Football still arriving, games-only (with the
 nickname check off, so each fix is pinned alone); the derived list, a

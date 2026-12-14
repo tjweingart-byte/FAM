@@ -2504,6 +2504,16 @@ IMPRESSION = "impression"
 #: within this many days, and never played, is left off that rail. A
 #: removal, never a reason to bring a tile in (`rule:mfy-chosen-only`).
 PASSED_OVER_DAYS = 7
+#: **And not on the next open either** (the owner's 12.13.26 packet II:
+#: "Every time I've opened the app today, these have been the episodes that
+#: have been displayed. I haven't clicked on them ... knowing when to
+#: recommend new episodes if the person isn't clicking on them when they
+#: open the app for a new time"). A tile shown at least this long ago - an
+#: earlier open, the same day or not - and never played is passed over too.
+#: Shorter than a `FATIGUE_BUCKET`: an impression is written once an hour,
+#: at the hour's first showing, so a page drawn again within this gap (a
+#: way back to the tab, a refresh) is the same visit and keeps its tiles.
+PASSED_OVER_GAP = 1800.0
 
 #: Kinds the log will accept. Taste weights live in EVENT_WEIGHT; this is the
 #: wider set, because an impression is a real event that carries no weight.
@@ -2515,7 +2525,7 @@ EVENT_KINDS = frozenset(EVENT_WEIGHT) | {IMPRESSION}
 #: rather than an archaeology project. Date-and-counter rather than a plain
 #: integer, because the useful question is nearly always "what were we running
 #: in September" and not "what was the sixth version".
-ALGO_VERSION = "2026-12-03.1"
+ALGO_VERSION = "2026-12-14.1"
 
 #: **Fatigue**: how a tile that keeps being shown and never played stops being
 #: offered quite so hard. This is the one thing impressions are allowed to do
@@ -3103,26 +3113,31 @@ class EventStore:
         return {r[0]: int(r[1]) for r in rows}
 
     def passed_over(self, user_id: str, section: str, before: float,
-                    since: float) -> set[str]:
+                    since: float, ordered: bool = False):
         """The tiles one rail showed this listener in [since, before) that
         they never played (§747, the owner on Made for you: "I didn't listen
         to these episodes yesterday, don't recommend them to me again
         today"). A play is any listening event on the tile's id, at any
-        time. Never raises: a failed read removes nothing."""
+        time. A set; with `ordered`, a list, the one shown longest ago
+        first (by its last showing in the window). Never raises: a failed
+        read removes nothing."""
         if not user_id:
-            return set()
+            return [] if ordered else set()
         try:
             rows = self._conn().execute(
-                "SELECT DISTINCT topic_id FROM events WHERE user_id = ? AND kind = ?"
+                "SELECT topic_id, MAX(at) FROM events WHERE user_id = ? AND kind = ?"
                 " AND section = ? AND at >= ? AND at < ? AND topic_id != ''"
                 " AND topic_id NOT IN (SELECT topic_id FROM events WHERE user_id = ?"
-                " AND kind IN (?, ?, ?) AND topic_id != '')",
+                " AND kind IN (?, ?, ?) AND topic_id != '')"
+                " GROUP BY topic_id",
                 (user_id, IMPRESSION, section, since, before,
                  user_id, "play", "complete", "skip"),
             ).fetchall()
         except Exception:
             log.exception("could not read passed-over tiles; continuing")
-            return set()
+            return [] if ordered else set()
+        if ordered:
+            return [r[0] for r in sorted(rows, key=lambda r: (r[1], r[0]))]
         return {r[0] for r in rows}
 
     @_per_listener
@@ -4661,16 +4676,16 @@ def sport_of(tag: str) -> str:
 
 
 #: The sports nodes that are a game or a level, never one league: what
-#: `game_leagues` leaves out of a game card's declared tags (§894).
+#: `game_leagues` leaves out of a game card's declared tags (§895).
 _NOT_A_LEAGUE = frozenset(GAME_SPORTS) | {"college sports"}
 
-#: The professional leagues a college side's nickname collides with (§894):
+#: The professional leagues a college side's nickname collides with (§895):
 #: the Alabama State Hornets are not the Charlotte Hornets.
 PRO_LEAGUES = frozenset({"nba", "wnba", "nfl", "mlb", "nhl"})
 
 
 def level_of(tag: str) -> str:
-    """"college" or "pro" for a subject that names one, else "" (§894):
+    """"college" or "pro" for a subject that names one, else "" (§895):
     `college basketball` and anything under `college sports` are college;
     anything under the NBA, WNBA, NFL, MLB or NHL is pro."""
     chain = [tag] + lineage(tag)
@@ -4684,7 +4699,7 @@ def level_of(tag: str) -> str:
 
 def _story_evidence(topic: Topic, tag: str, chosen=()) -> list:
     """The story's tags that may vote on what `tag` is checked against
-    (§886, §894): never `tag` or the chosen ones, and never `tag`'s own
+    (§886, §895): never `tag` or the chosen ones, and never `tag`'s own
     branch - its headings, and anything filed under it or under its league.
     A misfiled nickname ("hornets" under the Charlotte Hornets) brings the
     NBA and basketball with it; counted as the story's own, the misfiling
@@ -4705,7 +4720,7 @@ def _story_evidence(topic: Topic, tag: str, chosen=()) -> list:
 def league_node(names: Iterable[str]) -> str:
     """The deepest tree node a provider's own names for a league match
     ("men's college basketball" -> `college basketball`, "NBA" -> `nba`), or
-    "" when the tree places none (§894)."""
+    "" when the tree places none (§895)."""
     tree = category_tree()
     best, depth = "", -1
     for name in names:
@@ -4728,7 +4743,7 @@ def _same_branch(a: str, b: str) -> bool:
 
 def within_league(tags: Iterable[str], node: str) -> tuple:
     """`tags`, with every sports tag outside `node`'s branch left out
-    (§894): a game's provider says which league it is, and a team name the
+    (§895): a game's provider says which league it is, and a team name the
     tree also files under another league ("Alabama State Hornets" holding
     "hornets") is a coincidence of words. Tags of another field are kept;
     nothing is dropped when `node` is ""."""
@@ -4740,7 +4755,7 @@ def within_league(tags: Iterable[str], node: str) -> tuple:
 
 
 def game_leagues(topic: Topic) -> set:
-    """A game card's declared league and teams (§894): its sports tags short
+    """A game card's declared league and teams (§895): its sports tags short
     of a game or a level. Empty for anything that is not a game."""
     if not getattr(topic, "live_status", ""):
         return set()
@@ -4749,7 +4764,7 @@ def game_leagues(topic: Topic) -> set:
 
 
 def wrong_level(topic: Topic, tag: str, chosen=()) -> bool:
-    """Whether a game filed under `tag` is played at the other level (§894,
+    """Whether a game filed under `tag` is played at the other level (§895,
     the owner 12.14.26, over Auburn against Alabama State shown to a Lakers
     follower: "This happens most consistently with ncaa sports. Because the
     team names are the same for different sports"). A college game is never
@@ -4786,7 +4801,7 @@ def wrong_sport(topic: Topic, tag: str, chosen=()) -> bool:
     # The story's own sport, from every tag but the chosen ones: those are
     # what is being checked. The headings above them stay - "american
     # football" on a college game is the story agreeing with itself.
-    # §894: and never the tag's own branch, which a misfiling brings with it.
+    # §895: and never the tag's own branch, which a misfiling brings with it.
     sports = {sport_of(t) for t in _story_evidence(topic, tag, chosen)} - {""}
     # "football" is soccer in the tree, but the word is read in any American
     # football story's question: it never outvotes American football.
@@ -6484,7 +6499,7 @@ def topic_tags(topic: Topic) -> tuple[str, ...]:
     fields = _tile_facets(topic)
     if fields:
         extra = {t for t in extra if _in_field(_root_facet(t), fields)}
-    # **And a game within its own league** (§894). A game card's tags are its
+    # **And a game within its own league** (§895). A game card's tags are its
     # provider's league; the question names the teams, and a nickname the
     # tree files under another league ("Alabama State Hornets" -> the
     # Charlotte Hornets -> the NBA) is the same coincidence of words.
@@ -7817,12 +7832,20 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                written_at=None, episode_info=None,
                authored: Iterable[dict] = (), shelves: bool = False,
                passed: Iterable[str] = (),
-               own_tiles: Optional[list] = None) -> dict:
+               own_tiles: Optional[list] = None,
+               skipped: Iterable[str] = ()) -> dict:
     """The whole myFAM page for one listener.
 
     `passed` is what Made for you showed on an earlier day and they never
     played (`EventStore.passed_over`, §747): it is not offered there again,
     ranked or topped up. A removal only, like no repeats.
+
+    `skipped` is what it showed on an earlier open today and they never
+    played, the one shown longest ago first (the owner's 12.13.26 packet
+    II, `PASSED_OVER_GAP`): left off as `passed` is, so a new open shows
+    new episodes - but only while there are new ones. When the rail would
+    otherwise fall short of its floor, these come back, longest ago first,
+    after everything else the top-up has: a removal that never empties it.
 
     `shelves` adds a row per chosen subject under Made for you ("More Cal
     Football", §713) to `sections`, keyed `shelf-...` and marked `shelf`.
@@ -7905,6 +7928,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     updated, and an emptier page is exactly the failure that looks like a
     design decision rather than a bug.
     """
+    skipped = list(skipped)
     now = time.time() if now is None else now
     circle = [u for u in circle if u]
     events = store.for_user(user_id) if user_id else []
@@ -8092,7 +8116,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         # they just stop offering back the one they finished this morning.
         seen = used | mine | reserved | unshelved_held
         if key == "from_history":
-            seen = seen | set(passed)
+            seen = seen | set(passed) | set(skipped)
         if key == "missed":
             # Cached, listened to by others three to seven days ago, never
             # heard here, never from a live feed - and nothing from the story
@@ -8233,8 +8257,17 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         # the subject next door before that too (§713).
         fallback = own_spare + kin_spare + fallback
         extra = _fill_to_minimum(picked[key], floors[key], fallback,
-                                 on_page | mine | set(passed), max_per_facet=MAX_PER_FACET,
-                                 keep=theirs)
+                                 on_page | mine | set(passed) | set(skipped),
+                                 max_per_facet=MAX_PER_FACET, keep=theirs)
+        if skipped and len(picked[key]) + len(extra) < floors[key]:
+            # Nothing new is left: what an earlier open today showed comes
+            # back, the one shown longest ago first, rather than a short rail.
+            pool = {t.id: t for t in list(candidates) + fallback}
+            back = [pool[i] for i in skipped if i in pool]
+            extra = extra + _fill_to_minimum(
+                picked[key] + extra, floors[key], back,
+                on_page | mine | set(passed), max_per_facet=MAX_PER_FACET,
+                keep=theirs)
         picked[key] = picked[key] + extra
         used |= {t.id for t in extra}
         # What only filled the floor says so on its card (§713): nothing

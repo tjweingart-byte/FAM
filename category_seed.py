@@ -190,7 +190,7 @@ _SHARED_NICKNAMES: list = []
 
 
 def shared_nicknames() -> frozenset:
-    """Team nicknames that name more than one thing (§894): "tigers",
+    """Team nicknames that name more than one thing (§895): "tigers",
     "hornets", "wildcats", "bulldogs". A grown node that is only one of
     these is left out of the tree as read and never minted
     (`categories._silenced`): grown under the Charlotte Hornets, "hornets"
@@ -811,7 +811,7 @@ ALIASES: dict[str, str] = {
     "phillies": "philadelphia phillies", "padres": "san diego padres",
     # NHL
     # No "bruins" (UCLA's too) and no "oilers" (an everyday word): a nickname
-    # several teams share is never an alias (§894, `shared_nicknames`).
+    # several teams share is never an alias (§895, `shared_nicknames`).
     "blackhawks": "chicago blackhawks",
     "canadiens": "montreal canadiens", "maple leafs": "toronto maple leafs",
     "canucks": "vancouver canucks",

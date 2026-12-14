@@ -345,7 +345,7 @@ def _shared_nicknames() -> frozenset[str]:
 
 def _silenced(phrase: str, source: str) -> bool:
     """Whether a node is left out of the tree (§511, §513): holding a
-    `NEVER_ALONE` word anywhere in its phrase, or (§894) being nothing but
+    `NEVER_ALONE` word anywhere in its phrase, or (§895) being nothing but
     a nickname several teams share ("tigers", "hornets" - its city or
     school with it is a team, and stays), and not the seed's own - by
     source or by name, since a phrase grown before the seed named it keeps
@@ -965,7 +965,7 @@ class CategoryStore:
 
     def silenced(self) -> dict[str, Node]:
         """Grown nodes the check leaves out of the tree (§513): each holds a
-        `category_seed.NEVER_ALONE` word, or (§894) is only a nickname
+        `category_seed.NEVER_ALONE` word, or (§895) is only a nickname
         several teams share. For the report, never a reader."""
         return dict(getattr(self, "_silenced", {}))
 

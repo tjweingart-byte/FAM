@@ -1,4 +1,4 @@
-"""§894: a game stays inside its own league and level.
+"""§895: a game stays inside its own league and level.
 
 The owner, 12.14.26, over "Auburn Tigers face Alabama State Hornets" (a men's
 college basketball game, "Because you follow Los Angeles Lakers"): "Be
@@ -78,7 +78,7 @@ def titles(log, interests):
 
 
 AUBURN = "Auburn Tigers vs Alabama State Hornets"
-# What the sweep wrote before §894: every match of the sides' words.
+# What the sweep wrote before §895: every match of the sides' words.
 MISFILED = ("baseball", "basketball", "charlotte hornets", "college basketball",
             "college sports", "detroit tigers", "hornets", "mlb", "nba",
             "sports", "tigers")
@@ -191,7 +191,7 @@ def test_a_shared_nickname_is_not_minted(tree):
 
 
 def test_one_already_grown_is_left_out_of_the_tree_as_read(tree):
-    # A row grown before §894, written as the old mint wrote it.
+    # A row grown before §895, written as the old mint wrote it.
     conn = tree._conn()
     conn.execute("INSERT INTO categories (id, label, parent_id, depth, source,"
                  " first_seen, last_seen, uses, listeners) VALUES"

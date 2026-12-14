@@ -178,7 +178,7 @@ def team_said(team: dict) -> str:
 def game_tags(league: League, home: str, away: str) -> tuple:
     """A game card's tags: the words of its two sides and its league, read
     against the tree within the sports field (§187) and within the league
-    BALLDONTLIE says it is (§894). "Alabama State Hornets" also holds the
+    BALLDONTLIE says it is (§895). "Alabama State Hornets" also holds the
     Charlotte Hornets' nickname; a men's college basketball game is never
     filed under the NBA for it."""
     import story_sources

@@ -20,7 +20,7 @@ ADMIN = {"X-Admin-Token": "sekrit"}
 def store(tmp_path):
     s = C.CategoryStore(str(tmp_path / "categories.db"))
     C.apply_seed(s)
-    # §894: "flyers", one team's nickname - "penguins" (the animal too) is a
+    # §895: "flyers", one team's nickname - "penguins" (the animal too) is a
     # shared nickname now, never a node alone.
     s.mint("flyers", parent_id="nfl", source=C.SOURCE_SEARCH, listeners=4)
     return s
