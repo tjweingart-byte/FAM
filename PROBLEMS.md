@@ -54569,3 +54569,49 @@ never broken.
 4 s wait), and the test asserts the first sentence came before that moment.
 A writer that waited for the plan still fails it; a slow machine does not.
 `run(..., absolute=True)` gives the sentences' times on the same clock.
+
+## 910. Game cards: logos with a centre clock, 52 tall in every state (2026-12-14)
+
+**Asked.** The owner, 12.14.26, with a TestFlight screenshot of Explore's
+Sports rail: "The sports tiles are far too big. They should be much
+thinner, and when the game is live it should replace the start Time with
+just 'Q2: 10:53'. Please create a slideshow of what this could look like
+with 6 options. Again, the score shouldn't change the size of the tiles."
+A deck of six was drawn at 2.4x in the app's fonts and colours (scoreboard
+stack 56 pt, one-line pill 40, ticker band 36, logos with a centre clock
+52, a twin of the Markets card 56, a list of rows 44; the card in the
+screenshot about 106). The owner: "Build option 4".
+
+**Built.** `scoreCardHTML` and iOS `ScoreCardFace`: each side's logo with
+its short name (`teamShort`) under it, and between them a big line (Geist
+Mono 18: the start time, then the score) over a small one (Geist Mono 10:
+the day, then the live clock in coral, then "Final"). Both lines are always
+drawn - an empty one holds a space - so a game is one height before,
+during and after; heights stay floors for large text. The card starts at
+176 wide (was 200) and grows for its names. The clock is shortened once, on
+the server: `balldontlie_scores.short_clock` turns `detail` into the part
+of the game then its clock ("10:53 - 2nd Quarter" -> "Q2 10:53", "14:58 -
+1st Half" -> "H1 14:58", "End of 2nd Period" -> "End P2", "Halftime" ->
+"Half"; overtime, innings and a provider's own "Q3 0:12" pass through), and
+`score_card` writes it as `clock` beside `detail`, which installed clients
+still read. The phone decodes `clock` and falls back to `detail` from an
+older server.
+
+**Taken off the face.** Google's "DAL vs SEA" top line (12.8.26), the
+league and its pill, and the Polymarket line (§747, §898) - none were in
+option 4. Polymarket's prices stay on the matchup page (§865), a tap away,
+before the game only. `scoreOddsHTML`, `scoreDetailHTML`,
+`LiveCardText.detailLines` and their CSS are gone.
+
+**Open, as the deck said.** The score sweep runs every 15 minutes while a
+followed game is on ([sweep-on-demand]), so a clock like 10:53 can be that
+old; the card already loses its "live" standing past 20 minutes. Showing a
+running clock honestly needs either a faster live refresh or the period
+alone once the reading is a few minutes old - the owner's call.
+
+**Tests.** `tests/test_game_card_910.py` (14); §720's, §734's, §747's,
+§767's, build 14's and 12.8.26's card tests now pin option 4. The preview
+smoke's strip check reads "Q3 5:21".
+
+**Not verified.** The Swift is not compiled here (no toolchain); look at the
+card on a phone in the next build.

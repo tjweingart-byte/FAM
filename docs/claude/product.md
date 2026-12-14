@@ -183,6 +183,21 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > each with his season save percentage and games played; nothing names a
 > starter before the puck drops.
 
+> **Current (PROBLEMS.md §910, the owner 12.14.26: "The sports tiles are
+> far too big. They should be much thinner, and when the game is live it
+> should replace the start Time with just 'Q2: 10:53' ... the score
+> shouldn't change the size of the tiles", then "Build option 4" of six):**
+> **the game card itself is logos with a centre clock**, 52 tall in every
+> state on both clients: each side's logo with its short name under it,
+> and between them one big line - the start time, then the score - over
+> one small line - the day, then the live clock in coral, then Final. The
+> clock is `card.clock`, shortened once on the server
+> (`balldontlie_scores.short_clock`: the part of the game first, "Q2
+> 10:53", "H1 14:58", "End P2", "Half"); `detail` stays for installed
+> clients. Google's "DAL vs SEA" top line, the league and the Polymarket
+> line left the card's face; the prices stay on this page, before the game
+> only.
+
 > **Current (PROBLEMS.md §887, the owner 12.13.26: "Build option 2" of the
 > deck of ten for the price card's popup, "It looks terrible right now"):**
 > **a price card opens its stock page** (`screen-stock`, iOS `StockView`),

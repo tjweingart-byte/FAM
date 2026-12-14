@@ -75,14 +75,14 @@ def test_a_game_to_come_says_its_league_and_not_later_today():
     game = next(d for d in sports if d["id"] == "tonight")
     assert game["why"] == "" and game["league"] == "NBA"
     assert "Later today" not in HTML.split("function scoreCardHTML")[1][:2000]
-    assert 'class="sc-lg"' in HTML
+    # The league left the card's face with option 4 (§910); the rail's
+    # filter still says it.
 
 
 def test_game_cards_are_thinner_on_both_clients():
     # 68 since §734; 52 since §767, with nothing taken off the card.
     assert "min-height:52px; padding:7px 10px 7px 12px" in HTML
     assert ".frame(minHeight: 52, alignment: .leading)" in _swift("Views/LiveCards.swift")
-    assert "game.league" in _swift("Views/LiveCards.swift")
 
 
 # --- 7. Major leagues only, unless followed --------------------------------

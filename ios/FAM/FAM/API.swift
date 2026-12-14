@@ -1080,6 +1080,10 @@ struct ScoreCard: Decodable, Hashable {
     let homeScore: Int?
     let awayScore: Int?
     let detail: String
+    /// `detail` shortened for the card's one line (§910,
+    /// `balldontlie_scores.short_clock`): "Q2 10:53". "" from an older
+    /// server, and the card shows `detail` whole.
+    let clock: String
     let startsUtc: String
     /// The start in epoch seconds (§853), on a game to come: a picked
     /// league shows the week, so the card says its day. nil from a server
@@ -1098,7 +1102,7 @@ struct ScoreCard: Decodable, Hashable {
     let awayAbbr: String
 
     enum CodingKeys: String, CodingKey {
-        case state, home, away, homeScore, awayScore, detail, startsUtc, startsAt, odds, homeLogo, awayLogo
+        case state, home, away, homeScore, awayScore, detail, clock, startsUtc, startsAt, odds, homeLogo, awayLogo
         case homeAbbr, awayAbbr
     }
 
@@ -1110,6 +1114,7 @@ struct ScoreCard: Decodable, Hashable {
         homeScore = (try? c.decodeIfPresent(Int.self, forKey: .homeScore)) ?? nil
         awayScore = (try? c.decodeIfPresent(Int.self, forKey: .awayScore)) ?? nil
         detail = (try? c.decodeIfPresent(String.self, forKey: .detail)) ?? ""
+        clock = (try? c.decodeIfPresent(String.self, forKey: .clock)) ?? ""
         startsUtc = (try? c.decodeIfPresent(String.self, forKey: .startsUtc)) ?? ""
         startsAt = (try? c.decodeIfPresent(Double.self, forKey: .startsAt)) ?? nil
         odds = (try? c.decodeIfPresent(GameOdds.self, forKey: .odds)) ?? nil

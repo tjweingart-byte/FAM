@@ -62,7 +62,8 @@ import topics as T  # noqa: E402
 def test_a_score_card_is_read_back_off_every_line_live_line_writes():
     assert B.score_card("Live · Boston Celtics 7–38 New York Knicks · the 3rd quarter") == {
         "home": "Boston Celtics", "away": "New York Knicks", "home_score": 7,
-        "away_score": 38, "detail": "the 3rd quarter", "starts_utc": "", "state": "live"}
+        "away_score": 38, "detail": "the 3rd quarter", "clock": "the 3rd quarter",
+        "starts_utc": "", "state": "live"}
     assert B.score_card("Final · A 3–1 B")["state"] == "final"
     assert B.score_card("Final · A 3–1 B · x")["detail"] == ""
     sched = B.score_card("Starts 20:15 UTC", "Cal vs Minnesota")
@@ -126,6 +127,6 @@ def test_a_held_market_story_is_what_the_price_card_plays(monkeypatch):
 def test_the_strip_draws_score_cards_and_prices():
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     for needle in ("function scoreCardHTML(", "function quoteCardHTML(",
-                   "myFamQuotes = data.quotes || [];", 'class="sc-pill sc-live">Live</span>',
+                   "myFamQuotes = data.quotes || [];", 'class="sc-clock',
                    "Your teams and stocks"):
         assert needle in page, needle

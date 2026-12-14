@@ -520,7 +520,7 @@ def score_card(line: str, title: str = "") -> dict:
     home, sep, away = str(title or "").partition(" vs ")
     names = (home.strip(), away.strip()) if sep else ("", "")
     card = {"home": names[0], "away": names[1], "home_score": None,
-            "away_score": None, "detail": "", "starts_utc": ""}
+            "away_score": None, "detail": "", "clock": "", "starts_utc": ""}
     start = re.fullmatch(r"Starts (\d{2}:\d{2}) UTC", line)
     if start or line == "Today":
         return dict(card, state="scheduled", starts_utc=start.group(1) if start else "")
@@ -538,7 +538,45 @@ def score_card(line: str, title: str = "") -> dict:
         if not bare:
             return {}
         card.update(home=bare.group(1), away=bare.group(2))
-    return dict(card, state=state, detail=detail if state == "live" else "")
+    detail = detail if state == "live" else ""
+    return dict(card, state=state, detail=detail, clock=short_clock(detail))
+
+
+_CLOCK = re.compile(r"\d{1,2}:\d{2}(?:\.\d)?|\d{1,2}\.\d")
+_PART = {"quarter": "Q", "qtr": "Q", "half": "H", "period": "P", "per": "P"}
+
+
+def short_clock(detail: str) -> str:
+    """Where a live game stands, short enough for a card's one line (§910,
+    the owner 12.14.26, building option 4 of six thinner game cards: "when
+    the game is live it should replace the start Time with just 'Q2:
+    10:53'"). The part of the game first, then its clock: "5:21 - 2nd
+    Quarter" -> "Q2 5:21", "14:58 - 1st Half" -> "H1 14:58", "End of 2nd
+    Period" -> "End P2", "Halftime" -> "Half". Overtime, innings and a
+    provider's own short form ("Q3 0:12") pass through as they are. Read off
+    `detail`, never a second source; `detail` stays for installed clients."""
+    clock, words = "", []
+    for part in re.split(r"\s+[-\u2013\u2014\u00b7]\s+", str(detail or "").strip()):
+        part = part.strip()
+        if not part:
+            continue
+        if _CLOCK.fullmatch(part):
+            clock = part
+        else:
+            words.append(part)
+    where = " ".join(words)
+    end = where.lower().startswith("end of ")
+    if end:
+        where = where[7:].strip()
+    ordinal = re.fullmatch(r"(\d+)(?:st|nd|rd|th)\s+(\w+)", where, re.I)
+    if ordinal and ordinal.group(2).lower() in _PART:
+        where = _PART[ordinal.group(2).lower()] + ordinal.group(1)
+    elif ordinal and ordinal.group(2).lower() == "inning":
+        where = ordinal.group(1) + where[len(ordinal.group(1)):].split()[0] + " Inn"
+    elif where.lower() in ("halftime", "half time", "half-time"):
+        where = "Half"
+    head = ("End " if end and where else "") + where
+    return " ".join(bit for bit in (head, clock) if bit)
 
 
 def _when(at: Optional[datetime]) -> str:

@@ -385,12 +385,13 @@ def test_odds_ride_only_on_a_card_not_yet_started_and_never_on_staging():
     src = _fn(_read("topics.py"), "def score_cards(", 2400)
     assert 'card["state"] == "scheduled"' in src and "game_odds.for_game" in src
     page = _read("static", "index.html")
-    # Before kickoff only; any other state keeps the line, empty, so a game
-    # is one height whatever its state (§898).
-    assert '((c.state === "scheduled" && scoreOddsHTML(c.odds)) || \'<div class="sc-odds" aria-hidden="true"></div>\')' in page
-    assert "Polymarket" in _fn(page, "  function scoreOddsHTML(o){", 900)
-    swift = _read("ios", "FAM", "FAM", "Views", "LiveCards.swift")
-    assert 'card.state == "scheduled", let odds = card.odds' in swift
+    # Since §910 (option 4, the thinner card) the prices are on the
+    # matchup page a tap away, named as Polymarket's, never on the card.
+    assert "scoreOddsHTML" not in page
+    assert 'c.state === "scheduled" ? ((d && d.odds) || c.odds) : null' in page
+    assert "Polymarket" in page.split("var matchupReq = 0;", 1)[1][:9000]
+    swift = _read("ios", "FAM", "FAM", "Views", "MatchupView.swift")
+    assert "page?.odds ?? card.odds" in swift
     assert "await _ask_odds(league.key, rows, catalogue)" in _read("balldontlie_scores.py")
     assert "GAME_ODDS=1" in _read(".env.example")
 
