@@ -117,6 +117,11 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
     /// explained; "" otherwise, so the app says "Could not generate that
     /// briefing" (`onGenerationFailed`).
     private(set) var failureWords = ""
+    /// The stream ended cleanly with no end marker (§896): the server
+    /// writes it only after the whole episode, so the rest broke. What
+    /// arrived plays out, then the listener is told it broke off - never a
+    /// finished episode.
+    private var brokeOff = false
 
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
@@ -233,7 +238,7 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         epoch += 1; base = 0; next = 0; outstanding = 0; lastFrame = 0
         streamDone = false; started = false; retries = 0
         refusedResponse = nil; refusalBody = Data()
-        refusal = nil; failureWords = ""
+        refusal = nil; failureWords = ""; brokeOff = false
         position = 0; arrived = 0
         listenedBefore = listened
         guard activateSession() else { return }
@@ -273,7 +278,7 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         epoch += 1; base = 0; next = 0; outstanding = 0; lastFrame = 0
         streamDone = false; started = false; retries = 0
         refusedResponse = nil; refusalBody = Data()
-        refusal = nil; failureWords = ""
+        refusal = nil; failureWords = ""; brokeOff = false
         position = 0; arrived = 0
         listenedBefore = listened
         guard activateSession() else { return }
@@ -573,6 +578,10 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         if bytesTaken == 0 {
             fail("the server sent no audio")
             return
+        }
+        if wire == .opus && finalLength < 0 {
+            brokeOff = true
+            log("the stream ended at \(fmt(arrived)) with no end marker: it broke off")
         }
         streamDone = true
         complete = true
@@ -898,6 +907,14 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         // Only an ending if the clock got there; resume() calls this for an
         // episode that was paused within its last buffer.
         guard reachedEnd() || lastFrame >= samples.count - Int(sampleRate / 4) else { return }
+        if brokeOff {
+            // Everything that arrived has been heard; now say it broke off,
+            // in the web player's words (`giveUp`, §685).
+            brokeOff = false
+            failureWords = "The connection dropped part-way through, so this episode stops here."
+            fail("the stream broke off at \(fmt(arrived))")
+            return
+        }
         lastFrame = samples.count
         position = Double(samples.count) / sampleRate
         listened = listenedBefore + position

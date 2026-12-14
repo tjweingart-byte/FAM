@@ -53859,3 +53859,67 @@ list, `bruins` (UCLA's too) and `oilers` (an everyday word). The owner,
 test holds every alias off `shared_nicknames`. Aliases are read from the seed
 at each reload, so the deployment needs no migration; "Boston Bruins" and
 "Edmonton Oilers" still match their nodes by name.
+
+## 896. An episode stopped at 0:20 of a 1:30 tile: five guards against an episode that ends early (2026-12-14)
+
+**The ask.** The owner, 12.14.26, with a screen recording of "Bills and
+Packers on Sunday Night" (a 1.5-minute browse tile; the bar read 0:26 when
+it stopped): "This episode just cutoff abruptly and stopped completely ...
+We've been having problems like this since we removed the 1 minute 30
+second time barrier ... this is severe and unacceptable." Five fixes were
+proposed; the owner: "yes, build all five fixes".
+
+**What the recording shows.** Speech ends near 0:20, then about six seconds
+of the server's end pad (`MAX_TAIL_SILENCE`), then the player stops. The
+server finished normally: the script it voiced was about fifty words. No
+production logs were reachable here, so the cause is narrowed, not proven;
+the `STRUCTURE '<query>'` log line and the new errors below will say which.
+
+**The causes found (any one is enough).**
+1. The structured reader (§882) read only its own key names. A section the
+   writer named otherwise (`closing`, `paragraphs`, `nut graf`) or a body
+   paragraph written as an object (`{"text": ...}`) was dropped silently - a
+   whole body could vanish and leave lede, nut graf and nothing else.
+2. ScoreGuard dropped whole sentences. The game was final (Bills 40, Packers
+   37); with no scoreboard behind the plan, every sentence naming the score
+   or a period went, and on a recap that is most of them.
+3. The floor only reported: a short script was noted and then kept.
+4. A game card's "how it ended" episode is cached for everyone (§859), so
+   one short write was what every tap heard for a week.
+5. Separately, `/api/audio` swallowed an exception past the first byte and
+   ended the response cleanly - indistinguishable from a whole episode.
+
+**The fixes** (`rule:cutoff-guards`).
+1. `structured_script.ALIASES` / `canonical_key`; object paragraphs read by
+   `_item_paragraph`; an unknown section is recorded; `close_lost` - a close
+   not spoken, or none of it heard - is an ERROR naming why.
+2. `script_generator.incomplete_reason` / `not_kept`: no close, or under 60%
+   (`KEEP_FLOOR_SHARE`) of the floor, is never written - at the tap
+   (`pipeline`), in editions, the Trending bank and prefetch. `/admin` ->
+   Pipeline errors -> Retire an episode (`/api/admin/episodes/find`,
+   `/retire`; `cache.retire` moves the row and audio to the archive key, so
+   history still replays it, and frees the key).
+3. `score_guard.without_claims` / `ScoreGuard.mend`: the score or period is
+   cut, the rest spoken if it still opens on its subject and keeps five
+   words. A card whose game is final carries the sweep's line
+   (`game_line`); `_result_needs_scoreboard` asks the lookup again, then
+   builds a final from the sweep (`_swept_final`), else raises
+   `NoScoreboard` (503, refund).
+4. `/api/audio` re-raises after recording "stream broke mid-flight"; the
+   web player's `pumpOpus(..., needsMarker)` and the iPhone's `brokeOff`
+   require the Opus end marker and say the episode broke off.
+5. `_continue_if_short` (`CONTINUE_SHORT=1`): at a search or Go Deeper tap,
+   an episode under its floor or without its close is continued once by the
+   same writer, from what was said, inside the cap's room; no filler, no
+   repeats, close last. Written-ahead episodes are not continued - fix 2
+   keeps them out of the cache instead.
+
+**Tests.** `tests/test_cutoff_896.py` (46). `tests/conftest.py` turns the
+continuation off unless a test is marked `continuation` (fake writers end
+short by design) and clears `CONTINUE_SHORT`.
+
+**Not verified.** No paid writer run here (no key): how often the real
+writer used another key name, and whether the continuation reads well, need
+a `writing.yml` run on the owner's yes. A continued episode still under 60%
+of the floor is heard but not kept. A college game whose card has no sweep
+line and no scoreboard is now refused rather than written thin.

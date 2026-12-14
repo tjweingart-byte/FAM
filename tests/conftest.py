@@ -42,6 +42,8 @@ import pytest
 #: setting is a deliberate two-line change and not an invisible one.
 FAM_ENVIRONMENT = (
     "ALLOW_TOPUPS", "ANTHROPIC_API_KEY",
+    # §896: the tap's continuation of a short episode.
+    "CONTINUE_SHORT",
     # Found when the name pattern above learned digits (§237): read by
     # config.py all along, and never cleared.
     "ANTHROPIC_HTTP2",
@@ -447,6 +449,9 @@ def pytest_configure(config):
         "markers",
         "sqlite_file: reads or writes a store's SQLite file directly - a test of the "
         "SQLite backend, skipped when DATABASE_URL puts the stores in Postgres (§243)")
+    config.addinivalue_line(
+        "markers",
+        "continuation: the tap's continuation of a short episode stays on (§896)")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -505,6 +510,33 @@ def a_test_is_a_request():
         db.end_request(token)
     except ValueError:
         pass  # the test ran on another context; nothing of ours to undo
+
+
+@pytest.fixture(autouse=True)
+def no_tap_continuation(request):
+    """The tap's continuation of a short episode (§896) off, except where a
+    test asks for it (`@pytest.mark.continuation`): the suite's fake writers
+    answer a sentence or two, which a real tap would continue, and the tests
+    written before it count one writer call. Production's default is on
+    (`CONTINUE_SHORT=1`); `tests/test_cutoff_896.py` holds it."""
+    import sys
+
+    import config
+
+    # Every settings object a module holds: one test can replace
+    # `config.settings` while `script_generator` keeps the one it imported.
+    held = {id(s): s for s in (config.settings,
+                               getattr(sys.modules.get("script_generator"),
+                                       "settings", None)) if s is not None}
+    before = {k: getattr(s, "continue_short", True) for k, s in held.items()}
+    if request.node.get_closest_marker("continuation") is None:
+        for s in held.values():
+            object.__setattr__(s, "continue_short", False)  # frozen dataclass
+    try:
+        yield
+    finally:
+        for k, s in held.items():
+            object.__setattr__(s, "continue_short", before[k])
 
 
 def config_environment_names() -> set:

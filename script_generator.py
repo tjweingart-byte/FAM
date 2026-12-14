@@ -1361,6 +1361,17 @@ class ScriptNotes:
     writer_model: str = ""
     #: The effort the writer was asked for, beside its model (§711).
     writer_effort: str = ""
+    #: The tap's reader and request (§896), for the continuation of an
+    #: episode that came out short or without its close. In memory only.
+    writer_reader: object = None
+    writer_request: object = None
+    #: Why the continuation ran ("no close", "short"), and how many words it
+    #: added; "" when it did not (§896).
+    continued: str = ""
+    continued_words: int = 0
+    #: Why this finished script may not be kept - "" when it may (§896,
+    #: `incomplete_reason`). Every store reads it before `put`.
+    incomplete: str = ""
 
 
 async def _live_by(task, plan, domain: str, began: float):
@@ -1481,6 +1492,66 @@ class PrivatePerson(research_mod.NoEvidence):
 
     def __init__(self):
         super().__init__(self.MESSAGE)
+
+
+class NoScoreboard(research_mod.NoEvidence):
+    """A finished game's card asked how it ended, and the scoreboard could
+    not say, twice (§896). A `NoEvidence`, so `/api/audio` answers 503 with
+    this sentence and refunds, before a word - never an episode about a
+    result with its score, its winner and its close taken out by the score
+    guard, which is the one a listener heard stop at 0:20."""
+
+    MESSAGE = ("We can't confirm how this game ended right now, so there's no "
+               "episode about it yet. Try again in a few minutes.")
+
+    def __init__(self):
+        super().__init__(self.MESSAGE)
+
+
+def _scoreboard_final(plan) -> bool:
+    """Whether the plan's live lookup is a sports scoreboard that says final."""
+    live = getattr(plan, "live", None)
+    facts = getattr(live, "facts", None)
+    return bool(live is not None
+                and getattr(live, "outcome", "") == live_facts.FACTS
+                and str(getattr(live, "domain", "") or "") == "sports"
+                and getattr(facts, "status", "") == live_facts.FINAL)
+
+
+def _swept_final(plan):
+    """A `LiveLookup` built from the sweep's final line for this game's card
+    (§896), or None: "The Buffalo Bills beat the Green Bay Packers 40 to
+    37." in the shape `ScoreGuard` reads, status final. Code, never a model:
+    the line is the provider's own row (`balldontlie_scores.live_line`)."""
+    try:
+        import balldontlie_scores
+
+        card = balldontlie_scores.score_card(getattr(plan, "game_line", "") or "")
+        if card.get("state") != "final":
+            return None
+        home, away = card.get("home") or "", card.get("away") or ""
+        hs, as_ = card.get("home_score"), card.get("away_score")
+        if not home or not away or hs is None or as_ is None:
+            return None
+        hs, as_ = int(hs), int(as_)
+        if hs == as_:
+            line = f"{home} and {away} drew {hs} to {as_}."
+        elif hs > as_:
+            line = f"{home} beat {away} {hs} to {as_}."
+        else:
+            line = f"{away} beat {home} {as_} to {hs}."
+        read = float(getattr(plan, "game_read_at", 0.0) or 0.0)
+        from datetime import datetime, timezone
+
+        facts = live_facts.LiveFacts(
+            domain="sports", source="balldontlie (sweep)",
+            as_of=datetime.fromtimestamp(read or time.time(), timezone.utc),
+            facts=[line], status=live_facts.FINAL)
+        return live_facts.LiveLookup(domain="sports", outcome=live_facts.FACTS,
+                                     facts=facts, detail="the sweep's final")
+    except Exception:  # noqa: BLE001 - no line, no fallback
+        log.warning("could not read the sweep's final", exc_info=True)
+        return None
 
 
 async def _public_look(plan: "EpisodePlan", notes) -> None:
@@ -1945,6 +2016,12 @@ class EpisodePlan:
     #: is already in the question's words (`topics.game_query`).
     game_state: str = ""
     game_starts_at: float = 0.0
+    #: The sweep's own line for a finished game's card ("Final · Bills
+    #: 40–37 Packers", `balldontlie_scores.live_line`) and when it was read
+    #: (§896): the scoreboard the episode is written from when the tap's own
+    #: lookup cannot say the game is over. Never in the key.
+    game_line: str = ""
+    game_read_at: float = 0.0
 
     @property
     def images(self) -> list:
@@ -3064,20 +3141,130 @@ def editor_trial_arm(plan: "EpisodePlan") -> str:
     return "with" if zlib.crc32(seed) % 2 == 0 else "without"
 
 
+#: The one ask after the heard script (§896). No word of it reaches the
+#: voice; the writer's answer is read by every guard.
+CONTINUE_INSTRUCTIONS = (
+    "Above is the episode exactly as the listener has heard it so far, and "
+    "{why}. Continue it from its last sentence, for the same listener, from "
+    "the same material. Say only what the material supports and the listener "
+    "has not heard yet - what happened, the figures that matter, what comes "
+    "next where the material gives it - and end on a close of one or two "
+    "sentences whose last line is the most concrete. Never repeat or sum up "
+    "what was said, never say that you are continuing, never ask a question "
+    "or tease what is next, never pad: if the material holds nothing more "
+    "worth saying, write only the close. Give no score or figure the "
+    "material does not state. Plain spoken sentences only: no JSON, no "
+    "headings, no markers, no title. At most {words} words.")
+
+
+def _continuation_words(plan, said_words: int) -> tuple:
+    """(asked, room): the words the continuation is asked for, and the most
+    it may add before the episode's cap (§896)."""
+    import episode_length as L
+
+    kind = getattr(plan, "length_kind", "") or ""
+    mode = str(getattr(plan, "length_mode", "") or "")
+    if mode.startswith("content_driven"):
+        target = L.limits_for(kind).target_words
+        cap = (L.structure(kind).script_cap_words
+               if getattr(plan, "structured", False) else L.valve_words(kind))
+    else:
+        wpm = float(L.config().get("voice_wpm") or 150)
+        target = int(float(getattr(plan, "minutes", 0) or 0) * wpm)
+        cap = int(target * 1.1)
+    room = max(0, cap - int(said_words))
+    asked = min(room, max(40, target - int(said_words)))
+    return asked, room
+
+
+#: A search's or Go Deeper's floor, as a share of the length it selected
+#: (§896): under it, the tap's continuation runs. A browse episode's floor
+#: is its kind's `floor_sec` (`episode_length_config.json`).
+SELECTED_FLOOR_SHARE = 0.5
+#: A finished script under this share of its floor is never kept (§896):
+#: the episode a listener heard stop at 0:20 of a minute and a half was
+#: then everybody's for that game's week.
+KEEP_FLOOR_SHARE = 0.6
+
+
+def floor_words(plan) -> int:
+    """The words an episode of this plan should not end under (§896), or 0
+    when there is no such floor. Never raises."""
+    try:
+        import episode_length as L
+
+        mode = str(getattr(plan, "length_mode", "") or "")
+        if mode.startswith("content_driven"):
+            return L.limits_for(getattr(plan, "length_kind", "") or "").floor_words
+        minutes = float(getattr(plan, "minutes", 0) or 0)
+        wpm = float(L.config().get("voice_wpm") or 150)
+        return int(minutes * 60.0 * SELECTED_FLOOR_SHARE * wpm / 60.0)
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _said_words(sentences) -> int:
+    return count_words(" ".join(str(getattr(s, "sentence", s))
+                                for s in sentences or ()))
+
+
+def incomplete_reason(plan, notes, sentences) -> str:
+    """Why a finished script may not be kept, or "" when it may (§896): one
+    whose close never reached the voice (and was not continued), or one
+    under `KEEP_FLOOR_SHARE` of its floor. Never raises."""
+    try:
+        stream = getattr(notes, "structured_stream", None)
+        if (stream is not None and getattr(stream, "close_lost", False)
+                and not getattr(notes, "continued_words", 0)):
+            return "it ended without its close"
+        # Only a script a real writer call wrote (its model is on the
+        # notes): a hand-written or house episode is as long as it is.
+        if not getattr(notes, "writer_model", ""):
+            return ""
+        floor = floor_words(plan)
+        least = int(floor * KEEP_FLOOR_SHARE)
+        words = _said_words(sentences)
+        if floor and words < least:
+            return f"{words} words, under the {least} it may not end below"
+    except Exception:  # noqa: BLE001
+        log.debug("could not judge whether a script is whole", exc_info=True)
+    return ""
+
+
+def _note_incomplete(plan, notes, sentences) -> None:
+    if notes is not None:
+        notes.incomplete = incomplete_reason(plan, notes, sentences)
+
+
+def not_kept(notes, query: str, where: str) -> bool:
+    """True, and said on /admin's errors, when a finished script may not be
+    kept (§896): every store asks this before `put`."""
+    why = str(getattr(notes, "incomplete", "") or "")
+    if not why:
+        return False
+    log.warning("not keeping %r (%s): %s", query, where, why)
+    pipeline_errors.record("episode", "an incomplete episode was not kept",
+                           f"{where}: {why}", query, pipeline_errors.NOTICE)
+    return True
+
+
 async def settle_length(generator, plan, notes, sentences: list) -> list:
     """A browse script written ahead of the tap, checked - and repaired
     once when a check asks - before it is kept (rule:content-driven-length).
     The same list for every legacy episode, and the generator untouched.
-    Never raises."""
+    Then judged whole or not (§896, `notes.incomplete`). Never raises."""
     if ((getattr(notes, "length_plan", None) is None
          and getattr(notes, "structured_stream", None) is None)
             or not hasattr(generator, "settle_length")):
-        return sentences
-    try:
-        return await generator.settle_length(plan, notes, sentences)
-    except Exception:  # noqa: BLE001
-        log.warning("length settle failed", exc_info=True)
-        return sentences
+        settled = sentences
+    else:
+        try:
+            settled = await generator.settle_length(plan, notes, sentences)
+        except Exception:  # noqa: BLE001
+            log.warning("length settle failed", exc_info=True)
+            settled = sentences
+    _note_incomplete(plan, notes, settled)
+    return settled
 
 
 async def settle_repairs(generator, plan, notes, sentences: list) -> list:
@@ -3116,6 +3303,9 @@ class _ScriptReader:
         self.written = ""
         self.emitted_words = 0
         self.finished_words = 0
+        #: How the writer's call ended (`_writer_outcome`), once known: the
+        #: continuation at a tap runs only after one that ended on its own.
+        self.outcome = ""
         self.guard = OpeningGuard()
         # Anywhere in the piece, never only at its head (§288).
         self.material = MaterialGuard()
@@ -3175,7 +3365,8 @@ class _ScriptReader:
         self.notes.meta_openings = (tuple(self.guard.dropped)
                                     + tuple(self.material.dropped))
         self.notes.score_drops = tuple(self.scores.dropped) + tuple(
-            f"reworded, kept: {r}" for r in self.scores.reworded)
+            f"reworded, kept: {r}" for r in self.scores.reworded) + tuple(
+            f"mended, kept: {m}" for m in self.scores.mended)
         self.notes.figure_drops = tuple(self.figures.dropped)
 
     def recheck(self, text: str) -> bool:
@@ -3248,11 +3439,13 @@ class _ScriptReader:
                 break
             sentence = self.scores.reword(clean_for_speech(speech[: match.end()]))
             speech = speech[match.end() :]
+            # Only the score or period the scoreboard cannot vouch for is
+            # taken out, when a whole sentence is left (§896); else removed.
+            sentence = self.scores.mend(sentence) if sentence else sentence
             # The retell check before the opening check: a sentence the
             # opening check lets through ends its watch, so it must be one
             # that is then said.
-            if sentence and self.scores.allow(sentence) \
-                    and self.figures.allow(sentence) \
+            if sentence and self.figures.allow(sentence) \
                     and self.retell.allow(sentence) and self._may_say(sentence) \
                     and self.repeats.allow(sentence):
                 self.emitted_words += count_words(sentence)
@@ -3283,19 +3476,24 @@ class _ScriptReader:
             # What the JSON still owed (a section cut off mid-way), read as
             # sentences before the tail; then the structure's record.
             out.extend(self._feed_text(self.structured.finish()))
-            self.heard.extend(out)
-            self.structured.note_heard(self.heard)
-            self._note_structure()
         self.buffer = _take_pronunciations(self.buffer, self.notes, self.shared)
         tail = clean_for_speech(self.buffer)
         if cut_off and tail and not re.search(r"[.!?…][\"'”’)\]]*\s*$", tail):
             log.info("writer cut off mid-sentence; not speaking %r", tail[-80:])
             tail = ""
         tail = self.scores.reword(tail)
-        if tail and self.scores.allow(tail) and self.figures.allow(tail) \
+        tail = self.scores.mend(tail) if tail else tail
+        if tail and self.figures.allow(tail) \
                 and self.retell.allow(tail) and self._may_say(tail) \
                 and self.repeats.allow(tail):
             out.append(self._checked(tail))
+        if self.structured is not None:
+            # After the tail (§896): a script's last sentence is held until
+            # here, and it is usually the close - judged before it, every
+            # close read as lost (§883 review's open item).
+            self.heard.extend(out)
+            self.structured.note_heard(self.heard)
+            self._note_structure()
         # Nothing but disclaimer is still better than nothing at all - and
         # only then (§633): once anything has been said, a dropped opening
         # is never said after it.
@@ -3394,11 +3592,37 @@ class _ScriptReader:
                      record["structure"])
         except Exception:  # noqa: BLE001 - a record never costs an episode
             log.warning("could not record the structure", exc_info=True)
+        self._note_lost_sections()
+
+    def _note_lost_sections(self) -> None:
+        """A structured script that lost a section, on /admin's errors as an
+        error, not a notice (§896): an episode with no close is the one a
+        listener hears stop in the middle of its story. Never raises."""
+        try:
+            stream = self.structured
+            query = getattr(self.plan, "query", "")
+            if stream.close_lost:
+                close = stream.sections["close"]
+                why = ("none was written" if not close.raw.strip() else
+                       "past its limits" if not close.spoken else
+                       "a check removed it")
+                pipeline_errors.record(
+                    "writer", "the episode ended without its close",
+                    f"{why}; it ended: "
+                    f"{' '.join(str(getattr(h, 'sentence', h)) for h in self.heard[-1:])[-160:]}",
+                    query)
+            if stream.unknown:
+                pipeline_errors.record(
+                    "writer", "the writer named a section the reader does not know",
+                    "not spoken: " + ", ".join(stream.unknown), query)
+        except Exception:  # noqa: BLE001 - a record never costs an episode
+            log.warning("could not record the structure", exc_info=True)
 
     def note_if_short(self, outcome: str) -> None:
         """Called once the call's outcome is known: only a script that ended
         on its own (`ok`) is judged - a refusal, a script cut off by its
         ceiling or stopped at its budget is counted elsewhere (review)."""
+        self.outcome = outcome
         if outcome == "ok":
             self._note_if_short(
                 self.finished_words - self.emitted_words, cut_off=False)
@@ -4907,8 +5131,45 @@ class ScriptGenerator:
         written without it (PROBLEMS.md §108).
         """
         plan = await self.prepare(plan, notes)
+        plan = await self._result_needs_scoreboard(plan, notes)
         async for sentence in self.stream_prepared(plan, notes):
             yield sentence
+
+    async def _result_needs_scoreboard(self, plan: EpisodePlan,
+                                       notes: ScriptNotes | None) -> EpisodePlan:
+        """A game card tapped once its game is over asks how it ended (§859):
+        written only from a scoreboard that says final (§896). The lookup is
+        asked once more when the first did not say so; still not, no episode
+        (`NoScoreboard`), before a word. Every other plan passes untouched."""
+        if str(getattr(plan, "game_state", "") or "") != "final" or _scoreboard_final(plan):
+            return plan
+        first = getattr(getattr(plan, "live", None), "outcome", "") or "no lookup"
+        log.warning("a finished game's card has no final scoreboard (%s); "
+                    "asking once more: %r", first, plan.query)
+        again = plan
+        try:
+            again = await self.live_lookup(dataclasses.replace(plan, live=None), notes)
+        except Exception:  # noqa: BLE001 - a second look never raises past here
+            log.warning("the second scoreboard lookup failed", exc_info=True)
+        if _scoreboard_final(again):
+            pipeline_errors.record("live", "a finished game's scoreboard came on the "
+                                   "second ask", f"first: {first}", plan.query,
+                                   pipeline_errors.NOTICE)
+            return again
+        swept = _swept_final(plan)
+        if swept is not None:
+            # The sweep read this game final from the same provider (§896):
+            # its line is the scoreboard - a college side the tap's lookup
+            # could not resolve (§859) is still told with its result.
+            pipeline_errors.record("live", "a finished game was written from the "
+                                   "sweep's final", f"first: {first}", plan.query,
+                                   pipeline_errors.NOTICE)
+            return dataclasses.replace(plan, live=swept)
+        second = getattr(getattr(again, "live", None), "outcome", "") or "no lookup"
+        pipeline_errors.record("live", "a finished game's card had no final scoreboard",
+                               f"first: {first}; again: {second}; no episode written",
+                               plan.query)
+        raise NoScoreboard()
 
     async def stream_prepared(
         self, plan: EpisodePlan, notes: ScriptNotes | None = None
@@ -4920,16 +5181,128 @@ class ScriptGenerator:
         rather than asking for them again.
         """
         written = self._written(plan, notes)
+        said: list = []
         try:
             async for sentence in written:
+                said.append(sentence)
                 yield sentence
         finally:
             await written.aclose()
+        # An episode that came out short or lost its close is continued from
+        # what was said, once, at a tap (§896) - never ahead, where a script
+        # that is still incomplete is simply not kept.
+        more = self._continue_if_short(plan, notes, said)
+        try:
+            async for sentence in more:
+                said.append(sentence)
+                yield sentence
+        finally:
+            await more.aclose()
+        _note_incomplete(plan, notes, said)
         # Tiingo's credit, last (§566): after every sentence the writer
         # said, a refusal included, on every path that streams.
         credit = market_credit(plan, notes)
         if credit:
             yield credit
+
+    async def _continue_if_short(self, plan: EpisodePlan,
+                                 notes: ScriptNotes | None,
+                                 said: list) -> AsyncIterator[str]:
+        """The episode a listener is hearing, continued once from what was
+        said (§896), when it came out under its floor or without its close.
+
+        The owner, over an episode that stopped at 0:20 of a minute and a
+        half: "severe and unacceptable". The writer's own request is sent
+        again - the same system block (cached), the same brief and material -
+        with the script as heard after it and one ask: say what the material
+        supports that was not said, end on a close. Read by a reader of its
+        own with every guard, so a score it cannot vouch for is still never
+        spoken. Never filler: with nothing more in the material, only a
+        close. Only at a tap, only after a writer call that ended on its own
+        (never one stopped at its budget, cut off or refused), and never in
+        front of the first word: what was said is still playing while it
+        is asked. A failure leaves the episode as it was."""
+        if (notes is None or _writer_path(notes) != "search"
+                or not settings.continue_short
+                or getattr(self, "client", None) is None):
+            return
+        reader = getattr(notes, "writer_reader", None)
+        request = getattr(notes, "writer_request", None)
+        if reader is None or not isinstance(request, dict):
+            return
+        if getattr(reader, "outcome", "") != "ok" or reader.over_budget:
+            return
+        words = _said_words(said)
+        if not words:
+            return  # nothing said at all: the rescue lines own that
+        stream = getattr(reader, "structured", None)
+        close_lost = bool(stream is not None and getattr(stream, "close_lost", False))
+        floor = floor_words(plan)
+        if not close_lost and not (floor and words < floor):
+            return
+        why = "no close" if close_lost else "short"
+        want, room = _continuation_words(plan, words)
+        if room < 15:
+            return
+        heard = " ".join(str(getattr(s, "sentence", s)) for s in said)
+        ask = CONTINUE_INSTRUCTIONS.format(
+            why=("it stops before its close: nothing has landed it"
+                 if close_lost else
+                 f"it is {words} words, well short of what this episode is for"),
+            words=want)
+        request = dict(request)
+        request["messages"] = list(request.get("messages") or ()) + [
+            {"role": "assistant", "content": heard},
+            {"role": "user", "content": ask}]
+        model = request.get("model", "")
+        # Its own reader: plain text, every guard, nothing kept on the notes
+        # (the title and the ways down were settled by the first call).
+        more = _ScriptReader(dataclasses.replace(plan, structured=False), None)
+        # Told what was said, so a continuation that starts by saying it
+        # again is not heard twice (`RepeatGuard`).
+        for sentence in said:
+            more.repeats.note(str(getattr(sentence, "sentence", sentence)))
+        added = 0
+        log.warning("continuing %r (%s): %d words said", plan.query, why, words)
+        try:
+            async with self.client.messages.stream(**request) as live:
+                cut = False
+                async for event in live.text_stream:
+                    for sentence in more.feed(event):
+                        sentence = str(getattr(sentence, "sentence", sentence))
+                        n = count_words(sentence)
+                        if added + n > room:
+                            cut = True
+                            break
+                        added += n
+                        yield sentence
+                    if cut:
+                        break
+                final = await live.get_final_message()
+                if not cut:
+                    for sentence in more.finish(cut_off=getattr(
+                            final, "stop_reason", None) == "max_tokens"):
+                        sentence = str(getattr(sentence, "sentence", sentence))
+                        n = count_words(sentence)
+                        if added + n > room:
+                            break
+                        added += n
+                        yield sentence
+            metering.fold_call(notes, model, getattr(final, "usage", None))
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - the episode stands as it was
+            log.warning("the continuation of %r failed: %s", plan.query, exc)
+            pipeline_errors.record("writer", "the continuation failed",
+                                   f"{type(exc).__name__}: {exc}", plan.query)
+            return
+        finally:
+            notes.continued = why if added else ""
+            notes.continued_words = added
+        pipeline_errors.record(
+            "writer", "an episode was continued at the tap",
+            f"{why}: {words} words said, then {added} more", plan.query,
+            pipeline_errors.NOTICE)
 
     async def _written(
         self, plan: EpisodePlan, notes: ScriptNotes | None = None
@@ -4972,6 +5345,7 @@ class ScriptGenerator:
             raise
         model = request["model"]
         if notes is not None:
+            notes.writer_reader, notes.writer_request = reader, request
             notes.writer_model = model   # for the quality record (§309)
             notes.writer_effort = str(
                 (request.get("output_config") or {}).get("effort") or "")

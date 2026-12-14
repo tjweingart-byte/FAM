@@ -843,6 +843,12 @@ class Prefetcher:
 
         spent = _dollars(notes)
         self._charge(spent)
+        import script_generator as _incomplete
+
+        if _incomplete.not_kept(notes, candidate.query, "prefetch"):
+            # Short or without its close (§896): paid for, never kept.
+            self.ledger.failures += 1
+            return "failed"
 
         if key and self.cache is not None:
             from cache import ttl_for

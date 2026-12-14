@@ -634,6 +634,13 @@ def _finish(pending: "_Pending", sentences: list, cache, length: int,
     if not sentences:
         return {"status": "failed", "key": key, "dollars": dollars, "ei": ei,
                 "detail": "the writer returned nothing"}
+    import script_generator
+
+    if script_generator.not_kept(notes, query, "edition"):
+        # Short or without its close (§896): left unwritten, so a tap writes
+        # it whole rather than every listener hearing this one.
+        return {"status": "failed", "key": key, "dollars": dollars, "ei": ei,
+                "detail": "not kept: " + notes.incomplete}
     now = time.time()
     if (notes.live_status or "") == "in_progress":
         # Kept, like every episode (§143), with its title, hook and category

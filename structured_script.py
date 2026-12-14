@@ -47,6 +47,39 @@ log = logging.getLogger("fam.structure")
 _STREAMED = ("lede", "nut_graf", "close")
 _BODY = "body"
 
+#: The names a writer gives a section that are not the asked-for one
+#: (§896): Haiku at low effort sometimes writes "closing" for "close" or
+#: "paragraphs" for "body", and a section the reader did not know was lost
+#: in silence - an episode that stopped on its body with no close. Matched
+#: lower-case, spaces and hyphens read as underscores.
+ALIASES = {
+    "lede": "lede", "lead": "lede", "opening": "lede", "hook": "lede",
+    "intro": "lede",
+    "nut_graf": "nut_graf", "nutgraf": "nut_graf", "nut_graph": "nut_graf",
+    "nut": "nut_graf", "nut_paragraph": "nut_graf",
+    "body": "body", "paragraphs": "body", "body_paragraphs": "body",
+    "body_text": "body",
+    "close": "close", "closing": "close", "conclusion": "close",
+    "ending": "close", "end": "close", "kicker": "close", "outro": "close",
+    "closer": "close",
+    "body_points": "body_points", "points": "body_points",
+    "angle": "angle",
+}
+#: Every key the reader knows; anything else written at the top is recorded
+#: as a section it could not speak (`unknown`).
+_KNOWN = frozenset(ALIASES.values())
+#: The field a body paragraph written as an object (`{"text": ...}`) is
+#: spoken from, in order; failing all of them, its longest string.
+_PARAGRAPH_FIELDS = ("text", "paragraph", "content", "body", "sentences",
+                     "value")
+
+
+def canonical_key(key: str) -> str:
+    """A top-level key as the reader reads it (§896)."""
+    name = re.sub(r"[\s\-]+", "_", str(key or "").strip().lower())
+    return ALIASES.get(name, name)
+
+
 #: Prose that may sit around the object and is never spoken: a code fence.
 _FENCE = re.compile(r"```(?:json)?", re.I)
 _MARKER = re.compile(r"<<[^<>]*>>", re.S)
@@ -158,6 +191,14 @@ class StructuredStream:
         self.body_words = 0
         self.post_open = False        # a "<<" seen after the object
         self.lede_lost = False        # a check removed every lede sentence
+        #: No close sentence reached the listener (§896): none written, or
+        #: every one removed by a limit or a check. Set by `note_heard`.
+        self.close_lost = False
+        #: Top-level keys the reader did not know, so did not speak (§896).
+        self.unknown: list = []
+        #: A body paragraph written as an object: its fields so far (§896).
+        self.item: dict = {}
+        self.subkey = ""
 
     # -- feeding -------------------------------------------------------------
     def feed(self, text: str) -> str:
@@ -249,13 +290,17 @@ class StructuredStream:
             self.expect = "key" if ch == "{" else "value"
             return ""
         if ch in "}]":
+            out = ""
+            if (ch == "}" and len(self.stack) == 3 and self.key == _BODY
+                    and self.stack[1] == "["):
+                out = self._item_paragraph()
             if self.stack:
                 self.stack.pop()
             if not self.stack:
                 self.mode = "post"
-                return ""
+                return out
             self.expect = "comma"
-            return ""
+            return out
         # A bare value (a number, true, null): read past, never spoken.
         return ""
 
@@ -307,7 +352,11 @@ class StructuredStream:
         value, self.token = self.token, ""
         if self.string_is_key:
             if len(self.stack) == 1:
-                self.key = value.strip().lower()
+                self.key = canonical_key(value)
+                if self.key not in _KNOWN and self.key not in self.unknown:
+                    self.unknown.append(self.key)
+            elif len(self.stack) == 3:
+                self.subkey = value.strip().lower()
             self.expect = "colon"
             return ""
         self.expect = "comma"
@@ -327,6 +376,9 @@ class StructuredStream:
             # A body written as one string, not a list: one paragraph, never
             # lost (§883 review).
             return self._paragraph(value)
+        elif depth == 3 and self.key == _BODY and self.stack[-1] == "{":
+            # A paragraph written as an object (§896): held until it closes.
+            self.item[self.subkey] = value
         elif depth == 2 and self.key in _STREAMED and self.stack[-1] == "[":
             # A lede, nut graf or close written as a list of sentences: each
             # is said as its section's, never lost (§883 review).
@@ -337,6 +389,17 @@ class StructuredStream:
         elif depth == 1:
             self.other[self.key] = value
         return ""
+
+    def _item_paragraph(self) -> str:
+        """A body paragraph written as an object, spoken from its text field
+        (or, failing every known one, its longest string) - never lost."""
+        item, self.item, self.subkey = self.item, {}, ""
+        texts = {k: v for k, v in item.items() if isinstance(v, str) and v.strip()}
+        if not texts:
+            return ""
+        chosen = next((texts[f] for f in _PARAGRAPH_FIELDS if f in texts),
+                      max(texts.values(), key=len))
+        return self._paragraph(chosen)
 
     # -- holding the limits --------------------------------------------------
     def _flush(self, section: _Section, final: bool, ended: bool = False) -> str:
@@ -418,6 +481,9 @@ class StructuredStream:
         out["long_sentences"] = len(self.long_sentences())
         out["repeats"] = len(self.repeats())
         out["lede_lost"] = self.lede_lost
+        out["close_lost"] = self.close_lost
+        if self.unknown:
+            out["unknown_sections"] = list(self.unknown)
         if self.stray:
             out["stray_chars"] = len(self.stray)
         return out
@@ -427,15 +493,21 @@ class StructuredStream:
         every sentence of which a check removed (a score no scoreboard
         confirms, §882's Eagles episode) leaves the nut graf opening on
         nothing: marked, for the one revision ahead of the tap."""
-        lede = self.sections["lede"].spoken
-        if not lede:
-            return
-        said = [content_words(h) for h in heard or ()]
+        said = [content_words(getattr(h, "sentence", h)) for h in heard or ()]
 
         def kept(sentence):
             mine = content_words(sentence)
             return not mine or any(len(mine & h) >= 0.8 * len(mine) for h in said)
 
+        # The close (§896): an episode whose close never reached the voice
+        # stops wherever its last surviving sentence was - the cut-off a
+        # listener heard as the episode breaking. Only a JSON answer has one.
+        if self.mode in ("json", "post"):
+            close = self.sections["close"].spoken
+            self.close_lost = not close or not any(kept(s) for s in close)
+        lede = self.sections["lede"].spoken
+        if not lede:
+            return
         self.lede_lost = not any(kept(s) for s in lede)
 
     def repeats(self) -> list:
@@ -498,6 +570,11 @@ class StructuredStream:
                          "because it gave a score or figure the live data does "
                          "not confirm. Write a lede that says what happened "
                          "without that score or figure.")
+        if self.close_lost:
+            found.append("The close was not spoken: it was missing, past its "
+                         "limits, or a fact check removed it. Write a close of "
+                         "one or two sentences that gives no score or figure "
+                         "the material does not state.")
         for sentence in self.repeats()[:4]:
             found.append(f'This sentence retells what was already said; cut it '
                          f'or say something new: "{sentence[:120]}"')

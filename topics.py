@@ -5527,6 +5527,11 @@ def sweep_game(topic_id: str) -> Optional[dict]:
             card["state"] = {live_facts.SCHEDULED: "scheduled",
                              live_facts.IN_PROGRESS: "live",
                              live_facts.FINAL: "final"}.get(status, "")
+            # The card's own line ("Final · Bills 40–37 Packers"), so a
+            # finished game's tap has the sweep's final when its own lookup
+            # cannot say (§896).
+            card["line"] = _line or ""
+            card["read_at"] = best[0]
         start = balldontlie_scores.start_of(row)
         if start is not None:
             card["starts_at"] = int(start.timestamp())

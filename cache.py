@@ -704,6 +704,20 @@ def kept_pin_seconds() -> float:
     return recent_seconds() + 86400.0
 
 
+def _kept_row(key, title, query, sentences, created, origin, plays) -> dict:
+    """One kept episode as /admin's "Retire an episode" lists it (§896)."""
+    try:
+        said = json.loads(sentences) if isinstance(sentences, str) else list(sentences or ())
+    except ValueError:
+        said = []
+    words = sum(len(str(s).split()) for s in said)
+    return {"key": key, "title": title or "", "query": query or "",
+            "created": float(created or 0.0), "origin": origin or "",
+            "plays": int(plays or 0), "words": words,
+            "seconds": round(words / 150.0 * 60.0),
+            "ends": str(said[-1])[-140:] if said else ""}
+
+
 class ScriptCache(Protocol):
     def get(self, key: str, current: bool = True) -> Optional[list[str]]: ...
     #: Whether `get(key, current)` would return a script, without reading it,
@@ -1119,6 +1133,36 @@ class MemoryScriptCache:
         self._drop_audio(target)
         for pair in [p for p in self._audio if p[0] == key]:
             self._audio[(target, pair[1])] = self._audio.pop(pair)
+        return target
+
+    def find_kept(self, words: str, limit: int = 20) -> list[dict]:
+        """See `SqliteScriptCache.find_kept`."""
+        needle = " ".join(str(words or "").lower().split())
+        out = []
+        for key, entry in self._data.items():
+            if entry[0] < time.time() or self._origins.get(key) == ARCHIVE_ORIGIN:
+                continue
+            query, title = str(entry[3] or ""), self._titles.get(key, "")
+            if needle in query.lower() or needle in title.lower():
+                out.append(_kept_row(key, title, query, json.dumps(entry[1]),
+                                     self._created.get(key, 0.0),
+                                     self._origins.get(key, ""),
+                                     self._plays.get(key, 0)))
+        out.sort(key=lambda r: -r["created"])
+        return out[:max(1, int(limit))]
+
+    def retire(self, key: str) -> str:
+        """See `SqliteScriptCache.retire`."""
+        if key not in self._data:
+            return ""
+        sourced = self.sourced_at(key)
+        target = self._archive(key, float(sourced or self._created.get(key, 0.0)))
+        self._data.pop(key, None)
+        for table in (self._authors, self._origins, self._voices, self._sources,
+                      self._titles, self._summaries, self._categories,
+                      self._category_nodes, self._threads, self._vectors,
+                      self._plays, self._created, self._clocks):
+            table.pop(key, None)
         return target
 
     def resolve_episode(self, episode: str) -> str:
@@ -2110,6 +2154,27 @@ class SqliteScriptCache:
         self._forget_audio("key = ?", (target,))
         conn.execute("UPDATE episode_audio SET key = ? WHERE key = ?", (target, key))
         return target
+
+    def retire(self, key: str) -> str:
+        """Take the episode under `key` out of service (§896): moved, with
+        its audio, to its archive key - as a re-write moves it - so a
+        listener's history still replays what they heard, and the key is
+        left empty so the next tap writes it again. The archive key, or ""
+        when nothing was kept there. Never raises."""
+        try:
+            conn = self._conn()
+            row = conn.execute(
+                f"SELECT {_SOURCED}, created FROM scripts WHERE key = ?",
+                (key,)).fetchone()
+            if not row:
+                return ""
+            target = self._archive(key, float(row[0] or row[1] or 0.0))
+            conn.execute("DELETE FROM scripts WHERE key = ?", (key,))
+            conn.commit()
+            return target
+        except Exception:
+            log.exception("could not retire %s", key[:12])
+            return ""
 
     def resolve_episode(self, episode: str) -> str:
         """The key holding the heard episode `episode` names, or "" (§173).
@@ -3301,6 +3366,19 @@ class SqliteScriptCache:
 
     #: Never exported: who wrote it first is provenance about a listener.
     PRIVATE_COLUMNS = ("author",)
+
+    def find_kept(self, words: str, limit: int = 20) -> list[dict]:
+        """Kept episodes whose question or title holds `words`, newest first
+        (§896): for /admin's "Retire an episode". Archive copies are left
+        out - they are already out of service."""
+        like = "%" + " ".join(str(words or "").lower().split())[:200] + "%"
+        rows = self._conn().execute(
+            "SELECT key, title, query, sentences, created, origin, plays"
+            " FROM scripts WHERE expires >= ? AND origin != ?"
+            " AND (LOWER(query) LIKE ? OR LOWER(title) LIKE ?)"
+            " ORDER BY created DESC LIMIT ?",
+            (time.time(), ARCHIVE_ORIGIN, like, like, max(1, int(limit)))).fetchall()
+        return [_kept_row(*r) for r in rows]
 
     def export_keys(self, limit: int = 50) -> list[dict]:
         """The most-played episodes still kept, with whether each has audio."""
