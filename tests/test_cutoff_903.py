@@ -553,3 +553,40 @@ def test_a_failed_continuation_leaves_the_episode_as_it_was():
 def test_the_switch_is_settled_where_it_is_copied():
     assert "CONTINUE_SHORT=1" in (ROOT / ".env.example").read_text()
     assert '"CONTINUE_SHORT", "1"' in (ROOT / "config.py").read_text()
+
+
+# --- the first paid eval (tools/cutoff_eval.py, 12.14) ----------------------
+
+@pytest.mark.parametrize("sentence", [
+    # A quarter won is not the game won.
+    "The Jazz won the fourth quarter 33-18, chipping away possession by possession.",
+    # Time left in a period is not time left in the game.
+    "They led by fifteen with under five minutes left in the third quarter.",
+    # The period is the sentence's object: "when began" is no sentence.
+    "It was the kind of finish nobody in the building expected when the fourth quarter began.",
+    # What a side led by, cut, places nothing.
+    "Quentin Grimes made one of two free throws, and Los Angeles led 118-113.",
+])
+def test_a_mend_that_would_change_the_meaning_removes_the_sentence(sentence):
+    assert score_guard.without_claims(sentence) == ""
+
+
+@pytest.mark.parametrize("sentence, mended", [
+    ("Two interceptions by quarterback Joe Milton in the fourth quarter decided "
+     "it, and the Cardinals kicked the go-ahead field goal.",
+     "Two interceptions by quarterback Joe Milton decided it, and the Cardinals "
+     "kicked the go-ahead field goal."),
+    ("That gave the Jazz a 120-119 win.", "That gave the Jazz a win."),
+    ("Germany took bronze over Czechia, four to three.", "Germany took bronze over Czechia."),
+])
+def test_the_eval_mends_that_kept_their_meaning_still_do(sentence, mended):
+    assert score_guard.without_claims(sentence) == mended
+
+
+def test_a_key_the_writer_marks_as_its_own_is_not_an_unknown_section():
+    doc = dict(DOC)
+    doc["_note"] = "Material was thin on the second game."
+    said, reader, _ = _read(json.dumps(doc))
+    assert reader.structured.unknown == []
+    assert not any("Material was thin" in s for s in said)
+    assert ("writer", "the writer named a section the reader does not know") not in _kinds()

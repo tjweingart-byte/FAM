@@ -54317,6 +54317,26 @@ Bills-Packers tile - is continued too; the words were wrong, not the code.
 The tests already covered it - their plan is a myfam tile. `tools/cutoff_eval.py` (in the "Writing run"
 workflow) reports these guards on real episodes.
 
+**The first paid eval** (`tools/cutoff_eval.py`, 12 episodes, $0.06, the
+owner's yes, 12.14):
+- The Bills-Packers tile came back without its close again (1 of 12); the
+  tap's continuation added 80 words and a close, and it was kept. A thin
+  Eagles tile was continued by 48 words. No episode ended under its floor
+  and none was refused keeping.
+- No section was written under another name; two Haiku answers added a
+  `_note` key. A key starting with `_` is now ignored quietly, not logged
+  as an unknown section.
+- The score guard mended 14 sentences and removed 8. Four mends changed
+  the meaning: "won the fourth quarter 33-18" became "won", "five minutes
+  left in the third quarter" lost its quarter, "when the fourth quarter
+  began" became "when began", and "led 118-113" became "led". A period is
+  now cut only after a preposition and never after time left; a score is
+  never cut after "led", "trailed" or "tied". Each of those sentences is
+  removed whole, as before §903, and is pinned in the tests.
+- BALLDONTLIE's free plan (5 requests a minute) was spent by the third
+  sports case, so three of them had no scoreboard. In production that
+  minute is shared by every listener; worth watching on /admin.
+
 **Tests.** `tests/test_cutoff_903.py` (46). `tests/conftest.py` turns the
 continuation off unless a test is marked `continuation` (fake writers end
 short by design) and clears `CONTINUE_SHORT`.
