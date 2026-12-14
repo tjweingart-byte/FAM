@@ -897,3 +897,4 @@ and `limit` = Lines.
 | 54350 | 32 | 904. FCS football checked against ncaa.com (2026-12-14) |
 | 54382 | 40 | 905. New team logos reach the review page (2026-12-14) |
 | 54422 | 50 | 906. A missing summary filled after the store (2026-12-14) |
+| 54472 | 29 | 907. NHL box scores, NHL goalies and fight cards sent a list parameter without its brackets (2026-12-14) |

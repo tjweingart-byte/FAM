@@ -763,7 +763,7 @@ async def _nhl_goalies(client, league, team_id, season) -> list:
     import balldontlie_scores as bs
 
     players = await bs._pages(client, league, "players", "players",  # noqa: SLF001
-                              {"team_ids[]": [team_id], "seasons": [season], "per_page": 100},
+                              {"team_ids[]": [team_id], "seasons[]": [season], "per_page": 100},
                               pages=1)
     goalies = [p for p in players if isinstance(p, dict) and p.get("id") is not None
                and str(p.get("position_code") or p.get("position") or "").upper().startswith("G")]
@@ -899,7 +899,7 @@ async def _nhl_box(client, league, team_id, season) -> tuple:
         if not chunk:
             break
         rows = await bs._pages(client, league, "box", "box_scores",  # noqa: SLF001
-                               {"game_ids": chunk, "team_ids[]": [team_id], "per_page": 100},
+                               {"game_ids[]": chunk, "team_ids[]": [team_id], "per_page": 100},
                                pages=2)
         lines = nhl_game_lines(rows, team_id)
         for gid in chunk:
@@ -932,7 +932,7 @@ async def _read_goalie_starters(client, league, game_ids: list, now: float) -> N
     import balldontlie_scores as bs
 
     rows = await bs._pages(client, league, "box", "box_scores",  # noqa: SLF001
-                           {"game_ids": game_ids, "per_page": 100}, pages=3)
+                           {"game_ids[]": game_ids, "per_page": 100}, pages=3)
     found = nhl_starters(rows)
     for gid in game_ids:
         held = NHL_STARTERS.get(gid) or {}

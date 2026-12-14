@@ -899,7 +899,7 @@ class _HockeyBoxClient(_Client):
             return {"data": [{"id": g, "season": 2026, "status_state": "final"} for g in (1, 2)]
                     + [{"id": 3, "season": 2026, "status_state": "scheduled"}]}
         if path == "box_scores":
-            return {"data": [r for r in _hockey_rows() if r["game"]["id"] in params["game_ids"]]}
+            return {"data": [r for r in _hockey_rows() if r["game"]["id"] in params["game_ids[]"]]}
         return {"data": []}
 
 
@@ -915,7 +915,7 @@ def test_hockey_box_scores_are_read_once_a_game(monkeypatch):
     asked = [p for p, _ in client.asked if p == "box_scores"]
     assert len(asked) == 1, "both games in one request"
     params = next(q for p, q in client.asked if p == "box_scores")
-    assert params["game_ids"] == [1, 2] and params["team_ids[]"] == [4]
+    assert params["game_ids[]"] == [1, 2] and params["team_ids[]"] == [4]
     client.asked.clear()
     asyncio.run(matchup._nhl_box(client, league, 4, 2026))
     assert not [p for p, _ in client.asked if p == "box_scores"], "a game is read once, ever"
