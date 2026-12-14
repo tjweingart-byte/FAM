@@ -6190,6 +6190,38 @@ def main() -> int:
         check("§887: a price card opens its stock page, and nothing plays",
               a_price_card_opens_its_stock_page)
 
+        def the_stock_chart_picks_a_range_and_reads_a_moment():
+            # §892: 1D 1W 1M 6M over the chart; dragging the dot reads the
+            # price at that moment into a bubble and the header; a range
+            # switch redraws the line ending at the shown price.
+            page.evaluate("""() => askLiveCard('quote-MRVL')""")
+            page.wait_for_selector("#screen-stock.active #stkPlot", timeout=5000)
+            tabs = page.eval_on_selector_all(".stk-tabs button", "bs => bs.map(b => b.textContent)")
+            assert tabs == ["1D", "1W", "1M", "6M"], tabs
+            assert page.get_attribute('.stk-tabs [data-range="1D"]', "aria-pressed") == "true"
+            assert page.inner_text("#stkPrice") == "84.12", page.inner_text("#stkPrice")
+            assert len(page.query_selector_all("#stkPlot .stk-tick")) >= 6, "the axes are unlabelled"
+            box = page.query_selector("#stkPlot").bounding_box()
+            page.mouse.move(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.5)
+            page.mouse.down()
+            page.mouse.move(box["x"] + box["width"] * 0.45, box["y"] + box["height"] * 0.5)
+            page.mouse.up()
+            moved = page.inner_text("#stkPrice")
+            assert moved != "84.12" and moved in page.inner_text("#stkBub"), (moved, page.inner_text("#stkBub"))
+            assert "since prev close" in page.inner_text("#stkAt"), page.inner_text("#stkAt")
+            page.click('.stk-tabs [data-range="6M"]')
+            assert page.get_attribute('.stk-tabs [data-range="6M"]', "aria-pressed") == "true"
+            assert page.inner_text("#stkPrice") == "84.12"
+            assert "past 6 months" in page.inner_text("#stkAt"), page.inner_text("#stkAt")
+            page.focus("#stkPlot")
+            page.keyboard.press("Home")
+            assert page.inner_text("#stkPrice") != "84.12", "the arrow keys do not move the dot"
+            assert not page.query_selector("#screen-player.active"), "reading the chart started an episode"
+            page.evaluate("goBack()")
+            page.wait_for_timeout(400)
+
+        check("§892: the stock chart picks a range and reads a moment", the_stock_chart_picks_a_range_and_reads_a_moment)
+
         if errors:
             failures.append(f"page errors: {errors}")
             print(f"  FAIL  page errors: {errors}")

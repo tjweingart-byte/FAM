@@ -76,6 +76,8 @@ def test_the_sweep_reads_each_followed_company_once_a_day_and_capped(monkeypatch
         return [[1_765_000_000, 1.0], [1_765_086_400, 2.0]]
 
     monkeypatch.setattr(tiingo, "daily_closes", fake_closes)
+    # The daily closes alone: §892's in-day line has its own tests.
+    monkeypatch.setattr(live_sources, "intraday_due", lambda symbol, now=None: False)
     _set(monkeypatch, tiingo_api_key="k", stock_history_per_sweep=2)
     sweep = _Sweep({"AAA": "A", "BBB": "B", "CCC": "C"})
     now = time.time()

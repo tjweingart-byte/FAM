@@ -12553,15 +12553,19 @@ async def live_stock(
             "closed_at": (round(float(data.get("t") or 0.0), 1)
                           if held.get("stale") else 0.0),
         }
-    closes = live_sources.chart_closes(symbol, held) if quote else \
-        live_sources.chart_closes(symbol)
+    shown = held if quote else None
+    # `closes` stays the month §887 drew, for every installed client
+    # (`rule:old-clients`); `ranges` holds the four lines a page picks
+    # between (§892), only those it has.
+    closes = live_sources.month_closes(live_sources.chart_closes(symbol, shown))
+    ranges = live_sources.chart_ranges(symbol, shown)
     # Why a page has no chart, so it promises only what will come: "off"
     # where nothing reads the closes, "pending" before the sweep has.
-    why = ("" if len(closes) >= 2 else
+    why = ("" if len(closes) >= 2 or ranges else
            "off" if int(settings.stock_history_per_sweep or 0) <= 0
            or not settings.tiingo_api_key else "pending")
-    return {"symbol": symbol, "quote": quote, "closes": closes, "why": why,
-            "credit": "Market data powered by Tiingo."}
+    return {"symbol": symbol, "quote": quote, "closes": closes, "ranges": ranges,
+            "why": why, "credit": "Market data powered by Tiingo."}
 
 
 #: The most rows a team or stock search answers with (§731).

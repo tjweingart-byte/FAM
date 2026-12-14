@@ -5199,9 +5199,22 @@
   .stk-price span{ font-family:'Geist Mono', monospace; font-size:15px; font-weight:600; }
   .stk-at{ display:block; margin-top:4px; font-family:'Geist Mono', monospace; font-size:11.5px; color:var(--text-muted); }
   .stk-chart{ margin-top:12px; padding:12px 6px 8px; border-radius:20px; background:var(--surface); }
-  .stk-chart svg{ display:block; width:100%; height:auto; }
-  .stk-axis{ display:flex; justify-content:space-between; padding:4px 8px 0; font-family:'Geist Mono', monospace;
-    font-size:10.5px; color:var(--text-faint); }
+  .stk-chart svg{ display:block; width:100%; height:auto; overflow:visible; }
+  .stk-tabs{ display:flex; gap:4px; margin:0 6px 10px; padding:4px; border-radius:22px; background:var(--border); }
+  .stk-tabs button{ flex:1; min-height:36px; border:0; border-radius:18px; background:none; color:var(--text-muted);
+    font-family:'Geist Mono', monospace; font-size:13px; font-weight:600; cursor:pointer; }
+  .stk-tabs button[aria-pressed="true"]{ background:var(--text); color:var(--surface); }
+  .stk-plot{ position:relative; touch-action:pan-y; cursor:crosshair; user-select:none; -webkit-user-select:none; }
+  .stk-plot:focus-visible, .stk-tabs button:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
+  .stk-grid{ stroke:var(--text); stroke-opacity:.08; }
+  .stk-tick{ font-family:'Geist Mono', monospace; font-size:10.5px; fill:var(--text-muted); }
+  .stk-cross{ stroke:var(--text); stroke-opacity:.45; stroke-dasharray:3 4; }
+  .stk-dot{ stroke:var(--text); stroke-width:2; }
+  .stk-bub{ position:absolute; top:0; transform:translateX(-50%); padding:3px 9px; border-radius:10px; pointer-events:none;
+    background:var(--text); color:var(--surface); font-family:'Geist Mono', monospace; font-size:11.5px; line-height:1.35;
+    text-align:center; white-space:nowrap; }
+  .stk-bub b{ display:block; font-weight:600; }
+  .stk-bub span{ display:block; opacity:.72; }
   .stk-wait{ display:grid; place-items:center; min-height:120px; padding:0 18px; text-align:center;
     font-family:'Geist Mono', monospace; font-size:11.5px; line-height:1.5; color:var(--text-muted); }
   .stk-range{ margin-top:12px; padding:14px 16px; border-radius:20px; background:var(--surface); }
@@ -22851,31 +22864,178 @@
     if(v >= 1e3) return (v / 1e3).toFixed(1) + "K";
     return String(Math.round(v));
   }
-  // The month's line: closes left to right, coloured by the month's way,
-  // its high and low marked, and the dates of its two ends under it.
-  function stockChartHTML(closes){
-    var W = 320, H = 150, pad = 10;
-    var ys = closes.map(function(p){ return Number(p[1]); });
-    var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), span = (hi - lo) || 1;
-    var pts = closes.map(function(p, i){
-      var x = pad + (W - 2 * pad) * (closes.length === 1 ? 1 : i / (closes.length - 1));
-      var y = pad + (H - 2 * pad) * (1 - (Number(p[1]) - lo) / span);
-      return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+  // **The stock page's chart** (§892, the owner 12.14.26: "Build option 1"
+  // of six - choose the last day, week, month or 6 months, drag along the
+  // chart to see the price at a given time, prices on the left and times
+  // along the bottom). The server sends the lines it has (`ranges`); a
+  // range it has not read is not offered (`rule:no-dead-controls`). While
+  // the dot moves, a bubble over it says the time and price, and the
+  // header becomes the price at the dot, its move measured from the
+  // range's start (the day's from the previous close, as the card's is).
+  var STOCK_RANGES = ["1D", "1W", "1M", "6M"];
+  var STOCK_SINCE = { "1D": "today", "1W": "past week", "1M": "past month", "6M": "past 6 months" };
+  var STOCK_NAMES = { "1D": "Day", "1W": "Week", "1M": "Month", "6M": "6 months" };
+  var stockView = null;
+  function stockRangesOf(d){
+    var r = (d && d.ranges) || {}, out = {};
+    STOCK_RANGES.forEach(function(k){ if(r[k] && r[k].points && r[k].points.length >= 2) out[k] = r[k]; });
+    // A server from before §892 sends the month alone.
+    if(!Object.keys(out).length && d && d.closes && d.closes.length >= 2)
+      out["1M"] = { points: d.closes, base: d.closes[0][1] };
+    return out;
+  }
+  // Times as the market keeps them: an in-day line in New York's clock, a
+  // daily close by its date.
+  function stockWhen(stamp, range, long){
+    var d = new Date(stamp * 1000), intraday = range === "1D" || range === "1W";
+    var opts = intraday
+      ? (range === "1D" ? { hour: "numeric", minute: "2-digit" } : { weekday: "short", hour: "numeric", minute: "2-digit" })
+      : { month: "short", day: "numeric" };
+    if(long && intraday) opts = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+    if(long && !intraday) opts = { weekday: "short", month: "short", day: "numeric", year: "numeric" };
+    opts.timeZone = intraday ? "America/New_York" : "UTC";
+    try { return d.toLocaleString("en-US", opts) + (long && intraday ? " ET" : ""); }
+    catch(e){ return d.toLocaleString(); }
+  }
+  function stockParts(stamp, range){
+    var zone = range === "1D" || range === "1W" ? "America/New_York" : "UTC", out = {};
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric",
+        day: "numeric", hour: "numeric", weekday: "short" }).formatToParts(new Date(stamp * 1000))
+        .forEach(function(p){ out[p.type] = p.value; });
+    } catch(e){}
+    return out;
+  }
+  // Where the bottom axis is labelled: each even hour, each session, each
+  // week, each month - wherever the line crosses one.
+  function stockTicks(points, range){
+    var key = function(p){
+      var x = stockParts(p[0], range);
+      if(range === "1D") return Math.floor(Number(x.hour) / 2);
+      if(range === "1W") return x.day;
+      if(range === "1M") return Math.floor((p[0] / 86400 + 3) / 7);
+      return x.month;
+    };
+    var label = function(p){
+      var x = stockParts(p[0], range), h = Number(x.hour);
+      if(range === "1D") return (h % 12 || 12) + (h < 12 ? " AM" : " PM");
+      if(range === "1W") return x.weekday;
+      if(range === "1M") return stockWhen(p[0], range);
+      return new Date(p[0] * 1000).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+    };
+    var out = [];
+    for(var i = 1; i < points.length; i++) if(key(points[i]) !== key(points[i - 1])) out.push([i, label(points[i])]);
+    return out.filter(function(t){ return t[0] > points.length * 0.04 && t[0] < points.length * 0.97; });
+  }
+  function stockScale(lo, hi){
+    var raw = (hi - lo) / 4 || 1, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var step = [1, 2, 2.5, 5, 10].map(function(m){ return m * mag; }).filter(function(s){ return s >= raw; })[0];
+    var a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, ticks = [];
+    for(var x = a; x <= b + step / 1000; x += step) ticks.push(x);
+    return { a: a, b: b, ticks: ticks, step: step };
+  }
+  var STOCK_W = 340, STOCK_H = 210, STOCK_L = 48, STOCK_R = 8, STOCK_T = 40, STOCK_B = 26;
+  function stockGeom(points){
+    var ys = points.map(function(p){ return Number(p[1]); });
+    var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), pad = (hi - lo) * 0.06 || 1;
+    var sc = stockScale(lo - pad, hi + pad);
+    return {
+      sc: sc,
+      x: function(i){ return STOCK_L + (STOCK_W - STOCK_L - STOCK_R) * i / (points.length - 1); },
+      y: function(v){ return STOCK_T + (STOCK_H - STOCK_T - STOCK_B) * (sc.b - v) / ((sc.b - sc.a) || 1); }
+    };
+  }
+  function stockChartHTML(v){
+    var r = v.ranges[v.range], pts = r.points, g = stockGeom(pts), n = pts.length;
+    var base = Number(r.base) || Number(pts[0][1]);
+    var up = Number(pts[n - 1][1]) >= base, colour = up ? "#2e9e5b" : "#d0453b";
+    var dec = g.sc.step < 1 ? 2 : 0, f = function(x){ return Math.round(x * 10) / 10; };
+    var svg = '<defs><linearGradient id="stkFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + colour + '" stop-opacity=".28"/>'
+      + '<stop offset="1" stop-color="' + colour + '" stop-opacity="0"/></linearGradient></defs>';
+    g.sc.ticks.forEach(function(t){
+      var y = f(g.y(t));
+      svg += '<line class="stk-grid" x1="' + STOCK_L + '" x2="' + (STOCK_W - STOCK_R) + '" y1="' + y + '" y2="' + y + '"/>'
+        + '<text class="stk-tick" x="' + (STOCK_L - 7) + '" y="' + (y + 3.5) + '" text-anchor="end">' + escapeHtml(t.toFixed(dec)) + '</text>';
     });
-    var up = ys[ys.length - 1] >= ys[0], colour = up ? "#2e9e5b" : "#d0453b";
-    var line = pts.map(function(p, i){ return (i ? "L" : "M") + p[0] + " " + p[1]; }).join(" ");
-    var area = line + " L" + pts[pts.length - 1][0] + " " + (H - 2) + " L" + pts[0][0] + " " + (H - 2) + " Z";
-    var last = pts[pts.length - 1];
-    var day = function(p){ return new Date(p[0] * 1000).toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" }); };
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="A month of closing prices, from '
-      + escapeHtml(stockMoney(ys[0])) + ' to ' + escapeHtml(stockMoney(ys[ys.length - 1])) + '">'
-      + '<defs><linearGradient id="stkFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + colour + '" stop-opacity=".28"/>'
-      + '<stop offset="1" stop-color="' + colour + '" stop-opacity="0"/></linearGradient></defs>'
-      + '<path d="' + area + '" fill="url(#stkFill)"/>'
+    stockTicks(pts, v.range).forEach(function(t){
+      svg += '<text class="stk-tick" x="' + f(g.x(t[0])) + '" y="' + (STOCK_H - 7) + '" text-anchor="middle">' + escapeHtml(t[1]) + '</text>';
+    });
+    var line = pts.map(function(p, i){ return (i ? "L" : "M") + f(g.x(i)) + " " + f(g.y(Number(p[1]))); }).join("");
+    svg += '<path d="' + line + 'L' + f(g.x(n - 1)) + ' ' + (STOCK_H - STOCK_B) + 'L' + f(g.x(0)) + ' ' + (STOCK_H - STOCK_B) + 'Z" fill="url(#stkFill)"/>'
       + '<path d="' + line + '" fill="none" stroke="' + colour + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'
-      + '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="4" fill="' + colour + '"/></svg>'
-      + '<div class="stk-axis"><span>' + escapeHtml(day(closes[0])) + '</span><span>Month high ' + escapeHtml(stockMoney(hi))
-      + ' \u00b7 low ' + escapeHtml(stockMoney(lo)) + '</span><span>' + escapeHtml(day(closes[closes.length - 1])) + '</span></div>';
+      + '<g id="stkCursor"></g>';
+    var tabs = Object.keys(v.ranges);
+    return (tabs.length > 1 ? '<div class="stk-tabs" role="group" aria-label="Time range">' + tabs.map(function(k){
+        return '<button type="button" data-range="' + k + '" aria-pressed="' + (k === v.range) + '" aria-label="'
+          + STOCK_NAMES[k] + '">' + k + '</button>';
+      }).join("") + '</div>' : '')
+      + '<div class="stk-plot" id="stkPlot" tabindex="0" role="slider" aria-label="Price over time. Drag, or use the arrow keys, to read a moment"'
+      + ' aria-valuemin="0" aria-valuemax="' + (n - 1) + '">'
+      + '<svg viewBox="0 0 ' + STOCK_W + ' ' + STOCK_H + '" aria-hidden="true">' + svg + '</svg>'
+      + '<div class="stk-bub" id="stkBub"></div></div>';
+  }
+  // The dot, the bubble and the header for the moment `v.i` on the line.
+  function stockPoint(v){
+    var r = v.ranges[v.range], pts = r.points, n = pts.length, i = Math.max(0, Math.min(n - 1, v.i));
+    var g = stockGeom(pts), p = pts[i], price = Number(p[1]);
+    var base = Number(r.base) || Number(pts[0][1]), up = price >= base, colour = up ? "#2e9e5b" : "#d0453b";
+    var x = g.x(i), y = g.y(price), last = i === n - 1;
+    var cur = document.getElementById("stkCursor");
+    if(cur) cur.innerHTML = '<line class="stk-cross" x1="' + x + '" x2="' + x + '" y1="' + STOCK_T + '" y2="' + (STOCK_H - STOCK_B) + '"/>'
+      + '<circle cx="' + x + '" cy="' + y + '" r="11" fill="' + colour + '" fill-opacity=".22"/>'
+      + '<circle class="stk-dot" cx="' + x + '" cy="' + y + '" r="5.5" fill="' + colour + '"/>';
+    var bub = document.getElementById("stkBub");
+    if(bub){
+      bub.style.left = Math.max(15, Math.min(85, x / STOCK_W * 100)) + "%";
+      bub.innerHTML = '<b>' + escapeHtml(stockMoney(price)) + '</b><span>' + escapeHtml(stockWhen(p[0], v.range)) + '</span>';
+    }
+    var plot = document.getElementById("stkPlot");
+    if(plot){
+      plot.setAttribute("aria-valuenow", i);
+      plot.setAttribute("aria-valuetext", stockMoney(price) + ", " + stockWhen(p[0], v.range, true));
+    }
+    var move = price - base, pct = base ? move / base * 100 : 0;
+    var priceEl = document.getElementById("stkPrice"), moveEl = document.getElementById("stkMove"), atEl = document.getElementById("stkAt");
+    if(priceEl) priceEl.textContent = stockMoney(last ? v.price : price);
+    if(moveEl){
+      moveEl.className = up ? "qt-up" : "qt-down";
+      moveEl.textContent = (up ? "▲ +" : "▼ −") + stockMoney(Math.abs(move)) + " (" + Math.abs(pct).toFixed(2) + "%)";
+    }
+    if(atEl) atEl.textContent = last ? (v.at ? v.at + " · " : "") + STOCK_SINCE[v.range]
+      : stockWhen(p[0], v.range, true) + " · since " + (v.range === "1D" ? "prev close" : stockWhen(pts[0][0], v.range));
+  }
+  function stockBind(v){
+    var el = document.getElementById("stkChart");
+    if(!el) return;
+    el.querySelectorAll("[data-range]").forEach(function(b){
+      b.addEventListener("click", function(){
+        v.range = b.getAttribute("data-range");
+        v.i = v.ranges[v.range].points.length - 1;
+        el.innerHTML = stockChartHTML(v);
+        stockBind(v);
+      });
+    });
+    var plot = document.getElementById("stkPlot");
+    if(!plot) return;
+    var n = v.ranges[v.range].points.length, held = false;
+    var at = function(e){
+      var box = plot.getBoundingClientRect(), x = (e.clientX - box.left) / (box.width || 1) * STOCK_W;
+      var i = Math.round((x - STOCK_L) / (STOCK_W - STOCK_L - STOCK_R) * (n - 1));
+      i = Math.max(0, Math.min(n - 1, i));
+      if(i !== v.i){ v.i = i; stockPoint(v); }
+    };
+    plot.addEventListener("pointerdown", function(e){ held = true; try { plot.setPointerCapture(e.pointerId); } catch(err){} at(e); });
+    plot.addEventListener("pointermove", function(e){ if(held || e.pointerType === "mouse") at(e); });
+    plot.addEventListener("pointerup", function(){ held = false; });
+    plot.addEventListener("pointercancel", function(){ held = false; });
+    plot.addEventListener("keydown", function(e){
+      var to = { ArrowLeft: v.i - 1, ArrowRight: v.i + 1, Home: 0, End: n - 1 }[e.key];
+      if(to === undefined) return;
+      e.preventDefault();
+      v.i = Math.max(0, Math.min(n - 1, to));
+      stockPoint(v);
+    });
+    stockPoint(v);
   }
   function drawStock(t, d){
     var el = document.getElementById("stkBody");
@@ -22886,15 +23046,18 @@
     var up = change === null || change >= 0;
     var at = quoteAtText(q);
     var html = '<div class="stk-head"><div class="stk-id"><i>' + escapeHtml(t.symbol) + '</i><b>' + escapeHtml(t.name || t.symbol) + '</b></div>'
-      + '<div class="stk-price"><b>' + escapeHtml(stockMoney(q.price)) + '</b>'
-      + (change === null ? '' : '<span class="' + (up ? 'qt-up' : 'qt-down') + '">' + (up ? '\u25b2' : '\u25bc') + ' '
-        + Math.abs(change).toFixed(2) + '%</span>') + '</div>'
-      + '<span class="stk-at">' + escapeHtml((q.open && at ? 'As of ' : '') + at) + '</span></div>';
-    var closes = (d && d.closes) || [];
-    html += '<div class="stk-chart">' + (closes.length >= 2 ? stockChartHTML(closes)
+      + '<div class="stk-price"><b id="stkPrice">' + escapeHtml(stockMoney(q.price)) + '</b>'
+      + '<span id="stkMove"' + (change === null ? '' : ' class="' + (up ? 'qt-up' : 'qt-down') + '"') + '>'
+      + (change === null ? '' : (up ? '\u25b2' : '\u25bc') + ' ' + Math.abs(change).toFixed(2) + '%') + '</span></div>'
+      + '<span class="stk-at" id="stkAt">' + escapeHtml((q.open && at ? 'As of ' : '') + at) + '</span></div>';
+    var ranges = stockRangesOf(d), keys = Object.keys(ranges);
+    stockView = keys.length ? { ranges: ranges, range: ranges["1D"] ? "1D" : keys.indexOf("1M") >= 0 ? "1M" : keys[0],
+      price: q.price, at: (q.open && at ? 'As of ' : '') + at } : null;
+    if(stockView) stockView.i = ranges[stockView.range].points.length - 1;
+    html += '<div class="stk-chart" id="stkChart">' + (stockView ? stockChartHTML(stockView)
       : '<div class="stk-wait">' + escapeHtml(!d ? "" : d.failed ? "The chart could not be read just now."
         : d.why === "off" ? "No chart is read for this company."
-        : "The month\u2019s chart arrives with the next markets read.") + '</div>') + '</div>';
+        : "The chart arrives with the next markets read.") + '</div>') + '</div>';
     if(d && d.quote && d.quote.low && d.quote.high && d.quote.high > d.quote.low){
       var where = Math.max(0, Math.min(100, (Number(q.price) - d.quote.low) / (d.quote.high - d.quote.low) * 100));
       html += '<div class="stk-range"><h3>Day\u2019s range</h3><div class="stk-bar"><em style="left:' + where.toFixed(1) + '%"></em></div>'
@@ -22913,6 +23076,7 @@
       + escapeHtml("Hear what moved " + (t.name || t.symbol)) + '</button>'
       + '<p class="mu-src">Market data powered by Tiingo.</p>';
     el.innerHTML = html;
+    if(stockView) stockBind(stockView);
   }
   // **A game's matchup page** (§865, the owner 12.11.26: "Build option 9.
   // This should have the teams records, the odds and the betting line of
