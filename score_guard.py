@@ -398,6 +398,62 @@ def wire_finals(evidence: str) -> set:
     return {pair for pair, titles in seen.items() if len(titles) >= 2}
 
 
+#: Words that lead into a score and go with it: "by a score of", "by".
+_SCORE_LEAD = re.compile(r"(?:,?\s*\bby(?:\s+a\s+score\s+of)?|,?\s*\bat)\s*$", re.I)
+#: Words that lead into a period and go with it: "early in the", "at".
+_PERIOD_LEAD = re.compile(
+    r"(?:,?\s*(?:\b(?:early|late|midway|deep)\s+)?(?:\b(?:in|into|during|at|"
+    r"through|midway through|by|before|after|until|to start|to open|to end|"
+    r"at the start of|at the end of|at the half of|going into)\s+)?"
+    r"(?:\bthe\s+)?)$", re.I)
+#: The fewest words a mended sentence keeps (§903): fewer is a fragment.
+MENDED_LEAST = 5
+
+
+def without_claims(sentence: str) -> str:
+    """`sentence` with every score and every period phrase taken out, with
+    the words that lead into them ("by", "early in the"), or "" when what is
+    left is not a sentence: one that loses its first words, keeps under
+    `MENDED_LEAST` words, or loses nothing (§903)."""
+    text = " ".join(str(sentence or "").split())
+    if not text:
+        return ""
+    spans = []
+    for m in _SCORE.finditer(text):
+        if not scores_in(text[m.start():m.end()] + text[m.end():][:40]):
+            continue
+        lead = _SCORE_LEAD.search(text[:m.start()])
+        spans.append((lead.start() if lead else m.start(), m.end()))
+    for m in _PERIOD.finditer(text):
+        lead = _PERIOD_LEAD.search(text[:m.start()])
+        spans.append((lead.start() if lead and lead.group(0).strip() else m.start(),
+                      m.end()))
+    if not spans:
+        return ""
+    spans.sort()
+    if spans[0][0] <= 0:
+        return ""        # the sentence opened on it: no sentence is left
+    out, at = [], 0
+    for start, end in spans:
+        if start < at:
+            start = at
+        out.append(text[at:start])
+        at = max(at, end)
+    out.append(text[at:])
+    fixed = "".join(out)
+    fixed = re.sub(r"\s+([,.;:!?])", r"\1", fixed)
+    fixed = re.sub(r",\s*([.;:!?])", r"\1", fixed)
+    fixed = re.sub(r"\b(a|an)\s+(an?)\b", r"\2", fixed, flags=re.I)
+    fixed = " ".join(fixed.split()).strip(" ,;")
+    if not re.search(r"[.!?…][\"'’”)\]]*$", fixed):
+        fixed += "."
+    # "a  win" when the score sat between them: "an 8-2 win" -> "a win".
+    fixed = re.sub(r"\ban\s+(?=[bcdfghjklmnpqrstvwxyz])", "a ", fixed, flags=re.I)
+    if len(re.findall(r"[A-Za-z0-9']+", fixed)) < MENDED_LEAST:
+        return ""
+    return fixed
+
+
 class ScoreGuard:
     """One per episode, beside `OpeningGuard` in `_ScriptReader`.
 
@@ -412,6 +468,9 @@ class ScoreGuard:
         live_domain = str(getattr(live, "domain", "") or "")
         self.active = domain == "sports" or live_domain == "sports"
         self.dropped: list = []
+        #: Sentences spoken with only a score or a period taken out (§903),
+        #: as "why: was -> now".
+        self.mended: list = []
         self.spoken = 0
 
         facts = None
@@ -600,6 +659,35 @@ class ScoreGuard:
             log.warning("score guard: a part of the game named in another "
                         "sport's word, put right: %r", fixed.strip()[:160])
         return fixed
+
+    def mend(self, sentence: str) -> str:
+        """The sentence as it may be spoken: itself when nothing in it needs
+        the scoreboard, the sentence with only the unvouched score or period
+        taken out when that leaves a whole sentence the guard passes (§903),
+        else "" - removed, as `allow` removes it.
+
+        Found in §903's Bills-Packers recap, written with no scoreboard:
+        removing the whole sentence took "The Bills beat the Packers ... on
+        Sunday night" with the score, and an episode can then never say who
+        won.
+        Only a score's numbers and a period's phrase are taken out; a result
+        said as tonight's, who is ahead and "under way" are claims of their
+        own and still remove the sentence."""
+        why = self.why_not(sentence)
+        if not why:
+            self.spoken += 1
+            return sentence
+        fixed = without_claims(sentence) if self.active else ""
+        if fixed and fixed != sentence.strip() and not self.why_not(fixed):
+            self.spoken += 1
+            self.mended.append(f"{why}: {sentence.strip()} -> {fixed}")
+            log.warning("score guard: took out what the scoreboard cannot "
+                        "vouch for (%s): %r", why, fixed[:160])
+            return fixed
+        self.dropped.append(f"{why}: {sentence.strip()}")
+        log.warning("score guard: removed before it was spoken (%s): %r",
+                    why, sentence.strip()[:160])
+        return ""
 
     def allow(self, sentence: str) -> bool:
         why = self.why_not(sentence)

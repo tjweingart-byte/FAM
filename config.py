@@ -2702,6 +2702,13 @@ class Settings:
     structured_scripts: bool = field(
         default_factory=lambda: os.environ.get("STRUCTURED_SCRIPTS", "1")
         not in ("0", "false", "False"))
+    # An episode that came out short or lost its close is continued at the
+    # tap, once, from what was said and the same material (PROBLEMS.md
+    # §903): the writer's own request with the heard script after it, read
+    # by the same guards. `0` lets it end where it ended.
+    continue_short: bool = field(
+        default_factory=lambda: os.environ.get("CONTINUE_SHORT", "1")
+        not in ("0", "false", "False"))
     # The planner's effort ahead of the tap (editions, write-ahead) and on a
     # tap that found nothing written, where it runs beside the writer.
     length_planner_effort: str = field(
