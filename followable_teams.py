@@ -392,6 +392,7 @@ PICKER_SEEDED = {
             "UFC Women's Flyweight", "UFC Women's Strawweight"),
 }
 
+
 def picker_teams(league: str) -> list:
     """The sides one league opens to on the picker (`team_logos` key:
     "epl", "ncaaf", "f1"), A to Z, as the picker says them. The tree's own

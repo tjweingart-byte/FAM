@@ -6208,6 +6208,12 @@ def main() -> int:
             # switch redraws the line ending at the shown price.
             page.evaluate("""() => askLiveCard('quote-MRVL')""")
             page.wait_for_selector("#screen-stock.active #stkPlot", timeout=5000)
+            # The page is still sliding in: measured now, the chart sits
+            # 240px right of where it lands, and the drag reads its last
+            # point (§894). Wait until it has stopped moving.
+            page.wait_for_function("""() => { const b = document.getElementById('stkPlot').getBoundingClientRect();
+                const was = window.__stkX; window.__stkX = b.left; return was === b.left; }""",
+                                   polling=100, timeout=5000)
             tabs = page.eval_on_selector_all(".stk-tabs button", "bs => bs.map(b => b.textContent)")
             assert tabs == ["1D", "1W", "1M", "6M"], tabs
             assert page.get_attribute('.stk-tabs [data-range="1D"]', "aria-pressed") == "true"
