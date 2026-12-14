@@ -946,6 +946,13 @@ async def lifespan(_: FastAPI):
         import matchup as _matchup
 
         _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_matchup.restore_from_store)))
+    # The stock pages' lines and prices, kept beside them (§902): a deploy
+    # starts with the charts it had, not "arrives with the next markets read".
+    if worker_role.serves_listeners():
+        import live_sources as _live_sources
+
+        _BACKGROUND.add(asyncio.create_task(
+            asyncio.to_thread(_live_sources.restore_market_from_store)))
     if (settings.stories and settings.stories_background_seconds > 0
             and worker_role.runs_here("stories")):
         _BACKGROUND.add(asyncio.create_task(_refresh_stories_forever()))
@@ -9535,9 +9542,12 @@ def _with_game_phase(plan, topic_id: str):
                  topics_mod.game_queries(game["card"], game["league"])}
         if mixes_mod._plain(plan.query) not in asked:  # noqa: SLF001
             return plan
+        final = game["card"]["state"] == "final"
         return dataclasses.replace(
             plan, game_state=game["card"]["state"],
-            game_starts_at=float(game["card"].get("starts_at") or 0.0))
+            game_starts_at=float(game["card"].get("starts_at") or 0.0),
+            game_line=str(game["card"].get("line") or "") if final else "",
+            game_read_at=float(game["card"].get("read_at") or 0.0) if final else 0.0)
     except Exception:  # noqa: BLE001 - the ordinary window, never a refusal
         log.exception("could not read the game behind %r", topic_id)
         return plan
@@ -12546,6 +12556,18 @@ async def live_stock(
     if not symbol or not re.fullmatch(r"[A-Z0-9.\-]{1,12}", symbol):
         raise HTTPException(status_code=400, detail="Name a stock by its ticker.")
     now = time.time()
+    # A company memory holds no chart for - a server restarted before its
+    # sweep read it (§902): that company from Atlas, at most once a minute,
+    # never longer than `PAIR_SECONDS`; late or failed, memory's answer stands.
+    if not live_sources.chart_ranges(symbol):
+        import matchup_store
+
+        if matchup_store.active(markets=True):
+            try:
+                await asyncio.wait_for(asyncio.to_thread(live_sources.restore_symbol, symbol),
+                                       timeout=matchup_store.PAIR_SECONDS)
+            except Exception:  # noqa: BLE001
+                pass
     held = live_sources.shown_quote(live_sources.swept_quote(symbol), now)
     data = (held or {}).get("data") or {}
     quote = None
@@ -18128,11 +18150,19 @@ async def audio(
                 # a stream cut short never claims to be complete.
                 yield await asyncio.to_thread(encoder.close)
         except Exception:
-            # Past the first byte the status code is already sent, so this can
-            # only be logged. The player detects the short stream and says so.
+            # Past the first byte the status code is already sent, so this is
+            # logged - and then raised, never swallowed (§903). Swallowed, the
+            # response ended as cleanly as a whole episode does: no player
+            # could tell the two apart, and the listener heard the episode
+            # simply stop, as if it had finished. Raised, the connection is
+            # aborted with no closing chunk, which every player reads as a
+            # broken stream - asked again by its id, or played out and then
+            # said to have broken off. The Opus stream's end marker is written
+            # only above, after a whole episode, for the same reason.
             log.exception("audio stream failed mid-flight")
             pipeline_errors.record("episode", "stream broke mid-flight",
                                    "the listener heard part of it", plan.query)
+            raise
         finally:
             # The two times that only exist once the episode is over, in the
             # same plain form as the per-step list written at first audio.
@@ -18583,6 +18613,43 @@ async def admin_episodes(request: Request,
     """The most-played kept episodes, for choosing what to replay."""
     _require_admin(request)
     return {"episodes": _replay_cache().export_keys(limit)}
+
+
+@app.get("/api/admin/episodes/find")
+async def admin_episodes_find(request: Request, q: str = Query("", max_length=200),
+                              limit: int = Query(20, ge=1, le=100)) -> dict:
+    """Kept episodes whose question or title holds `q`, newest first, with
+    how long each is and how it ends - for "Retire an episode" (§903)."""
+    _require_admin(request)
+    if not q.strip():
+        return {"episodes": []}
+    finder = getattr(SCRIPT_CACHE, "find_kept", None)
+    if finder is None:
+        raise HTTPException(status_code=501, detail="This cache cannot be searched.")
+    return {"episodes": await asyncio.to_thread(finder, q, limit)}
+
+
+class RetireEpisode(BaseModel):
+    key: str = ""
+
+
+@app.post("/api/admin/episodes/retire")
+async def admin_episode_retire(req: RetireEpisode, request: Request) -> dict:
+    """Take one kept episode out of service (§903): moved with its audio to
+    its archive key, so a listener's history still replays what they heard,
+    and the next tap writes it again. For an episode that cut off, or is
+    wrong, and would otherwise be every listener's for its window."""
+    _require_admin(request)
+    key = (req.key or "").strip()
+    retire = getattr(SCRIPT_CACHE, "retire", None)
+    if not key or retire is None:
+        raise HTTPException(status_code=400, detail="Name the episode's key.")
+    archived = await asyncio.to_thread(retire, key)
+    if not archived:
+        raise HTTPException(status_code=404, detail="Nothing is kept under that key.")
+    pipeline_errors.record("episode", "an episode was retired from /admin",
+                           f"{key[:12]} -> archive", "", pipeline_errors.NOTICE)
+    return {"retired": key, "archived": archived}
 
 
 @app.get("/api/admin/episodes/{key}")
