@@ -125,13 +125,16 @@ def our_teams() -> dict:
     - the four major leagues from the tree's seed (`category_seed`), by full
       name, plus the teams `LEFT_TO_GROW` keeps out of the tree;
     - the power-conference schools in all three college leagues, by each of
-      their names with and without the nickname (`power_conferences`);
+      their names with and without the nickname (`power_conferences`), and
+      every other Division I school in the leagues it plays, the same way
+      (`college_conferences`);
     - the WNBA and the soccer clubs from `followable_teams.SEEDED`, with
       each club's other names (`CLUB_NAMES`);
     - whatever else the provider's catalogue holds in memory
       (`followable_teams.known`), by its one name.
     """
     import category_seed
+    import college_conferences
     import followable_teams
     import power_conferences
 
@@ -162,6 +165,17 @@ def our_teams() -> dict:
             names = [a for a in aliases] + [f"{a} {nickname}" for a in aliases]
             for league in followable_teams.COLLEGE:
                 add(league, full, names)
+    # Every other Division I school (§905), by each of its names, with and
+    # without the nickname: one name alone left "UConn", "App State" and
+    # "Saint Mary's" unmatched, and never on /admin/episode-logos to approve.
+    for school in college_conferences.all_schools():
+        if power_conferences.conference_of(school):
+            continue
+        nickname = college_conferences.nickname(school)
+        names = college_conferences.names_of(school)
+        full = college_conferences.full_name(school)
+        for league in college_conferences.leagues_of_school(school):
+            add(league, full, [*names, *(f"{n} {nickname}" for n in names)])
     clubs: dict = {}
     for other, club in followable_teams.CLUB_NAMES.items():
         clubs.setdefault(club, []).append(other)
@@ -642,6 +656,16 @@ class LogoStore:
                 if r.status != STATUS_BLOCKED
                 and (r.status == STATUS_PENDING or r.pending)]
 
+    def waiting_count(self) -> int:
+        """Every logo waiting for a person, in every league: what `waiting`
+        lists, counted - the /admin menu's "N waiting" beside Team logos
+        (§905), so a new badge is seen without opening the page."""
+        (n,) = self._conn().execute(
+            "SELECT COUNT(*) FROM episode_logos WHERE status != ?"
+            " AND (status = ? OR pending_crc != '')",
+            (STATUS_BLOCKED, STATUS_PENDING)).fetchone()
+        return int(n)
+
     def approve_all(self, league: str) -> dict:
         """Approve every logo waiting in one league (§846, the owner 12.10:
         "add an approve all button per league"). Only what is waiting:
@@ -667,6 +691,8 @@ class LogoStore:
                 done = json.loads(result)
             except ValueError:
                 continue
+            if done.get("catch_up"):
+                continue    # new teams only (§905): never puts the week off
             read = set(done.get("leagues") or ())
             if not read or read - {MARKS}:
                 return dict(done, at=float(at))
@@ -843,6 +869,19 @@ def marks_unseen(held: LogoStore) -> bool:
 
     have = {r.key for r in held.all(league=MARKS)}
     return bool(set(team_logos.LEAGUE_MARKS) - have)
+
+
+def teams_unseen(held: LogoStore) -> list:
+    """The leagues holding a team of ours with no row at all (§905): a
+    school just added to `college_conferences`, a club just seeded. The
+    background job reads those leagues now, so the new badges wait on
+    /admin/episode-logos for approval rather than a week. [] before any
+    team run - `due` answers that one."""
+    if not held.last_team_run():
+        return []
+    have = {(r.league, r.key) for r in held.all()}
+    return sorted({lg for (lg, key) in our_teams()
+                   if lg in LEAGUES and (lg, key) not in have})
 
 
 async def _refresh_marks(held: LogoStore, timeout: float, pause: float,
@@ -1055,7 +1094,8 @@ def _search_due(current: Optional["Logo"], now: float) -> bool:
 
 async def refresh(leagues: Optional[Iterable[str]] = None, *,
                   pause: Optional[float] = None,
-                  held: Optional[LogoStore] = None) -> dict:
+                  held: Optional[LogoStore] = None,
+                  catch_up: bool = False) -> dict:
     """Read each league's list, match it to our teams and store new badges.
     One list request per league; a download only when a badge's address
     changed. `pause` seconds between requests keeps inside TheSportsDB's
@@ -1068,6 +1108,8 @@ async def refresh(leagues: Optional[Iterable[str]] = None, *,
     timeout = TIMEOUT_SECONDS
     ours = our_teams()
     summary: dict = {"ran": True, "leagues": {}, "errors": []}
+    if catch_up:
+        summary["catch_up"] = True
     searches = [0]
     for league in (list(leagues) if leagues else list(GROUPS)):
         if league == MARKS:
@@ -1202,9 +1244,19 @@ async def run_forever(first: float = FIRST_SECONDS,
                     # read the marks): listed for approval now, not in a week.
                     result = await refresh([MARKS], held=held)
                     log.info("team logos: read the league marks %s", json.dumps(result)[:400])
+                else:
+                    new = await asyncio.to_thread(teams_unseen, held)
+                    if new:
+                        result = await refresh(new, held=held, catch_up=True)
+                        log.info("team logos: read new teams %s", json.dumps(result)[:400])
         except Exception:  # noqa: BLE001 - the loop outlives one bad run
             log.exception("team logos: refresh failed")
         await asyncio.sleep(every)
+
+
+def waiting_count() -> int:
+    """Logos waiting for a person; 0 with no store, never creating one."""
+    return store().waiting_count() if _exists() else 0
 
 
 def health() -> dict:

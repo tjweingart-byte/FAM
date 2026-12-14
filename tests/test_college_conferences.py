@@ -194,3 +194,57 @@ def test_the_team_search_finds_san_diego_state_with_its_conferences(client):
     every = client.get("/api/teams/search").json()["teams"]
     names = [r["name"] for r in every if "NCAAM" in r["groups"]]
     assert len(names) == len(set(names)) and len(names) >= 365
+
+
+#: The NCAA's FCS standings (ncaa.com/standings/football/fcs, updated Dec.
+#: 13, 2026), school by school - §904 found five places the table, built from
+#: news reports, disagreed with it.
+NCAA_FCS_2026 = {
+    "Big Sky": {"Montana State", "Northern Arizona", "Weber State", "UC Davis", "Montana",
+                "Idaho", "Southern Utah", "Idaho State", "Cal Poly", "Portland State",
+                "Eastern Washington", "Northern Colorado", "Utah Tech"},
+    "CAA": {"Monmouth", "Bryant", "Albany", "Campbell", "Stony Brook", "Elon", "Sacred Heart",
+            "New Hampshire", "North Carolina A&T", "Towson", "Rhode Island", "Maine", "Hampton"},
+    "FCS Independents": {"Merrimack", "Chicago State"},
+    "Ivy League": {"Harvard", "Yale", "Brown", "Princeton", "Dartmouth", "Penn", "Columbia",
+                   "Cornell"},
+    "MEAC": {"South Carolina State", "North Carolina Central", "Delaware State", "Howard",
+             "Morgan State", "Norfolk State"},
+    "Missouri Valley": {"South Dakota State", "South Dakota", "Youngstown State",
+                        "North Dakota", "Illinois State", "Southern Illinois", "Northern Iowa",
+                        "Murray State", "Indiana State"},
+    "Northeast": {"Central Connecticut", "Duquesne", "LIU", "Robert Morris", "Stonehill",
+                  "Wagner", "Mercyhurst", "Saint Francis"},
+    "Ohio Valley": {"Western Illinois", "Southeast Missouri State", "UT Martin", "Lindenwood",
+                    "Eastern Illinois", "Tennessee State", "Gardner-Webb",
+                    "Charleston Southern"},
+    "Patriot League": {"Lehigh", "Holy Cross", "Villanova", "Colgate", "Richmond", "Fordham",
+                       "Lafayette", "Georgetown", "William & Mary", "Bucknell"},
+    "Pioneer": {"Stetson", "Marist", "Butler", "Dayton", "St. Thomas", "San Diego",
+                "Valparaiso", "Presbyterian", "Drake", "Davidson", "Morehead State"},
+    "Southern": {"Mercer", "Tennessee Tech", "Chattanooga", "East Tennessee State",
+                 "Western Carolina", "Samford", "Wofford", "Furman", "The Citadel", "VMI"},
+    "Southland": {"Stephen F. Austin", "Lamar", "Incarnate Word", "Southeastern Louisiana",
+                  "UT Rio Grande Valley", "Houston Christian", "McNeese", "Nicholls",
+                  "East Texas A&M", "Northwestern State"},
+    "SWAC": {"Alabama A&M", "Jackson State", "Alabama State", "Bethune-Cookman", "Florida A&M",
+             "Mississippi Valley State", "Prairie View A&M", "Arkansas-Pine Bluff", "Southern",
+             "Alcorn State", "Grambling State", "Texas Southern"},
+    "UAC": {"Tarleton State", "Abilene Christian", "Austin Peay", "North Alabama",
+            "Central Arkansas", "Eastern Kentucky", "West Georgia"},
+}
+
+
+def test_the_fcs_is_the_ncaas_school_by_school():
+    fcs = {c: set(v) for c, v in CC.FOOTBALL.items() if c not in CC.FBS}
+    assert fcs == NCAA_FCS_2026
+
+
+def test_a_school_in_one_sport_only_still_reads_right():
+    assert CC.conference_of("Saint Francis Red Flash", "ncaaf") == "Northeast"
+    assert CC.conference_of("St. Francis (PA) Red Flash", "ncaab") == ""
+    assert CC.conference_of("West Florida Argonauts", "ncaaf") == ""
+    assert CC.conference_of("West Florida Argonauts", "ncaab") == "ASUN"
+    assert CC.conference_of("Sacred Heart Pioneers", "ncaaf") == "CAA"
+    assert CC.conference_of("Sacred Heart Pioneers", "ncaab") == "Metro"
+    assert CC.conference_of("Richmond Spiders", "ncaaf") == "Patriot League"

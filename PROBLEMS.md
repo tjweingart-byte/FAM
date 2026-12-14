@@ -54161,8 +54161,9 @@ until June 2026 and the Pac-12 since, was in neither.
   football schools and Little Rock, the MAAC renamed the Metro, Sacramento
   State in the Big West (MAC for football), Southern Utah and Utah Tech in
   the Big Sky, Tennessee Tech in the Southern, Denver in the WCC, West
-  Florida new to Division I, Saint Francis gone from it, Villanova and
-  William & Mary to Patriot League football. The power four are read from
+  Florida new to Division I, Saint Francis gone from its basketball (it still
+  plays FCS football, §904), Villanova and William & Mary to Patriot League
+  football. The power four are read from
   `power_conferences`, never copied (a test holds them equal).
 - The picker: a college league opens to every school of that sport, each
   side carrying `conference` and `conference_rank`; the web (`openedHTML`)
@@ -54325,3 +54326,75 @@ writer used another key name, and whether the continuation reads well, need
 a `writing.yml` run on the owner's yes. A continued episode still under 60%
 of the floor is heard but not kept. A college game whose card has no sweep
 line and no scoreboard is now refused rather than written thin.
+
+## 904. FCS football checked against ncaa.com (2026-12-14)
+
+**Asked.** "check the FCS football conferences against the NCAA site".
+
+**Found.** §901's football table was built from news reports. Against the
+NCAA's own FCS standings (ncaa.com/standings/football/fcs, updated Dec. 13,
+2026), nine conferences matched school for school (Big Sky, Ivy, MEAC,
+Missouri Valley, Ohio Valley, Pioneer, Southern, Southland, SWAC) and five
+did not:
+- CAA: Sacred Heart plays CAA football (13 schools); its basketball stays in
+  the Metro.
+- Patriot League: Richmond's football joined it (10 schools); its basketball
+  stays in the A-10.
+- Northeast: Saint Francis (PA) still plays NEC football though it left
+  Division I basketball, so it was missing entirely; New Haven is not on the
+  NCAA's FCS list and leaves football (it stays in NEC basketball).
+- UAC: West Florida is not on the NCAA's FCS list (7 schools); it stays in
+  ASUN basketball.
+- FCS Independents: Merrimack and Chicago State were missing; they are a
+  heading of their own, as the NCAA lists them.
+The FBS was checked the same way against ncaa.com's FBS standings: all eleven
+conferences, 138 schools, matched.
+
+**Did.** `college_conferences.py` holds the NCAA's lists; Saint Francis is a
+school with football and no basketball. `tests/test_college_conferences.py`
+pins the whole FCS to the NCAA's list, school by school
+(`NCAA_FCS_2026`), and pins the one-sport schools reading right per league.
+
+**Left.** The list is the 2026 season's; realignment next year needs the same
+check against the NCAA's page.
+
+
+## 905. New team logos reach the review page (2026-12-14)
+
+**Asked.** The owner, 12.14: "make sure that I can approve or deny new
+logos in the admin page".
+
+**Found.** The page was there (`/admin/episode-logos`, §819: Approve,
+Reject, Block, Approve all per league, §846), but new logos were slow to
+reach it, or never did:
+- `episode_logos.our_teams` knew every school outside the power four by
+  one name, so a school TheSportsDB spells another way never matched and
+  never waited for approval. Against TheSportsDB's live college lists
+  (read 12.14), 50 sides were `missing`: UConn ("Connecticut"), App State,
+  Saint Mary's ("St Marys CA"), Miami (OH) ("Miami-Ohio"), Southern Miss,
+  UL Monroe, LIU ("Long Island") and others.
+- A team new to FAM (§901's schools, §904's Saint Francis) waited for the
+  weekly refresh, up to seven days, before its badge was listed.
+- `/admin` gave no sign that anything was waiting.
+
+**Did.**
+- Every Division I school is now known by every name `college_conferences`
+  holds, with and without its nickname, in each league it plays. Missing
+  sides fell from 50 to 19 (ncaaf 8 to 1, ncaab 28 to 8, ncaaw 14 to 10).
+  Checked against the same lists: no side that matched before matches a
+  different row now.
+- `teams_unseen`: a league holding a team of ours with no row at all is
+  read at the background job's next check (6 h), as `marks_unseen` does
+  for league marks (§842). That catch-up run is marked `catch_up` and never
+  counts as the weekly refresh, so it cannot put other leagues off.
+- The `/admin` menu says "· N waiting" beside Team logos
+  (`episode_logos.waiting_count`, what the page counts as "Waiting for
+  you", in every league; `logos_waiting` on `/api/admin/tracker`).
+- `tests/test_episode_logos_new_teams_905.py` pins all three.
+
+**Left.** The 19 still missing are left as they were: TheSportsDB's lists
+spell them in ways no name in the table reaches (Georgetown, Green Bay,
+TCU's and UTEP's women's sides). They wait on the page as `missing`, where
+the Assign box takes TheSportsDB's id by hand, and the refresh's name
+search (§845) keeps trying.
+**Also.** Numbered §904 and §905: Main took §902 and §903 while this was in review.
