@@ -1136,6 +1136,14 @@ struct GameOdds: Decodable, Hashable {
     let winPercent: Int?
     let spread: String?
     let total: String?
+    /// §910 (`game_odds.parse_event`): each side's moneyline ("-245",
+    /// "+245"), the spread's side ("home"/"away") and points, the total's
+    /// number. nil from an older server or a market not priced.
+    let homeMoneyline: String?
+    let awayMoneyline: String?
+    let spreadSide: String?
+    let spreadPoints: String?
+    let totalPoints: String?
 
     /// "Eagles −3.5 · Eagles 64% · O/U 47.5", or "" when it holds nothing.
     var line: String {

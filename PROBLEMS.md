@@ -54601,13 +54601,23 @@ older server.
 **Taken off the face.** Google's "DAL vs SEA" top line (12.8.26) and the
 league with its pill - neither was in option 4. `scoreDetailHTML` and
 `LiveCardText.detailLines` are gone. The Polymarket line went too, then
-came back: the owner, 12.14.26, "put the Polymarket line back on the card".
-It sits under the row before kickoff and is held empty in every other
-state (§898), so the card is 70 tall (was 52 without it) in every state.
-It takes the card's width rather than setting it - the web's `.sc-odds`
-is `width:0; min-width:100%`, the phone's lies in an overlay on the held
-line - so the prices shorten with "…" (the spread and the Polymarket label
-stay) and the card is 204 wide before kickoff and after.
+came back: the owner, 12.14.26, "put the Polymarket line back on the card",
+then "The moneyline for each team should be under the logo, and in the
+middle it should show the over/under for the game and the spread of the
+game". Before kickoff each side's moneyline sits under its short name, and
+under the day the spread and total ("BOS −6.5 · O/U 224.5", the spread's
+side by the card's own short name), then "POLYMARKET" - a forecast, named
+as one. The favourite's chance left the card's face (it is the
+moneylines). `game_odds.parse_event` now keeps both sides of the game's
+market as American moneylines (`moneyline`: 0.71 -> "-245", 0.29 ->
+"+245", 0.5 -> "+100" - Polymarket's price is the chance itself, so this is
+a conversion, not a sportsbook's line), the spread's `spread_side` and
+`spread_points`, and `total_points`; the old keys stay for installed
+clients. Every line is drawn in every state, empty where it has nothing,
+and the lines sit on one grid across the card. The card is 75 tall and 240
+wide in every state (240 holds the middle line between two moneylines);
+long names widen it. A game's odds read before this change carry no
+moneylines until the sweep reads them again (at most two hours).
 
 **A stale clock keeps only its period.** The score sweep runs every 15
 minutes while a followed game is on ([sweep-on-demand]), so a clock like
@@ -54620,7 +54630,7 @@ goes stale with no new reading, and the phone reads the line again each
 minute. Past `SCORE_CARD_MAX_AGE` (30 minutes) the server now drops
 `clock` along with the score and `detail`.
 
-**Tests.** `tests/test_game_card_910.py` (17); §720's, §734's, §747's,
+**Tests.** `tests/test_game_card_910.py` (17); §747's parse test pins the new keys; §720's, §734's, §747's,
 §767's, build 14's and 12.8.26's card tests now pin option 4. The preview
 smoke's strip check reads "Q3 5:21".
 

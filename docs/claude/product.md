@@ -187,17 +187,20 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > far too big. They should be much thinner, and when the game is live it
 > should replace the start Time with just 'Q2: 10:53' ... the score
 > shouldn't change the size of the tiles", then "Build option 4" of six):**
-> **the game card itself is logos with a centre clock**, one height (70)
-> and width (204) in every state on both clients: each side's logo with its short name under it,
+> **the game card itself is logos with a centre clock**, one height (75)
+> and width (240) in every state on both clients: each side's logo with its short name under it,
 > and between them one big line - the start time, then the score - over
 > one small line - the day, then the live clock in coral, then Final. The
 > clock is `card.clock`, shortened once on the server
 > (`balldontlie_scores.short_clock`: the part of the game first, "Q2
 > 10:53", "H1 14:58", "End P2", "Half"); `detail` stays for installed
 > clients. Google's "DAL vs SEA" top line and the league left the card's
-> face. Polymarket's line stays under the row before kickoff (the owner:
-> "put the Polymarket line back on the card"), held empty otherwise, and
-> shortens rather than widen the card. A reading past 15 minutes keeps only
+> face. Before kickoff Polymarket's prices are on it (the owner: "The
+> moneyline for each team should be under the logo, and in the middle ...
+> the over/under for the game and the spread"): each side's moneyline
+> under its name (`game_odds.moneyline`, converted from Polymarket's
+> chance), the spread and total under the day, "POLYMARKET" under those;
+> every line held empty in other states. A reading past 15 minutes keeps only
 > its period ("Q2").
 
 > **Current (PROBLEMS.md §887, the owner 12.13.26: "Build option 2" of the

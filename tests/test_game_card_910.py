@@ -53,7 +53,7 @@ def test_every_state_draws_the_same_two_lines():
     assert 'c.state === "live" ? escapeHtml(cardClock(t, c))' in card
     assert 'String(c.clock || c.detail || "")' in HTML
     assert ".sc-clock.is-live{ color:var(--coral); }" in HTML
-    assert ".team-game.is-game{ width:auto; min-width:204px; max-width:300px; gap:2px; padding:7px 12px; }" in HTML
+    assert ".team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:7px 12px; }" in HTML
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
     assert "Text(bigLine(card))" in face and "Text(smallLine(card))" in face
     assert 'card.state == "live" ? FAMColor.coral : FAMColor.textMuted' in face
@@ -90,13 +90,20 @@ def test_a_score_too_old_to_stand_takes_its_clock_with_it():
     assert src.count('card.update(home_score=None, away_score=None, detail="", clock="")') == 2
 
 
-def test_the_polymarket_line_is_back_and_never_widens_the_card():
-    # The owner, 12.14.26: "put the Polymarket line back on the card". It
-    # takes the card's width and shortens, so the card is as wide before
-    # kickoff as after, and its empty line holds the height in other states.
-    card = HTML.split("function scoreCardHTML", 1)[1][:3000]
-    assert "scoreOddsHTML(c.odds)" in card and 'class="sc-odds" aria-hidden="true"' in card
-    assert ".team-game.is-game .sc-odds{ width:0; min-width:100%; }" in HTML
+def test_moneylines_under_the_logos_spread_and_total_in_the_middle():
+    # The owner, 12.14.26: "put the Polymarket line back on the card", then
+    # "The moneyline for each team should be under the logo, and in the
+    # middle it should show the over/under for the game and the spread".
+    import game_odds
+
+    assert [game_odds.moneyline(p) for p in (0.71, 0.29, 0.5)] == ["-245", "+245", "+100"]
+    card = HTML.split("  function scoreCardHTML(t){", 1)[1][:3600]
+    assert 'side(c.away, c.away_abbr, c.away_logo, moneyline("away_moneyline"))' in card
+    assert 'side(c.home, c.home_abbr, c.home_logo, moneyline("home_moneyline"))' in card
+    assert '<span class="sc-line">' in card and ">Polymarket" in card
+    text = HTML.split("  function scoreOddsText(o, c){", 1)[1][:900]
+    assert 'o.spread_side === "home"' in text and '"O/U " + escapeHtml(o.total_points)' in text
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
-    assert ".overlay(alignment: .bottomLeading)" in face and "odds.line" in face
-    assert '"POLYMARKET"' in face
+    assert "line: moneyline(card, home: false)" in face and "line: moneyline(card, home: true)" in face
+    assert "Text(oddsLine(card).isEmpty" in face and '"POLYMARKET"' in face
+    assert "let homeMoneyline: String?" in API and "let spreadSide: String?" in API

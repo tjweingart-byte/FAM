@@ -316,7 +316,10 @@ def test_a_game_event_reads_as_favourite_spread_and_total():
 
     odds = game_odds.parse_event(EVENT, "Philadelphia Eagles", "Dallas Cowboys")
     assert odds == {"favourite": "Eagles", "win_percent": 64,
-                    "spread": "Eagles -3.5", "total": "O/U 47.5"}
+                    "spread": "Eagles -3.5", "total": "O/U 47.5",
+                    # §910: each side's moneyline, the spread's side.
+                    "home_moneyline": "-178", "away_moneyline": "+178",
+                    "spread_side": "home", "spread_points": "-3.5", "total_points": "47.5"}
     assert game_odds.parse_event({"markets": []}, "A B", "C D") == {}
     assert game_odds.nickname("Boston Red Sox") == "Red Sox"
 
@@ -388,10 +391,13 @@ def test_odds_ride_only_on_a_card_not_yet_started_and_never_on_staging():
     # Before kickoff only; any other state keeps the line, empty, so a game
     # is one height whatever its state (§898; back on the card after §910,
     # the owner 12.14.26: "put the Polymarket line back on the card").
-    assert '((c.state === "scheduled" && scoreOddsHTML(c.odds)) || \'<div class="sc-odds" aria-hidden="true"></div>\')' in page
-    assert "Polymarket" in _fn(page, "  function scoreOddsHTML(o){", 900)
+    # Since §910 the moneylines sit under the logos and the spread and
+    # total in the middle, named as Polymarket's.
+    card = _fn(page, "  function scoreCardHTML(t){", 3600)
+    assert 'var o = c.state === "scheduled" ? c.odds : null;' in card
+    assert ">Polymarket" in card
     card_swift = _read("ios", "FAM", "FAM", "Views", "LiveCards.swift")
-    assert 'card.state == "scheduled", let odds = card.odds' in card_swift
+    assert 'card.state == "scheduled" ? card.odds : nil' in card_swift
     # And the matchup page says them too.
     assert 'c.state === "scheduled" ? ((d && d.odds) || c.odds) : null' in page
     assert "Polymarket" in page.split("var matchupReq = 0;", 1)[1][:9000]

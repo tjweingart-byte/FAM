@@ -133,20 +133,25 @@ struct ScoreCardFace: View {
         VStack(alignment: .leading, spacing: 6) {
             if let card = game.card {
                 // Logos with a centre clock (§910, the owner 12.14.26: "much
-                // thinner", then "Build option 4"; `scoreCardHTML`): a logo
-                // and its short name either side, the big line (start time,
-                // then score) over the small one (day, clock, Final). Both
-                // lines are always drawn, so a game is one height before,
-                // during and after.
-                HStack(alignment: .center, spacing: 10) {
-                    side(card.away.isEmpty ? game.title : card.away, abbr: card.awayAbbr, logo: card.awayLogo)
-                    VStack(spacing: 1) {
+                // thinner", then "Build option 4"; `scoreCardHTML`): a logo,
+                // its short name and, before kickoff, its moneyline either
+                // side; between them the big line (start time, then score)
+                // over the day, clock or Final, then the spread and total,
+                // then the source ("The moneyline for each team should be
+                // under the logo, and in the middle ... the over/under and
+                // the spread"). Every line is always drawn, so a game is one
+                // height before, during and after (§898).
+                HStack(alignment: .top, spacing: 10) {
+                    side(card.away.isEmpty ? game.title : card.away, abbr: card.awayAbbr,
+                         logo: card.awayLogo, line: moneyline(card, home: false))
+                    VStack(spacing: 0) {
                         Text(bigLine(card))
                             .font(FAMFont.mono(18, bold: true))
                             .monospacedDigit()
                             .foregroundStyle(FAMColor.text)
                             .lineLimit(1)
                             .fixedSize()
+                            .frame(minHeight: 22)
                         // Read again each minute, so a clock going stale
                         // (§910) drops its time with no new score.
                         TimelineView(.periodic(from: .now, by: 60)) { _ in
@@ -155,40 +160,29 @@ struct ScoreCardFace: View {
                                 .foregroundStyle(card.state == "live" ? FAMColor.coral : FAMColor.textMuted)
                                 .lineLimit(1)
                                 .fixedSize()
+                                .frame(minHeight: 13)
                         }
+                        Text(oddsLine(card).isEmpty ? " " : oddsLine(card))
+                            .font(FAMFont.mono(10))
+                            .monospacedDigit()
+                            .foregroundStyle(FAMColor.textMuted)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .frame(minHeight: 13)
+                        Text(priced(card) ? "POLYMARKET" : " ")
+                            .font(FAMFont.mono(8))
+                            .tracking(0.6)
+                            .foregroundStyle(FAMColor.textFaint)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .frame(minHeight: 11)
                     }
                     .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .combine)
-                    side(card.home.isEmpty ? game.title : card.home, abbr: card.homeAbbr, logo: card.homeLogo)
+                    side(card.home.isEmpty ? game.title : card.home, abbr: card.homeAbbr,
+                         logo: card.homeLogo, line: moneyline(card, home: true))
                 }
-                .accessibilityLabel("\(card.away) versus \(card.home), \(bigLine(card)), \(smallLine(card))")
-                // Before kickoff, Polymarket's prices (§747, `scoreOddsHTML`;
-                // the owner 12.14.26: "put the Polymarket line back on the
-                // card"); held empty in any other state, so every game is
-                // one height (§898).
-                // The line's height is always held; the prices lie over it,
-                // so they shorten to the card's width and never widen it.
-                Text(" ").font(FAMFont.mono(10)).padding(.top, 2).hidden()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityHidden(true)
-                    .overlay(alignment: .bottomLeading) {
-                        if card.state == "scheduled", let odds = card.odds, !odds.line.isEmpty {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(odds.line)
-                                    .font(FAMFont.mono(10))
-                                    .foregroundStyle(FAMColor.textMuted)
-                                    .lineLimit(1)
-                                    .truncationMode(.tail)
-                                Text("POLYMARKET")
-                                    .font(FAMFont.mono(8.5))
-                                    .tracking(0.7)
-                                    .foregroundStyle(FAMColor.textFaint)
-                                    .fixedSize()
-                            }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityLabel("Polymarket: \(odds.line). A forecast, not a result.")
-                        }
-                    }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken(card))
             } else {
                 Text(game.title)
                     .font(FAMFont.body(12.5, .semibold))
@@ -238,17 +232,70 @@ struct ScoreCardFace: View {
         return String(start[..<space])
     }
 
-    /// `.sc-side`: a team's logo with its short name under it.
-    private func side(_ name: String, abbr: String, logo: String) -> some View {
-        VStack(spacing: 2) {
+    /// `.sc-side`: a team's logo, its short name, then its moneyline (or a
+    /// held blank line).
+    private func side(_ name: String, abbr: String, logo: String, line: String) -> some View {
+        VStack(spacing: 0) {
             mark(name, logo: logo, size: 22)
             Text(LiveCardText.teamShort(name, abbr))
                 .font(FAMFont.mono(10))
                 .foregroundStyle(FAMColor.textMuted)
                 .lineLimit(1)
                 .fixedSize()
+                .frame(minHeight: 13)
+            Text(line.isEmpty ? " " : line)
+                .font(FAMFont.mono(10, bold: true))
+                .monospacedDigit()
+                .foregroundStyle(FAMColor.text)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(minHeight: 13)
         }
         .frame(minWidth: 34)
+    }
+
+    /// Polymarket's prices only before kickoff (§747).
+    private func odds(_ card: ScoreCard) -> GameOdds? {
+        card.state == "scheduled" ? card.odds : nil
+    }
+
+    /// `o.home_moneyline` with a typographic minus ("−245"), or "".
+    private func moneyline(_ card: ScoreCard, home: Bool) -> String {
+        let line = (home ? odds(card)?.homeMoneyline : odds(card)?.awayMoneyline) ?? ""
+        return line.hasPrefix("-") ? "\u{2212}" + line.dropFirst() : line
+    }
+
+    /// `scoreOddsText`: "BOS −6.5 · O/U 224.5", the spread's side by its
+    /// short name when the server says which, else Polymarket's words.
+    private func oddsLine(_ card: ScoreCard) -> String {
+        guard let o = odds(card) else { return "" }
+        var bits: [String] = []
+        if let side = o.spreadSide, let points = o.spreadPoints, !points.isEmpty {
+            let team = side == "home" ? LiveCardText.teamShort(card.home, card.homeAbbr)
+                : LiveCardText.teamShort(card.away, card.awayAbbr)
+            bits.append(team + " " + (points.hasPrefix("-") ? "\u{2212}" + points.dropFirst() : points))
+        } else if let spread = o.spread, !spread.isEmpty {
+            bits.append(spread.replacingOccurrences(of: " -", with: " \u{2212}"))
+        }
+        if let total = o.totalPoints, !total.isEmpty { bits.append("O/U " + total) }
+        else if let total = o.total, !total.isEmpty { bits.append(total) }
+        return bits.joined(separator: " \u{00B7} ")
+    }
+
+    /// Whether any of Polymarket's prices are on the card, so it names them.
+    private func priced(_ card: ScoreCard) -> Bool {
+        !oddsLine(card).isEmpty || !moneyline(card, home: true).isEmpty || !moneyline(card, home: false).isEmpty
+    }
+
+    private func spoken(_ card: ScoreCard) -> String {
+        var said = "\(card.away) versus \(card.home), \(bigLine(card)), \(smallLine(card))"
+        if priced(card) {
+            let away = moneyline(card, home: false), home = moneyline(card, home: true)
+            said += ". Polymarket, a forecast, not a result: "
+            if !away.isEmpty || !home.isEmpty { said += "moneyline \(card.away) \(away), \(card.home) \(home). " }
+            said += oddsLine(card)
+        }
+        return said
     }
 }
 
@@ -356,10 +403,10 @@ struct QuoteCardFace: View {
 enum LiveCardKind {
     case game, quote
 
-    var width: CGFloat { self == .game ? 204 : 172 }
+    var width: CGFloat { self == .game ? 240 : 172 }
     /// How far past `width` a card may grow for its text: a game's for its
     /// teams' whole names (12.8.26, `.team-game.is-game` max-width 340).
-    var grows: CGFloat { self == .game ? 96 : 0 }
+    var grows: CGFloat { self == .game ? 80 : 0 }
     static let star: CGFloat = 44
 }
 
