@@ -880,3 +880,4 @@ and `limit` = Lines.
 | 53402 | 62 | 887. A price card grows into its stock page (2026-12-13) |
 | 53464 | 24 | 888. The app icon becomes "Refined Gold" (2026-12-13) |
 | 53488 | 45 | 889. iOS build 26: the audit of Main since build 25 (2026-12-13) |
+| 53533 | 61 | 890. The stock page picks a range and reads a moment (2026-12-14) |

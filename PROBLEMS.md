@@ -53529,3 +53529,64 @@ one opaque 1024 square in both apps.
 
 **Not verified here:** nothing ran on a phone, and the 12.13 changes have
 not been seen on one. The upload is the owner's (Xcode, Product > Archive).
+
+## 890. The stock page picks a range and reads a moment (2026-12-14)
+
+**Asked.** The owner, with a screenshot of Meta's stock page: "I want to be
+able to choose to see the last day, week, month, or 6 months of that stocks
+price. Also, if you drag along the stock chart you should be able to see the
+price at a given time. The numbers through time should also be more clear
+(it could look like a graph price on the left and time on the right)." Six
+clickable options were built as a slideshow outside the repo; the owner
+picked option 1, "Scrub & bubble".
+
+**Built.** The chart on `screen-stock` (web `stockChartHTML`, `stockPoint`,
+`stockBind`; iOS `StockChart` in `StockView.swift`): 1D / 1W / 1M / 6M pills
+over it; four or five round prices on a left axis with faint gridlines;
+times along the bottom (even hours, sessions, weeks, months, in New York's
+clock for in-day lines); a dot to drag (pointer or touch, arrow keys and
+Home/End on the web, VoiceOver's adjustable action on the iPhone) with a
+bubble over it saying the price and time. While the dot is off the end the
+header becomes the price at the dot, its move measured from the range's
+start ("since prev close" for the day, "since Nov 12" otherwise); at the
+end it shows the card's price and the range's move ("At close · past
+month"). Only ranges the server holds are pills; with one, no pills.
+
+**Where the lines come from** (`rule:sweep-on-demand`). The daily closes
+request reaches 186 days instead of 31 - the same one request. 1D and 1W
+need an in-day line: `tiingo.intraday_prices` asks `/iex/<ticker>/prices`
+for a week of five-minute bars, one request. §887 refused this at a request
+per stock every two hours; it is now asked only when the sweep's own price
+is more than `INTRADAY_LAG_SECONDS` (15 min) past the line's last bar
+(`live_sources.intraday_due`), so about five times a trading day per
+followed company and never at weekends; an empty answer is not asked again
+that UTC day. Both requests count in `STOCK_HISTORY_PER_SWEEP` (8 a sweep)
+under the shared ration, a company's two lines together before the next
+company. `chart_ranges` builds the four lines from memory, each ending at
+the price the card shows (added when newer, put in place of a bar at the
+same moment); the day and week are offered only while the in-day line
+reaches the shown price's session, so yesterday's line never sits under
+today's price. `/api/live/stock` gains `ranges`; `closes` stays the month
+(`rule:old-clients`).
+
+**Preview.** The sample Marvell page answers all four ranges with made-up
+lines (layout, never data). The smoke run gains "§890: the stock chart
+picks a range and reads a moment".
+
+**Tests.** `tests/test_stock_ranges_890.py` (11): the in-day request, six
+months in the daily one, asking the line only when the price moved past it,
+an empty line once a day, the cap and the ration, the four ranges ending at
+the shown price, a stale session not offered, `closes` kept beside
+`ranges`, and both clients. §887's once-a-day test now isolates the daily
+closes.
+
+**Also.** Main's last CI failure (`test_cost_watch_492`) is a clock test
+that ran just after UTC midnight; it passes here and is not this change's.
+
+**Not verified.** No Tiingo key and no network to Tiingo here: the IEX
+historical-prices shape (`date`, `close`, `resampleFreq=5min`) is Tiingo's
+published one, tested with a stand-in, and whether the free plan answers it
+is unknown - if it does not, the empty answer costs one request a company a
+day and the page offers 1M and 6M only. The Swift is written without a
+compiler; the iOS workflow compiles it on push. The release contract is not
+recut: a field was added, nothing removed.

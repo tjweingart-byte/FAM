@@ -515,10 +515,13 @@ class TiingoSignals(stories.StorySource):
         return ""
 
     async def read_history(self, timeout: float, now: Optional[float] = None) -> int:
-        """Read the daily closes of followed companies not yet read today,
-        at most `STOCK_HISTORY_PER_SWEEP` (§887). Each is one Tiingo request
-        under the shared ration; a refusal ends the round, and a failure
-        is that company's alone. Returns how many were read."""
+        """Read what followed companies' stock pages lack, at most
+        `STOCK_HISTORY_PER_SWEEP` requests a sweep: six months of daily
+        closes once a UTC day (§887), and the week's in-day line when the
+        sweep's price has moved past it (§890, `live_sources.intraday_due`).
+        Each is one Tiingo request under the shared ration; a refusal ends
+        the round, and a failure is that company's alone. Returns how many
+        requests were made."""
         cap = int(settings.stock_history_per_sweep or 0)
         if cap <= 0 or not settings.tiingo_api_key:
             return 0
@@ -527,20 +530,25 @@ class TiingoSignals(stories.StorySource):
 
         read = 0
         for symbol in list(self.followed()):
-            if read >= cap:
-                break
-            if live_sources.history_read_today(symbol, now):
-                continue
-            try:
-                closes = await tiingo.daily_closes(symbol, now, timeout)
-            except tiingo.Rationed:
-                break
-            except Exception as exc:  # noqa: BLE001 - the next sweep asks again
-                log.info("stories/tiingo: %s closes failed: %s", symbol, exc)
+            for kind in ("daily", "intraday"):
+                if read >= cap:
+                    return read
+                if kind == "daily" and live_sources.history_read_today(symbol, now):
+                    continue
+                if kind == "intraday" and not live_sources.intraday_due(symbol, now):
+                    continue
+                try:
+                    if kind == "daily":
+                        live_sources.remember_history(
+                            symbol, await tiingo.daily_closes(symbol, now, timeout), now)
+                    else:
+                        live_sources.remember_intraday(
+                            symbol, await tiingo.intraday_prices(symbol, now, timeout), now)
+                except tiingo.Rationed:
+                    return read
+                except Exception as exc:  # noqa: BLE001 - the next sweep asks again
+                    log.info("stories/tiingo: %s %s line failed: %s", symbol, kind, exc)
                 read += 1
-                continue
-            live_sources.remember_history(symbol, closes, now)
-            read += 1
         return read
 
     async def quotes(self, symbols: list, timeout: float) -> tuple:
@@ -562,9 +570,9 @@ class TiingoSignals(stories.StorySource):
         # Every watchlist price, for the history archive (§315): the latest
         # per symbol per trading day. No request of its own, never awaited.
         _keep_prices(rows, is_open, self.name)
-        # A followed company's month of closes, for its stock page (§887):
-        # once a day each, a few a sweep, after the quotes and never in
-        # their way.
+        # A followed company's lines, for its stock page (§887, §890): the
+        # closes once a day, the in-day line as the price moves past it, a
+        # few a sweep, after the quotes and never in their way.
         await self.read_history(timeout)
         threshold = float(settings.stories_market_move_percent)
         # A company somebody follows has a lower bar of its own (§715, the

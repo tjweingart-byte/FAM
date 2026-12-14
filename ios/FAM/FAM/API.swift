@@ -1190,9 +1190,15 @@ struct StockPage: Decodable {
     let symbol: String
     let quote: Figures?
     let closes: [[Double]]
+    /// The lines a page picks between (§890): "1D", "1W", "1M", "6M",
+    /// only those the server has read.
+    let ranges: [String: StockRange]
     let why: String
 
-    enum CodingKeys: String, CodingKey { case symbol, quote, closes, why }
+    /// The order the range pills are drawn in (`CHART_RANGES`).
+    static let rangeOrder = ["1D", "1W", "1M", "6M"]
+
+    enum CodingKeys: String, CodingKey { case symbol, quote, closes, ranges, why }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -1200,7 +1206,39 @@ struct StockPage: Decodable {
         quote = try? c.decodeIfPresent(Figures.self, forKey: .quote)
         closes = ((try? c.decodeIfPresent([[Double]].self, forKey: .closes)) ?? [])
             .filter { $0.count >= 2 }
+        ranges = ((try? c.decodeIfPresent([String: StockRange].self, forKey: .ranges)) ?? [:])
+            .filter { $0.value.points.count >= 2 }
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+    }
+
+    /// The ranges to offer, in order; a server from before §890 sends the
+    /// month alone, as `closes`.
+    var offered: [(key: String, line: StockRange)] {
+        let held = Self.rangeOrder.compactMap { key in ranges[key].map { (key: key, line: $0) } }
+        if !held.isEmpty { return held }
+        return closes.count >= 2 ? [(key: "1M", line: StockRange(points: closes, base: closes[0][1]))] : []
+    }
+}
+
+/// One of a stock page's lines (§890): `[unix time, price]` oldest first,
+/// and the price its change is measured from (the previous close for the
+/// day, else the line's first point).
+struct StockRange: Decodable {
+    let points: [[Double]]
+    let base: Double
+
+    enum CodingKeys: String, CodingKey { case points, base }
+
+    init(points: [[Double]], base: Double) {
+        self.points = points
+        self.base = base
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        points = ((try? c.decodeIfPresent([[Double]].self, forKey: .points)) ?? [])
+            .filter { $0.count >= 2 }
+        base = (try? c.decodeIfPresent(Double.self, forKey: .base)) ?? 0
     }
 }
 
