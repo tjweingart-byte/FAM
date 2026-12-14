@@ -7,7 +7,7 @@ import SwiftUI
 /// Top to bottom: the ticker, name, price and the day's move as the card
 /// said them; the chart - 1D, 1W, 1M, 6M pills over a line with prices on
 /// the left and times along the bottom, and a dot to drag that reads the
-/// price at a moment into a bubble and the header (§890, the owner
+/// price at a moment into a bubble and the header (§892, the owner
 /// 12.14.26: "Build option 1"; the web's `stockChartHTML`); the day's range; the
 /// day's figures (open, previous close, high, low, volume); the one button
 /// that plays (a tap only, `rule:player-no-autogen`); Tiingo's credit
@@ -185,7 +185,7 @@ struct StockView: View {
         return StockTime.format(r.stamp, cur.key, long: true) + " \u{00B7} since " + from
     }
 
-    // MARK: - The chart (§890)
+    // MARK: - The chart (§892)
 
     @ViewBuilder
     private var chart: some View {
@@ -358,7 +358,7 @@ struct StockView: View {
     }
 }
 
-/// A stock page's line (§890; the web's `stockChartHTML` and
+/// A stock page's line (§892; the web's `stockChartHTML` and
 /// `stockPoint`): prices on the left, times along the bottom, faint
 /// gridlines, a fill coloured by the range's way. Dragging anywhere on it
 /// moves the dot to that moment; a bubble over the dot says the price and

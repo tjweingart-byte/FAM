@@ -6191,7 +6191,7 @@ def main() -> int:
               a_price_card_opens_its_stock_page)
 
         def the_stock_chart_picks_a_range_and_reads_a_moment():
-            # §890: 1D 1W 1M 6M over the chart; dragging the dot reads the
+            # §892: 1D 1W 1M 6M over the chart; dragging the dot reads the
             # price at that moment into a bubble and the header; a range
             # switch redraws the line ending at the shown price.
             page.evaluate("""() => askLiveCard('quote-MRVL')""")
@@ -6220,7 +6220,7 @@ def main() -> int:
             page.evaluate("goBack()")
             page.wait_for_timeout(400)
 
-        check("§890: the stock chart picks a range and reads a moment", the_stock_chart_picks_a_range_and_reads_a_moment)
+        check("§892: the stock chart picks a range and reads a moment", the_stock_chart_picks_a_range_and_reads_a_moment)
 
         if errors:
             failures.append(f"page errors: {errors}")

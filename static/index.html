@@ -22864,7 +22864,7 @@
     if(v >= 1e3) return (v / 1e3).toFixed(1) + "K";
     return String(Math.round(v));
   }
-  // **The stock page's chart** (§890, the owner 12.14.26: "Build option 1"
+  // **The stock page's chart** (§892, the owner 12.14.26: "Build option 1"
   // of six - choose the last day, week, month or 6 months, drag along the
   // chart to see the price at a given time, prices on the left and times
   // along the bottom). The server sends the lines it has (`ranges`); a
@@ -22879,7 +22879,7 @@
   function stockRangesOf(d){
     var r = (d && d.ranges) || {}, out = {};
     STOCK_RANGES.forEach(function(k){ if(r[k] && r[k].points && r[k].points.length >= 2) out[k] = r[k]; });
-    // A server from before §890 sends the month alone.
+    // A server from before §892 sends the month alone.
     if(!Object.keys(out).length && d && d.closes && d.closes.length >= 2)
       out["1M"] = { points: d.closes, base: d.closes[0][1] };
     return out;

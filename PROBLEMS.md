@@ -53530,7 +53530,7 @@ one opaque 1024 square in both apps.
 **Not verified here:** nothing ran on a phone, and the 12.13 changes have
 not been seen on one. The upload is the owner's (Xcode, Product > Archive).
 
-## 890. The stock page picks a range and reads a moment (2026-12-14)
+## 892. The stock page picks a range and reads a moment (2026-12-14)
 
 **Asked.** The owner, with a screenshot of Meta's stock page: "I want to be
 able to choose to see the last day, week, month, or 6 months of that stocks
@@ -53574,10 +53574,10 @@ today's price. `/api/live/stock` gains `ranges`; `closes` stays the month
 (`rule:old-clients`).
 
 **Preview.** The sample Marvell page answers all four ranges with made-up
-lines (layout, never data). The smoke run gains "§890: the stock chart
+lines (layout, never data). The smoke run gains "§892: the stock chart
 picks a range and reads a moment".
 
-**Tests.** `tests/test_stock_ranges_890.py` (14): the in-day request, six
+**Tests.** `tests/test_stock_ranges_892.py` (14): the in-day request, six
 months in the daily one, asking the line only when the price moved past it,
 an empty or refused line once a day, the cap shared oldest first, the
 ration, 6M waiting for closes past the month, the four ranges ending at

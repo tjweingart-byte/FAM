@@ -210,10 +210,10 @@ async def iex(symbols: list, timeout: Optional[float] = None) -> dict:
 
 
 #: How far back a stock page's chart reaches: six months of daily closes
-#: (§887 read 31 days; §890 widens the same one request for the 6M range).
+#: (§887 read 31 days; §892 widens the same one request for the 6M range).
 HISTORY_DAYS = 186
 
-#: The in-day line behind a stock page's 1D and 1W ranges (§890): a week of
+#: The in-day line behind a stock page's 1D and 1W ranges (§892): a week of
 #: sessions at five-minute steps, one IEX request.
 INTRADAY_DAYS = 7
 INTRADAY_STEP = "5min"
@@ -245,7 +245,7 @@ async def daily_closes(symbol: str, now: Optional[float] = None,
 async def intraday_prices(symbol: str, now: Optional[float] = None,
                           timeout: Optional[float] = None) -> list:
     """`[[unix time, price], ...]`, oldest first, for the regular sessions of
-    the last `INTRADAY_DAYS`, every `INTRADAY_STEP` - one request (§890).
+    the last `INTRADAY_DAYS`, every `INTRADAY_STEP` - one request (§892).
     Read by the markets sweep only, never by a page."""
     now = time.time() if now is None else now
     start = time.strftime("%Y-%m-%d", time.gmtime(now - INTRADAY_DAYS * 86400))

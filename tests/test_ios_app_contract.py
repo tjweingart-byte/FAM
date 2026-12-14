@@ -742,7 +742,7 @@ def test_every_server_keyed_dictionary_is_put_back_to_snake_case_584():
     # Every [String: ...] the app decodes is one of the known, normalised ones.
     decoded = re.findall(r"^    let (\w+): \[String: (\w+)\]\??", api, re.M)
     normalised = {"targets", "detail", "tagParent", "tagLabels", "products", "leagueMarks"}
-    # §890: a stock page's `ranges` is keyed "1D" / "1W" / "1M" / "6M" - no
+    # §892: a stock page's `ranges` is keyed "1D" / "1W" / "1M" / "6M" - no
     # underscore for the decoder to touch, and `serverKeyed` would turn
     # "1D" into "1_d", so it is decoded as sent.
     assert "ranges = ShareTarget.serverKeyed(" not in api

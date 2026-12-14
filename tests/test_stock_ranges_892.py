@@ -1,4 +1,4 @@
-"""§890: a stock page picks between the last day, week, month and six months
+"""§892: a stock page picks between the last day, week, month and six months
 (the owner 12.14.26, "Build option 1" of six). The in-day line behind 1D and
 1W is one IEX request per followed company, read inside the markets sweep
 when the sweep's own price has moved past it; the daily closes reach six

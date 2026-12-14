@@ -203,7 +203,7 @@ FOLLOW_JS = """
       [74.2, 75.1, 73.8, 72.9, 74.6, 76.3, 77.0, 76.1, 78.4, 79.2, 78.8, 80.5, 79.7, 81.1,
        82.6, 81.9, 80.4, 79.8, 81.3, 81.35].forEach(function (c, i) { mkCloses.push([mkAt + i * mkDay * 1.5, c]); });
       mkCloses.push([mkNow - 300, 84.12]);
-      // §890: the four ranges, made up the same way - a wavy line from a
+      // §892: the four ranges, made up the same way - a wavy line from a
       // start to the shown price, in the market's own steps.
       var mkLine = function (stamps, from, to, swing) {
         return stamps.map(function (t, i) {

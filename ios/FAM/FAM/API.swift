@@ -1190,7 +1190,7 @@ struct StockPage: Decodable {
     let symbol: String
     let quote: Figures?
     let closes: [[Double]]
-    /// The lines a page picks between (§890): "1D", "1W", "1M", "6M",
+    /// The lines a page picks between (§892): "1D", "1W", "1M", "6M",
     /// only those the server has read.
     let ranges: [String: StockRange]
     let why: String
@@ -1211,7 +1211,7 @@ struct StockPage: Decodable {
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
     }
 
-    /// The ranges to offer, in order; a server from before §890 sends the
+    /// The ranges to offer, in order; a server from before §892 sends the
     /// month alone, as `closes`.
     var offered: [(key: String, line: StockRange)] {
         let held = Self.rangeOrder.compactMap { key in ranges[key].map { (key: key, line: $0) } }
@@ -1220,7 +1220,7 @@ struct StockPage: Decodable {
     }
 }
 
-/// One of a stock page's lines (§890): `[unix time, price]` oldest first,
+/// One of a stock page's lines (§892): `[unix time, price]` oldest first,
 /// and the price its change is measured from (the previous close for the
 /// day, else the line's first point).
 struct StockRange: Decodable {

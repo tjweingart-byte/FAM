@@ -518,7 +518,7 @@ class TiingoSignals(stories.StorySource):
         """Read what followed companies' stock pages lack, at most
         `STOCK_HISTORY_PER_SWEEP` requests a sweep: six months of daily
         closes once a UTC day (§887), and the week's in-day line when the
-        sweep's price has moved past it (§890, `live_sources.intraday_due`).
+        sweep's price has moved past it (§892, `live_sources.intraday_due`).
         Each is one Tiingo request under the shared ration; a refusal ends
         the round, and a failure is that company's alone. Returns how many
         requests were made."""
@@ -574,7 +574,7 @@ class TiingoSignals(stories.StorySource):
         # Every watchlist price, for the history archive (§315): the latest
         # per symbol per trading day. No request of its own, never awaited.
         _keep_prices(rows, is_open, self.name)
-        # A followed company's lines, for its stock page (§887, §890): the
+        # A followed company's lines, for its stock page (§887, §892): the
         # closes once a day, the in-day line as the price moves past it, a
         # few a sweep, after the quotes and never in their way.
         await self.read_history(timeout)

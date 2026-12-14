@@ -12556,7 +12556,7 @@ async def live_stock(
     shown = held if quote else None
     # `closes` stays the month §887 drew, for every installed client
     # (`rule:old-clients`); `ranges` holds the four lines a page picks
-    # between (§890), only those it has.
+    # between (§892), only those it has.
     closes = live_sources.month_closes(live_sources.chart_closes(symbol, shown))
     ranges = live_sources.chart_ranges(symbol, shown)
     # Why a page has no chart, so it promises only what will come: "off"

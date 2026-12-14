@@ -191,7 +191,7 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > chart not read yet says it comes with the next markets read. "A price
 > card still asks with the sheet" above is history.
 
-> **Current (PROBLEMS.md §890, the owner 12.14.26: "Build option 1" of six -
+> **Current (PROBLEMS.md §892, the owner 12.14.26: "Build option 1" of six -
 > "choose to see the last day, week, month, or 6 months", "drag along the
 > stock chart ... see the price at a given time", "price on the left and
 > time on the right"):** the chart has **1D / 1W / 1M / 6M pills**, a price

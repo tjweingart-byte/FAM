@@ -425,15 +425,15 @@ def swept_quote(symbol: str) -> Optional[dict]:
 #: symbol -> {"closes": [[unix time, close], ...] oldest first, "day": the UTC
 #: day they were read, "intraday": [[unix time, price], ...] oldest first,
 #: "intraday_day": the UTC day that was last asked}. A stock page's chart
-#: (§887, §890), read by the markets sweep (`story_sources.TiingoSignals.
+#: (§887, §892), read by the markets sweep (`story_sources.TiingoSignals.
 #: collect`): the closes once a day per followed company, the in-day line
 #: when the sweep's own price is newer than its last point.
 HISTORY: dict = {}
 
-#: The market's clock: a session's day is New York's, not UTC's (§890).
+#: The market's clock: a session's day is New York's, not UTC's (§892).
 MARKET_ZONE = "America/New_York"
 
-#: The ranges a stock page offers, in the order it draws them (§890, the
+#: The ranges a stock page offers, in the order it draws them (§892, the
 #: owner 12.14.26: "choose to see the last day, week, month, or 6 months").
 CHART_RANGES = ("1D", "1W", "1M", "6M")
 
@@ -472,7 +472,7 @@ def history_read_today(symbol: str, now: Optional[float] = None) -> bool:
 
 
 def intraday_due(symbol: str, now: Optional[float] = None) -> bool:
-    """Whether the sweep should ask for `symbol`'s in-day line (§890): never
+    """Whether the sweep should ask for `symbol`'s in-day line (§892): never
     read, or the sweep's own price is more than `INTRADAY_LAG_SECONDS` past
     its last point - trading the line has not drawn. A read that came back
     empty is not asked again that UTC day, so a plan without the endpoint
@@ -519,7 +519,7 @@ def _ends_at_shown(points: list, held: Optional[dict]) -> list:
 
 
 def chart_closes(symbol: str, held: Optional[dict] = None) -> list:
-    """The page's daily line: the closes held (six months, §890), and the
+    """The page's daily line: the closes held (six months, §892), and the
     price the card shows as its last point when it is newer than the last
     close - so the chart ends where the header's figure is."""
     closes = [list(p) for p in (HISTORY.get((symbol or "").upper()) or {}).get("closes") or []]
@@ -545,7 +545,7 @@ def month_closes(closes: list) -> list:
 
 
 def chart_ranges(symbol: str, held: Optional[dict] = None) -> dict:
-    """A stock page's four lines (§890): `{"1D"|"1W"|"1M"|"6M": {"points":
+    """A stock page's four lines (§892): `{"1D"|"1W"|"1M"|"6M": {"points":
     [[unix time, price], ...], "base": price}}`. `base` is what the range's
     change is measured from: the previous close for the day (as the card's
     move is), else the line's first point. The day and week come from the
