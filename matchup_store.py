@@ -19,7 +19,10 @@ archive's database (`ARCHIVE_DB_NAME`):
   (`matchup.NHL_BOX`, §893); ``goalies`` - hockey's starting goalies
   (`matchup.NHL_STARTERS`);
 * ``standings`` - a league's table, which the records come from
-  (`balldontlie_scores.STANDINGS`).
+  (`balldontlie_scores.STANDINGS`);
+* ``stock``     - a company's stock-page lines, six months of daily closes
+  and the week's in-day line (`live_sources.HISTORY`, §896); ``quote`` -
+  the markets sweep's last price for a symbol (`live_sources.QUOTES`).
 
 Each body is stored as tagged JSON text (`pack`), so the provider's numeric
 ids, which key several of these dicts, come back as numbers - Atlas
@@ -57,11 +60,18 @@ from config import settings
 log = logging.getLogger(__name__)
 
 COLLECTION = "matchup"
-KINDS = ("team", "game", "pitchers", "nfl", "standings", "nhl", "goalies")
+SPORTS_KINDS = ("team", "game", "pitchers", "nfl", "standings", "nhl", "goalies")
+#: The markets' kinds (§896): kept whether or not the matchup pages are on.
+MARKET_KINDS = ("stock", "quote")
+KINDS = SPORTS_KINDS + MARKET_KINDS
 #: How long each kind is kept past its last write (`expires`, a TTL index).
 KEEP_SECONDS = {"team": 36 * 3600.0, "game": 36 * 3600.0, "pitchers": 36 * 3600.0,
                 "standings": 36 * 3600.0, "nfl": 200 * 86400.0,
-                "nhl": 200 * 86400.0, "goalies": 36 * 3600.0}
+                "nhl": 200 * 86400.0, "goalies": 36 * 3600.0,
+                # A stock's lines are read again daily; ten days outlasts a
+                # long weekend's closed market and a week of in-day bars. A
+                # quote is shown up to four days as a close (`shown_quote`).
+                "stock": 10 * 86400.0, "quote": 5 * 86400.0}
 #: A page's look-up of one pairing: how long it may wait, and how soon the
 #: same pairing may be asked again.
 PAIR_SECONDS = 1.5
@@ -70,6 +80,7 @@ PAIR_AGAIN_SECONDS = 60.0
 BACKOFF_SECONDS = 60.0
 
 STATS: dict = {"written": 0, "restored": 0, "pairs_asked": 0, "pairs_found": 0,
+               "symbols_asked": 0, "symbols_found": 0,
                "errors": 0, "last_error": "", "restored_at": None}
 _LOCK = threading.Lock()
 _DB: list = [None]
@@ -77,6 +88,7 @@ _QUEUE: "queue.Queue" = queue.Queue()
 _WRITER: list = [None]
 _BACKOFF_UNTIL = [0.0]
 _PAIRS_ASKED: dict = {}
+_SYMBOLS_ASKED: dict = {}
 #: Writes go through a thread of their own; tests turn it off and `flush`.
 THREADED = True
 
@@ -124,12 +136,13 @@ def doc_id(kind: str, key: Any) -> str:
 
 
 # ------------------------------------------------------------------ where
-def diagnose() -> tuple[bool, str]:
+def diagnose(markets: bool = False) -> tuple[bool, str]:
     """Whether the store is used here, and why, in one sentence. Sends
-    nothing."""
+    nothing. `markets`: for the stock pages' kinds (§896), which do not
+    wait on the matchup pages being on."""
     if not getattr(settings, "matchup_store", True):
         return False, "MATCHUP_STORE=0"
-    if not getattr(settings, "matchup_stats", True):
+    if not markets and not getattr(settings, "matchup_stats", True):
         return False, "the matchup pages are off (MATCHUP_STATS=0)"
     if (settings.archive_backend or "").strip().lower() != "atlas":
         return False, ("the archive is not on Atlas here (ARCHIVE_BACKEND="
@@ -162,7 +175,9 @@ def reset() -> None:
             _QUEUE.get_nowait()
         except queue.Empty:
             break
+    _SYMBOLS_ASKED.clear()
     STATS.update({"written": 0, "restored": 0, "pairs_asked": 0, "pairs_found": 0,
+                  "symbols_asked": 0, "symbols_found": 0,
                   "errors": 0, "last_error": "", "restored_at": None})
 
 
@@ -172,7 +187,7 @@ def _collection():
         return None
     with _LOCK:
         if _DB[0] is None:
-            ok, _why = diagnose()
+            ok, _why = diagnose(markets=True)
             if not ok:
                 return None
             try:
@@ -200,17 +215,17 @@ def _failed(what: str, exc: BaseException) -> None:
     log.warning("matchup store: %s", STATS["last_error"])
 
 
-def active() -> bool:
+def active(markets: bool = False) -> bool:
     """Whether writes are kept here (the store is on, or a test's fake is
-    in place)."""
-    return _DB[0] is not None or diagnose()[0]
+    in place). `markets`: for the stock pages' kinds."""
+    return _DB[0] is not None or diagnose(markets)[0]
 
 
 # ------------------------------------------------------------------ writing
 def save(kind: str, key: Any, body: Any, at: float, pair: tuple = ()) -> None:
     """Keep one figure behind memory: queued, written by a thread of its
     own, never awaited. Nothing happens where the store is off."""
-    if kind not in KINDS or not active():
+    if kind not in KINDS or not active(kind in MARKET_KINDS):
         return
     try:
         doc = {"_id": doc_id(kind, key), "kind": kind, "key": pack(key),
@@ -318,11 +333,12 @@ def _read(query: dict, limit: int = 0) -> list:
     return out
 
 
-def load_all(now: Optional[float] = None) -> list:
-    """Every kept figure still current: `(kind, key, body, at)`. The boot's
-    one read, in a thread."""
+def load_all(now: Optional[float] = None, kinds: tuple = SPORTS_KINDS) -> list:
+    """Every kept figure of `kinds` still current: `(kind, key, body, at)`.
+    The boot's one read, in a thread."""
     now = time.time() if now is None else now
-    found = _read({"expires": {"$gt": datetime.fromtimestamp(now, tz=timezone.utc)}})
+    found = [row for row in _read({"expires": {"$gt": datetime.fromtimestamp(now, tz=timezone.utc)}})
+             if row[0] in kinds]
     STATS["restored"] += len(found)
     STATS["restored_at"] = now
     return found
@@ -356,7 +372,26 @@ def load_pair(home: str, away: str, now: Optional[float] = None) -> list:
     return games + _read({"_id": {"$in": ids}})
 
 
+def load_symbol(symbol: str, now: Optional[float] = None) -> list:
+    """One company's kept stock lines and quote (§896): a stock page memory
+    holds no chart for - a server restarted before its sweep, or another
+    process's sweep. At most once a minute a symbol; [] when asked lately
+    or the store is off."""
+    now = time.time() if now is None else now
+    symbol = (symbol or "").strip().upper()
+    if not symbol or now - _SYMBOLS_ASKED.get(symbol, 0.0) < PAIR_AGAIN_SECONDS:
+        return []
+    _SYMBOLS_ASKED[symbol] = now
+    STATS["symbols_asked"] += 1
+    found = _read({"_id": {"$in": [doc_id(kind, symbol) for kind in MARKET_KINDS]}})
+    if found:
+        STATS["symbols_found"] += 1
+    return found
+
+
 def report() -> dict:
     ok, why = diagnose()
+    markets_ok, markets_why = diagnose(markets=True)
     return {"backend": "atlas" if ok or _DB[0] is not None else "off", "detail": why,
+            "markets": "atlas" if markets_ok or _DB[0] is not None else markets_why,
             "queued": _QUEUE.qsize(), **STATS}

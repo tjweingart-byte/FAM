@@ -408,12 +408,26 @@ def ticker_named(subject: str) -> str:
 QUOTES: dict = {}
 
 
+def _keep_market(kind: str, symbol: str, body: dict, at: float) -> None:
+    """Keep a stock page's figures in Atlas beside the matchup pages' (§896,
+    `matchup_store`): written behind memory, never awaited, nothing where
+    the store is off."""
+    try:
+        import matchup_store
+
+        matchup_store.save(kind, symbol.upper(), body, at)
+    except Exception:  # noqa: BLE001 - keeping is never the sweep's cost
+        pass
+
+
 def remember_quote(symbol: str, data: dict, is_open: Optional[bool],
                    now: Optional[float] = None) -> None:
     if not symbol or not data or data.get("c") in (None, 0):
         return
-    QUOTES[symbol.upper()] = {"data": dict(data), "is_open": is_open,
-                              "at": time.time() if now is None else now}
+    held = {"data": dict(data), "is_open": is_open,
+            "at": time.time() if now is None else now}
+    QUOTES[symbol.upper()] = held
+    _keep_market("quote", symbol, held, held["at"])
 
 
 def swept_quote(symbol: str) -> Optional[dict]:
@@ -451,9 +465,11 @@ def _entry(symbol: str) -> dict:
 
 def remember_history(symbol: str, closes: list, now: Optional[float] = None) -> None:
     now = time.time() if now is None else now
-    _entry(symbol).update({
+    entry = _entry(symbol)
+    entry.update({
         "closes": [list(p) for p in closes or []],
         "day": time.strftime("%Y-%m-%d", time.gmtime(now))})
+    _keep_market("stock", symbol, entry, now)
 
 
 def remember_intraday(symbol: str, points: list, now: Optional[float] = None) -> None:
@@ -462,6 +478,68 @@ def remember_intraday(symbol: str, points: list, now: Optional[float] = None) ->
     if points or not entry.get("intraday"):
         entry["intraday"] = [list(p) for p in points or []]
     entry["intraday_day"] = time.strftime("%Y-%m-%d", time.gmtime(now))
+    _keep_market("stock", symbol, entry, now)
+
+
+def restore_market(found: list) -> int:
+    """Put kept stock lines and quotes back in memory (§896): `(kind, key,
+    body, at)` rows from `matchup_store`. Memory's own newer copy wins,
+    line by line - the closes by the day they were read, the in-day line
+    by its last bar, a quote by its trade time. Returns how many."""
+    put = 0
+    for kind, key, body, _at in found:
+        try:
+            symbol = str(key or "").upper()
+            if not symbol or not isinstance(body, dict):
+                continue
+            if kind == "quote":
+                mine = QUOTES.get(symbol)
+                theirs = float((body.get("data") or {}).get("t") or 0)
+                if mine and float((mine.get("data") or {}).get("t") or 0) >= theirs:
+                    continue
+                if (body.get("data") or {}).get("c") in (None, 0):
+                    continue
+                QUOTES[symbol] = body
+                put += 1
+            elif kind == "stock":
+                entry = _entry(symbol)
+                took = False
+                if body.get("closes") and (body.get("day") or "") > (entry.get("day") or "") \
+                        or (body.get("closes") and not entry.get("closes")):
+                    entry["closes"], entry["day"] = body["closes"], body.get("day")
+                    took = True
+                theirs = body.get("intraday") or []
+                mine = entry.get("intraday") or []
+                if theirs and (not mine or theirs[-1][0] > mine[-1][0]):
+                    entry["intraday"] = theirs
+                    entry["intraday_day"] = body.get("intraday_day")
+                    took = True
+                elif not mine and (body.get("intraday_day") or "") > (entry.get("intraday_day") or ""):
+                    # An empty read today stays asked: not asked again.
+                    entry["intraday_day"] = body.get("intraday_day")
+                put += took
+        except Exception:  # noqa: BLE001 - one bad row is skipped
+            continue
+    return put
+
+
+def restore_market_from_store() -> int:
+    """The boot's read (in a thread): every kept stock line and quote."""
+    import matchup_store
+
+    if not matchup_store.active(markets=True):
+        return 0
+    matchup_store.ensure_indexes()
+    return restore_market(matchup_store.load_all(kinds=matchup_store.MARKET_KINDS))
+
+
+def restore_symbol(symbol: str) -> int:
+    """A stock page memory holds no chart for: that company, from Atlas."""
+    import matchup_store
+
+    if not matchup_store.active(markets=True):
+        return 0
+    return restore_market(matchup_store.load_symbol(symbol))
 
 
 def history_read_today(symbol: str, now: Optional[float] = None) -> bool:

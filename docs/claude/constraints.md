@@ -2932,6 +2932,9 @@
 > `matchup`'s memory and read back at boot. Only where the archive is on
 > Atlas (same `MONGODB_URI`); anywhere else it is off and the pages keep to
 > memory, as before - never a file on the disk. No listener's data.
+> Since §896 the same collection keeps the stock pages' lines and the
+> markets sweep's prices (kinds `stock`, `quote`), read back at boot and
+> for a page memory holds no chart for.
 > **Current (PROBLEMS.md §763):** a second store does not go through
 > `db.connect` when `DATABASE_URL` is set: GDELT's export copy
 > (`gdelt.ExportStore`, `GDELT_EXPORT_LOCAL=1`) opens its file directly,
