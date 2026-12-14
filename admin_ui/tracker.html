@@ -185,6 +185,7 @@
   .drawer .group { font:10px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin:16px 10px 6px; }
   .drawer a { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border-radius:8px; color:var(--muted); text-decoration:none; font-size:14px; }
   .drawer a:hover { background:var(--surface); color:var(--ink); }
+  .drawer a .nav-count { margin-right:auto; font:11px var(--mono); color:var(--ink); }
   .drawer a.on { background:var(--raised); color:var(--ink); box-shadow:inset 3px 0 0 var(--amber); }
   .badge { font:11px var(--mono); background:var(--surface); border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:1px 8px; }
   .badge.hot { background:var(--rose-bg); border-color:var(--rose); color:var(--rose); }
@@ -444,7 +445,7 @@
     <a href="/admin/demo">Table demo ↗</a>
     <a href="/admin/ambassadors">Ambassadors ↗</a>
     <a href="/admin/thumbnails">Thumbnails ↗</a>
-    <a href="/admin/episode-logos">Team logos ↗</a>
+    <a href="/admin/episode-logos">Team logos <span id="logosWaiting" class="nav-count" hidden></span> ↗</a>
     <a href="/admin/groups">Communities ↗</a>
     <a href="/admin/push">Notifications ↗</a>
   </nav>
@@ -2020,6 +2021,13 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     $("dot").className = "dot " + (live ? "live" : "off"); $("state").textContent = text;
   }
   var chipsDrawn = false;
+  // New team logos waiting for a yes or a no (§903), beside the menu's link.
+  function drawLogosWaiting(n) {
+    var el = $("logosWaiting");
+    el.hidden = !n;
+    el.textContent = n ? "· " + n + " waiting" : "";
+  }
+
   function load() {
     return api("/api/admin/tracker").then(function (s) {
       var first = $("main").hidden;
@@ -2044,6 +2052,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       loadKeith();
       drawRouting(s.routing);
       drawListens(s.listens);
+      drawLogosWaiting(s.logos_waiting);
       drawErrors(s.pipeline_errors);
       drawSteps(s.pipeline_errors);
       drawRefusals(s.pipeline_errors);

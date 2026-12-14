@@ -301,6 +301,10 @@ _s("Le Moyne", "Dolphins")
 LIU = _s("LIU", "Sharks", "Long Island University")
 MERCYHURST = _s("Mercyhurst", "Lakers")
 NEW_HAVEN = _s("New Haven", "Chargers")
+# Saint Francis left Division I basketball in 2026 but still plays FCS
+# football in the NEC (NCAA FCS standings, Dec. 2026).
+SAINT_FRANCIS = _s("Saint Francis", "Red Flash", "Saint Francis (PA)", "St. Francis (PA)",
+                   "St. Francis")
 STONEHILL = _s("Stonehill", "Skyhawks")
 WAGNER = _s("Wagner", "Seahawks")
 # Ohio Valley
@@ -449,7 +453,10 @@ BASKETBALL: dict = {
                   TARLETON, "UT Arlington", WEST_GEORGIA),
 }
 
-#: Football, 2026: the FBS conferences first, then the FCS.
+#: Football, 2026: the FBS conferences first, then the FCS. Checked school by
+#: school against the NCAA's FBS and FCS standings (ncaa.com, Dec. 12-13,
+#: 2026): West Florida, new to Division I, is on neither, and New Haven
+#: plays no FCS football.
 FOOTBALL: dict = {
     "ACC": tuple(s for s in _POWER["ACC"] if s != NOTRE_DAME),
     "Big 12": _POWER["Big 12"],
@@ -470,18 +477,19 @@ FOOTBALL: dict = {
     "Big Sky": _named(CAL_POLY, EWU, IDAHO, IDAHO_STATE, MONTANA, MONTANA_STATE, NAU, UNCO,
                       PORTLAND_STATE, SUU, UC_DAVIS, UTAH_TECH, WEBER_STATE),
     "CAA": _named(ALBANY, BRYANT, CAMPBELL, ELON, HAMPTON, MAINE, MONMOUTH, NEW_HAMPSHIRE,
-                  NC_AT, RHODE_ISLAND, STONY_BROOK, TOWSON),
+                  NC_AT, RHODE_ISLAND, "Sacred Heart", STONY_BROOK, TOWSON),
+    "FCS Independents": _named("Chicago State", "Merrimack"),
     "Ivy League": IVY,
     "MEAC": _named(DELAWARE_STATE, HOWARD, MORGAN_STATE, NORFOLK_STATE, NCCU, SC_STATE),
     "Missouri Valley": _named(ILLINOIS_STATE, INDIANA_STATE, MURRAY_STATE, NORTH_DAKOTA,
                               NORTHERN_IOWA, SOUTH_DAKOTA, SOUTH_DAKOTA_STATE,
                               SOUTHERN_ILLINOIS, YOUNGSTOWN_STATE),
-    "Northeast": _named(CCSU, DUQUESNE, LIU, MERCYHURST, NEW_HAVEN, ROBERT_MORRIS,
+    "Northeast": _named(CCSU, DUQUESNE, LIU, MERCYHURST, ROBERT_MORRIS, SAINT_FRANCIS,
                         STONEHILL, WAGNER),
     "Ohio Valley": _named(CHARLESTON_SOUTHERN, EIU, GARDNER_WEBB, LINDENWOOD, SEMO,
                           TENNESSEE_STATE, UT_MARTIN, WIU),
     "Patriot League": _named(BUCKNELL, COLGATE, FORDHAM, GEORGETOWN, HOLY_CROSS, LAFAYETTE,
-                             LEHIGH, VILLANOVA, WILLIAM_MARY),
+                             LEHIGH, "Richmond", VILLANOVA, WILLIAM_MARY),
     "Pioneer": _named(BUTLER, DAVIDSON, DAYTON, DRAKE, MARIST, MOREHEAD_STATE, PRESBYTERIAN,
                       SAN_DIEGO, ST_THOMAS, STETSON, VALPARAISO),
     "Southern": _named(CHATTANOOGA, ETSU, FURMAN, MERCER, SAMFORD, TENNESSEE_TECH, CITADEL,
@@ -490,7 +498,7 @@ FOOTBALL: dict = {
                         SE_LOUISIANA, SFA, UTRGV),
     "SWAC": SWAC,
     "UAC": _named(ACU, AUSTIN_PEAY, CENTRAL_ARKANSAS, EKU, NORTH_ALABAMA, TARLETON,
-                  WEST_FLORIDA, WEST_GEORGIA),
+                  WEST_GEORGIA),
 }
 
 #: The conferences in the order a page lists them: the power conferences,
@@ -598,6 +606,21 @@ def leagues_of_school(name: str) -> tuple:
         return ()
     return tuple(lg for lg in ("ncaaf", "ncaab", "ncaaw")
                  if any(school in s for s in table(lg).values()))
+
+
+def all_schools() -> list:
+    """Every school as the table keys it ("San Diego State"), power four
+    included."""
+    return list(_SCHOOLS)
+
+
+def nickname(school: str) -> str:
+    return _SCHOOLS[school][0]
+
+
+def names_of(school: str) -> list:
+    """A school's names: its own, its others, and "St"/"St." for "State"."""
+    return _variants(school)
 
 
 def schools() -> list:

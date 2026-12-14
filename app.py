@@ -18714,6 +18714,14 @@ async def admin_tracker_snapshot(request: Request) -> dict:
     except Exception:  # noqa: BLE001 - a report is never load-bearing
         log.exception("could not build the listen report")
         snap["listens"] = None
+    # Team logos waiting for a yes or a no (§903): the menu says how many.
+    try:
+        import episode_logos as episode_logos_mod
+
+        snap["logos_waiting"] = await asyncio.to_thread(episode_logos_mod.waiting_count)
+    except Exception:  # noqa: BLE001 - a report is never load-bearing
+        log.exception("could not count the logos waiting")
+        snap["logos_waiting"] = None
     snap["via"] = "account" if _is_admin_account(request) else "token"
     return snap
 
