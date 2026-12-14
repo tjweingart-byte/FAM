@@ -1440,7 +1440,7 @@ class ScoreBoard(LiveSource):
     async def _card_facts(self, league: League, event: dict,
                           entity: Entity) -> Optional[LiveFacts]:
         data = await self.client.get(league, "games", "fights",
-                                     {"event_ids": [event.get("id")], "per_page": 100})
+                                     {"event_ids[]": [event.get("id")], "per_page": 100})
         fights = [f for f in (data or {}).get("data") or [] if isinstance(f, dict)]
         status = status_of(event)
         name = str(event.get("name") or "the card")

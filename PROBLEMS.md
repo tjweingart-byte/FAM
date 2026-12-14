@@ -54468,3 +54468,32 @@ summary is filled in production and how often the filled line passes; why
 a writer drops only its SUMMARY line. A catalogue row's line is memoised for
 `CATEGORY_MEMO_SECONDS`, so a fill that lands after a row was first drawn
 shows on the next read after that.
+
+## 907. NHL box scores, NHL goalies and fight cards sent a list parameter without its brackets (2026-12-14)
+
+**Seen.** /admin's outside-services page, 12.14: BALLDONTLIE 2,483
+requests today, 142 failed - NHL 72, NFL 58, NCAAB 12 - and "failed since
+boot: HTTP 400 /nhl/v1/box_scores x6". Asked alongside by the owner
+whether BALLDONTLIE's requests could be optimized: the account is on GOAT
+(600 a minute, about 864,000 a day), so the day's volume is about 0.3% of
+it and nothing is gained by asking less.
+
+**Cause.** §890's mistake, in four more places: BALLDONTLIE refuses a list
+parameter written bare (`game_ids=1`: "must be an array"). `matchup`'s NHL
+box reads (`_nhl_box`, the season sums; `_read_goalie_starters`) sent
+`game_ids`, `_nhl_goalies` sent `seasons`, and `balldontlie_scores`'s fight
+cards sent `event_ids` - every other call beside them used the bracketed
+form. The test fake for the hockey box read `params["game_ids"]`, so it
+pinned the bug.
+
+**Fix.** All four bracketed. `tests/test_balldontlie_list_params.py` reads
+every module that calls BALLDONTLIE for a list key written bare (it found
+exactly these four on the old code). The §903 eval's "5 requests a minute"
+was FAM's own pacing, not BALLDONTLIE: `writing.yml` set no
+`BALLDONTLIE_TIER`, so the run paced to Free and asked no endpoint above
+it; it now sets `goat`, the deployment's plan.
+
+**Not verified.** The NFL's 58 failures: the page names only the latest
+error per service, and no NFL call here sends a bare list; the deploy log
+for 12.14 will say which endpoint. The NHL and fight-card fixes are read
+from the error and the code, not from a real request (no key here).
