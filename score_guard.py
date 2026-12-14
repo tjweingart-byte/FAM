@@ -408,6 +408,20 @@ _PERIOD_LEAD = re.compile(
     r"(?:\bthe\s+)?)$", re.I)
 #: The fewest words a mended sentence keeps (§903): fewer is a fragment.
 MENDED_LEAST = 5
+#: A period phrase is cut only after a preposition (§903, the first paid
+#: eval): "won the fourth quarter 33-18" cut to "won" said the game was won,
+#: and "when the fourth quarter began" cut to "when began" was no sentence.
+_PERIOD_PREP = re.compile(
+    r"\b(?:in|into|during|at|through|by|before|after|until|of|to start|"
+    r"to open|to end|going into)\s+(?:the\s+)?$", re.I)
+#: Time left in a period: "five minutes left in the third quarter" cut to
+#: "five minutes left" puts the moment at the end of the game.
+_TIME_LEFT = re.compile(r"\b(?:left|remaining|to go|to play)\s*,?\s*$", re.I)
+#: A score that is what a side led or trailed by: "Los Angeles led 118-113"
+#: cut to "Los Angeles led" says nothing a listener can place.
+_LED_BY = re.compile(
+    r"\b(?:led|leads|lead|leading|trailed|trails|trail|trailing|tied|up|down|"
+    r"ahead|behind)\s*$", re.I)
 
 
 def without_claims(sentence: str) -> str:
@@ -423,11 +437,18 @@ def without_claims(sentence: str) -> str:
         if not scores_in(text[m.start():m.end()] + text[m.end():][:40]):
             continue
         lead = _SCORE_LEAD.search(text[:m.start()])
+        if lead is None and _LED_BY.search(text[:m.start()]):
+            return ""    # what a side led by: no sentence is left
         spans.append((lead.start() if lead else m.start(), m.end()))
     for m in _PERIOD.finditer(text):
-        lead = _PERIOD_LEAD.search(text[:m.start()])
-        spans.append((lead.start() if lead and lead.group(0).strip() else m.start(),
-                      m.end()))
+        before = text[:m.start()]
+        if not _PERIOD_PREP.search(before):
+            return ""    # the period is what the sentence is about
+        lead = _PERIOD_LEAD.search(before)
+        start = lead.start() if lead and lead.group(0).strip() else m.start()
+        if _TIME_LEFT.search(text[:start]):
+            return ""    # time left in that period, not in the game
+        spans.append((start, m.end()))
     if not spans:
         return ""
     spans.sort()

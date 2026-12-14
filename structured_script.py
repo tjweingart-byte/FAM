@@ -353,7 +353,10 @@ class StructuredStream:
         if self.string_is_key:
             if len(self.stack) == 1:
                 self.key = canonical_key(value)
-                if self.key not in _KNOWN and self.key not in self.unknown:
+                # A key the writer marks as its own ("_note") is never a
+                # section: not spoken, and not an error (§903's eval).
+                if (self.key not in _KNOWN and not self.key.startswith("_")
+                        and self.key not in self.unknown):
                     self.unknown.append(self.key)
             elif len(self.stack) == 3:
                 self.subkey = value.strip().lower()
