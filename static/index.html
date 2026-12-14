@@ -22548,7 +22548,7 @@
       ? Number(c.away_score) + '<i>–</i>' + Number(c.home_score)
       : c.state === "scheduled" ? escapeHtml(cut < 0 ? start : start.slice(cut + 1)) : "";
     // The small line: where a live game stands, "Final", or the day.
-    var small = c.state === "live" ? escapeHtml(c.clock || c.detail || "Live")
+    var small = c.state === "live" ? escapeHtml(cardClock(t, c))
       : c.state === "final" ? "Final"
       : cut < 0 ? "" : escapeHtml(start.slice(0, cut));
     var side = function(name, abbr, logo){
@@ -22560,6 +22560,22 @@
       + '<span class="sc-mid"><span class="sc-nums">' + (big || "&#160;") + '</span>'
       + '<span class="sc-clock' + (c.state === "live" ? ' is-live' : '') + '">' + (small || "&#160;") + '</span></span>'
       + side(c.home, c.home_abbr, c.home_logo) + '</div>';
+  }
+  // **The clock only while it is fresh** (§910, the owner 12.14.26: "show
+  // the period only when the clock is past 15 minutes"). Scores are read on
+  // the sweep's clock, every 15 minutes while a game is on; a reading
+  // older than that keeps its period ("Q2") and drops the time, which by
+  // then is not where the game stands. "Live" when nothing is left.
+  var CLOCK_FRESH_S = 15 * 60;
+  var liveRailsStale = "";
+  function clockStale(t){
+    var at = Number((t && t.live_as_of) || 0);
+    return !!at && Date.now() / 1000 - at > CLOCK_FRESH_S;
+  }
+  function cardClock(t, c){
+    var said = String(c.clock || c.detail || "");
+    if(clockStale(t)) said = said.replace(/\s*\d{1,2}(?::\d{2}(?:\.\d)?|\.\d)$/, "");
+    return said || "Live";
   }
   function quoteAtText(q){
     var asOf = q.as_of ? new Date(q.as_of * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
@@ -22627,10 +22643,11 @@
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         if(req !== liveNowReq || !d) return;
-        var before = JSON.stringify([myFamTeams, myFamQuotes]);
+        var stale = function(){ return (myFamTeams || []).map(clockStale).join(); };
+        var before = JSON.stringify([myFamTeams, myFamQuotes]) + stale();
         myFamTeams = d.teams || [];
         myFamQuotes = d.quotes || [];
-        if(JSON.stringify([myFamTeams, myFamQuotes]) !== before){
+        if(JSON.stringify([myFamTeams, myFamQuotes]) + stale() !== before){
           var strip = feed.querySelector(".team-strip"), html = teamStripHTML();
           // Where the listener had scrolled it stays (review): the strip is
           // redrawn under their thumb, never moved back to its first card.
@@ -22834,7 +22851,11 @@
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         if(req !== liveRailsReq) return;
-        if(quiet && (livePicking || JSON.stringify(d || {}) === JSON.stringify(liveRails))) return;
+        // A clock going stale (§910) redraws the rail though nothing new came.
+        var staleNow = ((d && d.sports) || []).map(clockStale).join();
+        if(quiet && (livePicking || (JSON.stringify(d || {}) === JSON.stringify(liveRails)
+          && staleNow === liveRailsStale))) return;
+        liveRailsStale = staleNow;
         liveRails = d || {};
         // What the server says they follow is the truth on every arrival.
         liveFollowed = {};

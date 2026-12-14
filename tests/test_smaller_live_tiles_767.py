@@ -30,7 +30,7 @@ def test_a_game_is_logos_with_a_centre_clock():
 
 def test_what_a_game_card_still_says():
     card = _fn("scoreCardHTML")
-    for piece in ("c.clock || c.detail", '"Final"', "scoreStart(c.starts_utc, c.starts_at)",
+    for piece in ("cardClock(t, c)", '"Final"', "scoreStart(c.starts_utc, c.starts_at)",
                   "teamLogoHTML(name, logo)", "teamShort(name, abbr)", 'class="sc-nums"', 'class="sc-clock'):
         assert piece in card, piece
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]

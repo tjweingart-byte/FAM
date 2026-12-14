@@ -18,6 +18,14 @@ enum LiveCardText {
     /// longer still wraps to a second line (`.sc-name`, max-width 340).
     static let mostGame: CGFloat = 360
 
+    /// `clockStale` (§910, the owner 12.14.26: "show the period only when
+    /// the clock is past 15 minutes"): a score read more than 15 minutes
+    /// ago - the sweep's clock - no longer says the time in the game.
+    static let clockFresh: TimeInterval = 15 * 60
+    static func clockStale(_ asOf: Double, now: Date = Date()) -> Bool {
+        asOf > 0 && now.timeIntervalSince1970 - asOf > clockFresh
+    }
+
     /// `teamBadge`: the first letters of a team's first two words
     /// ("Los Angeles Lakers" -> "LA", §757), never its last two.
     static func badge(_ name: String) -> String {
@@ -140,11 +148,15 @@ struct ScoreCardFace: View {
                             .foregroundStyle(FAMColor.text)
                             .lineLimit(1)
                             .fixedSize()
-                        Text(smallLine(card))
-                            .font(FAMFont.mono(10, bold: true))
-                            .foregroundStyle(card.state == "live" ? FAMColor.coral : FAMColor.textMuted)
-                            .lineLimit(1)
-                            .fixedSize()
+                        // Read again each minute, so a clock going stale
+                        // (§910) drops its time with no new score.
+                        TimelineView(.periodic(from: .now, by: 60)) { _ in
+                            Text(smallLine(card))
+                                .font(FAMFont.mono(10, bold: true))
+                                .foregroundStyle(card.state == "live" ? FAMColor.coral : FAMColor.textMuted)
+                                .lineLimit(1)
+                                .fixedSize()
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .combine)
@@ -185,7 +197,14 @@ struct ScoreCardFace: View {
     /// the day it starts on this phone's clock.
     private func smallLine(_ card: ScoreCard) -> String {
         if card.state == "live" {
-            return !card.clock.isEmpty ? card.clock : !card.detail.isEmpty ? card.detail : "Live"
+            var said = !card.clock.isEmpty ? card.clock : card.detail
+            // The clock only while it is fresh (§910, `cardClock`): a
+            // reading past 15 minutes keeps its period and drops the time.
+            if LiveCardText.clockStale(game.liveAsOf),
+               let time = said.range(of: #"\s*\d{1,2}(?::\d{2}(?:\.\d)?|\.\d)$"#, options: .regularExpression) {
+                said.removeSubrange(time)
+            }
+            return said.isEmpty ? "Live" : said
         }
         if card.state == "final" { return "Final" }
         let start = LiveCardText.start(card.startsUtc, at: card.startsAt)

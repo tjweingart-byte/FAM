@@ -50,7 +50,8 @@ def test_every_state_draws_the_same_two_lines():
     # Both lines always drawn, an empty one held by a space.
     assert "(big || \"&#160;\")" in card and "(small || \"&#160;\")" in card
     # The live clock replaces the start time's day line, in coral.
-    assert 'c.state === "live" ? escapeHtml(c.clock || c.detail || "Live")' in card
+    assert 'c.state === "live" ? escapeHtml(cardClock(t, c))' in card
+    assert 'String(c.clock || c.detail || "")' in HTML
     assert ".sc-clock.is-live{ color:var(--coral); }" in HTML
     assert ".team-game.is-game{ width:auto; min-width:176px; max-width:300px; gap:0; padding:7px 12px; }" in HTML
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
@@ -61,4 +62,29 @@ def test_every_state_draws_the_same_two_lines():
 def test_the_phone_reads_the_clock_and_an_older_server_still_works():
     assert "let clock: String" in API
     assert 'clock = (try? c.decodeIfPresent(String.self, forKey: .clock)) ?? ""' in API
-    assert "!card.clock.isEmpty ? card.clock : !card.detail.isEmpty ? card.detail" in SWIFT
+    assert "!card.clock.isEmpty ? card.clock : card.detail" in SWIFT
+
+
+def test_a_clock_past_fifteen_minutes_keeps_only_its_period():
+    # The owner, 12.14.26: "show the period only when the clock is past 15
+    # minutes" - the sweep's clock, so a time older than that is not where
+    # the game stands.
+    import re
+
+    js = HTML.split("function cardClock(t, c){", 1)[1][:400]
+    assert "var CLOCK_FRESH_S = 15 * 60;" in HTML
+    assert "if(clockStale(t))" in js
+    drop = re.compile(r"\s*\d{1,2}(?::\d{2}(?:\.\d)?|\.\d)$")
+    assert drop.sub("", "Q2 10:53") == "Q2" and drop.sub("", "OT 0.4") == "OT"
+    assert drop.sub("", "End Q3") == "End Q3" and drop.sub("", "10:53") == ""
+    assert "static let clockFresh: TimeInterval = 15 * 60" in SWIFT
+    assert "LiveCardText.clockStale(game.liveAsOf)" in SWIFT
+    assert "TimelineView(.periodic(from: .now, by: 60))" in SWIFT
+    # A stale reading redraws the strip and the rail with nothing new.
+    assert "JSON.stringify([myFamTeams, myFamQuotes]) + stale() !== before" in HTML
+    assert "staleNow === liveRailsStale" in HTML
+
+
+def test_a_score_too_old_to_stand_takes_its_clock_with_it():
+    src = (ROOT / "topics.py").read_text(encoding="utf-8")
+    assert src.count('card.update(home_score=None, away_score=None, detail="", clock="")') == 2

@@ -54603,13 +54603,18 @@ option 4. Polymarket's prices stay on the matchup page (§865), a tap away,
 before the game only. `scoreOddsHTML`, `scoreDetailHTML`,
 `LiveCardText.detailLines` and their CSS are gone.
 
-**Open, as the deck said.** The score sweep runs every 15 minutes while a
-followed game is on ([sweep-on-demand]), so a clock like 10:53 can be that
-old; the card already loses its "live" standing past 20 minutes. Showing a
-running clock honestly needs either a faster live refresh or the period
-alone once the reading is a few minutes old - the owner's call.
+**A stale clock keeps only its period.** The score sweep runs every 15
+minutes while a followed game is on ([sweep-on-demand]), so a clock like
+10:53 can be that old. The owner, 12.14.26: "show the period only when the
+clock is past 15 minutes". A reading older than 15 minutes (the tile's
+`live_as_of`) drops the time and keeps the period - "Q2 10:53" -> "Q2" -
+on both clients (`cardClock`, `LiveCardText.clockStale`); a card with
+nothing left says "Live". The strip and Explore's rail redraw when a card
+goes stale with no new reading, and the phone reads the line again each
+minute. Past `SCORE_CARD_MAX_AGE` (30 minutes) the server now drops
+`clock` along with the score and `detail`.
 
-**Tests.** `tests/test_game_card_910.py` (14); §720's, §734's, §747's,
+**Tests.** `tests/test_game_card_910.py` (16); §720's, §734's, §747's,
 §767's, build 14's and 12.8.26's card tests now pin option 4. The preview
 smoke's strip check reads "Q3 5:21".
 

@@ -39,7 +39,7 @@ def test_the_clock_is_one_short_line_on_both_clients():
     # 12.8.26 stacked the clock over the period; §910 makes it one line,
     # "Q2 10:53", shortened once on the server for both clients.
     card = HTML.split("function scoreCardHTML", 1)[1][:2600]
-    assert "c.clock || c.detail" in card
+    assert "cardClock(t, c)" in card and "c.clock || c.detail" in HTML
     assert "scoreDetailHTML" not in HTML and "detailLines" not in SWIFT
     assert "card.clock" in SWIFT
 
