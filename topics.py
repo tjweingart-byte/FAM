@@ -5282,6 +5282,10 @@ def _side_followed(label: str, own: set, league: str = "",
         return True
     if league in ft.SOCCER and any(ft.same_team(label, o, league) for o in own):
         return True
+    # A school by any of its names (§901): the scoreboard's "San Diego St
+    # Aztecs" is the "San Diego State Aztecs" the picker followed.
+    if league in ft.COLLEGE and any(ft.same_team(label, o, league) for o in own):
+        return True
     return bool(schools) and league in ft.COLLEGE and ft._school_of(label) in schools  # noqa: SLF001
 
 

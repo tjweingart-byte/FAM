@@ -1051,7 +1051,12 @@ struct DoorTopicsStep: View {
                 }
             }
         }
-        return out.sorted { $0.label.lowercased() < $1.label.lowercased() }
+        // A college side sorts by its conference's place first (12.14.26).
+        return out.sorted { a, b in
+            let ra = a.conference == nil ? Int.max : (a.conferenceRank ?? Int.max)
+            let rb = b.conference == nil ? Int.max : (b.conferenceRank ?? Int.max)
+            return ra != rb ? ra < rb : a.label.lowercased() < b.label.lowercased()
+        }
     }
 
     /// The leagues (marked by the server) wherever the tree has them, then
@@ -1102,8 +1107,13 @@ struct DoorTopicsStep: View {
                     if opens { Color.clear.frame(width: 40, height: 44).accessibilityHidden(true) }
                 }
             }
-            ForEach(under, id: \.label) { k in
+            // A college league is broken down by conference (the owner
+            // 12.14.26), a heading over each conference's schools.
+            ForEach(Array(under.enumerated()), id: \.element.label) { i, k in
                 let more = kids(w, k.label)
+                if let conf = k.conference, i == 0 || under[i - 1].conference != conf {
+                    section(conf)
+                }
                 HStack(spacing: 0) {
                     row(k.label, league, w.id, quiet: true)
                     if !more.isEmpty {

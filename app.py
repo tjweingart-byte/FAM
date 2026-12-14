@@ -12706,7 +12706,6 @@ async def teams_search(
     followed = {topics_mod._name_key(n)  # noqa: SLF001
                 for n in topics_mod.followed_teams(mine)}
     rows = []
-    import power_conferences
 
     def typed(said: list) -> bool:
         return not words or all(any(w.startswith(t) for w in said) for t in words)
@@ -12718,13 +12717,26 @@ async def teams_search(
         rows.append({"name": label, "league": league,
                      "following": name in followed, "shown": typed(said),
                      "groups": [league] if league else [], "conference": ""})
-    # The SEC, Big Ten, Big 12 and ACC (12.1.26 packet): a college team
-    # starred here is the listener's own, its games on the rail.
-    for name, conference in power_conferences.teams():
-        rows.append({"name": power_conferences.display(name), "league": conference,
+    # Every Division I school (the owner 12.14.26: "San Diego State is not
+    # in the app ... it should be broken down by conference"; it was the
+    # SEC, Big Ten, Big 12 and ACC alone). A school's conference is per
+    # sport (`conferences`, by chip: Notre Dame is an FBS independent and
+    # ACC in basketball); `conference` is its basketball one, else its
+    # football one, for the clients already installed.
+    import college_conferences
+
+    chip_league = {chip: key for chip, key, _follow in TEAM_SEARCH_LEAGUES
+                   if chip in _COLLEGE_CHIPS}
+    for name in college_conferences.schools():
+        by_chip = {chip: college_conferences.conference_of(name, key)
+                   for chip, key in chip_league.items()}
+        by_chip = {chip: c for chip, c in by_chip.items() if c}
+        rows.append({"name": name, "league": by_chip.get("NCAAM") or by_chip.get("NCAAF", ""),
                      "following": topics_mod._name_key(name) in followed,  # noqa: SLF001
-                     "shown": typed(name.split()),
-                     "groups": list(_COLLEGE_CHIPS), "conference": conference})
+                     "shown": typed(topics_mod._name_key(name).split()),  # noqa: SLF001
+                     "groups": [c for c in _COLLEGE_CHIPS if c in by_chip],
+                     "conference": by_chip.get("NCAAM") or by_chip.get("NCAAF", ""),
+                     "conferences": by_chip})
     # Every other team the scoreboard names (§746): the soccer clubs, the
     # WNBA, every college - the seed and the provider's catalogue in memory.
     import followable_teams
@@ -12733,7 +12745,8 @@ async def teams_search(
     shown = {topics_mod._name_key(r["name"]) for r in rows}  # noqa: SLF001
     folded = {followable_teams.key_of(n) for n in followed}
     for key, (name, league) in followable_teams.known().items():
-        if key in shown or power_conferences.conference_of(name):
+        if key in shown or (league in followable_teams.COLLEGE
+                            and college_conferences.canonical(name)):
             continue
         shown.add(key)
         label = followable_teams.LEAGUES.get(league, "")
@@ -12753,7 +12766,7 @@ async def teams_search(
         leagues.append({
             "key": chip, "label": chip, "follow": follow,
             "following": key in own_leagues,
-            "conferences": list(power_conferences.CONFERENCES) if college else [],
+            "conferences": list(college_conferences.ORDER.get(key, ())) if college else [],
             "top25": _ranked_teams(key, followed | folded) if college else []})
     rows = [r for r in rows if r.pop("shown")]
     rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))

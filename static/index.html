@@ -23694,13 +23694,28 @@
         [["", "All"]].concat(subs), liveSearchSub, "pickLiveSub");
       if(!typed && !liveSearchSub) out += liveLeagueFollowHTML(lg);
       if(liveSearchSub === "top25" && !typed) return out + liveTop25HTML(lg);
+      // A school's conference is the sport's (12.14.26: Notre Dame is an
+      // FBS independent in football and ACC in basketball).
+      var confOf = function(row){ return (row.conferences || {})[liveSearchLeague] || row.conference || ""; };
       var kept = indexed.filter(function(x){
         return liveRowGroups(x.row).indexOf(liveSearchLeague) !== -1
-          && (!liveSearchSub || liveSearchSub === "top25" || x.row.conference === liveSearchSub);
+          && (!liveSearchSub || liveSearchSub === "top25" || confOf(x.row) === liveSearchSub);
       });
       // Typing never leaves a filter on that shows nothing (§747): what was
       // typed for is in another league, so it is shown wherever it is.
-      return out + rows(typed && !kept.length ? indexed : kept);
+      if(typed && !kept.length) return out + rows(indexed);
+      // A college sport with no conference picked is listed conference by
+      // conference, in the server's order (the owner 12.14.26: "it should
+      // be broken down by conference").
+      var confs = (lg && lg.conferences) || [];
+      if(!liveSearchSub && confs.length){
+        confs.concat([""]).forEach(function(c){
+          var group = kept.filter(function(x){ return confOf(x.row) === c || (!c && confs.indexOf(confOf(x.row)) === -1); });
+          if(group.length) out += '<div class="ls-sec">' + escapeHtml(c || "Other") + '</div>' + rows(group);
+        });
+        return out;
+      }
+      return out + rows(kept);
     }
     var out = chips;
     var mine = typed ? [] : indexed.filter(function(x){ return liveFollowed[x.row.name] || x.row.following; });
@@ -36882,6 +36897,8 @@
     // and anything listed under it by name (a league's teams).
     function kidsOf(w, label){
       var want = String(label || "").toLowerCase(), seen = {}, out = [];
+      // A college side carries its conference and that conference's place
+      // in the league (12.14.26); the rest stay A to Z.
       var add = function(m){
         var k = m.label.toLowerCase();
         if(seen[k] || k === want) return;
@@ -36891,7 +36908,10 @@
         if(sub.label.toLowerCase() === want) (sub.more || []).forEach(function(m){ if(!m.under) add(m); });
         (sub.more || []).forEach(function(m){ if(String(m.under || "").toLowerCase() === want) add(m); });
       });
-      return out.sort(function(a, b){ return a.label.toLowerCase().localeCompare(b.label.toLowerCase()); });
+      return out.sort(function(a, b){
+        var ra = a.conference ? a.conference_rank : 1e9, rb = b.conference ? b.conference_rank : 1e9;
+        return (ra - rb) || a.label.toLowerCase().localeCompare(b.label.toLowerCase());
+      });
     }
     // The leagues (the server marks them, `league`) wherever the tree has
     // them, then every other sport; each A to Z (§747).
@@ -36941,9 +36961,15 @@
       var back = '<button type="button" class="ob-back" data-world="' + escapeHtml(w.id) + '"'
         + ' onclick="Onboarding.league(this.dataset.world, \'\')">‹ All sports</button>';
       var o = { quiet: true, slot: kids.some(function(k){ return kidsOf(w, k.label).length > 0; }) };
+      // A college league is broken down by conference (the owner 12.14.26:
+      // "For all college sports, it should be broken down by conference"):
+      // a heading over each conference's schools, A to Z under it.
+      var lastConf = null;
       var under = kids.map(function(k){
             var more = kidsOf(w, k.label);
-            return rowHTML(k.label, label, w.id, "", more.length > 0, o)
+            var head = "";
+            if(k.conference && k.conference !== lastConf){ lastConf = k.conference; head = sec(k.conference); }
+            return head + rowHTML(k.label, label, w.id, "", more.length > 0, o)
               + (expanded[k.label] ? '<div class="ob-sub-rows">' + more.map(function(m){
                   return rowHTML(m.label, k.label, w.id, "", false, o); }).join("") + '</div>' : "");
           }).join("");

@@ -160,7 +160,10 @@ def test_the_team_search_finds_clubs_the_wnba_and_colleges(signed_in, monkeypatc
         "/api/teams/search", params={"q": q}).json()["teams"]}
     assert found("arsenal")["Arsenal"]["league"] == "Premier League"
     assert found("aces")["Las Vegas Aces"]["league"] == "WNBA"
-    assert found("gonz")["Gonzaga Bulldogs"]["league"] == "College basketball"
+    # 12.14.26: every school is listed with its conference, the power
+    # conferences' and everybody else's alike.
+    assert found("gonz")["Gonzaga Bulldogs"]["league"] == "Pac-12"
+    assert found("gonz")["Gonzaga Bulldogs"]["groups"] == ["NCAAM", "NCAAW"]
     signed_in.post("/api/follow", json={"topic": "Arsenal"})
     assert found("arsenal")["Arsenal"]["following"] is True
 

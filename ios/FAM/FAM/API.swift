@@ -1449,10 +1449,16 @@ struct TeamSearchRow: Decodable, Hashable {
     /// §769: the chips this team is under (a school is NCAAF, NCAAM and
     /// NCAAW); its one league from a server before that.
     let groups: [String]
-    /// Its major conference ("SEC"), "" for any other team.
+    /// Its conference ("Mountain West"), "" for a team that is no school.
     let conference: String
+    /// 12.14.26: a school's conference per college chip ("NCAAF": "FBS
+    /// Independents", "NCAAM": "ACC"); empty from a server before that.
+    let conferences: [String: String]
 
-    enum CodingKeys: String, CodingKey { case name, league, following, groups, conference }
+    /// The conference it plays the chip's sport in.
+    func conference(in chip: String) -> String { conferences[chip] ?? conference }
+
+    enum CodingKeys: String, CodingKey { case name, league, following, groups, conference, conferences }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -1462,6 +1468,7 @@ struct TeamSearchRow: Decodable, Hashable {
         let said = (try? c.decodeIfPresent([String].self, forKey: .groups)) ?? []
         groups = said.isEmpty ? (league.isEmpty ? [] : [league]) : said
         conference = (try? c.decodeIfPresent(String.self, forKey: .conference)) ?? ""
+        conferences = (try? c.decodeIfPresent([String: String].self, forKey: .conferences)) ?? [:]
     }
 }
 
@@ -5054,6 +5061,10 @@ struct FollowLeaf: Decodable, Hashable {
     var logoGround: String? = nil
     /// The drawing the server names for it (§896, `subject_icons`).
     var icon: String? = nil
+    /// 12.14.26: a college side's conference in this league ("Pac-12"),
+    /// and that conference's place in the league's order.
+    var conference: String? = nil
+    var conferenceRank: Int? = nil
 }
 
 /// `POST /api/follow/preview`.
