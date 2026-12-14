@@ -949,6 +949,11 @@ def _finish(story, plan, key: str, notes, sentences: list, cache, minutes: int,
     if not sentences:
         return {"status": "failed", "key": key, "dollars": dollars,
                 "detail": "the writer returned nothing"}
+    import script_generator
+
+    if script_generator.not_kept(notes, story.query, "trending"):
+        return {"status": "failed", "key": key, "dollars": dollars,
+                "detail": "not kept: " + notes.incomplete}
     if (notes.live_status or "") == "in_progress":
         return {"status": "volatile", "key": key, "dollars": dollars,
                 "detail": "under way; a score is never kept"}

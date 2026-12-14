@@ -771,6 +771,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <button class="chip" type="button" role="tab" data-errtab="newest">Newest</button>
         <button class="chip" type="button" role="tab" data-errtab="steps">Timing by step</button>
         <button class="chip" type="button" role="tab" data-errtab="refusals">Refusals</button>
+        <button class="chip" type="button" role="tab" data-errtab="retire">Retire an episode</button>
       </div>
       <div class="subsection" data-errbox="kinds">
       <h2>What went wrong, and where</h2>
@@ -789,6 +790,12 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <h2>Timing and health, by step</h2>
         <p class="sub">How long each step of making an episode takes and how often it fails at its job (§270), whether or not anything went wrong - one row per step and per who was waiting: <b>listener waiting</b> (a search or a tap, in front of the first word), <b>ahead</b> (prefetch and the editions, nobody waiting) or <b>listener</b> (the whole wait from tap to first audio). <b>Failed</b> counts a timeout, an error, a refusal, running out of room, an unreadable answer, a part that came too late, a search with no sources, or a live provider that broke or answered stale; <b>how it ended</b> lists every ending, including the ones a step is built to have (a cut not made, no such game). Times are seconds; averages and percentiles are over the last 7 days unless marked 24h. Every server process writes here, and a redeploy keeps it.</p>
         <div id="pipelineSteps"></div>
+      </div>
+      <div class="subsection" id="retireBox" data-errbox="retire" hidden>
+        <h2>Retire an episode</h2>
+        <p class="sub">An episode that cut off, or says something wrong, is everybody's until its window ends - a game card's result for a week (§903). Find it by words from its question or title; <b>Retire</b> takes it out of service: anyone who already heard it can still replay it from their history, and the next tap writes it again. Each row says how long it is and how it ends.</p>
+        <form id="retireFind" class="row"><input id="retireWords" type="search" placeholder="e.g. Bills and Packers" aria-label="Words from the episode's question or title"> <button class="btn" type="submit">Find</button></form>
+        <div id="retireList"></div>
       </div>
       <div class="subsection" id="refusalsBox" data-errbox="refusals" hidden>
         <h2>Refusals: calls the model declined</h2>
@@ -1036,6 +1043,37 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+  // Retire an episode (§903): find kept episodes by words, retire one.
+  function findToRetire(ev) {
+    if (ev) ev.preventDefault();
+    var box = document.getElementById("retireList");
+    var words = (document.getElementById("retireWords").value || "").trim();
+    if (!words) { box.innerHTML = ""; return; }
+    box.textContent = "Looking…";
+    api("/api/admin/episodes/find?q=" + encodeURIComponent(words)).then(function (j) {
+      var rows = j.episodes || [];
+      if (!rows.length) { box.innerHTML = '<p class="sub">Nothing kept matches.</p>'; return; }
+      box.innerHTML = rows.map(function (r) {
+        return '<div class="retire-row"><b>' + esc(r.title || r.query) + '</b> <span class="sub">' +
+          esc(r.origin || "tap") + " · " + fmt(r.words) + " words, about " + fmt(r.seconds) + " s · " +
+          fmt(r.plays) + " plays · " + when(r.created) + '</span><div class="sub">' + esc(r.query) +
+          '</div><div class="sub">Ends: “…' + esc(r.ends) + '”</div>' +
+          '<button class="btn" type="button" data-retire="' + esc(r.key) + '">Retire</button></div>';
+      }).join("");
+    }).catch(function (e) { box.textContent = "Could not search: " + e.message; });
+  }
+  document.addEventListener("submit", function (ev) {
+    if (ev.target && ev.target.id === "retireFind") findToRetire(ev);
+  });
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("[data-retire]");
+    if (!b) return;
+    if (!window.confirm("Retire this episode? The next tap writes it again.")) return;
+    b.disabled = true;
+    api("/api/admin/episodes/retire", { key: b.getAttribute("data-retire") }).then(function () {
+      b.textContent = "Retired";
+    }).catch(function (e) { b.disabled = false; window.alert("Could not retire it: " + e.message); });
+  });
   function api(path, body, method) {
     var headers = { "Accept": "application/json" };
     if (body) headers["Content-Type"] = "application/json";
@@ -2021,7 +2059,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     $("dot").className = "dot " + (live ? "live" : "off"); $("state").textContent = text;
   }
   var chipsDrawn = false;
-  // New team logos waiting for a yes or a no (§903), beside the menu's link.
+  // New team logos waiting for a yes or a no (§905), beside the menu's link.
   function drawLogosWaiting(n) {
     var el = $("logosWaiting");
     el.hidden = !n;

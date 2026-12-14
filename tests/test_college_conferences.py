@@ -197,7 +197,7 @@ def test_the_team_search_finds_san_diego_state_with_its_conferences(client):
 
 
 #: The NCAA's FCS standings (ncaa.com/standings/football/fcs, updated Dec.
-#: 13, 2026), school by school - §902 found five places the table, built from
+#: 13, 2026), school by school - §904 found five places the table, built from
 #: news reports, disagreed with it.
 NCAA_FCS_2026 = {
     "Big Sky": {"Montana State", "Northern Arizona", "Weber State", "UC Davis", "Montana",

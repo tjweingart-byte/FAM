@@ -5,17 +5,16 @@ Read before making changes.
 ## How this file works
 
 The **core**: every rule in a line or two, loaded every session.
-Reasoning, history and wording for each rule live in
-`docs/claude/*.md` (§168); a sentence newer
-rules supersede has a `> **Current:**` note at its rule. Every line below
-ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
+Reasoning, history and wording live in `docs/claude/*.md` (§168);
+superseded wording has a `> **Current:**` note. Lines end in an ID;
+`grep -n 'rule:ID' docs/claude/*.md` finds the full text.
 
 - **Read the full text before changing anything a rule covers**, or reversing
   or narrowing one. A summary is not permission to re-derive a rule.
 - **Adding or changing a rule:** reasoning in a `docs/claude/` file under a
   new `<!-- rule:ID -->` marker, one line here citing `[ID]`.
-  `tests/test_claude_md.py` fails if the IDs disagree or this file passes its
-  budget - history goes in topic files and `PROBLEMS.md`, never here.
+  `tests/test_claude_md.py` checks IDs and budget; history goes in
+  `PROBLEMS.md`.
 - **History:** `PROBLEMS_INDEX.md` lists each PROBLEMS.md section and line
   (`tools/problems_index.py`; a test fails if stale). Read by offset.
 - "CLAUDE.md" cited elsewhere means this core plus `docs/claude/`.
@@ -66,7 +65,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   server's marks, each ≥2s (first ≥0.5s, §263), audio held to the fifth; a replay skips them. [search-no-cover]
 - DailyFAM's picture develops or gathers friends, never an empty frame (§886); mixes glide; audio never held [browse-loaders]
 - **The spec: type a question, and within about a second audio starts giving
-  the answer.** Seconds in front of the first word are wrong. [one-sentence-spec]
+  the answer.** Seconds before the first word are wrong. [one-sentence-spec]
 - **Amended for search only**, at the owner's direction: EI
   runs before search; nothing is written before retrieval finishes; the writer
   reasons first (`EFFORT=low`). myFAM and DailyFAM pay none of it -
@@ -293,6 +292,8 @@ Audio and the opening
   vibed moves to `kept/` (IA), the rest is deleted. `OfflineShelf` keeps
   finished episodes on the device, `sw.js` the shell. [no-audio-files]
 - **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time [duration-ceiling] [structured-scripts] [selected-length-holds]
+- **Ending early fails** §903: a lost close errs, short is never kept, a
+  score is cut not its sentence, broken streams abort, a tap continues [cutoff-guards]
 - **Two transport gestures, both stay**: draggable bar (clamped to what is
   written) and ±15s. One transport: `setPlayState` alone moves audio and redraws
   all four players. Leaving the player never stops it; the mini bar's X does. [transport]
@@ -525,10 +526,10 @@ Operations and honesty
 - The iOS app is a **native client of this API**. [ios-native-client]
 - Every feature is an API before a screen. [api-before-screen]
 - Nothing new on the audio path may assume a browser; `fam-audio.js` is the spec. [audio-no-browser]
-- `_listener` must be satisfiable by a header (bearer token in the Keychain). [listener-header]
-- First plays stream, replays may be R2 links; account deletion required. [ios-pressures]
-- Server side built (`ACCOUNTS.md`). [ios-server-built]
-- Order: hear the voice -> GPU deploy -> Swift lock-screen spike. [ios-order]
+- `_listener` is satisfiable by a header (Keychain bearer token). [listener-header]
+- First plays stream, replays may be R2 links; account deletion needed. [ios-pressures]
+- Server built (`ACCOUNTS.md`). [ios-server-built]
+- Order: hear the voice, GPU deploy, Swift lock-screen spike. [ios-order]
 - Open decisions: where to deploy (bandwidth) [dec-deploy]; accounts - answered
   [dec-accounts]; local vs hosted voices [dec-voices]; warming scripts - answered,
   capped [dec-prefetch]; embeddings help the ranker, not the
@@ -546,19 +547,19 @@ Every change ends the same way, without being asked [ship-loop]:
   published with `capabilities: {"db": {}, "downloads": true}` (`db` alone
   revokes `downloads`); from a new conversation read that URL, then publish to it.
 3. Reply with a short summary and the preview URL.
-4. If something cannot be automated, give the exact command.
+4. What cannot be automated: give the exact command.
 
 - Previews show layout and flow, never writing or latency. [preview-fixtures]
 - **The algorithm documents itself**: `tools/algorithm_docs.py` writes the
   PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; a test fails
   if stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
 - `./demo.sh` shows the product; `tools/seed_demo.py` fills history. [demo-sh]
-- Feature branches -> `staging` -> batched PR into
+- Feature branches->`staging` -> batched PR into
   `Main` (`fam`, deployed by hand §762); both from `render.yaml`, share nothing. [staging-flow]
 
 ## Picking up a session (`workflow.md`)
 
-- Push to the session's branch; no PR unasked. [branch-no-pr]
+- Push to the session's branch; no PR unasked [branch-no-pr]
 - Reading order and reference docs: `workflow.md`; recent history:
   `PROBLEMS_INDEX.md`. [reading-order]
 - Setup: `pip install -r requirements.txt playwright`. [setup-deps]
@@ -569,7 +570,7 @@ Every change ends the same way, without being asked [ship-loop]:
   `.github/workflows/ci.yml` by hand. [landing-smoke]
 - CI is Python 3.12, here 3.13: reproduce in 3.12. [ci-python]
 - **Check CI on `Main` first** (`mcp__github__actions_list` on `ci.yml`). [ci-green-first]
-- Fonts differ here and in CI. [fonts-env]
+- Fonts differ here and in CI [fonts-env]
 - No Anthropic key here: paid runs go via `writing.yml`, on the owner's yes. [no-api-key]
 - `tools/shots.py`, `stall_probe.py`, `compare_search.py` before claims. [shots-probes]
 - Deleting CSS broke the app: `tools/check_css.py`, `shots.py`. [css-deletion]
@@ -577,5 +578,5 @@ Every change ends the same way, without being asked [ship-loop]:
 - **A setting is settled only where it is copied** - `.env.example` must agree
   with `config.py`; interface literals pinned to their variable. [settings-copied]
 - `PROBLEMS.md` is the engineering log; add to it. [problems-log]
-- Tests need no key or speech engine. [tests-no-key]
-- `diagnose_api.py`, `compare_models.py`. [diag-tools]
+- Tests need no key or speech engine [tests-no-key]
+- `diagnose_api.py`, `compare_models.py` [diag-tools]

@@ -54162,7 +54162,7 @@ until June 2026 and the Pac-12 since, was in neither.
   State in the Big West (MAC for football), Southern Utah and Utah Tech in
   the Big Sky, Tennessee Tech in the Southern, Denver in the WCC, West
   Florida new to Division I, Saint Francis gone from its basketball (it still
-  plays FCS football, §902), Villanova and William & Mary to Patriot League
+  plays FCS football, §904), Villanova and William & Mary to Patriot League
   football. The power four are read from
   `power_conferences`, never copied (a test holds them equal).
 - The picker: a college league opens to every school of that sport, each
@@ -54211,7 +54211,123 @@ until the sweep reads them; a spelling the table does not hold still lists
 
 **Also.** Numbered §901: Main took §895-§900 while this was in review.
 
-## §902 FCS football checked against ncaa.com
+## 902. The stock pages' lines and prices kept in MongoDB Atlas (2026-12-14)
+
+**Reported.** The owner, with two stock pages from the iPhone: Boeing's
+said "The month's chart arrives with the next markets read", Meta's showed
+a month's line and no range pills. "The market data should be stored in
+mongoDB(atlas) with the sports data, and should be able to show up already."
+
+**Why.** Two causes.
+- §887 and §892 kept a stock page's lines only in the web process's memory
+  (`live_sources.HISTORY`), and the sweep's prices too (`QUOTES`). Every
+  deploy emptied them, and the sweep reads at most
+  `STOCK_HISTORY_PER_SWEEP` (8) lines every two hours, so after a deploy a
+  followed company could wait hours for its chart. Boeing was one of those.
+- The phone runs build 26 (§889), which predates §892: it draws `closes`, a
+  month, and has no pills. That needs the next iOS build, not the server.
+
+**Built.** The matchup store's collection (§876) keeps two more kinds:
+`stock` (a company's `HISTORY` entry: six months of closes, the week's
+in-day line, the days they were read) and `quote` (the sweep's last price).
+- **Written behind memory** by `live_sources.remember_history`,
+  `remember_intraday` and `remember_quote`: queued, written by the store's
+  own thread, never awaited. Expire after 10 and 5 days.
+- **Read at boot** on the process that serves listeners
+  (`restore_market_from_store`, in a thread): memory's own newer copy wins
+  line by line. A company's closes come back with the day they were read,
+  so the sweep does not ask Tiingo for them again that day.
+- **Read for a page** memory holds no chart for (`restore_symbol`): that
+  company alone, at most once a minute, under `PAIR_SECONDS`. A page still
+  never asks Tiingo (`rule:sweep-on-demand`). §887's test that the page
+  awaits nothing now allows this one wait.
+- The sports boot read asks only for the sports kinds; the per-symbol
+  minute guard prunes itself, since any ticker may be asked.
+- The markets' kinds do not wait on `MATCHUP_STATS`; `MATCHUP_STORE=0`
+  turns both off. `/api/health` -> `matchup.store` adds `markets`,
+  `symbols_asked` and `symbols_found`.
+
+**Tests.** `tests/test_stock_store_902.py` (8, a fake collection).
+
+**Not verified here.** No `MONGODB_URI` here. After the deploy,
+production's `/api/health` -> `matchup.store` should show `markets: atlas`
+and `written` rising after the first markets sweep. The first deploy still
+starts empty, because nothing was kept before it. From the second deploy on,
+the charts come back at boot.
+
+## 903. An episode stopped at 0:20 of a 1:30 tile: five guards against an episode that ends early (2026-12-14)
+
+**The ask.** The owner, 12.14.26, with a screen recording of "Bills and
+Packers on Sunday Night" (a 1.5-minute browse tile; the bar read 0:26 when
+it stopped): "This episode just cutoff abruptly and stopped completely ...
+We've been having problems like this since we removed the 1 minute 30
+second time barrier ... this is severe and unacceptable." Five fixes were
+proposed; the owner: "yes, build all five fixes".
+
+**What the recording shows.** Speech ends near 0:20, then about six seconds
+of the server's end pad (`MAX_TAIL_SILENCE`), then the player stops. The
+server finished normally: the script it voiced was about fifty words. No
+production logs were reachable here, so the cause is narrowed, not proven;
+the `STRUCTURE '<query>'` log line and the new errors below will say which.
+
+**The causes found (any one is enough).**
+1. The structured reader (§882) read only its own key names. A section the
+   writer named otherwise (`closing`, `paragraphs`, `nut graf`) or a body
+   paragraph written as an object (`{"text": ...}`) was dropped silently - a
+   whole body could vanish and leave lede, nut graf and nothing else.
+2. ScoreGuard dropped whole sentences. The game was final (Bills 40, Packers
+   37); with no scoreboard behind the plan, every sentence naming the score
+   or a period went, and on a recap that is most of them.
+3. The floor only reported: a short script was noted and then kept.
+4. A game card's "how it ended" episode is cached for everyone (§859), so
+   one short write was what every tap heard for a week.
+5. Separately, `/api/audio` swallowed an exception past the first byte and
+   ended the response cleanly - indistinguishable from a whole episode.
+
+**The fixes** (`rule:cutoff-guards`).
+1. `structured_script.ALIASES` / `canonical_key`; object paragraphs read by
+   `_item_paragraph`; an unknown section is recorded; `close_lost` - a close
+   not spoken, or none of it heard - is an ERROR naming why.
+2. `script_generator.incomplete_reason` / `not_kept`: no close, or under 60%
+   (`KEEP_FLOOR_SHARE`) of the floor, is never written - at the tap
+   (`pipeline`), in editions, the Trending bank and prefetch. `/admin` ->
+   Pipeline errors -> Retire an episode (`/api/admin/episodes/find`,
+   `/retire`; `cache.retire` moves the row and audio to the archive key, so
+   history still replays it, and frees the key).
+3. `score_guard.without_claims` / `ScoreGuard.mend`: the score or period is
+   cut, the rest spoken if it still opens on its subject and keeps five
+   words. A card whose game is final carries the sweep's line
+   (`game_line`); `_result_needs_scoreboard` asks the lookup again, then
+   builds a final from the sweep (`_swept_final`), else raises
+   `NoScoreboard` (503, refund).
+4. `/api/audio` re-raises after recording "stream broke mid-flight"; the
+   web player's `pumpOpus(..., needsMarker)` and the iPhone's `brokeOff`
+   require the Opus end marker and say the episode broke off.
+5. `_continue_if_short` (`CONTINUE_SHORT=1`): at any tap a listener is
+   waiting on - a search, Go Deeper, or a tile tapped before it was written
+   ahead (`_writer_path == "search"`) - an episode under its floor or without its close is continued once by the
+   same writer, from what was said, inside the cap's room; no filler, no
+   repeats, close last. Written-ahead episodes are not continued - fix 2
+   keeps them out of the cache instead.
+
+*Corrected the same day:* the first write-up, the PR and the rule said
+"search and Go Deeper only". The code was always gated on a listener
+waiting, so a tile tapped before it was written ahead - the reported
+Bills-Packers tile - is continued too; the words were wrong, not the code.
+The tests already covered it - their plan is a myfam tile. `tools/cutoff_eval.py` (in the "Writing run"
+workflow) reports these guards on real episodes.
+
+**Tests.** `tests/test_cutoff_903.py` (46). `tests/conftest.py` turns the
+continuation off unless a test is marked `continuation` (fake writers end
+short by design) and clears `CONTINUE_SHORT`.
+
+**Not verified.** No paid writer run here (no key): how often the real
+writer used another key name, and whether the continuation reads well, need
+a `writing.yml` run on the owner's yes. A continued episode still under 60%
+of the floor is heard but not kept. A college game whose card has no sweep
+line and no scoreboard is now refused rather than written thin.
+
+## 904. FCS football checked against ncaa.com (2026-12-14)
 
 **Asked.** "check the FCS football conferences against the NCAA site".
 
@@ -54243,7 +54359,7 @@ pins the whole FCS to the NCAA's list, school by school
 check against the NCAA's page.
 
 
-## §903 New team logos reach the review page
+## 905. New team logos reach the review page (2026-12-14)
 
 **Asked.** The owner, 12.14: "make sure that I can approve or deny new
 logos in the admin page".
@@ -54257,7 +54373,7 @@ reach it, or never did:
   (read 12.14), 50 sides were `missing`: UConn ("Connecticut"), App State,
   Saint Mary's ("St Marys CA"), Miami (OH) ("Miami-Ohio"), Southern Miss,
   UL Monroe, LIU ("Long Island") and others.
-- A team new to FAM (§901's schools, §902's Saint Francis) waited for the
+- A team new to FAM (§901's schools, §904's Saint Francis) waited for the
   weekly refresh, up to seven days, before its badge was listed.
 - `/admin` gave no sign that anything was waiting.
 
@@ -54274,10 +54390,11 @@ reach it, or never did:
 - The `/admin` menu says "· N waiting" beside Team logos
   (`episode_logos.waiting_count`, what the page counts as "Waiting for
   you", in every league; `logos_waiting` on `/api/admin/tracker`).
-- `tests/test_episode_logos_new_teams_903.py` pins all three.
+- `tests/test_episode_logos_new_teams_905.py` pins all three.
 
 **Left.** The 19 still missing are left as they were: TheSportsDB's lists
 spell them in ways no name in the table reaches (Georgetown, Green Bay,
 TCU's and UTEP's women's sides). They wait on the page as `missing`, where
 the Assign box takes TheSportsDB's id by hand, and the refresh's name
 search (§845) keeps trying.
+**Also.** Numbered §904 and §905: Main took §902 and §903 while this was in review.

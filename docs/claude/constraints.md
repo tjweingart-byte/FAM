@@ -158,7 +158,47 @@
   (`tests/fixtures/legacy_prompts.json`). The key keeps `BROWSE_MINUTES`, so an
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
+<!-- rule:cutoff-guards -->
+- **An episode that stops early is a failure, never a finished episode**
+  *(PROBLEMS.md §903, the owner, 2026-12-14, over "Bills and Packers on
+  Sunday Night", which stopped at 0:20 of a 1:30 tile: "this is severe and
+  unacceptable")*. Five guards, one per way an episode can end short:
+  1. **The reader knows the writer's other words for a section**
+     (`structured_script.ALIASES`: `closing`, `nut graf`, `paragraphs`...) and
+     reads a body paragraph written as an object; a section it still does not
+     know is recorded, and **a close that was never spoken is an error**
+     (`close_lost`), named with why (none written, past its limits, a check
+     removed it).
+  2. **A short or unclosed script is never kept** (`script_generator.not_kept`,
+     `incomplete_reason`): no close, or under `KEEP_FLOOR_SHARE` (60%) of the
+     floor, is heard once and not written to the cache - at the tap, in an
+     edition, the Trending bank and prefetch alike - so one bad write is not
+     what everyone hears for a week. `/admin` -> Pipeline errors -> **Retire an
+     episode** moves a kept one to its archive key (history still replays it)
+     and frees the key.
+  3. **ScoreGuard removes the claim, not the sentence** (`without_claims`,
+     `ScoreGuard.mend`): a score or period it cannot vouch for is cut out and
+     what is left is spoken if it still opens on its subject and keeps five
+     words. **A finished game's card is not written without a final
+     scoreboard** (`_result_needs_scoreboard`): the lookup is asked again, then
+     the sweep's own final (`_swept_final`), else `NoScoreboard` (503, refund,
+     "We can't confirm how this game ended right now").
+  4. **A stream that breaks is aborted, never ended cleanly**: `/api/audio`
+     raises past the first byte; the web player (`pumpOpus(..., needsMarker)`)
+     and the iPhone (`Player.brokeOff`) require the Opus end marker and say
+     the episode broke off when it is missing.
+  5. **A short episode at a tap is continued, not padded**
+     (`_continue_if_short`, `CONTINUE_SHORT=1`): when the writer ended under
+     the floor or without its close, the same writer is asked once to carry
+     on from what was said - no repeats, no filler, close last - inside the
+     room the cap leaves. At every tap a listener is waiting on - a search,
+     Go Deeper, and a tile tapped before it was written ahead
+     (`_writer_path == "search"`); a written-ahead episode is never
+     continued, it is not kept instead (2). Not a cold open and not filler
+     (`rule:no-filler`): it is the rest of the same piece, from the same
+     material, and nothing plays until it is written.
 <!-- rule:structured-scripts -->
+> **Current (PROBLEMS.md §903):** the floor is now enforced, not only reported: see `rule:cutoff-guards`.
 - **A browse episode is a lede, a nut graf, a body and a close, under a hard
   cap held in code** *(PROBLEMS.md §882, the owner, 2026-12-11: "Concise first,
   insightful second. An episode under target is a success. An episode over the
@@ -267,6 +307,7 @@
   what prefetch is, and it is why the browse surfaces get to be instant while
   search waits.
 <!-- rule:no-filler -->
+> **Current (PROBLEMS.md §903):** continuing a short episode at the tap (`rule:cutoff-guards`) is not filler: the same writer finishes the same piece from the same material.
 - **No filler, ever, and no setting for it.** The cold open was deleted, not
   disabled - a knob left behind is an invitation to turn it back on, and this
   one was turned back on by an example file. Nothing plays until the real
@@ -581,6 +622,7 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §903):** an unvouched score or period is cut from its sentence, not the sentence from the episode (`ScoreGuard.mend`); a finished game card is not written without a final scoreboard (`rule:cutoff-guards`).
 > **Current (PROBLEMS.md §883):** a table is a season, not a game: "Arsenal lead the Premier League", "lead the table", "top of the table" are no longer read as who is ahead or as an inning ("top of the" is an inning only before an ordinal or "inning"). A score is still held to the scoreboard; §883's league lookup is what vouches for a league's results.
 > **Current (PROBLEMS.md §880):** the scoreboard also gives the league's word for a game's parts and, where the provider's rows carry per-part figures (BALLDONTLIE's NBA rows do), the score at the end of each finished part and who led at each (`balldontlie_scores.flow_facts`); those lines are history, never where the game stands now. ScoreGuard puts another sport's word right ("three periods" of an NBA game is "three quarters") and removes "led for much of the night" about a side that led at no break. On a hand-over (`TANDEM_CONTINUE`) what was spoken stands: the second call never corrects it aloud. With no scoreboard at all, a final score two wire-graded reports state as a result, under different titles, stands (`score_guard.wire_finals`, the owner 12.12), though the game's state is never taken from it; a scoreboard that answered still overrules every article. Two named teams resolve to their game or none, never a game only one of them plays.
 > **Current (PROBLEMS.md §280):** API-Sports is removed; the scoreboard is BALLDONTLIE's (`balldontlie_scores.ScoreBoard`), whose sentences keep the shapes ScoreGuard reads and whose stuck-feed check is `believable`. The account hold below (`AccountRefused`, `ACCOUNT_RETRY_SECONDS`, the red `/admin` line) went with API-Sports: a key BALLDONTLIE refuses raises `balldontlie.AccountRefused`, recorded as a failed provider (rule:failures-visible), and a plan refusal is not asked again that day.
@@ -2738,6 +2780,7 @@
   so the only thing leaving it out would change is which page saw the tree
   half-built.
 <!-- rule:failures-visible -->
+> **Current (PROBLEMS.md §903):** a stream that breaks mid-episode is aborted, never ended like a whole one; a lost close, an unknown section, an incomplete episode not kept and a continuation are all on the errors page (`rule:cutoff-guards`).
 > **Current (PROBLEMS.md §782):** a server that stops answering says why afterwards. Every wait over a second for a database connection or a store's writer lock is kept with the store, the code that waited and what every busy connection was doing (`db.waits_report`, in health as `database.waits`), and every request is timed by route (`request_times`: health's `requests`, with nobody named; `/api/admin/requests` adds who waited and each app's own launch timings, which the iPhone sends to `/api/client/launch`). A read's bookkeeping - a visit noted, a feed's impressions - is written only when its store is free (`execute_if_free`), never waited for.
 > **Current (PROBLEMS.md §282, the owner 10.15):** an Instant feedback report filed on the player lists the **APIs used** beside its sources and transcript (`app._episode_services`): the search backends that contributed (provenance's `retrievers`), each live and reference source, every live provider the brief asked and what it answered (`live_routing`), and the models and voice configured when it was filed. **Names, never keys**: a credential's value is never read into a report.
 - **Failures must be visible.** Silent success (empty audio, a placeholder tone,
@@ -2942,6 +2985,9 @@
 > `matchup`'s memory and read back at boot. Only where the archive is on
 > Atlas (same `MONGODB_URI`); anywhere else it is off and the pages keep to
 > memory, as before - never a file on the disk. No listener's data.
+> Since §902 the same collection keeps the stock pages' lines and the
+> markets sweep's prices (kinds `stock`, `quote`), read back at boot and
+> for a page memory holds no chart for.
 > **Current (PROBLEMS.md §763):** a second store does not go through
 > `db.connect` when `DATABASE_URL` is set: GDELT's export copy
 > (`gdelt.ExportStore`, `GDELT_EXPORT_LOCAL=1`) opens its file directly,

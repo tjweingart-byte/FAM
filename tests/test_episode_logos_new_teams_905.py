@@ -1,4 +1,4 @@
-"""New teams' logos reach the review page (§903). The owner, 12.14: "make
+"""New teams' logos reach the review page (§905). The owner, 12.14: "make
 sure that I can approve or deny new logos in the admin page".
 
 Two gaps. A school outside the power four was known to the matcher by one

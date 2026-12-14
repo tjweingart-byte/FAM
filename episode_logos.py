@@ -165,7 +165,7 @@ def our_teams() -> dict:
             names = [a for a in aliases] + [f"{a} {nickname}" for a in aliases]
             for league in followable_teams.COLLEGE:
                 add(league, full, names)
-    # Every other Division I school (§903), by each of its names, with and
+    # Every other Division I school (§905), by each of its names, with and
     # without the nickname: one name alone left "UConn", "App State" and
     # "Saint Mary's" unmatched, and never on /admin/episode-logos to approve.
     for school in college_conferences.all_schools():
@@ -659,7 +659,7 @@ class LogoStore:
     def waiting_count(self) -> int:
         """Every logo waiting for a person, in every league: what `waiting`
         lists, counted - the /admin menu's "N waiting" beside Team logos
-        (§903), so a new badge is seen without opening the page."""
+        (§905), so a new badge is seen without opening the page."""
         (n,) = self._conn().execute(
             "SELECT COUNT(*) FROM episode_logos WHERE status != ?"
             " AND (status = ? OR pending_crc != '')",
@@ -692,7 +692,7 @@ class LogoStore:
             except ValueError:
                 continue
             if done.get("catch_up"):
-                continue    # new teams only (§903): never puts the week off
+                continue    # new teams only (§905): never puts the week off
             read = set(done.get("leagues") or ())
             if not read or read - {MARKS}:
                 return dict(done, at=float(at))
@@ -872,7 +872,7 @@ def marks_unseen(held: LogoStore) -> bool:
 
 
 def teams_unseen(held: LogoStore) -> list:
-    """The leagues holding a team of ours with no row at all (§903): a
+    """The leagues holding a team of ours with no row at all (§905): a
     school just added to `college_conferences`, a club just seeded. The
     background job reads those leagues now, so the new badges wait on
     /admin/episode-logos for approval rather than a week. [] before any
