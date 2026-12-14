@@ -1,6 +1,6 @@
-# The picker's topic icons - plan (PROBLEMS.md §895)
+# The picker's topic icons - plan (PROBLEMS.md §896)
 
-> **Current (PROBLEMS.md §896):** the tints per tab below are gone. A drawing has
+> **Current (PROBLEMS.md §897):** the tints per tab below are gone. A drawing has
 > no box: grey (#CFC8DE) until picked, then stroked in the FAM gradient
 > (#F2C46B, #E88FA8, #9F8CF0, top left to bottom right). Team logos and the
 > Sports tab's circles keep their colours in both states.
@@ -41,7 +41,7 @@ chart for "Corporate news", `/pet/` a paw for "Competition".
       Europe), a city its state's pin, a team its league's ball;
    4. the tab's own icon.
    So a node the tree grows tomorrow is covered on the day it appears, by
-   the same steps. `tests/test_subject_icons_895.py` walks both vocabularies
+   the same steps. `tests/test_subject_icons_896.py` walks both vocabularies
    and the additions file and fails if any heading falls through to step 4,
    or names a drawing a client cannot draw.
 3. **One set** (option 3): new drawings are Lucide's (ISC licence, notice

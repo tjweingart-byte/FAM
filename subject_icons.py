@@ -1,4 +1,4 @@
-"""Which drawing a followable subject wears in the picker (PROBLEMS.md §895).
+"""Which drawing a followable subject wears in the picker (PROBLEMS.md §896).
 
 The owner, over the News tab of "Pick what you care about": "This still
 doesn't feel like a finished product. It looks like a place holder." Every
@@ -27,7 +27,7 @@ import re
 from typing import Iterable
 
 #: Every drawing the clients hold. FAM's own (sports, a few subjects) and,
-#: since §895, Lucide's (ISC licence, its notice beside `CAT_ICONS`) and
+#: since §896, Lucide's (ISC licence, its notice beside `CAT_ICONS`) and
 #: six continents drawn for FAM in the same line.
 GLYPHS = frozenset("""
 anime atom bag ball ballot baseball basketball beauty bike boxing briefcase

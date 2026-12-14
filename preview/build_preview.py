@@ -70,7 +70,7 @@ def _follow_tree() -> dict:
         topics_mod.reset_topic_tags()
         try:
             # Every league's sides, as the server lists them (§894), and
-            # each entry's drawing (§895), as `/api/follow/tree` names them.
+            # each entry's drawing (§896), as `/api/follow/tree` names them.
             import followable_teams
             import subject_icons
 

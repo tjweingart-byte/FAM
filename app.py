@@ -12291,7 +12291,7 @@ async def follow_tree(request: Request) -> dict:
     nothing of the listener in it, no model, no network. A team with an
     approved logo carries its address (`logo`, §822): the picker draws the
     logo with the name under it. Every entry names its drawing (`icon`,
-    §895)."""
+    §896)."""
     _read_limit(request)
     import episode_logos
     import team_logos
@@ -12300,7 +12300,7 @@ async def follow_tree(request: Request) -> dict:
     # in a circle as ESPN's Browse page draws them; a team its approved logo.
     # Every league opens to its sides (the owner's 12.13.26 packet II), the
     # ones the tree does not hold listed by `followable_teams`. Every entry's
-    # drawing (§895, `subject_icons`), chosen last so a listed side is drawn
+    # drawing (§896, `subject_icons`), chosen last so a listed side is drawn
     # too: the server chooses, so both clients draw one answer and a node the
     # tree grows is drawn the day it appears.
     import followable_teams

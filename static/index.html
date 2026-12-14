@@ -3482,7 +3482,7 @@
     --coral:#E2694F; --sage:#8FAE9A; --text:#F4EFE4; --text-muted:#ABA3C4; --text-faint:#8A83A0;
     --border:rgba(244,239,228,0.10); --border-strong:rgba(244,239,228,0.20);
     --fg-rgb:244,239,228; --bg-rgb:42,39,51; color-scheme:dark; color:var(--text);
-    /* A topic's drawing (§896): quiet grey until picked, then the FAM
+    /* A topic's drawing (§897): quiet grey until picked, then the FAM
        gradient (#obIcoGrad: #F2C46B, #E88FA8, #9F8CF0); its fills take
        the middle stop. */
     --ico-quiet:#CFC8DE; --ico-g2:#E88FA8;
@@ -3616,7 +3616,7 @@
     min-height:54px; font:inherit; }
   .ob-ico{ flex:none; width:34px; height:34px; border-radius:10px; background:var(--surface);
     color:var(--copper); display:flex; align-items:center; justify-content:center; }
-  /* Quiet until picked (§896, the owner's Mix I): a topic's drawing has
+  /* Quiet until picked (§897, the owner's Mix I): a topic's drawing has
      no box and no tint; it is grey until its + is tapped, then drawn in
      the FAM gradient (#obIcoGrad), so a glance shows what was chosen. A
      team's logo keeps its colours in both states, and the Sports tab's
@@ -3638,7 +3638,7 @@
   .ob-row-t b{ font-size:14px; font-weight:600; overflow-wrap:anywhere; }
   .ob-row-t em{ font-style:normal; font-size:11.5px; color:var(--copper); }
   /* The check (G8): a ring with a + that fills copper and draws a tick. */
-  /* Three states (§895): open, a muted ring with a + the eye finds;
+  /* Three states (§896): open, a muted ring with a + the eye finds;
      pressed, the row squeezes (Motion); picked, copper with a tick, and a
      pop as it fills. */
   .ob-check{ flex:none; position:relative; width:28px; height:28px; border-radius:50%;
@@ -3702,7 +3702,7 @@
   .ob-rowline .ob-row{ border-bottom:0; }
   .ob-more{ flex:none; background:none; border:0; color:var(--text-muted); cursor:pointer;
     min-width:40px; min-height:44px; font-size:18px; margin-left:4px; }
-  /* The arrow's room on a row with nothing under it (§895). */
+  /* The arrow's room on a row with nothing under it (§896). */
   .ob-more-slot{ flex:none; width:40px; margin-left:4px; }
   .ob-sub-rows{ padding-left:22px; }
   /* §747: a sports world's league filter, a sports app's chip row. */
@@ -5645,7 +5645,7 @@
 </style>
 </head>
 <body>
-<!-- The picker's gradient (§896): a picked topic's drawing is stroked with
+<!-- The picker's gradient (§897): a picked topic's drawing is stroked with
      it. The picker is dark in either theme (§735), so one set of stops.
      User space is each glyph's own 24-unit box, so every drawing runs
      copper (top left) to violet (bottom right) alike. -->
@@ -35267,7 +35267,7 @@
     volleyball: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c-1 4 0 7 0 8.5s-3 4.5-7.4 4.3M12 12c2.6 0 6 1.4 8.1 3.3M12 12c1.6-2 2.4-5.4 1.8-8.3"/>',
     paddle:     '<ellipse cx="10" cy="9" rx="5.5" ry="6" transform="rotate(-35 10 9)"/><path d="m13.6 13.6 5.4 5.4"/><circle cx="18" cy="6" r="1.6"/>',
     rugby:      '<ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-45 12 12)"/><path d="m9 15 6-6M10.5 11l2.5 2.5M11 9.5l3.5 3.5"/>',
-    // **Every topic its own picture** (§895, docs/picker-icons.md): the
+    // **Every topic its own picture** (§896, docs/picker-icons.md): the
     // server names one for every node of the tree (`subject_icons.py`).
     // The regions are a lens on the map, from Natural Earth's coastlines
     // (public domain, by way of world-atlas, ISC), drawn for FAM.
@@ -35805,7 +35805,7 @@
     ];
     var WORLD_TABS = { sports: "Sports", world: "News", tech: "Tech", money: "Markets",
       culture: "Culture", business: "Business", health: "Health", science: "Science" };
-    // The tab's own drawing, as `subject_icons.WORLDS` names it (§895).
+    // The tab's own drawing, as `subject_icons.WORLDS` names it (§896).
     var WORLD_ICONS = { sports: "trophy", world: "globe", tech: "chip", money: "chart", culture: "palette",
       business: "briefcase", health: "pulse", science: "atom", local: "pin" };
     // The sports first, most particular first (§830): "College Football" is
@@ -35827,7 +35827,7 @@
       [/athletic training|injur/, "pulse"], [/sports media|broadcast/, "mic"],
       [/ownership|franchise|stadium|contract|trade deadline/, "briefcase"],
       [/film|movie|cinema/, "film"],
-      // Whole words only (§895): "cat" drew a paw for Education, "rate" a
+      // Whole words only (§896): "cat" drew a paw for Education, "rate" a
       // chart for Corporate news, "elect" a ballot for Electric vehicles.
       [/music|\bsongs?\b|\balbums?\b/, "note"], [/\bbooks?\b|\bnovels?\b/, "book"], [/\bfood|\bcook|\bchefs?\b|\bwine\b|restaurant/, "chef"],
       [/\bspace\b|\brockets?\b|\bnasa\b/, "rocket"], [/artificial|\bai\b/, "sparkles"], [/software|\btech\b/, "chip"], [/\bgames?\b|\bgaming\b/, "gamepad"],
@@ -35835,7 +35835,7 @@
       [/\belections?\b|politic|\bvot(e|es|ing)\b/, "vote"], [/health|medic|mental/, "stethoscope"], [/\btravel/, "luggage"], [/\bairlines?\b/, "plane"],
       [/real estate|housing|\bhomes?\b/, "home"], [/\bcars?\b|\bmotor|automo/, "car"], [/\b(pets?|dogs?|cats?|wildlife|animals?)\b/, "paw"],
       [/climate|environment/, "leaf"], [/\blocal\b|\bnews\b$/, "pin"]];
-    // **The server names the drawing** (§895, `subject_icons`): every entry
+    // **The server names the drawing** (§896, `subject_icons`): every entry
     // of the tree carries its `icon`. The word list is for a typed topic the
     // tree does not hold.
     function iconFor(label, world){
@@ -35893,7 +35893,7 @@
     }
     // The icon box: the logo on its light disc, the glyph under it for
     // when the file fails (then the box is a glyph again).
-    // No tint (§896): grey until picked, the gradient once picked (CSS).
+    // No tint (§897): grey until picked, the gradient once picked (CSS).
     function icoHTML(label, world){
       var logo = logoOf(label);
       if(!logo) return '<span class="ob-ico">' + catIcon(iconFor(label, world)) + '</span>';
@@ -36656,7 +36656,7 @@
         + '<div class="ob-tabs" role="tablist">' + tabs + '<i class="ob-underline" aria-hidden="true"></i></div>'
         + '<div class="ob-list" id="obList">' + listHTML() + '</div>';
     }
-    // `o.quiet` (§895): a row on a tab draws no small label - it was the
+    // `o.quiet` (§896): a row on a tab draws no small label - it was the
     // tab's own name on every row ("NEWS & POLITICS" eight times). The label
     // stays where rows come from every tab (For You, search). `o.slot`: in a
     // list where some rows open (›), one that does not keeps the arrow's
@@ -36898,7 +36898,7 @@
         var path = r.querySelector(".tick path");
         if(on){
           A(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], T.check, { delay: T.checkAt });
-          // The check pops as it fills (§895): in, past, home. A move with
+          // The check pops as it fills (§896): in, past, home. A move with
           // nothing shown or hidden, so reduced motion skips it.
           A(r.querySelector(".ob-check"), [{ transform: "scale(1)" }, { transform: "scale(.85)", offset: .35 },
             { transform: "scale(1.08)", offset: .7 }, { transform: "scale(1)" }], T.codePop);
