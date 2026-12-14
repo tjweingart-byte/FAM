@@ -1,4 +1,4 @@
-"""§910: every stock page a card can open gets its chart. §887 and §892
+"""§911: every stock page a card can open gets its chart. §887 and §892
 read lines only for followed companies, eight a two-hour sweep, so Netflix
 and Tesla - on the watchlist, followed by nobody - showed a price and "The
 chart arrives with the next markets read" for good. Now every company a card

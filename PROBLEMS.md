@@ -54570,7 +54570,19 @@ never broken.
 A writer that waited for the plan still fails it; a slow machine does not.
 `run(..., absolute=True)` gives the sentences' times on the same clock.
 
-## 910. Every price card's stock page gets its chart, read by a fifteen-minute job (2026-12-14)
+## 910. "More to explore" cut off the card's description (2026-12-14)
+
+The owner, with a screenshot of Made for you: "Take out the 'More to
+explore' it cuts off the descriptive sentence." A tile that only filled
+the rail's floor drew `filler` ("More to explore") as a line of its own,
+and both clients take a line from the hook for it (`hookLines` on iOS,
+`fitSeedWord` on the web), so the episode's sentence was clipped to one.
+
+**Fixed.** `topics.FILLER_LABEL` is now empty. The field is still sent
+(`test_ios_app_contract`), so an installed app decodes it, draws no line
+and gives the hook its lines back; no client change was needed.
+
+## 911. Every price card's stock page gets its chart, read by a fifteen-minute job (2026-12-14)
 
 **Reported.** The owner, with three stock pages from the iPhone: Meta's had
 a month's line; Netflix's and Tesla's said "The chart arrives with the next
@@ -54609,7 +54621,7 @@ company. A few hundred a day against 570,000.
 **Rule.** `rule:sweep-on-demand` gains a Current note: one more clock,
 whoever is looking, for what is due; nothing a listener does reaches Tiingo.
 
-**Tests.** `tests/test_stock_charts_910.py` (6). §887's and §892's test
+**Tests.** `tests/test_stock_charts_911.py` (6). §887's and §892's test
 sweeps pin `chart_symbols` to their followed list: they test the reads.
 
 **Not verified here.** No Tiingo key here. After the deploy, a Netflix page

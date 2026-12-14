@@ -465,7 +465,7 @@ def _history_lock() -> asyncio.Lock:
 
 
 def stock_history_cap(due: int) -> int:
-    """How many chart requests a round may make (§910): `STOCK_HISTORY_PER_SWEEP`
+    """How many chart requests a round may make (§911): `STOCK_HISTORY_PER_SWEEP`
     on Tiingo's free plan, everything due on a paid one; 0 reads none."""
     cap = int(settings.stock_history_per_sweep or 0)
     if cap <= 0:
@@ -476,7 +476,7 @@ def stock_history_cap(due: int) -> int:
 
 
 async def fill_charts_forever(source: Optional["TiingoSignals"] = None) -> None:
-    """The chart job (§910, the owner 12.14.26: "use the 15-minute job"):
+    """The chart job (§911, the owner 12.14.26: "use the 15-minute job"):
     every `STOCK_CHARTS_SECONDS`, whoever is looking, read whatever a stock
     page lacks - a company with no closes today, a line the sweep's price
     has moved past. Nothing a listener does starts it or reaches Tiingo
@@ -560,7 +560,7 @@ class TiingoSignals(stories.StorySource):
         return ""
 
     def chart_symbols(self) -> list:
-        """Every company a price card can show (§910): the watchlist, the
+        """Every company a price card can show (§911): the watchlist, the
         followed companies, and anything else the sweep has priced. A card
         is drawn only from a swept price (`live_sources.shown_quote`), so
         this is every stock page a listener can open. §887 and §892 read
@@ -573,7 +573,7 @@ class TiingoSignals(stories.StorySource):
         return out
 
     async def read_history(self, timeout: float, now: Optional[float] = None) -> int:
-        """Read what stock pages lack (§887, §892, §910): six months of
+        """Read what stock pages lack (§887, §892, §911): six months of
         daily closes once a UTC day per company a card can show
         (`chart_symbols`), and the week's in-day line when the sweep's price
         has moved past it (`live_sources.intraday_due`). Each is one Tiingo
@@ -641,7 +641,7 @@ class TiingoSignals(stories.StorySource):
         # per symbol per trading day. No request of its own, never awaited.
         _keep_prices(rows, is_open, self.name)
         # The stock pages' lines (§887, §892) are the chart job's since
-        # §910 (`fill_charts_forever`, every STOCK_CHARTS_SECONDS): the
+        # §911 (`fill_charts_forever`, every STOCK_CHARTS_SECONDS): the
         # sweep stays the one request it was.
         threshold = float(settings.stories_market_move_percent)
         # A company somebody follows has a lower bar of its own (§715, the
