@@ -984,13 +984,13 @@ point. Numbers in words, as said: "six hundred twelve yards".
 
 Five lines after the script, never spoken:
 
-<<TITLE: three to six words>>
+<<TITLE: at most 38 characters>>
 
 What it turned out to be *about*, never the question you were asked: the \
 subject by name, then the angle - "Why the Fed Held Rates Again", not "A \
 Costly Pause". No colon, no question mark.
 
-<<SUMMARY: one short plain sentence, six to ten words>>
+<<SUMMARY: one short plain sentence, at most 52 characters>>
 
 <<CATEGORY: its most specific kind - "heavyweight boxing", never "sport">>
 
@@ -1361,15 +1361,15 @@ class ScriptNotes:
     writer_model: str = ""
     #: The effort the writer was asked for, beside its model (§711).
     writer_effort: str = ""
-    #: The tap's reader and request (§896), for the continuation of an
+    #: The tap's reader and request (§903), for the continuation of an
     #: episode that came out short or without its close. In memory only.
     writer_reader: object = None
     writer_request: object = None
     #: Why the continuation ran ("no close", "short"), and how many words it
-    #: added; "" when it did not (§896).
+    #: added; "" when it did not (§903).
     continued: str = ""
     continued_words: int = 0
-    #: Why this finished script may not be kept - "" when it may (§896,
+    #: Why this finished script may not be kept - "" when it may (§903,
     #: `incomplete_reason`). Every store reads it before `put`.
     incomplete: str = ""
 
@@ -1496,7 +1496,7 @@ class PrivatePerson(research_mod.NoEvidence):
 
 class NoScoreboard(research_mod.NoEvidence):
     """A finished game's card asked how it ended, and the scoreboard could
-    not say, twice (§896). A `NoEvidence`, so `/api/audio` answers 503 with
+    not say, twice (§903). A `NoEvidence`, so `/api/audio` answers 503 with
     this sentence and refunds, before a word - never an episode about a
     result with its score, its winner and its close taken out by the score
     guard, which is the one a listener heard stop at 0:20."""
@@ -1520,7 +1520,7 @@ def _scoreboard_final(plan) -> bool:
 
 def _swept_final(plan):
     """A `LiveLookup` built from the sweep's final line for this game's card
-    (§896), or None: "The Buffalo Bills beat the Green Bay Packers 40 to
+    (§903), or None: "The Buffalo Bills beat the Green Bay Packers 40 to
     37." in the shape `ScoreGuard` reads, status final. Code, never a model:
     the line is the provider's own row (`balldontlie_scores.live_line`)."""
     try:
@@ -2018,7 +2018,7 @@ class EpisodePlan:
     game_starts_at: float = 0.0
     #: The sweep's own line for a finished game's card ("Final · Bills
     #: 40–37 Packers", `balldontlie_scores.live_line`) and when it was read
-    #: (§896): the scoreboard the episode is written from when the tap's own
+    #: (§903): the scoreboard the episode is written from when the tap's own
     #: lookup cannot say the game is over. Never in the key.
     game_line: str = ""
     game_read_at: float = 0.0
@@ -2898,13 +2898,13 @@ what it could be about, and let the angle make them want to hear what the
 episode says about it - "Why the Fed Held Rates Again", not "A Pause With
 Consequences". Spell it correctly, even where the question was misspelled:
 
-<<TITLE: three to six words>>
+<<TITLE: at most 38 characters>>
 
 Say in one short plain sentence what the episode is, for somebody deciding from
 a list whether to come back to it - the subject and the angle, no tease, no
 question, nothing the title already says:
 
-<<SUMMARY: six to ten words>>
+<<SUMMARY: six to ten words, at most 52 characters>>
 
 Name the most specific kind of thing it is about, in two to four plain words - \
 "heavyweight boxing", "nutrition", "premier league football", never just \
@@ -3141,7 +3141,7 @@ def editor_trial_arm(plan: "EpisodePlan") -> str:
     return "with" if zlib.crc32(seed) % 2 == 0 else "without"
 
 
-#: The one ask after the heard script (§896). No word of it reaches the
+#: The one ask after the heard script (§903). No word of it reaches the
 #: voice; the writer's answer is read by every guard.
 CONTINUE_INSTRUCTIONS = (
     "Above is the episode exactly as the listener has heard it so far, and "
@@ -3159,7 +3159,7 @@ CONTINUE_INSTRUCTIONS = (
 
 def _continuation_words(plan, said_words: int) -> tuple:
     """(asked, room): the words the continuation is asked for, and the most
-    it may add before the episode's cap (§896)."""
+    it may add before the episode's cap (§903)."""
     import episode_length as L
 
     kind = getattr(plan, "length_kind", "") or ""
@@ -3178,17 +3178,17 @@ def _continuation_words(plan, said_words: int) -> tuple:
 
 
 #: A search's or Go Deeper's floor, as a share of the length it selected
-#: (§896): under it, the tap's continuation runs. A browse episode's floor
+#: (§903): under it, the tap's continuation runs. A browse episode's floor
 #: is its kind's `floor_sec` (`episode_length_config.json`).
 SELECTED_FLOOR_SHARE = 0.5
-#: A finished script under this share of its floor is never kept (§896):
+#: A finished script under this share of its floor is never kept (§903):
 #: the episode a listener heard stop at 0:20 of a minute and a half was
 #: then everybody's for that game's week.
 KEEP_FLOOR_SHARE = 0.6
 
 
 def floor_words(plan) -> int:
-    """The words an episode of this plan should not end under (§896), or 0
+    """The words an episode of this plan should not end under (§903), or 0
     when there is no such floor. Never raises."""
     try:
         import episode_length as L
@@ -3209,7 +3209,7 @@ def _said_words(sentences) -> int:
 
 
 def incomplete_reason(plan, notes, sentences) -> str:
-    """Why a finished script may not be kept, or "" when it may (§896): one
+    """Why a finished script may not be kept, or "" when it may (§903): one
     whose close never reached the voice (and was not continued), or one
     under `KEEP_FLOOR_SHARE` of its floor. Never raises."""
     try:
@@ -3238,7 +3238,7 @@ def _note_incomplete(plan, notes, sentences) -> None:
 
 def not_kept(notes, query: str, where: str) -> bool:
     """True, and said on /admin's errors, when a finished script may not be
-    kept (§896): every store asks this before `put`."""
+    kept (§903): every store asks this before `put`."""
     why = str(getattr(notes, "incomplete", "") or "")
     if not why:
         return False
@@ -3252,7 +3252,7 @@ async def settle_length(generator, plan, notes, sentences: list) -> list:
     """A browse script written ahead of the tap, checked - and repaired
     once when a check asks - before it is kept (rule:content-driven-length).
     The same list for every legacy episode, and the generator untouched.
-    Then judged whole or not (§896, `notes.incomplete`). Never raises."""
+    Then judged whole or not (§903, `notes.incomplete`). Never raises."""
     if ((getattr(notes, "length_plan", None) is None
          and getattr(notes, "structured_stream", None) is None)
             or not hasattr(generator, "settle_length")):
@@ -3440,7 +3440,7 @@ class _ScriptReader:
             sentence = self.scores.reword(clean_for_speech(speech[: match.end()]))
             speech = speech[match.end() :]
             # Only the score or period the scoreboard cannot vouch for is
-            # taken out, when a whole sentence is left (§896); else removed.
+            # taken out, when a whole sentence is left (§903); else removed.
             sentence = self.scores.mend(sentence) if sentence else sentence
             # The retell check before the opening check: a sentence the
             # opening check lets through ends its watch, so it must be one
@@ -3488,7 +3488,7 @@ class _ScriptReader:
                 and self.repeats.allow(tail):
             out.append(self._checked(tail))
         if self.structured is not None:
-            # After the tail (§896): a script's last sentence is held until
+            # After the tail (§903): a script's last sentence is held until
             # here, and it is usually the close - judged before it, every
             # close read as lost (§883 review's open item).
             self.heard.extend(out)
@@ -3596,7 +3596,7 @@ class _ScriptReader:
 
     def _note_lost_sections(self) -> None:
         """A structured script that lost a section, on /admin's errors as an
-        error, not a notice (§896): an episode with no close is the one a
+        error, not a notice (§903): an episode with no close is the one a
         listener hears stop in the middle of its story. Never raises."""
         try:
             stream = self.structured
@@ -5138,7 +5138,7 @@ class ScriptGenerator:
     async def _result_needs_scoreboard(self, plan: EpisodePlan,
                                        notes: ScriptNotes | None) -> EpisodePlan:
         """A game card tapped once its game is over asks how it ended (§859):
-        written only from a scoreboard that says final (§896). The lookup is
+        written only from a scoreboard that says final (§903). The lookup is
         asked once more when the first did not say so; still not, no episode
         (`NoScoreboard`), before a word. Every other plan passes untouched."""
         if str(getattr(plan, "game_state", "") or "") != "final" or _scoreboard_final(plan):
@@ -5158,7 +5158,7 @@ class ScriptGenerator:
             return again
         swept = _swept_final(plan)
         if swept is not None:
-            # The sweep read this game final from the same provider (§896):
+            # The sweep read this game final from the same provider (§903):
             # its line is the scoreboard - a college side the tap's lookup
             # could not resolve (§859) is still told with its result.
             pipeline_errors.record("live", "a finished game was written from the "
@@ -5189,7 +5189,7 @@ class ScriptGenerator:
         finally:
             await written.aclose()
         # An episode that came out short or lost its close is continued from
-        # what was said, once, at a tap (§896) - never ahead, where a script
+        # what was said, once, at a tap (§903) - never ahead, where a script
         # that is still incomplete is simply not kept.
         more = self._continue_if_short(plan, notes, said)
         try:
@@ -5209,7 +5209,7 @@ class ScriptGenerator:
                                  notes: ScriptNotes | None,
                                  said: list) -> AsyncIterator[str]:
         """The episode a listener is hearing, continued once from what was
-        said (§896), when it came out under its floor or without its close.
+        said (§903), when it came out under its floor or without its close.
 
         The owner, over an episode that stopped at 0:20 of a minute and a
         half: "severe and unacceptable". The writer's own request is sent

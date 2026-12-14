@@ -406,7 +406,7 @@ _PERIOD_LEAD = re.compile(
     r"through|midway through|by|before|after|until|to start|to open|to end|"
     r"at the start of|at the end of|at the half of|going into)\s+)?"
     r"(?:\bthe\s+)?)$", re.I)
-#: The fewest words a mended sentence keeps (§896): fewer is a fragment.
+#: The fewest words a mended sentence keeps (§903): fewer is a fragment.
 MENDED_LEAST = 5
 
 
@@ -414,7 +414,7 @@ def without_claims(sentence: str) -> str:
     """`sentence` with every score and every period phrase taken out, with
     the words that lead into them ("by", "early in the"), or "" when what is
     left is not a sentence: one that loses its first words, keeps under
-    `MENDED_LEAST` words, or loses nothing (§896)."""
+    `MENDED_LEAST` words, or loses nothing (§903)."""
     text = " ".join(str(sentence or "").split())
     if not text:
         return ""
@@ -468,7 +468,7 @@ class ScoreGuard:
         live_domain = str(getattr(live, "domain", "") or "")
         self.active = domain == "sports" or live_domain == "sports"
         self.dropped: list = []
-        #: Sentences spoken with only a score or a period taken out (§896),
+        #: Sentences spoken with only a score or a period taken out (§903),
         #: as "why: was -> now".
         self.mended: list = []
         self.spoken = 0
@@ -663,10 +663,10 @@ class ScoreGuard:
     def mend(self, sentence: str) -> str:
         """The sentence as it may be spoken: itself when nothing in it needs
         the scoreboard, the sentence with only the unvouched score or period
-        taken out when that leaves a whole sentence the guard passes (§896),
+        taken out when that leaves a whole sentence the guard passes (§903),
         else "" - removed, as `allow` removes it.
 
-        Found in §896's Bills-Packers recap, written with no scoreboard:
+        Found in §903's Bills-Packers recap, written with no scoreboard:
         removing the whole sentence took "The Bills beat the Packers ... on
         Sunday night" with the score, and an episode can then never say who
         won.

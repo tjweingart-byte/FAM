@@ -976,7 +976,7 @@ window.FamAudio = (function () {
             if (finalLength >= 0 && totalSamples > finalLength) totalSamples = finalLength;
             if (needsMarker && finalLength < 0 && received > 0) {
               // The server writes the end marker only after the whole
-              // episode (§896): a stream that ended without it broke, and
+              // episode (§903): a stream that ended without it broke, and
               // ending it as finished is the cut-off a listener heard as
               // the episode stopping. It is asked for again by its id, or
               // played out and said to have broken off.

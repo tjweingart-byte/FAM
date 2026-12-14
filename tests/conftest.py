@@ -42,7 +42,7 @@ import pytest
 #: setting is a deliberate two-line change and not an invisible one.
 FAM_ENVIRONMENT = (
     "ALLOW_TOPUPS", "ANTHROPIC_API_KEY",
-    # §896: the tap's continuation of a short episode.
+    # §903: the tap's continuation of a short episode.
     "CONTINUE_SHORT",
     # Found when the name pattern above learned digits (§237): read by
     # config.py all along, and never cleared.
@@ -109,7 +109,7 @@ FAM_ENVIRONMENT = (
     # suite that quietly skips every tree behaviour and still reports green -
     # and one with a tree on their machine must not have it rank a test's
     # feed, which is what `CATEGORIES_DB` reaching the suite would do.
-    "CATEGORIES", "CATEGORIES_PLACE", "CATEGORIES_MODEL", "CATEGORIES_EFFORT",
+    "CATEGORIES", "CATEGORIES_PLACE", "CATEGORIES_MODEL", "CATEGORY_SCREEN_MODEL", "CATEGORIES_EFFORT",
     "CATEGORIES_MAX_TOKENS", "CATEGORIES_PLACE_TIMEOUT_SECONDS",
     "CATEGORIES_WINDOW_DAYS",
     "CATEGORIES_GATE", "CATEGORIES_GATE_BATCH",
@@ -451,7 +451,7 @@ def pytest_configure(config):
         "SQLite backend, skipped when DATABASE_URL puts the stores in Postgres (§243)")
     config.addinivalue_line(
         "markers",
-        "continuation: the tap's continuation of a short episode stays on (§896)")
+        "continuation: the tap's continuation of a short episode stays on (§903)")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -514,11 +514,11 @@ def a_test_is_a_request():
 
 @pytest.fixture(autouse=True)
 def no_tap_continuation(request):
-    """The tap's continuation of a short episode (§896) off, except where a
+    """The tap's continuation of a short episode (§903) off, except where a
     test asks for it (`@pytest.mark.continuation`): the suite's fake writers
     answer a sentence or two, which a real tap would continue, and the tests
     written before it count one writer call. Production's default is on
-    (`CONTINUE_SHORT=1`); `tests/test_cutoff_896.py` holds it."""
+    (`CONTINUE_SHORT=1`); `tests/test_cutoff_903.py` holds it."""
     import sys
 
     import config

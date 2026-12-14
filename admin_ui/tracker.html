@@ -36,8 +36,10 @@
   a.ghost { text-decoration:none; display:inline-block; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
   .grid { display:grid; gap:14px; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:14px; }
-  .kpi { background:var(--panel); padding:12px 14px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:14px; }
+  /* Lines drawn by each tile, not by the grid showing through its gaps: a
+     short last row leaves panel, never a block of line colour. */
+  .kpi { background:var(--panel); padding:12px 14px; box-shadow:0 0 0 1px var(--line); }
   /* Keith's figures (§494): a share of a limit as a bar. */
   .sharebar { height:6px; width:110px; background:var(--surface); border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
   .sharebar i { display:block; height:100%; background:var(--green); }
@@ -790,7 +792,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       </div>
       <div class="subsection" id="retireBox" data-errbox="retire" hidden>
         <h2>Retire an episode</h2>
-        <p class="sub">An episode that cut off, or says something wrong, is everybody's until its window ends - a game card's result for a week (§896). Find it by words from its question or title; <b>Retire</b> takes it out of service: anyone who already heard it can still replay it from their history, and the next tap writes it again. Each row says how long it is and how it ends.</p>
+        <p class="sub">An episode that cut off, or says something wrong, is everybody's until its window ends - a game card's result for a week (§903). Find it by words from its question or title; <b>Retire</b> takes it out of service: anyone who already heard it can still replay it from their history, and the next tap writes it again. Each row says how long it is and how it ends.</p>
         <form id="retireFind" class="row"><input id="retireWords" type="search" placeholder="e.g. Bills and Packers" aria-label="Words from the episode's question or title"> <button class="btn" type="submit">Find</button></form>
         <div id="retireList"></div>
       </div>
@@ -1040,7 +1042,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
-  // Retire an episode (§896): find kept episodes by words, retire one.
+  // Retire an episode (§903): find kept episodes by words, retire one.
   function findToRetire(ev) {
     if (ev) ev.preventDefault();
     var box = document.getElementById("retireList");
@@ -1547,8 +1549,8 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     }
     var html = tile("Agents per episode · " + c.days + " days", c.agents || {}) +
       tile("Claude per episode · " + c.days + " days", c.claude || {}) +
-      '<div class="kpi cost"><span>Nightly agent jobs</span><b>' + num(c.nightly_usd_per_month, "USD") +
-      '</b><em>a month at this rate · any volume</em></div>';
+      '<div class="kpi cost"><span>Nightly jobs</span><b>' + num(c.nightly_usd_per_month, "USD") +
+      '</b><em>agents and the category screen · a month at this rate · any volume</em></div>';
     $("kpis").insertAdjacentHTML("beforeend", html);
     $("keithCost").innerHTML = '<div class="kpis">' + html + '</div><p class="sub">' +
       Number(c.episodes || 0).toLocaleString() + ' episodes written in ' + c.days + ' days. ' + esc(c.note || "") + '</p>' +
@@ -1571,7 +1573,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     var rows = row("¢ per episode", function (d) { return d.cents_per_episode == null ? '—' : d.cents_per_episode.toFixed(2) + '¢'; }, "costday-total") +
       row("Episodes written", function (d) { return Number(d.episodes || 0).toLocaleString(); }) +
       row("Claude, all", function (d) { return usd(d.claude_usd); }) +
-      row("less nightly agents", function (d) { return d.nightly_usd ? '−' + usd(d.nightly_usd) : '—'; });
+      row("less nightly jobs", function (d) { return d.nightly_usd ? '−' + usd(d.nightly_usd) : '—'; });
     rows += top.map(function (s) { return row(s, function (d) { return usd((d.sources || {})[s] || 0); }); }).join("");
     if (rest.length) rows += row("other (" + rest.length + ")", function (d) {
       return usd(rest.reduce(function (t, s) { return t + ((d.sources || {})[s] || 0); }, 0)); });

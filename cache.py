@@ -705,7 +705,7 @@ def kept_pin_seconds() -> float:
 
 
 def _kept_row(key, title, query, sentences, created, origin, plays) -> dict:
-    """One kept episode as /admin's "Retire an episode" lists it (§896)."""
+    """One kept episode as /admin's "Retire an episode" lists it (§903)."""
     try:
         said = json.loads(sentences) if isinstance(sentences, str) else list(sentences or ())
     except ValueError:
@@ -2156,7 +2156,7 @@ class SqliteScriptCache:
         return target
 
     def retire(self, key: str) -> str:
-        """Take the episode under `key` out of service (§896): moved, with
+        """Take the episode under `key` out of service (§903): moved, with
         its audio, to its archive key - as a re-write moves it - so a
         listener's history still replays what they heard, and the key is
         left empty so the next tap writes it again. The archive key, or ""
@@ -3369,7 +3369,7 @@ class SqliteScriptCache:
 
     def find_kept(self, words: str, limit: int = 20) -> list[dict]:
         """Kept episodes whose question or title holds `words`, newest first
-        (§896): for /admin's "Retire an episode". Archive copies are left
+        (§903): for /admin's "Retire an episode". Archive copies are left
         out - they are already out of service."""
         like = "%" + " ".join(str(words or "").lower().split())[:200] + "%"
         rows = self._conn().execute(

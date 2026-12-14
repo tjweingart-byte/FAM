@@ -846,7 +846,7 @@ class Prefetcher:
         import script_generator as _incomplete
 
         if _incomplete.not_kept(notes, candidate.query, "prefetch"):
-            # Short or without its close (§896): paid for, never kept.
+            # Short or without its close (§903): paid for, never kept.
             self.ledger.failures += 1
             return "failed"
 

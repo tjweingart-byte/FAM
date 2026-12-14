@@ -2177,7 +2177,7 @@ class PodcastPipeline:
 
         writes = bool(self.cache and self.cache_writes and shareable
                       and stats.script)
-        # Short or without its close (§896): heard by this listener, never
+        # Short or without its close (§903): heard by this listener, never
         # kept - a game card's result would be everybody's for a week.
         if writes:
             import script_generator

@@ -165,14 +165,28 @@ struct ScoreCardFace: View {
                         } else if card.state == "scheduled" {
                             let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
                             if let space = start.firstIndex(of: " ") {
-                                Text(String(start[start.index(after: space)...]))
-                                    .font(FAMFont.body(13, .medium))
-                                    .foregroundStyle(FAMColor.text)
-                                    .fixedSize()
+                                // On a score's line height, so a game is one
+                                // height before, during and after (12.14.26).
+                                ZStack {
+                                    Text("0  -  0").font(FAMFont.body(20, .semibold)).hidden()
+                                    Text(String(start[start.index(after: space)...]))
+                                        .font(FAMFont.body(13, .medium))
+                                        .foregroundStyle(FAMColor.text)
+                                        .fixedSize()
+                                }
+                                .accessibilityElement(children: .combine)
                             }
                         }
-                        if card.state == "live" {
-                            ForEach(LiveCardText.detailLines(card.detail), id: \.self) { part in line(part) }
+                        // The clock's two lines are kept whatever the state
+                        // (12.14.26, the owner: "A game being live versus not
+                        // live shouldn't change the size vertically").
+                        ZStack(alignment: .top) {
+                            VStack(spacing: 0) { line(" "); line(" ") }.hidden()
+                            if card.state == "live" {
+                                VStack(spacing: 0) {
+                                    ForEach(LiveCardText.detailLines(card.detail), id: \.self) { part in line(part) }
+                                }
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -185,7 +199,7 @@ struct ScoreCardFace: View {
                         Text(odds.line)
                             .font(FAMFont.mono(10))
                             .foregroundStyle(FAMColor.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
                         Text("POLYMARKET")
                             .font(FAMFont.mono(8.5))
                             .tracking(0.7)
@@ -194,6 +208,10 @@ struct ScoreCardFace: View {
                     .padding(.top, 2)
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("Polymarket: \(odds.line). A forecast, not a result.")
+                } else {
+                    // The prices' line, held empty, so every game is one height.
+                    Text(" ").font(FAMFont.mono(10)).padding(.top, 2).hidden()
+                        .accessibilityHidden(true)
                 }
             } else {
                 Text(game.title)
@@ -1064,12 +1082,27 @@ struct LiveSearchSheet: View {
             let conference = chosenSub == "top25" ? "" : chosenSub
             let kept: [TeamSearchRow] = teams.filter { row in
                 guard row.groups.contains(league) else { return false }
-                return conference.isEmpty || row.conference == conference
+                return conference.isEmpty || row.conference(in: league) == conference
             }
             // Typing never leaves a filter on that shows nothing (§747):
             // what was typed for is shown wherever it is.
-            let shown: [TeamSearchRow] = typed && kept.isEmpty ? teams : kept
-            return [("", shown.sorted(by: byName))]
+            if typed && kept.isEmpty { return [("", teams.sorted(by: byName))] }
+            // A college sport with no conference picked: a section per
+            // conference, in the server's order (the owner 12.14.26: "it
+            // should be broken down by conference").
+            let confs = chosenTop?.conferences ?? []
+            if chosenSub.isEmpty && !confs.isEmpty {
+                var out: [(String, [TeamSearchRow])] = []
+                for c in confs + [""] {
+                    let group = kept.filter { row in
+                        let mine = row.conference(in: league)
+                        return c.isEmpty ? !confs.contains(mine) : mine == c
+                    }
+                    if !group.isEmpty { out.append((c.isEmpty ? "Other" : c, group.sorted(by: byName))) }
+                }
+                return out
+            }
+            return [("", kept.sorted(by: byName))]
         }
         let mine = typed ? [] : teams.filter { $0.following || model.liveFollowed.contains($0.name) }
         var out: [(String, [TeamSearchRow])] = []

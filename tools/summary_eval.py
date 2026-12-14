@@ -41,7 +41,7 @@ CURRENT_REQUEST = (
     "Say in one short plain sentence what the episode is, for somebody deciding from\n"
     "a list whether to come back to it - the subject and the angle, no tease, no\n"
     "question, nothing the title already says:\n")
-CURRENT_RULE = "<<SUMMARY: one short plain sentence, six to ten words>>"
+CURRENT_RULE = "<<SUMMARY: one short plain sentence, at most 52 characters>>"
 
 CANDIDATE_REQUEST = (
     "Then the one line that sits under that title on a card, for somebody deciding\n"
@@ -51,7 +51,7 @@ CANDIDATE_REQUEST = (
     "episode holds. Never a tease, never a question, never \"this episode\", never\n"
     "what the title already says, and nothing the episode did not say:\n")
 CANDIDATE_RULE = ("<<SUMMARY: the most surprising concrete fact in it, plainly, "
-                  "six to ten words>>")
+                  "at most 52 characters>>")
 
 #: Across the facets a card shelf holds; the first is the kind of request
 #: §759's card came from, built as `mixes` builds it.

@@ -732,21 +732,14 @@ struct TileCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, 3)
                 }
-                Text(tile.cardHeading)
-                    .font(FAMFont.heading(titleSize, .semibold))
-                    .foregroundStyle(Self.cardText)
-                    .lineSpacing(titleSpacing)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-                if !tile.liveLine.isEmpty { liveLine.padding(.top, 5) }
-                // Why it is here, when the answer is "you follow it" (§696,
-                // `seedBecauseHTML`): a line of its own; the hook stays the
-                // episode's.
-                // Else what it sits next to, else the filler's honest
-                // words (§713).
-                if !becauseText.isEmpty { because.padding(.top, 5) }
-                // Right under the title (the owner: "and right under the title").
-                hook.padding(.top, 2)
+                // Four lines of words, shared (§899, `fitSeedWords`): a
+                // hidden two lines of title and two of line set the height
+                // at any text size, and the words lie over it, so every
+                // tile on a rail is one height.
+                wordsFrame
+                    .hidden()
+                    .overlay(alignment: .topLeading) { words }
+                    .clipped()
             }
             .padding(.horizontal, 10)
             .padding(.top, 7)
@@ -798,6 +791,48 @@ struct TileCard: View {
                 menu = true
             }
         }
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(tile.cardHeading)
+                .font(FAMFont.heading(titleSize, .semibold))
+                .foregroundStyle(Self.cardText)
+                .lineSpacing(titleSpacing)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+            if !tile.liveLine.isEmpty { liveLine.padding(.top, 5) }
+            // Why it is here, when the answer is "you follow it" (§696,
+            // `seedBecauseHTML`): a line of its own; the hook stays the
+            // episode's.
+            // Else what it sits next to, else the filler's honest
+            // words (§713).
+            if !becauseText.isEmpty { because.padding(.top, 5) }
+            // Right under the title (the owner: "and right under the title").
+            hook.lineLimit(hookLines).padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Two lines of title and two of line, never drawn: the words' height.
+    private var wordsFrame: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("A\nA").font(FAMFont.heading(12, .semibold)).lineSpacing(12 * 0.08)
+            Text("A\nA").font(FAMFont.body(10)).lineSpacing(2).padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The line's share of the four (§899): three under a title short enough
+    /// to be one line whatever its letters (`startup.TITLE_ONE_LINE_CHARS`),
+    /// two under a longer one, one fewer for a score or a filler line. The
+    /// web measures the title as drawn; here the server's count decides.
+    private var hookLines: Int {
+        var lines = tile.cardHeading.count <= 18 ? 3 : 2
+        if !tile.liveLine.isEmpty { lines -= 1 }
+        if !becauseText.isEmpty { lines -= 1 }
+        return max(1, lines)
     }
 
     private var titleSize: CGFloat {
@@ -1009,7 +1044,7 @@ struct TileCard: View {
             default: text = Text("Playing across FAM now")
             }
         }
-        // The whole line, never clamped to two with "…" (the owner, on iOS).
+        // Held to its share of the tile's four lines by `words` (§899).
         return text
             .font(FAMFont.body(10))
             .foregroundStyle(Self.cardText.opacity(0.86))

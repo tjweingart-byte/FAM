@@ -117,7 +117,7 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
     /// explained; "" otherwise, so the app says "Could not generate that
     /// briefing" (`onGenerationFailed`).
     private(set) var failureWords = ""
-    /// The stream ended cleanly with no end marker (§896): the server
+    /// The stream ended cleanly with no end marker (§903): the server
     /// writes it only after the whole episode, so the rest broke. What
     /// arrived plays out, then the listener is told it broke off - never a
     /// finished episode.

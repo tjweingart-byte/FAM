@@ -5282,6 +5282,10 @@ def _side_followed(label: str, own: set, league: str = "",
         return True
     if league in ft.SOCCER and any(ft.same_team(label, o, league) for o in own):
         return True
+    # A school by any of its names (§901): the scoreboard's "San Diego St
+    # Aztecs" is the "San Diego State Aztecs" the picker followed.
+    if league in ft.COLLEGE and any(ft.same_team(label, o, league) for o in own):
+        return True
     return bool(schools) and league in ft.COLLEGE and ft._school_of(label) in schools  # noqa: SLF001
 
 
@@ -5529,7 +5533,7 @@ def sweep_game(topic_id: str) -> Optional[dict]:
                              live_facts.FINAL: "final"}.get(status, "")
             # The card's own line ("Final · Bills 40–37 Packers"), so a
             # finished game's tap has the sweep's final when its own lookup
-            # cannot say (§896).
+            # cannot say (§903).
             card["line"] = _line or ""
             card["read_at"] = best[0]
         start = balldontlie_scores.start_of(row)

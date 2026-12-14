@@ -292,7 +292,7 @@ Audio and the opening
   vibed moves to `kept/` (IA), the rest is deleted. `OfflineShelf` keeps
   finished episodes on the device, `sw.js` the shell. [no-audio-files]
 - **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time [duration-ceiling] [structured-scripts] [selected-length-holds]
-- **Ending early fails** §896: a lost close errs, short is never kept, a
+- **Ending early fails** §903: a lost close errs, short is never kept, a
   score is cut not its sentence, broken streams abort, a tap continues [cutoff-guards]
 - **Two transport gestures, both stay**: draggable bar (clamped to what is
   written) and ±15s. One transport: `setPlayState` alone moves audio and redraws
@@ -390,7 +390,7 @@ Caching and prefetch
 - A prefetch candidate carries a reason; sources never call a model or
   network. [candidate-reason]
 - **Brief: Haiku 5.5, medium**, untimed; **writer: Haiku, low; medium ahead**;
-  composer, placer, thumbnails `MODEL`; priced per model. [small-calls-haiku]
+  composer `MODEL`, the rest Haiku; priced per model. [small-calls-haiku]
 - **Writer savings change no word and cost no episode**: its
   instructions are one cacheable block (`PROMPT_CACHE`); every writer
   written ahead is batched (editions, write-ahead, prefetch), read by the same

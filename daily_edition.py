@@ -637,7 +637,7 @@ def _finish(pending: "_Pending", sentences: list, cache, length: int,
     import script_generator
 
     if script_generator.not_kept(notes, query, "edition"):
-        # Short or without its close (§896): left unwritten, so a tap writes
+        # Short or without its close (§903): left unwritten, so a tap writes
         # it whole rather than every listener hearing this one.
         return {"status": "failed", "key": key, "dollars": dollars, "ei": ei,
                 "detail": "not kept: " + notes.incomplete}

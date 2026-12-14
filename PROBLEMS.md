@@ -53860,7 +53860,401 @@ test holds every alias off `shared_nicknames`. Aliases are read from the seed
 at each reload, so the deployment needs no migration; "Boston Bruins" and
 "Edmonton Oilers" still match their nodes by name.
 
-## 896. An episode stopped at 0:20 of a 1:30 tile: five guards against an episode that ends early (2026-12-14)
+## 896. Every topic in the picker wears a drawing of its own (2026-12-14)
+
+**What the owner said.** Over a screenshot of "Pick what you care about",
+News tab, the left column and the right column circled: "This still
+doesn't feel like a finished product. It looks like a place holder for
+something that's more polished." Asked for ten options, the owner picked
+1 (a picture of its own for every topic - "make sure this covers all
+topics and is logical (make a full plan first, then execute)"), 3 (one
+consistent set), 5 (a tint per section), 6 (the + in one column), 7 (the +
+as a real three-state button) and 9 (no repeated section label). Not 4
+(bigger tinted circles), not 10 (tray). Not 8 (a "6 more" line in place of
+the arrow): "that is a bad solution. It should only have an arrow if it has
+subcategories."
+
+**Why every row looked the same.** Both clients chose a drawing with a word
+list and fell back to the tab's. Nothing on the News tab matched
+("Africa", "Diplomacy & foreign policy", "International Organizations"),
+so every row drew the newspaper. Three patterns also matched inside words:
+`cat` drew a paw for Education, `rate` a chart for Corporate news, `elect`
+a ballot for Electric vehicles; `athletics` drew a running shoe for the
+Oakland Athletics.
+
+**The plan** (`docs/picker-icons.md`, with the whole table written from the
+code by `tools/subject_icons_table.py --write`).
+
+- **The server chooses** (`subject_icons.py`): `/api/follow/tree` carries
+  `icon` on every entry, and both clients draw the name, keeping their word
+  list (now whole words) only for a typed topic the tree does not hold. A
+  node's drawing is its own name in `NAMED` (every heading of the seed tree
+  and of the owner's handoff tree, by hand), else a whole-word pattern (on
+  Sports the sports patterns alone: "Carolina Hurricanes", "Houston
+  Rockets"), else its parent's (Boeing draws Airlines' plane, France
+  Europe's map, a team its league), else its tab's. So a node the tree grows
+  is drawn the day it appears. Faiths: Christianity and the Catholic Church
+  draw a church; Islam, Judaism, Hinduism and Buddhism the neutral praying
+  hands - the set has no accurate symbol for them, and a wrong one is worse.
+- **One set.** 119 new drawings from Lucide (ISC; notice beside
+  `CAT_ICONS`), drawn at FAM's 1.6 stroke like the existing sports drawings.
+  The six regions are a circular lens on the map, cut from Natural Earth's
+  110m coastlines (public domain, via `world-atlas`) in an orthographic
+  projection centred on each region, simplified to about 1.3 KB each.
+  `tools/ios_icons.py` regenerated `SubjectIcons.swift` (182 drawings).
+  Hand-traced continent outlines were tried first and read as scribbles at
+  18 px.
+- **Tints**: News copper, Sports green, Tech blue, Markets teal, Culture
+  rose, Business amber, Health red, Science violet - ground at 14%, line at
+  full; For You's rows take their own tab's. Box size unchanged (option 4
+  was declined).
+- **The + column**: in a list where some rows open, a row that does not
+  keeps an empty slot the arrow's width (`.ob-more-slot`; Swift a clear 40
+  pt frame). Sub-rows keep it too.
+- **The +**: 28 px, ring in `--text-faint` with a + in the text's colour
+  (was a near-invisible `--border-strong` ring with a muted +); picked
+  fills copper, draws the tick and pops 0.85 -> 1.08 -> 1 over `codePop`
+  (180 ms). Reduced motion: no pop (`A()` drops a move that hides nothing;
+  Swift checks `accessibilityReduceMotion`).
+- **No repeated label**: rows on a tab (and a league's or a sport's opened
+  list) draw no small label; For You and search keep it, since their rows
+  come from every tab.
+
+**Coverage.** Both trees, 1,365 entries: every heading is chosen by
+name or pattern (none defaulted to its tab); within a tab every heading
+differs but the NBA and the WNBA (both basketball, both wear their logo).
+
+**Tests.** `tests/test_subject_icons_896.py` (15): every drawing named is
+drawable on both clients; no heading of either tree defaults; every entry
+of both trees wears one; headings on a tab told apart; regions; children
+inherit; team names are not subjects; whole words; faiths; endpoint and
+preview dress the tree; both clients draw the server's first; credits;
+tints on both; quiet rows and the arrow's room; the check's states and pop.
+`test_logos_picker_830` updated for the league row's new call (the same
+condition).
+
+**Not verified.** The Swift was not compiled (no toolchain here); the iOS
+changes are small and mirror the web, but build 27 should be looked at on
+a phone. The production tree holds nodes neither vocabulary here has (the
+screenshot's "International Organizations" is in neither; it is named in
+`NAMED`); anything else new is drawn by its parent, which the test cannot
+see until it exists.
+
+## 897. The picker's drawings: quiet until picked (2026-12-14)
+
+The owner did not like §896's drawings ("These don't look very good to me")
+and asked for a slideshow of ten styles. They chose two of them (3, a
+gradient line; 10, a minimal drawing with a dot in the tab's colour), saw
+nine ways to mix them in a second deck, and picked Mix I: "Go mix 1, but
+remove the dots from the top right. Sports teams should keep their logos,
+and they should have color the whole time."
+
+So a topic's drawing in the picker now has no box, no tint and no dot. It
+is grey (#CFC8DE) until its + is tapped, then stroked in the FAM gradient
+(#F2C46B, #E88FA8, #9F8CF0, top left to bottom right), and its name goes
+from muted to full weight. The tray's picked slots use the gradient too.
+A team's logo keeps its colours in both states, and the Sports tab's circles
+are untouched. (Merged with §894, which made a league's teams rows with the
+logo on the left: those rows wear the logo in colour, picked or not; a side
+without a logo is grey until picked, like any topic.)
+
+- Web: one `<linearGradient id="obIcoGrad">` at the top of the body, in
+  each glyph's 24-unit user space, so every drawing runs the same way.
+  The picker is dark in either theme (§735), so the colours are declared
+  once, with the door's palette (`--ico-quiet`, `--ico-g2` for fills, as
+  a gradient cannot be a currentColor). `icoHTML` no longer writes
+  `data-w`; the eight `--tint` rules are gone.
+- iOS: `DoorTint` is replaced by `DoorIconGradient` (quiet grey, picked
+  gradient), applied as the row's `foregroundStyle`; the tray uses it too.
+- `tests/test_subject_icons_896.py`: the tint test is replaced by one that
+  pins the states on both clients and the absence of a dot.
+
+Not verified: the Swift is not compiled here (no toolchain); look at the
+picker on a phone in the next build. The web was checked in screenshots of
+the preview in both themes.
+
+## 898. An NFL card's quarter, and one height for every game card (2026-12-14)
+
+**What the owner saw.** DailyFAM's "Your teams and stocks" strip: UCLA vs
+WASH (NCAAB) live with "14:32 / 2nd Half" under the score, Bills vs Packers
+(NFL) live with nothing under it, and the two cards different heights. "Can
+we add quarter and time to the NFL tiles?"; "A game being live versus not
+live shouldn't change the size vertically, and every game that's live should
+display the score and the time of the game."
+
+**Cause.** `balldontlie_scores.SHAPES["nfl"]` had `period=""`, so a live NFL
+card built no "5:21 - 2nd Quarter". BALLDONTLIE's published NFL spec
+(`www.balldontlie.io/openapi/nfl.yml`, read this time) shows why it matters
+less than it looks: `NFLGame` has **no** period or clock field at all - only
+`status`, `status_state` and the quarters' points. The clock exists only in
+play-by-play (`/nfl/v1/plays`: `period`, `clock_display`), which is
+chronological and paged (two or more reads per game to reach the latest
+play), so it was not added to the sweep unasked ([sweep-on-demand]).
+
+**Changed.** `where_shown` / `where_said` read the provider's detail, then a
+numbered `period` (NFL now `quarter`, like the NCAAF), and only when there is
+no period, a `status` that names a part of the game ("2nd Quarter",
+"Halftime", "Q3 0:12", "End of 3rd"; never a state word or a start time) -
+an NBA row's "2nd Qtr" never wins over the clock built from `period` and
+`time`. A quarter past the fourth, or a half past the second, is overtime
+("OT", "2OT"; said "overtime"), never a "5th Quarter". Every game card (web `scoreCardHTML`,
+iOS `ScoreCardFace`) keeps a two-line slot for the clock and one line for
+Polymarket's prices whatever its state, and a start time sits on a score's
+line height, so a game going live, or final, never changes the strip's
+height. Odds stay on one line: the prices shorten with "…", and the
+"Polymarket" label, which is what marks them as a forecast, never does.
+
+**Not verified.** No key here: what the NFL's `status` says mid-game is
+unseen. If it is only "In Progress", NFL cards still show no quarter, and
+the honest next step is a play-by-play read per live NFL game (the owner's
+call: it costs reads every sweep).
+
+**Also.** A study of six ways to keep DailyFAM's episode tiles one height
+(character caps, ellipsis clamp, title only, words on the picture, a shared
+four-line budget, wide stacked cards), drawn at 2.4x with the app's fonts,
+was published as a deck for the owner. Measured with Bricolage and Geist:
+two lines of a tile's title hold 42-48 characters and two of its line 55-61,
+so the 8-word title cap (57 characters for the Nvidia title) cannot hold two
+lines. Nothing in the tiles was changed.
+
+**Tests.** `tests/test_implementations_757.py` (3 new): the NFL's status
+read as its quarter, a start time never; overtime; a built clock beats an
+NBA status word.
+
+## 899. Every DailyFAM tile one height: character caps, four lines shared (2026-12-14)
+
+**Asked.** Over §898's deck of six ways ("DailyFAM tiles: six ways to one
+height"), the owner: "go with option A, and build the levels of option E as
+well, character caps".
+
+**Measured first.** With Bricolage Grotesque and Geist loaded, at the tile's
+proportions: one line of title holds 18-23 characters, two 42-48; two lines
+of the line 55-61, three 86-93. Words never decided lines: §747's eight-word
+title cap let "Lawmakers grill Nvidia CEO Huang over closed-door hearing"
+(57 characters) run to three lines.
+
+**Built.** `startup.MAX_CARD_TITLE_CHARS` (38) joins the eight words in
+`short_title` (still cut only at a clause; a title with none stays whole and
+the clamp is the net). `card_line_limit` gives the line 80 characters under
+a title of 18 or fewer, else 52, and `app._short_cards` cuts `card_angle` to
+it. The writer's TITLE and SUMMARY, the composer's title and angle and the
+watcher's title and direction are asked in characters too. On the page the
+rail's title clamps at two lines and `fitSeedWords` measures each tile's
+drawn title (on screen, via an IntersectionObserver, and again on fonts and
+resize), takes off a score or filler line, and gives the line the rest of
+four lines as a clamp and an exact height. A card whose words change under it
+(a score line rolling) is fitted again, and cards a redraw removed are let go. `seedHook` no longer swaps a cut
+line for the whole angle (§831's rule, superseded). The iPhone tile reserves
+two lines of each under the words and clips to it, with the line's share
+from the server's count.
+
+**Checked.** The preview's four DailyFAM rails: every tile 224px tall (one
+was 226 until a score line's margin was counted).
+
+**Tests.** `tests/test_dailyfam_tile_895.py` (6); §831's sentence test and
+§747's writer-wording test now pin the new wording.
+
+**Not verified.** The iPhone build (no Xcode here), and the writer's
+compliance with a character count, which needs paid runs (`writing.yml`).
+
+---
+
+## 900. What made Claude per episode rise, and three changes (2026-12-14)
+
+**What the owner saw.** /admin's Claude per episode read 2.08¢ over seven
+days against a 1¢ plan, and 1.32¢ on 12-08. The owner asked whether this is
+changeable or just what episodes cost.
+
+**Audit, from the day table and the code (no production data read here).**
+From 12-08 to 12-13 the figure rose 1.06¢:
+
+- C3P0 (`agent:contextualizer`), on from 12-09, $0.43-0.58 a day: +0.74¢.
+  His call is the brief's search half, so he runs on every brief, and
+  prefetch alone may write 400 a day (`PREFETCH_DAILY_BRIEFS`) that expire
+  in an hour; ahead of the tap he ran at `EI_AHEAD_EFFORT=high`. Haiku and a
+  cached system block make each call cheap: the count is the cost. The
+  `prefetch` row did not fall when he took the search half, so he adds.
+- The category screen, from 12-09, $0.11-0.39 a day: +0.24¢. A background
+  sweep on `CATEGORIES_MODEL`, which follows `MODEL` (Sonnet 5), and its
+  source had no `:nightly`, so it sat in the per-episode cents.
+- Fewer episodes, 90 to 74 a day: +0.29¢.
+- Thumbnails off: -0.35¢. Small drift elsewhere: +0.14¢.
+- `agent:supervisor` becoming `agent:supervisor:nightly` on 12-10 is a
+  rename (§840); it was already taken out.
+
+Most of Claude's day is fixed work (editions, prefetch, the composer,
+Trending); the `episodes` source, writing what a listener asked for, is
+$0.04-0.22 a day. At ~75 episodes a day the fixed work alone is over 1¢ an
+episode, so the plan was not met before 12-09 either (12-07: 1.87¢).
+
+**Changed, at the owner's direction ("make all three changes").**
+
+1. `EI_AHEAD_EFFORT` defaults to `medium` (was `high`, decided item 36);
+   `EI_AHEAD_EFFORT=high` restores it without a deploy.
+2. `CATEGORY_SCREEN_MODEL`, the screen's own model, defaults to
+   `config.SMALL_MODEL` (Haiku 5.5); the placer and the auditor keep
+   `CATEGORIES_MODEL`. In the boot model check.
+3. The screen's spend source is `category screen:nightly`, so `cost_watch`
+   takes it out with the agents' nightly jobs. The tile reads "Nightly
+   jobs" and says it holds the screen; the day table's row "less nightly
+   jobs".
+
+Also: /admin's stat grids no longer show a purple block for a short last
+row (each tile draws its own line).
+
+**Tests.** `tests/test_episode_cost_895.py` (6).
+
+**Not verified.** No production data here: the per-source dollars are the
+owner's screenshot, and the C3P0 call count (~250-350 a day) is inferred
+from his dollars at Haiku's price. Whether medium effort changes C3P0's
+plans ahead of the tap is unmeasured; watch his fallbacks on /admin's
+Agents. A production deploy that sets `EI_AHEAD_EFFORT` or
+`CATEGORY_SCREEN_MODEL` in its environment overrides these defaults.
+
+**Then, the same day: the placer and the auditor too.** The owner asked
+to move them to Haiku as well. `CATEGORIES_MODEL` (the category placer,
+`categories.py`, and the auditor, `category_gate.py`) now defaults to
+`config.SMALL_MODEL` and no longer follows `MODEL` (§249);
+`CATEGORIES_MODEL=claude-sonnet-5` restores it. `rule:small-calls-haiku`
+carries a Current note; `tests/test_small_model_227.py` now holds two calls
+to `MODEL` (composer, thumbnails), not three. Not verified: how well Haiku
+places and audits categories; the owner still decides every addition on
+/admin, so a worse proposal costs a refusal, not a wrong node.
+
+**Then: the thumbnails, not the composer.** The owner asked how much each
+change affects the agents. Only C3P0's effort reaches episodes; the screen
+and the auditor reach the owner's queue; the placer does not run with
+growth off; the composer writes the text of every Trending and live tile
+for about 0.2¢ an episode. The owner kept the composer on Sonnet and moved
+the thumbnails: `THUMBNAILS_MODEL` defaults to `config.SMALL_MODEL` and its
+prices (`THUMBNAILS_CLAUDE_*_PER_MTOK`) to Haiku's 0.10 / 0.50.
+Production runs `THUMBNAILS=0`, so nothing changes until pictures are back
+on. The scene writer and the logo-and-people check on Haiku are unmeasured;
+the checker's misses would show as a person or a logo in a picture.
+
+## 901. Every Division I college team, by conference (2026-12-14)
+
+**What the owner saw.** "It doesn't seem like we have every college sports
+team within the app right now. For all college sports, it should be broken
+down by conference when you are looking through any sport. For example, San
+Diego State is not in the app right now."
+
+**Why.** The picker's college list (`followable_teams.picker_teams`) and the
+team search's college rows were `power_conferences` alone - the SEC, Big
+Ten, Big 12 and ACC, 68 schools - because that module was written as the
+Sports rail's gate (12.1.26: which college games anybody is offered). Any
+other school reached the team search only after the sweep had read a card
+naming it, and never the picker. San Diego State, in the Mountain West
+until June 2026 and the Pac-12 since, was in neither.
+
+**What changed.**
+- `college_conferences.py` is the directory: every Division I school with
+  its nickname and other names, and two tables of conferences - basketball
+  (men's and women's; 2026-27: 32 conferences, 365 schools, which matches
+  the published count) and football (2026: the 138 FBS schools in 11
+  groups, then the FCS conferences). Membership is after the July 1, 2026
+  moves: the Pac-12 rebuilt (Boise State, Colorado State, Fresno State,
+  Gonzaga, Oregon State, San Diego State, Texas State, Utah State,
+  Washington State), the Mountain West with Hawaii, UC Davis, UTEP and
+  Grand Canyon (and Northern Illinois and North Dakota State for football),
+  Louisiana Tech in the Sun Belt, the WAC renamed the UAC with five ASUN
+  football schools and Little Rock, the MAAC renamed the Metro, Sacramento
+  State in the Big West (MAC for football), Southern Utah and Utah Tech in
+  the Big Sky, Tennessee Tech in the Southern, Denver in the WCC, West
+  Florida new to Division I, Saint Francis gone from it, Villanova and
+  William & Mary to Patriot League football. The power four are read from
+  `power_conferences`, never copied (a test holds them equal).
+- The picker: a college league opens to every school of that sport, each
+  side carrying `conference` and `conference_rank`; the web (`openedHTML`)
+  and the iPhone (`Door.sportsView`) draw a heading over each conference.
+  Order: SEC, Big Ten, Big 12, ACC, then the Big East in basketball and the
+  rest of the FBS in football, then the rest A to Z.
+- The team search: every school, `league` and `conference` its conference
+  (basketball's, else football's) and `conferences` by chip; each college
+  chip's `conferences` is every conference of that sport; under a college
+  chip with no conference picked the rows come in a section per conference
+  (web and iPhone).
+- Following: `known()` seeds every school, so "San Diego State" is a team
+  before any card; the provider's spelling of a listed school ("San Diego
+  St Aztecs") is that school, never a second row; `same_team` matches a
+  college side by any of its names; `_school_of` reads every school's
+  mascot. A school whose name alone is an everyday subject ("Army",
+  "Navy", "Liberty", "Temple", "Rice", "Southern", "American", "Pacific",
+  "Queens", "Charleston", "Howard") is never followed by that word alone,
+  and a few more cities a school is named for ("Omaha", "Portland",
+  "Green Bay", ...) joined `_PLACES`.
+
+**Unchanged on purpose.** `power_conferences` is still the gate: a college
+game reaches anybody's rail only with a power-four side or a Top 25 team.
+Who can be *followed* is every school; who is *offered* is not.
+
+**Rules.** `rule:follow-topics` carries a Current note.
+
+**Tests.** `tests/test_college_conferences.py` (13): the counts and no
+school twice; San Diego State in the Pac-12 by four spellings; per-sport
+conferences (Notre Dame, Gonzaga, Northern Illinois, Villanova); the power
+four equal to `power_conferences`; the gate unchanged; the order; names,
+everyday words, the provider's spelling; the dressed tree's conferences and
+ranks and the tree itself untouched; the web and iPhone headings; the team
+search's rows. `test_followable_teams_746` (Gonzaga now says "Pac-12") and
+`test_teams_packet_769` (every conference; the typed-filter line moved) were
+updated.
+
+**Not verified.** Membership was checked against news reports of the July
+2026 moves (Wikipedia and the conferences' sites are not reachable from
+here), not an official NCAA list; the owner should glance at the smaller
+conferences, especially FCS football. The iPhone change is not built (no
+Xcode here). BALLDONTLIE's own spelling of the smaller schools is not known
+until the sweep reads them; a spelling the table does not hold still lists
+(it did before) but as its own row.
+
+**Also.** Numbered §901: Main took §895-§900 while this was in review.
+
+## 902. The stock pages' lines and prices kept in MongoDB Atlas (2026-12-14)
+
+**Reported.** The owner, with two stock pages from the iPhone: Boeing's
+said "The month's chart arrives with the next markets read", Meta's showed
+a month's line and no range pills. "The market data should be stored in
+mongoDB(atlas) with the sports data, and should be able to show up already."
+
+**Why.** Two causes.
+- §887 and §892 kept a stock page's lines only in the web process's memory
+  (`live_sources.HISTORY`), and the sweep's prices too (`QUOTES`). Every
+  deploy emptied them, and the sweep reads at most
+  `STOCK_HISTORY_PER_SWEEP` (8) lines every two hours, so after a deploy a
+  followed company could wait hours for its chart. Boeing was one of those.
+- The phone runs build 26 (§889), which predates §892: it draws `closes`, a
+  month, and has no pills. That needs the next iOS build, not the server.
+
+**Built.** The matchup store's collection (§876) keeps two more kinds:
+`stock` (a company's `HISTORY` entry: six months of closes, the week's
+in-day line, the days they were read) and `quote` (the sweep's last price).
+- **Written behind memory** by `live_sources.remember_history`,
+  `remember_intraday` and `remember_quote`: queued, written by the store's
+  own thread, never awaited. Expire after 10 and 5 days.
+- **Read at boot** on the process that serves listeners
+  (`restore_market_from_store`, in a thread): memory's own newer copy wins
+  line by line. A company's closes come back with the day they were read,
+  so the sweep does not ask Tiingo for them again that day.
+- **Read for a page** memory holds no chart for (`restore_symbol`): that
+  company alone, at most once a minute, under `PAIR_SECONDS`. A page still
+  never asks Tiingo (`rule:sweep-on-demand`). §887's test that the page
+  awaits nothing now allows this one wait.
+- The sports boot read asks only for the sports kinds; the per-symbol
+  minute guard prunes itself, since any ticker may be asked.
+- The markets' kinds do not wait on `MATCHUP_STATS`; `MATCHUP_STORE=0`
+  turns both off. `/api/health` -> `matchup.store` adds `markets`,
+  `symbols_asked` and `symbols_found`.
+
+**Tests.** `tests/test_stock_store_902.py` (8, a fake collection).
+
+**Not verified here.** No `MONGODB_URI` here. After the deploy,
+production's `/api/health` -> `matchup.store` should show `markets: atlas`
+and `written` rising after the first markets sweep. The first deploy still
+starts empty, because nothing was kept before it. From the second deploy on,
+the charts come back at boot.
+
+## 903. An episode stopped at 0:20 of a 1:30 tile: five guards against an episode that ends early (2026-12-14)
 
 **The ask.** The owner, 12.14.26, with a screen recording of "Bills and
 Packers on Sunday Night" (a 1.5-minute browse tile; the bar read 0:26 when
@@ -53914,7 +54308,7 @@ the `STRUCTURE '<query>'` log line and the new errors below will say which.
    repeats, close last. Written-ahead episodes are not continued - fix 2
    keeps them out of the cache instead.
 
-**Tests.** `tests/test_cutoff_896.py` (46). `tests/conftest.py` turns the
+**Tests.** `tests/test_cutoff_903.py` (46). `tests/conftest.py` turns the
 continuation off unless a test is marked `continuation` (fake writers end
 short by design) and clears `CONTINUE_SHORT`.
 

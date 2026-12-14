@@ -48,7 +48,7 @@ _STREAMED = ("lede", "nut_graf", "close")
 _BODY = "body"
 
 #: The names a writer gives a section that are not the asked-for one
-#: (§896): Haiku at low effort sometimes writes "closing" for "close" or
+#: (§903): Haiku at low effort sometimes writes "closing" for "close" or
 #: "paragraphs" for "body", and a section the reader did not know was lost
 #: in silence - an episode that stopped on its body with no close. Matched
 #: lower-case, spaces and hyphens read as underscores.
@@ -75,7 +75,7 @@ _PARAGRAPH_FIELDS = ("text", "paragraph", "content", "body", "sentences",
 
 
 def canonical_key(key: str) -> str:
-    """A top-level key as the reader reads it (§896)."""
+    """A top-level key as the reader reads it (§903)."""
     name = re.sub(r"[\s\-]+", "_", str(key or "").strip().lower())
     return ALIASES.get(name, name)
 
@@ -191,12 +191,12 @@ class StructuredStream:
         self.body_words = 0
         self.post_open = False        # a "<<" seen after the object
         self.lede_lost = False        # a check removed every lede sentence
-        #: No close sentence reached the listener (§896): none written, or
+        #: No close sentence reached the listener (§903): none written, or
         #: every one removed by a limit or a check. Set by `note_heard`.
         self.close_lost = False
-        #: Top-level keys the reader did not know, so did not speak (§896).
+        #: Top-level keys the reader did not know, so did not speak (§903).
         self.unknown: list = []
-        #: A body paragraph written as an object: its fields so far (§896).
+        #: A body paragraph written as an object: its fields so far (§903).
         self.item: dict = {}
         self.subkey = ""
 
@@ -377,7 +377,7 @@ class StructuredStream:
             # lost (§883 review).
             return self._paragraph(value)
         elif depth == 3 and self.key == _BODY and self.stack[-1] == "{":
-            # A paragraph written as an object (§896): held until it closes.
+            # A paragraph written as an object (§903): held until it closes.
             self.item[self.subkey] = value
         elif depth == 2 and self.key in _STREAMED and self.stack[-1] == "[":
             # A lede, nut graf or close written as a list of sentences: each
@@ -499,7 +499,7 @@ class StructuredStream:
             mine = content_words(sentence)
             return not mine or any(len(mine & h) >= 0.8 * len(mine) for h in said)
 
-        # The close (§896): an episode whose close never reached the voice
+        # The close (§903): an episode whose close never reached the voice
         # stops wherever its last surviving sentence was - the cut-off a
         # listener heard as the episode breaking. Only a JSON answer has one.
         if self.mode in ("json", "post"):

@@ -173,9 +173,9 @@ JUDGE_SYSTEM = (
     "rumours, listicles, betting odds and ticket sales do not matter.\n"
     "new: is it different from everything they were already told?\n\n"
     "When all three are yes, write the tile. title: what happened, in up to "
-    "six words, saying only what the headlines say - no score, no figure "
-    "the headlines do not give. direction: up to eight words on what the "
-    "episode will explain. query: 6-16 words, the question the episode "
+    "six words and 38 characters, saying only what the headlines say - no "
+    "score, no figure the headlines do not give. direction: up to eight "
+    "words on what the episode will explain, 52 characters at most. query: 6-16 words, the question the episode "
     "researches, naming the people and organisations involved. Otherwise "
     "leave the three empty. why: one short sentence for the app's own log."
 )
