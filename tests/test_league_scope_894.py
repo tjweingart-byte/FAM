@@ -17,6 +17,8 @@ it (a Detroit Tigers follower got the game too). Pinned here:
   sweep and when its question is read against the tree;
 * the sport check never counts the checked tag's own branch, and a pro
   subject is never offered a college game (fix 2);
+* a grown node that is only a nickname several teams share is left out of
+  the tree and never minted again (fix 3);
 * the real thing still arrives: a Lakers game, a college game for a college
   follower.
 """
@@ -41,7 +43,10 @@ def log(tmp_path, monkeypatch):
     monkeypatch.setattr(T, "_CATEGORIES", store)
     C.apply_seed(store)
     # What the deployment grew before §826: one-word nicknames, each under
-    # the professional team that brought it.
+    # the professional team that brought it. Fix 3 now refuses and hides
+    # them, so fixes 1 and 2 are pinned with that check off - each fix
+    # stands on its own.
+    monkeypatch.setattr(C, "_shared_nicknames", lambda: frozenset())
     store.mint("hornets", "charlotte hornets", source="search")
     store.mint("tigers", "detroit tigers", source="search")
     T.reset_topic_tags()
@@ -153,3 +158,52 @@ def test_levels(log):
     assert T.level_of("college football") == "college"
     assert T.level_of("nba") == "pro"
     assert T.level_of("basketball") == ""
+
+
+# --- fix 3: a nickname several teams share is never a node alone ------------
+
+@pytest.fixture()
+def tree(tmp_path, monkeypatch):
+    store = C.CategoryStore(str(tmp_path / "categories.db"))
+    monkeypatch.setattr(T, "_CATEGORIES", store)
+    C.apply_seed(store)
+    T.reset_topic_tags()
+    yield store
+    T.reset_topic_tags()
+
+
+def test_shared_nicknames_are_derived_from_the_teams_known():
+    import category_seed
+
+    shared = category_seed.shared_nicknames()
+    # Two teams (Auburn, LSU, the Detroit Tigers), or a team and a word.
+    assert {"tigers", "hornets", "wildcats", "bulldogs", "eagles"} <= shared
+    # One team's own name stays matchable.
+    assert not {"bengals", "lakers", "crimson tide", "red sox"} & shared
+
+
+def test_a_shared_nickname_is_not_minted(tree):
+    assert tree.mint("hornets", "charlotte hornets", source="search") is None
+    assert tree.get("hornets") is None
+    # With its school or city, it is a team.
+    assert tree.mint("alabama state hornets", "college basketball",
+                     source="search") is not None
+
+
+def test_one_already_grown_is_left_out_of_the_tree_as_read(tree):
+    # A row grown before §894, written as the old mint wrote it.
+    conn = tree._conn()
+    conn.execute("INSERT INTO categories (id, label, parent_id, depth, source,"
+                 " first_seen, last_seen, uses, listeners) VALUES"
+                 " ('hornets', 'hornets', 'charlotte hornets', 4, 'search',"
+                 " 1.0, 1.0, 3, 3)")
+    conn.commit()
+    tree.reload()
+    assert tree.get("hornets") is None
+    assert "hornets" in tree.silenced()
+    assert "nba" not in tree.match("Auburn Tigers vs Alabama State Hornets")
+
+
+def test_the_seed_keeps_its_own_teams(tree):
+    assert tree.get("charlotte hornets") is not None
+    assert "nba" in tree.match("the Charlotte Hornets tonight")

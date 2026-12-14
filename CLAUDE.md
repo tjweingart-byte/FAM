@@ -239,8 +239,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   "Because you follow"; no new rails, ever (§734); no "Follow X?" anywhere. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
-  teams seeded under their leagues, never one whose name is an everyday
-  phrase (`LEFT_TO_GROW`); `taste_tree` draws it. [taste-tree]
+  teams seeded under their leagues, never one named an everyday
+  phrase (`LEFT_TO_GROW`); no shared nickname alone §894. [taste-tree]
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
 - **Anything chosen leads** §695; follow §696. [chosen-subjects] [follow-topics]

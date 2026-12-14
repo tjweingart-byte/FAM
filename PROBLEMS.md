@@ -53687,7 +53687,7 @@ starter asked before the puck drops; a refused box read waits six hours, not one
 the published spec's, and `decision`'s values ("W", "L", "O") are
 assumed. Check `/api/health`'s matchup failures after the deploy.
 
-## 894. A college game reached a Lakers follower through a shared nickname (2026-12-14)
+## 894. A college game reached a Lakers follower through a shared nickname: games in their league, the level checked, shared nicknames out of the tree (2026-12-14)
 
 **The ask.** The owner, 12.14.26, over a Made for you card "Auburn Tigers
 face Alabama State Hornets" (men's college basketball, live, "Because you
@@ -53695,9 +53695,8 @@ follow Los Angeles Lakers"): "Be careful not to veer too far away from what
 the followed topic is. This happens most consistently with ncaa sports.
 Because the team names are the same for different sports, investigate
 potential solutions to this." Three fixes were proposed; the owner chose
-the first two (a game tagged by its own league; a college-vs-pro check).
-The third, dropping shared one-word nicknames from the tree as it is read,
-is not built.
+the first two (a game tagged by its own league; a college-vs-pro check),
+then the third (shared nicknames out of the tree).
 
 **The cause.** A BALLDONTLIE card was tagged by reading "home away
 league-label" against the whole tree (`balldontlie_scores` `_signal`).
@@ -53731,9 +53730,29 @@ pro. Games only (`live_status`): a news story about a draft names both
 levels fairly. `off_subject` is either check, read by `misfiled_for` and
 `_kin_tag`, so such a game is neither theirs nor next door.
 
+**3. A shared nickname is never a node alone** (`rule:taste-tree`; the
+owner, after 1 and 2: "Build fix 3 too"). `category_seed.shared_nicknames`
+counts the nickname of every team the repo knows - the four major leagues'
+(`all_teams`), the WNBA's (`followable_teams.SEEDED`), the power
+conferences' mascots - and keeps those two teams share or that are also an
+everyday subject (`followable_teams.EVERYDAY`): 93 today, "tigers",
+"hornets", "wildcats", "bulldogs", "eagles" among them; "bengals", "lakers",
+"crimson tide" are one team's and stay. `categories._silenced` treats a
+grown node that is only one of these as §513 treats a `NEVER_ALONE`
+phrase: refused at mint, left out of the tree as read (row kept, so the
+deployment needs no migration and `silenced()` and
+`categories_report.py --alone` still list it). With its school or city
+("alabama state hornets") it is a team and is kept; the seed's and the
+owner's nodes are exempt. On the deployment this takes away the nodes that
+caused this card and §886's before either fix runs; fixes 1 and 2 stay for
+a nickname the list does not hold (a small school's mascot two of the
+repo's teams do not share).
+
 **Tests.** `tests/test_league_scope_894.py`: the tags at the sweep and in
 `topic_tags`, the Lakers and Detroit Tigers followers, a real Lakers game
-and a college game for Cal Football still arriving, games-only.
+and a college game for Cal Football still arriving, games-only (with the
+nickname check off, so each fix is pinned alone); the derived list, a
+refused mint, a grown row left out as read, the seed's teams kept.
 
 **Not verified.** The deployment's tree (no access here): which grown
 nodes it holds is inferred from the card and §886. Cards already in the
@@ -53741,4 +53760,6 @@ live pool keep their old tags until the sweep sees them again; fix 2
 covers them meanwhile. A league the tree places only at its sport ("college
 baseball" -> `baseball`) is scoped to the whole sport, and its college
 level is not read; women's college basketball is placed through "college
-basketball" in its name.
+basketball" in its name. Two seed aliases are shared nicknames by this
+list, `bruins` (UCLA's too) and `oilers`; aliases are the seed's and were
+left alone - the owner's to change.
