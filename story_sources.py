@@ -528,27 +528,31 @@ class TiingoSignals(stories.StorySource):
         import live_sources
         import tiingo
 
+        # The daily closes first (once a day each), then the in-day lines,
+        # oldest line first, so a long follow list shares the cap instead of
+        # its first few companies taking it every sweep.
+        symbols = list(self.followed())
+        tasks = [("daily", s) for s in symbols if not live_sources.history_read_today(s, now)]
+        tasks += sorted((("intraday", s) for s in symbols if live_sources.intraday_due(s, now)),
+                        key=lambda task: live_sources.intraday_last(task[1]))
         read = 0
-        for symbol in list(self.followed()):
-            for kind in ("daily", "intraday"):
-                if read >= cap:
-                    return read
-                if kind == "daily" and live_sources.history_read_today(symbol, now):
-                    continue
-                if kind == "intraday" and not live_sources.intraday_due(symbol, now):
-                    continue
-                try:
-                    if kind == "daily":
-                        live_sources.remember_history(
-                            symbol, await tiingo.daily_closes(symbol, now, timeout), now)
-                    else:
-                        live_sources.remember_intraday(
-                            symbol, await tiingo.intraday_prices(symbol, now, timeout), now)
-                except tiingo.Rationed:
-                    return read
-                except Exception as exc:  # noqa: BLE001 - the next sweep asks again
-                    log.info("stories/tiingo: %s %s line failed: %s", symbol, kind, exc)
-                read += 1
+        for kind, symbol in tasks[:cap]:
+            try:
+                if kind == "daily":
+                    live_sources.remember_history(
+                        symbol, await tiingo.daily_closes(symbol, now, timeout), now)
+                else:
+                    live_sources.remember_intraday(
+                        symbol, await tiingo.intraday_prices(symbol, now, timeout), now)
+            except tiingo.Rationed:
+                return read
+            except Exception as exc:  # noqa: BLE001 - the next sweep asks again
+                log.info("stories/tiingo: %s %s line failed: %s", symbol, kind, exc)
+                if kind == "intraday":
+                    # Kept lines stand; a company with none is not asked
+                    # again today, so a refused endpoint costs one a day.
+                    live_sources.remember_intraday(symbol, [], now)
+            read += 1
         return read
 
     async def quotes(self, symbols: list, timeout: float) -> tuple:

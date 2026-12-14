@@ -53560,9 +53560,13 @@ per stock every two hours; it is now asked only when the sweep's own price
 is more than `INTRADAY_LAG_SECONDS` (15 min) past the line's last bar
 (`live_sources.intraday_due`), so about five times a trading day per
 followed company and never at weekends; an empty answer is not asked again
-that UTC day. Both requests count in `STOCK_HISTORY_PER_SWEEP` (8 a sweep)
-under the shared ration, a company's two lines together before the next
-company. `chart_ranges` builds the four lines from memory, each ending at
+that UTC day, nor is one that failed (a plan that refuses the endpoint
+costs one request a company a day). Both requests count in
+`STOCK_HISTORY_PER_SWEEP` (8 a sweep) under the shared ration: the day's
+closes first, then the in-day lines oldest first (`intraday_last`), so a
+follow list longer than the cap is shared round the sweeps rather than its
+first companies taking every request. 6M is offered only once the closes
+reach past 45 days, so right after a restart it is not 1M twice. `chart_ranges` builds the four lines from memory, each ending at
 the price the card shows (added when newer, put in place of a bar at the
 same moment); the day and week are offered only while the in-day line
 reaches the shown price's session, so yesterday's line never sits under
@@ -53573,12 +53577,14 @@ today's price. `/api/live/stock` gains `ranges`; `closes` stays the month
 lines (layout, never data). The smoke run gains "§890: the stock chart
 picks a range and reads a moment".
 
-**Tests.** `tests/test_stock_ranges_890.py` (11): the in-day request, six
+**Tests.** `tests/test_stock_ranges_890.py` (14): the in-day request, six
 months in the daily one, asking the line only when the price moved past it,
-an empty line once a day, the cap and the ration, the four ranges ending at
+an empty or refused line once a day, the cap shared oldest first, the
+ration, 6M waiting for closes past the month, the four ranges ending at
 the shown price, a stale session not offered, `closes` kept beside
 `ranges`, and both clients. §887's once-a-day test now isolates the daily
-closes.
+closes. `test_ios_app_contract`'s survey of server-keyed dictionaries gains
+`ranges`, decoded as sent: `serverKeyed` would turn "1D" into "1_d".
 
 **Also.** Main's last CI failure (`test_cost_watch_492`) is a clock test
 that ran just after UTC midnight; it passes here and is not this change's.
@@ -53586,7 +53592,8 @@ that ran just after UTC midnight; it passes here and is not this change's.
 **Not verified.** No Tiingo key and no network to Tiingo here: the IEX
 historical-prices shape (`date`, `close`, `resampleFreq=5min`) is Tiingo's
 published one, tested with a stand-in, and whether the free plan answers it
-is unknown - if it does not, the empty answer costs one request a company a
-day and the page offers 1M and 6M only. The Swift is written without a
-compiler; the iOS workflow compiles it on push. The release contract is not
+is unknown - if it does not, the page offers 1M and 6M only. The Swift was
+compiled by the iOS workflow on push (passed) but has not run on a phone;
+on the iPhone a drag that starts on the chart scrubs rather than scrolls
+the page. The release contract is not
 recut: a field was added, nothing removed.

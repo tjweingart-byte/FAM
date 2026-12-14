@@ -146,6 +146,47 @@ def test_the_cap_counts_every_request_and_the_ration_ends_the_round(monkeypatch)
     assert asyncio.run(_Sweep({"A": ""}).read_history(5.0)) == 0
 
 
+def test_a_long_follow_list_shares_the_cap_oldest_line_first(monkeypatch):
+    calls = []
+
+    async def fake_intraday(symbol, now=None, timeout=None):
+        calls.append(symbol)
+        return _session(2026, 12, 14)
+
+    monkeypatch.setattr(tiingo, "intraday_prices", fake_intraday)
+    monkeypatch.setattr(live_sources, "history_read_today", lambda symbol, now=None: True)
+    monkeypatch.setattr(live_sources, "intraday_due", lambda symbol, now=None: True)
+    _set(monkeypatch, tiingo_api_key="k", stock_history_per_sweep=2)
+    sweep = _Sweep({s: s for s in ("A", "B", "C", "D")})
+    for _ in range(2):
+        asyncio.run(sweep.read_history(5.0, _ny(2026, 12, 14, 12, 0)))
+    # Two sweeps of two: every company once, not A and B twice.
+    assert sorted(calls) == ["A", "B", "C", "D"]
+
+
+def test_a_refused_line_is_asked_once_a_day(monkeypatch):
+    calls = []
+
+    async def broken(symbol, now=None, timeout=None):
+        calls.append(symbol)
+        raise RuntimeError("HTTP 403: not on this plan")
+
+    monkeypatch.setattr(tiingo, "intraday_prices", broken)
+    monkeypatch.setattr(live_sources, "history_read_today", lambda symbol, now=None: True)
+    _set(monkeypatch, tiingo_api_key="k", stock_history_per_sweep=8)
+    sweep = _Sweep({"META": "Meta"})
+    now = _ny(2026, 12, 14, 7, 0)
+    assert asyncio.run(sweep.read_history(5.0, now)) == 1
+    assert asyncio.run(sweep.read_history(5.0, now + 7200)) == 0
+    assert calls == ["META"]
+
+
+def test_six_months_waits_for_closes_past_the_month():
+    t = _ny(2026, 12, 11, 19, 0)
+    live_sources.remember_history("META", [[t - 86400 * k, 1.0 + k] for k in range(21, -1, -1)])
+    assert list(live_sources.chart_ranges("META")) == ["1M"]
+
+
 # ---- the ranges --------------------------------------------------------------
 
 def _week():
@@ -181,7 +222,7 @@ def test_a_line_from_another_session_is_not_offered():
     live_sources.remember_history("META", [[_ny(2026, 12, 9, 19, 0), 1.0], [_ny(2026, 12, 10, 19, 0), 2.0]])
     live_sources.remember_intraday("META", _week())
     monday = {"data": {"c": 120.0, "pc": 112.0, "t": _ny(2026, 12, 14, 11, 0)}}
-    assert list(live_sources.chart_ranges("META", monday)) == ["1M", "6M"]
+    assert list(live_sources.chart_ranges("META", monday)) == ["1M"]
     assert list(live_sources.chart_ranges("NONE", monday)) == []
 
 

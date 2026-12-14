@@ -490,6 +490,13 @@ def intraday_due(symbol: str, now: Optional[float] = None) -> bool:
         return held.get("intraday_day") != today
 
 
+def intraday_last(symbol: str) -> float:
+    """When `symbol`'s in-day line ends, 0 when there is none: the sweep
+    reads the oldest lines first."""
+    points = (HISTORY.get((symbol or "").upper()) or {}).get("intraday") or []
+    return float(points[-1][0]) if points else 0.0
+
+
 def _market_day(stamp: float):
     from datetime import datetime
     from zoneinfo import ZoneInfo
@@ -567,7 +574,10 @@ def chart_ranges(symbol: str, held: Optional[dict] = None) -> dict:
     daily = chart_closes(symbol, held)
     month = month_closes(daily)
     out["1M"] = {"points": month, "base": month[0][1] if month else 0}
-    out["6M"] = {"points": daily, "base": daily[0][1] if daily else 0}
+    # Six months only once the closes reach past the month: right after a
+    # restart or §887's 31-day read, 6M would be 1M again.
+    if daily and daily[-1][0] - daily[0][0] > 45 * 86400:
+        out["6M"] = {"points": daily, "base": daily[0][1]}
     return {k: out[k] for k in CHART_RANGES if k in out and len(out[k]["points"]) >= 2}
 
 
