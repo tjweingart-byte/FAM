@@ -831,3 +831,23 @@ def test_a_team_total_with_no_games_to_divide_by_is_left_out():
     assert side["stats"]["fg_pct"] == pytest.approx(47.0)
     side = matchup.basketball_side([], {"games_played": 1, "pts": 600})
     assert "pts" not in side["stats"], "600 points a game is a total"
+
+
+def test_nfl_team_season_stats_sends_team_ids_as_an_array():
+    """§890: the NFL's `team_season_stats` answered 400 "team_ids must be an
+    array (use team_ids[]=value)" for every team on the first real sweep -
+    §865 had guessed `team_ids` from the spec."""
+    sent = []
+
+    class _Nfl(_Client):
+        async def get(self, league, kind, path, params, timeout=4.0):
+            sent.append((path, dict(params)))
+            return {"data": []}
+
+    league = balldontlie.LEAGUES["nfl"]
+    asyncio.run(matchup._read_team(_Nfl(), league, 26, {}))  # noqa: SLF001
+    stats = [p for path, p in sent if path == "team_season_stats"]
+    assert stats, "the NFL team row is asked"
+    for params in stats:
+        assert params.get("team_ids[]") == [26]
+        assert "team_ids" not in params

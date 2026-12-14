@@ -53530,6 +53530,40 @@ one opaque 1024 square in both apps.
 **Not verified here:** nothing ran on a phone, and the 12.13 changes have
 not been seen on one. The upload is the owner's (Xcode, Product > Archive).
 
+## 890. The NFL matchup sweep sent `team_ids` where BALLDONTLIE wants `team_ids[]` (2026-12-13)
+
+**Seen.** The deploy log, for every NFL team on the matchup sweep:
+`GET .../nfl/v1/team_season_stats?season=2026&team_ids=26&season_types[]=2`
+-> 400 `team_ids must be an array (use team_ids[]=value)`, then
+`matchup: nfl team 26 not read`.
+
+**Cause.** §865 listed this as one of three guesses the published spec did
+not settle ("the spec says `team_ids`"); §863's audit wrote the guess into
+`matchup._read_team`. The first real key answered it: the NFL takes the
+bracketed form like every other league's list. The player read beside it
+(`season_stats?team_id=`, a scalar) was always fine.
+
+**Fix.** `team_ids[]`. Until now the whole NFL side was dropped (the
+exception empties the side), so NFL matchup pages had no team figures and
+each team cost a wasted request every sweep.
+
+**Tests.** `tests/test_matchup_865.py::test_nfl_team_season_stats_sends_team_ids_as_an_array`
+(fails on the old code). The other two §865 guesses (hockey's stat names,
+hockey's leader lists) are still unread against the real API.
+
+## 891. `test_cost_watch_492` failed whenever a suite crossed UTC midnight (2026-12-14)
+
+**Seen.** CI on `Main` (7fb963f, 00:04 UTC) and a local `dev.sh check`
+the same night: `assert 7.5 == 0.5` on the Claude cents per episode.
+
+**Cause.** The test took `NOW = time.time()` at import; the spend it records
+is stamped with the real clock minutes later. Across midnight the spend lands
+on a UTC day the report, built at the import-time `NOW`, never reaches, so
+the nightly 7.00 is not taken out. The code was right; the test's clock was
+stale. Reproduced by pinning the old `NOW` to 23:59:59.
+
+**Fix.** Each test reads the clock after its spend. No module-level `NOW`.
+
 ## 892. The stock page picks a range and reads a moment (2026-12-14)
 
 **Asked.** The owner, with a screenshot of Meta's stock page: "I want to be
@@ -53586,8 +53620,9 @@ the shown price, a stale session not offered, `closes` kept beside
 closes. `test_ios_app_contract`'s survey of server-keyed dictionaries gains
 `ranges`, decoded as sent: `serverKeyed` would turn "1D" into "1_d".
 
-**Also.** Main's last CI failure (`test_cost_watch_492`) is a clock test
-that ran just after UTC midnight; it passes here and is not this change's.
+**Also.** Numbered §892: Main took §890 (the NFL matchup's `team_ids[]`)
+and §891 (`test_cost_watch_492` across UTC midnight, the CI failure this
+branch saw on Main) while it was open.
 
 **Not verified.** No Tiingo key and no network to Tiingo here: the IEX
 historical-prices shape (`date`, `close`, `resampleFreq=5min`) is Tiingo's

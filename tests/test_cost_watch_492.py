@@ -20,7 +20,6 @@ import metering
 import pipeline_errors as PE
 import provider_usage
 
-NOW = time.time()
 
 
 class Quality:
@@ -65,15 +64,18 @@ def test_both_figures_per_episode_with_the_nightly_jobs_apart(world):
     agent_call(ledger, 0.10, surface="ahead")
     agent_call(ledger, 7.00, surface="background", agent="supervisor")
     claude(7.50)                                            # the nightly 7.00 included
-    r = CW.report(NOW)
+    # Read after the spend, never at import: a suite that crosses UTC
+    # midnight would record the spend on a day this report does not reach.
+    now = time.time()
+    r = CW.report(now)
     assert r["episodes"] == 100
     assert r["agents"]["cents_per_episode"] == pytest.approx(0.4)
     assert r["agents"]["plan_cents"] == 0.45 and r["agents"]["well_above"] is False
     assert r["claude"]["cents_per_episode"] == pytest.approx(0.5)
     assert r["claude"]["plan_cents"] == 1.0
     # Over whole UTC days (§495), as Claude's spend is kept.
-    assert r["since"] % 86400 == 0 and NOW - r["since"] >= 7 * 86400
-    span = (NOW - r["since"]) / 86400
+    assert r["since"] % 86400 == 0 and now - r["since"] >= 7 * 86400
+    span = (now - r["since"]) / 86400
     assert r["nightly_usd_per_month"] == pytest.approx(7.00 / span * 30, abs=0.01)
 
 
@@ -81,17 +83,17 @@ def test_too_few_episodes_is_no_figure(world):
     ledger, episodes = world
     episodes["n"] = 10
     agent_call(ledger, 5.0)
-    r = CW.report(NOW)
+    r = CW.report(time.time())
     assert r["agents"]["cents_per_episode"] is None and r["agents"]["well_above"] is False
-    assert CW.findings(NOW) == []
+    assert CW.findings(time.time()) == []
 
 
 def test_well_above_the_plan_is_an_urgent_incident_and_emailed(world, monkeypatch):
     ledger, _ = world
     agent_call(ledger, 0.80)                                # 0.8¢: 1.8x of 0.45
     claude(1.20)                                            # 1.2¢: 1.2x of 1.0
-    INC.watch(NOW)
-    [row] = INC.report(NOW)["open"]
+    INC.watch(time.time())
+    [row] = INC.report(time.time())["open"]
     assert row["cause"] == "cost:agents" and row["severity"] == "urgent"
     assert "1.8x the plan's 0.45¢" in row["title"]
     assert "never capped" in row["plan"]["listener_notices"]
@@ -104,7 +106,7 @@ def test_a_plan_figure_and_the_threshold_are_settings(world, monkeypatch):
     claude(1.20)
     monkeypatch.setattr(config, "settings", dataclasses.replace(
         config.settings, it_cost_plan_claude_cents=0.5, it_cost_well_above=2.0))
-    r = CW.report(NOW)
+    r = CW.report(time.time())
     assert r["claude"]["ratio"] == pytest.approx(2.4) and r["claude"]["well_above"]
     assert r["well_above_at"] == 2.0
 
@@ -117,10 +119,10 @@ def test_cost_never_holds_or_slows_anything(world, monkeypatch):
     monkeypatch.setattr(netenyahu, "hold", lambda *a: held.append(a))
     ledger, _ = world
     agent_call(ledger, 5.0)
-    INC.watch(NOW)
+    INC.watch(time.time())
     import asyncio
     import keith_fixes
 
-    asyncio.run(keith_fixes.act(NOW))
+    asyncio.run(keith_fixes.act(time.time()))
     assert held == []
     assert all(f["fix"] != "hold_agent" for f in INC.store().fixes_since(0))

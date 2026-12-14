@@ -923,7 +923,7 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
                                       {"season": season, "team_id": team_id,
                                        "season_types[]": [2], "per_page": 100}, pages=2)
             data = await client.get(league, "season", "team_season_stats",
-                                    {"season": season, "team_ids": [team_id],
+                                    {"season": season, "team_ids[]": [team_id],
                                      "season_types[]": [2]})
         else:
             players = await bs._pages(client, league, "season", "player_season_stats",  # noqa: SLF001
