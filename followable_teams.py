@@ -342,3 +342,123 @@ def same_team(side: str, followed: str, league: str = "") -> bool:
         return False
     ca, cb = _club(a), _club(b)
     return bool(ca) and key_of(ca) == (key_of(cb) if cb else b)
+
+
+# --- What a league opens to on the picker (the owner's 12.13.26 packet II) --
+
+#: The sides of the leagues FAM's sweep does not read, so the picker can
+#: list them under their league: "There's no way to pick the team/school
+#: within each category ... you click it and it shows the teams in that
+#: category." Seeded as of the 2025-26 seasons (2026 for the motor series);
+#: picker-only - nothing here is read as a fixture's side, so a stale name
+#: costs a row nobody taps, never a wrong score. A EuroLeague club that
+#: shares a football club's name carries its basketball name, so following
+#: one is never following the other. UFC has no teams: its divisions.
+PICKER_SEEDED = {
+    "mls": ("Atlanta United", "Austin FC", "CF Montreal", "Charlotte FC",
+            "Chicago Fire", "Colorado Rapids", "Columbus Crew", "D.C. United",
+            "FC Cincinnati", "FC Dallas", "Houston Dynamo", "Inter Miami",
+            "LA Galaxy", "LAFC", "Minnesota United", "Nashville SC",
+            "New England Revolution", "New York City FC", "New York Red Bulls",
+            "Orlando City", "Philadelphia Union", "Portland Timbers",
+            "Real Salt Lake", "San Diego FC", "San Jose Earthquakes",
+            "Seattle Sounders", "Sporting Kansas City", "St. Louis City SC",
+            "Toronto FC", "Vancouver Whitecaps"),
+    "f1": ("Alpine", "Aston Martin", "Audi", "Cadillac", "Ferrari", "Haas",
+           "McLaren", "Mercedes", "Racing Bulls", "Red Bull Racing", "Williams"),
+    "indycar": ("A.J. Foyt Racing", "Andretti Global", "Arrow McLaren",
+                "Chip Ganassi Racing", "Dale Coyne Racing", "Ed Carpenter Racing",
+                "Juncos Hollinger Racing", "Meyer Shank Racing", "Prema Racing",
+                "Rahal Letterman Lanigan Racing", "Team Penske"),
+    "nascar": ("23XI Racing", "Front Row Motorsports", "Haas Factory Team",
+               "Hendrick Motorsports", "Hyak Motorsports", "Joe Gibbs Racing",
+               "Kaulig Racing", "Legacy Motor Club", "RFK Racing",
+               "Richard Childress Racing", "Spire Motorsports", "Team Penske",
+               "Trackhouse Racing", "Wood Brothers Racing"),
+    "ipl": ("Chennai Super Kings", "Delhi Capitals", "Gujarat Titans",
+            "Kolkata Knight Riders", "Lucknow Super Giants", "Mumbai Indians",
+            "Punjab Kings", "Rajasthan Royals", "Royal Challengers Bengaluru",
+            "Sunrisers Hyderabad"),
+    "euroleague": ("Anadolu Efes", "AS Monaco Basket", "Baskonia", "Crvena Zvezda",
+                   "Dubai Basketball", "Fenerbahce Beko", "FC Barcelona Basket",
+                   "Bayern Munich Basketball", "Hapoel Tel Aviv", "LDLC ASVEL",
+                   "Maccabi Tel Aviv", "Olimpia Milano", "Olympiacos BC",
+                   "Panathinaikos BC", "Paris Basketball", "Partizan Belgrade",
+                   "Real Madrid Baloncesto", "Valencia Basket", "Virtus Bologna",
+                   "Zalgiris Kaunas"),
+    "ufc": ("UFC Heavyweight", "UFC Light Heavyweight", "UFC Middleweight",
+            "UFC Welterweight", "UFC Lightweight", "UFC Featherweight",
+            "UFC Bantamweight", "UFC Flyweight", "UFC Women's Bantamweight",
+            "UFC Women's Flyweight", "UFC Women's Strawweight"),
+}
+
+def picker_teams(league: str) -> list:
+    """The sides one league opens to on the picker (`team_logos` key:
+    "epl", "ncaaf", "f1"), A to Z, as the picker says them. The tree's own
+    teams are not here - `dress_follow_tree` keeps those first. Never the
+    network: the seed, and the provider's catalogue as `known` holds it, so
+    a club promoted this season is listed once its league is read."""
+    import power_conferences
+
+    names: list = []
+    if league in ("ncaaf", "ncaab", "ncaaw"):
+        names = [power_conferences.display(n) for n, _c in power_conferences.teams()]
+    elif league in PICKER_SEEDED:
+        names = list(PICKER_SEEDED[league])
+    else:
+        names = list(SEEDED.get(league, ()))
+        if league in LEAGUES:
+            seeded = {key_of(n) for n in names}
+            for key, (name, lg) in known().items():
+                if (lg == league or league in leagues_of(key)) and key not in seeded:
+                    seeded.add(key)
+                    names.append(_title(name))
+    seen: set = set()
+    out = []
+    for name in names:
+        k = key_of(name)
+        if k and k not in seen:
+            seen.add(k)
+            out.append(name)
+    return sorted(out, key=str.lower)
+
+
+def dress_follow_tree(tree: dict) -> dict:
+    """`/api/follow/tree` with every league's sides under it (the owner's
+    12.13.26 packet II: a league is never a tap-to-follow circle, it opens
+    to its teams). A side is listed as the tree lists one: in its league's
+    subject's `more`, with `under` naming the league - or, for a league
+    that is itself a subject, as one of its own. Only what the tree does
+    not already hold. A new dict: the tree is memoised and shared."""
+    if not tree:
+        return tree
+    try:
+        import team_logos
+    except Exception:  # noqa: BLE001 - a list is never worth a page
+        return tree
+    worlds = []
+    for world in tree.get("worlds") or ():
+        if world.get("id") != "sports":
+            worlds.append(world)
+            continue
+        subs = []
+        for sub in world.get("subtopics") or ():
+            more = list(sub.get("more") or ())
+            leagues = [(sub.get("label", ""), "")] if team_logos.league_of(sub.get("label", "")) else []
+            leagues += [(m.get("label", ""), m.get("label", "")) for m in more
+                        if team_logos.league_of(m.get("label", ""))]
+            for label, under in leagues:
+                # What is already under this league (a side two leagues
+                # share, Team Penske, is listed under both).
+                held = {key_of(m.get("label", "")) for m in more
+                        if (m.get("under") or "").lower() == under.lower()
+                        and (under or not m.get("under"))}
+                for name in picker_teams(team_logos.league_of(label)):
+                    k = key_of(name)
+                    if k in held:
+                        continue
+                    held.add(k)
+                    more.append({"label": name, "under": under} if under else {"label": name})
+            subs.append({**sub, "more": more})
+        worlds.append({**world, "subtopics": subs})
+    return {**tree, "worlds": worlds}
