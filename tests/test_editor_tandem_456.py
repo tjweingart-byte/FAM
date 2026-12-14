@@ -123,7 +123,7 @@ def shakespeare(monkeypatch, block="\n<plan>open on the dissents</plan>\n", dela
     return called
 
 
-def run(gen, roles=("editor",), ahead=False):
+def run(gen, roles=("editor",), ahead=False, absolute=False):
     notes = ScriptNotes()
     notes.ahead = ahead
     notes.agents = netenyahu.EpisodeRun(tuple(roles), {})
@@ -132,7 +132,7 @@ def run(gen, roles=("editor",), ahead=False):
     times = []
 
     async def go():
-        start = time.monotonic()
+        start = 0.0 if absolute else time.monotonic()
         out = []
         async for s in gen.stream_prepared(plan, notes):
             times.append(time.monotonic() - start)
@@ -182,11 +182,21 @@ def test_a_plan_in_time_writes_the_rest_from_it(monkeypatch):
 
 
 def test_he_is_never_in_front_of_the_first_word(monkeypatch):
-    settings_for(monkeypatch, words=8, wait=2.0)
-    called = shakespeare(monkeypatch, delay=0.5)
+    """The first sentence is spoken before his plan comes back. Measured as
+    an order, not a wall-clock budget (§908): a loaded CI runner took 0.65 s
+    to the first word against a 0.4 s ceiling, with the plan still behind it."""
+    settings_for(monkeypatch, words=8, wait=4.0)
+    returned = []
+
+    async def outline(p, notes=None, **kw):
+        await asyncio.sleep(1.5)
+        returned.append(time.monotonic())
+        return "\n<plan>open on the dissents</plan>\n"
+
+    monkeypatch.setattr(editor, "outline", outline)
     gen, _, _ = generator()
-    spoken, notes, times = run(gen)
-    assert times[0] < 0.4                      # the first sentence before his plan
+    spoken, notes, times = run(gen, absolute=True)
+    assert returned and times[0] < returned[0]   # the first sentence before his plan
     assert notes.editor_tandem == "handed_over"
 
 

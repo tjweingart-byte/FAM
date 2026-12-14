@@ -54497,3 +54497,21 @@ it; it now sets `goat`, the deployment's plan.
 error per service, and no NFL call here sends a bare list; the deploy log
 for 12.14 will say which endpoint. The NHL and fight-card fixes are read
 from the error and the code, not from a real request (no key here).
+
+## 908. `test_he_is_never_in_front_of_the_first_word` failed on a loaded CI runner (2026-12-14)
+
+**Seen.** PR #525's push run failed one test of 10,222:
+`test_editor_tandem_456::test_he_is_never_in_front_of_the_first_word`,
+`assert 0.6528 < 0.4`. The same commit's pull-request run passed. Nothing in
+that PR touched the writer.
+
+**Why.** The test guards an order: the first sentence is spoken before
+Shakespeare's plan returns (§456). It measured that as a wall-clock budget
+instead: the plan was delayed 0.5 s and the first word had to come within
+0.4 s. A busy runner took 0.65 s, so the test failed although the order was
+never broken.
+
+**Fixed.** The test's plan now records when it returns (after 1.5 s, with a
+4 s wait), and the test asserts the first sentence came before that moment.
+A writer that waited for the plan still fails it; a slow machine does not.
+`run(..., absolute=True)` gives the sentences' times on the same clock.
