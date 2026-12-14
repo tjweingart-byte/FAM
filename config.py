@@ -577,8 +577,11 @@ class Settings:
     # before any tap - an edition, the write-ahead, prefetch - its call runs
     # at this effort; a brief a listener waits on keeps `EI_EFFORT`. Read
     # only by C3P0's call (§375): with the agents off nothing reads it.
+    # Medium since §895 (the owner, 2026-12-14): at high he ran on every
+    # prefetched brief and was most of Claude's rise per episode;
+    # `EI_AHEAD_EFFORT=high` restores it without a deploy of code.
     ei_ahead_effort: str = field(
-        default_factory=lambda: os.environ.get("EI_AHEAD_EFFORT", "high"))
+        default_factory=lambda: os.environ.get("EI_AHEAD_EFFORT", "medium"))
     # A ceiling on the brief's thinking and its JSON together; a brief that
     # hits it is cut off mid-JSON and searched as the raw query (§248). 1200
     # was sized on Sonnet 5, whose briefs ran ~400-1,200 tokens and sometimes
@@ -954,6 +957,13 @@ class Settings:
         or "claude-sonnet-5")
     categories_effort: str = field(
         default_factory=lambda: os.environ.get("CATEGORIES_EFFORT", "low"))
+    # **The category screen's model, its own** (§895, the owner, 2026-12-14):
+    # a background sweep that judges candidates against the tree, on Haiku
+    # rather than following `CATEGORIES_MODEL` (Sonnet through `MODEL`). The
+    # placer and the auditor keep `CATEGORIES_MODEL`.
+    # `CATEGORY_SCREEN_MODEL=claude-sonnet-5` restores it.
+    category_screen_model: str = field(
+        default_factory=lambda: os.environ.get("CATEGORY_SCREEN_MODEL") or SMALL_MODEL)
     categories_max_tokens: int = _env_int("CATEGORIES_MAX_TOKENS", 4000)
     # A ceiling, not a target. Nobody waits on this: the tree that exists is
     # used and the new subjects are placed on the next sweep.

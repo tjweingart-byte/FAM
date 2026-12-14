@@ -1511,8 +1511,8 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     }
     var html = tile("Agents per episode · " + c.days + " days", c.agents || {}) +
       tile("Claude per episode · " + c.days + " days", c.claude || {}) +
-      '<div class="kpi cost"><span>Nightly agent jobs</span><b>' + num(c.nightly_usd_per_month, "USD") +
-      '</b><em>a month at this rate · any volume</em></div>';
+      '<div class="kpi cost"><span>Nightly jobs</span><b>' + num(c.nightly_usd_per_month, "USD") +
+      '</b><em>agents and the category screen · a month at this rate · any volume</em></div>';
     $("kpis").insertAdjacentHTML("beforeend", html);
     $("keithCost").innerHTML = '<div class="kpis">' + html + '</div><p class="sub">' +
       Number(c.episodes || 0).toLocaleString() + ' episodes written in ' + c.days + ' days. ' + esc(c.note || "") + '</p>' +
@@ -1535,7 +1535,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     var rows = row("¢ per episode", function (d) { return d.cents_per_episode == null ? '—' : d.cents_per_episode.toFixed(2) + '¢'; }, "costday-total") +
       row("Episodes written", function (d) { return Number(d.episodes || 0).toLocaleString(); }) +
       row("Claude, all", function (d) { return usd(d.claude_usd); }) +
-      row("less nightly agents", function (d) { return d.nightly_usd ? '−' + usd(d.nightly_usd) : '—'; });
+      row("less nightly jobs", function (d) { return d.nightly_usd ? '−' + usd(d.nightly_usd) : '—'; });
     rows += top.map(function (s) { return row(s, function (d) { return usd((d.sources || {})[s] || 0); }); }).join("");
     if (rest.length) rows += row("other (" + rest.length + ")", function (d) {
       return usd(rest.reduce(function (t, s) { return t + ((d.sources || {})[s] || 0); }, 0)); });

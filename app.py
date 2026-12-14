@@ -256,7 +256,8 @@ async def _verify_small_models() -> None:
         return
     refused: set = set()
     small = sorted({settings.ei_model, settings.stories_model,
-                    settings.categories_model, settings.thumbnails_model,
+                    settings.categories_model, settings.category_screen_model,
+                    settings.thumbnails_model,
                     settings.image_check_model, settings.writer_model,
                     settings.topic_title_model,
                     settings.edition_writer_model or settings.model}

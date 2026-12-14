@@ -226,7 +226,8 @@ def by_day(now: Optional[float] = None, days: Optional[float] = None,
     sources = [k for k, _ in sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))]
     return {"days": [out_days[d] for d in order], "sources": sources,
             "note": "Claude's dollars by spend source and the episodes written, "
-                    "per UTC day; the nightly agent jobs are counted in their "
+                    "per UTC day; the nightly jobs (agents' and the category "
+                    "screen's, §895) are counted in their "
                     "source and taken out of the cents, as in the 7-day figure"}
 
 
@@ -282,7 +283,8 @@ def report(now: Optional[float] = None) -> dict:
         "by_day": daily,
         "note": "episodes written to the cache; private searches' cost is in "
                 "the total, not the count, so it reads slightly high; the "
-                "agents' nightly jobs are apart from both figures",
+                "nightly jobs (agents' and the category screen's) are apart "
+                "from both figures",
     }
 
 

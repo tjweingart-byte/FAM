@@ -352,7 +352,7 @@ async def claude_screen(prompt: str) -> Optional[list]:
         client = build_async_client(credentials.active("ANTHROPIC_API_KEY"))
         response = await asyncio.wait_for(
             client.messages.create(
-                model=settings.categories_model,
+                model=settings.category_screen_model,
                 max_tokens=settings.categories_max_tokens,
                 system=SCREEN_SYSTEM,
                 output_config={
@@ -372,7 +372,7 @@ async def claude_screen(prompt: str) -> Optional[list]:
         return None
     import metering
 
-    metering.count_call("category screen", settings.categories_model,
+    metering.count_call("category screen" + metering.NIGHTLY_SOURCE_SUFFIX, settings.category_screen_model,
                         getattr(response, "usage", None))
     if getattr(response, "stop_reason", "") == "refusal":
         log.warning("category screen: the agent declined the batch")
