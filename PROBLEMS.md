@@ -53859,3 +53859,116 @@ list, `bruins` (UCLA's too) and `oilers` (an everyday word). The owner,
 test holds every alias off `shared_nicknames`. Aliases are read from the seed
 at each reload, so the deployment needs no migration; "Boston Bruins" and
 "Edmonton Oilers" still match their nodes by name.
+
+## 896. Every topic in the picker wears a drawing of its own (2026-12-14)
+
+**What the owner said.** Over a screenshot of "Pick what you care about",
+News tab, the left column and the right column circled: "This still
+doesn't feel like a finished product. It looks like a place holder for
+something that's more polished." Asked for ten options, the owner picked
+1 (a picture of its own for every topic - "make sure this covers all
+topics and is logical (make a full plan first, then execute)"), 3 (one
+consistent set), 5 (a tint per section), 6 (the + in one column), 7 (the +
+as a real three-state button) and 9 (no repeated section label). Not 4
+(bigger tinted circles), not 10 (tray). Not 8 (a "6 more" line in place of
+the arrow): "that is a bad solution. It should only have an arrow if it has
+subcategories."
+
+**Why every row looked the same.** Both clients chose a drawing with a word
+list and fell back to the tab's. Nothing on the News tab matched
+("Africa", "Diplomacy & foreign policy", "International Organizations"),
+so every row drew the newspaper. Three patterns also matched inside words:
+`cat` drew a paw for Education, `rate` a chart for Corporate news, `elect`
+a ballot for Electric vehicles; `athletics` drew a running shoe for the
+Oakland Athletics.
+
+**The plan** (`docs/picker-icons.md`, with the whole table written from the
+code by `tools/subject_icons_table.py --write`).
+
+- **The server chooses** (`subject_icons.py`): `/api/follow/tree` carries
+  `icon` on every entry, and both clients draw the name, keeping their word
+  list (now whole words) only for a typed topic the tree does not hold. A
+  node's drawing is its own name in `NAMED` (every heading of the seed tree
+  and of the owner's handoff tree, by hand), else a whole-word pattern (on
+  Sports the sports patterns alone: "Carolina Hurricanes", "Houston
+  Rockets"), else its parent's (Boeing draws Airlines' plane, France
+  Europe's map, a team its league), else its tab's. So a node the tree grows
+  is drawn the day it appears. Faiths: Christianity and the Catholic Church
+  draw a church; Islam, Judaism, Hinduism and Buddhism the neutral praying
+  hands - the set has no accurate symbol for them, and a wrong one is worse.
+- **One set.** 119 new drawings from Lucide (ISC; notice beside
+  `CAT_ICONS`), drawn at FAM's 1.6 stroke like the existing sports drawings.
+  The six regions are a circular lens on the map, cut from Natural Earth's
+  110m coastlines (public domain, via `world-atlas`) in an orthographic
+  projection centred on each region, simplified to about 1.3 KB each.
+  `tools/ios_icons.py` regenerated `SubjectIcons.swift` (182 drawings).
+  Hand-traced continent outlines were tried first and read as scribbles at
+  18 px.
+- **Tints**: News copper, Sports green, Tech blue, Markets teal, Culture
+  rose, Business amber, Health red, Science violet - ground at 14%, line at
+  full; For You's rows take their own tab's. Box size unchanged (option 4
+  was declined).
+- **The + column**: in a list where some rows open, a row that does not
+  keeps an empty slot the arrow's width (`.ob-more-slot`; Swift a clear 40
+  pt frame). Sub-rows keep it too.
+- **The +**: 28 px, ring in `--text-faint` with a + in the text's colour
+  (was a near-invisible `--border-strong` ring with a muted +); picked
+  fills copper, draws the tick and pops 0.85 -> 1.08 -> 1 over `codePop`
+  (180 ms). Reduced motion: no pop (`A()` drops a move that hides nothing;
+  Swift checks `accessibilityReduceMotion`).
+- **No repeated label**: rows on a tab (and a league's or a sport's opened
+  list) draw no small label; For You and search keep it, since their rows
+  come from every tab.
+
+**Coverage.** Both trees, 1,365 entries: every heading is chosen by
+name or pattern (none defaulted to its tab); within a tab every heading
+differs but the NBA and the WNBA (both basketball, both wear their logo).
+
+**Tests.** `tests/test_subject_icons_896.py` (15): every drawing named is
+drawable on both clients; no heading of either tree defaults; every entry
+of both trees wears one; headings on a tab told apart; regions; children
+inherit; team names are not subjects; whole words; faiths; endpoint and
+preview dress the tree; both clients draw the server's first; credits;
+tints on both; quiet rows and the arrow's room; the check's states and pop.
+`test_logos_picker_830` updated for the league row's new call (the same
+condition).
+
+**Not verified.** The Swift was not compiled (no toolchain here); the iOS
+changes are small and mirror the web, but build 27 should be looked at on
+a phone. The production tree holds nodes neither vocabulary here has (the
+screenshot's "International Organizations" is in neither; it is named in
+`NAMED`); anything else new is drawn by its parent, which the test cannot
+see until it exists.
+
+## 897. The picker's drawings: quiet until picked (2026-12-14)
+
+The owner did not like §896's drawings ("These don't look very good to me")
+and asked for a slideshow of ten styles. They chose two of them (3, a
+gradient line; 10, a minimal drawing with a dot in the tab's colour), saw
+nine ways to mix them in a second deck, and picked Mix I: "Go mix 1, but
+remove the dots from the top right. Sports teams should keep their logos,
+and they should have color the whole time."
+
+So a topic's drawing in the picker now has no box, no tint and no dot. It
+is grey (#CFC8DE) until its + is tapped, then stroked in the FAM gradient
+(#F2C46B, #E88FA8, #9F8CF0, top left to bottom right), and its name goes
+from muted to full weight. The tray's picked slots use the gradient too.
+A team's logo keeps its colours in both states, and the Sports tab's circles
+are untouched. (Merged with §894, which made a league's teams rows with the
+logo on the left: those rows wear the logo in colour, picked or not; a side
+without a logo is grey until picked, like any topic.)
+
+- Web: one `<linearGradient id="obIcoGrad">` at the top of the body, in
+  each glyph's 24-unit user space, so every drawing runs the same way.
+  The picker is dark in either theme (§735), so the colours are declared
+  once, with the door's palette (`--ico-quiet`, `--ico-g2` for fills, as
+  a gradient cannot be a currentColor). `icoHTML` no longer writes
+  `data-w`; the eight `--tint` rules are gone.
+- iOS: `DoorTint` is replaced by `DoorIconGradient` (quiet grey, picked
+  gradient), applied as the row's `foregroundStyle`; the tray uses it too.
+- `tests/test_subject_icons_896.py`: the tint test is replaced by one that
+  pins the states on both clients and the absence of a dot.
+
+Not verified: the Swift is not compiled here (no toolchain); look at the
+picker on a phone in the next build. The web was checked in screenshots of
+the preview in both themes.
