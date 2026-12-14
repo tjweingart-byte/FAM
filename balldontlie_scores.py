@@ -175,6 +175,26 @@ def team_said(team: dict) -> str:
     return ""
 
 
+def game_tags(league: League, home: str, away: str) -> tuple:
+    """A game card's tags: the words of its two sides and its league, read
+    against the tree within the sports field (§187) and within the league
+    BALLDONTLIE says it is (§894). "Alabama State Hornets" also holds the
+    Charlotte Hornets' nickname; a men's college basketball game is never
+    filed under the NBA for it."""
+    import story_sources
+    import topics
+
+    tags = story_sources._in_field(  # noqa: SLF001
+        story_sources._tags(f"{home} {away} {league.label}", "sports"),  # noqa: SLF001
+        "sports")
+    try:
+        node = topics.league_node((league.label,) + tuple(league.words))
+    except Exception:  # noqa: BLE001 - a tag is ranking sugar, never the card
+        log.exception("could not place the %s league in the tree", league.key)
+        return tags
+    return topics.within_league(tags, node)
+
+
 def team_abbreviation(name: str, league: str) -> str:
     """A side's short name as the provider's own catalogue gives it ("DAL"),
     for the score card's "DAL vs SEA" (12.8.26 packet, after Google's). ""
@@ -2025,9 +2045,7 @@ def make_signals():
                              "updates on its own; keep it out of the title, "
                              "the angle and the query."),
                 domain=self.domain, source=self.name,
-                tags=story_sources._in_field(  # noqa: SLF001
-                    story_sources._tags(f"{home} {away} {league.label}", "sports"),  # noqa: SLF001
-                    "sports"),
+                tags=game_tags(league, home, away),
                 strength=round(self.STRENGTH.get(status, 0.5), 3),
                 as_of=now, outcome_pending=status != live_facts.FINAL,
                 live_line=line, live_status=status, minor_league=False)

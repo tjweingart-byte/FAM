@@ -235,7 +235,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   no = nothing; events lead Made for you, play in mixes; quiet says so
   while alive. [watcher]
 - **Made for you stays in chosen topics** (§713): the subject one step up
-  (`chosen_kin`), ≤2, after theirs; never another sport (§886); no
+  (`chosen_kin`), ≤2, last; no other sport §886, level §894; no
   "Because you follow"; no new rails, ever (§734); no "Follow X?" anywhere. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league

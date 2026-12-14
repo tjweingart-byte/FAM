@@ -53686,3 +53686,59 @@ starter asked before the puck drops; a refused box read waits six hours, not one
 **Not verified.** No BALLDONTLIE key here: the box score's field names are
 the published spec's, and `decision`'s values ("W", "L", "O") are
 assumed. Check `/api/health`'s matchup failures after the deploy.
+
+## 894. A college game reached a Lakers follower through a shared nickname (2026-12-14)
+
+**The ask.** The owner, 12.14.26, over a Made for you card "Auburn Tigers
+face Alabama State Hornets" (men's college basketball, live, "Because you
+follow Los Angeles Lakers"): "Be careful not to veer too far away from what
+the followed topic is. This happens most consistently with ncaa sports.
+Because the team names are the same for different sports, investigate
+potential solutions to this." Three fixes were proposed; the owner chose
+the first two (a game tagged by its own league; a college-vs-pro check).
+The third, dropping shared one-word nicknames from the tree as it is read,
+is not built.
+
+**The cause.** A BALLDONTLIE card was tagged by reading "home away
+league-label" against the whole tree (`balldontlie_scores` `_signal`).
+The seed has no one-word nicknames, but the deployment's tree grew them
+before §826 (the §886 Eagles card had the same shape): with "hornets"
+under the Charlotte Hornets, the Alabama State Hornets carried
+`charlotte hornets`, `nba` and `basketball`, and the NBA is the Lakers'
+subject next door (`chosen_kin`). §886's `wrong_sport` passed it - college
+basketball and the NBA are both basketball. And it had a second hole: the
+story's sports were read from every tag but the checked one, so a misfiled
+tag's own headings voted for it. With "tigers" under the Detroit Tigers,
+the same game reached a Detroit Tigers follower (MLB and baseball came
+with the misfile). Both reproduced locally by minting the two nodes.
+
+**1. A game in its league.** `game_tags` keeps only the sports tags in the
+branch of the node BALLDONTLIE's own league names place
+(`topics.league_node`: "men's college basketball" -> `college basketball`,
+"NBA" -> `nba`; `within_league`). A league the tree cannot place is tagged
+as before. And `topic_tags`, which adds what the tree finds in a tile's
+question, adds no sports tag outside a game's declared league and teams
+(`game_leagues`) - the question names the sides, so the nickname would
+come back there.
+
+**2. The level, and evidence that is the story's.** `_story_evidence`
+leaves out the checked tag's own branch: its headings and anything filed
+under it or its league. `wrong_level` says a game filed under a pro
+subject (anything under the NBA, WNBA, NFL, MLB, NHL) is a college game
+when the story's own tags say college (`level_of`: `college sports` above
+it, or a `college ...` node), and the other way round when they say only
+pro. Games only (`live_status`): a news story about a draft names both
+levels fairly. `off_subject` is either check, read by `misfiled_for` and
+`_kin_tag`, so such a game is neither theirs nor next door.
+
+**Tests.** `tests/test_league_scope_894.py`: the tags at the sweep and in
+`topic_tags`, the Lakers and Detroit Tigers followers, a real Lakers game
+and a college game for Cal Football still arriving, games-only.
+
+**Not verified.** The deployment's tree (no access here): which grown
+nodes it holds is inferred from the card and §886. Cards already in the
+live pool keep their old tags until the sweep sees them again; fix 2
+covers them meanwhile. A league the tree places only at its sport ("college
+baseball" -> `baseball`) is scoped to the whole sport, and its college
+level is not read; women's college basketball is placed through "college
+basketball" in its name.
