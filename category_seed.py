@@ -807,9 +807,11 @@ ALIASES: dict[str, str] = {
     "diamondbacks": "arizona diamondbacks", "astros": "houston astros",
     "phillies": "philadelphia phillies", "padres": "san diego padres",
     # NHL
-    "bruins": "boston bruins", "blackhawks": "chicago blackhawks",
+    # No "bruins" (UCLA's too) and no "oilers" (an everyday word): a nickname
+    # several teams share is never an alias (§894, `shared_nicknames`).
+    "blackhawks": "chicago blackhawks",
     "canadiens": "montreal canadiens", "maple leafs": "toronto maple leafs",
-    "canucks": "vancouver canucks", "oilers": "edmonton oilers",
+    "canucks": "vancouver canucks",
     "red wings": "detroit red wings", "golden knights": "vegas golden knights",
     "blue jackets": "columbus blue jackets",
     # golf, tennis, motor racing, fighting

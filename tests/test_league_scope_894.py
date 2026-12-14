@@ -207,3 +207,12 @@ def test_one_already_grown_is_left_out_of_the_tree_as_read(tree):
 def test_the_seed_keeps_its_own_teams(tree):
     assert tree.get("charlotte hornets") is not None
     assert "nba" in tree.match("the Charlotte Hornets tonight")
+
+
+def test_no_alias_is_a_shared_nickname():
+    # The owner, 12.14.26: "Remove bruins and oilers from the seed aliases".
+    # An alias files every headline holding the word under its one team, so
+    # a nickname several teams share ("bruins" is UCLA's too) is never one.
+    import category_seed
+
+    assert not set(category_seed.ALIASES) & category_seed.shared_nicknames()

@@ -53762,6 +53762,9 @@ live pool keep their old tags until the sweep sees them again; fix 2
 covers them meanwhile. A league the tree places only at its sport ("college
 baseball" -> `baseball`) is scoped to the whole sport, and its college
 level is not read; women's college basketball is placed through "college
-basketball" in its name. Two seed aliases are shared nicknames by this
-list, `bruins` (UCLA's too) and `oilers`; aliases are the seed's and were
-left alone - the owner's to change.
+basketball" in its name. Two seed aliases were shared nicknames by this
+list, `bruins` (UCLA's too) and `oilers` (an everyday word). The owner,
+12.14.26: "Remove bruins and oilers from the seed aliases" - removed, and a
+test holds every alias off `shared_nicknames`. Aliases are read from the seed
+at each reload, so the deployment needs no migration; "Boston Bruins" and
+"Edmonton Oilers" still match their nodes by name.
