@@ -54899,8 +54899,8 @@ build 27 that touched `static/index.html` was read against the Swift.
 Nothing the iPhone lacked was found.
 
 **The compile.** `Main`'s `ios/` tree is the same tree as be8bfbf (2fd7c56),
-whose iOS run (49430104168) was compiling when this was written; f9c7414,
-§913's cards without the review's spoken-label fix, compiled green.
+whose iOS run (49430104168) compiled green (Release, device, unsigned),
+the review's spoken-label fix included.
 
 **Build 27 on phones** (`rule:old-clients`): the score cards gain `clock`
 and their odds `home_moneyline`, `away_moneyline`, `spread_side`,
