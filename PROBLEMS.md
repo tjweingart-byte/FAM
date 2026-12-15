@@ -54700,3 +54700,20 @@ about it" (run 2's plan had put Savoie there).
   sentence by deleting its number, leaving "he is points ahead of
   Switzerland's Marco Odermatt" to be spoken. A guard that mends a sentence
   into nonsense should drop it instead.
+
+**The score check, fixed (2026-12-15).** Run 4's broken sentence had two
+causes in `score_guard.py`:
+- **The misread.** "one hundred and sixty-eight" matched as "one hundred and
+  sixty" to "eight", a 160-8 score. The rule that "sixty-eight" is one
+  number only looked at a bare tens word; it now looks at the last word of
+  the first number, so it covers one that ends a hundred too.
+- **The mend.** `without_claims` took the "score" out and kept "he is points
+  ahead of ...". It now drops the sentence when a removed number leaves a
+  count noun without one (`_COUNTED`: points, goals, runs, seconds,
+  hundredths ...). Result words are left off that list: "a 120-119 win" still
+  mends to "a win" (§903's test, which caught a first version that listed
+  them).
+Spoken scores still read as scores ("one hundred and twelve to
+ninety-eight", "one hundred and twenty to one hundred and five").
+`tests/test_score_guard_911.py`; all 395 tests that touch the check pass.
+Not rerun through the writing loop.

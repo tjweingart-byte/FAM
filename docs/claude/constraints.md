@@ -159,6 +159,7 @@
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
 <!-- rule:cutoff-guards -->
+> **Current (PROBLEMS.md §911):** the score check's mend never leaves a count without its number: a removed score followed by points, goals, seconds and the like drops the sentence ("he is points ahead" was about to be spoken). And "one hundred and sixty-eight" is one number, not a 160-8 score.
 - **An episode that stops early is a failure, never a finished episode**
   *(PROBLEMS.md §903, the owner, 2026-12-14, over "Bills and Packers on
   Sunday Night", which stopped at 0:20 of a 1:30 tile: "this is severe and
