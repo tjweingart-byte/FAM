@@ -312,7 +312,7 @@ def subjects(mix_store, now: Optional[float] = None,
             if not include_quiet and is_quiet(item, now):
                 continue
             # A trending row plays a story the Trending edition already wrote
-            # (§911); its top five is written only when that edition holds
+            # (§913); its top five is written only when that edition holds
             # nothing in the subject.
             if (getattr(item, "trending", False) and not include_dormant
                     and _trending_held(item, now)):

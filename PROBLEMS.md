@@ -54582,7 +54582,92 @@ and both clients take a line from the hook for it (`hookLines` on iOS,
 (`test_ios_app_contract`), so an installed app decodes it, draws no line
 and gives the hook its lines back; no client change was needed.
 
-## 911. A playlist's "Trending in <subject>" is a pick: popular, but still relevant to the listener (2026-12-14)
+## 911. Every price card's stock page gets its chart, read by a fifteen-minute job (2026-12-14)
+
+**Reported.** The owner, with three stock pages from the iPhone: Meta's had
+a month's line; Netflix's and Tesla's said "The chart arrives with the next
+markets read." "The market data is still not showing. We have historic
+ticker numbers from tiingo that go back 6 months ... These charts should be
+showing." Then, offered a two-hour wait or a job: "use the 15-minute job".
+
+**Why.** Not the store and not the key. Production's `/api/health` showed
+build `a1ee495` (§902 in), Tiingo on the redistribution plan with 9 of
+570,000 requests spent that day, and `matchup.store.markets: atlas` with no
+errors - and charts for three companies. `TiingoSignals.read_history`
+(§887, §892) read lines only for `followed()`. The watchlist's 24 prices
+fill the cards in one request, but a watchlist company nobody follows -
+Netflix, Tesla - was never asked for its closes, so its page's promise was
+never kept. And the cap, `STOCK_HISTORY_PER_SWEEP` (8 a two-hour sweep),
+was the free plan's arithmetic.
+
+**Built.**
+- `TiingoSignals.chart_symbols`: the watchlist (followed included) and
+  every symbol the sweep priced (`live_sources.QUOTES`). A card is drawn
+  only from a swept price, so this is every page a listener can open.
+- `stock_history_cap`: the setting on Tiingo's free plan; everything due on
+  a paid one. 0 still reads nothing (staging forces it).
+- `fill_charts_forever`: every `STOCK_CHARTS_SECONDS` (900), on the
+  listeners' process (whose memory `/api/live/stock` reads), whoever is
+  looking, the `read_history` round. First round 30 s after boot, after
+  §902's restore from Atlas, so a deploy asks only what Atlas lacked. The
+  markets sweep no longer reads lines itself: it stays one request
+  (`test_tiingo_418`), and the job is the one reader of lines.
+- Everything read is kept in Atlas as before (§902).
+
+**Cost.** About 25 requests for six months of closes on the first round,
+then one a company a UTC day; the in-day lines about five a trading day a
+company. A few hundred a day against 570,000.
+
+**Rule.** `rule:sweep-on-demand` gains a Current note: one more clock,
+whoever is looking, for what is due; nothing a listener does reaches Tiingo.
+
+**Tests.** `tests/test_stock_charts_911.py` (6). §887's and §892's test
+sweeps pin `chart_symbols` to their followed list: they test the reads.
+
+**Not verified here.** No Tiingo key here. After the deploy, a Netflix page
+should have its month and six months within a minute of boot; the 1D/1W
+pills need the in-day endpoint answering on this plan, and build 27.
+
+## 912. Hockey's scoring leaders as ESPN prints them (2026-12-14)
+
+**What the owner saw.** Mammoth at Avalanche on TestFlight: the
+goaltenders table and the team bars, and no player figures; beside it
+ESPN's Panthers-Flyers page. "Hockey should show individual stats too, in
+the same format as basketball. It should show the points leader, assists
+leader, and goals leader on each team. Make the numbers the same that
+espn has."
+
+**Cause.** The section was there (`LEADERS["nhl"]`, "Scoring leaders",
+drawn by the same `leaders` renderer as basketball's), but §893 fills it
+from the summed box scores only once every finished game is in, a backfill
+of about four hourly reads a team; until then only the league leader lists
+fill in, which came back empty on production. Its sub-line was "34 GP",
+not ESPN's.
+
+**Fix.** Each leader row now carries ESPN's sub-line: points "8 G, 32 A",
+goals "7 PPG, 108 S", assists "17 PPA, 2 +/-" (`matchup.nhl_leader`). The
+box line keeps `power_play_goals`, `shots_on_goal`, `plus_minus` and the
+row's `sweater_number` (the spec's `NHLBoxScore` fields). Power-play
+assists are not in a box score, so once the sums name a side's leaders
+their own `players/{id}/season_stats` are read (one request a player,
+usually two) and laid over: the provider's season figures, and PPA as
+power-play points less power-play goals (`nhl_official_leaders`). A line
+is used only when its games played equal the player's games in this
+team's box scores - a player traded in carries another club's games.
+Without it the row keeps the sums and leaves PPA out, never a 0. A box
+game kept before this has no shots: such games are read again after the
+unread ones, the side stays partial (asked hourly) meanwhile, and the
+goals and assists sub-lines stay blank until they are in.
+`REQUESTS["nhl"]` +3.
+
+**Tests.** `tests/test_matchup_865.py` (4 new, 1 changed).
+
+**Not verified.** No BALLDONTLIE key here: `season_stats` pair names for a
+skater (`gamesPlayed`, `powerPlayPoints`, `plusMinus`, `shots`, or their
+snake-case forms) are read by normalised name, as the goalies' are; if
+they differ, the rows keep the box sums and drop PPA.
+
+## 913. A playlist's "Trending in <subject>" is a pick: popular, but still relevant to the listener (2026-12-14)
 
 **Seen.** The owner's notes, 12.14 (a whiteboard and one episode): "Define
 'Trending': popular, but still relevant to ME. We want myFAM playlists to
@@ -54715,5 +54800,5 @@ causes in `score_guard.py`:
   them).
 Spoken scores still read as scores ("one hundred and twelve to
 ninety-eight", "one hundred and twenty to one hundred and five").
-`tests/test_score_guard_911.py`; all 395 tests that touch the check pass.
+`tests/test_score_guard_913.py`; all 395 tests that touch the check pass.
 Not rerun through the writing loop.

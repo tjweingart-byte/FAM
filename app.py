@@ -956,6 +956,13 @@ async def lifespan(_: FastAPI):
     if (settings.stories and settings.stories_background_seconds > 0
             and worker_role.runs_here("stories")):
         _BACKGROUND.add(asyncio.create_task(_refresh_stories_forever()))
+    # The chart job (§911): every STOCK_CHARTS_SECONDS, the stock pages'
+    # missing lines from Tiingo, on the process whose memory pages read.
+    if (settings.tiingo_api_key and int(settings.stock_history_per_sweep or 0) > 0
+            and worker_role.runs_here("stock_charts") and worker_role.serves_listeners()):
+        import story_sources as _story_sources
+
+        _BACKGROUND.add(asyncio.create_task(_story_sources.fill_charts_forever()))
     # The starter vocabulary, before the first growth sweep and before the
     # first listener. Awaited rather than scheduled, unlike the two beside it,
     # and the difference is the point: those two call the network and this one
@@ -9565,11 +9572,13 @@ def _mix_plays(found, query: str) -> bool:
            and mixes_mod._plain(daily_edition.prompt_for(i)) == plain
            for i in found.items):
         return True
-    # A trending row plays its pick (§911): any of the edition's stories in
+    # A trending row plays its pick (§913): any of the edition's stories in
     # its subject, since which one is the viewer's.
     import mix_trending
 
-    edition = trending_bank.stories_in_memory()
+    # A play, not a page: the stored edition, so a fresh worker that holds
+    # none in memory yet still knows the row's stories.
+    edition = trending_bank.stories_now()
     return any(getattr(i, "trending", False)
                and mix_trending.plays(i.base[2:], edition, query)
                for i in found.items)
@@ -10402,7 +10411,7 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     body = _mix_body(mix, viewer, people, joint)
     if history is None:
         history = _mix_history(viewer)
-    # A "Trending in <subject>" row plays this viewer's pick (§911) - before
+    # A "Trending in <subject>" row plays this viewer's pick (§913) - before
     # the titles, so the row wears the picked episode's title and picture.
     _mix_trending(viewer, mix, body, history)
     # Titles first: a row with today's episode written wears its picture (§833).
@@ -10436,7 +10445,7 @@ def _chosen_interests(user: str) -> tuple:
 
 
 def _mix_trending(viewer: str, mix, body: dict, history) -> None:
-    """Each "Trending in <subject>" row's pick for this viewer (§911, the
+    """Each "Trending in <subject>" row's pick for this viewer (§913, the
     owner 12.14: "Popular, but still relevant to ME").
 
     The row's `prompt` becomes the picked story's question and its `minutes`

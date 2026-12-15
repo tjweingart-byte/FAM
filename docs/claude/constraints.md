@@ -159,7 +159,7 @@
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
 <!-- rule:cutoff-guards -->
-> **Current (PROBLEMS.md §911):** the score check's mend never leaves a count without its number: a removed score followed by points, goals, seconds and the like drops the sentence ("he is points ahead" was about to be spoken). And "one hundred and sixty-eight" is one number, not a 160-8 score.
+> **Current (PROBLEMS.md §913):** the score check's mend never leaves a count without its number: a removed score followed by points, goals, seconds and the like drops the sentence ("he is points ahead" was about to be spoken). And "one hundred and sixty-eight" is one number, not a 160-8 score.
 - **An episode that stops early is a failure, never a finished episode**
   *(PROBLEMS.md §903, the owner, 2026-12-14, over "Bills and Packers on
   Sunday Night", which stopped at 0:20 of a 1:30 tile: "this is severe and
@@ -257,7 +257,7 @@
   set to `legacy` turns it off alone.
 <!-- rule:trending-pick -->
 - **A playlist's "Trending in <subject>" is a pick, popular but still
-  relevant to the listener** *(PROBLEMS.md §911, the owner 12.14.26: "Define
+  relevant to the listener** *(PROBLEMS.md §913, the owner 12.14.26: "Define
   'Trending': popular, but still relevant to ME. We want myFAM playlists to
   provide good, relevant stories over 90% of the time")*. An item
   `t:<catalogue id>` (`mixes.trending_item`); a typed topic asking for a
@@ -548,7 +548,7 @@
   otherwise left out entirely, and the gap is never announced and never the
   thing an episode ends on.
 <!-- rule:situate -->
-> **Current (PROBLEMS.md §911, the owner over a slalom whose episode never said where Val d'Isère is):** situating includes **where**, when the place is part of what happened: the plan's slots are who, what, when and `where` (`OUTLINE_SCHEMA.opening_where`), and when the plan fills `where`, its note tells the writer to place what listeners cannot place - a venue or competition gets its country or region and what kind of event it is, the first time it is named. In the plan note, not `SYSTEM_PROMPT`, which is at its ceiling.
+> **Current (PROBLEMS.md §913, the owner over a slalom whose episode never said where Val d'Isère is):** situating includes **where**, when the place is part of what happened: the plan's slots are who, what, when and `where` (`OUTLINE_SCHEMA.opening_where`), and when the plan fills `where`, its note tells the writer to place what listeners cannot place - a venue or competition gets its country or region and what kind of event it is, the first time it is named. In the plan note, not `SYSTEM_PROMPT`, which is at its ceiling.
 - **Situate, never orient, and do it in the first two sentences.** *(§88.)*
   "Speak from inside" bans explaining why a subject matters; it was read as
   permission to open anywhere, and produced a 2017 draft anecdote in front of a
@@ -713,6 +713,7 @@
   Tiingo lookup is in neither. With `ALLOW_TOPUPS=1` (off by default) a
   top-up would follow the credit.
 <!-- rule:sweep-on-demand -->
+> **Current (PROBLEMS.md §911, the owner 12.14.26, with Netflix's and Tesla's stock pages still saying "The chart arrives with the next markets read": "use the 15-minute job"):** a stock page's lines are read for **every company a price card can show** (`TiingoSignals.chart_symbols`: the watchlist, the followed, anything the sweep priced), not only the followed, and by a **chart job every `STOCK_CHARTS_SECONDS` (15 min), whoever is looking** (`story_sources.fill_charts_forever`); the markets sweep itself is one request again. It asks only what is due - a company's six months of closes once a UTC day, its in-day line when the sweep's price has moved past it - so a round with nothing due asks nobody; nothing a listener does starts it, and a page still never asks Tiingo. On the free plan `STOCK_HISTORY_PER_SWEEP` still caps a round; on a paid plan everything due is read (`stock_history_cap`). Staging reads nothing (`STOCK_HISTORY_PER_SWEEP=0`).
 > **Current (PROBLEMS.md §853, at the owner's direction: a picked league "should show every teams next game within the week"):** the sweep also reads each swept league's **week to come** (`balldontlie_scores.league_week` into `WEEK`: tomorrow to `WEEK_DAYS` days out, up to `WEEK_PAGES` pages), **inside a sweep already running, after every day card, one league at a time, at most once every `WEEK_SECONDS` (a day) a league whatever it said**, an hour after a read that raised, never by a page; a week is asked only while the minute holds `SWEEP_RESERVE` plus its `WEEK_PAGES`, so it never costs the sweep or a listener's question. A tournament with no date filter is cut from the season rows its sweep already read, at no request. `WEEK` is kept apart from `CARDS`, whose days tell `Signals.due` what is still to read. Cost: one to ten requests a league a day on top of the day card.
 > **Current (PROBLEMS.md §769, at the owner's direction: "NCAAW(Womens basketball)"):** `SWEPT` gains women's college basketball, **for its card alone** (`balldontlie_scores.CARD_ONLY`): a followed team's or league's games are read off it and none of its games is offered to the story pool. A college league's weekly poll (`RANKED`, `league_rankings`) is read inside a sweep already running, at most once a day whatever the read said, never by a page.
 > **Current (PROBLEMS.md §747):** Polymarket's prices for a game not yet started (`game_odds.py`) are asked on the sports sweep's clock, for the games it just read, each at most every two hours and eight a sweep, never by a page; `GAME_ODDS=0` and staging (`spend_guard.FORCED`) turn it off. Pages keep scores and prices current by asking FAM, never a provider: `/api/live/now` reads memory, every minute while DailyFAM or Explore's live rails are in front.

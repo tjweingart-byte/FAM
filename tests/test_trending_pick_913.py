@@ -1,4 +1,4 @@
-"""§911: a playlist's "Trending in <subject>" is a pick - popular, but still
+"""§913: a playlist's "Trending in <subject>" is a pick - popular, but still
 relevant to the listener - and a title names what its script says.
 
 The owner's 12.14 notes: "Define 'Trending' - popular, but still relevant to
@@ -182,7 +182,7 @@ def test_the_writer_is_told_to_place_what_listeners_cannot():
     ei._outline_from(brief, {"beats": [{"does": "what the result was", "needs": []}],
                              "opening_where": "the venue and its country"}, 2)
     assert "in the French Alps" in ei.build_outline_note(brief)
-    # No place slot, no placing line: the instructions do not grow (§911).
+    # No place slot, no placing line: the instructions do not grow (§913).
     ei._outline_from(brief, {"beats": [{"does": "what the result was", "needs": []}],
                              "opening_who": "the winner"}, 2)
     assert "French Alps" not in ei.build_outline_note(brief)
@@ -222,3 +222,19 @@ def test_with_nothing_in_the_subject_the_row_keeps_its_top_five(monkeypatch):
     before = dict(body["items"][0])
     appmod._mix_trending("anyone", mix, body, [])
     assert body["items"][0] == before
+
+
+def test_two_typed_topics_that_read_as_one_pick_are_one_row(tmp_path):
+    store = mixes.MixStore(str(tmp_path / "m.db"))
+    mix = store.create("u1", "Monday", [{"query": "Trending Sports Story"},
+                                        {"query": "Fed rate decision"}])
+    # Written before §913: two typed topics, both asking for sports' trending.
+    import json
+    raw = json.dumps([
+        {"id": "q:a", "title": "Trending Sports Story", "query": "Trending Sports Story", "custom": True},
+        {"id": "q:b", "title": "top sports story", "query": "top sports story", "custom": True},
+        {"id": "q:c", "title": "Fed", "query": "Fed rate decision", "custom": True}])
+    with store._conn() as db:
+        db.execute("UPDATE mixes SET items = ? WHERE id = ?", (raw, mix.id))
+    ids = [i.id for i in store.get("u1", mix.id).items]
+    assert ids == ["t:sports", "q:c"]

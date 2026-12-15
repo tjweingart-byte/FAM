@@ -901,4 +901,6 @@ and `limit` = Lines.
 | 54501 | 54 | 908. iOS build 27: the audit of Main since build 26 (2026-12-14) |
 | 54555 | 18 | 909. `test_he_is_never_in_front_of_the_first_word` failed on a loaded CI runner (2026-12-14) |
 | 54573 | 12 | 910. "More to explore" cut off the card's description (2026-12-14) |
-| 54585 | 136 | 911. A playlist's "Trending in <subject>" is a pick: popular, but still relevant to the listener (2026-12-14) |
+| 54585 | 46 | 911. Every price card's stock page gets its chart, read by a fifteen-minute job (2026-12-14) |
+| 54631 | 39 | 912. Hockey's scoring leaders as ESPN prints them (2026-12-14) |
+| 54670 | 136 | 913. A playlist's "Trending in <subject>" is a pick: popular, but still relevant to the listener (2026-12-14) |

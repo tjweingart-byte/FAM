@@ -418,7 +418,7 @@ class Brief:
     outline_beats: list = field(default_factory=list)
     #: What the first two sentences must situate ([situate]), as slots:
     #: `{"who", "what", "when", "where"}`, each the *kind* of thing that goes
-    #: there (`where` since §911: a venue most listeners cannot place).
+    #: there (`where` since §913: a venue most listeners cannot place).
     #: The writer fills them from the evidence and still decides the opening
     #: last ([opening-last]).
     outline_opening: dict = field(default_factory=dict)
@@ -2487,7 +2487,7 @@ def build_outline_note(brief: "Brief") -> str:
         lines.append(f"The first two sentences have to pin down: {slots}. Fill "
                      "them from the evidence.")
         if "where" in brief.outline_opening:
-            # §911: "in Val d'Isere" left a listener guessing Switzerland.
+            # §913: "in Val d'Isere" left a listener guessing Switzerland.
             lines.append("A place a listener may not know is placed in a few "
                          "words inside the sentence that names it - \"the "
                          "World Cup slalom at Val d'Isère, in the French "

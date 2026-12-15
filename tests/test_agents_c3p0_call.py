@@ -349,7 +349,7 @@ def test_c3p0s_title_is_the_episodes_while_he_works(monkeypatch):
 
 def test_the_writers_title_does_not_replace_c3p0s():
     source = (ROOT / "script_generator.py").read_text(encoding="utf-8")
-    # C3P0's first; only then the writer's, checked (§759). Since §911 his
+    # C3P0's first; only then the writer's, checked (§759). Since §913 his
     # is held to naming something the script says, and only a title that
     # names nothing in it gives way.
     assert ('                episode_title.acceptable(\n'
