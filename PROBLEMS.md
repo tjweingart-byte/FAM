@@ -54878,3 +54878,46 @@ Spoken scores still read as scores ("one hundred and twelve to
 ninety-eight", "one hundred and twenty to one hundred and five").
 `tests/test_score_guard_914.py`; all 395 tests that touch the check pass.
 Not rerun through the writing loop.
+
+## 915. iOS build 28: the audit of Main since build 27 (2026-12-15)
+
+**Asked.** The owner, after merging #537 (§913): "Merged, does this need a
+new iOS build" - yes - then "watch the compile and do the build 28 audit".
+
+**Since build 27** (5d92202, §908): #532-#538, §909-§914. Every merge since
+build 27 that touched `static/index.html` was read against the Swift.
+
+| Change | On the iPhone |
+|---|---|
+| §909 the tandem test's order, not a wall clock | Nothing: the suite |
+| §910 "More to explore" taken off the card | Nothing: `filler` is sent empty, which build 27 already draws as no line |
+| §911 every price card's chart, a fifteen-minute job | Nothing: the server's reads; build 27's `StockView` draws what arrives |
+| §912 hockey's leaders with ESPN's sub-lines | Nothing new: `MatchupView` already draws each leader row's `sub` |
+| §913 game cards: two logos and a centre clock, the period only past 15 minutes, moneylines under the logos, spread and total in the middle, one size in every state, no "Today" | Built: `LiveCards` `ScoreCardFace`, `LiveCardKind.width` 240; `ScoreCard.clock`, `GameOdds`' moneylines and sides in `API.swift` |
+| §914 a playlist's "Trending in <subject>" is a per-listener pick; titles name their story; openings place the venue | Nothing needed: the pick arrives as the row's `prompt`, which `MixPlaylist.prompt` already plays. The web stopped treating the row as a bank tile (`bankTopicId`), a web-only lookup of a tile on the page; the phone still sends the row's `t:` id as `topic_id`, which the server reads as an unknown tile (`_served_tile_query` gives "", tags fall back to the words) and the play still counts as the mix's |
+
+Nothing the iPhone lacked was found.
+
+**The compile.** `Main`'s `ios/` tree is the same tree as be8bfbf (2fd7c56),
+whose iOS run (49430104168) was compiling when this was written; f9c7414,
+§913's cards without the review's spoken-label fix, compiled green.
+
+**Build 27 on phones** (`rule:old-clients`): the score cards gain `clock`
+and their odds `home_moneyline`, `away_moneyline`, `spread_side`,
+`spread_points` and `total_points`; `detail`, `favourite`, `win_percent`,
+`spread` and `total` are all still sent, so build 27 draws its old, taller
+cards.
+
+**The build.** `CURRENT_PROJECT_VERSION` 28. The contract is recut from
+`Main` at b454431 (`tools/cut_release.py --platform ios --version 1.0.0
+--build 28 --source ios/FAM/FAM --force`): no route or shape changed. The
+cut wiped the registry's `notes`; they were put back and a line added.
+
+Tests: `tests/test_build28_ios.py` (4).
+
+**Not verified here:** nothing ran on a phone, and §913's cards, written
+without Xcode, have not been seen on one. Look first at a live card's clock
+(and its period alone once the score is over 15 minutes old), a priced
+card's moneylines and middle line, and that pregame, live and final cards
+are one size on the strip and on Explore with larger text. The upload is the
+owner's (Xcode, Product > Archive).
