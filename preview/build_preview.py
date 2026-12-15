@@ -161,12 +161,12 @@ FOLLOW_JS = """
       home_abbr: "NYR", away_abbr: "BOS", source: "BALLDONTLIE", as_of: null, odds: null,
       sections: [
         { kind: "leaders", title: "Scoring leaders", unit: "Season totals", rows: [
-          { label: "Points", away: previewLeader("Sample Center", "63", "C", "38", ""),
-            home: previewLeader("Sample Wing", "93", "RW", "35", "") },
-          { label: "Goals", away: previewLeader("Sample Sniper", "88", "RW", "17", ""),
-            home: previewLeader("Sample Wing", "93", "RW", "15", "") },
-          { label: "Assists", away: previewLeader("Sample Center", "63", "C", "24", ""),
-            home: previewLeader("Sample Playmaker", "10", "C", "22", "") } ] },
+          { label: "Points", away: previewLeader("Sample Center", "63", "C", "38", "14 G, 24 A"),
+            home: previewLeader("Sample Wing", "93", "R", "35", "15 G, 20 A") },
+          { label: "Goals", away: previewLeader("Sample Sniper", "88", "R", "17", "6 PPG, 101 S"),
+            home: previewLeader("Sample Wing", "93", "R", "15", "5 PPG, 92 S") },
+          { label: "Assists", away: previewLeader("Sample Center", "63", "C", "24", "9 PPA, 4 +/-"),
+            home: previewLeader("Sample Playmaker", "10", "C", "22", "8 PPA, -2 +/-") } ] },
         { kind: "table", title: "Goaltenders", columns: ["GP", "W-L-OT", "GAA", "SV%", "SO"], rows: [
           { side: "away", person: previewLeader("Sample Keeper", "1", "G", "", ""), cells: ["24", "13-8-2", "2.61", ".912", "2"] },
           { side: "away", person: previewLeader("Sample Backup", "35", "G", "", ""), cells: ["8", "2-4-2", "3.10", ".897", "0"] },
