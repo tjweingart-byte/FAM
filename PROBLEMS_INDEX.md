@@ -903,3 +903,4 @@ and `limit` = Lines.
 | 54573 | 12 | 910. "More to explore" cut off the card's description (2026-12-14) |
 | 54585 | 46 | 911. Every price card's stock page gets its chart, read by a fifteen-minute job (2026-12-14) |
 | 54631 | 39 | 912. Hockey's scoring leaders as ESPN prints them (2026-12-14) |
+| 54670 | 76 | 913. Game cards: logos with a centre clock, one height in every state (2026-12-14) |

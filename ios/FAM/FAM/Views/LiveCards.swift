@@ -18,15 +18,12 @@ enum LiveCardText {
     /// longer still wraps to a second line (`.sc-name`, max-width 340).
     static let mostGame: CGFloat = 360
 
-    /// `scoreDetailHTML`: "3:10 - 4th Quarter" as two lines, the clock
-    /// over the period (12.8.26: "can be stacked rather than taking up so
-    /// much space horizontally").
-    static func detailLines(_ detail: String) -> [String] {
-        var parts = [detail]
-        for mark in [" - ", " \u{2013} ", " \u{2014} ", " \u{00B7} "] {
-            parts = parts.flatMap { $0.components(separatedBy: mark) }
-        }
-        return parts.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    /// `clockStale` (§913, the owner 12.14.26: "show the period only when
+    /// the clock is past 15 minutes"): a score read more than 15 minutes
+    /// ago - the sweep's clock - no longer says the time in the game.
+    static let clockFresh: TimeInterval = 15 * 60
+    static func clockStale(_ asOf: Double, now: Date = Date()) -> Bool {
+        asOf > 0 && now.timeIntervalSince1970 - asOf > clockFresh
     }
 
     /// `teamBadge`: the first letters of a team's first two words
@@ -123,12 +120,11 @@ enum LiveCardColor {
     static let down = Color(hex: 0xD0453B)
 }
 
-/// A game's card (`scoreCardHTML`), Google's since the second 12.8.26
-/// packet (§824): "DAL vs SEA" with the league and a pill on the right -
-/// a red Live, Final, or the day it starts on this phone's clock - then
-/// the away logo, the score (or a scheduled game's start time, a live
-/// game's clock and period under it) and the home logo. A tile with no
-/// card draws its title and line (the strip before §720).
+/// A game's card (`scoreCardHTML`): logos with a centre clock since §913
+/// (option 4 of six, the owner 12.14.26) - each logo with its short name,
+/// the start time or score between them over the day, the live clock
+/// ("Q2 10:53") or Final. A tile with no card draws its title and line
+/// (the strip before §720).
 struct ScoreCardFace: View {
     @EnvironmentObject private var model: AppModel
     let game: Tile
@@ -136,83 +132,64 @@ struct ScoreCardFace: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let card = game.card {
-                // Google's card (12.8.26 packet, the owner: "Make it more
-                // like google"): "DAL vs SEA" with where the game stands in
-                // a pill on the right, the league beside it (12.1.26: always
-                // top right); below, the two logos with the score between.
-                HStack(alignment: .center, spacing: 8) {
-                    Text(LiveCardText.teamShort(card.away, card.awayAbbr) + " vs "
-                         + LiveCardText.teamShort(card.home, card.homeAbbr))
-                        .font(FAMFont.body(13, .semibold))
-                        .foregroundStyle(FAMColor.text)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel("\(card.away) versus \(card.home)")
-                    league
-                    pill(card)
-                }
+                // Logos with a centre clock (§913, the owner 12.14.26: "much
+                // thinner", then "Build option 4"; `scoreCardHTML`). Before
+                // kickoff each side's moneyline under its name, and under
+                // the start time the source then the spread and total ("The
+                // moneyline for each team should be under the logo, and in
+                // the middle ... the over/under for the game and the
+                // spread"). Every card is the priced card's height, no line
+                // drawn empty ("remove the empty space on live and final
+                // cards"): a card without prices draws its logos and score
+                // larger, centred in the same height.
+                let big = !priced(card)
                 HStack(alignment: .center, spacing: 10) {
-                    mark(card.away.isEmpty ? game.title : card.away, logo: card.awayLogo, size: 26)
-                    VStack(spacing: 1) {
-                        if card.scored, let away = card.awayScore, let home = card.homeScore {
-                            Text("\(away)  -  \(home)")
-                                .font(FAMFont.body(20, .semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(FAMColor.text)
-                                .lineLimit(1)
-                                .fixedSize()
-                        } else if card.state == "scheduled" {
-                            let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
-                            if let space = start.firstIndex(of: " ") {
-                                // On a score's line height, so a game is one
-                                // height before, during and after (12.14.26).
-                                ZStack {
-                                    Text("0  -  0").font(FAMFont.body(20, .semibold)).hidden()
-                                    Text(String(start[start.index(after: space)...]))
-                                        .font(FAMFont.body(13, .medium))
-                                        .foregroundStyle(FAMColor.text)
-                                        .fixedSize()
-                                }
-                                .accessibilityElement(children: .combine)
+                    side(card.away.isEmpty ? game.title : card.away, abbr: card.awayAbbr,
+                         logo: card.awayLogo, line: moneyline(card, home: false), big: big)
+                    VStack(spacing: 0) {
+                        Text(bigLine(card))
+                            .font(FAMFont.mono(big ? 22 : 18, bold: true))
+                            .monospacedDigit()
+                            .foregroundStyle(FAMColor.text)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .frame(minHeight: big ? 28 : 22)
+                        if card.state == "live" || card.state == "final" {
+                            // Read again each minute, so a clock going stale
+                            // (§913) drops its time with no new score.
+                            TimelineView(.periodic(from: .now, by: 60)) { _ in
+                                Text(smallLine(card))
+                                    .font(FAMFont.mono(big ? 11 : 10, bold: true))
+                                    .foregroundStyle(card.state == "live" ? FAMColor.coral : FAMColor.textMuted)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .frame(minHeight: 14)
                             }
                         }
-                        // The clock's two lines are kept whatever the state
-                        // (12.14.26, the owner: "A game being live versus not
-                        // live shouldn't change the size vertically").
-                        ZStack(alignment: .top) {
-                            VStack(spacing: 0) { line(" "); line(" ") }.hidden()
-                            if card.state == "live" {
-                                VStack(spacing: 0) {
-                                    ForEach(LiveCardText.detailLines(card.detail), id: \.self) { part in line(part) }
-                                }
-                            }
+                        if !big {
+                            Text("POLYMARKET")
+                                .font(FAMFont.mono(8))
+                                .tracking(0.6)
+                                .foregroundStyle(FAMColor.textFaint)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(minHeight: 13)
+                            Text(oddsLine(card).isEmpty ? " " : oddsLine(card))
+                                .font(FAMFont.mono(10))
+                                .monospacedDigit()
+                                .foregroundStyle(FAMColor.textMuted)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(minHeight: 13)
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    mark(card.home.isEmpty ? game.title : card.home, logo: card.homeLogo, size: 26)
+                    side(card.home.isEmpty ? game.title : card.home, abbr: card.homeAbbr,
+                         logo: card.homeLogo, line: moneyline(card, home: true), big: big)
                 }
-                .padding(.horizontal, 4)
-                // Before kickoff, Polymarket's prices (§747, `scoreOddsHTML`).
-                if card.state == "scheduled", let odds = card.odds, !odds.line.isEmpty {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(odds.line)
-                            .font(FAMFont.mono(10))
-                            .foregroundStyle(FAMColor.textMuted)
-                            .lineLimit(1)
-                        Text("POLYMARKET")
-                            .font(FAMFont.mono(8.5))
-                            .tracking(0.7)
-                            .foregroundStyle(FAMColor.textFaint)
-                    }
-                    .padding(.top, 2)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Polymarket: \(odds.line). A forecast, not a result.")
-                } else {
-                    // The prices' line, held empty, so every game is one height.
-                    Text(" ").font(FAMFont.mono(10)).padding(.top, 2).hidden()
-                        .accessibilityHidden(true)
-                }
+                .frame(minHeight: 48)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken(card))
             } else {
                 Text(game.title)
                     .font(FAMFont.body(12.5, .semibold))
@@ -231,42 +208,103 @@ struct ScoreCardFace: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// `.sc-lg`: the league, top right beside the pill (12.1.26 packet).
-    @ViewBuilder
-    private var league: some View {
-        if !game.league.isEmpty {
-            Text(game.league.uppercased())
-                .font(FAMFont.mono(9.5))
-                .tracking(0.8)
+    /// `.sc-nums`: the score, else a game to come's start time; a live
+    /// score too old to stand leaves it blank, never the start time.
+    private func bigLine(_ card: ScoreCard) -> String {
+        if card.scored, let away = card.awayScore, let home = card.homeScore {
+            return "\(away)\u{2013}\(home)"
+        }
+        guard card.state == "scheduled" else { return " " }
+        // The day only when it is not today (the owner 12.14.26: "Take away
+        // the 'Today'"): "7:00 PM", "Tue 7:00 PM".
+        let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
+        guard let space = start.firstIndex(of: " "), start[..<space] == "Today" else { return start }
+        return String(start[start.index(after: space)...])
+    }
+
+    /// `.sc-clock`: where a live game stands ("Q2 10:53") or "Final".
+    private func smallLine(_ card: ScoreCard) -> String {
+        if card.state == "live" {
+            var said = !card.clock.isEmpty ? card.clock : card.detail
+            // The clock only while it is fresh (§913, `cardClock`): a
+            // reading past 15 minutes keeps its period and drops the time.
+            if LiveCardText.clockStale(game.liveAsOf),
+               let time = said.range(of: #"\s*\d{1,2}(?::\d{2}(?:\.\d)?|\.\d)$"#, options: .regularExpression) {
+                said.removeSubrange(time)
+            }
+            return said.isEmpty ? "Live" : said
+        }
+        return card.state == "final" ? "Final" : ""
+    }
+
+    /// `.sc-side`: a team's logo and short name, then its moneyline on a
+    /// priced card; larger on a card without prices (`.is-big`).
+    private func side(_ name: String, abbr: String, logo: String, line: String, big: Bool) -> some View {
+        VStack(spacing: big ? 2 : 0) {
+            mark(name, logo: logo, size: big ? 30 : 22)
+            Text(LiveCardText.teamShort(name, abbr))
+                .font(FAMFont.mono(10))
                 .foregroundStyle(FAMColor.textMuted)
                 .lineLimit(1)
                 .fixedSize()
+                .frame(minHeight: 13)
+            if !big {
+                Text(line.isEmpty ? " " : line)
+                    .font(FAMFont.mono(10, bold: true))
+                    .monospacedDigit()
+                    .foregroundStyle(FAMColor.text)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(minHeight: 13)
+            }
         }
+        .frame(minWidth: 34)
     }
 
-    /// A live game's clock or period: Geist Mono 9 in the muted ink.
-    private func line(_ words: String) -> some View {
-        Text(words)
-            .font(FAMFont.mono(9))
-            .foregroundStyle(FAMColor.textMuted)
-            .lineLimit(1)
-            .fixedSize()
+    /// Polymarket's prices only before kickoff (§747).
+    private func odds(_ card: ScoreCard) -> GameOdds? {
+        card.state == "scheduled" ? card.odds : nil
     }
 
-    /// `.sc-pill`: where the game stands - a red Live, Final, or the day
-    /// it starts on this phone's clock.
-    private func pill(_ card: ScoreCard) -> some View {
-        let live = card.state == "live"
-        let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
-        let words = live ? "Live" : card.state == "final" ? "Final"
-            : String(start.split(separator: " ").first ?? Substring(start))
-        return Text(words)
-            .font(FAMFont.body(10, live ? .bold : .semibold))
-            .foregroundStyle(live ? Color.white : FAMColor.text)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 1)
-            .background(live ? LiveCardColor.live : FAMColor.text.opacity(0.1), in: Capsule())
-            .fixedSize()
+    /// `o.home_moneyline` with a typographic minus ("−245"), or "".
+    private func moneyline(_ card: ScoreCard, home: Bool) -> String {
+        let line = (home ? odds(card)?.homeMoneyline : odds(card)?.awayMoneyline) ?? ""
+        return line.hasPrefix("-") ? "\u{2212}" + line.dropFirst() : line
+    }
+
+    /// `scoreOddsText`: "BOS −6.5 · O/U 224.5", the spread's side by its
+    /// short name when the server says which, else Polymarket's words.
+    private func oddsLine(_ card: ScoreCard) -> String {
+        guard let o = odds(card) else { return "" }
+        var bits: [String] = []
+        if let side = o.spreadSide, let points = o.spreadPoints, !points.isEmpty {
+            let team = side == "home" ? LiveCardText.teamShort(card.home, card.homeAbbr)
+                : LiveCardText.teamShort(card.away, card.awayAbbr)
+            bits.append(team + " " + (points.hasPrefix("-") ? "\u{2212}" + points.dropFirst() : points))
+        } else if let spread = o.spread, !spread.isEmpty {
+            bits.append(spread.replacingOccurrences(of: " -", with: " \u{2212}"))
+        }
+        if let total = o.totalPoints, !total.isEmpty { bits.append("O/U " + total) }
+        else if let total = o.total, !total.isEmpty { bits.append(total) }
+        return bits.joined(separator: " \u{00B7} ")
+    }
+
+    /// Whether any of Polymarket's prices are on the card, so it names them.
+    private func priced(_ card: ScoreCard) -> Bool {
+        !oddsLine(card).isEmpty || !moneyline(card, home: true).isEmpty || !moneyline(card, home: false).isEmpty
+    }
+
+    private func spoken(_ card: ScoreCard) -> String {
+        let lines = [bigLine(card), smallLine(card)].map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        var said = (["\(card.away) versus \(card.home)"] + lines).joined(separator: ", ")
+        if priced(card) {
+            let away = moneyline(card, home: false), home = moneyline(card, home: true)
+            said += ". Polymarket, a forecast, not a result: "
+            if !away.isEmpty || !home.isEmpty { said += "moneyline \(card.away) \(away), \(card.home) \(home). " }
+            said += oddsLine(card)
+        }
+        return said
     }
 }
 
@@ -374,10 +412,10 @@ struct QuoteCardFace: View {
 enum LiveCardKind {
     case game, quote
 
-    var width: CGFloat { self == .game ? 200 : 172 }
+    var width: CGFloat { self == .game ? 240 : 172 }
     /// How far past `width` a card may grow for its text: a game's for its
     /// teams' whole names (12.8.26, `.team-game.is-game` max-width 340).
-    var grows: CGFloat { self == .game ? 100 : 0 }
+    var grows: CGFloat { self == .game ? 80 : 0 }
     static let star: CGFloat = 44
 }
 

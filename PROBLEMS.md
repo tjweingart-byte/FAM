@@ -54666,3 +54666,79 @@ goals and assists sub-lines stay blank until they are in.
 skater (`gamesPlayed`, `powerPlayPoints`, `plusMinus`, `shots`, or their
 snake-case forms) are read by normalised name, as the goalies' are; if
 they differ, the rows keep the box sums and drop PPA.
+
+## 913. Game cards: logos with a centre clock, one height in every state (2026-12-14)
+
+**Asked.** The owner, 12.14.26, with a TestFlight screenshot of Explore's
+Sports rail: "The sports tiles are far too big. They should be much
+thinner, and when the game is live it should replace the start Time with
+just 'Q2: 10:53'. Please create a slideshow of what this could look like
+with 6 options. Again, the score shouldn't change the size of the tiles."
+A deck of six was drawn at 2.4x in the app's fonts and colours (scoreboard
+stack 56 pt, one-line pill 40, ticker band 36, logos with a centre clock
+52, a twin of the Markets card 56, a list of rows 44; the card in the
+screenshot about 106). The owner: "Build option 4".
+
+**Built.** `scoreCardHTML` and iOS `ScoreCardFace`: each side's logo with
+its short name (`teamShort`) under it, and between them a big line (Geist
+Mono 18: the start time, then the score) over a small one (Geist Mono 10:
+the day, then the live clock in coral, then "Final"). Both lines are always
+drawn - an empty one holds a space - so a game is one height before,
+during and after; heights stay floors for large text. The card is 204
+wide (was 200 at least) - room for "10:00 PM" or "114-108", so a game
+starting never narrows it - and grows only for long names. The clock is shortened once, on
+the server: `balldontlie_scores.short_clock` turns `detail` into the part
+of the game then its clock ("10:53 - 2nd Quarter" -> "Q2 10:53", "14:58 -
+1st Half" -> "H1 14:58", "End of 2nd Period" -> "End P2", "Halftime" ->
+"Half"; overtime, innings and a provider's own "Q3 0:12" pass through), and
+`score_card` writes it as `clock` beside `detail`, which installed clients
+still read. The phone decodes `clock` and falls back to `detail` from an
+older server.
+
+**Taken off the face.** Google's "DAL vs SEA" top line (12.8.26) and the
+league with its pill - neither was in option 4. `scoreDetailHTML` and
+`LiveCardText.detailLines` are gone. The Polymarket line went too, then
+came back: the owner, 12.14.26, "put the Polymarket line back on the card",
+then "The moneyline for each team should be under the logo, and in the
+middle it should show the over/under for the game and the spread of the
+game". Before kickoff each side's moneyline sits under its short name, and
+under the day the spread and total ("BOS −6.5 · O/U 224.5", the spread's
+side by the card's own short name), then "POLYMARKET" - a forecast, named
+as one. The favourite's chance left the card's face (it is the
+moneylines). `game_odds.parse_event` now keeps both sides of the game's
+market as American moneylines (`moneyline`: 0.71 -> "-245", 0.29 ->
+"+245", 0.5 -> "+100" - Polymarket's price is the chance itself, so this is
+a conversion, not a sportsbook's line), the spread's `spread_side` and
+`spread_points`, and `total_points`; the old keys stay for installed
+clients. The card is 240 wide in every state (240 holds the middle line
+between two moneylines); long names widen it.
+
+**One height, nothing empty.** The owner, 12.14.26: "remove the empty
+space on live and final cards, make all of them the size of the pregame
+card. Take away the 'Today'". No line is drawn empty any more: the day
+line is gone (a game on another day says it beside the time, "Tue 7:00
+PM"), the clock line is drawn only live or final, and the prices' lines
+only on a priced card. Every card is the priced card's height - 64 - with
+its content centred in a 48 floor; a card without prices (live, final, or
+a game nobody priced) draws its logos (30, from 22) and score (22, from 18)
+larger to fill it. Before kickoff the middle reads the start time, then
+"POLYMARKET", then the spread and total. A game's odds read before this change carry no
+moneylines until the sweep reads them again (at most two hours).
+
+**A stale clock keeps only its period.** The score sweep runs every 15
+minutes while a followed game is on ([sweep-on-demand]), so a clock like
+10:53 can be that old. The owner, 12.14.26: "show the period only when the
+clock is past 15 minutes". A reading older than 15 minutes (the tile's
+`live_as_of`) drops the time and keeps the period - "Q2 10:53" -> "Q2" -
+on both clients (`cardClock`, `LiveCardText.clockStale`); a card with
+nothing left says "Live". The strip and Explore's rail redraw when a card
+goes stale with no new reading, and the phone reads the line again each
+minute. Past `SCORE_CARD_MAX_AGE` (30 minutes) the server now drops
+`clock` along with the score and `detail`.
+
+**Tests.** `tests/test_game_card_913.py` (17); §747's parse test pins the new keys; §720's, §734's, §747's,
+§767's, build 14's and 12.8.26's card tests now pin option 4. The preview
+smoke's strip check reads "Q3 5:21".
+
+**Not verified.** The Swift is not compiled here (no toolchain); look at the
+card on a phone in the next build.
