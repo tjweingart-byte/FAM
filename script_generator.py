@@ -3533,13 +3533,18 @@ class _ScriptReader:
             import episode_title
 
             _request = getattr(self.plan, "query", "")
+            # And a title must name something the episode says (§914): "The
+            # Sports Story Dominating Monday's Headlines" over a slalom named
+            # the request, not the story. C3P0's is held to it too.
+            _spoken = re.sub(r"<<[^>]*>>", " ", self.written or "")
             self.notes.title = (
-                getattr(self.notes, "c3p0_title", "")
+                episode_title.acceptable(
+                    getattr(self.notes, "c3p0_title", ""), _request, _spoken)
                 or episode_title.settle(
                     extract_title(self.buffer),
                     content_filter.scrub(str(getattr(
                         getattr(self.plan, "brief", None), "title", "") or "")),
-                    _request))
+                    _request, _spoken))
             self.notes.summary = episode_title.line(
                 extract_summary(self.buffer), self.notes.title, _request)
             self.notes.category = extract_category(self.buffer)

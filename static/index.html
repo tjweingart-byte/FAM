@@ -20389,7 +20389,7 @@
       // and the search length this used to play at missed every episode the
       // edition had written.
       exploreMinutes: item.minutes || 0,
-      bankTopicId: (item.custom || item.follow) ? "" : item.id,
+      bankTopicId: (item.custom || item.follow || item.trending) ? "" : item.id,
       titleOverridden: true,
       // What makes the player treat this as a playlist entry: its end plays
       // the next one instead of offering What's next. See `populatePlayer`.

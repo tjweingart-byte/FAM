@@ -498,6 +498,16 @@ def stories_now(now: Optional[float] = None) -> list:
     return [s for s in edition.stories if not s.expired(now)]
 
 
+def edition_in_memory(now: Optional[float] = None) -> Optional[Edition]:
+    """The edition this process already holds, unexpired, or None - never
+    a read of the store (`stories_in_memory`'s rule)."""
+    edition = _CURRENT
+    now = time.time() if now is None else now
+    if edition is None or edition.expired(now):
+        return None
+    return edition
+
+
 def stories_in_memory(now: Optional[float] = None) -> list:
     """The edition this process already holds, unexpired - never a read of
     the store, for code on a listener's path that must not wait on one

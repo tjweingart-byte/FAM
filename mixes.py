@@ -120,6 +120,13 @@ class MixItem:
     #: - `as_dict` leaves it out and the app turns it into a face
     #: (`app._mix_out`). "" on rows older than joint mixes, read as the owner.
     added_by: str = ""
+    #: **"Trending in <subject>"** (§914, the owner 12.14: "Popular, but still
+    #: relevant to ME"): not a subject's briefing but a pick - the Trending
+    #: edition's most-covered story in `base`'s subject that names what this
+    #: listener chose, made per viewer in `app._mix_trending` from stories
+    #: already written (`mix_trending.pick`). Its daily words are the
+    #: subject's top five, played only when the edition holds no story in it.
+    trending: bool = False
 
     def stored_dict(self) -> dict:
         """What the database keeps: everything served, plus who added it."""
@@ -136,6 +143,8 @@ class MixItem:
         if self.follow:
             out.update(follow=True, base=self.base, focus=list(self.focus),
                        topic_label=self.topic_label)
+        if self.trending:
+            out.update(trending=True, base=self.base, topic_label=self.topic_label)
         # What a play of this item asks for, with `{date}` for the listener's
         # own today. Served rather than assembled by each client: prefetch
         # has to warm the same words a tap sends, or every warm is wasted.
@@ -153,11 +162,23 @@ class MixItem:
 
     @classmethod
     def from_dict(cls, d: dict) -> "MixItem":
+        by = str(d.get("added_by") or "")
+        if d.get("trending") or str(d.get("id") or "").startswith(TRENDING_PREFIX):
+            try:
+                return replace(trending_item(str(d["id"])), added_by=by)
+            except MixError:
+                pass
+        # A topic typed before §914 that asks for a subject's trending story
+        # ("Trending Sports Story") is that pick now, wherever it is read.
+        if d.get("custom") and not d.get("follow"):
+            found = trending_subject(str(d.get("query") or ""))
+            if found:
+                return replace(trending_item(TRENDING_PREFIX + found), added_by=by)
         return cls(d["id"], d["title"], d["query"], d["custom"],
                    d.get("subtitle", ""), d.get("icon", "leaf"),
                    bool(d.get("follow", False)), d.get("base", ""),
                    tuple(d.get("focus", ())), d.get("topic_label", ""),
-                   str(d.get("added_by") or ""))
+                   by)
 
 
 #: Where the day goes in a daily prompt. Filled by whoever plays it - the
@@ -225,7 +246,12 @@ def daily_prompt(item: "MixItem") -> str:
     must not come out as the same episode twice.
 
     "" for a bank episode: that is a written story and plays as itself.
+    A trending pick's words are its subject's top five (§914): what plays
+    when the Trending edition holds no story in that subject, and the same
+    words a follower of the subject sends, so the two share one episode.
     """
+    if item.trending:
+        return daily_prompt(followed_item(item.base))
     if not (item.follow or item.custom):
         return ""
     if item.focus:
@@ -334,6 +360,12 @@ def custom_item(query: str, title: str = "") -> MixItem:
     query = " ".join(str(query).split())[:MAX_QUERY]
     if not query:
         raise MixError("Type what you want to hear about.")
+    # "Trending sports story" asks for a pick, not a daily episode of those
+    # words (§914): sent as typed, it reached the writer as "a kind of
+    # thing" and came back as whichever sports story the search found first.
+    found = trending_subject(query)
+    if found:
+        return trending_item(TRENDING_PREFIX + found)
     ident = "q:" + hashlib.sha1(query.lower().encode("utf-8")).hexdigest()[:10]
     title = " ".join(str(title).split())[:MAX_NAME] or query[:1].upper() + query[1:]
     # The facet, not the first tag: `tags_for_text` returns subtags too, and
@@ -395,11 +427,54 @@ def followed_item(entry: str) -> MixItem:
     )
 
 
+#: A trending pick's id: `t:<catalogue id>` (§914).
+TRENDING_PREFIX = "t:"
+#: The words that ask for what is trending rather than a subject's news.
+_TRENDING_ASK = re.compile(
+    r"^(?:what(?:'|\u2019)?s\s+|whats\s+)?(?:the\s+)?"
+    r"(?:trending|top|biggest|hottest|most\s+popular)\s+"
+    r"(?:in\s+|on\s+)?(?P<subject>.+?)"
+    r"(?:\s+(?:story|stories|news|headlines?))?(?:\s+(?:today|right\s+now|now))?\s*[?.!]*$",
+    re.I)
+
+
+def trending_subject(query: str) -> str:
+    """The catalogue subject a typed topic asks for the trending story in -
+    "Trending Sports Story", "top NFL story", "what's trending in business"
+    - or "" when it asks for anything else. Only a subject the catalogue
+    knows by its label or id: anything wider is the typed topic it was."""
+    match = _TRENDING_ASK.match(" ".join(str(query or "").split()))
+    if not match:
+        return ""
+    words = match.group("subject").strip().lower()
+    for candidate in (words, words[:-1] if words.endswith("s") else words + "s"):
+        for entry in CATALOGUE_BY_ID.values():
+            if candidate in (entry.label.lower(), entry.id.replace("-", " ")):
+                return entry.id
+    return ""
+
+
+def trending_item(entry: str) -> MixItem:
+    """`t:<catalogue id>`: "Trending in Sports", picked per listener (§914)."""
+    subject = CATALOGUE_BY_ID.get(entry[len(TRENDING_PREFIX):].split("~", 1)[0])
+    if subject is None or not entry.startswith(TRENDING_PREFIX):
+        raise MixError(f"There is no topic called {entry[2:]!r} to follow.")
+    return MixItem(
+        TRENDING_PREFIX + subject.id, f"Trending in {subject.label}",
+        subject.label, False,
+        "The most-covered story, picked for what you follow",
+        subject.icon, base="f:" + subject.id, topic_label=subject.label,
+        trending=True)
+
+
 def taste_tags(item: MixItem) -> tuple[str, ...]:
     """What adding this item to a mix says about the listener's taste
     (§202, the `mix_add` event): a bank topic's tags, a followed subject's
     catalogue tags plus whatever its focus names ("NFL - Eagles" reaches the
     Eagles), a typed question's words."""
+    if item.trending:
+        subject = CATALOGUE_BY_ID.get(item.base[2:])
+        return tuple(sorted(subject.tags)) if subject else ()
     if item.follow:
         subject = CATALOGUE_BY_ID.get(item.base[2:])
         found = set(subject.tags) if subject else set()
@@ -562,6 +637,8 @@ def clean_items(raw: Sequence) -> list[MixItem]:
     for entry in raw:
         if isinstance(entry, str) and entry.startswith("f:"):
             item = followed_item(entry)
+        elif isinstance(entry, str) and entry.startswith(TRENDING_PREFIX):
+            item = trending_item(entry)
         elif isinstance(entry, str):
             if entry not in BANK_BY_ID:
                 raise MixError(f"There is no topic called {entry!r}.")
@@ -720,6 +797,11 @@ class MixStore:
         if raw:
             try:
                 items = [MixItem.from_dict(d) for d in json.loads(raw)]
+                # Two typed topics read as one trending pick (§914,
+                # "Trending Sports Story" and "top sports story") are one row.
+                seen: set = set()
+                items = [i for i in items
+                         if not (i.id in seen or seen.add(i.id))]
             except Exception:
                 log.exception("unreadable mix items; falling back to bank ids")
         if not items:

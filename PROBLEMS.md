@@ -54742,3 +54742,139 @@ smoke's strip check reads "Q3 5:21".
 
 **Not verified.** The Swift is not compiled here (no toolchain); look at the
 card on a phone in the next build.
+
+## 914. A playlist's "Trending in <subject>" is a pick: popular, but still relevant to the listener (2026-12-14)
+
+**Seen.** The owner's notes, 12.14 (a whiteboard and one episode): "Define
+'Trending': popular, but still relevant to ME. We want myFAM playlists to
+provide good, relevant stories over 90% of the time ... a habit only happens
+if there's a consistent reward." And: "What is the brain behind story
+selection? ... Why is it sometimes one story in the episode and other times
+it rattles off 4-5 headlines?" On Monday morning their playlist row
+"Trending Sports Story" played a World Cup slalom in Val d'Isere, titled "The
+Sports Story Dominating Monday's Headlines", when they wanted the Sunday
+night comeback.
+
+**Why.** No step chose that story. "Trending Sports Story" was a typed
+topic, sent as `mixes.TYPED_HEAD` ("Today's daily episode of ... if it asks
+for a kind of thing (a lesson, a tip, a story), give a new one"). Episode
+intelligence read "a story" as a kind of thing and searched for one, and
+nothing in that path saw the Trending edition's popularity ranking or the
+listener's choices. It could not have known the listener anyway: a playlist's
+daily episode is shared by its words, written at 05:00 ET, and prefetch
+never warms anything personal. One story vs. five headlines is how the row
+was added: a followed catalogue subject plays its top five (§877); a typed
+topic keeps its own prompt.
+
+The title named the request, not the story: none of its words appear in
+the script. The opening never said Val d'Isere is in France or that it was a
+slalom. The owner's notes guessed "Switzerland skiing".
+
+**Built.**
+- `mixes.trending_item` (`t:<catalogue id>`, "Trending in Sports"). A typed
+  topic asking for a catalogue subject's trending or top story ("Trending
+  Sports Story", "top NFL story", `mixes.trending_subject`) becomes one,
+  whether it is added now or was saved before (`MixItem.from_dict`). Its
+  shared words are the subject's top five, the same words a follower of the
+  subject sends.
+- `mix_trending.pick`, per viewer, in code, from what is held. Popular: the
+  candidates are the Trending edition's stories in the subject (chosen by
+  press coverage, already written ahead). Relevant: ranked on what the
+  listener chose - names a chosen team or person (a chosen name, a chosen
+  row of the same playlist such as "NFL · Eagles", or a chosen team named
+  second in a game, same league only per §895), then in a chosen catalogue
+  subject, then taste for its best tag, then coverage. A heard story is never
+  offered again.
+- `app._mix_trending` sets the row's `prompt` to the pick's question and
+  `minutes` to the edition's, so a tap is a cache hit on the episode the
+  Trending edition wrote; `trending_pick` says which story and why
+  ("followed", "taste", "popular"). With nothing in the subject the row keeps
+  its top five. `_mix_plays` accepts any story it could pick.
+  `daily_edition.subjects` skips writing the top five while the edition
+  holds a story to pick. The web player no longer treats the row as a bank
+  tile (`bankTopicId`).
+- Title: `episode_title.names_its_story` refuses a title none of whose words,
+  beyond request words ("story", "headlines", "dominating", day names), is
+  said in the script. It applies to C3P0's title and the writer's, then the
+  brief's; with none left, shelves show `shown` as before.
+- Opening: the plan's slots gain `where` (`OUTLINE_SCHEMA.opening_where`).
+  When the plan fills it, the writer's plan note adds: a place or event a
+  listener may not know gets its country or region and what kind of event
+  it is ("a World Cup slalom in Val d'Isère, in the French Alps"). It sits
+  in the plan note, not `SYSTEM_PROMPT`: that was already at its
+  7,800-character ceiling (`test_the_prompt_stays_lean`), and a line there
+  went over it.
+
+**Not verified.**
+- Nothing here was heard or written by a model: no key in this container.
+  The `where` slot and its line reach every episode whose plan fills it,
+  and are unmeasured. A search whose plan misses its 0.5 s grace gets
+  neither. The writing loop would show them:
+  `python write.py "Who won the Val d'Isere slalom?" --minutes 2`.
+- The title check was measured on three house episodes and the test
+  cases only. Its risk is refusing a good title whose words the script says
+  in another form; a refused title falls to the brief's, then to `shown`.
+- The pick only sees the Trending edition: at most `MAX_PER_SECTION` (3)
+  stories per GNews section, so a game the press is not leading with is not a
+  candidate, and the scoreboard's finals are not read. "Trending Stock/Finance"
+  names no catalogue subject and stays a typed topic.
+- Trending is built at 05:00 like the playlist edition; when the playlist
+  edition runs first it still writes the subject's top five.
+
+**Written, 2026-12-14** (two Writing runs of `write.py "Who won the Val
+d'Isere slalom?" --minutes 2` on this branch, runs 49422787767 and
+49423533717; read, not heard). `write.py` now prints the stored title and the
+plan's opening slots.
+- Run 1: the plan's slots were not printed yet. The opening named the
+  race ("the men's World Cup slalom at Val d'Isère") but not its country;
+  France came only through "Antoine Azzolin of France". The writer ended
+  without its closing lines, so there was no title to check.
+- Run 2: the plan filled `where` ("Val d'Isère, the ski resort in the Savoie
+  region of the French Alps, in France"). The second sentence placed it, as
+  a sentence of its own that also explains what a slalom is: "Val d'Isère is
+  a ski resort in the Savoie region of the French Alps, and this was a World
+  Cup slalom, the technical race of gates that skiers take one at a time."
+  That is orienting, which `rule:situate` forbids: an over-correction.
+  "Savoie" is not in the packet (a settled fact, `rule:missed-not-absent`).
+  Stored title: "Pinheiro Braathen Wins Val d'Isère Slalom", which the
+  check keeps.
+- Neither run made a request-shaped title, so the check refused nothing.
+  Monday's title came from the typed-topic prompt, which this row no longer
+  sends.
+- Two runs are anecdotes, not a measurement.
+
+**Tightened, 2026-12-14.** The placing line now asks for "a few words inside
+the sentence that names it ... never a sentence of its own, and never an
+explanation of what the sport or event is". `opening_where` is held to the
+kind of thing, as the other slots are: "never the place itself or facts
+about it" (run 2's plan had put Savoie there).
+- Run 3 (49424221700): the plan missed its 0.5 s grace, so the writer never
+  saw the line. Like run 1, the episode never said Val d'Isère is in France.
+  This tests nothing about the wording; it is the live-search case, where
+  the plan often misses its grace.
+- Run 4 (49424447440, `EI_OUTLINE_GRACE_SECONDS=20`, the wait an episode
+  written ahead already gets): the slot read "the Val d'Isere venue and the
+  country it is in"; the opening read "Lucas Pinheiro Braathen won the men's
+  World Cup slalom at Val d'Isère, in the French Alps, on Sunday." A clause,
+  no explainer. Stored title: "Pinheiro Braathen Takes Val d'Isère".
+- Seen in passing, not this work's: the score guard "mended" a standings
+  sentence by deleting its number, leaving "he is points ahead of
+  Switzerland's Marco Odermatt" to be spoken. A guard that mends a sentence
+  into nonsense should drop it instead.
+
+**The score check, fixed (2026-12-15).** Run 4's broken sentence had two
+causes in `score_guard.py`:
+- **The misread.** "one hundred and sixty-eight" matched as "one hundred and
+  sixty" to "eight", a 160-8 score. The rule that "sixty-eight" is one
+  number only looked at a bare tens word; it now looks at the last word of
+  the first number, so it covers one that ends a hundred too.
+- **The mend.** `without_claims` took the "score" out and kept "he is points
+  ahead of ...". It now drops the sentence when a removed number leaves a
+  count noun without one (`_COUNTED`: points, goals, runs, seconds,
+  hundredths ...). Result words are left off that list: "a 120-119 win" still
+  mends to "a win" (§903's test, which caught a first version that listed
+  them).
+Spoken scores still read as scores ("one hundred and twelve to
+ninety-eight", "one hundred and twenty to one hundred and five").
+`tests/test_score_guard_914.py`; all 395 tests that touch the check pass.
+Not rerun through the writing loop.

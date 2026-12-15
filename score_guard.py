@@ -117,7 +117,11 @@ def scores_in(text: str) -> list:
     for match in _SCORE.finditer(text):
         # "twenty-four" is one number, not twenty to four: a tens word
         # joined to a ones word by a hyphen is how a voice script spells it.
-        if (match.group(1).lower() in _TENS and match.group(2).strip() in ("-", "")
+        # So is "one hundred and sixty-eight" (§914): read as "one hundred
+        # and sixty" to "eight" it was a 160-8 score, and a standings
+        # sentence lost its number.
+        last = (match.group(1).lower().split() or [""])[-1]
+        if (last in _TENS and match.group(2).strip() in ("-", "")
                 and match.group(3).lower() in _ONES.split("|")):
             continue
         a, b = _value(match.group(1)), _value(match.group(3))
@@ -424,6 +428,16 @@ _LED_BY = re.compile(
     r"ahead|behind)\s*$", re.I)
 
 
+#: A noun that is a count of something: taking the number in front of it
+#: out leaves "he is points ahead" (§914), which no listener can use.
+_COUNTED = re.compile(
+    r"^\s*(?:points?|pts|goals?|runs?|strokes?|shots?|seconds?|minutes?|"
+    r"laps?|yards?|places?|spots?|positions?|tries|wickets?|hundredths|"
+    r"tenths)\b", re.I)
+#: Not a count: "a 120-119 win" is the score of a result and mends to "a
+#: win" (§903), so result words are left off `_COUNTED`.
+
+
 def without_claims(sentence: str) -> str:
     """`sentence` with every score and every period phrase taken out, with
     the words that lead into them ("by", "early in the"), or "" when what is
@@ -454,6 +468,8 @@ def without_claims(sentence: str) -> str:
     spans.sort()
     if spans[0][0] <= 0:
         return ""        # the sentence opened on it: no sentence is left
+    if any(_COUNTED.match(text[end:]) for _, end in spans):
+        return ""        # "is points ahead": what was counted lost its number
     out, at = [], 0
     for start, end in spans:
         if start < at:

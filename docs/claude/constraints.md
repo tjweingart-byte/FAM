@@ -159,6 +159,7 @@
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
 <!-- rule:cutoff-guards -->
+> **Current (PROBLEMS.md §914):** the score check's mend never leaves a count without its number: a removed score followed by points, goals, seconds and the like drops the sentence ("he is points ahead" was about to be spoken). And "one hundred and sixty-eight" is one number, not a 160-8 score.
 - **An episode that stops early is a failure, never a finished episode**
   *(PROBLEMS.md §903, the owner, 2026-12-14, over "Bills and Packers on
   Sunday Night", which stopped at 0:20 of a 1:30 tile: "this is severe and
@@ -254,6 +255,24 @@
   short and marked `insufficient_material` - never split, never padded. A
   typed topic keeps its own prompt and length. `length_mode_by_type.roundup`
   set to `legacy` turns it off alone.
+<!-- rule:trending-pick -->
+- **A playlist's "Trending in <subject>" is a pick, popular but still
+  relevant to the listener** *(PROBLEMS.md §914, the owner 12.14.26: "Define
+  'Trending': popular, but still relevant to ME. We want myFAM playlists to
+  provide good, relevant stories over 90% of the time")*. An item
+  `t:<catalogue id>` (`mixes.trending_item`); a typed topic asking for a
+  catalogue subject's trending or top story becomes one, stored or new
+  (`mixes.trending_subject`). The pick (`mix_trending.pick`, per viewer in
+  `app._mix_trending`, in code, no model call): candidates are the Trending
+  edition's stories in the subject (popular: chosen by coverage, already
+  written ahead); ranked by naming something chosen (a chosen name, a row of
+  the same playlist, a chosen team named second in the same league), then a
+  chosen catalogue subject, then taste for the best tag, then coverage; a
+  heard story never again. The row's `prompt` and `minutes` become the
+  pick's, so a tap is a cache hit; the order is personal, the inventory
+  shared. With nothing in the subject it plays the subject's top five
+  (`mixes.daily_prompt`), shared with the subject's followers, and only then
+  does the playlist edition write it.
 <!-- rule:transport -->
 > **Current (PROBLEMS.md §769, the owner: "If you swipe to the left on a myFAM playlist i want it to go to the next episode"):** a sideways swipe on the player is the transport's own skip (right to left) or previous (left to right) - it presses that button, so it does nothing where the button is not drawn - never the drag from the left edge that goes back, never on the bar. The two gestures below are unchanged.
 > **Current (PROBLEMS.md §190):** the full player minimises with a down arrow top left (`#playerDown`), not an X; it still never stops.
@@ -529,6 +548,7 @@
   otherwise left out entirely, and the gap is never announced and never the
   thing an episode ends on.
 <!-- rule:situate -->
+> **Current (PROBLEMS.md §914, the owner over a slalom whose episode never said where Val d'Isère is):** situating includes **where**, when the place is part of what happened: the plan's slots are who, what, when and `where` (`OUTLINE_SCHEMA.opening_where`), and when the plan fills `where`, its note tells the writer to place what listeners cannot place - a venue or competition gets its country or region and what kind of event it is, the first time it is named. In the plan note, not `SYSTEM_PROMPT`, which is at its ceiling.
 - **Situate, never orient, and do it in the first two sentences.** *(§88.)*
   "Speak from inside" bans explaining why a subject matters; it was read as
   permission to open anywhere, and produced a 2017 draft anecdote in front of a
