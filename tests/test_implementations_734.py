@@ -75,7 +75,7 @@ def test_a_game_to_come_says_its_league_and_not_later_today():
     game = next(d for d in sports if d["id"] == "tonight")
     assert game["why"] == "" and game["league"] == "NBA"
     assert "Later today" not in HTML.split("function scoreCardHTML")[1][:2000]
-    # The league left the card's face with option 4 (§910); the rail's
+    # The league left the card's face with option 4 (§913); the rail's
     # filter still says it.
 
 

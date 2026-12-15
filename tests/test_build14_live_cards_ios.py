@@ -129,7 +129,7 @@ def test_the_strip_draws_games_and_prices_under_the_webs_heading():
 def test_a_game_card_is_the_webs():
     face = _struct(_swift("Views/LiveCards.swift"), "ScoreCardFace")
     # Away on the left, home on the right, on both clients; the score
-    # between them, the clock or the day under it (§910).
+    # between them, the clock or the day under it (§913).
     assert face.index("side(card.away") < face.index("side(card.home")
     assert "teamLogoHTML(c.away, c.away_logo)" in HTML
     assert HTML.index("teamLogoHTML(c.away, c.away_logo)") < HTML.index("teamLogoHTML(c.home, c.home_logo)")

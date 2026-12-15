@@ -18,7 +18,7 @@ enum LiveCardText {
     /// longer still wraps to a second line (`.sc-name`, max-width 340).
     static let mostGame: CGFloat = 360
 
-    /// `clockStale` (§910, the owner 12.14.26: "show the period only when
+    /// `clockStale` (§913, the owner 12.14.26: "show the period only when
     /// the clock is past 15 minutes"): a score read more than 15 minutes
     /// ago - the sweep's clock - no longer says the time in the game.
     static let clockFresh: TimeInterval = 15 * 60
@@ -120,7 +120,7 @@ enum LiveCardColor {
     static let down = Color(hex: 0xD0453B)
 }
 
-/// A game's card (`scoreCardHTML`): logos with a centre clock since §910
+/// A game's card (`scoreCardHTML`): logos with a centre clock since §913
 /// (option 4 of six, the owner 12.14.26) - each logo with its short name,
 /// the start time or score between them over the day, the live clock
 /// ("Q2 10:53") or Final. A tile with no card draws its title and line
@@ -132,7 +132,7 @@ struct ScoreCardFace: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let card = game.card {
-                // Logos with a centre clock (§910, the owner 12.14.26: "much
+                // Logos with a centre clock (§913, the owner 12.14.26: "much
                 // thinner", then "Build option 4"; `scoreCardHTML`). Before
                 // kickoff each side's moneyline under its name, and under
                 // the start time the source then the spread and total ("The
@@ -156,7 +156,7 @@ struct ScoreCardFace: View {
                             .frame(minHeight: big ? 28 : 22)
                         if card.state == "live" || card.state == "final" {
                             // Read again each minute, so a clock going stale
-                            // (§910) drops its time with no new score.
+                            // (§913) drops its time with no new score.
                             TimelineView(.periodic(from: .now, by: 60)) { _ in
                                 Text(smallLine(card))
                                     .font(FAMFont.mono(big ? 11 : 10, bold: true))
@@ -226,7 +226,7 @@ struct ScoreCardFace: View {
     private func smallLine(_ card: ScoreCard) -> String {
         if card.state == "live" {
             var said = !card.clock.isEmpty ? card.clock : card.detail
-            // The clock only while it is fresh (§910, `cardClock`): a
+            // The clock only while it is fresh (§913, `cardClock`): a
             // reading past 15 minutes keeps its period and drops the time.
             if LiveCardText.clockStale(game.liveAsOf),
                let time = said.range(of: #"\s*\d{1,2}(?::\d{2}(?:\.\d)?|\.\d)$"#, options: .regularExpression) {

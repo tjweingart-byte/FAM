@@ -183,7 +183,7 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > each with his season save percentage and games played; nothing names a
 > starter before the puck drops.
 
-> **Current (PROBLEMS.md §910, the owner 12.14.26: "The sports tiles are
+> **Current (PROBLEMS.md §913, the owner 12.14.26: "The sports tiles are
 > far too big. They should be much thinner, and when the game is live it
 > should replace the start Time with just 'Q2: 10:53' ... the score
 > shouldn't change the size of the tiles", then "Build option 4" of six):**

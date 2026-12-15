@@ -115,7 +115,7 @@ DAY_SLACK = 1
 
 
 def moneyline(price: float) -> str:
-    """A side's chance as an American moneyline (§910, the owner 12.14.26:
+    """A side's chance as an American moneyline (§913, the owner 12.14.26:
     "The moneyline for each team should be under the logo"): 0.71 ->
     "-245", 0.29 -> "+245", an even 0.5 -> "+100". Polymarket's price is
     the chance itself, so this is a conversion, never a sportsbook's line."""
@@ -130,7 +130,7 @@ def moneyline(price: float) -> str:
 def parse_event(event: dict, home: str, away: str) -> dict:
     """`{favourite, win_percent, spread, total}` (each optional) from one
     Polymarket game event; {} when it holds nothing recognisable. Since
-    §910 also each side's moneyline (`home_moneyline`, `away_moneyline`),
+    §913 also each side's moneyline (`home_moneyline`, `away_moneyline`),
     the spread's side and points (`spread_side` "home"/"away",
     `spread_points` "-3.5") and the total's number (`total_points`), so a
     card can say them in its own short names."""

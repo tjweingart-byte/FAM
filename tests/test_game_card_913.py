@@ -1,4 +1,4 @@
-"""§910: option 4 of six thinner game cards - logos with a centre clock.
+"""§913: option 4 of six thinner game cards - logos with a centre clock.
 
 The owner, 12.14.26, over Explore's Sports rail: "The sports tiles are far
 too big. They should be much thinner, and when the game is live it should

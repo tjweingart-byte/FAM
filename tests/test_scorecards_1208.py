@@ -20,7 +20,7 @@ ADMIN = (ROOT / "admin_ui" / "thumbnails.html").read_text(encoding="utf-8")
 # the names are the provider's short ones - still never cut off.
 
 def test_a_team_name_is_never_cut_off_on_the_web():
-    # Option 4 (§910) prints each side's short name under its logo; the
+    # Option 4 (§913) prints each side's short name under its logo; the
     # card grows for it rather than cutting it.
     names = HTML.split(".sc-ab{", 1)[1].split("}", 1)[0]
     assert "ellipsis" not in names and "overflow" not in names
@@ -36,7 +36,7 @@ def test_a_team_name_is_never_cut_off_on_the_phone():
 
 
 def test_the_clock_is_one_short_line_on_both_clients():
-    # 12.8.26 stacked the clock over the period; §910 makes it one line,
+    # 12.8.26 stacked the clock over the period; §913 makes it one line,
     # "Q2 10:53", shortened once on the server for both clients.
     card = HTML.split("function scoreCardHTML", 1)[1][:2600]
     assert "cardClock(t, c)" in card and "c.clock || c.detail" in HTML

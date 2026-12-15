@@ -4030,7 +4030,7 @@
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
     justify-content:center; gap:3px; }
-  /* A game's card is option 4 of six (§910, the owner 12.14.26: "much
+  /* A game's card is option 4 of six (§913, the owner 12.14.26: "much
      thinner"): 64 tall whatever its state, Polymarket's lines included,
      and 240 wide - room for "BOS −6.5 · O/U 224.5" between the moneylines -
      so a game starting never narrows it; long names widen it. */
@@ -4039,7 +4039,7 @@
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
   .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
-  /* Logos with a centre clock (§910): a logo and its short name either
+  /* Logos with a centre clock (§913): a logo and its short name either
      side, the big line (start time, then score) over the small one (day,
      then the clock, then Final). Both lines always drawn, so a game is one
      height before, during and after; heights are floors (large text). */
@@ -4064,7 +4064,7 @@
     color:var(--text-muted); white-space:nowrap; }
   .sc-clock.is-live{ color:var(--coral); }
   /* A card without prices - live, final, or a game nobody priced - fills
-     the same 48 with larger logos and score, centred (§910). */
+     the same 48 with larger logos and score, centred (§913). */
   .sc-row.is-big .sc-side .sc-badge{ width:30px; height:30px; font-size:10px; }
   .sc-row.is-big .sc-ab{ margin-top:2px; }
   .sc-row.is-big .sc-nums{ font-size:22px; line-height:28px; }
@@ -22542,7 +22542,7 @@
     var n = String(name || "").trim();
     return n.length <= 12 ? n : shortTeam(n);
   }
-  // **Logos with a centre clock** (§910, the owner 12.14.26: "The sports
+  // **Logos with a centre clock** (§913, the owner 12.14.26: "The sports
   // tiles are far too big. They should be much thinner, and when the game
   // is live it should replace the start Time with just 'Q2: 10:53'", then
   // "Build option 4" of six drawn ways). Each team's logo with its short
@@ -22601,7 +22601,7 @@
   }
   // A price with a typographic minus ("-245" -> "−245").
   function signed(v){ return String(v).replace(/^-/, "−"); }
-  // **The spread and the total, in the card's own names** (§910): "BOS
+  // **The spread and the total, in the card's own names** (§913): "BOS
   // −6.5 · O/U 224.5" - the spread's side by its short name when the
   // server says which side it is, else Polymarket's own words.
   function scoreOddsText(o, c){
@@ -22617,7 +22617,7 @@
     else if(o.total) bits.push(escapeHtml(o.total));
     return bits.join(" · ");
   }
-  // **The clock only while it is fresh** (§910, the owner 12.14.26: "show
+  // **The clock only while it is fresh** (§913, the owner 12.14.26: "show
   // the period only when the clock is past 15 minutes"). Scores are read on
   // the sweep's clock, every 15 minutes while a game is on; a reading
   // older than that keeps its period ("Q2") and drops the time, which by
@@ -22907,7 +22907,7 @@
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         if(req !== liveRailsReq) return;
-        // A clock going stale (§910) redraws the rail though nothing new came.
+        // A clock going stale (§913) redraws the rail though nothing new came.
         var staleNow = ((d && d.sports) || []).map(clockStale).join();
         if(quiet && (livePicking || (JSON.stringify(d || {}) === JSON.stringify(liveRails)
           && staleNow === liveRailsStale))) return;

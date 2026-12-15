@@ -54570,7 +54570,7 @@ never broken.
 A writer that waited for the plan still fails it; a slow machine does not.
 `run(..., absolute=True)` gives the sentences' times on the same clock.
 
-## 910. Game cards: logos with a centre clock, one height in every state (2026-12-14)
+## 913. Game cards: logos with a centre clock, one height in every state (2026-12-14)
 
 **Asked.** The owner, 12.14.26, with a TestFlight screenshot of Explore's
 Sports rail: "The sports tiles are far too big. They should be much
@@ -54639,7 +54639,7 @@ goes stale with no new reading, and the phone reads the line again each
 minute. Past `SCORE_CARD_MAX_AGE` (30 minutes) the server now drops
 `clock` along with the score and `detail`.
 
-**Tests.** `tests/test_game_card_910.py` (17); §747's parse test pins the new keys; §720's, §734's, §747's,
+**Tests.** `tests/test_game_card_913.py` (17); §747's parse test pins the new keys; §720's, §734's, §747's,
 §767's, build 14's and 12.8.26's card tests now pin option 4. The preview
 smoke's strip check reads "Q3 5:21".
 

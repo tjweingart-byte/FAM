@@ -317,7 +317,7 @@ def test_a_game_event_reads_as_favourite_spread_and_total():
     odds = game_odds.parse_event(EVENT, "Philadelphia Eagles", "Dallas Cowboys")
     assert odds == {"favourite": "Eagles", "win_percent": 64,
                     "spread": "Eagles -3.5", "total": "O/U 47.5",
-                    # §910: each side's moneyline, the spread's side.
+                    # §913: each side's moneyline, the spread's side.
                     "home_moneyline": "-178", "away_moneyline": "+178",
                     "spread_side": "home", "spread_points": "-3.5", "total_points": "47.5"}
     assert game_odds.parse_event({"markets": []}, "A B", "C D") == {}
@@ -389,9 +389,9 @@ def test_odds_ride_only_on_a_card_not_yet_started_and_never_on_staging():
     assert 'card["state"] == "scheduled"' in src and "game_odds.for_game" in src
     page = _read("static", "index.html")
     # Before kickoff only; any other state keeps the line, empty, so a game
-    # is one height whatever its state (§898; back on the card after §910,
+    # is one height whatever its state (§898; back on the card after §913,
     # the owner 12.14.26: "put the Polymarket line back on the card").
-    # Since §910 the moneylines sit under the logos and the spread and
+    # Since §913 the moneylines sit under the logos and the spread and
     # total in the middle, named as Polymarket's.
     card = _fn(page, "  function scoreCardHTML(t){", 3600)
     assert 'var o = c.state === "scheduled" ? c.odds : null;' in card

@@ -547,7 +547,7 @@ _PART = {"quarter": "Q", "qtr": "Q", "half": "H", "period": "P", "per": "P"}
 
 
 def short_clock(detail: str) -> str:
-    """Where a live game stands, short enough for a card's one line (§910,
+    """Where a live game stands, short enough for a card's one line (§913,
     the owner 12.14.26, building option 4 of six thinner game cards: "when
     the game is live it should replace the start Time with just 'Q2:
     10:53'"). The part of the game first, then its clock: "5:21 - 2nd

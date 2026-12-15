@@ -19,7 +19,7 @@ def _fn(name: str, size: int = 2600) -> str:
 
 
 def test_a_game_is_logos_with_a_centre_clock():
-    # Google's card (12.8.26) gave way to option 4 of six (§910, the owner
+    # Google's card (12.8.26) gave way to option 4 of six (§913, the owner
     # 12.14.26: "much thinner"): a logo and short name either side, the
     # start time or score between them over the day, clock or Final.
     card = _fn("scoreCardHTML", 4000)
@@ -53,7 +53,7 @@ def test_a_price_keeps_symbol_name_time_price_and_move():
 
 
 def test_widths_are_per_kind_and_heights_are_floors():
-    # A game is option 4's card from 240 (§910).
+    # A game is option 4's card from 240 (§913).
     assert ".team-game.is-game{ width:auto; min-width:240px; max-width:320px;" in HTML
     assert ".team-game.is-quote{ width:172px; gap:2px; }" in HTML
     assert "self == .game ? 240 : 172" in SWIFT

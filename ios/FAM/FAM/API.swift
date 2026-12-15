@@ -1080,7 +1080,7 @@ struct ScoreCard: Decodable, Hashable {
     let homeScore: Int?
     let awayScore: Int?
     let detail: String
-    /// `detail` shortened for the card's one line (§910,
+    /// `detail` shortened for the card's one line (§913,
     /// `balldontlie_scores.short_clock`): "Q2 10:53". "" from an older
     /// server, and the card shows `detail` whole.
     let clock: String
@@ -1136,7 +1136,7 @@ struct GameOdds: Decodable, Hashable {
     let winPercent: Int?
     let spread: String?
     let total: String?
-    /// §910 (`game_odds.parse_event`): each side's moneyline ("-245",
+    /// §913 (`game_odds.parse_event`): each side's moneyline ("-245",
     /// "+245"), the spread's side ("home"/"away") and points, the total's
     /// number. nil from an older server or a market not priced.
     let homeMoneyline: String?
