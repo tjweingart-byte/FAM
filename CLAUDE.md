@@ -344,7 +344,7 @@ Research and truth
 - **Ask outside services only when there is something to see**: sports
   sweep only `balldontlie_scores.SWEPT`, every 15 min while one of their
   games is on, whoever is looking, else a card read a day; others
-  on demand; Tiingo every 2h; a refused endpoint not re-asked that day. [sweep-on-demand]
+  on demand; Tiingo 2h, charts 15 min §911; a refused endpoint waits a day. [sweep-on-demand]
 - **The listener's clock, never the server's**: `listener_clock` from
   the device's `X-FAM-TZ` (Settings can pin one), never a location; prefetch
   and editions use the edition's zone; the zone is not in `key_for`. [listener-clock]

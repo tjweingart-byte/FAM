@@ -619,8 +619,11 @@
      time in the order they were chosen.
   3. **A card says why it is there.** `why` ("Because you follow X") as
      before; `related` ("Related to X") for a story from the subject next
-     door; `filler` (`FILLER_LABEL`, "More to explore") for a tile that only
-     filled the floor - never on the cold start, which is headed Start here.
+     door; `filler` (`FILLER_LABEL`) for a tile that only filled the floor -
+     never on the cold start, which is headed Start here.
+     > **Current:** `FILLER_LABEL` is empty (§910, the owner 12.14.26:
+     > "Take out the 'More to explore' it cuts off the descriptive
+     > sentence"); the field is still sent so installed apps draw nothing.
      A tile under a heading they chose carries none: it is theirs.
   4. **A row per topic**: `subject_shelves` gives each chosen subject, in
      order, a section "More X" (`key` `shelf-...`, `shelf: true`) of what

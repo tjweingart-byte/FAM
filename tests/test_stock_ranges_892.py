@@ -44,6 +44,10 @@ class _Sweep(story_sources.TiingoSignals):
     def followed(self):
         return self._f
 
+    def chart_symbols(self):
+        # §909 widened this to every card; these tests pin the reads alone.
+        return list(self._f)
+
 
 # ---- the requests ----------------------------------------------------------
 

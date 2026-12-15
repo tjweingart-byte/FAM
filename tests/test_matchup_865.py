@@ -862,14 +862,18 @@ def _box(gid, team, pid, first, last, pos="C", **kw):
 
 def _hockey_rows():
     return [
-        _box(1, 4, 10, "David", "Pastrnak", "R", goals=2, assists=1, points=3),
-        _box(1, 4, 11, "Brad", "Marchand", "L", goals=0, assists=2, points=2),
+        _box(1, 4, 10, "David", "Pastrnak", "R", goals=2, assists=1, points=3,
+             power_play_goals=1, shots_on_goal=6, plus_minus=1),
+        _box(1, 4, 11, "Brad", "Marchand", "L", goals=0, assists=2, points=2,
+             shots_on_goal=2, plus_minus=-1),
         _box(1, 4, 30, "Jeremy", "Swayman", "G", saves=30, shots_against=31, goals_against=1,
              time_on_ice="60:00", decision="W", starter=True),
         _box(1, 4, 31, "Joonas", "Korpisalo", "G", saves=None, shots_against=None,
              goals_against=None, time_on_ice=None, decision=None, starter=False),
-        _box(2, 4, 10, "David", "Pastrnak", "R", goals=1, assists=0, points=1),
-        _box(2, 4, 11, "Brad", "Marchand", "L", goals=0, assists=3, points=3),
+        _box(2, 4, 10, "David", "Pastrnak", "R", goals=1, assists=0, points=1,
+             power_play_goals=0, shots_on_goal=4, plus_minus=0),
+        _box(2, 4, 11, "Brad", "Marchand", "L", goals=0, assists=3, points=3,
+             shots_on_goal=1, plus_minus=-2),
         _box(2, 4, 31, "Joonas", "Korpisalo", "G", saves=20, shots_against=20, goals_against=0,
              time_on_ice="60:00", decision="W", starter=True),
         _box(2, 7, 99, "Other", "Team", "C", goals=5, assists=5, points=10),
@@ -882,7 +886,12 @@ def test_hockey_leaders_and_goalies_are_summed_from_box_scores():
     side = matchup.nhl_box_side(held, [1, 2])
     assert side["leaders"]["points"]["name"] == "B. Marchand" and side["leaders"]["points"]["value"] == "5"
     assert side["leaders"]["goals"]["name"] == "D. Pastrnak" and side["leaders"]["goals"]["value"] == "3"
-    assert side["leaders"]["assists"]["value"] == "5" and side["leaders"]["points"]["sub"] == "2 GP"
+    assert side["leaders"]["assists"]["value"] == "5"
+    # ESPN's sub-lines (§912), and the sweater number and position.
+    assert side["leaders"]["points"]["sub"] == "0 G, 5 A"
+    assert side["leaders"]["goals"]["sub"] == "1 PPG, 10 S"
+    assert side["leaders"]["assists"]["sub"] == "-3 +/-", "power-play assists only from the season line"
+    assert side["leaders"]["goals"]["number"] == "10" and side["leaders"]["goals"]["pos"] == "R"
     # Each played one game; the one dressed but unused is not counted.
     swayman = next(g for g in side["goalies"] if g["person"]["name"] == "J. Swayman")
     assert swayman["cells"] == ["1", "1-0-0", "1.00", ".968", "0"]
@@ -979,3 +988,79 @@ def test_hockey_starting_goalies_are_asked_only_once_a_game_is_on(monkeypatch):
         "nothing names a starter before the puck drops"
     asyncio.run(matchup.refresh(client, league, [(home, away, 5, False, True)], read=True))
     assert matchup.NHL_STARTERS[5]["found"][1]["last_name"] == "Home"
+
+
+# ---- Hockey's leaders as ESPN prints them (§912) ---------------------------
+def _season_pairs(**kw):
+    return [{"name": k, "value": v} for k, v in kw.items()]
+
+
+def test_hockey_leaders_take_their_own_season_line():
+    held = {"season": 2026, "games": matchup.nhl_game_lines(_hockey_rows(), 4)}
+    box = matchup.nhl_box_side(held, [1, 2])
+    assert box["leader_whos"]["points"]["id"] == 11 and box["leader_whos"]["goals"]["gp"] == 2
+    seasons = {
+        11: matchup.skater_season(_season_pairs(gamesPlayed=2, goals=0, assists=5, points=5,
+                                                powerPlayGoals=0, powerPlayPoints=2, shots=3,
+                                                plusMinus=-3)),
+        # Traded in: his line carries another club's games and is not used.
+        10: matchup.skater_season(_season_pairs(gamesPlayed=30, goals=16, assists=7, points=23,
+                                                powerPlayGoals=7, powerPlayPoints=9, shots=108,
+                                                plusMinus=2)),
+    }
+    out = matchup.nhl_official_leaders(box, seasons)
+    assert out["assists"]["sub"] == "2 PPA, -3 +/-"
+    assert out["points"]["sub"] == "0 G, 5 A"
+    assert out["goals"]["value"] == "3" and out["goals"]["sub"] == "1 PPG, 10 S"
+
+
+def test_hockey_season_pairs_read_in_either_spelling():
+    line = matchup.skater_season(_season_pairs(games_played=34, power_play_points=17,
+                                               plus_minus=2, shots=51))
+    assert line["gp"] == 34 and line["ppp"] == 17 and line["pm"] == 2 and line["s"] == 51
+    assert line["ppg"] is None
+
+
+def test_a_hockey_box_kept_before_its_sub_lines_is_read_again(monkeypatch):
+    import balldontlie_scores as bs
+
+    monkeypatch.setattr(bs, "SCHEDULES", {})
+    old = matchup.nhl_game_lines(_hockey_rows(), 4)
+    for lines in old.values():
+        for line in lines.values():
+            for k in ("ppg", "s", "pm"):
+                line.pop(k, None)
+    monkeypatch.setattr(matchup, "NHL_BOX", {("nhl", 4): {"season": 2026, "games": old}})
+    side = matchup.nhl_box_side(matchup.NHL_BOX[("nhl", 4)], [1, 2])
+    assert side["leaders"]["goals"]["sub"] == "", "never a sum short of its games"
+    client = _HockeyBoxClient()
+    side, complete = asyncio.run(matchup._nhl_box(client, balldontlie.LEAGUES["nhl"], 4, 2026))
+    assert [p for p, _ in client.asked if p == "box_scores"], "the old games are read again"
+    assert complete and side["leaders"]["goals"]["sub"] == "1 PPG, 10 S"
+
+
+def test_a_hockey_team_read_asks_its_leaders_season_lines(monkeypatch):
+    import balldontlie_scores as bs
+
+    monkeypatch.setattr(matchup, "NHL_BOX", {})
+    monkeypatch.setattr(matchup, "NHL_LEADERS", {})
+    monkeypatch.setattr(bs, "SCHEDULES", {})
+
+    class C(_HockeyBoxClient):
+        async def get(self, league, kind, path, params, timeout=4.0):
+            if path == "players/11/season_stats":
+                self.asked.append((path, dict(params)))
+                return {"data": _season_pairs(gamesPlayed=2, goals=0, assists=5, points=5,
+                                              powerPlayGoals=0, powerPlayPoints=1, shots=3,
+                                              plusMinus=-3)}
+            return await super().get(league, kind, path, params, timeout)
+
+    client = C()
+    side = asyncio.run(matchup._read_team(client, balldontlie.LEAGUES["nhl"], 4, {}))
+    asked = [p for p, _ in client.asked if p.endswith("/season_stats") and p.startswith("players/")]
+    assert sorted(set(asked)) == ["players/10/season_stats", "players/11/season_stats"]
+    assert len(asked) == len(set(asked)), "one request a player"
+    assert side["leaders"]["assists"]["sub"] == "1 PPA, -3 +/-"
+    out = matchup.sections("nhl", side, {})
+    leaders = next(x for x in out if x["kind"] == "leaders")
+    assert [r["label"] for r in leaders["rows"]] == ["Points", "Goals", "Assists"]

@@ -1710,6 +1710,11 @@ class Settings:
     # follow, once a day each and at most this many a sweep. 0 reads none.
     # Off on staging (`spend_guard.FORCED`).
     stock_history_per_sweep: int = _env_int("STOCK_HISTORY_PER_SWEEP", 8)
+    # §911: on a paid Tiingo plan the cap above is lifted to everything due,
+    # and every company a price card can show is read, not only the
+    # followed. The chart job reads what is due this often, whoever is
+    # looking (`story_sources.fill_charts_forever`).
+    stock_charts_seconds: int = _env_int("STOCK_CHARTS_SECONDS", 900)
     # Polymarket's public read API needs no credential.
     polymarket_base: str = field(
         default_factory=lambda: os.environ.get(
