@@ -295,7 +295,9 @@ struct ScoreCardFace: View {
     }
 
     private func spoken(_ card: ScoreCard) -> String {
-        var said = "\(card.away) versus \(card.home), \(bigLine(card)), \(smallLine(card))"
+        let lines = [bigLine(card), smallLine(card)].map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        var said = (["\(card.away) versus \(card.home)"] + lines).joined(separator: ", ")
         if priced(card) {
             let away = moneyline(card, home: false), home = moneyline(card, home: true)
             said += ". Polymarket, a forecast, not a result: "
