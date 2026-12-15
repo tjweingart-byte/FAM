@@ -887,7 +887,7 @@ def test_hockey_leaders_and_goalies_are_summed_from_box_scores():
     assert side["leaders"]["points"]["name"] == "B. Marchand" and side["leaders"]["points"]["value"] == "5"
     assert side["leaders"]["goals"]["name"] == "D. Pastrnak" and side["leaders"]["goals"]["value"] == "3"
     assert side["leaders"]["assists"]["value"] == "5"
-    # ESPN's sub-lines (§910), and the sweater number and position.
+    # ESPN's sub-lines (§912), and the sweater number and position.
     assert side["leaders"]["points"]["sub"] == "0 G, 5 A"
     assert side["leaders"]["goals"]["sub"] == "1 PPG, 10 S"
     assert side["leaders"]["assists"]["sub"] == "-3 +/-", "power-play assists only from the season line"
@@ -990,7 +990,7 @@ def test_hockey_starting_goalies_are_asked_only_once_a_game_is_on(monkeypatch):
     assert matchup.NHL_STARTERS[5]["found"][1]["last_name"] == "Home"
 
 
-# ---- Hockey's leaders as ESPN prints them (§910) ---------------------------
+# ---- Hockey's leaders as ESPN prints them (§912) ---------------------------
 def _season_pairs(**kw):
     return [{"name": k, "value": v} for k, v in kw.items()]
 

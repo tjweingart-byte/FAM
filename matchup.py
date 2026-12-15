@@ -805,7 +805,7 @@ def nhl_game_lines(rows: list, team_id) -> dict:
                 "a": _num(r.get("assists")) or 0.0,
                 "p": _num(r.get("points")) if _num(r.get("points")) is not None
                 else (_num(r.get("goals")) or 0.0) + (_num(r.get("assists")) or 0.0),
-                # ESPN's sub-lines (§910): power-play goals, shots, plus-minus.
+                # ESPN's sub-lines (§912): power-play goals, shots, plus-minus.
                 "ppg": _num(r.get("power_play_goals")) or 0.0,
                 "s": _num(r.get("shots_on_goal")) or 0.0,
                 "pm": _num(r.get("plus_minus")) or 0.0}
@@ -820,7 +820,7 @@ def nhl_game_lines(rows: list, team_id) -> dict:
 
 
 #: A skater's figures the leader rows print, from a box line or a
-#: `season_stats` pair (§910). A box game kept before §910 has no "s".
+#: `season_stats` pair (§912). A box game kept before §912 has no "s".
 SKATER_FIGURES = ("g", "a", "p", "ppg", "s", "pm")
 
 
@@ -829,7 +829,7 @@ def _whole(v) -> str:
 
 
 def nhl_leader(cat: str, player: dict, v: dict) -> dict:
-    """One hockey leader row as ESPN prints it (§910): the category's
+    """One hockey leader row as ESPN prints it (§912): the category's
     figure large, then points "8 G, 32 A", goals "7 PPG, 108 S", assists
     "17 PPA, 2 +/-". A figure the sums lack is left out, never a 0."""
     have = v.get("detail", True)
@@ -864,7 +864,7 @@ def skater_season(pairs: list) -> dict:
 
 def nhl_official_leaders(box: dict, seasons: dict) -> dict:
     """The box score's leaders with each one's own season line laid over
-    (§910): the provider's figures, power-play assists among them. Only
+    (§912): the provider's figures, power-play assists among them. Only
     for a player whose games played match the team's box scores - a
     player traded in carries another club's games in his line."""
     out = dict(box.get("leaders") or {})
@@ -983,7 +983,7 @@ async def _nhl_box(client, league, team_id, season) -> tuple:
     finished = [g.get("id") for g in games if isinstance(g, dict) and g.get("id") is not None
                 and not g.get("postseason") and bs.status_of(g) == live_facts.FINAL
                 and (g.get("season") in (None, season))]
-    # A game kept before §910 lacks the sub-line figures: read again after
+    # A game kept before §912 lacks the sub-line figures: read again after
     # every unread one, and the side stays partial (asked hourly) till done.
     stale = [g for g in finished if g in held["games"] and _stale_box(held["games"][g])]
     new = [g for g in finished if g not in held["games"]] + stale
@@ -1277,7 +1277,7 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
             log.info("matchup: nhl %s box scores not read: %s", team_id, exc)
         if box:
             # The box score's own fields win over the guessed names (§893),
-            # and each leader's own season line over the sums (§910).
+            # and each leader's own season line over the sums (§912).
             leaders = box["leaders"]
             if box.get("leader_whos"):
                 try:

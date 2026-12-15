@@ -129,7 +129,7 @@ How six tiles score (affinity, before the multipliers):
 **2026-11-30.3** (§713)
 
 - With nothing about a chosen topic itself, the rail goes to a story on the subject next to it - another football story for a Cal Football follower - before anything generic. One step up the tree and no further; never a minor-league fixture.
-- A tile that only filled the row says 'More to explore' on its card; a story from the subject next door says what it is related to.
+- A tile that only filled the row says nothing on its card (§910: 'More to explore' cut off the hook); a story from the subject next door says what it is related to.
 - A chosen topic with two or more tiles gets a row of its own under Made for you ('More Cal Football').
 - 3 plays on one unfollowed subject asks 'Follow it?'. Listening still never orders the rail.
 
@@ -186,4 +186,4 @@ How six tiles score (affinity, before the multipliers):
 | `READY_REACH` | 48 | How deep the rail looks for already-written episodes |
 | `STARTUP_PRIOR_STEP` | 0.08 | Cold start: drop per rank of a heading's popularity |
 
-Fingerprint `eb1f14511015d0b7`.
+Fingerprint `8e0eb85bda0b86fa`.

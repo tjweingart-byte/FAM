@@ -956,6 +956,13 @@ async def lifespan(_: FastAPI):
     if (settings.stories and settings.stories_background_seconds > 0
             and worker_role.runs_here("stories")):
         _BACKGROUND.add(asyncio.create_task(_refresh_stories_forever()))
+    # The chart job (§911): every STOCK_CHARTS_SECONDS, the stock pages'
+    # missing lines from Tiingo, on the process whose memory pages read.
+    if (settings.tiingo_api_key and int(settings.stock_history_per_sweep or 0) > 0
+            and worker_role.runs_here("stock_charts") and worker_role.serves_listeners()):
+        import story_sources as _story_sources
+
+        _BACKGROUND.add(asyncio.create_task(_story_sources.fill_charts_forever()))
     # The starter vocabulary, before the first growth sweep and before the
     # first listener. Awaited rather than scheduled, unlike the two beside it,
     # and the difference is the point: those two call the network and this one

@@ -54570,7 +54570,65 @@ never broken.
 A writer that waited for the plan still fails it; a slow machine does not.
 `run(..., absolute=True)` gives the sentences' times on the same clock.
 
-## 910. Hockey's scoring leaders as ESPN prints them (2026-12-14)
+## 910. "More to explore" cut off the card's description (2026-12-14)
+
+The owner, with a screenshot of Made for you: "Take out the 'More to
+explore' it cuts off the descriptive sentence." A tile that only filled
+the rail's floor drew `filler` ("More to explore") as a line of its own,
+and both clients take a line from the hook for it (`hookLines` on iOS,
+`fitSeedWord` on the web), so the episode's sentence was clipped to one.
+
+**Fixed.** `topics.FILLER_LABEL` is now empty. The field is still sent
+(`test_ios_app_contract`), so an installed app decodes it, draws no line
+and gives the hook its lines back; no client change was needed.
+
+## 911. Every price card's stock page gets its chart, read by a fifteen-minute job (2026-12-14)
+
+**Reported.** The owner, with three stock pages from the iPhone: Meta's had
+a month's line; Netflix's and Tesla's said "The chart arrives with the next
+markets read." "The market data is still not showing. We have historic
+ticker numbers from tiingo that go back 6 months ... These charts should be
+showing." Then, offered a two-hour wait or a job: "use the 15-minute job".
+
+**Why.** Not the store and not the key. Production's `/api/health` showed
+build `a1ee495` (§902 in), Tiingo on the redistribution plan with 9 of
+570,000 requests spent that day, and `matchup.store.markets: atlas` with no
+errors - and charts for three companies. `TiingoSignals.read_history`
+(§887, §892) read lines only for `followed()`. The watchlist's 24 prices
+fill the cards in one request, but a watchlist company nobody follows -
+Netflix, Tesla - was never asked for its closes, so its page's promise was
+never kept. And the cap, `STOCK_HISTORY_PER_SWEEP` (8 a two-hour sweep),
+was the free plan's arithmetic.
+
+**Built.**
+- `TiingoSignals.chart_symbols`: the watchlist (followed included) and
+  every symbol the sweep priced (`live_sources.QUOTES`). A card is drawn
+  only from a swept price, so this is every page a listener can open.
+- `stock_history_cap`: the setting on Tiingo's free plan; everything due on
+  a paid one. 0 still reads nothing (staging forces it).
+- `fill_charts_forever`: every `STOCK_CHARTS_SECONDS` (900), on the
+  listeners' process (whose memory `/api/live/stock` reads), whoever is
+  looking, the `read_history` round. First round 30 s after boot, after
+  §902's restore from Atlas, so a deploy asks only what Atlas lacked. The
+  markets sweep no longer reads lines itself: it stays one request
+  (`test_tiingo_418`), and the job is the one reader of lines.
+- Everything read is kept in Atlas as before (§902).
+
+**Cost.** About 25 requests for six months of closes on the first round,
+then one a company a UTC day; the in-day lines about five a trading day a
+company. A few hundred a day against 570,000.
+
+**Rule.** `rule:sweep-on-demand` gains a Current note: one more clock,
+whoever is looking, for what is due; nothing a listener does reaches Tiingo.
+
+**Tests.** `tests/test_stock_charts_911.py` (6). §887's and §892's test
+sweeps pin `chart_symbols` to their followed list: they test the reads.
+
+**Not verified here.** No Tiingo key here. After the deploy, a Netflix page
+should have its month and six months within a minute of boot; the 1D/1W
+pills need the in-day endpoint answering on this plan, and build 27.
+
+## 912. Hockey's scoring leaders as ESPN prints them (2026-12-14)
 
 **What the owner saw.** Mammoth at Avalanche on TestFlight: the
 goaltenders table and the team bars, and no player figures; beside it

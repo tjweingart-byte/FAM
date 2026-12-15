@@ -4862,8 +4862,12 @@ def own_subject_tags(interests: Iterable[str]) -> set:
 SHELF_COUNT = 3
 SHELF_MINIMUM = 2
 SHELF_PREFIX = "shelf-"
-#: What a tile that only filled the rail's floor is called on its card.
-FILLER_LABEL = "More to explore"
+#: What a tile that only filled the rail's floor was called on its card.
+#: No longer drawn (§910, the owner 12.14.26: "Take out the 'More to
+#: explore' it cuts off the descriptive sentence"): `filler` is still
+#: sent, empty, so an installed app draws no line and the hook keeps its
+#: share of the card.
+FILLER_LABEL = ""
 
 
 #: §713's "More X" rows under Made for you. Off for good (12.1.26 packet):
@@ -8308,6 +8312,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             if label:
                 tile["why"] = label
             elif topic.id in filler_ids:
+                # Sent empty (§910): the card's hook keeps every line.
                 tile["filler"] = FILLER_LABEL
             else:
                 # Filed under the subject next to one they chose (§713).
