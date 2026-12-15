@@ -108,7 +108,7 @@ def _same_words(a: str, b: str) -> bool:
     return words(a) == words(b)
 
 
-#: Words that describe a request rather than name a story (§913): "The
+#: Words that describe a request rather than name a story (§914): "The
 #: Sports Story Dominating Monday's Headlines" is made of nothing else.
 #: Never a subject: a title holding one of these *and* a word its script
 #: says passes.
@@ -143,7 +143,7 @@ def _said(word: str, script: set) -> bool:
 
 
 def names_its_story(title: str, script: str) -> bool:
-    """Whether `title` names something its script says (§913,
+    """Whether `title` names something its script says (§914,
     `rule:title-from-content`). A title made only of words that describe a
     request - the subject asked for, the day, "story", "headlines",
     "dominating" - names no story: an episode about a slalom in Val d'Isere

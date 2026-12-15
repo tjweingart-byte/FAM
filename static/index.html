@@ -4030,43 +4030,48 @@
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
     justify-content:center; gap:3px; }
-  /* A game's card is as wide as its teams' whole names (12.8.26, the
-     owner: "The team names should not be cutoff"): 240 at least, and a
-     name past 340 wraps to a second line rather than losing its end. */
-  .team-game.is-game{ width:auto; min-width:200px; max-width:300px; gap:6px; padding:9px 12px; }
+  /* A game's card is option 4 of six (§913, the owner 12.14.26: "much
+     thinner"): 64 tall whatever its state, Polymarket's lines included,
+     and 240 wide - room for "BOS −6.5 · O/U 224.5" between the moneylines -
+     so a game starting never narrows it; long names widen it. */
+  .team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:7px 12px; }
   .team-game.is-quote{ width:172px; gap:2px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
   .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
-  /* Google's card (12.8.26 packet): "DAL vs SEA" and where the game
-     stands on top, the two logos with the score between them below. */
-  .sc-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
-  .sc-teams{ flex:1 1 auto; min-width:0; font-size:13px; font-weight:600; line-height:1.25;
-    overflow-wrap:anywhere; }
-  .sc-meta{ flex:0 0 auto; display:flex; align-items:center; gap:6px;
-    font-family:'Geist Mono', monospace; font-size:9.5px; color:var(--text-muted); }
-  .sc-pill{ flex:0 0 auto; font-family:'Geist', sans-serif; font-size:10px; font-weight:600;
-    line-height:1.3; padding:1px 7px; border-radius:999px; background:rgba(var(--fg-rgb),0.1);
-    color:var(--text); white-space:nowrap; }
-  .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 4px; }
-  .sc-row .sc-badge{ width:26px; height:26px; font-size:9px; }
-  .sc-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:center; gap:1px; }
-  .sc-nums{ font-family:'Geist', sans-serif; font-size:20px; font-weight:600; line-height:1.15;
-    font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .sc-nums i{ font-style:normal; margin:0 6px; color:var(--text-muted); }
-  /* A start time keeps a score's line height (12.14.26: one height
-     whatever the state): 20px x 1.15 at 13px. */
-  .sc-nums.sc-at{ font-size:13px; font-weight:500; line-height:1.77; }
-  .sc-detail{ display:flex; flex-direction:column; align-items:center;
-    font-family:'Geist Mono', monospace; font-size:9px; line-height:1.25; color:var(--text-muted);
-    min-height:2.5em; }
+  /* Logos with a centre clock (§913): a logo and its short name either
+     side, the big line (start time, then score) over the small one (day,
+     then the clock, then Final). Both lines always drawn, so a game is one
+     height before, during and after; heights are floors (large text). */
+  .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; }
+  /* Lines on one grid: a name beside the day or clock, a moneyline beside
+     the spread and total, so each row reads across the card. */
+  .sc-side{ flex:0 0 auto; min-width:34px; display:flex; flex-direction:column; align-items:center; }
+  .sc-side .sc-badge{ width:22px; height:22px; }
+  .sc-ab{ font-family:'Geist Mono', monospace; font-size:10px; line-height:13px; color:var(--text-muted);
+    white-space:nowrap; }
+  .sc-ml{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
+    color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .sc-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:center; }
+  .sc-line{ font-family:'Geist Mono', monospace; font-size:10px; line-height:13px; color:var(--text-muted);
+    white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:13px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--text-faint); white-space:nowrap; }
+  .sc-nums{ font-family:'Geist Mono', monospace; font-size:18px; font-weight:600; line-height:22px;
+    font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--text); }
+  .sc-nums i{ font-style:normal; margin:0 2px; color:var(--text-muted); }
+  .sc-clock{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
+    color:var(--text-muted); white-space:nowrap; }
+  .sc-clock.is-live{ color:var(--coral); }
+  /* A card without prices - live, final, or a game nobody priced - fills
+     the same 48 with larger logos and score, centred (§913). */
+  .sc-row.is-big .sc-side .sc-badge{ width:30px; height:30px; font-size:10px; }
+  .sc-row.is-big .sc-ab{ margin-top:2px; }
+  .sc-row.is-big .sc-nums{ font-size:22px; line-height:28px; }
+  .sc-row.is-big .sc-clock{ font-size:11px; line-height:14px; }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
   [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
-  /* The league, always on the card's right (12.1.26 packet), now the
-     foot of that column. */
-  .sc-lg{ flex:0 0 auto; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
-  .sc-live{ font-weight:700; color:#fff; background:#b3261e; }
   /* A kept logo (§816) lies over the initials, unseen until it loads; then
      the circle goes and the logo stands on the card as Google's do. */
   .sc-badge.has-logo{ position:relative; overflow:visible; }
@@ -4106,8 +4111,8 @@
      the question is up. */
   .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-wrap:wrap; position:relative; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); }
-  .lr-card.is-game{ width:auto; min-width:200px; max-width:300px; } .lr-card.is-quote{ width:172px; }
-  .lr-card.is-game.has-star{ min-width:244px; max-width:344px; } .lr-card.is-quote.has-star{ width:216px; }
+  .lr-card.is-game{ width:auto; min-width:240px; max-width:320px; } .lr-card.is-quote{ width:172px; }
+  .lr-card.is-game.has-star{ min-width:284px; max-width:364px; } .lr-card.is-quote.has-star{ width:216px; }
   .lr-card.lr-pop{ background:transparent; border-color:var(--border-strong); }
   .lr-card > .team-game{ width:auto; max-width:none; flex:1 1 auto; min-width:0; background:none; border:0; border-radius:14px; }
   .lr-card > .lr-still{ cursor:default; }
@@ -4179,15 +4184,6 @@
     letter-spacing:0.06em; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ls-main .qt-price{ display:flex; align-items:baseline; gap:8px; }
   .ls-note{ padding:16px 18px; }
-  /* §747: a game's Polymarket prices before kickoff. */
-  .sc-odds{ margin-top:2px; font-family:'Geist Mono', monospace; font-size:10px; line-height:1.35;
-    color:var(--text-muted); display:flex; flex-wrap:nowrap; gap:0 6px; align-items:baseline;
-    min-height:1.35em; white-space:nowrap; overflow:hidden; }
-  .sc-odds-src{ color:var(--text-faint); font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; }
-  /* On one line (§898), the prices shorten with "…" and the source never
-     does: it is what says this is a forecast. */
-  .sc-odds-bits{ flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-  .sc-odds-src{ flex:none; }
   /* §747: the league filter on the team search, a sports app's chip row. */
   .ls-leagues{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:4px 18px 10px; }
   .ls-leagues::-webkit-scrollbar{ display:none; }
@@ -22546,64 +22542,96 @@
     var n = String(name || "").trim();
     return n.length <= 12 ? n : shortTeam(n);
   }
-  // **Google's card** (12.8.26 packet, the owner over Google's beside
-  // FAM's: "Make it more like google, with the star on the right side"):
-  // "DAL vs SEA" over the two logos with the score between them, where the
-  // game stands in a pill on the top right with the league beside it. On
-  // Explore the follow star keeps its column on the card's right (§731).
+  // **Logos with a centre clock** (§913, the owner 12.14.26: "The sports
+  // tiles are far too big. They should be much thinner, and when the game
+  // is live it should replace the start Time with just 'Q2: 10:53'", then
+  // "Build option 4" of six drawn ways). Each team's logo with its short
+  // name under it, either side; between them one big line - the start time,
+  // then the score - over one small line: the day, then the clock
+  // (`card.clock`, shortened on the server), then "Final". Every state
+  // fills the same two lines, so a score arriving never moves the card.
+  // Google's top line and the league are off the face. Under the row,
+  // before kickoff, Polymarket's prices (§747; the owner 12.14.26: "put the
+  // Polymarket line back on the card"); any other state holds the line
+  // empty, so a game is one height whatever its state (§898).
   function scoreCardHTML(t){
     var c = t.card || {};
     if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
       + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
     var scored = c.home_score !== null && c.home_score !== undefined;
-    // The league stays in the top right (12.1.26 packet), beside the pill.
-    var lg = t.league ? '<span class="sc-lg">' + escapeHtml(t.league) + '</span>' : '';
     var start = scoreStart(c.starts_utc, c.starts_at), cut = start.indexOf(" ");
-    var pill = c.state === "live" ? '<span class="sc-pill sc-live">Live</span>'
-      : c.state === "final" ? '<span class="sc-pill">Final</span>'
-      : '<span class="sc-pill">' + escapeHtml(cut < 0 ? start : start.slice(0, cut)) + '</span>';
-    // Between the logos: the score, else the start time; a live game's
-    // clock and period under it, stacked (12.8.26: "can be stacked").
-    // A live score too old to stand comes without one: nothing, never the
-    // start time.
-    var mid = scored
-      ? '<span class="sc-nums">' + Number(c.away_score) + '<i>-</i>' + Number(c.home_score) + '</span>'
-      : c.state === "scheduled" && cut >= 0
-        ? '<span class="sc-nums sc-at">' + escapeHtml(start.slice(cut + 1)) + '</span>' : '';
-    // Every game keeps the same two slots whatever its state (12.14.26,
-    // the owner: "A game being live versus not live shouldn't change the
-    // size vertically"): the clock's two lines under the score, and one
-    // line under the logos for Polymarket's prices before kickoff. Empty,
-    // they hold their height, so a game going live never moves the strip.
-    var detail = '<span class="sc-detail">'
-      + (c.state === "live" && c.detail ? scoreDetailHTML(c.detail) : "") + '</span>';
-    var away = teamShort(c.away, c.away_abbr), home = teamShort(c.home, c.home_abbr);
-    return '<div class="sc-top"><span class="sc-teams" title="' + escapeHtml((c.away || "") + " vs " + (c.home || "")) + '">'
-      + escapeHtml(away) + ' vs ' + escapeHtml(home) + '</span>'
-      + '<span class="sc-meta">' + lg + pill + '</span></div>'
-      + '<div class="sc-row">' + teamLogoHTML(c.away, c.away_logo)
-      + '<span class="sc-mid">' + mid + detail + '</span>'
-      + teamLogoHTML(c.home, c.home_logo) + '</div>'
-      + ((c.state === "scheduled" && scoreOddsHTML(c.odds)) || '<div class="sc-odds" aria-hidden="true"></div>');
+    // The big line: the score, else a game to come's start time - with its
+    // day only when that is not today (the owner 12.14.26: "Take away the
+    // 'Today'"). A live score too old to stand comes without one: nothing,
+    // never the start time.
+    var big = scored
+      ? Number(c.away_score) + '<i>–</i>' + Number(c.home_score)
+      : c.state === "scheduled" ? escapeHtml(cut < 0 || start.slice(0, cut) === "Today"
+          ? (cut < 0 ? start : start.slice(cut + 1)) : start) : "";
+    // The small line: where a live game stands, or "Final".
+    var small = c.state === "live" ? escapeHtml(cardClock(t, c))
+      : c.state === "final" ? "Final" : "";
+    // Before kickoff, Polymarket's prices (§747; the owner 12.14.26: "The
+    // moneyline for each team should be under the logo, and in the middle
+    // it should show the over/under for the game and the spread"): each
+    // side's moneyline under its name, the source and then the spread and
+    // total under the time - a forecast, named as one.
+    var o = c.state === "scheduled" ? c.odds : null;
+    var odds = scoreOddsText(o, c);
+    var moneyline = function(key){ return o && o[key] ? escapeHtml(signed(o[key])) : ""; };
+    var priced = !!(odds || moneyline("away_moneyline") || moneyline("home_moneyline"));
+    // Every card is the priced card's height (the owner 12.14.26: "remove
+    // the empty space on live and final cards, make all of them the size of
+    // the pregame card"): no line is drawn empty; a card without prices
+    // draws its logos and score larger, centred in the same height.
+    var side = function(name, abbr, logo, line){
+      return '<span class="sc-side">' + teamLogoHTML(name, logo)
+        + '<span class="sc-ab">' + escapeHtml(teamShort(name, abbr)) + '</span>'
+        + (priced ? '<span class="sc-ml">' + (line || "&#160;") + '</span>' : '') + '</span>';
+    };
+    return '<div class="sc-row' + (priced ? ' is-priced' : ' is-big') + '" title="'
+      + escapeHtml((c.away || "") + " vs " + (c.home || "")) + '">'
+      + side(c.away, c.away_abbr, c.away_logo, moneyline("away_moneyline"))
+      + '<span class="sc-mid"><span class="sc-nums">' + (big || "&#160;") + '</span>'
+      + (small ? '<span class="sc-clock' + (c.state === "live" ? ' is-live' : '') + '">' + small + '</span>' : '')
+      + (priced ? '<span class="sc-src" title="What Polymarket’s markets price it at, not a result">Polymarket</span>'
+        + '<span class="sc-line">' + (odds || "&#160;") + '</span>' : '')
+      + '</span>'
+      + side(c.home, c.home_abbr, c.home_logo, moneyline("home_moneyline")) + '</div>';
   }
-  function scoreDetailHTML(detail){
-    return String(detail || "").split(/\s+[-\u2013\u2014\u00b7]\s+/).filter(Boolean).map(function(part){
-      return '<span>' + escapeHtml(part) + '</span>';
-    }).join("");
-  }
-  // **Before kickoff, what Polymarket prices it at** (§747, the owner: "add
-  // the spread and betting data on those sports previews"): the spread,
-  // the favourite's chance and the total, named as Polymarket's - a
-  // forecast, never a fact about the game, and gone once it starts.
-  function scoreOddsHTML(o){
+  // A price with a typographic minus ("-245" -> "−245").
+  function signed(v){ return String(v).replace(/^-/, "−"); }
+  // **The spread and the total, in the card's own names** (§913): "BOS
+  // −6.5 · O/U 224.5" - the spread's side by its short name when the
+  // server says which side it is, else Polymarket's own words.
+  function scoreOddsText(o, c){
     if(!o) return "";
     var bits = [];
-    if(o.spread) bits.push(escapeHtml(String(o.spread).replace(/(^|\s)-(\d)/, "$1\u2212$2")));
-    if(o.favourite && o.win_percent) bits.push(escapeHtml(o.favourite) + " " + Number(o.win_percent) + "%");
-    if(o.total) bits.push(escapeHtml(o.total));
-    if(!bits.length) return "";
-    return '<div class="sc-odds" title="What Polymarket\u2019s markets price it at, not a result">'
-      + '<span class="sc-odds-bits">' + bits.join(" \u00b7 ") + '</span><span class="sc-odds-src">Polymarket</span></div>';
+    if(o.spread_side && o.spread_points){
+      var team = o.spread_side === "home" ? teamShort(c.home, c.home_abbr) : teamShort(c.away, c.away_abbr);
+      bits.push(escapeHtml(team + " " + signed(o.spread_points)));
+    } else if(o.spread){
+      bits.push(escapeHtml(String(o.spread).replace(/(^|\s)-(\d)/, "$1−$2")));
+    }
+    if(o.total_points) bits.push("O/U " + escapeHtml(o.total_points));
+    else if(o.total) bits.push(escapeHtml(o.total));
+    return bits.join(" · ");
+  }
+  // **The clock only while it is fresh** (§913, the owner 12.14.26: "show
+  // the period only when the clock is past 15 minutes"). Scores are read on
+  // the sweep's clock, every 15 minutes while a game is on; a reading
+  // older than that keeps its period ("Q2") and drops the time, which by
+  // then is not where the game stands. "Live" when nothing is left.
+  var CLOCK_FRESH_S = 15 * 60;
+  var liveRailsStale = "";
+  function clockStale(t){
+    var at = Number((t && t.live_as_of) || 0);
+    return !!at && Date.now() / 1000 - at > CLOCK_FRESH_S;
+  }
+  function cardClock(t, c){
+    var said = String(c.clock || c.detail || "");
+    if(clockStale(t)) said = said.replace(/\s*\d{1,2}(?::\d{2}(?:\.\d)?|\.\d)$/, "");
+    return said || "Live";
   }
   function quoteAtText(q){
     var asOf = q.as_of ? new Date(q.as_of * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
@@ -22671,10 +22699,11 @@
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         if(req !== liveNowReq || !d) return;
-        var before = JSON.stringify([myFamTeams, myFamQuotes]);
+        var stale = function(){ return (myFamTeams || []).map(clockStale).join(); };
+        var before = JSON.stringify([myFamTeams, myFamQuotes]) + stale();
         myFamTeams = d.teams || [];
         myFamQuotes = d.quotes || [];
-        if(JSON.stringify([myFamTeams, myFamQuotes]) !== before){
+        if(JSON.stringify([myFamTeams, myFamQuotes]) + stale() !== before){
           var strip = feed.querySelector(".team-strip"), html = teamStripHTML();
           // Where the listener had scrolled it stays (review): the strip is
           // redrawn under their thumb, never moved back to its first card.
@@ -22878,7 +22907,11 @@
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         if(req !== liveRailsReq) return;
-        if(quiet && (livePicking || JSON.stringify(d || {}) === JSON.stringify(liveRails))) return;
+        // A clock going stale (§913) redraws the rail though nothing new came.
+        var staleNow = ((d && d.sports) || []).map(clockStale).join();
+        if(quiet && (livePicking || (JSON.stringify(d || {}) === JSON.stringify(liveRails)
+          && staleNow === liveRailsStale))) return;
+        liveRailsStale = staleNow;
         liveRails = d || {};
         // What the server says they follow is the truth on every arrival.
         liveFollowed = {};

@@ -9572,7 +9572,7 @@ def _mix_plays(found, query: str) -> bool:
            and mixes_mod._plain(daily_edition.prompt_for(i)) == plain
            for i in found.items):
         return True
-    # A trending row plays its pick (§913): any of the edition's stories in
+    # A trending row plays its pick (§914): any of the edition's stories in
     # its subject, since which one is the viewer's.
     import mix_trending
 
@@ -10411,7 +10411,7 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     body = _mix_body(mix, viewer, people, joint)
     if history is None:
         history = _mix_history(viewer)
-    # A "Trending in <subject>" row plays this viewer's pick (§913) - before
+    # A "Trending in <subject>" row plays this viewer's pick (§914) - before
     # the titles, so the row wears the picked episode's title and picture.
     _mix_trending(viewer, mix, body, history)
     # Titles first: a row with today's episode written wears its picture (§833).
@@ -10445,7 +10445,7 @@ def _chosen_interests(user: str) -> tuple:
 
 
 def _mix_trending(viewer: str, mix, body: dict, history) -> None:
-    """Each "Trending in <subject>" row's pick for this viewer (§913, the
+    """Each "Trending in <subject>" row's pick for this viewer (§914, the
     owner 12.14: "Popular, but still relevant to ME").
 
     The row's `prompt` becomes the picked story's question and its `minutes`

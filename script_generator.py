@@ -3533,7 +3533,7 @@ class _ScriptReader:
             import episode_title
 
             _request = getattr(self.plan, "query", "")
-            # And a title must name something the episode says (§913): "The
+            # And a title must name something the episode says (§914): "The
             # Sports Story Dominating Monday's Headlines" over a slalom named
             # the request, not the story. C3P0's is held to it too.
             _spoken = re.sub(r"<<[^>]*>>", " ", self.written or "")

@@ -212,7 +212,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   One bank: personalise order, not inventory. [op-taste-scoring]
 - **DailyFAM mixes**: topic ids, not audio; public, copies private;
   dormant 48h; a day: **top five**, 90 s; Trending in X:
-  a per-listener pick §913.
+  a per-listener pick §914.
   [op-dailyfam-mixes] [mix-dormancy] [mix-top-five] [trending-pick]
 - **A mix is made by naming it**, filled on its page; plays
   best first; Edit topics: X. [mix-made-by-naming] Long typed topics are named short.

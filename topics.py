@@ -5211,7 +5211,7 @@ def score_cards(games: list, now: Optional[float] = None) -> list:
         if card and card["state"] == "live":
             age = now - float(getattr(t, "live_as_of", 0.0) or 0.0)
             if age > SCORE_CARD_MAX_AGE:
-                card.update(home_score=None, away_score=None, detail="")
+                card.update(home_score=None, away_score=None, detail="", clock="")
         # Before kickoff only, Polymarket's prices (§747): a forecast beside
         # the game, never once it has started (`rule:forecast-beside`).
         if card["state"] == "scheduled" and card.get("home") and card.get("away"):
@@ -5394,7 +5394,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                 if not card:
                     continue
                 if card["state"] == "live" and now - read_at > SCORE_CARD_MAX_AGE:
-                    card.update(home_score=None, away_score=None, detail="")
+                    card.update(home_score=None, away_score=None, detail="", clock="")
                 if card["state"] == "scheduled" and at is not None:
                     card["starts_at"] = int(at)
                 label = league_label(key) or league.label

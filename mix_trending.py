@@ -1,4 +1,4 @@
-"""A playlist's "Trending in <subject>": the story picked for this listener (§913).
+"""A playlist's "Trending in <subject>": the story picked for this listener (§914).
 
 The owner's definition, 12.14.26: **"Trending" is popular, but still relevant
 to ME.** Before this, "Trending Sports Story" was a typed topic, sent as

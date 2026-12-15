@@ -5348,7 +5348,7 @@ def main() -> int:
                                 query: 'celtics knicks', tags: ['sports'],
                                 card: { state: 'live', home: 'Boston Celtics', away: 'New York Knicks',
                                         home_score: 7, away_score: 38, detail: '5:21 - 3rd Quarter',
-                                        starts_utc: '' } }];
+                                        clock: 'Q3 5:21', starts_utc: '' } }];
                 myFamQuotes = [{ id: 'quote-NVDA', symbol: 'NVDA', name: 'Nvidia', price: 182.4,
                                  change: -2.13, open: true, as_of: Date.now() / 1000,
                                  title: 'Nvidia stock today', query: 'what is moving Nvidia stock today',
@@ -5356,7 +5356,7 @@ def main() -> int:
                 renderMyFamFeed([{ key: 'from_history', title: 'Made for you', topics: [first] }]);
             """.replace("[first]", "[railTiles.from_history[0] || railTiles.world_trending[0]]"))
             strip = page.text_content("#myfamFeed .team-strip") or ""
-            for said in ("Your teams and stocks", "Live", "38", "NVDA", "182.40", "2.13%"):
+            for said in ("Your teams and stocks", "Q3 5:21", "38", "NVDA", "182.40", "2.13%"):
                 assert said in strip, (said, strip)
             page.evaluate("myFamQuotes = []")
             page.evaluate("myFamTeams = []; loadMyFamFeed()")

@@ -1,4 +1,4 @@
-"""§913: the score check read "one hundred and sixty-eight points" as a
+"""§914: the score check read "one hundred and sixty-eight points" as a
 160-8 score and mended the sentence to "he is points ahead of Switzerland's
 Marco Odermatt", which would have been spoken."""
 from __future__ import annotations

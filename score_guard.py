@@ -117,7 +117,7 @@ def scores_in(text: str) -> list:
     for match in _SCORE.finditer(text):
         # "twenty-four" is one number, not twenty to four: a tens word
         # joined to a ones word by a hyphen is how a voice script spells it.
-        # So is "one hundred and sixty-eight" (§913): read as "one hundred
+        # So is "one hundred and sixty-eight" (§914): read as "one hundred
         # and sixty" to "eight" it was a 160-8 score, and a standings
         # sentence lost its number.
         last = (match.group(1).lower().split() or [""])[-1]
@@ -429,7 +429,7 @@ _LED_BY = re.compile(
 
 
 #: A noun that is a count of something: taking the number in front of it
-#: out leaves "he is points ahead" (§913), which no listener can use.
+#: out leaves "he is points ahead" (§914), which no listener can use.
 _COUNTED = re.compile(
     r"^\s*(?:points?|pts|goals?|runs?|strokes?|shots?|seconds?|minutes?|"
     r"laps?|yards?|places?|spots?|positions?|tries|wickets?|hundredths|"
