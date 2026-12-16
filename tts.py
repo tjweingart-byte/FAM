@@ -478,6 +478,13 @@ class ChatterboxEngine(TTSEngine):
     #: and notes silenced because the retake sang too. Reported likewise.
     squeal_retakes: int = 0
     squeals_silenced: int = 0
+    #: Readings that ran short (§931, P5.3): under `SAID_SHORT_RATIO` of
+    #: their words' length. Reported only.
+    short_readings: int = 0
+    #: Every reading by its chunk's size in words (§931, P5.2): readings,
+    #: retakes, squeal retakes and short readings under each bucket, so the
+    #: worker's health says whether short chunks carry more than their share.
+    by_words: dict = {}
 
     # -- configuration -----------------------------------------------------
 
@@ -717,12 +724,37 @@ class ChatterboxEngine(TTSEngine):
             self._condition(model, reference, sha,
                             self._settings()["exaggeration"])
             salt = settings.chatterbox_seed_salt
+            before = (type(self).retakes, type(self).squeal_retakes)
             pcm = self._take(model, text, sha, salt)
             if settings.chatterbox_retake:
                 pcm = self._retake_if_said_twice(model, text, sha, salt, pcm, rate)
             if settings.chatterbox_squeal_retake:
                 pcm = self._retake_if_squealed(model, text, sha, salt, pcm, rate)
+        self._count_reading(text, pcm, rate, before)
         return pcm, rate
+
+    @classmethod
+    def _count_reading(cls, text: str, pcm: bytes, rate: int, before: tuple) -> None:
+        """One reading counted by its size (§931, P5.2), and a reading that
+        ran short logged (P5.3) - "a reading ran short", with its ratio and
+        words. Report only: nothing is retaken for it yet. Never raises."""
+        try:
+            import pace_level
+
+            bucket = pace_level.word_bucket(text)
+            row = cls.by_words.setdefault(
+                bucket, {"readings": 0, "retakes": 0, "squeal_retakes": 0, "short": 0})
+            row["readings"] += 1
+            row["retakes"] += cls.retakes - before[0]
+            row["squeal_retakes"] += cls.squeal_retakes - before[1]
+            ratio = pace_level.said_ratio(pcm, rate, text, float(settings.target_wpm or 0))
+            if ratio is not None and ratio < pace_level.SAID_SHORT_RATIO:
+                cls.short_readings += 1
+                row["short"] += 1
+                log.warning("chatterbox: a reading ran short (%.2fx its words' "
+                            "length, %d words): %r", ratio, len(text.split()), text[:120])
+        except Exception:  # noqa: BLE001 - a count, never the reading
+            log.debug("could not count a reading", exc_info=True)
 
     def _settings(self) -> dict:
         """The generation settings of this call: `CHATTERBOX_GENERATION`,

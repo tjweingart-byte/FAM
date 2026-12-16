@@ -56010,7 +56010,93 @@ Tests: `tests/test_episode_contract_930.py`, `test_small_contracts_930.py`,
 the default stays JSON, the tags prompt and revision), and two P4.7 tests in
 `test_episode_length.py`.
 
-## 931. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16)
+## 931. Episode quality, phase 5: the structure is heard (2026-12-16)
+
+`docs/EPISODE_QUALITY_PLAN.md` phase 5. A script is written as a lede, a nut
+graf, body paragraphs and a close (§882, §930), and it was voiced as one run:
+0.12 s between every sentence, chunks merged across the sections, and up to
+6 s of silence after the last word (a median 4.8 to 6 s on browse, 3.3 s on
+search, section 1a of the plan).
+
+**P5.1, sections are heard** (`rule:section-gap`):
+- The reader marks a sentence that opens a section as a `SectionStart` (a
+  `str` subclass that rides the stream as `Repair` does). A section starts
+  after a blank line in the writer's text. The structured readers (JSON and
+  tags) write one before the nut graf, each body paragraph and the close.
+  The first sentence never starts one, and a sentence a guard drops passes
+  its section on to the next sentence said. The tail said at `finish`
+  counts too.
+- A close said after a cut body (`_release`, §929) is its own section,
+  whatever paragraph it was in.
+- `SpeechAssembler.offer` never merges pending text across a section start.
+  The chunk carries `starts_section`, and the start survives the
+  assembler's `strip`. The first chunk's rule is unchanged.
+- `pipeline._section_pause` puts `SECTION_GAP` (0.35 s) before such a
+  sentence or chunk instead of the sentence gap. It never comes before the
+  first word, and nothing is added at `SECTION_GAP=0.12`, the old delivery.
+  The pause is counted as `stats.section_pause_seconds` and is on the
+  length line.
+- **/admin has a Pauses card** (`/api/admin/voice/pause`,
+  `expression_trial.take_pauses`). It plays a lede, a nut graf and a close
+  as it was (0.12 s, 6 s after), as it is now (0.35 s, 1.5 s), and longer
+  (0.5 s, 1.5 s). It changes nothing a listener hears.
+
+**Found by the double check:** the pause was added after the fit was
+decided, so a sentence that fitted only without it could overrun the
+length by the pause on top of `OVERRUN_GRACE`. Both speaking paths now
+count the pause against the time left (`_pause_before`), and a test pins
+it.
+
+**P5.4, the episode ends on a breath** (D9): `MAX_TAIL_SILENCE` is 1.5 s, not
+6 s. `non_script_audio_seconds` is 5, not 8. That is about 2 s of sentence
+gaps, about 1.2 s of section pauses on a browse episode and the 1.5 s tail,
+so myFAM's `script_cap_words` is 300, up from 292: the words got the time
+back.
+
+**P5.2, short chunks are measured first:** P5.1 makes more short chunks.
+The worker now counts every reading by its size in words
+(`ChatterboxEngine.by_words`: readings, §652 retakes, §856 squeal retakes
+and short readings). `/health` reports it as `readings_by_words`, and
+`tools/chunk_sizes.py --url <worker>` answers the plan's question: do
+chunks under five words carry more than their share? The merge in `flush`
+is **not built** until that says so.
+
+**P5.3, a reading that ran short:** the worker logs "a reading ran short"
+for a reading under 0.6 of its words' length (`pace_level.SAID_SHORT_RATIO`)
+and counts it as `short_readings`. It is report only; the retake (as §652's)
+comes only if it is seen to happen. Both P5.2 and P5.3 reach production at
+the next worker build.
+
+**Where the plan and the code disagreed:**
+- **The ratio's rate.** The plan measures P5.3 "against the voice's own
+  rate", after P2.5. Per-voice speeds are not live yet (P2.6 waits on the
+  owner's ear), so the ratio is against `TARGET_WPM`, as §652's is.
+- **The close in prose.** The plan has "the close is always its own chunk",
+  but a prose script's close is known only when the reader held it (§929).
+  Otherwise its section is the writer's last paragraph.
+- **Replays.** A script replayed through the voice from the cache has no
+  section starts; they are not stored. Kept audio is unaffected.
+
+**What waits on the owner:**
+- Hear the Pauses card and set `SECTION_GAP` (and say if 1.5 s is right).
+- After the next worker build and a day of episodes, run
+  `tools/chunk_sizes.py`.
+
+**Changed tests, on purpose:**
+- `test_duration_contract`'s baselines are 4.5 s shorter on every short
+  script; a full one lands within 2 s, was 1 s.
+- The tail test pins 1.5 s.
+- `test_structured_script`'s cap is 300.
+- `test_review_fixes_883` compares words, since sections are passed on
+  after a blank line.
+
+Tests: `tests/test_section_pause_931.py` (the reader in prose, JSON and
+tags; a dropped start passed on; the close after a cut; no chunk spans a
+section and the text is unchanged; the pause heard and counted on both
+speaking paths; none before the first word or at 0.12; the numbers; the
+admin card) and `tests/test_chunk_sizes_931.py`.
+
+## 932. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16)
 
 **Seen.** `/admin`, the week to 12.15: "the score check removed a sentence"
 on 52 episodes in 7 days, as often as the clock cut an episode short. The
@@ -56102,7 +56188,7 @@ more short episodes until S1.2 stops misreading them; `rule:cutoff-guards`'s
 continuation and keep floor are what catch that. S0.3, the labelled set,
 waits on the owner's paste; S2 on SD1, SD2 and SD5.
 
-## 932. The score check, S1.2: three patterns stop matching what they are not (2026-12-16)
+## 933. The score check, S1.2: three patterns stop matching what they are not (2026-12-16)
 
 **Why.** D11's F1 (`docs/SCORE_CHECK_PLAN.md`): ordinary sports sentences
 were read as a score, a period or who is ahead. With a correct final on the
@@ -56153,7 +56239,7 @@ held when said as "9-4". A tennis episode's set scores are not held at all
 now, by the plan: BALLDONTLIE's tennis scoreboard, if one is on the plan,
 does not vouch for them either.
 
-## 933. The score check, S1.3: it asks whose sentence it is (2026-12-16)
+## 934. The score check, S1.3: it asks whose sentence it is (2026-12-16)
 
 **Why.** D11's F4 (`docs/SCORE_CHECK_PLAN.md`): one game's scoreboard
 judged every sentence of the episode. A final board made any period
@@ -56207,7 +56293,7 @@ passed; one failure, `tests/test_stock_store_902.py::
 test_a_redeploy_starts_with_its_charts`, fails the same on `Main` at
 7a97bf1 run today - a clock-dependent test outside this work, left alone.
 
-## 934. The score check, S2: reporting owns every other game (2026-12-16)
+## 935. The score check, S2: reporting owns every other game (2026-12-16)
 
 **Decisions** (the owner, 12.16, on `docs/SCORE_CHECK_PLAN.md` section 6,
 "Yes all three"): SD1 - one dated source naming the team vouches for a
@@ -56252,7 +56338,7 @@ give are allowed when reporting states them and the game is final.
 - *S2.2.* A period said of a game the board does not own - or with no board
   - is no longer held when a dated source reports that game as decided (a
   result word, no period, nothing said as now) for every side the sentence
-  names. That is where §933's held periods ("The Yankees scored twice in the
+  names. That is where §934's held periods ("The Yankees scored twice in the
   top of the ninth", "Sinner dropped the second set") are now told. A live
   state is never taken from reporting: a period said as now, who is ahead,
   "under way" are held as before. A preview says nothing is over.
@@ -56276,14 +56362,14 @@ the fourth quarter this year" is still mended to "...this year" with no
 scoreboard: "this year" is not history to the guard, and making it so would
 let "their fourth win this season, 24-17" past the score check.
 
-## 935. The score check: a period with no scoreboard stays held (2026-12-16)
+## 936. The score check: a period with no scoreboard stays held (2026-12-16)
 
 **The owner, 12.16**, asked whether a period said with no scoreboard should
-stay held unless reporting says the game is over (§933's deviation from
+stay held unless reporting says the game is over (§934's deviation from
 `docs/SCORE_CHECK_PLAN.md` S1.3, which would hold only a period said as
 now): **"Keep it held."**
 
-So the rule stands as built in §933 and §934: with no scoreboard, or in a
+So the rule stands as built in §934 and §935: with no scoreboard, or in a
 sentence about another game, a period is removed (or cut from its sentence)
 unless a dated source of a search grade reports that game as decided
 (S2.2); a period said as now, who is ahead and "under way" are removed
@@ -56295,7 +56381,7 @@ when reporting says the match is over (`test_s22_...`).
 No code changed but a comment in `score_guard.why_not` naming this
 decision, and the plan's S1.3 is read with it.
 
-## 936. The score check, S3: the scoreboard's own game, however it is said (2026-12-16)
+## 937. The score check, S3: the scoreboard's own game, however it is said (2026-12-16)
 
 `docs/SCORE_CHECK_PLAN.md` phase S3, the owner's "Start S3". F3 (the
 packet's five wrong claims about the scoreboard's own game) were all
@@ -56343,10 +56429,10 @@ are what S0.3's labelled set and S5 count. A part's score with no evidence
 still held - S2.3's rule, unchanged.
 
 **Housekeeping.** Main took §918-§920 while this branch was open; the score
-check's sections are §931-§935 (were §918-§932), renumbered with every
+check's sections are §932-§936 (were §918-§933), renumbered with every
 citation of them in this branch's files.
 
-## 937. The score check, S4: what the writer is told with no scoreboard (2026-12-16)
+## 938. The score check, S4: what the writer is told with no scoreboard (2026-12-16)
 
 `docs/SCORE_CHECK_PLAN.md` phase S4, the owner's "Start S4". F5: the block
 the writer sees when the feed has nothing (`LiveLookup.as_prompt_block`)
@@ -56379,7 +56465,7 @@ finished (§882's 26-second Premier League episode).
   spoken."
 
 **Cost.** `reported_finished` reads the evidence once before the writer's
-first token (about 36 ms for a 55 KB packet, §934); the guard reads it again
+first token (about 36 ms for a 55 KB packet, §935); the guard reads it again
 lazily. Search's pinned prompts (`tests/fixtures/legacy_prompts.json`)
 carry no live block and are unchanged.
 
@@ -56390,7 +56476,7 @@ test finds any finished game of the team, so "how are the Bills doing"
 with last week's recap in the packet is told the result may be given - as
 that day's, named, which is true; still no current state.
 
-## 938. The score check, S5: the first paid run, before and after (2026-12-16)
+## 939. The score check, S5: the first paid run, before and after (2026-12-16)
 
 The owner's "Run S5 paid check". `tools/length_eval.py --topics
 tools/length_eval_sports.txt` through `writing.yml`, twice at once: on Main
@@ -56440,9 +56526,9 @@ spoken) is not met on this run.
 Not the score check: the NFL script called Myles Garrett and Aaron Donald
 the Rams' pass rushers - a writer fact error.
 
-## 939. The score check: the five patterns S5's paid run found (2026-12-16)
+## 940. The score check: the five patterns S5's paid run found (2026-12-16)
 
-The owner's "Fix the five patterns" (§938). Each of the seven true
+The owner's "Fix the five patterns" (§939). Each of the seven true
 sentences the run removed is now a test, each reproduced first on a board
 like the run's, and each beside a twin that must still be held.
 
@@ -56473,12 +56559,12 @@ reports it - S2's rule. A second paid run would say whether the bar (95% of
 "should have been said" spoken) is met; it is not run without the owner's
 yes.
 
-## 940. The score check: S5's second paid run, two bugs and five patterns (2026-12-16)
+## 941. The score check: S5's second paid run, two bugs and five patterns (2026-12-16)
 
 The owner's "Run second paid check", then "Fix the two bugs and the five
 patterns". Run 49885236610 on dd31890: the same eight sports topics, 16
 scripts, writer $0.078. The report counted 9 removed, 1 altered. None of
-§939's five came back; every removal, read, was a true sentence.
+§940's five came back; every removal, read, was a true sentence.
 
 **Two bugs, both fixed:**
 
@@ -56489,7 +56575,7 @@ scripts, writer $0.078. The report counted 9 removed, 1 altered. None of
   its object (to, at, in, of, by, from, is, made, fell to, improved...) is
   refused whatever follows (`_NEEDS_OBJECT`); an article is not one ("a
   24-17 win" is "a win").
-- *S3.2 read a record as a win* (this branch's own, §936). "That loss
+- *S3.2 read a record as a win* (this branch's own, §937). "That loss
   leaves the Eagles at four wins and nine losses" was removed twice as
   "says the losing side won". A number before "wins" is a count
   (`_counted`), in the winner check and in the tonight check.
@@ -56521,11 +56607,11 @@ on Sunday" on a board the Eagles lost.
 Not met yet: S5's bar is measured by a run, and the next paid run is the
 owner's call.
 
-## 941. The score check: S5's third paid run, records and four patterns (2026-12-16)
+## 942. The score check: S5's third paid run, records and four patterns (2026-12-16)
 
 The owner's "Run third paid check". Run 49897020134 on afc8d9c: the same
 eight sports topics, 16 scripts, writer $0.068. The report counted 9
-removed, 4 altered. No broken sentence; none of §939's or §940's patterns
+removed, 4 altered. No broken sentence; none of §940's or §941's patterns
 came back. Read, every removal was a true sentence; the run's own beats
 (written from its evidence) state each record that was held.
 
@@ -56557,12 +56643,12 @@ came back. Read, every removal was a true sentence; the run's own beats
 
 Right by the rules and left: "in any half" and "in the fourth quarter" cut
 from a past game's line on a board that is not final (the owner's "Keep it
-held", §935), and an ACC title game's 34-31 cut from a sentence about Wake
+held", §936), and an ACC title game's 34-31 cut from a sentence about Wake
 Forest (S1.3 owns by team, not by game). The mend that cut "in the fourth
 quarter" from "fifteen rebounds, eight of them in the fourth quarter" left
 "eight of them," - a sentence, but one that says less.
 
-## 942. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16)
+## 943. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16)
 
 The owner's "Run fourth paid check", then "Fix all as recommended". Run
 49903146569 on 3043ea7: the same eight sports topics, 16 scripts, writer
@@ -56620,15 +56706,15 @@ final on one report. Right by the rules and left: "Mbappé restored the
 two-goal lead", a past lead inside a finished game with no report of its
 period. Appendix A unchanged (33 / 23 / 22 / 23).
 
-## 943. The score check: one report is enough, the asked team's final too (2026-12-16)
+## 944. The score check: one report is enough, the asked team's final too (2026-12-16)
 
-The owner, on §942's two decisions: "It shouldn't need agreeing final
+The owner, on §943's two decisions: "It shouldn't need agreeing final
 reports" and "yes, a sentence that names no team is about the last team
 that was named before it".
 
 1. *No agreeing reports.* §880 (the owner 12.12) let a final stand, with
-   no scoreboard, only when two wire reports agreed; S2 (§934) kept that
-   for the question's own game, and §942 narrowed it to a team the
+   no scoreboard, only when two wire reports agreed; S2 (§935) kept that
+   for the question's own game, and §943 narrowed it to a team the
    question names. Now it is gone for every game: one dated source of an
    accepted grade stating the result vouches for it (`Reporting.vouches`),
    the asked team's own final included. `wire_finals` stays - two agreeing
@@ -56642,18 +56728,18 @@ that was named before it".
    and `test_s5_one_report_carries_any_final_named_or_not` replace the
    tests that pinned two.
 2. *A sentence naming no team* is about the last one that did - built in
-   §942 as recommended (`_context`; a player adds to it, never replaces
+   §943 as recommended (`_context`; a player adds to it, never replaces
    it). Confirmed, unchanged.
 
 Appendix A unchanged (33 / 23 / 22 / 23).
 
-## 944. The score check: S5's fifth paid run, five true sentences (2026-12-16)
+## 945. The score check: S5's fifth paid run, five true sentences (2026-12-16)
 
 The owner's "Run fifth paid check", then "Make the proper changes". Run
 49919302845 on 4ce8dc6: the same eight sports topics, 16 scripts. The
 report counted 6 removed, 2 altered (legacy 4 and 2, content 2 and 0),
-down from 11 and 5. No broken sentence; none of §939-§943's patterns came
-back. Three of the eight are the owner's "Keep it held" (§935): a quarter
+down from 11 and 5. No broken sentence; none of §940-§944's patterns came
+back. Three of the eight are the owner's "Keep it held" (§936): a quarter
 or half of a past game cut on a board not yet started ("Paul George scored
 fifteen of his twenty-two points [in the fourth quarter]", Tatum's halves,
 "His third quarter alone brought twenty points"). The other five were true
@@ -56667,7 +56753,7 @@ sentences the run's own brief states:
 - *A record under a coach:* "Under Pettine, Dallas is 1-2 and has allowed
   35 points a game" (`_UNDER_A_COACH`: a sentence that opens "Under X," or
   "Since X took over," and says the pair with is/are/sits/stands is a
-  record, judged by the reporting as §941's records are).
+  record, judged by the reporting as §942's records are).
 - *A score's win at its opponent:* "with a 4-2 win at Arsenal" was no
   result word, so Real Madrid-Arsenal was never a finished game and
   "Jude Bellingham settled it just before half-time" was held (and its
@@ -56686,20 +56772,20 @@ Still held, pinned: "Liverpool have the lead", "...had the lead ... right
 now", "...had the lead at halftime", the same past lead with no report,
 "Miami have the lead against Buffalo" on a board Buffalo leads, "Boston has
 won tonight", and "Under Pettine, Dallas is 3-0" that nothing states. A
-test fixture (`_BILLS`, §942) wrote its board's line in a form the guard
+test fixture (`_BILLS`, §943) wrote its board's line in a form the guard
 does not read ("Buffalo Bills 14, Miami Dolphins 7"); it now reads as the
 scoreboard writes it ("Buffalo Bills lead Miami Dolphins 14 to 7").
 `test_the_guard_vouches_for_a_league_result_and_nothing_else` failed once
 in a suite run and passed alone and in two further runs: an ordering
 flake, not this change. Appendix A unchanged (33 / 23 / 22 / 23).
 
-## 945. The score check: the branch review, six openings closed (2026-12-16)
+## 946. The score check: the branch review, six openings closed (2026-12-16)
 
 The owner's "double check all changes made in this branch". A reviewer
 that had not written the code read the branch's diff against Main and
 built a sentence and a board for each finding; every one reproduced.
 Main had merged §921-§930 in the meantime, so this branch's sections
-were renumbered §931-§945 in the merge (only lines this branch added).
+were renumbered §932-§946 in the merge (only lines this branch added).
 
 1. *A live score passed as a record.* "It's 24-17 with two minutes left"
    on a board where the Rams lead 17-10, with an old 24-17 in the
@@ -56710,7 +56796,7 @@ were renumbered §931-§945 in the merge (only lines this branch added).
    `Reporting.finished`, so its periods and leads passed and the writer
    was told its result could be told. A decided game is now never a
    perfect tense (`_PERFECT`) or a sentence that looks ahead (`_AHEAD`).
-3. *The board's own side by its city.* §944's past lead checked a
+3. *The board's own side by its city.* §945's past lead checked a
    one-game board's sides by their regex ("rams|bills") and missed
    "Buffalo": "Buffalo built a ten-point lead" passed on a game the Rams
    lead. It now also tests `teams_named` against `side_teams`, and no
@@ -56733,7 +56819,7 @@ were renumbered §931-§945 in the merge (only lines this branch added).
    side a source gives in a game (`Reporting.sides`: beat, host, face,
    against...) or two sides of its own is that game's, decided or not.
    Only a sentence naming no side, or a player alone ("Raya saved
-   Mbappé's shot", §942), takes the game in hand; two names replace it.
+   Mbappé's shot", §943), takes the game in hand; two names replace it.
 
 Left, and said in the PR: "Buffalo led the Rams" on a live game the Rams
 lead passes, as it did on Main (a plain past "led" is no live claim and can

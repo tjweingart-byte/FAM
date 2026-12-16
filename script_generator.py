@@ -3108,6 +3108,28 @@ def _take_pronunciations(buffer: str, notes: "ScriptNotes | None",
 _BATCH_SLICE = 48
 
 
+class SectionStart(str):
+    """A sentence that starts a section (§931, P5.1, rule:section-gap): a
+    paragraph, the nut graf, the close. It rides the same stream as every
+    sentence, as `Repair` does: `SpeechAssembler` never merges a chunk across
+    one, and the pipeline puts `SECTION_GAP` of silence before it rather than
+    the sentence gap. Any rewrite of the text (a repair, a filter) makes a
+    plain `str` again, which costs that one pause and nothing else."""
+
+    starts_section = True
+
+
+def starts_section(sentence) -> bool:
+    """Whether `sentence` opens a section (`SectionStart`). Never raises."""
+    return bool(getattr(sentence, "starts_section", False))
+
+
+#: A blank line in the whitespace after a sentence: the writer began a new
+#: paragraph, so the next sentence starts a section (§931, P5.1). The
+#: structured readers write one before every section they pass on.
+_SECTION_BREAK = re.compile(r"\n[ \t]*\n")
+
+
 @dataclass
 class Repair:
     """A sentence Mclovin failed (§435), on its way back to the writer once.
@@ -3449,6 +3471,10 @@ class _ScriptReader:
         # with a budget, past `budget - reserve` words sentences are held,
         # not spoken, and `finish` says the body from the top and the close.
         self.budget, self.reserve = _close_reserve(plan, self.structured)
+        #: The next sentence said opens a section (§931, P5.1); the first
+        #: sentence never needs to: nothing is before it to pause after.
+        self.section_next = False
+        self.said_any = False
         self.held: list = []
         self.held_words = 0
         #: Words left out of the middle to keep the close (§929).
@@ -3583,8 +3609,13 @@ class _ScriptReader:
             match = find_sentence_end(speech)
             if not match:
                 break
-            sentence = self.scores.reword(clean_for_speech(speech[: match.end()]))
+            raw = speech[: match.end()]
+            sentence = self.scores.reword(clean_for_speech(raw))
             speech = speech[match.end() :]
+            # A blank line after it: the next sentence said opens a section
+            # (§931). Read before the guards, so a dropped sentence passes
+            # its section on to the next one that is said.
+            breaks_after = bool(_SECTION_BREAK.search(raw[len(raw.rstrip()):]))
             # Only the score or period the scoreboard cannot vouch for is
             # taken out, when a whole sentence is left (§903); else removed.
             sentence = self.scores.mend(sentence) if sentence else sentence
@@ -3594,10 +3625,17 @@ class _ScriptReader:
             if sentence and self.figures.allow(sentence) \
                     and self.retell.allow(sentence) and self._may_say(sentence) \
                     and self.repeats.allow(sentence):
+                if self.section_next and self.said_any:
+                    sentence = SectionStart(sentence)
+                self.section_next = False
+                self.said_any = True
                 if self._hold(sentence):
+                    self.section_next = breaks_after
                     continue
                 self.emitted_words += count_words(sentence)
                 out.append(self._checked(sentence))
+            if breaks_after:
+                self.section_next = True
         self.buffer = speech + held
         return out
 
@@ -3635,7 +3673,13 @@ class _ScriptReader:
         if sum(size) <= room:
             self.emitted_words += sum(size)
             return held
-        said = [held[i] for i in L.keep_close(size, room, self.close_sentences)]
+        kept = L.keep_close(size, room, self.close_sentences)
+        said = [held[i] for i in kept]
+        # The body was cut before the close (§931, P5.1): the close opens a
+        # section of its own, heard as one, whatever paragraph it was in.
+        for at, index in enumerate(kept):
+            if index != (kept[at - 1] + 1 if at else 0) and isinstance(said[at], str):
+                said[at] = SectionStart(said[at])
         spoken = sum(count_words(getattr(h, "sentence", h)) for h in said)
         self.emitted_words += spoken
         self.trimmed_words = sum(size) - spoken
@@ -3721,6 +3765,10 @@ class _ScriptReader:
         if tail and self.figures.allow(tail) \
                 and self.retell.allow(tail) and self._may_say(tail) \
                 and self.repeats.allow(tail):
+            if self.section_next and self.said_any:
+                tail = SectionStart(tail)       # §931: the last paragraph's
+            self.section_next = False
+            self.said_any = True
             if not self._hold(tail):
                 out.append(self._checked(tail))
         # The held sentences (§929): the body that fits, then the close.

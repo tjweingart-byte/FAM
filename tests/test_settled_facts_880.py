@@ -427,7 +427,7 @@ def test_two_wire_reports_let_the_final_stand():
 
 
 def test_one_report_is_enough_for_the_asked_teams_final():
-    # The owner, 12.16 (§943): no agreeing reports needed. One wire report
+    # The owner, 12.16 (§944): no agreeing reports needed. One wire report
     # stating the final vouches for it, the asked team's own game included.
     g = no_scoreboard(_source(1, "Lendeborg scores 25", AP),
                       query="How did the Golden State Warriors do?")
@@ -440,7 +440,7 @@ def test_one_report_is_enough_for_the_asked_teams_final():
 
 
 def test_one_report_carries_a_game_nobody_asked_for():
-    # §942, the owner's decision: a question naming no team is a round-up,
+    # §943, the owner's decision: a question naming no team is a round-up,
     # and a game in it is vouched for by one report of an accepted grade.
     g = no_scoreboard(_source(1, "Lendeborg scores 25", AP),
                       query="What happened in the NBA last night?")
