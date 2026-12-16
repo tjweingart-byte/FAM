@@ -716,7 +716,7 @@ class QualityStore:
         return self._rows("SELECT e.key, e.sourced, e.grade FROM episodes e "
                           "WHERE EXISTS (SELECT 1 FROM labels l WHERE l.key = "
                           "e.key AND l.sourced = e.sourced "
-                          "AND l.metric NOT LIKE 'listen_%')")
+                          "AND substr(l.metric, 1, 7) != 'listen_')")
 
     def unlabelled(self, limit: int = 20, origins: Optional[Iterable] = None) -> list:
         """Episodes the owner has not scored yet, newest first - the list a
@@ -725,7 +725,7 @@ class QualityStore:
             "SELECT e.key, e.sourced, e.at, e.query, e.title, e.origin, "
             "e.minutes, e.grade != '' AS graded FROM episodes e WHERE NOT EXISTS "
             "(SELECT 1 FROM labels l WHERE l.key = e.key AND l.sourced = e.sourced "
-            "AND l.metric NOT LIKE 'listen_%') "
+            "AND substr(l.metric, 1, 7) != 'listen_') "
             "ORDER BY e.at DESC LIMIT ?", (int(limit) * 10,))
         if origins is not None:
             wanted = set(origins)
@@ -747,7 +747,7 @@ class QualityStore:
             "SELECT e.key, e.sourced, e.at, e.query, e.title, e.origin, e.minutes "
             f"FROM episodes e WHERE e.origin IN ({marks}) AND NOT EXISTS "
             "(SELECT 1 FROM labels l WHERE l.key = e.key AND l.sourced = e.sourced "
-            "AND l.metric LIKE 'listen_%') ORDER BY e.at DESC LIMIT ?",
+            "AND substr(l.metric, 1, 7) = 'listen_') ORDER BY e.at DESC LIMIT ?",
             (*wanted, int(limit)))
 
     def forget(self, user_id: str) -> int:
@@ -971,6 +971,10 @@ def answer_sheet(episode: str, answers: dict, by_whom: str = "owner") -> int:
     """One episode's yes / no answers (§932), kept as labels: yes 5, no 1.
     Unknown questions are refused before anything is kept. Returns how many
     were kept."""
+    import cache
+
+    if cache.parse_episode_id(episode or "") is None:
+        raise ValueError(f"{episode!r}: not an episode id (key.sourced)")
     for metric, value in answers.items():
         if metric not in LISTEN_METRICS or not isinstance(value, bool):
             raise ValueError(f"{metric}: a listening question answered yes or no")

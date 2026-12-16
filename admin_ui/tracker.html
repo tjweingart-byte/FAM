@@ -2476,7 +2476,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         }).join("") + '</table></div>' : "";
       $("listenSheet").innerHTML = (d.surfaces || []).map(function (s) {
         return '<h3>' + esc(s.label) + '</h3>' + (s.episodes.length ? s.episodes.map(function (e) {
-          var src = "/api/audio?fmt=wav&cached_only=1&surface=other&minutes=" + encodeURIComponent(e.minutes || 1) +
+          var src = "/api/audio?fmt=wav&cached_only=1&review=1&surface=other&minutes=" + encodeURIComponent(e.minutes || 1) +
             "&q=" + encodeURIComponent(e.query || "") + "&episode=" + encodeURIComponent(e.episode);
           return '<div class="vrow sayrow" data-listen="' + esc(e.episode) + '"><div class="sayname"><b>' + esc(e.title || e.query) +
             '</b> <span class="faint">' + esc(e.origin) + ' · ' + e.minutes + ' min</span></div>' +

@@ -18438,6 +18438,10 @@ async def audio(
     # §656: the myFAM mix this episode is played from, so a free listener's
     # half of it can be counted. An older client never sends it.
     mix: str = Query("", max_length=64, description="The mix this is played from"),
+    # §932: the owner hearing an episode on /admin's listening sheet. Honoured
+    # only for an admin request; such a play is not a listen, so it is not
+    # recorded - no crowd row, no taste.
+    review: bool = Query(False, description="An admin's review play; not recorded"),
     # The episode a Go Deeper follows, by its id (`X-FAM-Episode`), so the
     # follow-up is written knowing what that one said. An older client
     # never sends it; the listener's history is asked by title instead.
@@ -18876,8 +18880,9 @@ async def audio(
             "the listener's connection dropped part-way and the web player "
             "reconnected by the episode's id", plan.query,
             severity=pipeline_errors.NOTICE)
+    reviewing = review and _admin_request(request)
     if (user and _remembers(request) and not link_failed and not reconnect
-            and not private):
+            and not private and not reviewing):
         SOCIAL.seen(user)
         # `first_listen_started` (the spec's phase 2), with the play row.
         _first_run(user, "listen_started")

@@ -56166,3 +56166,22 @@ replay; the weekly audit endpoint) and `tests/test_length_eval_arms_932.py`
 (the search and its Go Deeper reading its parent; an ending that asks is
 not a close said last; a hard name learned and not voiced; the report; the
 weekly Markdown).
+
+**Double check (before the PR), four fixes:**
+- The sheet's player replayed through `/api/audio` as a real listen, so
+  the owner's twelve plays a week would have entered Most played and the
+  owner's own taste ([heard-not-tapped]). It now sends `review=1`, honoured
+  only on an admin request (`_admin_request`): such a play records nothing.
+  Anyone else's `review=1` is ignored.
+- `LIKE 'listen_%'` treats `_` as any character, so the listening labels
+  were picked out by a looser pattern than meant. All three queries now
+  test the exact prefix (`substr(metric, 1, 7) = 'listen_'`).
+- A malformed episode id answered `{"ok": true, "kept": 0}`: a silent
+  nothing. `answer_sheet` now refuses it (422, "not an episode id")
+  ([failures-visible]).
+- `length_eval.py`'s names arm ignored `--only` / `--skip`, which its
+  docstring says count questions in every arm. It honours them now.
+
+Tests added: a review play records nothing for an admin and is recorded
+for anyone else; a malformed id is refused; the sheet's player sends
+`review=1`; the names arm counts `--only` and `--skip`.

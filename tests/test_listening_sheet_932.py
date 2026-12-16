@@ -112,3 +112,37 @@ def test_the_weekly_audit_is_on_admin(client):  # noqa: F811
     text = client.get("/api/admin/script-audit/weekly", headers=ADMIN).json()["markdown"]
     assert text.startswith("### Weekly script audit, ")
     assert "| origin | scripts |" in text
+
+
+def test_a_review_play_is_not_a_listen_and_only_an_admin_may_say_so(client, monkeypatch):  # noqa: F811
+    """The sheet's player sends `review=1`: the owner hearing an episode to
+    answer for it is not a listen, so it feeds no crowd row and no taste.
+    Anyone else's `review=1` is ignored and the play is recorded."""
+    import app as appmod
+
+    q = "what a chaotic press conference signals about the fight"
+    assert client.get(f"/api/audio?q={q}&minutes=1&fmt=pcm&surface=search").status_code == 200
+    ep = client.get("/api/admin/quality/listening", headers=ADMIN).json()["surfaces"][0]["episodes"][0]
+    plays = []
+    monkeypatch.setattr(appmod, "_remembers", lambda request: True)
+    monkeypatch.setattr(appmod, "_listener", lambda request: "listener-1")
+    monkeypatch.setattr(appmod.EVENTS, "record", lambda event: plays.append(event))
+    url = (f"/api/audio?q={q}&minutes=1&fmt=pcm&cached_only=1&review=1"
+           f"&surface=other&episode={ep['episode']}")
+    assert client.get(url, headers=ADMIN).status_code == 200
+    assert plays == []
+    assert client.get(url).status_code == 200
+    assert len(plays) == 1
+
+
+def test_a_malformed_episode_is_refused_not_quietly_kept_as_nothing(client):  # noqa: F811
+    r = client.post("/api/admin/quality/listening", headers=ADMIN,
+                    json={"episode": "not-an-id", "answers": {"listen_opened": True}})
+    assert r.status_code == 422 and "not an episode id" in r.text
+
+
+def test_the_sheet_player_sends_review():
+    import pathlib
+
+    html = pathlib.Path(__file__).resolve().parent.parent.joinpath("admin_ui", "tracker.html").read_text()
+    assert "cached_only=1&review=1" in html

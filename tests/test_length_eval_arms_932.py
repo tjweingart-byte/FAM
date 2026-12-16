@@ -89,3 +89,11 @@ def test_the_weekly_audit_is_markdown_to_paste():
     assert "| search | 1 | 0 | 0 | 0 | close_question 1 | 1 |" in text
     assert "- search: opened 50% (2)" in text
     assert "| search | 1 | 61.0 | 61.0 | 1.4 | 0% |" in text
+
+
+def test_only_and_skip_count_hard_names_too():
+    import pathlib
+
+    src = pathlib.Path(__file__).resolve().parent.parent.joinpath("tools", "length_eval.py").read_text()
+    assert "names = list(HARD_NAMES)[args.skip:]" in src
+    assert "names[:args.only] if args.only else names" in src

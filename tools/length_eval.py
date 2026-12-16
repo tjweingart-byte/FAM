@@ -503,7 +503,8 @@ async def main() -> int:
                                      "minutes": minutes,
                                      "error": f"{type(exc).__name__}: {exc}"})
     if "names" in arms:
-        for name, question in HARD_NAMES:
+        names = list(HARD_NAMES)[args.skip:]
+        for name, question in names[:args.only] if args.only else names:
             print(f"... hard name {name}: {question}", flush=True)
             try:
                 searches.append(await search_one(gen, question, 1.5, name=name))
