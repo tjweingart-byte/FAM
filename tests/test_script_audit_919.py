@@ -1,4 +1,4 @@
-"""tools/script_audit.py (§918, P0.1): what kept scripts say, read-only, on a
+"""tools/script_audit.py (§919, P0.1): what kept scripts say, read-only, on a
 fixture store holding one of each defect. No key, no model."""
 from __future__ import annotations
 

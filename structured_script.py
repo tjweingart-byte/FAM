@@ -69,9 +69,9 @@ ALIASES = {
 #: as a section it could not speak (`unknown`).
 _KNOWN = frozenset(ALIASES.values())
 #: A key the writer added for its own working ("lede_check", "_note"):
-#: never a section, never an error (§918).
+#: never a section, never an error (§919).
 _OWN_KEY = re.compile(r"^_|_(?:check|note|notes|count)$")
-#: How much of what was read an error about a lost place shows (§918).
+#: How much of what was read an error about a lost place shows (§919).
 _LOST_TAIL = 120
 
 #: The field a body paragraph written as an object (`{"text": ...}`) is
@@ -207,13 +207,13 @@ class StructuredStream:
         self.subkey = ""
         #: A '"' met inside a value string, and what has followed it: held
         #: until it is clear whether it ends the string or is a quotation
-        #: mark the writer did not escape (§918).
+        #: mark the writer did not escape (§919).
         self.quote = ""
         #: Everything the writer wrote, for the closing lines of an object
-        #: that never closed, and for an error's context (§918).
+        #: that never closed, and for an error's context (§919).
         self.raw = ""
         #: Top-level "keys" that were only punctuation: the reader had lost
-        #: its place in the JSON (§918), with what it had read.
+        #: its place in the JSON (§919), with what it had read.
         self.lost_place: list = []
 
     # -- feeding -------------------------------------------------------------
@@ -248,7 +248,7 @@ class StructuredStream:
                 return "".join(out)
         if self.in_string and not self.string_is_key and self.key in _STREAMED:
             out.append(self._flush(self.sections[self.key], final=True))
-        # An object that never closed (§918): its closing lines, if the
+        # An object that never closed (§919): its closing lines, if the
         # writer wrote them, are still the episode's title and ways down.
         at = self.raw.rfind("<<TITLE")
         if at < 0:
@@ -356,7 +356,7 @@ class StructuredStream:
 
     def _quoted(self, ch: str) -> str:
         """A '"' inside a value string ends it only when what follows is
-        structure (§918): `}`, `]` or `:`, or a `,` before `"`, `{` or `[`.
+        structure (§919): `}`, `]` or `:`, or a `,` before `"`, `{` or `[`.
         Anything else - a word, a full stop - and it was a quotation mark
         the writer did not escape, kept in its sentence. News quotes people,
         and one unescaped mark used to cost the rest of the episode."""
@@ -418,10 +418,10 @@ class StructuredStream:
                 self.key = canonical_key(value)
                 # A key the writer marks as its own ("_note", "lede_check")
                 # is never a section: not spoken, and not an error (§903's
-                # eval, §918).
+                # eval, §919).
                 if not re.search(r"[a-z0-9]", self.key):
                     # Only punctuation: not a name the writer chose, but the
-                    # reader lost in the JSON (§918).
+                    # reader lost in the JSON (§919).
                     self.lost_place.append(self.raw[-_LOST_TAIL:])
                 elif (self.key not in _KNOWN and not _OWN_KEY.search(self.key)
                         and self.key not in self.unknown):

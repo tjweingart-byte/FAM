@@ -55009,7 +55009,37 @@ time) on a day with evening games: every not-started card should carry
 both moneylines and a middle line within one sports tick (15 min) of a
 deploy.
 
-## 918. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16)
+## 918. Teams and stocks: games and prices one height (2026-12-16)
+
+The owner, 12.16.26, with a screenshot of DailyFAM's "Your teams and
+stocks" strip: "Don't stack them two high, but made the games thinner and
+the stocks taller so they match on dailyFAM." (The caption drawn on the
+screenshot asked for the prices two high; the message overrides it.)
+
+Measured in the browser before: a game card 64 tall (§913's 48 row, 7 + 7
+padding), a price card 54 by its own content, stretched by the row to 64
+with its two lines floating in the middle. Now both are 58, a floor
+(`large-text`):
+
+- **A game, thinner (64 -> 58).** Padding 7 -> 6; `.sc-row` 48 -> 44, by
+  one pixel off each line: the logo 22 -> 20 (30 -> 28 on an unpriced
+  card), the names, moneylines and spread line 13 -> 12, "POLYMARKET" 13 ->
+  11, the big line 22 -> 20 (28 -> 26). Nothing is taken off the card.
+- **A price, taller (54 -> 58).** The price 15 -> 18 and the move 11 -> 12,
+  and the two rows spread to the card's edges (`justify-content:
+  space-between`; on the phone a `Spacer` with the face filling the box),
+  so the extra height is figures, not an empty band.
+
+Explore's live rails draw the same `.team-game` cards and change with them.
+The phone mirrors the web (`LiveCardBox` 52 -> 58, `ScoreCardFace`,
+`QuoteCardFace`). Tests: `tests/test_strip_one_height_918.py`; the floors
+pinned by §734, §767, §913 and build 14's tests moved with it.
+
+**Not verified here:** the iOS build (no Xcode here) and the strip on a
+phone; the web was measured in Chromium at 390 wide (games and prices all
+58, wrapped or in one row).
+
+## 919. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16)
 
 The owner's 12.15.26 packet (`docs/EPISODE_QUALITY_PLAN.md`, committed with
 this section): two screens of "Where the Indoor Christmas Tree Began" - a
@@ -55018,8 +55048,8 @@ an episode that ended at exactly 1:30 on "Historians don't agree on who first
 dec" - and production's `/admin` counts. The plan's section 9 asked for P0.1
 and Phase 1, with P1.1's rewrite fix and P1.7 first, then a stop for the
 production runs. The plan numbers this section §917; Main took §917 for the
-betting lines the same evening, so it is §918 here, and the plan's file
-names (`test_endings_917.py`, `test_script_audit_917.py`) are `_918`.
+betting lines the same evening, so it is §919 here (Main also took §918 for the strip), and the plan's file
+names (`test_endings_917.py`, `test_script_audit_917.py`) are `_919`.
 
 **P1.1 - half a sentence is never spoken.** Two paths put a fragment in front
 of the voice.
@@ -55109,7 +55139,7 @@ same question and `length_report`'s own join. The twenty worst keys per
 origin. P1.5's `--retire` lists the rows with residue or a fragment and
 changes nothing without `--yes`.
 
-Tests: `tests/test_endings_918.py`, `tests/test_script_audit_918.py`, and
+Tests: `tests/test_endings_919.py`, `tests/test_script_audit_919.py`, and
 new cases in `tests/test_structured_script.py` (the four 1b rows),
 `tests/test_pronunciation_voice_edit_view_more_165.py` (nine SAY forms at
 three slice sizes, the inline and first-line forms, prose left alone, a stray

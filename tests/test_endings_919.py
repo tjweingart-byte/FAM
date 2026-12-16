@@ -1,4 +1,4 @@
-"""§918, the 12.15.26 episode-quality packet: an episode never speaks half a
+"""§919, the 12.15.26 episode-quality packet: an episode never speaks half a
 sentence, and nothing that is not a sentence reaches the voice.
 
 - P1.1: a script stopped at its word valve - on a stream, in the tandem, on

@@ -2746,7 +2746,7 @@ class Settings:
     supervisor_repair_timeout_seconds: float = _env_float(
         "SUPERVISOR_REPAIR_TIMEOUT_SECONDS", 2.0)
     supervisor_max_repairs: int = _env_int("SUPERVISOR_MAX_REPAIRS", 4)
-    # The rewrite's token ceiling (§918): high enough that it is never spent
+    # The rewrite's token ceiling (§919): high enough that it is never spent
     # before the sentence ends - at 300 a reply could stop mid-word and be
     # spoken. A reply that ends on its ceiling is left out all the same.
     supervisor_repair_max_tokens: int = _env_int("SUPERVISOR_REPAIR_MAX_TOKENS", 1000)

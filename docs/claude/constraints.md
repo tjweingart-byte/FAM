@@ -130,7 +130,7 @@
   caps the episode and over-runs are trimmed, but a script that runs out of
   substance now ends early instead of being padded. Enforcing the number in both
   directions is what produced filler: it made the model pad. The top-up and
-  `ALLOW_TOPUPS` were deleted (PROBLEMS.md §918, the owner's yes): there is
+  `ALLOW_TOPUPS` were deleted (PROBLEMS.md §919, the owner's yes): there is
   no setting that pads.
 <!-- rule:content-driven-length -->
 > **Current (PROBLEMS.md §882, the owner, 2026-12-11):** browse episodes ran to 2:58 because the valve sat at 446 words and the voice stop at 178 s. Now: target 1:30, hard cap 2:15, and the cap is held in code (`rule:structured-scripts`). The writer is a structured one (`STRUCTURED_SCRIPTS=1`): it chooses its own points, so the length planner no longer runs beside it at a tap - ahead of the tap it still runs, for widening and as candidate points. The one-sentence open and two-sentence close are replaced by the lede, nut graf and close. Search and Go Deeper *are* now touched, at the owner's direction: their prompt has the four parts and their body is the selected time (`rule:selected-length-holds`).
@@ -160,7 +160,7 @@
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
 <!-- rule:cutoff-guards -->
-> **Current (PROBLEMS.md §918):** half a sentence is never spoken: a tail is dropped when the writer was cut off *or* stopped at its word valve, and the one-sentence rewrite is left out when it ended on its ceiling or without a full stop. A quotation mark the writer did not escape no longer ends a structured episode, a stray `<<` costs its line not the rest, a pronunciation line in any form is taken out, and `speakable_sentence` keeps anything that is not a sentence from the voice. The top-up is deleted.
+> **Current (PROBLEMS.md §919):** half a sentence is never spoken: a tail is dropped when the writer was cut off *or* stopped at its word valve, and the one-sentence rewrite is left out when it ended on its ceiling or without a full stop. A quotation mark the writer did not escape no longer ends a structured episode, a stray `<<` costs its line not the rest, a pronunciation line in any form is taken out, and `speakable_sentence` keeps anything that is not a sentence from the voice. The top-up is deleted.
 > **Current (PROBLEMS.md §914):** the score check's mend never leaves a count without its number: a removed score followed by points, goals, seconds and the like drops the sentence ("he is points ahead" was about to be spoken). And "one hundred and sixty-eight" is one number, not a 160-8 score.
 - **An episode that stops early is a failure, never a finished episode**
   *(PROBLEMS.md §903, the owner, 2026-12-14, over "Bills and Packers on

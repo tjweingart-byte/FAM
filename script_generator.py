@@ -2974,7 +2974,7 @@ def _take_brief_names(plan: EpisodePlan) -> None:
 def _take_pronunciations(buffer: str, notes: "ScriptNotes | None",
                          keep: bool = True, final: bool = False) -> str:
     """Take every complete pronunciation line out of `buffer`, in any form
-    the writer wrote it (§918), keeping (or, for a personal episode,
+    the writer wrote it (§919), keeping (or, for a personal episode,
     holding) what it says. `final` is the end of the answer: until then a
     line that reaches the end of what has arrived waits to be whole."""
     if not pronunciation.has_marker(buffer):
@@ -3438,7 +3438,7 @@ class _ScriptReader:
         # From a closing marker ("<<TITLE:" ...) onwards is metadata rather
         # than speech, and it can arrive split across events. Hold it back
         # instead of letting the sentence splitter reach it. A "<<" that is
-        # no marker costs its line, never the rest of the episode (§918).
+        # no marker costs its line, never the rest of the episode (§919).
         speech, held = self._hold_markers()
         while True:
             match = find_sentence_end(speech)
@@ -3462,7 +3462,7 @@ class _ScriptReader:
 
     def _hold_markers(self) -> tuple[str, str]:
         """`self.buffer` cut into what may be read as speech and what is held
-        from the first marker on (§918). A "<<" is held while what follows
+        from the first marker on (§919). A "<<" is held while what follows
         could still be a marker's name; from a closing marker on, everything
         is metadata, as before. A "<<" line that is no marker - or a SAY
         marker that reached its line's end unclosed - is taken out as a line
@@ -3509,7 +3509,7 @@ class _ScriptReader:
 
         `cut_off` is a script stopped by its token ceiling (§270): its tail
         is spoken only when it is a whole sentence, never half of one. A
-        script FAM stopped itself at its word valve is the same (§918): the
+        script FAM stopped itself at its word valve is the same (§919): the
         buffer then always holds the start of the next sentence, and it is
         never said. A writer that ended on its own without a full stop is
         given one.
@@ -3730,7 +3730,7 @@ class _ScriptReader:
         if self.structured is not None:
             # A structured script is judged against its kind's floor, not
             # 70% of the planner's budget, which its prompt never shows it
-            # (§918): "176 of about 310 words" was two length systems
+            # (§919): "176 of about 310 words" was two length systems
             # disagreeing, not a short episode.
             kind = getattr(self.plan, "length_kind", "") or ""
             try:
@@ -3768,7 +3768,7 @@ def _refusal_line(message) -> str:
     reason = getattr(detail, "explanation", None) or "the request was declined"
     line = clean_for_speech(f"I can't put together a briefing on that. {reason}")
     # A sentence ends as one, or the gate in front of the voice keeps it
-    # back (§918).
+    # back (§919).
     return line if _TERMINATED.search(line) else line.rstrip() + "."
 
 
@@ -3805,7 +3805,7 @@ def drop_sounds(text: str) -> str:
 
 
 #: The markers a writer may write, and those that open its closing lines:
-#: from one of those on, everything is metadata (§918).
+#: from one of those on, everything is metadata (§919).
 _CLOSING_MARKERS = ("TITLE", "SUMMARY", "CATEGORY", "NEXT", "THREADS")
 _MARKER_NAMES = ("SAY",) + _CLOSING_MARKERS
 
@@ -3813,14 +3813,14 @@ _MARKER_NAMES = ("SAY",) + _CLOSING_MARKERS
 _TERMINATED = re.compile(r"[.!?…][\"'”’)\]]*\s*$")
 
 
-#: What is never part of a spoken sentence (§918): a marker's brackets, or
+#: What is never part of a spoken sentence (§919): a marker's brackets, or
 #: what is left of a pronunciation line.
 _NOT_SPEECH = re.compile(r"<<[^<>]*>>|<[^<>]*>|[<>]|\bSAY\s*[:=][^.!?]*?=\s*[A-Za-z'-]+")
 _WORDS_OF_LETTERS = re.compile(r"[^\W\d_]{2,}")
 
 
 def speakable_sentence(sentence: str) -> tuple[str, str]:
-    """The one gate in front of the voice (§918): `(sentence, "")` when it is
+    """The one gate in front of the voice (§919): `(sentence, "")` when it is
     a sentence, `(mended, why)` when a mechanical mend made it one, and
     `("", why)` when it is not one and is never said.
 
@@ -3861,7 +3861,7 @@ def clean_for_speech(text: str) -> str:
     text = re.sub(r"\((?:music|sfx|pause|beat|sound)[^)]*\)", "", text, flags=re.I)
     text = _MARKDOWN.sub("", text)
     text = re.sub(r"^\s*(?:host|narrator|intro|outro)\s*:\s*", "", text, flags=re.I | re.M)
-    # Newlines too (§918): a caption never carries a line break.
+    # Newlines too (§919): a caption never carries a line break.
     text = re.sub(r"\s+", " ", text)
     text = drop_sounds(text)
     # The one thing FAM will not say (§171): a slur becomes "a slur". Here,
@@ -3945,7 +3945,7 @@ def _writer_path(notes) -> str:
 
 def _gate(sentence, plan):
     """`speakable_sentence`, recorded on /admin with the text whenever it
-    acts (§918). Report-first is not appropriate here: every case is
+    acts (§919). Report-first is not appropriate here: every case is
     audible. A `Repair` passes untouched: its rewrite is gated after."""
     if not isinstance(sentence, str):
         return sentence
@@ -3969,7 +3969,7 @@ def _writer_outcome(message, plan, notes, model, batched: bool = False,
     if stop == "refusal":
         return "refused"
     if over_budget:
-        # With its question (§918): a step count alone could not say which
+        # With its question (§919): a step count alone could not say which
         # episode the valve stopped.
         budget = getattr(plan, "max_words", 0) or 0
         pipeline_errors.record(
@@ -5658,7 +5658,7 @@ class ScriptGenerator:
         async def finish(stream_):
             """The tail, in the order `stream_prepared` keeps: past the
             budget it is read before the rest of the stream (and an
-            unfinished one is never spoken, §918); otherwise after, so a
+            unfinished one is never spoken, §919); otherwise after, so a
             script cut off by its ceiling does not speak half a sentence
             (§270)."""
             if ctx["over"]:
@@ -5895,7 +5895,7 @@ class ScriptGenerator:
         if not text or text.strip(" .").upper() == "NONE":
             return dropped("the writer had no true version")
         # A reply cut at its ceiling, or one that does not end a sentence,
-        # is half a sentence: never spoken (§918).
+        # is half a sentence: never spoken (§919).
         if getattr(message, "stop_reason", None) == "max_tokens" \
                 or not _TERMINATED.search(text):
             return dropped("the rewrite was cut off")

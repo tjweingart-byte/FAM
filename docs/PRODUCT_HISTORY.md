@@ -75,7 +75,7 @@ owner.
 | Asked (date if given) | What was decided / built | § | Status today |
 |---|---|---|---|
 | "It converted the search to an MP3 file" — the problem the owner hit with an earlier build | Never materialise a file: model tokens → sentences → TTS → raw PCM → HTTP chunks → Web Audio. No encoder anywhere. | 1 | Current `[no-audio-files]`. Amended by §132 (cached episodes keep zlib PCM in `scripts.db`) and §161 (the device keeps finished episodes in IndexedDB); still no audio file and no MP3. |
-| Length control ("write a 6-minute podcast" varied wildly) | Word budget, pacing controller, trim and top-up | 2–4 | Changed by §23: duration is a **ceiling**, never padded; the top-up was deleted in §918 `[duration-ceiling]`. |
+| Length control ("write a 6-minute podcast" varied wildly) | Word budget, pacing controller, trim and top-up | 2–4 | Changed by §23: duration is a **ceiling**, never padded; the top-up was deleted in §919 `[duration-ceiling]`. |
 | The product in one sentence | "Type a question, and within about a second audio starts giving the answer." Seconds in front of the first word are wrong. | 24 | Current `[one-sentence-spec]`; deliberately amended for **search only** by §82, §108, §129 `[spec-amended-for-search]`. |
 | Make the wait go away rather than disguise it | Latency is answered by starting earlier, never by filling the gap; web search made opt-in; faster default model; preamble banned | 24, 25 | Current `[latency-start-earlier]`, `[slow-is-scheduling]`, `[no-filler]`. |
 | The thesis: an episode should be a **story** (the user's idea) | Narrative as structure (because/therefore/but), never storytelling as decoration | 29 | Current `[story-not-decoration]`. |

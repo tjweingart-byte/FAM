@@ -23,7 +23,7 @@ With DATABASE_URL set, `db.connect` reads the same tables in Postgres.
     python tools/length_report.py --cap 135 --target 90
     python tools/length_report.py --since 2026-12-11  # before/after a change
 
-`--since` splits every share by when the script was written (§918), so
+`--since` splits every share by when the script was written (§919), so
 "over 2:15" can be read for episodes written under §882's cap alone. Each
 episode also says how many times its kept script was voiced, and in which
 voices, so a cut can be told from a re-voicing of the same script.
@@ -208,7 +208,7 @@ def summarise(episodes: list, cap: float, target: float) -> dict:
         if ep["wpm"]:
             voices[ep["voice"] or "?"].append(ep["wpm"])
     out["wpm_by_voice"] = {v: spread(r) for v, r in sorted(voices.items())}
-    # One kept script voiced in several voices is several rows here (§918):
+    # One kept script voiced in several voices is several rows here (§919):
     # a cut in one voice and a whole reading in another is one script.
     per_key: dict = {}
     for ep in episodes:
@@ -224,7 +224,7 @@ def summarise(episodes: list, cap: float, target: float) -> dict:
 
 def split_since(episodes: list, date: str, cap: float, target: float) -> dict:
     """The report twice: scripts written before `date` (UTC) and from it on
-    (§918). A row whose script has no written time counts as before."""
+    (§919). A row whose script has no written time counts as before."""
     import datetime as _dt
 
     at = _dt.datetime.strptime(date, "%Y-%m-%d").replace(
@@ -256,7 +256,7 @@ def collect(scripts_db: str, quality_db: str, days: float) -> list:
             meta = {r[0]: r[1:] for r in conn.execute(
                 "SELECT key, origin, minutes, query, thread, threads FROM scripts"
             ).fetchall()}
-            # When each script was written (§918's `--since`).
+            # When each script was written (§919's `--since`).
             written = dict(conn.execute("SELECT key, created FROM scripts").fetchall())
     except Exception as exc:  # noqa: BLE001 - a machine with no episodes
         print(f"(no kept episodes here: {exc})", file=sys.stderr)
