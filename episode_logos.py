@@ -61,7 +61,26 @@ LEAGUES = {
     "nfl": "4391", "nba": "4387", "mlb": "4424", "nhl": "4380",
     "ncaaf": "4479", "ncaab": "4607", "ncaaw": "5789", "wnba": "4516",
     "epl": "4328", "laliga": "4335", "bundesliga": "4331", "ucl": "4480",
+    # Picker-only (COMPANY_LOGOS.md step 1, the owner 2026-12-16): checked
+    # against the live API that day. MLS, F1, IndyCar, the NASCAR Cup.
+    "mls": "4346", "f1": "4370", "indycar": "4373", "nascar": "4393",
 }
+
+#: Leagues whose logos are drawn in the topic picker only, never matched in
+#: an episode's words: "Ferrari", "Mercedes", "Audi", "Williams" and
+#: "Alpine" are carmakers and surnames long before they are teams, and none
+#: of these leagues is a node `for_episode` reads (`LEAGUE_NODES`).
+PICKER_ONLY = frozenset({"mls", "f1", "indycar", "nascar"})
+
+def _picker_league(label: str) -> str:
+    """The picker-only league a picker label names ("Formula One", "Mls",
+    "NASCAR"), by `team_logos.league_of`, the one reading of a league's
+    label; "" for any other. A team there is read only in that league:
+    "Team Penske" races in IndyCar and in NASCAR."""
+    import team_logos
+
+    league = team_logos.league_of(label)
+    return league if league in PICKER_ONLY else ""
 
 #: League marks (§842, the owner 12.9: "The new logos for leagues haven't
 #: been showing up ... I go into team logos to approve them"): one row per
@@ -115,6 +134,34 @@ ALSO_CALLED = {
     "Philadelphia Sixers": ("Philadelphia 76ers",),
     "Oakland Athletics": ("Athletics", "Sacramento Athletics"),
     "Alaves": ("Deportivo Alaves",),
+    # MLS and motorsport (2026-12-16), as TheSportsDB's lists name them.
+    "LAFC": ("Los Angeles FC",),
+    "New York Red Bulls": ("Red Bull New York",),
+    "D.C. United": ("DC United",),
+    "Ferrari": ("Scuderia Ferrari HP",),
+    "McLaren": ("McLaren Formula 1 Team",),
+    "Mercedes": ("Mercedes-AMG PETRONAS Formula One Team",),
+    "Red Bull Racing": ("Oracle Red Bull Racing",),
+    "Aston Martin": ("Aston Martin Aramco Formula One Team",),
+    "Haas": ("MoneyGram Haas F1 Team",),
+    "Alpine": ("BWT Alpine Formula One Team",),
+    "Audi": ("Audi Revolut F1 Team",),
+    "Racing Bulls": ("Visa Cash App Racing Bulls Formula One Team",),
+    "Cadillac": ("Cadillac Formula 1 Team",),
+    "Williams": ("Williams Racing",),
+    "A.J. Foyt Racing": ("A. J. Foyt Enterprises",),
+    "Arrow McLaren": ("Arrow McLaren SP",),
+    "Chip Ganassi Racing": ("Chip Ganassi Indycar Racing",),
+    "Spire Motorsports": ("Spire Sports",),
+    "Trackhouse Racing": ("Trackhouse Racing Team",),
+}
+
+#: Our name -> theirs where one name means a different entry per league:
+#: "Team Penske" is "Team Penske Indycar" in one list and "Team Penske
+#: NASCAR" in the other.
+ALSO_CALLED_IN = {
+    ("indycar", "Team Penske"): ("Team Penske Indycar",),
+    ("nascar", "Team Penske"): ("Team Penske NASCAR",),
 }
 
 
@@ -182,6 +229,9 @@ def our_teams() -> dict:
     for league, names in followable_teams.SEEDED.items():
         for name in names:
             add(league, name, (*clubs.get(name, ()), *ALSO_CALLED.get(name, ())))
+    for league in PICKER_ONLY:
+        for name in followable_teams.PICKER_SEEDED.get(league, ()):
+            add(league, name, (*ALSO_CALLED.get(name, ()), *ALSO_CALLED_IN.get((league, name), ())))
     try:
         for key, (name, _league) in followable_teams.known().items():
             for league in followable_teams.leagues_of(key) or {_league}:
@@ -1331,9 +1381,10 @@ def _index(now: Optional[float] = None) -> tuple:
 
     ours = our_teams()
     names: dict = {}
+    picker: dict = {}
     for (league, key), (_said, aliases) in ours.items():
         for alias in aliases:
-            names.setdefault(alias, set()).add((league, key))
+            (picker if league in PICKER_ONLY else names).setdefault(alias, set()).add((league, key))
     pro = {}
     for (league, key) in ours:
         if league in ("nfl", "nba", "mlb", "nhl"):
@@ -1358,7 +1409,8 @@ def _index(now: Optional[float] = None) -> tuple:
         if last in followable_teams.EVERYDAY:
             everyday.setdefault(last, set()).update(teams)
     said = {team: name for team, (name, _aliases) in ours.items()}
-    _INDEX.update(at=now, names=names, nodes=nodes, everyday=everyday, said=said)
+    _INDEX.update(at=now, names=names, nodes=nodes, everyday=everyday, said=said,
+                  picker=picker)
     return names, nodes
 
 
@@ -1634,8 +1686,11 @@ def for_team(label: str, league_label: str = "") -> str:
         import topics
 
         names, _nodes = _index()
-        teams = names.get(_key(label)) or set()
-        league = topics.LEAGUE_KEYS.get(league_label or "", "")
+        league = (_picker_league(league_label or "")
+                  or topics.LEAGUE_KEYS.get(league_label or "", ""))
+        # A picker-only league's teams are read only under that league.
+        teams = ((_INDEX.get("picker") or {}).get(_key(label)) or set()
+                 if league in PICKER_ONLY else names.get(_key(label)) or set())
         if league:
             teams = {t for t in teams if t[0] == league}
         for lg, key in sorted(teams):
@@ -1671,7 +1726,8 @@ def dress_follow_tree(tree: dict) -> dict:
             # subtopic, its teams its own children) carries no `under`: the
             # subject is its league (§830). Under anything that is not a
             # league it is read in none, as before.
-            home = sub.get("label", "") if sub.get("label", "") in topics.LEAGUE_KEYS else ""
+            home = (sub.get("label", "") if sub.get("label", "") in topics.LEAGUE_KEYS
+                    or _picker_league(sub.get("label", "")) else "")
             for m in sub.get("more") or ():
                 league_label = m.get("under") or home
                 logo = for_team(m.get("label", ""), league_label) if league_label else ""
