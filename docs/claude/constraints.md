@@ -129,8 +129,9 @@
 - **Duration is a ceiling, not a quota.** *(Revised.)* The selected length still
   caps the episode and over-runs are trimmed, but a script that runs out of
   substance now ends early instead of being padded. Enforcing the number in both
-  directions is what produced filler: it made the model pad. `ALLOW_TOPUPS=1`
-  restores the old behaviour.
+  directions is what produced filler: it made the model pad. The top-up and
+  `ALLOW_TOPUPS` were deleted (PROBLEMS.md §921, the owner's yes): there is
+  no setting that pads.
 <!-- rule:content-driven-length -->
 > **Current (PROBLEMS.md §882, the owner, 2026-12-11):** browse episodes ran to 2:58 because the valve sat at 446 words and the voice stop at 178 s. Now: target 1:30, hard cap 2:15, and the cap is held in code (`rule:structured-scripts`). The writer is a structured one (`STRUCTURED_SCRIPTS=1`): it chooses its own points, so the length planner no longer runs beside it at a tap - ahead of the tap it still runs, for widening and as candidate points. The one-sentence open and two-sentence close are replaced by the lede, nut graf and close. Search and Go Deeper *are* now touched, at the owner's direction: their prompt has the four parts and their body is the selected time (`rule:selected-length-holds`).
 - **A browse episode's length is an output of what is worth telling, never an
@@ -159,6 +160,7 @@
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
 <!-- rule:cutoff-guards -->
+> **Current (PROBLEMS.md §921):** half a sentence is never spoken: a tail is dropped when the writer was cut off *or* stopped at its word valve, and the one-sentence rewrite is left out when it ended on its ceiling or without a full stop. A quotation mark the writer did not escape no longer ends a structured episode, a stray `<<` costs its line not the rest, a pronunciation line in any form is taken out, and `speakable_sentence` keeps anything that is not a sentence from the voice. The top-up is deleted.
 > **Current (PROBLEMS.md §914):** the score check's mend never leaves a count without its number: a removed score followed by points, goals, seconds and the like drops the sentence ("he is points ahead" was about to be spoken). And "one hundred and sixty-eight" is one number, not a 160-8 score.
 - **An episode that stops early is a failure, never a finished episode**
   *(PROBLEMS.md §903, the owner, 2026-12-14, over "Bills and Packers on
@@ -710,8 +712,7 @@
   `Provenance.as_dict` puts it ahead of every other source, so it is one of
   the three marks the corner draws rather than hidden behind "+N". Both read
   the same record, so the voice and the panel cannot disagree; a failed
-  Tiingo lookup is in neither. With `ALLOW_TOPUPS=1` (off by default) a
-  top-up would follow the credit.
+  Tiingo lookup is in neither.
 <!-- rule:sweep-on-demand -->
 > **Current (PROBLEMS.md §917, the owner 12.16.26: "Need the betting lines on sports episodes"):** a pregame card's Polymarket prices are kept fresh **until the game starts**, not only while a sweep reads the league: every sports tick starts an odds pass (`balldontlie_scores.start_odds_pass`) for the held cards' games not yet started within a day whose prices are older than two hours. It asks BALLDONTLIE nothing (the held card's rows) and Polymarket only for a game on the card - something to see - never by a page. §747's "for the games it just read" below is narrowed by this.
 > **Current (PROBLEMS.md §911, the owner 12.14.26, with Netflix's and Tesla's stock pages still saying "The chart arrives with the next markets read": "use the 15-minute job"):** a stock page's lines are read for **every company a price card can show** (`TiingoSignals.chart_symbols`: the watchlist, the followed, anything the sweep priced), not only the followed, and by a **chart job every `STOCK_CHARTS_SECONDS` (15 min), whoever is looking** (`story_sources.fill_charts_forever`); the markets sweep itself is one request again. It asks only what is due - a company's six months of closes once a UTC day, its in-day line when the sweep's price has moved past it - so a round with nothing due asks nobody; nothing a listener does starts it, and a page still never asks Tiingo. On the free plan `STOCK_HISTORY_PER_SWEEP` still caps a round; on a paid plan everything due is read (`stock_history_cap`). Staging reads nothing (`STOCK_HISTORY_PER_SWEEP=0`).

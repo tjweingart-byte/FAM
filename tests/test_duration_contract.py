@@ -114,7 +114,7 @@ def test_a_short_script_ends_early_rather_than_being_padded_to_length(minutes):
     plan, stats, seconds = episode(minutes, ratio=0.5)
     assert seconds < plan.target_seconds - MAX_TAIL_SILENCE
     assert not stats.truncated
-    assert settings.allow_topups is False, "the baseline assumes topups are off"
+    assert not hasattr(settings, "allow_topups"), "no padding, ever (§921)"
 
 
 @pytest.mark.parametrize("minutes, ratio", [(m, r) for m in (1, 3, 5)
@@ -452,27 +452,6 @@ def test_assembly_cannot_change_how_much_tail_is_owed():
 # ==========================================================================
 # 7. Top-ups
 # ==========================================================================
-def test_topups_fill_a_short_episode_when_enabled(monkeypatch):
-    """The legacy semantics this must not disturb.
-
-    `Settings` is frozen, so the flag is swapped by replacing the object
-    `pipeline` reads - which is also how `experiments` overrides settings, and
-    it keeps `__post_init__` validation in play.
-    """
-    import dataclasses
-
-    import config
-    import pipeline as pipeline_module
-
-    monkeypatch.setattr(pipeline_module, "settings",
-                        dataclasses.replace(config.settings, allow_topups=True))
-    plan, stats, seconds = episode(3, ratio=0.5)
-    assert stats.topups > 0
-    assert seconds > 98.98, "the top-up added nothing"
-    assert seconds <= plan.target_seconds + OVERRUN_GRACE
-    assert config.settings.allow_topups is False, "the default must stay off"
-
-
 def test_a_topup_is_subject_to_the_same_fit_as_the_body():
     """A top-up arrives when little time is left, which is exactly where a
     chunk-level accept would overshoot. It gets the same treatment."""
