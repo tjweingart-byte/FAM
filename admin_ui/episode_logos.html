@@ -189,7 +189,7 @@
                    '<span class="chip ' + (t.status === "live" ? "ok" : (t.status === "blocked" || t.status === "rejected") ? "bad" : "") + '">' + esc(t.status) + '</span>'];
       if (t.pending) chips.push('<span class="chip flag">new file (right) · live one kept (left)</span>');
       if (t.assigned) chips.push('<span class="chip flag">assigned by hand</span>');
-      // A company (§918): the Wikidata item and the file's licence on Commons.
+      // A company (§927): the Wikidata item and the file's licence on Commons.
       if (t.league === "companies" && t.sportsdb_id) chips.push('<a class="chip" target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/' + esc(t.sportsdb_id) + '">Wikidata ' + esc(t.sportsdb_id) + ': ' + esc(t.sportsdb_name) + '</a>');
       else if (t.sportsdb_name) chips.push('<span class="chip" title="TheSportsDB id ' + esc(t.sportsdb_id) + '">their name: ' + esc(t.sportsdb_name) + '</span>');
       var cands = (t.candidates || []).length && t.status === "ambiguous"

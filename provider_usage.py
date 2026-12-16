@@ -338,7 +338,7 @@ _HOSTS = (
     ("thesportsdb.com", "thesportsdb"),
     # §278: the reference look (`wikimedia._send`).
     ("wikidata.org", "wikidata"),
-    # §918: Commons (a logo's licence, its file), counted with Wikidata:
+    # §927: Commons (a logo's licence, its file), counted with Wikidata:
     # one organisation, one policy, one User-Agent.
     ("wikimedia.org", "wikidata"),
     ("wikipedia.org", "wikipedia"),

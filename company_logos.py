@@ -1,4 +1,4 @@
-"""Company logos for the topic picker (COMPANY_LOGOS.md, PROBLEMS.md §918).
+"""Company logos for the topic picker (COMPANY_LOGOS.md, PROBLEMS.md §927).
 
 The owner, 2026-12-16: company logos in the picker only, never on episode
 pictures; Wikimedia Commons through Wikidata, not a paid logo API.
@@ -18,7 +18,8 @@ What this module keeps, and how, is `episode_logos`' rules for team badges:
   row shows the Wikidata label and the file's licence, so the approver sees
   which company and what licence they are approving. A changed logo waits
   beside the live one; `blocked` is a takedown.
-* **Weekly, counted, polite.** One Wikidata request per 50 ids, one Commons
+* **Weekly, counted, polite.** One Wikidata request per 10 ids (a whole item
+  can be a megabyte), one Commons
   request per 50 files for their licences, a download only when the file
   changed. Every request goes through `wikimedia._send` (counted in
   `provider_usage`, a User-Agent with a contact, a 429 honoured).
@@ -49,19 +50,26 @@ FILE_PATH = "https://commons.wikimedia.org/wiki/Special:FilePath/"
 WIDTH = 512
 #: A table row read: anything but these has an id a person can approve.
 UNREAD = frozenset({"none", "check", ""})
+#: Ids per `wbgetentities` call: a company's whole item (every statement)
+#: can be a megabyte, so fewer than Wikidata's 50 a call.
+IDS_PER_CALL = 10
+#: Seconds one background request may take: no listener waits on it.
+TIMEOUT_SECONDS = 30.0
 REFRESH_DAYS = 7
 CHECK_SECONDS = 6 * 3600.0
 FIRST_SECONDS = 240.0
 NO_LOGO = "Wikidata names no logo for it (P154)"
 
 _TABLE: dict = {}
+#: Whether `_TABLE` holds the committed file's reading (an empty one too).
+_READ = [False]
 
 
 def table(path: Optional[Path] = None) -> dict:
     """`{key: row}` from the committed table: companies with an id. A key
     is `subject_icons.norm` of the picker's label."""
     path = path or TABLE
-    if path == TABLE and _TABLE:
+    if path == TABLE and _READ[0]:
         return _TABLE
     out = {}
     try:
@@ -71,9 +79,11 @@ def table(path: Optional[Path] = None) -> dict:
                 if qid and (row.get("status") or "").strip() not in UNREAD:
                     out[row["key"]] = row
     except FileNotFoundError:
-        return {}
+        out = {}
     if path == TABLE:
+        _TABLE.clear()
         _TABLE.update(out)
+        _READ[0] = True
     return out
 
 
@@ -116,10 +126,14 @@ def _entities(qids: list) -> dict:
     import wikimedia
 
     out: dict = {}
-    for at in range(0, len(qids), wikimedia.MAX_IDS):
-        got = wikimedia._wikidata({  # noqa: SLF001 - its counted request
-            "action": "wbgetentities", "ids": "|".join(qids[at:at + wikimedia.MAX_IDS]),
-            "props": "claims|labels", "languages": "en"})
+    for at in range(0, len(qids), IDS_PER_CALL):
+        status, got = wikimedia._send(  # noqa: SLF001 - its counted request
+            "GET", wikimedia.WIKIDATA_API, timeout=TIMEOUT_SECONDS, params={
+                "action": "wbgetentities", "format": "json",
+                "ids": "|".join(qids[at:at + IDS_PER_CALL]),
+                "props": "claims|labels", "languages": "en"})
+        if status != 200 or not isinstance(got, dict):
+            raise wikimedia.WikimediaError(f"wikidata answered HTTP {status}")
         out.update(got.get("entities") or {})
     return out
 
@@ -132,7 +146,8 @@ def _licences(files: list) -> dict:
 
     out: dict = {}
     for at in range(0, len(files), wikimedia.MAX_IDS):
-        status, got = wikimedia._send("GET", COMMONS_API, params={  # noqa: SLF001
+        status, got = wikimedia._send(  # noqa: SLF001
+            "GET", COMMONS_API, timeout=TIMEOUT_SECONDS, params={
             "action": "query", "format": "json", "prop": "imageinfo",
             "iiprop": "extmetadata", "iiextmetadatafilter": "LicenseShortName",
             "titles": "|".join("File:" + f for f in files[at:at + wikimedia.MAX_IDS])})
@@ -169,7 +184,10 @@ async def refresh(held=None, pause: float = 1.0) -> dict:
         entities = await asyncio.to_thread(
             _entities, sorted({r["qid"] for r in rows.values()}))
     except Exception as exc:  # noqa: BLE001 - nothing read, nothing changed
+        # Recorded for /admin, but not as the week's run: tried again in
+        # `CHECK_SECONDS`, not in a week.
         summary["errors"].append(f"wikidata: {exc}")
+        summary["failed"] = True
         held.remember_run(summary)
         return summary
     files = {key: logo_file(entities.get(row["qid"]) or {}) for key, row in rows.items()}
@@ -247,7 +265,7 @@ def last_run(held) -> Optional[dict]:
             done = json.loads(result)
         except ValueError:
             continue
-        if done.get(GROUP):
+        if done.get(GROUP) and not done.get("failed"):
             return dict(done, at=float(at))
     return None
 

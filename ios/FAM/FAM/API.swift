@@ -1851,6 +1851,10 @@ struct WaitlistMe: Decodable {
     let inNextBatch: Bool?
     let referralCode: String?
     let invites: Int?
+    /// Whether the account already names who invited it (phase 2): false
+    /// offers the invite code screen once; nil from an older server, which
+    /// offers nothing.
+    let invited: Bool?
     /// Five friends earn a free month (§577); absent from an older server.
     let freeMonth: WaitlistFreeMonth?
     let fam: [WaitlistFamPerson]?
@@ -4997,6 +5001,22 @@ extension FAMAPI {
                            avatar: page.avatar ?? "", topics: page.topics ?? [])
     }
 
+    /// The welcome screen after the first run's topics (the beta invite
+    /// spec's phase 2, `/api/entry/welcome`): the inviter, made a friend if
+    /// the claim did not already, and the first brief - the inviter's latest
+    /// listen, else the day's top story. A POST because it may connect them.
+    func entryWelcome() async throws -> EntryWelcome {
+        try await send("POST", "api/v1/entry/welcome", as: EntryWelcome.self)
+    }
+
+    /// The invite code screen (phase 2, `/api/waitlist/invite`): an account
+    /// in line with no inviter adds its friend's code, or the whole link.
+    /// 404 for a code that names nobody; it never lets anybody in.
+    func waitlistInvite(_ code: String) async throws -> WaitlistInviteAnswer {
+        try await send("POST", "api/v1/waitlist/invite", body: ["code": String(code.prefix(200))],
+                       as: WaitlistInviteAnswer.self)
+    }
+
     /// This member's invite link (`/api/invite`, §735): the referral link while
     /// the waitlist runs, the app's invite door once it is off.
     func myInvite() async throws -> String {
@@ -5010,6 +5030,44 @@ extension FAMAPI {
     func followMix() async throws -> Bool {
         try await send("POST", "api/v1/follow/mix", as: FollowMixAnswer.self).made ?? false
     }
+}
+
+/// `/api/entry/welcome` (phase 2). No listener id, ever.
+struct EntryWelcome: Decodable {
+    let inviter: EntryPerson?
+    let friends: Bool?
+    let brief: EntryBrief?
+}
+
+struct EntryPerson: Decodable, Equatable {
+    let name: String?
+    let handle: String?
+    let avatar: String?
+
+    /// The first word of the name, else the handle, else "Your friend".
+    var first: String {
+        let word = (name ?? "").split(separator: " ").first.map(String.init) ?? ""
+        if !word.isEmpty { return word }
+        if let h = handle, !h.isEmpty { return "@" + h }
+        return "Your friend"
+    }
+}
+
+/// The first brief: a kept episode, played by its id.
+struct EntryBrief: Decodable, Equatable {
+    /// "inviter" (their latest listen) or "top" (the day's top story).
+    let source: String?
+    let query: String
+    let minutes: Double?
+    let title: String?
+    let episode: String?
+    let picture: String?
+}
+
+/// `/api/waitlist/invite` (phase 2).
+struct WaitlistInviteAnswer: Decodable {
+    let ok: Bool?
+    let inviter: EntryPerson?
 }
 
 /// `/api/follow/popular` (§735).
@@ -5038,6 +5096,57 @@ struct FollowTree: Decodable {
     /// The onboarding interests' drawings by lower-cased label (the category
     /// audit, `subject_icons.dress_follow_tree`); absent from older servers.
     var icons: [String: String]? = nil
+    /// College Sports (§920): one circle for every school, each school's
+    /// own sports under it. Absent from an older server, and then the
+    /// college league circles are drawn as before.
+    var college: CollegeSports? = nil
+}
+
+/// `/api/follow/tree`'s `college` (`college_sports.follow_block`).
+struct CollegeSports: Decodable, Hashable {
+    let label: String
+    /// Every name the college league circles it replaces go by, folded
+    /// (`CollegeSports.fold`): those circles are hidden.
+    var replacesLabels: [String]? = nil
+    let sports: [CollegeSport]
+    let groups: [CollegeGroup]
+
+    /// The server's `_fold`: lower case, apostrophes dropped, every other
+    /// run of symbols a space.
+    static func fold(_ s: String) -> String {
+        let lower = s.lowercased().replacingOccurrences(of: "\u{2019}", with: "")
+            .replacingOccurrences(of: "'", with: "")
+        return lower.components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "&")).inverted)
+            .filter { !$0.isEmpty }.joined(separator: " ")
+    }
+}
+
+struct CollegeSport: Decodable, Hashable {
+    let key: String
+    let label: String
+    let short: String
+    /// The topic a follow with no school is saved as ("College Football").
+    let national: String
+    /// How a school's topic ends: "Alabama" + " " + "softball".
+    let word: String
+}
+
+struct CollegeGroup: Decodable, Hashable {
+    let label: String
+    let schools: [CollegeSchool]
+}
+
+struct CollegeSchool: Decodable, Hashable {
+    let id: String
+    let school: String
+    let nickname: String
+    let displayName: String
+    let initials: String
+    /// The sports it plays, in the data file's order.
+    let sports: [String]
+    /// Every name search finds it by, folded.
+    var names: [String]? = nil
+    var logo: String? = nil
 }
 
 /// One general topic: "Sports", "News & politics", ... in the server's order.

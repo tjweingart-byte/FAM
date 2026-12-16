@@ -1,6 +1,6 @@
 # Company, MLS and motorsport logos - the plan
 
-Status: **steps 1-4 built (PROBLEMS.md §918), 2026-12-16.** The owner:
+Status: **steps 1-4 built (PROBLEMS.md §927), 2026-12-16.** The owner:
 "Go with those choices" - MLS and motorsport through TheSportsDB; company
 logos in the picker only; people keep their genre glyph (option a);
 companies from Commons through Wikidata. Step 5 is not scheduled. What is
@@ -9,7 +9,7 @@ then run Companies on `/admin/episode-logos` in production and approve.
 
 The plan as it was written follows.
 
-> Plan, 2026-12-16, after the category icon audit (PROBLEMS.md §917):
+> Plan, 2026-12-16, after the category icon audit (PROBLEMS.md §926):
 > "Plan a logo pipeline." The audit found 356 selectable entries with no
 > logo: 211 companies, 33 people, and the 66 MLS and motorsport teams with
 > no source at all. The other 46 (43 teams and 3 league entries) are in
@@ -100,7 +100,8 @@ half of them unresolved. So:
 **When.**
 
 - Weekly, in the same job.
-- One Wikidata request per 50 ids (`wbgetentities`, `MAX_IDS`), and a
+- One Wikidata request per 50 ids (`wbgetentities`, `MAX_IDS`; **built: 10**, as a
+  whole item can be a megabyte), and a
   download only when P154's file changed.
 - Requests are counted in `provider_usage`, carry the User-Agent with a
   contact that Wikimedia asks for (`places.user_agent`), and back off on 429.
@@ -154,7 +155,7 @@ own plan.
 
 ## Not verifiable from the build container
 
-> **Current (§918):** this container reached TheSportsDB through its proxy
+> **Current (§927):** this container reached TheSportsDB through its proxy
 > and Wikidata's item pages (its API answers 429 here), so the four
 > leagues' ids and the company ids were read live. Commons' image host is
 > not reachable here: **how many of the companies have a usable logo file

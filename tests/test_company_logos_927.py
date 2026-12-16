@@ -1,4 +1,4 @@
-"""Company logos in the topic picker (PROBLEMS.md §918, COMPANY_LOGOS.md).
+"""Company logos in the topic picker (PROBLEMS.md §927, COMPANY_LOGOS.md).
 
 The owner, 2026-12-16: company logos in the picker only, from Wikimedia
 Commons through Wikidata. Which item a company is comes from the committed
@@ -75,15 +75,18 @@ def world(tmp_path, monkeypatch):
         w.writerows(TABLE)
     monkeypatch.setattr(CL, "TABLE", path)
     monkeypatch.setattr(CL, "_TABLE", {})
+    monkeypatch.setattr(CL, "_READ", [False])
     monkeypatch.setattr(wikimedia, "ENABLED_OVERRIDE", True)
     monkeypatch.setitem(spend_guard._STATE, "enabled", False)  # noqa: SLF001
-    asked = {"wikidata": 0, "commons": 0, "files": []}
+    asked = {"wikidata": 0, "commons": 0, "files": [], "timeouts": set(), "fail": False}
 
-    def wikidata(params):
-        asked["wikidata"] += 1
-        return {"entities": {q: ENTITIES[q] for q in params["ids"].split("|")}}
-
-    def send(method, url, params=None, **_):
+    def send(method, url, params=None, timeout=None, **_):
+        asked["timeouts"].add(timeout)
+        if url == wikimedia.WIKIDATA_API:
+            asked["wikidata"] += 1
+            if asked["fail"]:
+                return 503, None
+            return 200, {"entities": {q: ENTITIES[q] for q in params["ids"].split("|")}}
         asked["commons"] += 1
         files = [t[5:] for t in params["titles"].split("|")]
         return 200, {"query": {"pages": {str(i): {
@@ -95,7 +98,6 @@ def world(tmp_path, monkeypatch):
         asked["files"].append(url)
         return _png()
 
-    monkeypatch.setattr(wikimedia, "_wikidata", wikidata)
     monkeypatch.setattr(wikimedia, "_send", send)
     monkeypatch.setattr(CL, "_download", download)
     t = T.category_tree()
@@ -133,8 +135,10 @@ def test_a_refresh_stores_every_file_pending_and_nothing_live(world):
     assert apple.source_url == CL.file_url("Apple logo black.svg")
     assert "width=512" in apple.source_url
     assert TL.logo_for(CL.GROUP, "apple") is None
-    # One Wikidata request for every id, one Commons request for every file.
+    # One Wikidata request for these ids, one Commons request for every
+    # file, each given the background's time, not the reference look's 2 s.
     assert world["wikidata"] == 1 and world["commons"] == 1
+    assert world["timeouts"] == {CL.TIMEOUT_SECONDS}
 
 
 def test_no_logo_statement_is_missing_never_a_guess(world):
@@ -176,6 +180,24 @@ def test_staging_fetches_nothing(world, monkeypatch):
     assert not ok and "staging" in why
     assert _run() == {"ran": False, "why": why}
     assert world["wikidata"] == world["commons"] == 0 and world["files"] == []
+
+
+def test_ids_are_asked_a_few_at_a_time(world, monkeypatch):
+    monkeypatch.setattr(CL, "IDS_PER_CALL", 2)
+    _run()
+    assert world["wikidata"] == 2
+
+
+def test_a_failed_read_is_tried_again_soon_not_in_a_week(world):
+    world["fail"] = True
+    done = _run()
+    assert done["failed"] and done["errors"]
+    held = TL.store()
+    assert CL.due(held)
+    assert held.get(CL.GROUP, "apple") is None
+    world["fail"] = False
+    _run()
+    assert not CL.due(held)
 
 
 def test_a_company_run_never_puts_the_teams_week_off(world):

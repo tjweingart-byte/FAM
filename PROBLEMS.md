@@ -54960,7 +54960,725 @@ the smoke step `sharing_to_a_person_asks_first` now picks two faces.
 build's compile is the first check. On a phone, look at the ring on two
 faces at once and the button's label with three chosen.
 
-## 917. The category icon audit: every category named, no placeholder in the tree (2026-12-16)
+## 917. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16)
+
+The owner, 12.16.26, over a TestFlight screenshot of Explore's Sports rail
+(Maple Leafs at Wild, "17:00", no prices): "Need the betting lines on sports
+episodes. We want the money line for each team under their name, then the
+games over/under (point total) and the spread of the game in the middle
+(under the start time of the game)."
+
+The layout was already §913's, on the web and on the phone: each side's
+moneyline under its name, the spread and the total under the start time.
+The card had no prices to draw. Two causes, both on the server.
+
+**1. The prices were gone before anybody looked.** `game_odds.refresh` was
+called only inside the sports sweep's read of a league (`_ask_odds`). A
+league's day card is read once just after UTC midnight and again only while
+one of its games is on (`rule:sweep-on-demand`, §709), and a held price is
+shown for `ODDS_MAX_AGE` (6 h). So from about 06:00 UTC until the night's
+first game - the whole afternoon in America - no pregame card had a line;
+they appeared only once some other game in the league had started.
+
+Now the sports sweep's tick (`Signals.idle`, called every tick whether or
+not the scores are due) starts an **odds pass** (`balldontlie_scores.
+start_odds_pass`) for `odds_due`: the held cards' games not yet started,
+starting within `ODDS_AHEAD_SECONDS` (24 h), whose prices are missing or
+older than `ODDS_SECONDS` (2 h). The rows are the held card's: no
+BALLDONTLIE request. Only Polymarket is asked (keyless), at most once a game
+every two hours and eight a pass, only for a game on the card that has not
+started - something to see - and never by a page. One pass at a time, in its
+own task, so the sweep never waits on it. The team catalogue a sweep read is
+kept (`ODDS_CATALOGUE`) to name a held row's sides. Staging and `GAME_ODDS=0`
+still ask nothing (`game_odds.enabled`).
+
+**2. The first line listed, not the game's line.** Seen for the first time
+from this machine (Polymarket was unreachable when §747 was written;
+`gamma-api.polymarket.com` was allowed for this session), a game event holds
+a ladder: spreads for each side at -1.5, -2.5, -3.5 and totals from O/U 2.5
+to 9.5. `parse_event` took the first of each, so Leafs-Wild read "O/U 4.5"
+with the Over at 94%. Now each ladder keeps the rung priced nearest even -
+the line a book would quote: the named side's price for a spread, the
+Over's for a total. Leafs-Wild: TOR +153, MIN −153, MIN −1.5 · O/U 7.5.
+
+Tests: `tests/test_game_odds_917.py`.
+
+**Not verified here:** a real sweep against BALLDONTLIE (no key here), and
+the card on a phone. Look at Explore's Sports rail in the afternoon (US
+time) on a day with evening games: every not-started card should carry
+both moneylines and a middle line within one sports tick (15 min) of a
+deploy.
+
+## 918. Teams and stocks: games and prices one height (2026-12-16)
+
+The owner, 12.16.26, with a screenshot of DailyFAM's "Your teams and
+stocks" strip: "Don't stack them two high, but made the games thinner and
+the stocks taller so they match on dailyFAM." (The caption drawn on the
+screenshot asked for the prices two high; the message overrides it.)
+
+Measured in the browser before: a game card 64 tall (§913's 48 row, 7 + 7
+padding), a price card 54 by its own content, stretched by the row to 64
+with its two lines floating in the middle. Now both are 58, a floor
+(`large-text`):
+
+- **A game, thinner (64 -> 58).** Padding 7 -> 6; `.sc-row` 48 -> 44, by
+  one pixel off each line: the logo 22 -> 20 (30 -> 28 on an unpriced
+  card), the names, moneylines and spread line 13 -> 12, "POLYMARKET" 13 ->
+  11, the big line 22 -> 20 (28 -> 26). Nothing is taken off the card.
+- **A price, taller (54 -> 58).** The price 15 -> 18 and the move 11 -> 12,
+  and the two rows spread to the card's edges (`justify-content:
+  space-between`; on the phone a `Spacer` with the face filling the box),
+  so the extra height is figures, not an empty band.
+
+Explore's live rails draw the same `.team-game` cards and change with them.
+The phone mirrors the web (`LiveCardBox` 52 -> 58, `ScoreCardFace`,
+`QuoteCardFace`). Tests: `tests/test_strip_one_height_918.py`; the floors
+pinned by §734, §767, §913 and build 14's tests moved with it.
+
+**Not verified here:** the iOS build (no Xcode here) and the strip on a
+phone; the web was measured in Chromium at 390 wide (games and prices all
+58, wrapped or in one row).
+
+## 919. The invite page: a friend's invite claims a place in line (2026-12-16)
+
+**Asked.** The owner's beta invite onboarding spec
+(`beta-invite-onboarding-spec.md`), phase 1, after the phase 0 audit and
+these decisions, all the owner's on 12.16: a friend's invite puts people in
+line, never lets them in; keep passwords; Sign in with Apple on the web
+invite page; launch is under two weeks away, so one App Store button and no
+TestFlight-only work.
+
+**Now.** An invite link is `/invite/<code>` (`app._invite_link`, gate on or
+off), a page of its own (`static/invite.html`, light, 19px type, 60px
+buttons, one action at a time):
+
+- "<Name> saved you a spot", one line on FAM, and a sample: the front
+  door's own `/api/welcome` episode, played as a replay of kept audio.
+- **Claim my spot.** While the waitlist runs: the email alone, through
+  `/api/waitlist/join` with the invite as `referral_code` - the account is
+  `waitlisted`, the inviter recorded and the two friends, as any referral.
+  Gate off: the app's own sign-up (email, password, Terms) through
+  `/api/auth/signup`. **Continue with Apple** through `/api/auth/provider`,
+  drawn only when `APPLE_WEB_SERVICES_ID` is set, listed in
+  `APPLE_CLIENT_IDS` and verifiable (`app._apple_web`); the `two-doors` rule
+  is narrowed to allow it there.
+- Then the page says where they stand (`/api/invite/state/me`): "You're
+  number N in line", or, once let in, **Get FAM** (`APP_STORE_URL`) on an
+  iPhone; Android and computers get the web app, a computer a QR code too.
+- Opened inside Instagram, Facebook, TikTok and the like (`invites.classify`
+  on the user agent), it asks for Safari first (`x-safari-https://`, and
+  Copy the link). On a computer it shows a QR code of itself first
+  (`segno`), with "Continue on this computer".
+- `/invite?c=<let-in code>` is the same page in its let-in state, and the
+  let-in email's install step goes there instead of TestFlight **once
+  `APP_STORE_URL` is set** (`waitlist_notify.install_link`, two steps:
+  Get FAM, Open FAM and log in). Unset, the email is unchanged. The code
+  only decides whether to show the button; it signs nobody in.
+
+**The funnel's first three events** live in `invite_visits`
+(`invites.py`), on the accounts store's connection like the waitlist's
+tables: one row per visit, opened by the page's own script
+(`POST /api/invite/<code>/open`, never the serve, so link-preview crawlers
+are not counted), claimed by the join or sign-in that carries the page's
+`invite_visit`, and `install_tapped` (`POST /api/invite/visit/<id>/install`).
+Device and browser are recorded with the open. Account deletion clears the
+people and keeps the counts (`InviteVisits.forget`). `/api/invite/` is
+open past the gate; `/api/invite` (an account's own link) is not.
+
+**Fixed on the way** (both found by the phase 0 audit): `/api/auth/provider`
+now also runs `_invite_after_signup`, so an Apple or Google account made
+from an invite with the gate off keeps its inviter; and `"invite"` is in
+`social.FOLLOW_VIA`, so an invite's two follows are recorded as one instead
+of `""`.
+
+Tests: `tests/test_invite_page_phase1.py` (16). The five page states were
+screenshotted at 390px and 1280px with the server stubbed: claim, in line,
+let in, Instagram, computer.
+
+**Not verified here:** Sign in with Apple on the web against Apple itself
+(needs the Services ID and its return URL, `https://<host>/invite`,
+registered in the Apple Developer account); `x-safari-https://` from inside
+Instagram on a real iPhone; the sample's audio on a real deployment. The
+web Apple sign-in sends no authorization code, so deleting such an account
+cannot revoke Apple's link to it, as it can for the app's.
+
+**A trade, on purpose:** `/invite/*` is not a universal link, so an iPhone
+that already has FAM opens the page in Safari rather than the app's own
+invite door (`InviterPage`, still reached by `/app?invite=`). The page is
+for people who do not have FAM yet; the app would also not read a code from
+that path. Old links (`/app?invite=`, `/waitlist?referralCode=`) are
+unchanged. `tests/test_onboarding_735.py`'s two link-shape tests now expect
+the page.
+
+## 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16)
+
+**Asked.** The owner uploaded a plan (`docs/college-sports/PLAN.md`, kept
+with its two screenshots) and an audit of 152 schools' 2026-27 sports
+(`college_sports.json`): replace the College Football and College
+Basketball circles with one **College Sports** circle; schools under
+conference headings; a school's (+) opens its own sports inline and follows
+nothing by itself; a count badge or check on the row and one tray chip per
+school; search by school, nickname, and school + sport; never a blank logo;
+a follow is (school, sport) with topic text like "Alabama softball"; old
+follows migrated. Step 0 asked for conflicts first. Three were raised and
+the owner said "Go with recommendations":
+
+1. **Every Division I school stays** (§901 made all 366 followable). The
+   audit's 152 carry their full sport lists; the other 214 offer football,
+   men's and women's basketball where `college_conferences` lists them.
+2. **Old follows migrate, nothing is lost**: a school's old full name
+   ("Alabama Crimson Tide") becomes its football and men's basketball where
+   it plays them; the old league names (College Football, NCAAF, ...) become
+   the national follows of the same name. Idempotent, run at boot
+   (`app._migrate_college_follows`); a school with neither sport is kept as
+   it was and logged.
+3. **No bundled logos.** A circle is the school's initials until a logo is
+   in hand; the iPhone keeps logos on disk (`LogoStore`: one fetch per URL,
+   one retry, a 404 never asked again, prefetched six at a time).
+
+**Now.**
+- `college_sports.py` reads the JSON and the directory: `schools()`,
+  `topic`/`parse`, `migrate_topics`/`migrate_store`, `follow_block` (the
+  `college` block in `/api/follow/tree`; the old league circles stay in the
+  tree for installed clients and `college.replaces` names them for new ones
+  to hide), `scored_side` (the score strip keeps a school's games) and
+  `headline_names` (the watcher reads "LSU baseball" as "LSU Tigers
+  baseball" and "Louisiana State baseball" too).
+- `topics.chosen_subjects` files a school sport under college football,
+  basketball or sports; `followed_teams` maps it to the scored side.
+- Web (`Onboarding` in `static/index.html`) and iPhone (`Door.swift`,
+  `TeamLogos.swift`): the circle, headings in `picker_group_order`, rows
+  that open in place, All sports, badge and check, one chip per school that
+  scrolls back to its row, search hits for schools, nicknames and school +
+  sport ("alabama softball" opens Alabama).
+- All 14 sports are enabled: briefs are built from search and headlines,
+  not from a scores provider, so a school sport needs nothing a league does.
+
+Tests: `tests/test_college_sports_920.py` (data, the plan's §7 dropdown
+cases, a school without a logo entry fails, topics, migration, watcher
+names, iOS pins), `test_follow_696` (the tree carries the block); smoke
+check `college_sports_picker_920`.
+
+**Review before merging (2026-12-16).** Four fixes:
+- A migrated follow ("Alabama football") is also matched by the school's
+  other names, and football and men's basketball by the side alone, read
+  last (`FamiliarWords`, `college_sports.said_as`/`side_said`). Without
+  this, stories saying "Alabama Crimson Tide" stopped counting for
+  Made for you.
+- `parse` reads a topic as `topics` splits it ("men s basketball").
+- A searched school opens once per typed term (web and iPhone), so its row
+  can be closed; "duke basketball" finds Duke.
+- The boot migration re-reads each listener's follows before it writes, so
+  a follow made while it runs is kept.
+
+**Not verified here:** the Swift was written without Xcode. No paid brief
+was run for a school sport (no key here). The score strip matches by the
+school's name, so following any of a school's sports keeps all its scored
+games (football and basketball) on the strip. Logos for schools whose
+badge is not yet approved in `/admin` show initials.
+
+## 921. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16)
+
+The owner's 12.15.26 packet (`docs/EPISODE_QUALITY_PLAN.md`, committed with
+this section): two screens of "Where the Indoor Christmas Tree Began" - a
+caption reading "SAY: Sélestat = say-lay-STAH" that the voice also spoke, and
+an episode that ended at exactly 1:30 on "Historians don't agree on who first
+dec" - and production's `/admin` counts. The plan's section 9 asked for P0.1
+and Phase 1, with P1.1's rewrite fix and P1.7 first, then a stop for the
+production runs. The plan numbers this section §917; Main took §917 for the
+betting lines the same evening, so it is §921 here (Main also took §918-§920 meanwhile), and the plan's file
+names (`test_endings_917.py`, `test_script_audit_917.py`) are `_921`.
+
+**P1.1 - half a sentence is never spoken.** Two paths put a fragment in front
+of the voice.
+- *The word valve* (`_ScriptReader.finish`): once the valve fired, the buffer
+  always held the start of the next sentence (the splitter cuts a sentence
+  only once the next has begun), and `finish()` spoke it. Now a tail without
+  terminal punctuation is dropped when the call was cut off **or** stopped at
+  its valve - one line, which covers the stream, the tandem's `finish` and a
+  batched message. A writer that ended on its own without a full stop is now
+  given one (it used to be spoken bare). The valve's stop is recorded with
+  its question: "stopped at its word valve", "N of about B words" (notice).
+- *The one-sentence rewrite* (`ScriptGenerator._repair`) asked for 300 tokens
+  with no effort set and never read how the call ended; a reply cut at its
+  ceiling stopped mid-word and was spoken. Production's own notice for the
+  reported episode ("last said: Historians don't ...", followed by more
+  script) rules the valve out for it and points here. Now: effort as the
+  writer's, `SUPERVISOR_REPAIR_MAX_TOKENS` (1000), and a reply that ended on
+  `max_tokens` or does not end a sentence is left out ("the rewrite was cut
+  off"), never spoken. The continuation's reader goes through the same
+  `finish`.
+
+**P1.7 - a quotation mark never costs a structured episode.** Reproduced
+with the four rows of the plan's 1b: a `"` the writer did not escape ended
+its JSON string, so a quoted word was deleted and the sentence broken, and
+one stray mark ended the episode and handed `],. :.` to the voice. Now a `"`
+inside a value string ends it only when what follows is structure (`}`,
+`]`, `:`, or a `,` before `"`, `{` or `[`); otherwise it is a quotation
+mark, kept in its sentence. A top-level key of punctuation alone is no
+longer recorded as a section: it is an error, "the reader lost its place in
+the script's JSON", with the last 120 characters read. The writer's own keys
+(`*_check`, `*_note`, `*_count`, `_*`) are ignored quietly. An object that
+never closed still gives up its closing lines, so its title and NEXT line
+are not lost with it. Known limit, pinned as a test: `"no", "never"` inside
+one sentence still reads as two strings. P4.8 (tagged sections, no JSON) is
+the real fix; this one stays for the rollback and for every kept script.
+
+**P1.2 - a pronunciation line is taken out in whatever form it was
+written.** Only `<<SAY: Name = respelling>>` was recognised. Bare, bold and
+single-bracket forms were spoken ("S A Y: ..."), and three half-closed forms
+deleted the rest of the episode. `pronunciation.SAY_LINE` and `SAY_INLINE`
+(the plan's Appendix B, adapted) sit beside `SAY_MARKER`; parsing and
+stripping use all three, learn the pair when `clean` accepts it, and remove
+the text either way. "SAY" is matched in capitals only, so "They say: ..."
+and "SAY NO TO DRUGS" are left alone. While streaming, a match that reaches
+the end of what has arrived waits to be whole. `clean_for_speech` now
+collapses newlines too, so a caption never carries a line break.
+
+**P1.3 - a stray `<<` costs one line, never the episode.** `_feed_text` held
+everything from the first `<<` to the end of the answer, and
+`clean_for_speech` then deleted it. Now `_hold_markers` holds a `<<` only
+while what follows could still be a marker's name, and from a closing
+marker (`TITLE`, `SUMMARY`, `CATEGORY`, `NEXT`, `THREADS`) on as before. A
+`<<` line that is no marker, or a SAY marker that reached its line's end
+unclosed, is taken out once the line ends and recorded ("a malformed marker
+was removed", notice); the text after it is spoken.
+
+**P1.4 - one gate in front of the voice.** `speakable_sentence` at the place
+every sentence leaves the generator (`stream_prepared`'s two loops and
+`sentences_from_message`): a sentence ends in terminal punctuation, holds
+two words of letters and no marker or SAY remnant. A remnant is mended when
+five words remain; anything else is kept from the voice. Every act is an
+error row with the text: every case is audible, so not report-first. It
+found one thing at once: the refusal line ("... the request was declined")
+had no full stop; it has one now.
+
+**P1.6 - the top-up is deleted** (decision D4): `ScriptGenerator.top_up`,
+the loop in `PodcastPipeline._stream_pcm`, `ALLOW_TOPUPS`, `TOPUP_THRESHOLD`,
+`MAX_TOPUPS`, the demo's copy and its docs lines. It had no reader, no
+guards and no evidence, and spoke an unfinished tail: the setting
+`[no-filler]` says cannot exist. `GenerationStats.topups` stays, always 0,
+for any report that reads it. Its tests are gone; the ones that asserted
+it was off now assert it does not exist.
+
+**P0.3 - three notices tell the truth.** "Script well under its length"
+judges a structured script against its kind's floor (`limits_for(kind).
+floor_words`, 112 words), not 70% of the planner's budget its prompt never
+shows ("176 of about 310 words" was two length systems disagreeing). Search
+and Go Deeper keep the old rule. `tools/length_report.py` has `--since
+YYYY-MM-DD` (every share before and after, by when the script was written)
+and counts voicings per kept script, so a cut can be told from a re-voicing.
+
+**P0.1 - `tools/script_audit.py`**, read-only: every kept script in the
+window by origin, for marker residue, a fragment last sentence, what the
+voice is handed (`speakable(respell())`) beyond letters and four marks,
+sentences over 25 words and a timeline flag, plus the /admin notices for the
+same question and `length_report`'s own join. The twenty worst keys per
+origin. P1.5's `--retire` lists the rows with residue or a fragment and
+changes nothing without `--yes`.
+
+Tests: `tests/test_endings_921.py`, `tests/test_script_audit_921.py`, and
+new cases in `tests/test_structured_script.py` (the four 1b rows),
+`tests/test_pronunciation_voice_edit_view_more_165.py` (nine SAY forms at
+three slice sizes, the inline and first-line forms, prose left alone, a stray
+marker, a closing block, a split marker) and `tests/test_length_report.py`.
+The new tests were run against the old code first: every test of a defect
+failed there (77); the nine that passed there are the regression cases -
+the canonical `<<SAY:>>` form, prose left alone, a closing block, a split
+marker.
+
+**Not verified here:** anything in production. How often each defect
+happened is what `script_audit` is for, and it has not been run there. That
+the rewrite was what cut the reported sentence (Mclovin's `repaired` list
+for that episode would say). Nothing was listened to. The tool's paragraph
+counts (first, second and last paragraph) are not built: kept scripts store
+sentences, not paragraphs. Phases 2-6 are not started.
+
+## 922. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16)
+
+Written as §920; Main took §920 (College Sports) and §921 (episode quality)
+the same day, so it is §922 here.
+
+**Asked.** The owner, 12.16: "Start phase 2" of `beta-invite-onboarding-spec.md`,
+after phase 1 (§919) merged. Phase 2 is the first open in the iPhone app:
+recognise the person, then play audio before asking for anything more. The
+order was decided in phase 0: profile first, topics before the listen, owed
+Terms and date-of-birth cards before audio, the brief waits for a tap, the
+inviter's latest listen unless they are in private mode (then the day's top
+story), and listening time and alerts after the listen.
+
+**What changed.**
+
+- **The promise page** (`Door.swift` `PromisePage`): Continue with Apple
+  (`ProviderButtons(... continues: true)`, Apple only) is the first button,
+  Log in with email under it. Get Started and I Have an Invite are links
+  beneath, side by side or stacked under larger text. The header's Log In
+  went with the duplicate. Get Started was the biggest button, and a let-in
+  tester pressed it and made a second account (§744).
+- **Free ears are no step** of any door flow: fresh is topics, account, Who
+  are you?; invite is account, Who are you?, topics; member is Who are you?,
+  topics. `DoorModel.arrive` saves the topics and moves the run to
+  `EntryStep.welcome` (`toWelcome`). A log-in that finishes a run already
+  finished elsewhere still goes straight in (`arrive(welcome: false)`).
+- **The welcome screen** (`Views/FirstListen.swift` `FirstBriefView`) reads
+  `POST /api/entry/welcome`: the inviter, the friendship, and the first
+  brief. It has one button: Play, or Start listening when there is nothing
+  to play. Play ends the first run (the tour is owed) and plays the brief by
+  its kept id on the full player. Nothing plays by itself (§686). The
+  date-of-birth card is now allowed over the welcome step
+  (`checkActivation`, the `entry` didSet), and the Terms layer is over
+  everything, as before.
+- **The server's welcome** (`app._entry_welcome`):
+  - The inviter is `WAITLIST.inviter_of`, unless suspended, blocked or gone.
+  - `_connect_inviter` follows both ways, `via="invite"`, only when neither
+    side follows the other. A claim already does this, so the call covers a
+    sign-up whose bookkeeping failed. Somebody who has since unfollowed is
+    never refollowed.
+  - The brief is the inviter's newest history row that is still kept, and
+    never:
+    - while they are in private mode (`_listening_shown`);
+    - their own search, unless `searches_public` (§282, the player's faces'
+      rule);
+    - an attachment's;
+    - an episode a reviewer took down.
+  - Otherwise the day's top story: the first kept episode on Trending
+    (`_explore_rail_entries`, those with kept audio first), else today's
+    most played (`_welcome_episodes`).
+- **Free ears after the first listen.** `NowPlaying.onHeard` fires at 85%,
+  FAM's finished. The phone's `fam.freeEars` goes from "owed" (set at the
+  welcome screen) to "due". `offerFreeEars` shows `FreeEarsSheet` (the
+  door's own moments step, `alone: true`, with Done and Not now) once the
+  app is on its tabs and the full player is closed. The tour waits while
+  the free ears are due or showing. A sign-out forgets the state.
+- **The invite code screen** (`InviteCodeScreen`, in front of
+  `WaitlistStatusPage`): offered once per account on the phone, to an
+  account in line whose `/api/waitlist/me` says `invited: false`.
+  `POST /api/waitlist/invite`:
+  - takes the code or a whole link;
+  - runs `_waitlist_after_signup`: the inviter is set once, the two become
+    friends and the inviter moves up;
+  - never lets anybody in;
+  - returns 404 for a code that names nobody, 409 when the account is
+    already in or already has an inviter, and 429 past the code's hourly
+    cap.
+- **The funnel, per account** (`invites.FirstRun`, table `first_run` beside
+  the accounts): `opened` is stamped by `/api/auth/me` from the iPhone app;
+  `listen_started` with the play row, by stream or by link; and
+  `listen_completed` with the first `complete` event. It is not on
+  `invite_visits`, because most beta testers were let in without an invite
+  page. It is not in `events`, because those are taste signals. The row is
+  deleted with the account.
+- **A correction to the spec's phase 0 table.** It said private-mode plays
+  are not recorded. They are recorded; private mode only hides them. Only a
+  private search's play is not recorded. The stamp follows the play row, so
+  the sign-off it asked for records nothing new.
+
+Tests: `tests/test_entry_phase2.py` (17: the store, the stamps, the welcome's
+choices and privacy, the code screen, and the Swift read as source).
+`test_build15_ios.py` and `test_follow_ios_700.py` now expect the new flows
+and `arrive`'s new signature. Rule `two-doors` has a Current note.
+
+**Not verified here.** The Swift was written without a compiler. The next
+iOS build's compile is the first check, and no screen has been seen on a
+phone. Apple signs an invite-page account into the app only if the website's
+Services ID is grouped with the app's App ID (the same Apple user ID across
+both). Untested: Apple, the date-of-birth card over the welcome screen, and
+the free ears sheet appearing after a real first listen. Phase 3 (the
+reminder email and the admin's furthest step) is not started.
+
+## 923. A category's thumbnail, changed from the Categories page: a popup, a strict upload, and a browser of every thumbnail (2026-12-16)
+
+Brady's plan (`category-thumbnails-plan.md`, 16 Dec): the Categories page
+was read-only; each category's thumbnail should be changeable from it. The
+discovery notes are `docs/category-thumbnails-discovery.md`.
+
+**The library sits beside the rows, it does not replace them** (agreed with
+the owner before Phase 1). A category's picture is still its own row in
+`thumbnails` keyed by the node id, and every reader (tiles, the player,
+`/api/thumb/`, extras, renames) reads it exactly as before. Beside it,
+`thumbnail_library.py` keeps:
+
+- `thumbnail_library`: one row per distinct picture (sha256 of its stored
+  bytes) with size, dominant colour (hex + HSL), title, origin category,
+  source and date. `thumbnails.library_id` says which one a row wears.
+- `category_thumbnail_history`: every change from the page, with a snapshot
+  of the row it replaced. Undo writes the snapshot back (or deletes the row
+  when there was none), and only while the change is still what the row
+  shows (409 otherwise).
+- **Assigning writes the library picture into the category's row** with a
+  version at least a whole second past the last (the URL carries seconds),
+  so the app sees a new URL at once. Nothing is deleted: the bucket names a
+  picture by its bytes, and `ThumbnailStore._release` now keeps any object
+  the library names. `move_pictures_to_bucket` moves the library's inline
+  pictures too.
+- `sync` is the backfill: every live picture filed once, shallowest
+  category first (so it becomes the origin), duplicates merged, run again
+  it changes nothing. It runs before the library or a popup is read, and as
+  `python tools/thumbnails.py library`, which prints the counts.
+
+**The upload gate is strict** (`thumbnail_library.SPEC`, `check`): JPEG, PNG
+or WebP decided by the first bytes (a GIF called .png is a GIF), never
+SVG or GIF or an animated picture, 4:3 within 1%, at least 480x360 (the
+stored size), at most 12 MB (`MAX_UPLOAD_BYTES`). Larger is scaled down to
+480 wide keeping its own shape - never cropped, stretched or scaled up -
+and re-encoded as WebP, which drops metadata. Every refusal has its own
+sentence built from the spec. The spec, sentences included, is sent to the
+browser, which runs the same checks first (`admin_ui/thumb_logic.js`); the
+server is the gate. A file already in the library is reused, and the popup
+says so. The existing `/admin/thumbnails` upload (§813) is unchanged: it
+still centre-crops, and Brady may want it on the strict gate too.
+
+**The popup.** A category's name, or a facet's heading (facets have
+pictures of their own), opens a `<dialog>`; the chevron still only opens the
+branch (the name's click is cancelled before `<summary>` toggles). It shows
+the picture at its own shape, its size and type, its date, "Also used by N
+other categories" (a tooltip says they keep it), the picture it borrows when
+it has none ("Inherited from ..."), extra pictures read-only, and a repaint
+waiting for review. **Upload a thumbnail** and **Choose from existing
+thumbnails**. An allowed file replaces the picture at once with Undo for ten
+seconds. `?category=` in the address reopens it.
+
+**The browser is a page inside /admin (`#thumbs`), not a separate URL.**
+`/admin` ends the admin session on every load (deliberate), so a page of
+its own would have meant signing in again on the way back. It opens on Best
+matches for the category (Section 10's weights in `thumb_logic.js`, each
+tile with its reason), then every thumbnail: a "Search within" rail of the
+eight facets and their level-1 children only (a deeper category's pictures
+roll up), counts with zeros dimmed, a search over titles and the names of
+every category wearing or first given a picture, and A to Z (natural), Color
+(12 hue bands of 30 degrees light to dark, then neutrals below saturation
+15), Newest/Oldest (undated last) and Random (a seeded order that survives
+search and scope; only Shuffle again changes it). Choosing asks first, then
+returns to the popup with Undo. Scope, search and sort are in the address;
+the sort is remembered. Tiles are drawn 120 at a time as the grid scrolls:
+with 1,072 pictures a keystroke redraws in under 50 ms (it was 210 ms
+drawing every tile).
+
+Tests: `test_thumbnail_library.py` (the gate's every allow and deny,
+processing, colour, the backfill twice, the bucket keeping a replaced
+picture, every endpoint admin-only, upload, reuse, undo to a picture and to
+none, a stale undo refused, choosing leaves others alone, the old upload
+page still works) and `test_thumbnail_browser_js.py` (node: rail roll-up,
+search by wearer's name, every sort, the shuffle, the browser's sentences
+word for word against the server's, best matches and its tie-breaks).
+**Not verified here:** against the real bucket and real painted pictures,
+and how long the iPhone app takes to show a changed picture (its URL
+changes at once; any client-side cache of the tile payload is the delay).
+
+## 924. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16)
+
+Written as §923; Main took §923 (category thumbnails) the same day, so
+it is §924 here.
+
+**Asked.** The owner, 12.16: "Start phase 3" of `beta-invite-onboarding-spec.md`,
+after phase 2 (§922) merged. Phase 3 catches people who stall: one reminder
+email a day after being let in, to anyone who has not opened the app, and
+each invite's furthest step on the waitlist admin. The launch switch was
+already dropped (phase 1 ships the App Store button); the five
+over-the-shoulder sessions are the owner's.
+
+**What changed.**
+
+- **The reminder** (`app._queue_reminders`, `_reminder_owed`;
+  `waitlist.NOTIFY_REMINDER`; `waitlist_notify.reminder_body` /
+  `reminder_html`). The notice drain's five-minute loop first queues a
+  reminder for every account that:
+  - was let in between one and seven days ago;
+  - was sent the let-in email (an outbox `notify_email` row finished with no
+    error), so never an admin let in at sign-up, and never ahead of a
+    let-in email that mail is still retrying;
+  - has no first-run stamp (no iPhone app open, no listen);
+  - has not signed in or been seen since the grant (`last_login`,
+    `people.last_seen`);
+  - is neither suspended nor a demo.
+
+  The same drain sends it. **Once per account, ever:** the outbox row is the
+  record. Before sending, the drain asks `_reminder_owed` again. One that is
+  no longer owed, or whose account is no longer let in, is kept as
+  `skipped: ...` (`Waitlist.mark_skipped`), so the admin can tell it from
+  one that went, and it does not count as refused.
+  Email only: the let-in text is the one text (§597). It carries the same
+  steps as the let-in email and the free-month link as one line. Nothing
+  about the account but its own name.
+- **Why the seven-day window and the "seen" check.** Accounts let in before
+  phase 2 have no first-run row, however far they got. Without these, the
+  first deploy would have emailed everyone ever let in, including people
+  already using FAM. A visit or sign-in since the grant is the evidence
+  available for them.
+- **The invite funnel** (`GET /api/admin/waitlist/funnel`, the Invite funnel
+  card on `/admin/waitlist`). Each let-in account shows its steps:
+  - invite opened, claimed and install tapped, from the visit it claimed;
+  - let in;
+  - app opened, listen started and listen finished;
+  - its furthest step and its reminder's state.
+
+  Unclaimed invite visits appear behind a checkbox. The headline is the
+  share of let-in accounts reaching a first listen, and the median hours,
+  over accounts let in since `FirstRun.since()`. That is a new
+  `first_run_meta` row, written once: the earliest stamp already on record,
+  else the boot time. Older accounts show their app steps as "unknown" and
+  form the **baseline**, from their first play in `events`
+  (`EventStore.first_of`).
+- **Found on the way, a phase 2 leftover.** The let-in email still said
+  "tap Log In at the top right" for the iPhone, and phase 2 took that button
+  away. The iPhone steps (App Store and TestFlight) now say Continue with
+  Apple or Log in with email, with a drawing of that screen
+  (`_picture_app_door`). The web's step and picture are unchanged, because
+  the web door still has Log In there.
+
+**Tests.** `tests/test_invite_phase3.py` (10): one reminder, once; each kind of
+account that is not reminded; none before the let-in email has gone; the
+re-check before sending; one for an account no longer in is skipped; the wording;
+the let-in email's iPhone step; the funnel's rows, headline and baseline;
+admin only; `since` written once. `tests/test_let_in_email_744.py` now
+expects the app's first screen on the iPhone steps.
+
+**Open.** The reminder only sends where mail is configured (production).
+Staging sends nothing. Phase 0's recorded run, baseline, invite message and
+help contact, and phase 3's five sessions, are the owner's.
+
+## 925. Episode quality, phase 2: the text handed to the voice is words (2026-12-16)
+
+Phase 2 of the owner's 12.15.26 plan (`docs/EPISODE_QUALITY_PLAN.md`; its
+file names say `_917`, which is §921 and §925 here - Main took §917-§920 and §922-§924).
+Everything here runs on the app server: no worker rebuild, no cache key, and
+kept audio keeps its old reading until it is voiced again. The voice's
+generation settings are not touched anywhere.
+
+**P2.1 - the gaps in the plan's section 4.3.** Each row was reproduced on the
+commit before this one; one differs from the plan, and the code wins:
+`48,712.35` did not come out "forty-eight,seven hundred..." but "forty-eight
+thousand seven hundred twelve.35" - `_DECIMAL` refused a number followed by
+a full stop (`(?![\d.])`), so "It rose 3.5." was broken too. Now, in
+`spoken_text.py`, each with its pattern and its own comment:
+- a grouped decimal is one number; a full stop after a decimal ends the
+  sentence;
+- `Jan.` ... `Dec.`, `Sept.` before a digit are the month's name;
+- `Mt.`, `Gov.`, `Sen.`, `Rep.`, `Gen.`, `Prof.` before a capital; `St.` is
+  Saint before a name and Street after a capitalised word that itself
+  follows a lowercase word or comma (so "In St. Paul" stays a saint);
+  `Jr.`/`Sr.` after a name; the full stop is kept when it also ended the
+  sentence (end of text, or before a word that opens sentences: "Main St.
+  Then he left"), never before a name ("the Wall St. Journal");
+- units after a number: km/h, kph, mph, km, cm, mm, kg, lb(s), ft, ms, pts,
+  bps, °F, °C, ° spaced or glued; m, g, in, s, x only glued, s only after a
+  decimal (so "his 30s" and "the 1990s" stay decades); glued m is a million
+  before a counted plural or "people" ("5m people"), except "hurdles";
+  `4x100m` is "four by one hundred meters"; one is singular;
+- €, £ and ¥ read as $ is, with bn, m, k and scale words, and pence/cents
+  as the dollar's;
+- a range of percentages or figures joined by a hyphen or dash, with "to"
+  (`4.25%-4.50%`, `10-15 percent`, `3.5-4.2`); whole-number pairs stay with
+  `_PAIR` and `_RECORD`, which tell a score from a record;
+- `6'2"` is "six foot two";
+- `=` between words or figures is "equals";
+- a short word in capitals for emphasis (`NOT`, `ALL`, `NEW`) is the word.
+  The plan says "a dictionary word that is not a listed initialism"; at two
+  and three letters the dictionary holds "us", "it", "who" and "sec", so it
+  is a list (`SAID_FOR_EMPHASIS`) - the reason `_said_as_word` never asks the
+  dictionary below four letters.
+- Found on the way: "in his 30s" read "thirty s"; it is "thirties".
+One existing expectation changed on purpose: "1.5x" is "one point five
+times" and "3.5mm" is "millimeters" (`tests/test_spoken_text.py`). Known
+limits: a unit before a noun is plural ("a ninety degrees turn", "the four
+hundred meters hurdles"); `+` is left for the residue report.
+
+**P2.2 - the voice-text check** (`rule:voice-text-is-words`, new). After
+`speakable(respell())` in `_speak_chunk` and `_speak_one`,
+`spoken_text.residue` names any token holding something other than letters,
+apostrophes, in-word hyphens, spaces and `. , ? !`, and
+`pipeline._note_voice_residue` records one NOTICE, "voice text residue",
+per episode, with the tokens and the question. The chunk is voiced as it is.
+Where the plan and the code disagree: the plan allows quotes and brackets
+only; colons, semicolons and ellipses are allowed too, because Chatterbox's
+own `punc_norm` makes them pauses and they are in most episodes - reporting
+them would bury the digits and symbols the check exists to find. /admin's
+Voice bank page has **Symbols the voice was handed** (`/api/admin/voice-residue`,
+`pipeline_errors.residue_tokens`): each token by how many episodes reported
+it in two weeks, beside the words the voice may not know. The notice has
+its explanation in `pipeline_errors.EXPLAIN`. `tools/script_audit.py` keeps
+its own, stricter test of kept sentences (§921), which also flags quotes.
+
+**P2.3 - words are counted as they are said.** `episode_length.count_words`
+counts `speakable(text)` (markers stripped first, as before), so budgets,
+the valve, the time fit and calibration all see "48,712.35" as eight words,
+not one. Plain prose skips `speakable` (`_NEEDS_SAYING`: a digit, a symbol,
+two capitals, a dotted abbreviation) and the said form is cached
+(`lru_cache`, 4096), about 2 ms for a 450-word script. No expectation in
+`tests/test_episode_length.py` changed. Re-run `tools/length_calibrate.py`
+after this ships: measured WPM rises a little, because the same audio now
+holds more counted words.
+
+**P2.4 - ask the tokenizer.** `tools/script_audit.py --characters FILE` writes
+every character the voice was handed in the window (code point, character,
+count); `python verify_voice.py --tokenizer [FILE]`, on the worker, asks the
+production model's tokenizer which of them it reads as its unknown token
+(the built-in sample of accented Latin letters and marks without a file).
+It reports and changes nothing; folding accents is decided on its answer.
+Nothing here can run it (no model).
+
+**P2.5 - two voices' speed, built and off.** `episode_length_config.json`
+gains `voice_speed` (empty: off) and `voice_speed_proposed`
+(`{"ellie-scottish": 1.22, "sinco-aussie": 0.87}`). `PaceLeveller.level`
+takes the voice's speed, multiplies it into its own correction and stretches
+once (WSOLA, pitch unchanged, `[speed-pitch]`), clamped to 0.75-1.35
+(`pace_level.VOICE_SPEED_RANGE`); with levelling off the voice's speed still
+applies; `pipeline._voice_speed` asks for the speaking voice (the house voice
+when none is named). The plan's section 9: "Before P2.5 ships, give me the
+two voices at both speeds to hear" - so /admin's Voice bank page has **Voice
+speed (not on yet)**: the same three sentences (a score, a name, a turn) in
+each proposed voice at 1.0 and at its speed, made as an episode is
+(`expression_trial.take(speed=...)`, `/api/admin/voice/speed`) and kept
+nowhere. It goes live when the numbers are copied into `voice_speed`.
+
+**P2.6 - not built.** The median voice landing on 1:30 (`voice_wpm` 168.6,
+`target_wpm` reading it, `voice_wpm_by_voice`, `said_ratio` per voice) is
+computed from the rates *after* P2.5. Raising the writer's target to 168.6
+while ellie still reads at 131 would hand her scripts she cannot finish in
+the time, so it waits for P2.5 to be heard and switched on.
+
+**Also:** `tools/script_audit.py` put `tools/` first on `sys.path`, as did
+`tests/test_script_audit_921.py` and `tests/test_length_report.py`; `tools/`
+holds its own `trending_bank.py` and `voice_bank.py`, so a test run that
+imported either afterwards got the tool's module (`trending_bank` has no
+`reset`). Those three now append instead. Several older tests still insert
+`tools/` first; they pass in the full run because the app's modules are
+imported before them.
+
+**The review before the PR** found two misses in the street rule and fixed
+them: "at 123 Main St." (a house number before the name) and "Main St. is
+closed" (a street opening the text) both kept "St."; at the start of a text a
+lowercase word after "St." makes it a street and a capital makes it a saint,
+so "In St. Paul" stays a saint. With `voice_speed` empty, `_voice_speed`
+now answers 1.0 before asking which voice is speaking.
+
+**Main's own test.** `tests/test_off_the_loop_761.py` failed on Main after
+§922 (its pin named `/api/auth/me`'s old threadpool call); Main fixed it in
+§924, and Main's version is kept.
+Also in the review: `count_words`' docstring said "nine" words for
+`48,712.35`; it is eight. Two rows of `test_spoken_text_925.py` were in the
+wrong block ("5m people" is new; "the US ... WHO ... AI" was already right);
+run against Main's code, every gap row fails and every already-right row
+passes.
+
+**CLAUDE.md** had 2 bytes of its 40,000 left; the new rule's line was paid for
+by tightening the Voice paragraph's wording (`<<SAY:>>` lines, no longer the
+canonical form spelled out, since §921 takes every form).
+
+Tests: `tests/test_spoken_text_925.py` (every 4.3 row, the rows already right,
+and counting), `tests/test_voice_residue_925.py`,
+`tests/test_tokenizer_check_925.py`, `tests/test_voice_speed_925.py`.
+
+**For the owner:** listen on /admin, Voice bank, Voice speed: ellie at 1.0 and
+1.22, sinco at 1.0 and 0.87. If ellie smears at 1.22, 1.15 (about 151 a
+minute) is the fallback. On the worker: `python tools/script_audit.py --days
+14 --characters voiced_characters.txt` where the data is, then `python
+verify_voice.py --tokenizer voiced_characters.txt` on the GPU worker.
+
+## 926. The category icon audit: every category named, no placeholder in the tree (2026-12-16)
+
+Numbered §917 on its branch; Main took §917-§925 meanwhile, so it is §926 here,
+and the logos that followed it are §927 (their tests `_927`).
 
 **The owner's report** (`FAM-icon-audit-plan.md`, a screenshot of "Pick
 what you care about"): Technology drew the news card, Business & Finance
@@ -55046,9 +55764,9 @@ Islam a crescent moon, Judaism a five-point star, Hinduism a flame,
 Buddhism a flower, Christianity a cross, Religion the praying hands; no
 longer low confidence. `test_no_faith_wears_anothers_building` pins them.
 
-## 918. Logos in the topic picker: MLS, motorsport and companies (2026-12-16)
+## 927. Logos in the topic picker: MLS, motorsport and companies (2026-12-16)
 
-The owner, after §917's audit and COMPANY_LOGOS.md: "Go with those
+The owner, after §926's audit and COMPANY_LOGOS.md: "Go with those
 choices" - MLS and motorsport first, through TheSportsDB; company logos in
 the topic picker only, never on episode pictures; people keep their genre
 glyph; companies from Wikimedia Commons through Wikidata, not a paid API.
@@ -55064,7 +55782,7 @@ on /admin as any miss). These four are `PICKER_ONLY`: their names are kept
 in a separate index that `for_team` reads under its own league and that
 episodes never read, because "Ferrari", "Mercedes", "Audi" and "Williams"
 are carmakers and surnames before they are teams.
-`tests/test_picker_logos_918.py`.
+`tests/test_picker_logos_927.py`.
 
 **Companies.** `company_logos.py`, the same `LogoStore` under the group
 `companies`:
@@ -55079,17 +55797,21 @@ are carmakers and surnames before they are teams.
   licence (Commons' `LicenseShortName`) and the item's label are shown on
   /admin/episode-logos, so the approver sees what they approve. Every file
   is pending; only live is drawn.
-- Weekly, one Wikidata request per 50 ids and one Commons request per 50
-  files, a download only when the file changed; counted under `wikidata`
-  in `provider_usage` (Commons' host added there). Staging fetches nothing:
-  `spend_guard` forces `WIKIPEDIA=0`, and `configured()` checks both. A
-  company run never counts as the teams' weekly run.
+- Weekly, one Wikidata request per 10 ids (a whole item, every statement,
+  can be a megabyte) and one Commons request per 50 files, a 30-second
+  timeout (no listener waits), a download only when the file changed;
+  counted under `wikidata` in `provider_usage` (Commons' host added
+  there). A run whose Wikidata read failed is recorded for /admin but is
+  not the week's: it is tried again within six hours. Staging fetches
+  nothing: `spend_guard` forces `WIKIPEDIA=0`, and `configured()` checks
+  both. A company run never counts as the teams' weekly run. Run with
+  "All" on the review page reads the companies too.
 - Drawn: `episode_logos.dress_follow_tree` gives a company entry its logo
   only under the heading its table row names (a "Target" elsewhere is not
   Target Corporation), and `logo_ground: dark` for a pale mark. Both
   clients already read `logo` and `logo_ground` on any row: no client
   change. `for_episode` never reads the group.
-- `tests/test_company_logos_918.py`, stubbed network, and the guard:
+- `tests/test_company_logos_927.py`, stubbed network, and the guard:
   every company the audit lists has a row in the table.
 
 **Not verifiable here:** this container's address is rate-limited by

@@ -80,7 +80,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   episodes; myFAM's header button (a bookshelf, §203) opens the A-Z of others'
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
   the episode's topic to a mix. [interface-181]
-- **Two doors** (§735); tour once [two-doors] [tour]
+- **Two doors** §735,919,922; tour once [two-doors] [tour]
 - Game card opens matchup page §865; price card, stock page §892 [matchup-page]
 
 - **The player is Spotify's layout**: back « §690, picture (4:3, §192;
@@ -171,13 +171,14 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Voice**: Chatterbox is the only voice: it speaks, or a
   placeholder **tone** plays and everything says so. No hosted voices. Nobody has heard an episode in it; that listening test
   is next (`RUNPOD_PRODUCTION.md`, `verify_voice.py`). Hard names are
-  respelled for the voice: EI's brief, the writer's `<<SAY: Name =
-  respelling>>` lines, Wikipedia (§289, over both) and a seed of famous names (Iran, §663) feed a lexicon (rulebook: the `pronunciation` skill); an
-  admin fix is never overridden; only the voice's text changes -
-  captions, cache and titles keep the spelling. Chunks are seeded from
+  respelled: EI's brief, the writer's `<<SAY:>>` lines,
+  Wikipedia (§289, over both) and seeded famous names (Iran, §663) feed a lexicon (rules: `pronunciation` skill); an
+  admin fix is never overridden; only the voice's text changes;
+  captions, cache, titles keep spelling. Chunks are seeded from
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
   Feeling 0.7/0.35 §854; sung tails §856, §879. [voice-expression]
+  Text: words only §925. [voice-text-is-words]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]

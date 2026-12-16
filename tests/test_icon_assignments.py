@@ -1,4 +1,4 @@
-"""The category audit's guard (docs/icon-audit.md, PROBLEMS.md §917).
+"""The category audit's guard (docs/icon-audit.md, PROBLEMS.md §926).
 
 The owner's screenshot of "Pick what you care about" showed Technology as
 the news card, Business & Finance and Stocks & Economy as one chart, and

@@ -88,7 +88,7 @@ def _picker_league(label: str) -> str:
 #: key, fetched by the league's own id and approved like any team's badge.
 #: Until approved a league's circle keeps its drawing.
 MARKS = "leagues"
-#: Company logos (§918, `company_logos`): the picker's companies, from
+#: Company logos (§927, `company_logos`): the picker's companies, from
 #: Wikimedia Commons, approved here like any badge. Never on an episode.
 COMPANIES = "companies"
 #: Every group the review page lists and `/api/logo/` serves.
@@ -745,7 +745,7 @@ class LogoStore:
             except ValueError:
                 continue
             if done.get("catch_up") or done.get(COMPANIES):
-                continue    # new teams only (§905), or companies (§918)
+                continue    # new teams only (§905), or companies (§927)
             read = set(done.get("leagues") or ())
             if not read or read - {MARKS, COMPANIES}:
                 return dict(done, at=float(at))
@@ -1739,7 +1739,7 @@ def dress_follow_tree(tree: dict) -> dict:
                 league_label = m.get("under") or home
                 logo = for_team(m.get("label", ""), league_label) if league_label else ""
                 if not logo and not m.get("logo"):
-                    # A company under its heading (§918): the picker only.
+                    # A company under its heading (§927): the picker only.
                     logo = company_logos.for_company(
                         m.get("label", ""), m.get("under") or sub.get("label", ""))
                     if logo and company_logos.ground_of(m.get("label", "")) == "dark":

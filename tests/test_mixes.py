@@ -237,7 +237,7 @@ def test_typed_topics_survive_a_restart(tmp_path):
 
 def test_a_typed_topic_gets_an_icon_from_its_subject(store):
     mix = store.create("u", "M", [{"query": "how the fed sets interest rates"}])
-    # A drawable name (§917): "business" was no drawing and drew the news card.
+    # A drawable name (§926): "business" was no drawing and drew the news card.
     assert mix.items[0].icon == "chart"
 
 

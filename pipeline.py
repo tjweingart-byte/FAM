@@ -44,7 +44,7 @@ import audio_store
 import live_captions
 import provenance as provenance_mod
 from pronunciation import respell
-from spoken_text import speakable
+from spoken_text import residue as _voice_residue, speakable
 from script_buffer import ASSEMBLER_TICK, ScriptBuffer
 from script_generator import (EpisodePlan, ScriptGenerator, ScriptNotes, count_words,
                               plan_episode)
@@ -82,6 +82,29 @@ def _note_cut_at_length(stats, spoken, unspoken) -> None:
             pipeline_errors.NOTICE)
     except Exception:  # noqa: BLE001 - a notice is never worth an episode
         log.debug("could not note an episode cut at its length", exc_info=True)
+
+
+def _note_voice_residue(voiced: str, stats) -> str:
+    """Text that is not words reached the voice (§925,
+    `rule:voice-text-is-words`): a NOTICE with the tokens and the question,
+    once an episode. Report only - the chunk is voiced as it is - so the
+    next gap in `spoken_text` is found without anyone having to hear it.
+    Answers `voiced` unchanged, so it wraps the text on its way to the voice.
+    Never raises."""
+    try:
+        if getattr(stats, "voice_residue_noted", False):
+            return voiced
+        tokens = _voice_residue(voiced)
+        if not tokens:
+            return voiced
+        stats.voice_residue_noted = True
+        pipeline_errors.record(
+            "voice", "voice text residue", " ".join(tokens)[:300],
+            getattr(stats, "query", "") or getattr(stats, "title", ""),
+            pipeline_errors.NOTICE)
+    except Exception:  # noqa: BLE001 - a notice is never worth an episode
+        log.debug("could not note voice text residue", exc_info=True)
+    return voiced
 
 
 #: How far past its selected time a kept script may run before a search or
@@ -250,11 +273,6 @@ QUEUE_DEPTH = 4
 SENTENCE_GAP = 0.12
 # A sentence may overshoot the remaining time by this much before it is cut.
 OVERRUN_GRACE = 0.6
-# Dead air worth going back to Claude for.
-TOPUP_THRESHOLD = 4.0
-# Cap the number of extra requests, so a model that keeps under-writing cannot
-# turn one episode into an unbounded fan-out of API calls.
-MAX_TOPUPS = 2
 OPENER_BUFFER_TARGET = 6.0
 
 # How far ahead of the listener the opener keeps the stream. Enough that a slow
@@ -356,6 +374,9 @@ class GenerationStats:
     voice: str = ""
     sample_rate: int = settings.sample_rate
     truncated: bool = False
+    #: Whether this episode has reported text that was not words reaching
+    #: the voice (§925): once an episode.
+    voice_residue_noted: bool = False
     #: The register this episode is read in (§792, `voice_register`): None
     #: until its first chunk decides, then "plain" or "lively" - and "plain"
     #: for good after a grave sentence.
@@ -364,6 +385,8 @@ class GenerationStats:
     register_notes: object = field(default=None, repr=False, compare=False)
     #: This episode's pace, chunk by chunk (`pace_level`, 11.12 notes).
     pace_leveller: Any = field(default=None, repr=False, compare=False)
+    #: Always 0 (§921): the top-up was deleted - filler by another name,
+    #: [no-filler]. Kept so a report that reads it keeps working.
     topups: int = 0
     #: The episode's own title, off the model's trailing marker line. Empty
     #: when it wrote none, and every caller falls back to the question.
@@ -946,7 +969,8 @@ class PodcastPipeline:
         # (`spoken_text`) and hard names respelled (`pronunciation`, §165);
         # the captions and the cache keep the digits and the real spelling.
         self._may_voice()
-        pcm = await self._synth(voiced := speakable(respell(fit.text)), wpm, stats, pace)
+        pcm = await self._synth(voiced := _note_voice_residue(speakable(respell(fit.text)), stats),
+                                wpm, stats, pace)
         synth_seconds = time.perf_counter() - started
         tts_done = stats.marks.mark("first_tts_complete")
         if not pcm:
@@ -1141,7 +1165,26 @@ class PodcastPipeline:
             import pace_level
 
             stats.pace_leveller = pace_level.PaceLeveller()
-        return stats.pace_leveller.level(pcm, self.engine.sample_rate, voiced)
+        return stats.pace_leveller.level(pcm, self.engine.sample_rate, voiced,
+                                         self._voice_speed(stats))
+
+    def _voice_speed(self, stats: "GenerationStats") -> float:
+        """The speaking voice's playback speed (§925, P2.5): 1.0 unless
+        `episode_length_config.json`'s `voice_speed` lists it (empty until
+        the owner has heard the proposed speeds). Never raises."""
+        try:
+            import episode_length
+
+            if not episode_length.config().get("voice_speed"):
+                return 1.0  # off: no voice is asked for
+            voice = stats.voice or self.voice or ""
+            if not voice:
+                import voice_bank
+
+                voice = voice_bank.house_slug()
+            return episode_length.voice_speed(voice)
+        except Exception:  # noqa: BLE001 - as voiced, never silence
+            return 1.0
 
     async def _speak(
         self,
@@ -1201,7 +1244,8 @@ class PodcastPipeline:
         stats.take_synthesis_mark(stats.marks)
         started = time.perf_counter()
         self._may_voice()
-        pcm = await self._synth(voiced := speakable(respell(sentence)), wpm, stats, pace)
+        pcm = await self._synth(voiced := _note_voice_residue(speakable(respell(sentence)), stats),
+                                wpm, stats, pace)
         synth_seconds = time.perf_counter() - started
         tts_done = stats.marks.mark("first_tts_complete")
         if not pcm:
@@ -2131,30 +2175,6 @@ class PodcastPipeline:
             self.generator.stream_sentences(plan, notes), stats, pace)
         async for chunk in self._speak_pump(body, pace, stats):
             yield chunk
-
-        # The model under-wrote. Rather than pad minutes of silence, buy more
-        # script: a top-up request is small, cheap and arrives while the
-        # listener is still hearing the material already generated.
-        while (
-            settings.allow_topups
-            and not stats.truncated
-            and pace.remaining_seconds > TOPUP_THRESHOLD
-            and stats.topups < MAX_TOPUPS
-        ):
-            stats.topups += 1
-            words_needed = int(pace.remaining_seconds / 60.0 * settings.target_wpm)
-            log.info("topping up %d words for %.1fs of dead air", words_needed, pace.remaining_seconds)
-            before = pace.spoken_words
-            # A top-up is more of the same episode, so it must not re-mark a
-            # completion that already happened.
-            extra = self._pump_for(
-                self.generator.top_up(plan, " ".join(stats.script), words_needed,
-                                      notes),
-                stats, pace, completion_mark="topup_complete")
-            async for chunk in self._speak_pump(extra, pace, stats):
-                yield chunk
-            if pace.spoken_words == before:
-                break  # the top-up produced nothing; stop asking
 
         stats.thread = notes.thread
         stats.threads = tuple(getattr(notes, "threads", ()) or ())

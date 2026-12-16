@@ -167,6 +167,16 @@ def stretch(pcm: bytes, sample_rate: int, speed: float) -> bytes:
     return y.tobytes()
 
 
+#: However a voice's speed and the levelling combine, a chunk is never
+#: played slower or faster than this (§925, P2.5).
+VOICE_SPEED_RANGE = (0.75, 1.35)
+
+
+def clamp_speed(speed: float) -> float:
+    low, high = VOICE_SPEED_RANGE
+    return max(low, min(high, float(speed)))
+
+
 class PaceLeveller:
     """One episode's pace: hand it each chunk as it is voiced."""
 
@@ -192,20 +202,30 @@ class PaceLeveller:
             return 1.0
         return max(1.0 - self.most, min(1.0 + self.most, speed))
 
-    def level(self, pcm: bytes, sample_rate: int, text: str) -> bytes:
+    def level(self, pcm: bytes, sample_rate: int, text: str,
+              voice_speed: float = 1.0) -> bytes:
         """The chunk at the episode's pace; as it came when off, too short to
-        measure, close enough already, or on any failure."""
-        if not self.enabled or not pcm:
+        measure, close enough already, or on any failure.
+
+        `voice_speed` (§925, P2.5) is the voice's own playback speed: it is
+        multiplied into the levelling correction and the product stretched
+        once, clamped to `VOICE_SPEED_RANGE` - one pass, never two. The
+        levelling still compares the chunk's rate as voiced, so the episode's
+        pace is relative to its own voice. With levelling off, the voice's
+        speed still applies."""
+        if not pcm:
             return pcm
         try:
-            measured = rate(pcm, sample_rate, text)
-            if measured is None:
-                return pcm
-            speed = self.speed_for(measured)
+            level = 1.0
+            if self.enabled:
+                measured = rate(pcm, sample_rate, text)
+                if measured is not None:
+                    level = self.speed_for(measured)
+            speed = clamp_speed(level * voice_speed) if voice_speed != 1.0 else level
             if speed == 1.0:
                 return pcm
-            log.debug("pace: chunk at %.1f letters/s against %.1f, played at %.2fx",
-                      measured, self.target() or 0, speed)
+            log.debug("pace: chunk played at %.2fx (levelling %.2f, voice %.2f)",
+                      speed, level, voice_speed)
             return stretch(pcm, sample_rate, speed)
         except Exception:  # noqa: BLE001 - the chunk as it came, never silence
             log.exception("pace: could not level a chunk; left as voiced")

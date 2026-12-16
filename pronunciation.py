@@ -66,6 +66,54 @@ log = logging.getLogger("fam.pronunciation")
 #: `<<TITLE:>>` and `<<NEXT:>>`.
 SAY_MARKER = re.compile(r"<<\s*SAY\s*:\s*([^<>=]{1,80}?)\s*=\s*([^<>]{1,160}?)\s*>>", re.I)
 
+#: The forms a writer drifts into (§921): bare, bold, one bracket, a colon
+#: or brackets for the "=". Each was spoken aloud - "S A Y: Sélestat =
+#: say-lay-S T A H" - or, half-closed, took the rest of the episode with it.
+#: "SAY" is matched in capitals only, never case-insensitively: that is what
+#: keeps "They say: ..." out.
+_OPEN = r"(?:[<«\[(*_`>][ \t]*){0,4}"
+_CLOSE = r"(?:[ \t]*[>»\])*_`]){0,4}"
+#: A pronunciation line on a line of its own (or after a sentence's end,
+#: before the splitter has cut it), in any of those forms.
+SAY_LINE = re.compile(
+    r"(?m)(?:^|(?<=[.!?”\"'’)]))[ \t]*" + _OPEN + r"[ \t]*SAY[ \t]*[:=][ \t]*"
+    r"(?P<name>[^\n<>=:(\[\]]{1,80}?)[ \t]*(?:=|:|->|→|\(|\bas\b)[ \t]*"
+    r"(?P<say>[A-Za-z][A-Za-z'\- ]{1,159}?)[ \t]*\)?[ \t]*" + _CLOSE
+    + r"[ \t]*(?:\n+|\Z)")
+#: The same thing run into a sentence. The respelling must look like one
+#: (hyphenated syllables), so ordinary prose with "SAY" and "=" is left alone.
+SAY_INLINE = re.compile(
+    _OPEN + r"\s*\bSAY\s*[:=]\s*"
+    r"(?P<name>[A-ZÀ-Þ][^\s=:<>]{1,40}(?: [A-ZÀ-Þ][^\s=:<>]{1,40}){0,3})"
+    r"\s*(?:=|:|->|→)\s*"
+    r"(?P<say>[A-Za-z]+(?:-[A-Za-z]+)+(?: [A-Za-z]+(?:-[A-Za-z]+)+){0,3})"
+    r"(?![A-Za-z\-])\s*" + _CLOSE)
+_SAY_FORMS = (SAY_MARKER, SAY_LINE, SAY_INLINE)
+
+
+def _say_matches(text: str, final: bool = True) -> list:
+    """Every pronunciation in `text`, in any form, as (start, end, name, say),
+    in order and never overlapping. While a script is still streaming
+    (`final=False`) a match that reaches the end of what has arrived is not
+    taken: the line may not be finished."""
+    found: list = []
+    text = text or ""
+    for pattern in _SAY_FORMS:
+        for m in pattern.finditer(text):
+            if not final and m.end() >= len(text):
+                continue
+            if any(m.start() < e and s < m.end() for s, e, _, _ in found):
+                continue
+            name, say = (m.group(1), m.group(2)) if pattern is SAY_MARKER \
+                else (m.group("name"), m.group("say"))
+            found.append((m.start(), m.end(), name, say))
+    return sorted(found)
+
+
+def has_marker(text: str) -> bool:
+    """Whether `text` may hold a pronunciation in any form."""
+    return "SAY" in (text or "") or bool(SAY_MARKER.search(text or ""))
+
 #: Where an entry came from. The order is precedence: an admin's respelling
 #: is never replaced by a model's.
 SOURCES = ("admin", "seed", "wikipedia", "writer", "brief")
@@ -455,18 +503,31 @@ def voiced(say: str, spaced: bool = False) -> str:
     return " ".join(w[:1].upper() + w[1:] for w in words if w)
 
 
-def parse_markers(text: str) -> list[tuple[str, str]]:
-    """Every `<<SAY:>>` pair in `text`, cleaned, in order."""
+def parse_markers(text: str, final: bool = True) -> list[tuple[str, str]]:
+    """Every pronunciation pair in `text`, in any form the writer wrote it
+    (§921), cleaned, in order."""
     out = []
-    for m in SAY_MARKER.finditer(text or ""):
-        pair = clean(m.group(1), m.group(2))
+    for _s, _e, name, say in _say_matches(text, final):
+        pair = clean(name, say)
         if pair:
             out.append(pair)
     return out
 
 
-def strip_markers(text: str) -> str:
-    return SAY_MARKER.sub("", text or "")
+def strip_markers(text: str, final: bool = True) -> str:
+    """`text` without its pronunciation lines, in any form: removed whether
+    or not `clean` accepted what they say, so none is ever spoken."""
+    text = text or ""
+    out, at = [], 0
+    for start, end, _n, _s in _say_matches(text, final):
+        out.append(text[at:start])
+        # A line taken from inside a sentence leaves one space, not none.
+        if out[-1] and not out[-1][-1].isspace() and end < len(text) \
+                and not text[end].isspace():
+            out.append(" ")
+        at = end
+    out.append(text[at:])
+    return "".join(out)
 
 
 def _cleaned(pairs: Iterable) -> list[tuple[str, str]]:

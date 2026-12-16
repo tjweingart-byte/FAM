@@ -457,6 +457,7 @@ final class NowPlayingModel: ObservableObject {
     private func reportComplete() {
         guard !reported, let ep = episode else { return }
         reported = true
+        onHeard?()
         // A private episode's finish is not reported (§282).
         if ep.isPrivate { return }
         Task { await api.event("complete", topicID: ep.topicID, text: ep.key.query,
@@ -838,6 +839,9 @@ final class NowPlayingModel: ObservableObject {
     /// Half of a tile's episode heard (§837): the app model marks the tile
     /// played, so the rails leave it out.
     var onHalfHeard: ((String) -> Void)?
+    /// An episode heard to its end - 85%, FAM's finished (phase 2: the free
+    /// ears follow the first listen).
+    var onHeard: (() -> Void)?
     /// The playlist a follow-up of this episode is a detour of (§519,
     /// `mixDetourFor`), "" when none.
     var detourFor: ((Episode) -> String)?

@@ -101,6 +101,29 @@
       </div>
       <p class="sub" id="shown" style="margin-top:10px"></p>
     </div>
+
+    <!-- The invite funnel (beta-invite-onboarding-spec.md, phase 3): how far
+         each let-in account and each unclaimed invite visit got, the
+         headline measure, and its baseline from before the stamps began. -->
+    <div class="card" id="funnel">
+      <h2 style="font-size:17px;margin:0 0 4px">Invite funnel</h2>
+      <p class="sub" id="funnelLine" style="margin-bottom:12px"></p>
+      <div class="stats" id="funnelStats"></div>
+      <div class="row" style="margin:14px 0 10px">
+        <label><input id="funnelVisits" type="checkbox"> Show unclaimed invite visits</label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Who</th><th>Invited by</th><th>Device</th><th>Furthest step</th>
+            <th>Invite opened</th><th>Claimed</th><th>Let in</th><th>Install tapped</th>
+            <th>App opened</th><th>Listen started</th><th>Listen finished</th><th>Reminder</th>
+          </tr></thead>
+          <tbody id="funnelRows"></tbody>
+        </table>
+      </div>
+      <p class="sub" id="funnelShown" style="margin-top:10px"></p>
+    </div>
   </div>
 </main>
 <script>
@@ -202,7 +225,61 @@
       var still = new Set(d.rows.map(function (r) { return r.user_id; }));
       PICKED.forEach(function (id) { if (!still.has(id)) PICKED.delete(id); });
       draw();
+      loadFunnel();
     });
+  }
+
+  // ---- The invite funnel (phase 3) ----
+  var FUNNEL = null;
+  var STEPS = ["invite_opened", "claimed", "let_in", "install_tapped", "app_opened",
+               "listen_started", "listen_completed"];
+  var STEP_NAMES = { invite_opened: "Invite opened", claimed: "Claimed", let_in: "Let in",
+                     install_tapped: "Install tapped", app_opened: "App opened",
+                     listen_started: "Listen started", listen_completed: "Listen finished" };
+  function pct(v) { return v == null ? "—" : v + "%"; }
+  function hours(v) { return v == null ? "—" : (v < 48 ? v + " h" : (Math.round(v / 2.4) / 10) + " days"); }
+  function loadFunnel() {
+    return api("/api/admin/waitlist/funnel").then(function (d) { FUNNEL = d; drawFunnel(); })
+      .catch(function (e) { $("funnelLine").className = "sub err";
+                            $("funnelLine").textContent = "Could not load the funnel: " + e.message; });
+  }
+  function drawFunnel() {
+    var f = FUNNEL, h = f.headline, b = f.baseline, iv = f.invites, rm = f.reminders;
+    $("funnelLine").className = "sub";
+    $("funnelLine").textContent = "The app's steps are stamped from " + day(f.since)
+      + ". Accounts let in before then show their app steps as unknown; the baseline counts their first play instead.";
+    var stats = [
+      ["Let in since " + day(f.since), n(h.let_in)],
+      ["Reached a first listen", pct(h.listen_pct) + " (" + n(h.listen_started) + ")"],
+      ["Median time, let in to first listen", hours(h.median_hours)],
+      ["Opened the app", n(h.app_opened)],
+      ["Finished a first listen", n(h.listen_completed)],
+      ["Baseline: let in before, played", pct(b.played_pct) + " (" + n(b.played) + " of " + n(b.let_in) + ")"],
+      ["Baseline median, let in to first play", hours(b.median_hours)],
+      ["Invite pages opened / claimed / install tapped", n(iv.opened) + " / " + n(iv.claimed) + " / " + n(iv.install_tapped)],
+      ["Reminders sent / waiting / skipped", n(rm.sent) + " / " + n(rm.waiting) + " / " + n(rm.skipped)
+        + (rm.refused ? " / " + n(rm.refused) + " refused" : "")]];
+    $("funnelStats").innerHTML = stats.map(function (x) {
+      return '<div class="stat"><div class="n" style="font-size:20px">' + x[1] + '</div><div class="l">' + esc(x[0]) + '</div></div>';
+    }).join("");
+    var visits = $("funnelVisits").checked;
+    var rows = f.rows.filter(function (r) { return visits || r.kind === "account"; });
+    $("funnelRows").innerHTML = rows.map(function (r) {
+      var whoName = r.kind === "visit" ? '<span class="no">Not claimed</span>'
+        : esc(r.name || r.email) + (r.handle ? ' <span class="no">@' + esc(r.handle) + "</span>" : "");
+      var cells = STEPS.map(function (k) {
+        var t = r.steps[k];
+        if (t) return "<td>" + day(t) + "</td>";
+        var appStep = k === "app_opened" || k === "listen_started" || k === "listen_completed";
+        return '<td class="no">' + (r.untracked && appStep ? "unknown" : "—") + "</td>";
+      }).join("");
+      var rem = r.reminder ? esc(r.reminder.state) + " " + day(r.reminder.at) : "";
+      return "<tr><td>" + whoName + "</td><td>" + esc(r.inviter) + "</td><td>"
+        + esc([r.device, r.browser].filter(Boolean).join(", ")) + "</td><td>"
+        + esc(STEP_NAMES[r.furthest] || "—") + "</td>" + cells + "<td>" + rem + "</td></tr>";
+    }).join("");
+    $("funnelShown").textContent = "Showing " + n(rows.length) + (visits ? " rows." : " let-in accounts, newest first.")
+      + (f.more ? " " + n(f.more) + " older let-in accounts are counted above but not listed." : "");
   }
 
   // "Forgot password?" only where a code can be emailed (§244, §297).
@@ -231,6 +308,7 @@
   });
   $("search").addEventListener("input", function () { if (DATA) draw(); });
   $("refresh").addEventListener("click", load);
+  $("funnelVisits").addEventListener("change", function () { if (FUNNEL) drawFunnel(); });
   $("rows").addEventListener("change", function (ev) {
     var id = ev.target.getAttribute && ev.target.getAttribute("data-pick"); if (!id) return;
     if (ev.target.checked) PICKED.add(id); else PICKED.delete(id);

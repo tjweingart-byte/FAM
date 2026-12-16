@@ -41,7 +41,7 @@ import pytest
 #: Kept as a literal list rather than derived at runtime so that adding a
 #: setting is a deliberate two-line change and not an invisible one.
 FAM_ENVIRONMENT = (
-    "ALLOW_TOPUPS", "ANTHROPIC_API_KEY",
+    "ANTHROPIC_API_KEY",
     # §903: the tap's continuation of a short episode.
     "CONTINUE_SHORT",
     # Found when the name pattern above learned digits (§237): read by
@@ -241,6 +241,7 @@ FAM_ENVIRONMENT = (
     # which client ids a provider token is accepted for. A developer with any
     # of these set must not run a different suite from CI.
     "ENFORCE_QUOTAS", "API_ORIGINS", "GOOGLE_CLIENT_IDS", "APPLE_CLIENT_IDS",
+    "APPLE_WEB_SERVICES_ID",
     # Where share links point. A developer's real host must not leak into the
     # suite: a test asserting a link is not yet public would pass or fail
     # depending on whose machine it ran on.
@@ -294,6 +295,7 @@ FAM_ENVIRONMENT = (
     "EDITOR_AHEAD_TIMEOUT_SECONDS", "EDITOR_MAX_TOKENS", "SUPERVISOR_TIMEOUT_SECONDS",
     "SUPERVISOR_MAX_TOKENS", "HOUSEKEEPER_TIMEOUT_SECONDS", "HOUSEKEEPER_MAX_TOKENS",
     "SUPERVISOR_ENFORCE", "SUPERVISOR_REPAIR_TIMEOUT_SECONDS", "SUPERVISOR_MAX_REPAIRS",
+    "SUPERVISOR_REPAIR_MAX_TOKENS",
     "EDITOR_EFFORT", "EDITOR_TRIAL", "EDITOR_TANDEM", "EDITOR_TANDEM_OPENING_WORDS", "EDITOR_TANDEM_WAIT_SECONDS", "LENGTH_MODE", "STRUCTURED_SCRIPTS", "LENGTH_PLANNER_EFFORT", "LENGTH_PLANNER_TAP_EFFORT", "LENGTH_TAP_OPENING_WORDS", "LENGTH_TAP_WAIT_SECONDS", "EDITOR_WORKED_PLANS", "EXAMPLE_MATCHING", "AHEAD_WRITER_EFFORT", "TEACHING_PAIRS", "SUPERVISOR_JUDGE_MODEL", "SUPERVISOR_JUDGE_TIMEOUT_SECONDS",
     "SUPERVISOR_JUDGE_MAX_TOKENS", "SUPERVISOR_REVIEW_PER_RUN", "SUPERVISOR_GROUNDING",
     "SUPERVISOR_GROUNDING_HIGH", "SUPERVISOR_GROUNDING_LOW",

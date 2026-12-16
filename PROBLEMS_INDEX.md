@@ -907,5 +907,14 @@ and `limit` = Lines.
 | 54746 | 136 | 914. A playlist's "Trending in <subject>" is a pick: popular, but still relevant to the listener (2026-12-14) |
 | 54882 | 43 | 915. iOS build 28: the audit of Main since build 27 (2026-12-15) |
 | 54925 | 38 | 916. Share to several people at once (2026-12-15) |
-| 54963 | 86 | 917. The category icon audit: every category named, no placeholder in the tree (2026-12-16) |
-| 55049 | 52 | 918. Logos in the topic picker: MLS, motorsport and companies (2026-12-16) |
+| 54963 | 49 | 917. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16) |
+| 55012 | 30 | 918. Teams and stocks: games and prices one height (2026-12-16) |
+| 55042 | 71 | 919. The invite page: a friend's invite claims a place in line (2026-12-16) |
+| 55113 | 67 | 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16) |
+| 55180 | 117 | 921. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16) |
+| 55297 | 92 | 922. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16) |
+| 55389 | 79 | 923. A category's thumbnail, changed from the Categories page: a popup, a strict upload, and a browser of every thumbnail (2026-12-16) |
+| 55468 | 72 | 924. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16) |
+| 55540 | 138 | 925. Episode quality, phase 2: the text handed to the voice is words (2026-12-16) |
+| 55678 | 89 | 926. The category icon audit: every category named, no placeholder in the tree (2026-12-16) |
+| 55767 | 56 | 927. Logos in the topic picker: MLS, motorsport and companies (2026-12-16) |

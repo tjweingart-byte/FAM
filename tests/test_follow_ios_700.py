@@ -339,7 +339,7 @@ def test_the_first_mix_is_asked_once_after_the_first_runs_save():
     # The editor's first-run call, the door's (§735) and the definition.
     assert _all_swift().count("followMix()") == 3
     door = _swift("Views/Door.swift")
-    arrive = door[door.index("func arrive(_ model: AppModel)"):][:1400]
+    arrive = door[door.index("func arrive(_ model: AppModel"):][:1400]
     assert arrive.index("savePreference(body)") < arrive.index("api.followMix()")
     assert "if !labels.isEmpty { Task { _ = try? await api.followMix() } }" in arrive
     assert "func followMix() async throws -> Bool" in _swift("API.swift")

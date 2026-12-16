@@ -1,4 +1,4 @@
-"""MLS and motorsport logos in the topic picker (PROBLEMS.md §918,
+"""MLS and motorsport logos in the topic picker (PROBLEMS.md §927,
 COMPANY_LOGOS.md step 1).
 
 The same TheSportsDB pipeline as every team's (§819): four more leagues,

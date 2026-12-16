@@ -30,6 +30,7 @@ import sqlite3
 import threading
 import secrets
 import time
+import statistics
 from contextlib import asynccontextmanager
 from urllib.parse import quote, urlparse
 from collections import OrderedDict, defaultdict, deque
@@ -122,6 +123,7 @@ import communities
 import accounts as accounts_mod
 import viral_loops as viral_loops_mod
 import waitlist as waitlist_mod
+import invites as invites_mod
 import website_episodes as website_episodes_mod
 import picture_cache
 import request_times
@@ -547,6 +549,17 @@ def _seed_categories() -> None:
                       "ranking continues on the hand-written tags")
 
 
+def _migrate_college_follows() -> None:
+    """`college_sports.migrate_store` over every listener (§920). Never
+    raises: a follow left as it was still plays."""
+    try:
+        import college_sports
+
+        college_sports.migrate_store(PREFS)
+    except Exception:  # noqa: BLE001
+        log.exception("could not migrate college follows")
+
+
 def _announce_storage() -> None:
     """Say at startup whether a redeploy will erase this deployment's listeners.
 
@@ -828,6 +841,10 @@ async def lifespan(_: FastAPI):
     # Episodes still filed under a node the owner took out (§600): moved to
     # what it became, or unfiled for Nando - in a thread, never awaited.
     asyncio.get_running_loop().run_in_executor(None, _refile_owner_edits)
+    # A school followed from the old college league circles becomes its
+    # football and men's basketball (§920): in a thread, never awaited, and
+    # a second boot finds nothing to move.
+    asyncio.get_running_loop().run_in_executor(None, _migrate_college_follows)
     # The rule-book lock, read and verified at boot (§348) and again before
     # every agent call. Says in the log which agents it holds and why.
     agent_rulebooks.load()
@@ -1114,7 +1131,7 @@ async def lifespan(_: FastAPI):
 
     if episode_logos_mod.configured()[0] and worker_role.runs_here("episode_logos"):
         _BACKGROUND.add(asyncio.create_task(episode_logos_mod.run_forever()))
-    # Company logos (§918): Commons' files for the picker, weekly, waiting
+    # Company logos (§927): Commons' files for the picker, weekly, waiting
     # on the same review page. Never in staging (`WIKIPEDIA=0` there).
     import company_logos as company_logos_mod
 
@@ -2435,6 +2452,16 @@ def erase_listener(user_id: str) -> dict:
     except Exception:
         log.exception("could not erase waitlist rows for %r", user_id)
         removed["waitlist"] = -1
+    try:
+        removed["invite_visits"] = INVITES.forget(user_id)
+    except Exception:
+        log.exception("could not erase invite visits for %r", user_id)
+        removed["invite_visits"] = -1
+    try:
+        removed["first_run"] = FIRST_RUN.forget(user_id)
+    except Exception:
+        log.exception("could not erase the first run for %r", user_id)
+        removed["first_run"] = -1
     # How far they got through each episode (§309). The episodes' quality
     # rows stay: they are about the writing, not the listener.
     try:
@@ -3148,6 +3175,10 @@ class CredentialsRequest(BaseModel):
     #: The sign-up checkbox: "I agree to the Terms and the Privacy Policy"
     #: (clickwrap, §228). Required on sign-up from a client that draws it.
     accept_terms: bool = False
+    #: The invite page's visit id (`invites.py`): sent by `/invite/<code>`
+    #: only, so the claim is stamped on that visit. Optional; nothing else
+    #: sends it (`old-clients`).
+    invite_visit: str = Field("", max_length=40)
     #: Native clients only. See `_maybe_token` - a browser must never ask for
     #: this, because reading the token in script is precisely what the HttpOnly
     #: cookie exists to prevent.
@@ -3174,6 +3205,10 @@ class ProviderRequest(BaseModel):
     #: is kept only so deleting the account can revoke it (5.1.1(v),
     #: `apple_tokens.py`). Optional: without it sign-in is unchanged.
     authorization_code: str = Field("", max_length=2048)
+    #: The invite page's visit id (`invites.py`): sent by `/invite/<code>`
+    #: only, so the claim is stamped on that visit. Optional; nothing else
+    #: sends it (`old-clients`).
+    invite_visit: str = Field("", max_length=40)
     want_token: bool = False
 
 
@@ -3272,7 +3307,35 @@ async def auth_me(request: Request) -> dict:
     # (§329). `/api/voice/wake` is the same for a return to the foreground.
     _wake_for(listener)
     # The wake needs the loop; the four store reads below do not (§761).
-    return await run_in_threadpool(_auth_me_body, listener)
+    # `app_first_open` (the spec's phase 2): the first time an account is
+    # seen signed in inside the iPhone app, which asks this on every open
+    # and after every sign-in.
+    # The stamp is a store write, so it goes with the reads (§761).
+    opened = bool(listener.is_authenticated and _from_app(request))
+    return await run_in_threadpool(_auth_me_opened, listener, opened)
+
+
+def _auth_me_opened(listener, opened: bool) -> dict:
+    if opened:
+        _first_run(listener.user_id, "opened")
+    return _auth_me_body(listener)
+
+
+def _from_app(request: Request) -> bool:
+    """Whether the request came from the iPhone app (`X-FAM-Client: ios/...`)."""
+    parsed = client_versions.parse(request.headers.get(client_versions.HEADER, ""))
+    return bool(parsed and parsed[0] == "ios")
+
+
+def _first_run(user_id: str, step: str) -> None:
+    """Stamp one step of an account's first run (`invites.FirstRun`).
+    Never raises: a count is not worth failing a sign-in or a play over."""
+    if not user_id:
+        return
+    try:
+        FIRST_RUN.stamp(user_id, step)
+    except Exception:  # noqa: BLE001
+        log.exception("could not stamp first run step %r", step)
 
 
 def _auth_me_body(listener) -> dict:
@@ -3490,6 +3553,7 @@ async def auth_signup(req: CredentialsRequest, request: Request) -> dict:
     _waitlist_after_signup(listener.user_id, req.referral_code or "")
     # An invite link's sign-up off the waitlist (§735): its inviter too.
     _invite_after_signup(listener.user_id, req.referral_code or "")
+    _invite_claimed(req.invite_visit, listener.user_id)
     signed_up = listener
     listener = ACCOUNTS.listener_of(listener.user_id)
     if signed_up.has_account and not listener.has_account:
@@ -3599,7 +3663,13 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
         _record_terms(request, listener.user_id)
     if is_new:
         _waitlist_after_signup(listener.user_id, req.referral_code or "")
+        # Off the waitlist an invite still names its inviter and makes the
+        # two friends, as the email sign-up does (`auth_signup`): this was
+        # missing, so an Apple or Google account made from an invite with
+        # the gate off lost its inviter (phase 0 audit, 12.16).
+        _invite_after_signup(listener.user_id, req.referral_code or "")
         listener = ACCOUNTS.listener_of(listener.user_id)
+    _invite_claimed(req.invite_visit, listener.user_id)
 
     old = _session_token(request)
     token, _user_id = ACCOUNTS.new_session(listener.user_id)
@@ -3804,13 +3874,16 @@ def _known_subject(topic: str) -> str:
 
 
 def _invite_link(request: Request, code: str) -> str:
-    """Where an invite sends somebody (§735): the waitlist's referral link
-    while the gate is on - nobody new gets into the app then - and the app's
-    own invite door once it is off. Never relative: it is pasted elsewhere."""
-    if settings.waitlist:
-        return _referral_link(request, code)
+    """Where an invite sends somebody: the invite page, `/invite/<code>`
+    (beta-invite-onboarding-spec.md, phase 1), gate on or off. It names the
+    inviter, plays a sample and claims a place - in the line while the
+    waitlist runs (the owner 12.16: a friend's invite puts people in line,
+    never lets them in), an account once it is off - then shows the App
+    Store. It replaced §735's `/waitlist?referralCode=` / `/app?invite=`,
+    both of which still work for links already sent. Never relative: it is
+    pasted elsewhere."""
     base = _public_base(request) or settings.app_home_url
-    return f"{base}{APP_PATH}?invite={code}"
+    return f"{base}{INVITE_PATH}/{code}"
 
 
 @app.get("/api/invite")
@@ -3834,11 +3907,8 @@ async def invite_door(code: str, request: Request) -> dict:
     (rule `private-mode`). A code that names nobody, or somebody blocked,
     suspended or gone, is a 404 and the app opens its ordinary front door."""
     _read_limit(request)
-    inviter = WAITLIST.user_for_code(code[:64])
-    me = _listener(request)
-    if (not inviter or inviter == me or MODERATION.is_suspended(inviter)
-            or (me and MODERATION.is_apart(me, inviter))
-            or not ACCOUNTS.account(inviter)):
+    inviter = _inviter_for(code, _listener(request))
+    if not inviter:
         raise HTTPException(status_code=404, detail="That invite has expired.")
     person = SOCIAL.person(inviter)
     prefs = PREFS.get(inviter)
@@ -3857,6 +3927,363 @@ async def invite_door(code: str, request: Request) -> dict:
     return {"name": person.get("name") or "", "handle": person.get("handle") or "",
             "avatar": person.get("avatar") or "", "topics": topics,
             "code": waitlist_mod.clean_code(code)}
+
+
+def _inviter_for(code: str, me: str = "") -> str:
+    """Whose invite code this is, or "" when it names nobody who can invite:
+    unknown, the reader's own, suspended, blocked either way, or gone. One
+    rule for the app's invite door (`/api/invite/<code>`) and the invite
+    page (`/invite/<code>`)."""
+    inviter = WAITLIST.user_for_code((code or "")[:64])
+    if (not inviter or inviter == me or MODERATION.is_suspended(inviter)
+            or (me and MODERATION.is_apart(me, inviter))
+            or not ACCOUNTS.account(inviter)):
+        return ""
+    return inviter
+
+
+def _invite_claimed(visit: str, user_id: str) -> None:
+    """Stamp an invite page's visit as claimed (`invite_claimed`, phase 1).
+    Never raises: the account already exists, and a count is not worth
+    turning a successful claim into an error."""
+    if not visit:
+        return
+    try:
+        INVITES.claimed(visit, user_id)
+    except Exception:  # noqa: BLE001
+        log.exception("could not stamp invite visit %r as claimed", visit)
+
+
+#: Where the invite page lives (beta-invite-onboarding-spec.md, phase 1).
+INVITE_PATH = "/invite"
+_INVITE_TEMPLATE: Optional[str] = None
+
+
+def _invite_template() -> str:
+    global _INVITE_TEMPLATE
+    if _INVITE_TEMPLATE is None:
+        _INVITE_TEMPLATE = (PROJECT_ROOT / "static" / "invite.html").read_text(
+            encoding="utf-8")
+    return _INVITE_TEMPLATE
+
+
+def _apple_web() -> Optional[dict]:
+    """Sign in with Apple on the invite page (the owner 12.16), or None.
+
+    Only when the website's Services ID is set, is one of the audiences the
+    server verifies (`APPLE_CLIENT_IDS`), and the verifier can run: a button
+    drawn otherwise would fail when pressed (`no-dead-controls`). Its return
+    address is the invite page on this server's public host, which is what
+    the Services ID must list in the Apple Developer account."""
+    services_id = settings.apple_web_services_id
+    if not services_id or services_id not in oauth.audiences("apple"):
+        return None
+    if not oauth.available("apple")[0]:
+        return None
+    base = _public_base() or settings.app_home_url
+    return {"client_id": services_id, "redirect_uri": f"{base}{INVITE_PATH}"}
+
+
+def _qr_svg(text: str) -> str:
+    """A QR code for `text` as an SVG data URI, or "" if it cannot be drawn.
+    For the invite page opened on a computer: point the iPhone's camera."""
+    try:
+        import segno  # noqa: PLC0415 - only the invite page needs it
+
+        return segno.make(text, error="m").svg_data_uri(
+            scale=5, border=2, dark="#18151F", light="#F4EFE4")
+    except Exception:  # noqa: BLE001 - a missing picture, not an error
+        log.exception("could not draw the invite page's QR code")
+        return ""
+
+
+def _invite_state(user_id: str) -> dict:
+    """Where an account stands, for the invite page: in line (and where),
+    or let in. Nothing else about the account."""
+    status = WAITLIST.status_of(user_id) if user_id else ""
+    if not status:
+        return {"state": ""}
+    if status == waitlist_mod.ACTIVE or not settings.waitlist:
+        return {"state": "in"}
+    return {"state": "waiting", "place": WAITLIST.place_of(user_id)}
+
+
+def _render_invite(request: Request, code: str, inviter: str,
+                   let_in: str = "", status: int = 200) -> HTMLResponse:
+    """The invite page, with what it shows substituted server-side: the
+    head (a messaging app's preview runs no script, as `/s/` pages know),
+    and `window.FAM_INVITE` - the inviter's name and face, the device, the
+    App Store link, Apple's config, and where the reader stands."""
+    person = SOCIAL.person(inviter) if inviter else {}
+    name = (person.get("name") or "").strip()
+    device = invites_mod.classify(request.headers.get("user-agent", ""))
+    base = _public_base(request) or settings.app_home_url
+    url = f"{base}{INVITE_PATH}/{code}" if code else f"{base}{INVITE_PATH}"
+    me = _listener(request) or ""
+    reader = let_in or (me if me and ACCOUNTS.account(me) else "")
+    data = {
+        "code": code if inviter else "",
+        "inviter": {"name": name, "avatar": person.get("avatar") or ""}
+        if inviter else None,
+        "device": device,
+        "app_store": settings.app_store_url,
+        "waitlist": bool(settings.waitlist),
+        "apple": _apple_web(),
+        "qr": _qr_svg(url) if device["device"] == "desktop" else "",
+        "url": url,
+        "web_app": f"{base}{APP_PATH}",
+        **_invite_state(reader),
+    }
+    title = (f"{name} saved you a spot on FAM" if name
+             else "You're invited to FAM")
+    head = (f"<title>{html.escape(title)}</title>\n"
+            f'<meta name="description" content="FAM turns what you care about '
+            f'into short audio stories.">\n'
+            f'<meta property="og:title" content="{html.escape(title)}">\n'
+            f'<meta property="og:description" content="FAM turns what you care '
+            f'about into short audio stories.">\n'
+            f'<meta property="og:url" content="{html.escape(url)}">')
+    payload = json.dumps(data).replace("</", "<\\/")
+    page = (_invite_template()
+            .replace("<!--FAM_INVITE_HEAD-->", head)
+            .replace("<!--FAM_INVITE_DATA-->",
+                     f"<script>window.FAM_INVITE = {payload};</script>"))
+    return HTMLResponse(page, status_code=status,
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get(INVITE_PATH + "/{code}", include_in_schema=False)
+async def invite_page(code: str, request: Request) -> HTMLResponse:
+    """An invite link (`_invite_link`): "<Name> saved you a spot", a sample,
+    and Claim my spot (beta-invite-onboarding-spec.md, phase 1).
+
+    Open to everybody - it is the first thing a person who has never heard
+    of FAM sees - and served whatever the waitlist says: claiming here puts
+    the person in line while it runs (the owner 12.16) and makes an account
+    once it is off. A code that names nobody gets the same page without an
+    inviter, 404, so a stale link still lands somewhere that works."""
+    inviter = _inviter_for(code, _listener(request) or "")
+    return _render_invite(request, waitlist_mod.clean_code(code) if inviter else "",
+                          inviter, status=200 if inviter else 404)
+
+
+@app.get(INVITE_PATH, include_in_schema=False)
+async def invite_page_let_in(request: Request, c: str = "") -> HTMLResponse:
+    """The same page reached from the let-in email (`waitlist_notify`):
+    `?c=` is the account's let-in code, which already names one account and
+    does one harmless thing (`/claim/<code>`); here it only decides whether
+    the page shows the App Store button. It signs nobody in."""
+    user = WAITLIST.user_for_claim(c[:64]) if c else ""
+    inviter = WAITLIST.inviter_of(user) if user else ""
+    return _render_invite(request, "", inviter, let_in=user)
+
+
+@app.post("/api/invite/{code}/open")
+async def invite_opened(code: str, request: Request) -> dict:
+    """`invite_opened`: the page's own script reports the open, so a
+    crawler fetching the link for a preview is never counted (`share-link`).
+    Returns the visit id the claim and the install tap are stamped on."""
+    _rate_limit(request)
+    inviter = _inviter_for(code, _listener(request) or "")
+    device = invites_mod.classify(request.headers.get("user-agent", ""))
+    visit = await asyncio.to_thread(
+        INVITES.opened, waitlist_mod.clean_code(code) if inviter else "",
+        inviter, device["device"], device["browser"])
+    return {"visit": visit}
+
+
+@app.post("/api/invite/visit/{visit}/install")
+async def invite_install_tapped(visit: str, request: Request) -> dict:
+    """`install_tapped`: the App Store button was tapped on this visit."""
+    _rate_limit(request)
+    stamped = await asyncio.to_thread(INVITES.install_tapped, visit)
+    return {"ok": bool(stamped)}
+
+
+@app.get("/api/invite/state/me")
+async def invite_state_me(request: Request) -> dict:
+    """Where the signed-in reader stands, for the invite page after a claim:
+    in line (and where) or let in. Nothing for a guest."""
+    _read_limit(request)
+    me = _listener(request) or ""
+    if not me or not ACCOUNTS.account(me):
+        return {"state": ""}
+    return _invite_state(me)
+
+
+# ---------------- The first open in the app (the spec's phase 2) ----------------
+#
+# beta-invite-onboarding-spec.md, phase 2: after "Who are you?" and the
+# topics, a welcome screen shows the inviter, already a friend, and one play
+# button. Its brief waits for the tap (the owner 12.16; `post-episode-grid`):
+# the inviter's latest listen, or the day's top story when the inviter is in
+# private mode (the owner 12.16) or has nothing to offer.
+
+#: How many of the inviter's newest history rows are looked through.
+WELCOME_HISTORY_SCAN = 40
+
+
+def _welcome_inviter(user: str) -> str:
+    """The account that invited `user`, if it may still be shown: not
+    suspended, not blocked either way, not gone. "" otherwise."""
+    inviter = WAITLIST.inviter_of(user)
+    if (not inviter or inviter == user or MODERATION.is_suspended(inviter)
+            or MODERATION.is_apart(user, inviter) or not ACCOUNTS.account(inviter)):
+        return ""
+    return inviter
+
+
+def _connect_inviter(user: str, inviter: str) -> bool:
+    """Make the two friends if they are not yet (`op-follow-graph`: a friend
+    is a mutual follow), recorded as the invite's. A claim already did this
+    (`_waitlist_after_signup`, `_invite_after_signup`); this covers an
+    account whose claim could not (a store that failed at sign-up). A follow
+    either has since undone is left undone: only a pair where neither side
+    follows the other is joined. Never raises."""
+    try:
+        mine = SOCIAL.is_following(user, inviter)
+        theirs = SOCIAL.is_following(inviter, user)
+        if not mine and not theirs:
+            for a, b in ((user, inviter), (inviter, user)):
+                SOCIAL.follow(a, b, via="invite")
+            return True
+        return bool(mine and theirs)
+    except Exception:  # noqa: BLE001 - the welcome screen draws without it
+        log.exception("could not connect %r to their inviter", user)
+        return False
+
+
+def _brief_from(item: dict, source: str) -> dict:
+    query = item.get("query") or ""
+    minutes = as_minutes(item.get("minutes") or BROWSE_MINUTES)
+    title = item.get("title") or query
+    return {"source": source, "query": query, "minutes": minutes,
+            "title": content_filter.scrub(title),
+            "episode": item.get("episode") or "",
+            "picture": _picture_url(query, title, minutes)}
+
+
+def _inviter_brief(user: str, inviter: str) -> Optional[dict]:
+    """The inviter's latest listen that the new account may hear: never
+    while the inviter is in private mode (`private-mode`, the owner 12.16),
+    never their own search unless they made searches public (§282, as the
+    player's faces), never an attachment's (never kept), never an episode a
+    reviewer took down, and only one still kept, so the tap replays it and
+    writes nothing. None when there is none."""
+    if not _listening_shown([inviter]):
+        return None
+    public_searches = PREFS.get(inviter).searches_public
+    try:
+        items = SAVED.history(inviter, limit=WELCOME_HISTORY_SCAN)
+    except Exception:  # noqa: BLE001
+        log.exception("could not read the inviter's history")
+        return None
+    for item in items:
+        if item.get("context"):
+            continue
+        if item.get("surface") == "search" and not public_searches:
+            continue
+        query = item.get("query") or ""
+        minutes = as_minutes(item.get("minutes") or BROWSE_MINUTES)
+        if not query or _episode_removed(user, query, minutes):
+            continue
+        episode = item.get("episode") or ""
+        if episode and (SCRIPT_CACHE is None
+                        or not SCRIPT_CACHE.resolve_episode(episode)):
+            episode = ""
+        if not episode:
+            episode = _kept_under_question(item)
+        if not episode:
+            continue
+        return _brief_from({**item, "episode": episode}, "inviter")
+    return None
+
+
+def _top_story_brief(request: Request, user: str) -> Optional[dict]:
+    """The day's top story: the first of the Trending rail (`rank_world`'s
+    order, `two-crowd-rows`) whose episode is kept, its audio kept first;
+    else the top of "Most played episodes today" with kept audio (the
+    sign-up samples). None when the deployment holds neither."""
+    if SCRIPT_CACHE is not None:
+        entries = _explore_rail_entries(request, user, "trending", SCRIPT_CACHE)
+        entries = [e for e in entries
+                   if not _episode_removed(user, e.get("query") or "",
+                                           as_minutes(e.get("minutes") or BROWSE_MINUTES))]
+        voiced = [e for e in entries
+                  if _audio_is_kept(e.get("query") or "",
+                                    as_minutes(e.get("minutes") or BROWSE_MINUTES))]
+        for entry in voiced or entries:
+            return _brief_from(entry, "top")
+    for sample in _welcome_episodes():
+        if not _episode_removed(user, sample.get("query") or "",
+                                as_minutes(sample.get("minutes") or BROWSE_MINUTES)):
+            return _brief_from(sample, "top")
+    return None
+
+
+def _entry_welcome(request: Request, user: str) -> dict:
+    inviter = _welcome_inviter(user)
+    out: dict = {"inviter": None, "friends": False, "brief": None}
+    if inviter:
+        person = SOCIAL.person(inviter)
+        out["inviter"] = {"name": person.get("name") or "",
+                          "handle": person.get("handle") or "",
+                          "avatar": person.get("avatar") or ""}
+        out["friends"] = _connect_inviter(user, inviter)
+        out["brief"] = _inviter_brief(user, inviter)
+    if out["brief"] is None:
+        out["brief"] = _top_story_brief(request, user)
+    return out
+
+
+@app.post("/api/entry/welcome")
+async def entry_welcome(request: Request) -> dict:
+    """The welcome screen's answer (the spec's phase 2): the inviter, made a
+    friend if the claim did not already (`_connect_inviter`, so a POST), and
+    the first brief - the inviter's latest listen, else the day's top story.
+    Never generates: the brief is a kept episode, played by its id. An
+    account with no inviter gets the top story alone."""
+    _read_limit(request)
+    user = _require_account(request)
+    return await asyncio.to_thread(_entry_welcome, request, user)
+
+
+class WaitlistInviteRequest(BaseModel):
+    code: str = Field(..., min_length=1, max_length=200)
+
+
+@app.post("/api/waitlist/invite")
+async def waitlist_add_invite(req: WaitlistInviteRequest, request: Request) -> dict:
+    """The invite code screen (the spec's phase 2): an account in line that
+    arrived without claiming an invite - a forwarded link, the App Store -
+    types its friend's code, or pastes the link. The same bookkeeping as a
+    join by that link (`_waitlist_after_signup`): who invited them, set once;
+    the two made friends; the inviter moved up. It never lets anybody in (the
+    owner 12.16). A code that names nobody is a 404; an account that already
+    has an inviter keeps it (409)."""
+    _rate_limit(request)
+    user = _require_account(request)
+    if WAITLIST.status_of(user) != waitlist_mod.WAITLISTED:
+        raise HTTPException(status_code=409, detail="You are already in.")
+    if WAITLIST.inviter_of(user):
+        raise HTTPException(status_code=409,
+                            detail="Your invite is already on your account.")
+    raw = req.code.strip()
+    found = re.search(r"(?:/invite/|[?&](?:invite|referralCode)=)([A-Za-z0-9_-]+)", raw)
+    code = waitlist_mod.clean_code(found.group(1) if found else raw)
+    inviter = _inviter_for(code, user)
+    if not inviter:
+        raise HTTPException(status_code=404, detail="That invite code didn\u2019t work.")
+    await asyncio.to_thread(_waitlist_after_signup, user, code)
+    if WAITLIST.inviter_of(user) != inviter:
+        # Past its hourly cap (`Waitlist.join`): the person stays in line,
+        # and is told rather than shown a friend who is not there.
+        raise HTTPException(status_code=429,
+                            detail="That invite can\u2019t be used right now. Try again later.")
+    person = SOCIAL.person(inviter)
+    return {"ok": True, "inviter": {"name": person.get("name") or "",
+                                    "handle": person.get("handle") or "",
+                                    "avatar": person.get("avatar") or ""}}
 
 
 @app.get("/api/account")
@@ -6977,6 +7404,43 @@ async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -
             f"The voice could not be heard: {exc}")[:400]) from exc
 
 
+class VoiceSpeedTrialRequest(BaseModel):
+    voice: str = Field("", max_length=60)
+    speed: float = Field(1.0, ge=0.5, le=2.0)
+
+
+@app.get("/api/admin/voice/speed")
+async def admin_voice_speeds(request: Request) -> dict:
+    """The voices waiting for a speed (§925, P2.5): each at 1.0 and at its
+    proposed speed, and whether `voice_speed` has it on yet."""
+    _require_admin(request)
+    import expression_trial
+
+    return {"voices": expression_trial.speed_trials(),
+            "sentences": expression_trial.SPEED_SENTENCES}
+
+
+@app.post("/api/admin/voice/speed")
+async def admin_hear_voice_speed(req: VoiceSpeedTrialRequest, request: Request) -> dict:
+    """The same three sentences in one voice at one speed, made as an
+    episode is and kept nowhere. Changes nothing a listener hears."""
+    _require_admin(request)
+    import expression_trial
+    import voice_check
+
+    try:
+        return await expression_trial.take(
+            text=expression_trial.SPEED_SENTENCES, voice=req.voice,
+            speed=req.speed)
+    except expression_trial.TrialError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except voice_check.VoiceCheckUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - the voice's own words
+        raise HTTPException(status_code=502, detail=(
+            f"The voice could not be heard: {exc}")[:400]) from exc
+
+
 @app.post("/api/admin/voices")
 async def admin_add_voice(req: BankVoiceRequest, request: Request) -> dict:
     """Add a voice to the bank (§147). `tools/voice_bank.py add` calls this.
@@ -7262,6 +7726,16 @@ async def admin_hard_words(request: Request) -> dict:
     return {"words": rows, "scan": dict(hard_words.STATE),
             "dictionary": hard_words.available(),
             "hearing": dict(voice_check.STATE)}
+
+
+@app.get("/api/admin/voice-residue")
+async def admin_voice_residue(request: Request) -> dict:
+    """What reached the voice that was not words, by token, over the last
+    two weeks (§925, `rule:voice-text-is-words`): each token is a gap in
+    `spoken_text` waiting for its rule."""
+    _require_admin(request)
+    rows = pipeline_errors.store().since(time.time() - 14 * 86400)
+    return {"tokens": pipeline_errors.residue_tokens(rows)}
 
 
 @app.post("/api/admin/hard-words/scan")
@@ -8366,6 +8840,10 @@ daily_edition.NEVER_AHEAD = ACCOUNTS.demo_ids  # §849
 #: The pre-launch waitlist (WAITLIST.md): columns on the accounts row, read and
 #: written through the accounts store's own connection.
 WAITLIST = waitlist_mod.Waitlist(ACCOUNTS)
+#: The invite page's visits (`invites.py`), beside the waitlist's tables.
+INVITES = invites_mod.InviteVisits(ACCOUNTS)
+#: The first run in the app, per account (the spec's phase 2 funnel).
+FIRST_RUN = invites_mod.FirstRun(ACCOUNTS)
 if settings.waitlist:
     # Every route that creates an account (email, phone, Google, Apple) starts
     # it on the list - one switch in the INSERT, not a step each route has to
@@ -8731,6 +9209,11 @@ app.add_middleware(_time_requests)
 #: one (§821). `/api/image/` is a photo the status page shows
 #: its owner, named by its own hash (§330).
 WAITLIST_OPEN_PREFIXES = ("/api/auth/", "/api/waitlist/", "/api/admin/",
+                          # The invite page's reads and events (phase 1):
+                          # it is shown to people with no account yet. Its
+                          # own invite link (`/api/invite`, no slash) stays
+                          # an account's.
+                          "/api/invite/",
                           "/api/thumb/", "/api/image/", "/api/logo/",
                           "/api/team-logo/")
 WAITLIST_OPEN_PATHS = frozenset({
@@ -12401,9 +12884,33 @@ async def follow_tree(request: Request) -> dict:
     # The onboarding interests' drawings ride along in `icons` (the category
     # audit, docs/icon-audit.md): the door's rows for them read the server's
     # choice, not a word list.
-    return subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
+    tree = subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
         episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(topics_mod.follow_tree()))),
         catalogue=[i.label for i in topics_mod.INTEREST_CATALOGUE])
+    # College Sports (§920): one circle for every school, each school's own
+    # sports under it. Added beside the old college league circles, which
+    # stay for the clients already installed (`rule:old-clients`); a client
+    # that reads `college` draws it in their place.
+    return {**(tree or {}), "college": await asyncio.to_thread(_college_block)}
+
+
+#: How long one `college` block answers for: the logos approved since are
+#: on it within a minute, and the tree's page never rebuilds it per tap.
+COLLEGE_BLOCK_SECONDS = 60.0
+_COLLEGE_BLOCK: dict = {"at": 0.0, "block": None}
+
+
+def _college_block(now: Optional[float] = None) -> dict:
+    """`college_sports.follow_block` with each school's approved logo."""
+    import college_sports
+    import episode_logos
+
+    now = time.time() if now is None else now
+    if _COLLEGE_BLOCK["block"] is not None and now - _COLLEGE_BLOCK["at"] < COLLEGE_BLOCK_SECONDS:
+        return _COLLEGE_BLOCK["block"]
+    block = college_sports.follow_block(episode_logos.for_team)
+    _COLLEGE_BLOCK.update(at=now, block=block)
+    return block
 
 
 def _subject_icon(label: str) -> str:
@@ -15804,6 +16311,10 @@ async def record_event(req: EventRequest, request: Request):
                          thread=req.thread)
     )
     SOCIAL.seen(_listener(request))
+    # `first_listen_completed` (the spec's phase 2): the first episode heard
+    # to 85%, which is when the app sends `complete`.
+    if req.kind == "complete":
+        _first_run(_listener(request), "listen_completed")
     return {"ok": True, "remembered": True}
 
 
@@ -18341,6 +18852,8 @@ async def audio(
     if (user and _remembers(request) and not link_failed and not reconnect
             and not private):
         SOCIAL.seen(user)
+        # `first_listen_started` (the spec's phase 2), with the play row.
+        _first_run(user, "listen_started")
         play_row = EVENTS.record(
             topics_mod.Event(
                 user, "play", topic_id, plan.query,
@@ -18441,6 +18954,7 @@ async def _linked_audio(request: Request, user: str, plan, pipeline, linked: dic
     seconds = linked["frames"] / sample_rate if sample_rate else 0.0
     if user and _remembers(request) and not private:
         SOCIAL.seen(user)
+        _first_run(user, "listen_started")
         EVENTS.record(topics_mod.Event(
             user, "play", topic_id, plan.query,
             _event_tags(topic_id, plan.query, plan.minutes, linked["episode"])))
@@ -19805,7 +20319,7 @@ async def admin_team_logo_run(req: TeamLogoRun, request: Request) -> dict:
         raise HTTPException(status_code=422,
                             detail=f"Unknown league: {', '.join(unknown)}.")
     if req.leagues == [episode_logos_mod.COMPANIES]:
-        # Companies come from Wikimedia, not TheSportsDB (§918).
+        # Companies come from Wikimedia, not TheSportsDB (§927).
         import company_logos as company_logos_mod
 
         ok, why = company_logos_mod.configured()
@@ -19813,11 +20327,16 @@ async def admin_team_logo_run(req: TeamLogoRun, request: Request) -> dict:
             raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
         _BACKGROUND.add(asyncio.create_task(company_logos_mod.refresh()))
         return {"started": True, "leagues": req.leagues}
+    import company_logos as company_logos_mod
+
     ok, why = episode_logos_mod.configured()
     if not ok:
         raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
     _BACKGROUND.add(asyncio.create_task(
         episode_logos_mod.refresh(req.leagues or None)))
+    if not req.leagues and company_logos_mod.configured()[0]:
+        # "All" on the page: the companies too (§927).
+        _BACKGROUND.add(asyncio.create_task(company_logos_mod.refresh()))
     return {"started": True, "leagues": req.leagues or list(episode_logos_mod.GROUPS)}
 
 
@@ -19890,6 +20409,18 @@ async def admin_claude_prompt_script(request: Request):
     if not _admin_configured():
         raise HTTPException(status_code=404, detail="Not found")
     page = PROJECT_ROOT / "admin_ui" / "claude_prompt.js"
+    return Response(page.read_text(encoding="utf-8"),
+                    media_type="application/javascript; charset=utf-8",
+                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+
+@app.get("/admin/thumb-logic.js", include_in_schema=False)
+async def admin_thumb_logic_script(request: Request):
+    """The thumbnail browser's logic (§923): search, scope, sorts, the
+    upload gate's sentences and best matches. The script holds no data."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    page = PROJECT_ROOT / "admin_ui" / "thumb_logic.js"
     return Response(page.read_text(encoding="utf-8"),
                     media_type="application/javascript; charset=utf-8",
                     headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
@@ -20126,6 +20657,174 @@ async def admin_thumbnail_upload(request: Request) -> dict:
     log.info("thumbnails: %s uploaded by an admin (%s)", thumb.node_id, req.mode)
     return {"node": thumb.node_id, "status": thumb.status, "mode": req.mode,
             "thumbnail": thumb.as_dict()}
+
+
+# ------------------------------------------- category thumbnails (§923)
+#
+# The Categories page's own way to change one category's picture: a popup
+# per category (`GET /api/admin/categories/thumbnail`), a strict upload
+# (`.../thumbnail/upload`), choosing from the library (`PUT`, which is also
+# Undo), and the whole library for the browser page. `thumbnail_library.py`
+# does the work; these check who is asking and translate refusals.
+
+
+def _admin_who(request: Request) -> str:
+    """Who made a change, for the history: the admin account's email, or
+    "admin token" for a terminal."""
+    listener = _admin_listener(request)
+    if listener is not None and _allowed_admin(listener):
+        return listener.email or listener.user_id
+    return "admin token"
+
+
+def _library_refusal(exc) -> JSONResponse:
+    body = {"error": str(exc), "detail": str(exc)}
+    if getattr(exc, "code", ""):
+        body["code"] = exc.code
+        body["measured"] = exc.measured
+    return JSONResponse(body, status_code=exc.status)
+
+
+@app.get("/api/admin/categories/thumbnail")
+async def admin_category_thumbnail(request: Request,
+                                   node: str = Query(..., min_length=1, max_length=200)) -> dict:
+    """One category's picture for its popup: its own (with who else wears
+    it), else the one it borrows, its extras, recent history and the spec."""
+    _require_admin(request)
+    import thumbnail_library
+
+    try:
+        return await asyncio.to_thread(thumbnail_library.node_state, thumbnails_mod.store(),
+                                       topics_mod.category_tree(), node)
+    except thumbnail_library.LibraryError as exc:
+        return _library_refusal(exc)
+
+
+class CategoryThumbnailUpload(BaseModel):
+    node: str = Field(..., min_length=1, max_length=200)
+    filename: str = Field("", max_length=300)
+    #: A `data:` URL, as the page's file picker reads it. Its type is never
+    #: trusted: the bytes are sniffed (`thumbnail_library.check`).
+    image: str = Field(..., min_length=1,
+                       max_length=thumbnails_mod.MAX_UPLOAD_BYTES * 4 // 3 + 4096)
+
+
+@app.post("/api/admin/categories/thumbnail/upload")
+async def admin_category_thumbnail_upload(request: Request):
+    """Upload a file and put it on one category in one request (§923): the
+    strict gate, then the library (reusing a picture already there), then
+    the category's row, with history. Refused with a code, the measured
+    values and a sentence; nothing changes on a refusal."""
+    _require_admin(request)
+    import thumbnail_library
+
+    sent = int(request.headers.get("content-length") or 0) * 3 // 4
+    if sent > thumbnail_library.SPEC["max_bytes"] + 4096:
+        measured = {"bytes": sent}
+        return _library_refusal(thumbnail_library.LibraryError(
+            thumbnail_library.message("too_large", measured), 422, "too_large", measured))
+    try:
+        req = CategoryThumbnailUpload.model_validate(await request.json())
+    except (ValueError, ValidationError):
+        return JSONResponse({"error": "Send node, filename and the image as a data URL.",
+                             "detail": "Send node, filename and the image as a data URL."},
+                            status_code=422)
+    _head, _, body = req.image.partition(",")
+    try:
+        data = base64.b64decode(body, validate=True)
+    except (ValueError, binascii.Error):
+        return _library_refusal(thumbnail_library.LibraryError(
+            thumbnail_library.message("unreadable"), 422, "unreadable", {}))
+    try:
+        result = await asyncio.to_thread(
+            thumbnail_library.upload, thumbnails_mod.store(), topics_mod.category_tree(),
+            req.node, data, filename=req.filename, by=_admin_who(request))
+        state = await asyncio.to_thread(thumbnail_library.node_state, thumbnails_mod.store(),
+                                        topics_mod.category_tree(), req.node)
+    except thumbnail_library.LibraryError as exc:
+        return _library_refusal(exc)
+    log.info("thumbnails: %s given an uploaded picture from the Categories page", req.node)
+    return {**result, "category": state}
+
+
+class CategoryThumbnailAssign(BaseModel):
+    node: str = Field(..., min_length=1, max_length=200)
+    #: A library picture's id. Null only with `undo`.
+    thumbnailId: Optional[str] = Field(None, max_length=64)
+    #: The history id of the change to undo: the row goes back exactly as it
+    #: was before it (`thumbnail_library.undo`).
+    undo: Optional[str] = Field(None, max_length=64)
+
+
+@app.put("/api/admin/categories/thumbnail")
+async def admin_category_thumbnail_assign(req: CategoryThumbnailAssign, request: Request):
+    """Put a library picture on a category (chosen on the browser page), or
+    undo a change. Live at once; history written either way."""
+    _require_admin(request)
+    import thumbnail_library
+
+    store, tree, who = thumbnails_mod.store(), topics_mod.category_tree(), _admin_who(request)
+    try:
+        if req.undo:
+            result = await asyncio.to_thread(thumbnail_library.undo, store, tree,
+                                             req.node, req.undo, by=who)
+        elif req.thumbnailId:
+            result = await asyncio.to_thread(thumbnail_library.assign, store, tree,
+                                             req.node, req.thumbnailId, by=who)
+        else:
+            raise thumbnail_library.LibraryError("Choose a thumbnail.", 422)
+        state = await asyncio.to_thread(thumbnail_library.node_state, store, tree, req.node)
+    except thumbnail_library.LibraryError as exc:
+        return _library_refusal(exc)
+    return {**result, "category": state}
+
+
+@app.get("/api/admin/thumbnail-library")
+async def admin_thumbnail_library(request: Request,
+                                  for_node: str = Query("", alias="for", max_length=200)) -> dict:
+    """The whole library as metadata, unpaged (the plan's P4: hundreds to a
+    few thousand pictures, filtered in the browser). Files any live picture
+    not yet in it first. With `for`, that category's history too, for its
+    best matches."""
+    _require_admin(request)
+    import thumbnail_library
+
+    store, tree = thumbnails_mod.store(), topics_mod.category_tree()
+
+    def read() -> dict:
+        thumbnail_library.sync(store, tree)
+        out = {"items": thumbnail_library.library(store), "spec": thumbnail_library.SPEC}
+        if for_node:
+            out["history"] = thumbnail_library.history(store, for_node, 200)
+        return out
+    return await asyncio.to_thread(read)
+
+
+@app.get("/api/admin/thumbnail-library/{item_id}/image", include_in_schema=False)
+async def admin_thumbnail_library_image(item_id: str, request: Request) -> Response:
+    """A library picture. Its bytes never change (the address carries its
+    sha), so the admin's browser may keep it."""
+    _require_admin(request)
+    import thumbnail_library
+
+    if not re.fullmatch(r"[0-9a-f]{1,64}", item_id or ""):
+        raise HTTPException(status_code=404, detail="Not found")
+    found = await asyncio.to_thread(thumbnail_library.item_blob,
+                                    thumbnails_mod.store(), item_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    data, mime = found
+    cache = "private, max-age=31536000, immutable"
+    pointer = image_store.pointer_name(data)
+    if pointer:
+        linked = image_store.link(pointer)
+        if linked:
+            return Response(status_code=302, headers={
+                "Location": linked[0], "Cache-Control": f"private, max-age={linked[1]}"})
+        data = await asyncio.to_thread(image_store.resolve_bytes, data)
+        if data is None:
+            raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=data, media_type=mime, headers={"Cache-Control": cache})
 
 
 class ThumbnailRun(BaseModel):
@@ -20961,7 +21660,66 @@ def _drain_notices(base: str = "", home: str = "") -> dict:
     if not base:
         base, home = _notice_bases()
     return waitlist_notify.drain(WAITLIST, base, home,
-                                 testflight=settings.testflight_url)
+                                 testflight=settings.testflight_url,
+                                 app_store=settings.app_store_url,
+                                 still_owed=_reminder_owed)
+
+
+# ---------------- The reminder (beta-invite-onboarding-spec.md, phase 3) ----------------
+#
+# One email, a day after being let in, to anybody who has not opened the
+# app. Email only (the let-in text is the one text an account gets, §597),
+# once per account ever (its outbox row is the record), and only to an
+# account that was sent the let-in email - so never to an admin let in at
+# sign-up, who was never waiting.
+
+#: How long after being let in the reminder is due.
+REMINDER_AFTER_SECONDS = 24 * 3600
+#: How long after being let in it is still sent. Past this the person has
+#: moved on, and a first deploy does not email everybody ever let in.
+REMINDER_WITHIN_SECONDS = 7 * 24 * 3600
+
+
+def _reminder_owed(user_id: str) -> bool:
+    """Whether this account is still owed its reminder: let in, not
+    suspended, not a demo, and no sign of it since - the iPhone app never
+    opened, no listen started anywhere, no sign-in and no visit since the
+    grant (`people.last_seen`, which the web app's surfaces stamp). Asked
+    when the reminder is queued and again just before it is sent."""
+    try:
+        standing = FIRST_RUN.standing(user_id)
+        if (standing is None or standing["status"] != waitlist_mod.ACTIVE
+                or not standing["let_in_at"]):
+            return False
+        let_in = standing["let_in_at"]
+        if standing["opened_at"] or standing["listen_started_at"]:
+            return False
+        if standing["last_login"] > let_in:
+            return False
+        if float(SOCIAL.person(user_id).get("last_seen") or 0) > let_in:
+            return False
+        if MODERATION.is_suspended(user_id) or user_id in ACCOUNTS.demo_ids():
+            return False
+        return True
+    except Exception:  # noqa: BLE001 - when in doubt, no email
+        log.exception("could not tell whether %r is owed a reminder", user_id)
+        return False
+
+
+def _queue_reminders(now: float = 0.0) -> int:
+    """Queue the reminder for every account now owed one. Returns how many."""
+    now = now or time.time()
+    queued = 0
+    for user_id in FIRST_RUN.unopened_let_in(
+            now, REMINDER_AFTER_SECONDS, REMINDER_WITHIN_SECONDS,
+            told=waitlist_mod.NOTIFY_EMAIL, reminded=waitlist_mod.NOTIFY_REMINDER):
+        if not _reminder_owed(user_id):
+            continue
+        if WAITLIST.has_action(user_id, waitlist_mod.NOTIFY_REMINDER):
+            continue
+        WAITLIST.enqueue(user_id, waitlist_mod.NOTIFY_REMINDER, at=now)
+        queued += 1
+    return queued
 
 
 def _kick_notices() -> None:
@@ -20977,6 +21735,14 @@ def _kick_notices() -> None:
 
 async def _drain_notices_forever(every: float = 300.0) -> None:
     while True:
+        try:
+            # The reminders due since the last round (phase 3), then the
+            # drain that sends them with the let-in notices.
+            queued = await asyncio.to_thread(_queue_reminders)
+            if queued:
+                log.info("waitlist reminders queued: %d", queued)
+        except Exception:  # noqa: BLE001
+            log.exception("could not queue waitlist reminders")
         try:
             result = await asyncio.to_thread(_drain_notices)
             if result["sent"] or result["failed"]:
@@ -21039,6 +21805,10 @@ class WaitlistJoinRequest(BaseModel):
     #: send one (`old-clients`) - and set in the INSERT, as it was.
     password: str = Field("", max_length=accounts_mod.MAX_PASSWORD)
     referral_code: str = Field("", max_length=64)
+    #: The invite page's visit id (`invites.py`): sent by `/invite/<code>`
+    #: only, so the claim is stamped on that visit. Optional; nothing else
+    #: sends it (`old-clients`).
+    invite_visit: str = Field("", max_length=40)
     want_token: bool = False
     #: The join form's checkbox (§228). No longer asked (§749): the Terms
     #: come once let in. Kept when an older client still sends it.
@@ -21156,6 +21926,7 @@ async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     if req.accept_terms:
         _record_terms(request, listener.user_id)
     _waitlist_after_signup(listener.user_id, req.referral_code)
+    _invite_claimed(req.invite_visit, listener.user_id)
     # The account exists whatever the code says: a wrong one is reported
     # beside the join (`ambassador_error`) and the status page can take it
     # again, never a refused join that loses the person.
@@ -21223,6 +21994,9 @@ async def waitlist_me(request: Request) -> dict:
         "referral_code": code,
         "referral_link": _referral_link(request, code),
         "invites": len(invites),
+        # Whether this account already names who invited it: without one,
+        # the app offers its invite code screen once (the spec's phase 2).
+        "invited": bool(WAITLIST.inviter_of(user)),
         "unlock": waitlist_mod.next_unlock(
             len(invites), waitlist_mod.parse_unlocks(settings.waitlist_unlocks)),
         # Five friends earn a free month, from the day the app goes live (§577).
@@ -21973,6 +22747,132 @@ async def admin_waitlist(request: Request) -> dict:
                     **WAITLIST.outbox_summary(waitlist_mod.NOTIFY_ACTIONS)},
         "rows": rows,
     }
+
+
+# ---------------- The funnel (beta-invite-onboarding-spec.md, phase 3) ----------------
+
+#: The steps a person goes through, in order, as the waitlist admin shows
+#: them: the invite page's (`invites.InviteVisits`), the let-in, and the
+#: app's first run (`invites.FirstRun`). The furthest is the last one set.
+FUNNEL_STEPS = ("invite_opened", "claimed", "let_in", "install_tapped",
+                "app_opened", "listen_started", "listen_completed")
+#: How many rows of each kind the admin page is sent.
+FUNNEL_ROWS = 500
+
+
+def _median_hours(pairs) -> Optional[float]:
+    """The median of (later - earlier) in hours, over pairs with both set."""
+    gaps = [max(0.0, b - a) / 3600 for a, b in pairs if a and b]
+    return round(statistics.median(gaps), 1) if gaps else None
+
+
+def _share(part: int, whole: int) -> Optional[int]:
+    return round(100 * part / whole) if whole else None
+
+
+def _admin_funnel() -> dict:
+    demos = set(ACCOUNTS.demo_ids())
+    people: dict[str, dict] = {}
+
+    def who(uid: str) -> dict:
+        if uid not in people:
+            people[uid] = SOCIAL.person(uid) if uid else {}
+        return people[uid]
+
+    def inviter_label(uid: str) -> str:
+        if not uid:
+            return ""
+        p = who(uid)
+        return ("@" + p["handle"]) if p.get("handle") else (p.get("name") or "")
+
+    accounts = [a for a in FIRST_RUN.let_in() if a["user_id"] not in demos]
+    since = FIRST_RUN.since()
+    reminders = WAITLIST.reminders()
+    visits = INVITES.recent(limit=5000)
+    claimed_by = {}
+    for v in visits:  # newest first: the latest claimed visit wins
+        if v["user_id"] and v["user_id"] not in claimed_by:
+            claimed_by[v["user_id"]] = v
+
+    rows = []
+    for a in accounts[:FUNNEL_ROWS]:
+        v = claimed_by.get(a["user_id"], {})
+        steps = {"invite_opened": v.get("opened_at", 0),
+                 "claimed": v.get("claimed_at", 0),
+                 "let_in": a["let_in_at"],
+                 "install_tapped": v.get("install_tapped_at", 0),
+                 "app_opened": a["opened_at"],
+                 "listen_started": a["listen_started_at"],
+                 "listen_completed": a["listen_completed_at"]}
+        p = who(a["user_id"])
+        rows.append({"kind": "account", "name": p.get("name") or a["name"] or "",
+                     "handle": p.get("handle") or "", "email": a["email"],
+                     "inviter": inviter_label(a["inviter"] or v.get("inviter", "")),
+                     "device": v.get("device", ""), "browser": v.get("browser", ""),
+                     "steps": steps,
+                     "furthest": next((k for k in reversed(FUNNEL_STEPS) if steps[k]), ""),
+                     # Let in before the first run was stamped: the app's
+                     # steps are unknown, not missing.
+                     "untracked": a["let_in_at"] < since,
+                     "reminder": reminders.get(a["user_id"])})
+    open_visits = []
+    for v in visits:
+        if v["user_id"] or len(open_visits) >= FUNNEL_ROWS:
+            continue
+        steps = {k: 0 for k in FUNNEL_STEPS}
+        steps["invite_opened"] = v["opened_at"]
+        steps["install_tapped"] = v["install_tapped_at"]
+        open_visits.append({"kind": "visit", "name": "", "handle": "", "email": "",
+                            "inviter": inviter_label(v["inviter"]),
+                            "device": v["device"], "browser": v["browser"],
+                            "steps": steps,
+                            "furthest": next((k for k in reversed(FUNNEL_STEPS)
+                                              if steps[k]), ""),
+                            "untracked": False, "reminder": None})
+
+    # The headline: let-in accounts reaching a first listen, and the median
+    # time it took - over those let in since the stamps began.
+    tracked = [a for a in accounts if a["let_in_at"] >= since]
+    started = [a for a in tracked if a["listen_started_at"]]
+    # The baseline: the accounts let in before, read from `events` (their
+    # first play), the nearest thing the data held before phase 2.
+    before = [a for a in accounts if a["let_in_at"] < since]
+    first_play = EVENTS.first_of("play", [a["user_id"] for a in before])
+    played = [a for a in before if first_play.get(a["user_id"], 0) >= a["let_in_at"]]
+    states = [r["state"] for r in reminders.values()]
+    return {
+        "since": since,
+        "invites": INVITES.counts(),
+        "headline": {
+            "let_in": len(tracked),
+            "app_opened": sum(1 for a in tracked if a["opened_at"]),
+            "listen_started": len(started),
+            "listen_completed": sum(1 for a in tracked if a["listen_completed_at"]),
+            "listen_pct": _share(len(started), len(tracked)),
+            "median_hours": _median_hours(
+                (a["let_in_at"], a["listen_started_at"]) for a in started),
+        },
+        "baseline": {
+            "let_in": len(before),
+            "played": len(played),
+            "played_pct": _share(len(played), len(before)),
+            "median_hours": _median_hours(
+                (a["let_in_at"], first_play[a["user_id"]]) for a in played),
+        },
+        "reminders": {state: states.count(state)
+                      for state in ("waiting", "sent", "skipped", "refused")},
+        "rows": rows + open_visits,
+        "more": max(0, len(accounts) - FUNNEL_ROWS),
+    }
+
+
+@app.get("/api/admin/waitlist/funnel")
+async def admin_waitlist_funnel(request: Request) -> dict:
+    """The invite funnel (beta-invite-onboarding-spec.md, phase 3): each
+    let-in account's furthest step, each unclaimed invite visit's, the
+    headline measure and its baseline. Admin only (404 otherwise)."""
+    _require_admin(request)
+    return await asyncio.to_thread(_admin_funnel)
 
 
 class AdminGrantRequest(BaseModel):

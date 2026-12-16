@@ -425,12 +425,6 @@ class Settings:
     writer_warm: bool = field(
         default_factory=lambda: os.environ.get("WRITER_WARM", "1")
         not in ("0", "false", "False", ""))
-    # Padding a short script back to length reintroduces the filler the opener
-    # was removed for. Off by default: a briefing that ends when it runs out of
-    # substance is better than one stretched to fill the slider.
-    allow_topups: bool = field(
-        default_factory=lambda: os.environ.get("ALLOW_TOPUPS", "0") not in ("0", "false", "False")
-    )
     # always | auto | never. **The default is now `always`** - every episode is
     # researched before it is written.
     #
@@ -2358,6 +2352,14 @@ class Settings:
         default_factory=lambda: os.environ.get("GOOGLE_CLIENT_IDS", ""))
     apple_client_ids: str = field(
         default_factory=lambda: os.environ.get("APPLE_CLIENT_IDS", ""))
+    # Sign in with Apple on the web invite page (`/invite/<code>`; the owner
+    # 12.16, beta-invite-onboarding-spec.md): the Services ID made for the
+    # website in the Apple Developer account. It must also be listed in
+    # `apple_client_ids`, which is what the server verifies against. Unset,
+    # or not listed, the page draws no Apple button - never one that fails
+    # when pressed (`no-dead-controls`) - and claims by email alone.
+    apple_web_services_id: str = field(
+        default_factory=lambda: os.environ.get("APPLE_WEB_SERVICES_ID", "").strip())
     # Where this server is reachable from the internet, for share links.
     # Unset, a share still works and its link comes back relative - what must
     # never happen is a link that names `localhost` being posted to LinkedIn,
@@ -2752,6 +2754,10 @@ class Settings:
     supervisor_repair_timeout_seconds: float = _env_float(
         "SUPERVISOR_REPAIR_TIMEOUT_SECONDS", 2.0)
     supervisor_max_repairs: int = _env_int("SUPERVISOR_MAX_REPAIRS", 4)
+    # The rewrite's token ceiling (§921): high enough that it is never spent
+    # before the sentence ends - at 300 a reply could stop mid-word and be
+    # spoken. A reply that ends on its ceiling is left out all the same.
+    supervisor_repair_max_tokens: int = _env_int("SUPERVISOR_REPAIR_MAX_TOKENS", 1000)
     # His nightly review's one call per sentence, and how many sentences a
     # night (§440): half his flags, half a sample of what he passed.
     supervisor_judge_timeout_seconds: float = _env_float(
