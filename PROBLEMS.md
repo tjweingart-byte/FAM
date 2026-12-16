@@ -55294,10 +55294,10 @@ for that episode would say). Nothing was listened to. The tool's paragraph
 counts (first, second and last paragraph) are not built: kept scripts store
 sentences, not paragraphs. Phases 2-6 are not started.
 
-## 922. Episode quality, phase 2: the text handed to the voice is words (2026-12-16)
+## 923. Episode quality, phase 2: the text handed to the voice is words (2026-12-16)
 
 Phase 2 of the owner's 12.15.26 plan (`docs/EPISODE_QUALITY_PLAN.md`; its
-file names say `_917`, which is §921 and §922 here - Main took §917-§920).
+file names say `_917`, which is §921 and §923 here - Main took §917-§920 and §922).
 Everything here runs on the app server: no worker rebuild, no cache key, and
 kept audio keeps its old reading until it is voiced again. The voice's
 generation settings are not touched anywhere.
@@ -55402,13 +55402,20 @@ imported either afterwards got the tool's module (`trending_bank` has no
 `tools/` first; they pass in the full run because the app's modules are
 imported before them.
 
+**The review before the PR** found two misses in the street rule and fixed
+them: "at 123 Main St." (a house number before the name) and "Main St. is
+closed" (a street opening the text) both kept "St."; at the start of a text a
+lowercase word after "St." makes it a street and a capital makes it a saint,
+so "In St. Paul" stays a saint. With `voice_speed` empty, `_voice_speed`
+now answers 1.0 before asking which voice is speaking.
+
 **CLAUDE.md** had 2 bytes of its 40,000 left; the new rule's line was paid for
 by tightening the Voice paragraph's wording (`<<SAY:>>` lines, no longer the
 canonical form spelled out, since §921 takes every form).
 
-Tests: `tests/test_spoken_text_922.py` (every 4.3 row, the rows already right,
-and counting), `tests/test_voice_residue_922.py`,
-`tests/test_tokenizer_check_922.py`, `tests/test_voice_speed_922.py`.
+Tests: `tests/test_spoken_text_923.py` (every 4.3 row, the rows already right,
+and counting), `tests/test_voice_residue_923.py`,
+`tests/test_tokenizer_check_923.py`, `tests/test_voice_speed_923.py`.
 
 **For the owner:** listen on /admin, Voice bank, Voice speed: ellie at 1.0 and
 1.22, sinco at 1.0 and 0.87. If ellie smears at 1.22, 1.15 (about 151 a

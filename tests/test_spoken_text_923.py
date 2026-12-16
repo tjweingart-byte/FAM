@@ -1,4 +1,4 @@
-"""§922 (episode quality plan, P2.1): the gaps in section 4.3, closed.
+"""§923 (episode quality plan, P2.1): the gaps in section 4.3, closed.
 
 Each row of the plan's table "Written / Handed to the voice", reproduced on
 the commit before this one, with what the voice is given now. The rows the
@@ -43,6 +43,9 @@ from spoken_text import speakable
     ("It was King Jr. Then he left.", "It was King Junior. Then he left."),
     ("He lives on Main St. Then he left.", "He lives on Main Street. Then he left."),
     ("In St. Paul.", "In Saint Paul."),
+    ("He left. In St. Paul.", "He left. In Saint Paul."),
+    ("It is at 123 Main St.", "It is at one hundred twenty-three Main Street."),
+    ("Main St. is closed.", "Main Street is closed."),
     ("the Wall St. Journal", "the Wall Street Journal"),
     # Ranges, said with "to".
     ("Rates of 4.25%-4.50%.", "Rates of four point two five to four point five zero percent."),

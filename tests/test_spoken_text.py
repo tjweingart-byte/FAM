@@ -33,7 +33,7 @@ from spoken_text import cardinal, ordinal, speakable, year
     ("Q3 2024 results.", "Q three twenty twenty-four results."),
     ("The 2010s and the 2000s.", "The twenty tens and the two thousands."),
     ("At 7:30pm, and 8:15am.", "At seven thirty P M, and eight fifteen A M."),
-    ("A 3.5mm jack at 1.5x.", "A three point five millimeters jack at one point five times."),  # §922
+    ("A 3.5mm jack at 1.5x.", "A three point five millimeters jack at one point five times."),  # §923
     ("World War II and Super Bowl LX.", "World War Two and Super Bowl Sixty."),
     ("Henry VIII and Washington DC.", "Henry the Eighth and Washington D C."),
     ("They beat Arsenal 3-1 this season.", "They beat Arsenal three to one this season."),

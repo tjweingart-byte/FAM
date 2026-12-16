@@ -1,4 +1,4 @@
-"""§922 (episode quality plan, P2.5): a bank voice's own playback speed,
+"""§923 (episode quality plan, P2.5): a bank voice's own playback speed,
 built and off until the owner has heard it."""
 import types
 

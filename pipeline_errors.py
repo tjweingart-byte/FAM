@@ -556,13 +556,13 @@ KIND_TIMES = 1000
 _COUNTED = re.compile(r"\b\d+ sentences?\b")
 
 
-#: The kind `pipeline._note_voice_residue` records (§922).
+#: The kind `pipeline._note_voice_residue` records (§923).
 VOICE_RESIDUE = "voice text residue"
 
 
 def residue_tokens(rows: list) -> list:
     """The tokens of "voice text residue" notices, by how many episodes
-    reported each, most first, with the latest question that did (§922;
+    reported each, most first, with the latest question that did (§923;
     /admin lists them beside the words the voice may not know)."""
     tally: dict = {}
     for r in rows:
@@ -876,7 +876,7 @@ EXPLAIN = (
          "After numbers and abbreviations were written as words and hard "
          "names respelled, the text handed to the voice still held a digit "
          "or a symbol. The detail lists each such token. Reported once an "
-         "episode (§922); the chunk was voiced as it was.",
+         "episode (§923); the chunk was voiced as it was.",
          "The voice reads a symbol however it guesses: \"=\" or \"°\" may be "
          "skipped, spelled or said oddly.",
          "A shape the text-to-words step (spoken_text.py) does not yet know.",

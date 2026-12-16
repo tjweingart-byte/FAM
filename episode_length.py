@@ -143,7 +143,7 @@ def count_words(text: str) -> int:
 
     The writer's markers are stripped first; then the text is written as the
     voice is handed it (`spoken_text.speakable`) and whitespace splits words.
-    Until §922 the split ran on the script as written, on the belief that
+    Until §923 the split ran on the script as written, on the belief that
     numbers are already words in a FAM script; they are not - "48,712.35" was
     one word and is nine when said, so budgets, the valve and the time fit
     undercounted markets and sports scripts. Used for budgets, for validation
@@ -425,7 +425,7 @@ def apply_mode(plan, kind: str):
 def voice_speed(voice: str, cfg: Optional[dict] = None,
                 proposed: bool = False) -> float:
     """How much faster (>1) or slower (<1) bank voice `voice` ("remote:x" or
-    "x") is played (§922, P2.5): `voice_speed` in the config, 1.0 for any
+    "x") is played (§923, P2.5): `voice_speed` in the config, 1.0 for any
     voice not listed and while the map is empty. `proposed=True` reads the
     numbers waiting for the owner's ear instead."""
     cfg = cfg or config()

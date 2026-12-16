@@ -7196,7 +7196,7 @@ class VoiceSpeedTrialRequest(BaseModel):
 
 @app.get("/api/admin/voice/speed")
 async def admin_voice_speeds(request: Request) -> dict:
-    """The voices waiting for a speed (§922, P2.5): each at 1.0 and at its
+    """The voices waiting for a speed (§923, P2.5): each at 1.0 and at its
     proposed speed, and whether `voice_speed` has it on yet."""
     _require_admin(request)
     import expression_trial
@@ -7516,7 +7516,7 @@ async def admin_hard_words(request: Request) -> dict:
 @app.get("/api/admin/voice-residue")
 async def admin_voice_residue(request: Request) -> dict:
     """What reached the voice that was not words, by token, over the last
-    two weeks (§922, `rule:voice-text-is-words`): each token is a gap in
+    two weeks (§923, `rule:voice-text-is-words`): each token is a gap in
     `spoken_text` waiting for its rule."""
     _require_admin(request)
     rows = pipeline_errors.store().since(time.time() - 14 * 86400)
