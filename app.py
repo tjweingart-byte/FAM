@@ -122,6 +122,7 @@ import communities
 import accounts as accounts_mod
 import viral_loops as viral_loops_mod
 import waitlist as waitlist_mod
+import invites as invites_mod
 import website_episodes as website_episodes_mod
 import picture_cache
 import request_times
@@ -2429,6 +2430,11 @@ def erase_listener(user_id: str) -> dict:
     except Exception:
         log.exception("could not erase waitlist rows for %r", user_id)
         removed["waitlist"] = -1
+    try:
+        removed["invite_visits"] = INVITES.forget(user_id)
+    except Exception:
+        log.exception("could not erase invite visits for %r", user_id)
+        removed["invite_visits"] = -1
     # How far they got through each episode (§309). The episodes' quality
     # rows stay: they are about the writing, not the listener.
     try:
@@ -3142,6 +3148,10 @@ class CredentialsRequest(BaseModel):
     #: The sign-up checkbox: "I agree to the Terms and the Privacy Policy"
     #: (clickwrap, §228). Required on sign-up from a client that draws it.
     accept_terms: bool = False
+    #: The invite page's visit id (`invites.py`): sent by `/invite/<code>`
+    #: only, so the claim is stamped on that visit. Optional; nothing else
+    #: sends it (`old-clients`).
+    invite_visit: str = Field("", max_length=40)
     #: Native clients only. See `_maybe_token` - a browser must never ask for
     #: this, because reading the token in script is precisely what the HttpOnly
     #: cookie exists to prevent.
@@ -3168,6 +3178,10 @@ class ProviderRequest(BaseModel):
     #: is kept only so deleting the account can revoke it (5.1.1(v),
     #: `apple_tokens.py`). Optional: without it sign-in is unchanged.
     authorization_code: str = Field("", max_length=2048)
+    #: The invite page's visit id (`invites.py`): sent by `/invite/<code>`
+    #: only, so the claim is stamped on that visit. Optional; nothing else
+    #: sends it (`old-clients`).
+    invite_visit: str = Field("", max_length=40)
     want_token: bool = False
 
 
@@ -3484,6 +3498,7 @@ async def auth_signup(req: CredentialsRequest, request: Request) -> dict:
     _waitlist_after_signup(listener.user_id, req.referral_code or "")
     # An invite link's sign-up off the waitlist (§735): its inviter too.
     _invite_after_signup(listener.user_id, req.referral_code or "")
+    _invite_claimed(req.invite_visit, listener.user_id)
     signed_up = listener
     listener = ACCOUNTS.listener_of(listener.user_id)
     if signed_up.has_account and not listener.has_account:
@@ -3593,7 +3608,13 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
         _record_terms(request, listener.user_id)
     if is_new:
         _waitlist_after_signup(listener.user_id, req.referral_code or "")
+        # Off the waitlist an invite still names its inviter and makes the
+        # two friends, as the email sign-up does (`auth_signup`): this was
+        # missing, so an Apple or Google account made from an invite with
+        # the gate off lost its inviter (phase 0 audit, 12.16).
+        _invite_after_signup(listener.user_id, req.referral_code or "")
         listener = ACCOUNTS.listener_of(listener.user_id)
+    _invite_claimed(req.invite_visit, listener.user_id)
 
     old = _session_token(request)
     token, _user_id = ACCOUNTS.new_session(listener.user_id)
@@ -3798,13 +3819,16 @@ def _known_subject(topic: str) -> str:
 
 
 def _invite_link(request: Request, code: str) -> str:
-    """Where an invite sends somebody (§735): the waitlist's referral link
-    while the gate is on - nobody new gets into the app then - and the app's
-    own invite door once it is off. Never relative: it is pasted elsewhere."""
-    if settings.waitlist:
-        return _referral_link(request, code)
+    """Where an invite sends somebody: the invite page, `/invite/<code>`
+    (beta-invite-onboarding-spec.md, phase 1), gate on or off. It names the
+    inviter, plays a sample and claims a place - in the line while the
+    waitlist runs (the owner 12.16: a friend's invite puts people in line,
+    never lets them in), an account once it is off - then shows the App
+    Store. It replaced §735's `/waitlist?referralCode=` / `/app?invite=`,
+    both of which still work for links already sent. Never relative: it is
+    pasted elsewhere."""
     base = _public_base(request) or settings.app_home_url
-    return f"{base}{APP_PATH}?invite={code}"
+    return f"{base}{INVITE_PATH}/{code}"
 
 
 @app.get("/api/invite")
@@ -3828,11 +3852,8 @@ async def invite_door(code: str, request: Request) -> dict:
     (rule `private-mode`). A code that names nobody, or somebody blocked,
     suspended or gone, is a 404 and the app opens its ordinary front door."""
     _read_limit(request)
-    inviter = WAITLIST.user_for_code(code[:64])
-    me = _listener(request)
-    if (not inviter or inviter == me or MODERATION.is_suspended(inviter)
-            or (me and MODERATION.is_apart(me, inviter))
-            or not ACCOUNTS.account(inviter)):
+    inviter = _inviter_for(code, _listener(request))
+    if not inviter:
         raise HTTPException(status_code=404, detail="That invite has expired.")
     person = SOCIAL.person(inviter)
     prefs = PREFS.get(inviter)
@@ -3851,6 +3872,188 @@ async def invite_door(code: str, request: Request) -> dict:
     return {"name": person.get("name") or "", "handle": person.get("handle") or "",
             "avatar": person.get("avatar") or "", "topics": topics,
             "code": waitlist_mod.clean_code(code)}
+
+
+def _inviter_for(code: str, me: str = "") -> str:
+    """Whose invite code this is, or "" when it names nobody who can invite:
+    unknown, the reader's own, suspended, blocked either way, or gone. One
+    rule for the app's invite door (`/api/invite/<code>`) and the invite
+    page (`/invite/<code>`)."""
+    inviter = WAITLIST.user_for_code((code or "")[:64])
+    if (not inviter or inviter == me or MODERATION.is_suspended(inviter)
+            or (me and MODERATION.is_apart(me, inviter))
+            or not ACCOUNTS.account(inviter)):
+        return ""
+    return inviter
+
+
+def _invite_claimed(visit: str, user_id: str) -> None:
+    """Stamp an invite page's visit as claimed (`invite_claimed`, phase 1).
+    Never raises: the account already exists, and a count is not worth
+    turning a successful claim into an error."""
+    if not visit:
+        return
+    try:
+        INVITES.claimed(visit, user_id)
+    except Exception:  # noqa: BLE001
+        log.exception("could not stamp invite visit %r as claimed", visit)
+
+
+#: Where the invite page lives (beta-invite-onboarding-spec.md, phase 1).
+INVITE_PATH = "/invite"
+_INVITE_TEMPLATE: Optional[str] = None
+
+
+def _invite_template() -> str:
+    global _INVITE_TEMPLATE
+    if _INVITE_TEMPLATE is None:
+        _INVITE_TEMPLATE = (PROJECT_ROOT / "static" / "invite.html").read_text(
+            encoding="utf-8")
+    return _INVITE_TEMPLATE
+
+
+def _apple_web() -> Optional[dict]:
+    """Sign in with Apple on the invite page (the owner 12.16), or None.
+
+    Only when the website's Services ID is set, is one of the audiences the
+    server verifies (`APPLE_CLIENT_IDS`), and the verifier can run: a button
+    drawn otherwise would fail when pressed (`no-dead-controls`). Its return
+    address is the invite page on this server's public host, which is what
+    the Services ID must list in the Apple Developer account."""
+    services_id = settings.apple_web_services_id
+    if not services_id or services_id not in oauth.audiences("apple"):
+        return None
+    if not oauth.available("apple")[0]:
+        return None
+    base = _public_base() or settings.app_home_url
+    return {"client_id": services_id, "redirect_uri": f"{base}{INVITE_PATH}"}
+
+
+def _qr_svg(text: str) -> str:
+    """A QR code for `text` as an SVG data URI, or "" if it cannot be drawn.
+    For the invite page opened on a computer: point the iPhone's camera."""
+    try:
+        import segno  # noqa: PLC0415 - only the invite page needs it
+
+        return segno.make(text, error="m").svg_data_uri(
+            scale=5, border=2, dark="#18151F", light="#F4EFE4")
+    except Exception:  # noqa: BLE001 - a missing picture, not an error
+        log.exception("could not draw the invite page's QR code")
+        return ""
+
+
+def _invite_state(user_id: str) -> dict:
+    """Where an account stands, for the invite page: in line (and where),
+    or let in. Nothing else about the account."""
+    status = WAITLIST.status_of(user_id) if user_id else ""
+    if not status:
+        return {"state": ""}
+    if status == waitlist_mod.ACTIVE or not settings.waitlist:
+        return {"state": "in"}
+    return {"state": "waiting", "place": WAITLIST.place_of(user_id)}
+
+
+def _render_invite(request: Request, code: str, inviter: str,
+                   let_in: str = "", status: int = 200) -> HTMLResponse:
+    """The invite page, with what it shows substituted server-side: the
+    head (a messaging app's preview runs no script, as `/s/` pages know),
+    and `window.FAM_INVITE` - the inviter's name and face, the device, the
+    App Store link, Apple's config, and where the reader stands."""
+    person = SOCIAL.person(inviter) if inviter else {}
+    name = (person.get("name") or "").strip()
+    device = invites_mod.classify(request.headers.get("user-agent", ""))
+    base = _public_base(request) or settings.app_home_url
+    url = f"{base}{INVITE_PATH}/{code}" if code else f"{base}{INVITE_PATH}"
+    me = _listener(request) or ""
+    reader = let_in or (me if me and ACCOUNTS.account(me) else "")
+    data = {
+        "code": code if inviter else "",
+        "inviter": {"name": name, "avatar": person.get("avatar") or ""}
+        if inviter else None,
+        "device": device,
+        "app_store": settings.app_store_url,
+        "waitlist": bool(settings.waitlist),
+        "apple": _apple_web(),
+        "qr": _qr_svg(url) if device["device"] == "desktop" else "",
+        "url": url,
+        "web_app": f"{base}{APP_PATH}",
+        **_invite_state(reader),
+    }
+    title = (f"{name} saved you a spot on FAM" if name
+             else "You're invited to FAM")
+    head = (f"<title>{html.escape(title)}</title>\n"
+            f'<meta name="description" content="FAM turns what you care about '
+            f'into short audio stories.">\n'
+            f'<meta property="og:title" content="{html.escape(title)}">\n'
+            f'<meta property="og:description" content="FAM turns what you care '
+            f'about into short audio stories.">\n'
+            f'<meta property="og:url" content="{html.escape(url)}">')
+    payload = json.dumps(data).replace("</", "<\\/")
+    page = (_invite_template()
+            .replace("<!--FAM_INVITE_HEAD-->", head)
+            .replace("<!--FAM_INVITE_DATA-->",
+                     f"<script>window.FAM_INVITE = {payload};</script>"))
+    return HTMLResponse(page, status_code=status,
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get(INVITE_PATH + "/{code}", include_in_schema=False)
+async def invite_page(code: str, request: Request) -> HTMLResponse:
+    """An invite link (`_invite_link`): "<Name> saved you a spot", a sample,
+    and Claim my spot (beta-invite-onboarding-spec.md, phase 1).
+
+    Open to everybody - it is the first thing a person who has never heard
+    of FAM sees - and served whatever the waitlist says: claiming here puts
+    the person in line while it runs (the owner 12.16) and makes an account
+    once it is off. A code that names nobody gets the same page without an
+    inviter, 404, so a stale link still lands somewhere that works."""
+    inviter = _inviter_for(code, _listener(request) or "")
+    return _render_invite(request, waitlist_mod.clean_code(code) if inviter else "",
+                          inviter, status=200 if inviter else 404)
+
+
+@app.get(INVITE_PATH, include_in_schema=False)
+async def invite_page_let_in(request: Request, c: str = "") -> HTMLResponse:
+    """The same page reached from the let-in email (`waitlist_notify`):
+    `?c=` is the account's let-in code, which already names one account and
+    does one harmless thing (`/claim/<code>`); here it only decides whether
+    the page shows the App Store button. It signs nobody in."""
+    user = WAITLIST.user_for_claim(c[:64]) if c else ""
+    inviter = WAITLIST.inviter_of(user) if user else ""
+    return _render_invite(request, "", inviter, let_in=user)
+
+
+@app.post("/api/invite/{code}/open")
+async def invite_opened(code: str, request: Request) -> dict:
+    """`invite_opened`: the page's own script reports the open, so a
+    crawler fetching the link for a preview is never counted (`share-link`).
+    Returns the visit id the claim and the install tap are stamped on."""
+    _rate_limit(request)
+    inviter = _inviter_for(code, _listener(request) or "")
+    device = invites_mod.classify(request.headers.get("user-agent", ""))
+    visit = await asyncio.to_thread(
+        INVITES.opened, waitlist_mod.clean_code(code) if inviter else "",
+        inviter, device["device"], device["browser"])
+    return {"visit": visit}
+
+
+@app.post("/api/invite/visit/{visit}/install")
+async def invite_install_tapped(visit: str, request: Request) -> dict:
+    """`install_tapped`: the App Store button was tapped on this visit."""
+    _rate_limit(request)
+    stamped = await asyncio.to_thread(INVITES.install_tapped, visit)
+    return {"ok": bool(stamped)}
+
+
+@app.get("/api/invite/state/me")
+async def invite_state_me(request: Request) -> dict:
+    """Where the signed-in reader stands, for the invite page after a claim:
+    in line (and where) or let in. Nothing for a guest."""
+    _read_limit(request)
+    me = _listener(request) or ""
+    if not me or not ACCOUNTS.account(me):
+        return {"state": ""}
+    return _invite_state(me)
 
 
 @app.get("/api/account")
@@ -8360,6 +8563,8 @@ daily_edition.NEVER_AHEAD = ACCOUNTS.demo_ids  # §849
 #: The pre-launch waitlist (WAITLIST.md): columns on the accounts row, read and
 #: written through the accounts store's own connection.
 WAITLIST = waitlist_mod.Waitlist(ACCOUNTS)
+#: The invite page's visits (`invites.py`), beside the waitlist's tables.
+INVITES = invites_mod.InviteVisits(ACCOUNTS)
 if settings.waitlist:
     # Every route that creates an account (email, phone, Google, Apple) starts
     # it on the list - one switch in the INSERT, not a step each route has to
@@ -8725,6 +8930,11 @@ app.add_middleware(_time_requests)
 #: one (§821). `/api/image/` is a photo the status page shows
 #: its owner, named by its own hash (§330).
 WAITLIST_OPEN_PREFIXES = ("/api/auth/", "/api/waitlist/", "/api/admin/",
+                          # The invite page's reads and events (phase 1):
+                          # it is shown to people with no account yet. Its
+                          # own invite link (`/api/invite`, no slash) stays
+                          # an account's.
+                          "/api/invite/",
                           "/api/thumb/", "/api/image/", "/api/logo/",
                           "/api/team-logo/")
 WAITLIST_OPEN_PATHS = frozenset({
@@ -20932,7 +21142,8 @@ def _drain_notices(base: str = "", home: str = "") -> dict:
     if not base:
         base, home = _notice_bases()
     return waitlist_notify.drain(WAITLIST, base, home,
-                                 testflight=settings.testflight_url)
+                                 testflight=settings.testflight_url,
+                                 app_store=settings.app_store_url)
 
 
 def _kick_notices() -> None:
@@ -21010,6 +21221,10 @@ class WaitlistJoinRequest(BaseModel):
     #: send one (`old-clients`) - and set in the INSERT, as it was.
     password: str = Field("", max_length=accounts_mod.MAX_PASSWORD)
     referral_code: str = Field("", max_length=64)
+    #: The invite page's visit id (`invites.py`): sent by `/invite/<code>`
+    #: only, so the claim is stamped on that visit. Optional; nothing else
+    #: sends it (`old-clients`).
+    invite_visit: str = Field("", max_length=40)
     want_token: bool = False
     #: The join form's checkbox (§228). No longer asked (§749): the Terms
     #: come once let in. Kept when an older client still sends it.
@@ -21127,6 +21342,7 @@ async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     if req.accept_terms:
         _record_terms(request, listener.user_id)
     _waitlist_after_signup(listener.user_id, req.referral_code)
+    _invite_claimed(req.invite_visit, listener.user_id)
     # The account exists whatever the code says: a wrong one is reported
     # beside the join (`ambassador_error`) and the status page can take it
     # again, never a refused join that loses the person.

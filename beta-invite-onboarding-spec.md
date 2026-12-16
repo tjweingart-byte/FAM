@@ -182,18 +182,18 @@ Done when the real flow is written down and the next invites go out with the new
 
 The page replaces the bare TestFlight link and stays in place after launch.
 
-- [ ] Invite record: code, inviter, claimed account, furthest step, timestamps.
-- [ ] Invite link route that opens the page with the inviter's name and photo.
-- [ ] Sample brief player.
-- [ ] Amend the `two-doors` rule (`docs/claude/product.md`, `CLAUDE.md`) for Sign in with Apple on the web, in the same commit as the button.
-- [ ] "Claim my spot": Sign in with Apple on the web, with an email address alone as the alternative (password set on first open, as today). It creates a waitlisted account with the invite attached (`WAITLIST.join`), then shows the place in line.
-- [ ] Install panel, shown only to a let-in account: one App Store button (`APP_STORE_URL`, which the server already reads). The two-step TestFlight version is skipped: launch under two weeks.
-- [ ] The let-in email's install step links to this page instead of the raw `TESTFLIGHT_URL`.
-- [ ] Other devices: "Open in Safari" inside in-app browsers, a QR code on desktop, and "iPhone only for now" with the waitlist on Android.
-- [ ] Large type, large buttons, one action on screen at a time.
-- [ ] Events: opened, claimed, install tapped.
+- [x] Invite record: code, inviter, claimed account, furthest step, timestamps. (`invites.py`, one row per visit, §917)
+- [x] Invite link route that opens the page with the inviter's name and photo. (`/invite/<code>`; `_invite_link` now points here)
+- [x] Sample brief player. (the front door's `/api/welcome` sample, a replay of kept audio)
+- [x] Amend the `two-doors` rule (`docs/claude/product.md`, `CLAUDE.md`) for Sign in with Apple on the web, in the same commit as the button.
+- [x] "Claim my spot": Sign in with Apple on the web, with an email address alone as the alternative (password set on first open, as today). It creates a waitlisted account with the invite attached (`WAITLIST.join`), then shows the place in line. With the waitlist off it is the app's own sign-up: email, password and Terms.
+- [x] Install panel, shown only to a let-in account: one App Store button (`APP_STORE_URL`, which the server already reads). The two-step TestFlight version is skipped: launch under two weeks.
+- [x] The let-in email's install step links to this page instead of the raw `TESTFLIGHT_URL`, once `APP_STORE_URL` is set; until then the email is unchanged.
+- [x] Other devices: "Open in Safari" inside in-app browsers, a QR code on desktop, and "iPhone only for now" on Android. Android still claims a place in line, and once let in is offered the web app.
+- [x] Large type, large buttons, one action on screen at a time. (19px type, 60px buttons)
+- [x] Events: opened, claimed, install tapped.
 
-Done when a first-time tester gets from the link into the line alone, with the inviter attached, and, once let in, from the let-in email to TestFlight's Accept screen alone.
+Done when a first-time tester gets from the link into the line alone, with the inviter attached, and, once let in, from the let-in email to the App Store's Get button alone. Built (§917); confirmed only on a real phone against a deployment, with the Services ID registered for the Apple button.
 
 ### Phase 2: First open in the app
 

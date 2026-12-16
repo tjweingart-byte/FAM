@@ -570,6 +570,25 @@ class Waitlist:
                 "claim_code": row[3], "status": row[4],
                 "can_sign_in": bool(row[5])}
 
+    def inviter_of(self, user_id: str) -> str:
+        """Who invited this account (`referred_by`), or ""."""
+        row = self._conn().execute(
+            "SELECT referred_by FROM accounts WHERE user_id = ?", (user_id,)
+        ).fetchone()
+        return (row[0] or "") if row else ""
+
+    def user_for_claim(self, code: str) -> str:
+        """The account a let-in notice's code names, or "" - without
+        claiming anything. The invite page (`/invite?c=`) asks this only to
+        decide whether to show the App Store button."""
+        code = str(code or "").strip()
+        if not code or len(code) > 64:
+            return ""
+        row = self._conn().execute(
+            "SELECT user_id FROM accounts WHERE claim_code = ?",
+            (code,)).fetchone()
+        return row[0] if row else ""
+
     def claim_free_month(self, code: str, at: float = 0.0) -> str:
         """Claim the free month from a notice's link. Returns the account's
         id, or "" for a code that names nobody.
