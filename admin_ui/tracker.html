@@ -355,6 +355,39 @@
   .ct-row.leaf .ct-chev { visibility:hidden; }
   .ct-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ct-row.top .ct-name { font-weight:600; }
+  /* §921: a category's name opens its picture; the chevron still opens the branch. */
+  .ct-name[data-cat], .ct-facet h3[data-cat] { cursor:pointer; border-radius:4px; }
+  .ct-name[data-cat]:hover, .ct-facet h3[data-cat]:hover { text-decoration:underline; text-decoration-color:var(--c, var(--amber)); text-underline-offset:3px; }
+  dialog.ctd { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:14px; padding:0;
+               width:min(680px, calc(100vw - 24px)); max-height:calc(100vh - 24px); box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  dialog.ctd::backdrop { background:rgba(10,8,16,.66); }
+  .ctd-in { padding:16px 18px 18px; display:grid; gap:14px; }
+  .ctd-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:start; }
+  .ctd-crumb { font:11.5px var(--mono); color:var(--faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ctd-title { margin:2px 0 0; font:600 20px var(--serif); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ctd-x { background:none; border:0; color:var(--muted); font-size:20px; line-height:1; padding:4px 8px; border-radius:6px; }
+  .ctd-x:hover { color:var(--ink); background:var(--surface); }
+  .ctd-body { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:560px) { .ctd-body { grid-template-columns:1fr; } }
+  .ctd-frame { background:var(--surface); border:1px solid var(--line); border-radius:10px; overflow:hidden; aspect-ratio:4 / 3;
+               display:grid; place-items:center; color:var(--faint); font-size:13px; }
+  .ctd-frame img { width:100%; height:100%; object-fit:contain; display:block; }
+  .ctd-frame.inherited img { opacity:.72; }
+  .ctd-meta { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+  .ctd-meta b { color:var(--ink); font-weight:600; }
+  .ctd-meta .tag { display:inline-block; font:10.5px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--amber);
+                   border:1px solid var(--amber-dk); border-radius:999px; padding:1px 7px; width:max-content; }
+  .ctd-meta abbr { text-decoration:underline dotted; cursor:help; }
+  .ctd-extras { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .ctd-extras img { width:64px; aspect-ratio:4/3; object-fit:cover; border-radius:6px; border:1px solid var(--line); }
+  .ctd-acts { display:flex; gap:10px; flex-wrap:wrap; }
+  .ctd-acts .go, .ctd-acts .ghost { padding:9px 14px; font-size:13px; border-radius:10px; }
+  .ctd-acts .go[aria-busy="true"] { position:relative; color:transparent; }
+  .ctd-acts .go[aria-busy="true"]::after { content:"Uploading…"; position:absolute; inset:0; display:grid; place-items:center; color:#241E0B; }
+  .ctd-status { min-height:20px; font-size:13px; color:var(--muted); }
+  .ctd-status.ok { color:var(--green); }
+  .ctd-status.err { color:var(--rose); }
+  .ctd-status button { background:none; border:0; padding:0 2px; color:var(--amber); text-decoration:underline; font-weight:600; }
   .ct-name mark { background:color-mix(in srgb, var(--amber) 35%, transparent); color:inherit; border-radius:3px; padding:0 1px; }
   .ct-kids { font:10.5px var(--mono); color:var(--faint); border:1px solid var(--line); border-radius:999px; padding:0 6px; }
   .ct-kids:empty { visibility:hidden; }
@@ -1030,6 +1063,25 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     </div>
   </main>
+  <!-- §921: one category's picture, opened from its name on the Categories page. -->
+  <dialog class="ctd" id="ctDlg" aria-labelledby="ctdTitle">
+    <div class="ctd-in">
+      <div class="ctd-head">
+        <div style="min-width:0"><div class="ctd-crumb" id="ctdCrumb"></div><h2 class="ctd-title" id="ctdTitle"></h2></div>
+        <button class="ctd-x" type="button" id="ctdClose" aria-label="Close">✕</button>
+      </div>
+      <div class="ctd-body">
+        <div class="ctd-frame" id="ctdFrame"></div>
+        <div class="ctd-meta" id="ctdMeta"></div>
+      </div>
+      <div class="ctd-acts">
+        <button class="go" type="button" id="ctdUpload">Upload a thumbnail</button>
+        <button class="ghost" type="button" id="ctdChoose">Choose from existing thumbnails</button>
+        <input type="file" id="ctdFile" accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
+      <div class="ctd-status" id="ctdStatus" role="status" aria-live="polite"></div>
+    </div>
+  </dialog>
 </div>
 
 <script>
@@ -2495,7 +2547,8 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         + (n.episodes !== n.total ? "; " + n.episodes + " filed here" : "")
         + (n.total ? "\nWritten by: " + ctWho(n.origins, true) : "");
       var inner = n.total ? Math.round(width * heard / n.total) : 0;
-      var cells = CT_CHEV + '<span class="ct-name">' + ctMark(n.label || n.id, q) + grown + '</span>'
+      var cells = CT_CHEV + '<span class="ct-name" data-cat="' + esc(n.id) + '" role="button" tabindex="0" title="'
+        + esc((n.label || n.id) + ": open its thumbnail") + '">' + ctMark(n.label || n.id, q) + grown + '</span>'
         + '<span class="ct-kids">' + (it.kids.length ? it.kids.length : "") + '</span>'
         + '<span class="ct-bar made"><i style="width:' + width + '%"></i>' + (inner ? '<b style="width:' + Math.max(3, inner) + '%"></b>' : '') + '</span>'
         + '<span class="ct-n' + (n.total ? "" : " zero") + '">' + n.total + '</span>'
@@ -2529,7 +2582,8 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       var here = f.episodes ? ' · ' + fmt(f.episodes) + ' at the facet itself' : "";
       var fh = f.heard_total || 0;
       return '<article class="ct-facet" id="ct-' + esc(f.id) + '" style="--c:' + (CT_COLOURS[f.id] || "#A79EBA") + '">'
-        + '<header><span class="ct-swatch"></span><h3>' + ctMark(f.label, q) + '</h3>'
+        + '<header><span class="ct-swatch"></span><h3 data-cat="' + esc(f.id) + '" role="button" tabindex="0" title="'
+        + esc(f.label + ": open its thumbnail") + '">' + ctMark(f.label, q) + '</h3>'
         + '<span class="ct-meta">' + fmt(f.size) + ' categories · ' + fmt(f.total) + ' made · ' + fmt(fh) + ' heard'
         + (f.total ? ' (' + Math.round(100 * fh / f.total) + '%)' : '') + here + '</span></header>'
         + (f.total ? '<p class="ct-who">Written by ' + ctWho(f.origins) + '</p>' : '')
@@ -2554,6 +2608,237 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     drawTree();
   });
   $("ctToggle").addEventListener("click", function () { ctAllOpen = !ctAllOpen; drawTree(); });
+  // ------------------------------------------ one category's thumbnail (§921)
+  // A category's name opens its picture in a dialog; the chevron still opens
+  // the branch. The open category is in the address (?category=), so a reload
+  // keeps it and the thumbnail browser can come back to it.
+  var CTD = { node: "", state: null, opener: null, undo: null, undoTimer: null, busy: false };
+  var CTD_UNDO_MS = 10000;
+  var CTD_MIME = { "image/webp": "WebP", "image/jpeg": "JPEG", "image/png": "PNG" };
+  function ctdParams() { return new URLSearchParams(location.search); }
+  function ctdSetParam(name, value) {
+    var p = ctdParams();
+    if (value) p.set(name, value); else p.delete(name);
+    var qs = p.toString();
+    history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+  }
+  function ctdDate(ts) {
+    if (!ts) return "Date unknown";
+    return "Added " + new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+  // The upload gate in the browser (P5): the server's spec, the server's
+  // sentences, the server's order of checks. The server checks again.
+  function ctdMB(n) { return (Math.round(n / 104857.6) / 10).toFixed(1).replace(/\.0$/, "") + " MB"; }
+  function ctdAllowed(names) { return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " or " + names[names.length - 1]; }
+  function ctdMessage(code, m, spec) {
+    m = m || {};
+    var v = { size: ctdMB(m.bytes || 0), limit: ctdMB(spec.max_bytes),
+              type_phrase: spec.type_phrases[m.type] || (m.type ? "a " + m.type : "this file"),
+              allowed: ctdAllowed(spec.type_names), width: m.width || 0, height: m.height || 0,
+              ratio: spec.aspect_width + ":" + spec.aspect_height, min_width: spec.min_width, min_height: spec.min_height };
+    return spec.messages[code].replace(/\{(\w+)\}/g, function (_, k) { return v[k]; });
+  }
+  function ctdSniff(b) {
+    function at(i, s) { for (var j = 0; j < s.length; j++) if (b[i + j] !== s.charCodeAt(j)) return false; return true; }
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "JPEG";
+    if (b[0] === 0x89 && at(1, "PNG\r\n\x1a\n")) return "PNG";
+    if (at(0, "RIFF") && at(8, "WEBP")) return "WebP";
+    if (at(0, "GIF87a") || at(0, "GIF89a")) return "GIF";
+    if (at(0, "BM")) return "BMP";
+    if (at(0, "II*\x00") || at(0, "MM\x00*")) return "TIFF";
+    if (at(0, "%PDF")) return "PDF";
+    if (at(0, "\x00\x00\x01\x00")) return "ICO";
+    if (at(4, "ftyp")) {
+      if (at(8, "avif") || at(8, "avis")) return "AVIF";
+      if (["heic", "heix", "hevc", "heif", "mif1", "msf1"].some(function (x) { return at(8, x); })) return "HEIC";
+    }
+    var text = String.fromCharCode.apply(null, Array.prototype.slice.call(b, 0, 1024)).toLowerCase();
+    if (/^[﻿\s]*(<svg|<\?xml)/.test(text) || text.indexOf("<svg") >= 0) return "SVG";
+    return "";
+  }
+  function ctdCheck(file, spec) {
+    var m = { bytes: file.size };
+    function deny(code) { return { ok: false, code: code, measured: m, message: ctdMessage(code, m, spec) }; }
+    if (file.size > spec.max_bytes) return Promise.resolve(deny("too_large"));
+    if (!file.size) return Promise.resolve(deny("unreadable"));
+    return file.slice(0, 1024).arrayBuffer().then(function (buf) {
+      var kind = ctdSniff(new Uint8Array(buf));
+      m.type = kind;
+      if (kind && ["JPEG", "PNG", "WebP"].indexOf(kind) < 0) return deny("wrong_type");
+      return new Promise(function (resolve) {
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          m.width = img.naturalWidth; m.height = img.naturalHeight;
+          if (!kind) { resolve({ ok: true, measured: m }); return; }   // the server names it
+          var target = spec.aspect_width / spec.aspect_height;
+          if (Math.abs(m.width / m.height - target) / target > spec.aspect_tolerance) { resolve(deny("wrong_aspect")); return; }
+          if (m.width < spec.min_width || m.height < spec.min_height) { resolve(deny("too_small")); return; }
+          resolve({ ok: true, measured: m });
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); resolve(deny("unreadable")); };
+        img.src = url;
+      });
+    });
+  }
+  function ctdStatus(text, kind, undo) {
+    var box = $("ctdStatus");
+    clearTimeout(CTD.undoTimer);
+    box.className = "ctd-status" + (kind ? " " + kind : "");
+    box.innerHTML = esc(text) + (undo ? ' <button type="button" id="ctdUndo">Undo</button>' : "");
+    CTD.undo = undo || null;
+    if (undo) CTD.undoTimer = setTimeout(function () {
+      var b = $("ctdUndo"); if (b) b.remove();
+      CTD.undo = null;
+    }, CTD_UNDO_MS);
+  }
+  function ctdDraw(st) {
+    CTD.state = st;
+    var crumbs = st.path.slice(0, -1).map(function (p) { return p.label; }).join(" › ");
+    $("ctdCrumb").textContent = crumbs || (st.is_facet ? "Facet" : "");
+    $("ctdCrumb").title = crumbs;
+    $("ctdTitle").textContent = st.label;
+    $("ctdTitle").title = st.label;
+    var t = st.thumbnail, inh = st.inherited, frame = $("ctdFrame");
+    frame.className = "ctd-frame" + (!t && inh ? " inherited" : "");
+    if (t) {
+      frame.style.aspectRatio = t.width && t.height ? t.width + " / " + t.height : "";
+      frame.innerHTML = '<img alt="' + esc("Thumbnail for " + st.label) + '" src="' + esc(t.url) + '">';
+    } else if (inh) {
+      frame.style.aspectRatio = "";
+      frame.innerHTML = '<img alt="' + esc("Thumbnail inherited from " + inh.label) + '" src="' + esc(inh.url) + '">';
+    } else {
+      frame.style.aspectRatio = "";
+      frame.textContent = "No thumbnail yet";
+    }
+    var meta = [];
+    if (t) {
+      meta.push('<b>' + t.width + '×' + t.height + ' · ' + esc(CTD_MIME[t.mime] || t.mime) + '</b>');
+      meta.push('<span>' + esc(ctdDate(t.created_at)) + '</span>');
+      var n = st.also_used_by.length;
+      if (n) meta.push('<span><abbr title="' + esc("Also on: " + st.also_used_by.map(function (o) { return o.label; }).join(", ")
+        + ". Uploading or choosing a new thumbnail here does not change them; they keep this one.") + '">Also used by '
+        + n + ' other categor' + (n === 1 ? "y" : "ies") + '</abbr></span>');
+    } else if (inh) {
+      meta.push('<span class="tag">Inherited</span>');
+      meta.push('<span>Inherited from <b>' + esc(inh.label) + '</b>. Uploading or choosing sets this category’s own thumbnail.</span>');
+    } else {
+      meta.push('<span>Nothing is set here and nothing above it has a thumbnail to borrow.</span>');
+    }
+    if (st.pending_review) meta.push('<span>A new painted picture is waiting for review on the <a href="/admin/thumbnails">Thumbnails page</a>.</span>');
+    if (st.status && st.status !== "approved" && !t) meta.push('<span>Its own picture is <b>' + esc(st.status) + '</b> on the <a href="/admin/thumbnails">Thumbnails page</a>.</span>');
+    if (st.extras.length) {
+      meta.push('<span>' + st.extras.length + ' more picture' + (st.extras.length === 1 ? "" : "s")
+        + ' on this category, managed on the <a href="/admin/thumbnails">Thumbnails page</a>:</span>'
+        + '<span class="ctd-extras">' + st.extras.map(function (x) { return '<img alt="" loading="lazy" src="' + esc(x.url) + '">'; }).join("") + '</span>');
+    }
+    $("ctdMeta").innerHTML = meta.join("");
+  }
+  function ctdBusy(on) {
+    CTD.busy = on;
+    $("ctdUpload").disabled = on; $("ctdChoose").disabled = on;
+    $("ctdUpload").setAttribute("aria-busy", on ? "true" : "false");
+  }
+  function ctdGone() {
+    ctdStatus("This category no longer exists.", "err");
+    setTimeout(function () { if ($("ctDlg").open) $("ctDlg").close(); }, 1600);
+  }
+  function ctdOpen(id, opener) {
+    CTD.node = id;
+    CTD.opener = opener || null;
+    ctdSetParam("category", id);
+    $("ctdCrumb").textContent = ""; $("ctdTitle").textContent = id; $("ctdMeta").innerHTML = "";
+    $("ctdFrame").textContent = "Loading…";
+    ctdStatus("");
+    ctdBusy(false);
+    if (!$("ctDlg").open) $("ctDlg").showModal();
+    return api("/api/admin/categories/thumbnail?node=" + encodeURIComponent(id)).then(function (st) {
+      if (CTD.node === id) ctdDraw(st);
+      return st;
+    }).catch(function (e) {
+      if (e.status === 404) ctdGone(); else ctdStatus("Couldn't load it. Try again.", "err");
+    });
+  }
+  $("ctDlg").addEventListener("close", function () {
+    clearTimeout(CTD.undoTimer);
+    ctdSetParam("category", "");
+    var back = CTD.opener && document.body.contains(CTD.opener) ? CTD.opener
+      : document.querySelector('#ctGrid [data-cat="' + (window.CSS && CSS.escape ? CSS.escape(CTD.node) : CTD.node) + '"]');
+    CTD.node = ""; CTD.state = null;
+    if (back) back.focus();
+  });
+  $("ctdClose").addEventListener("click", function () { $("ctDlg").close(); });
+  $("ctDlg").addEventListener("click", function (ev) { if (ev.target === $("ctDlg")) $("ctDlg").close(); });
+  // The name is inside the row's <summary>: stop its click toggling the branch.
+  $("ctGrid").addEventListener("click", function (ev) {
+    var el = ev.target.closest("[data-cat]");
+    if (!el) return;
+    ev.preventDefault();
+    ctdOpen(el.getAttribute("data-cat"), el);
+  });
+  $("ctGrid").addEventListener("keydown", function (ev) {
+    var el = ev.target.closest && ev.target.closest("[data-cat]");
+    if (!el || (ev.key !== "Enter" && ev.key !== " ")) return;
+    ev.preventDefault();
+    ctdOpen(el.getAttribute("data-cat"), el);
+  });
+  $("ctdUpload").addEventListener("click", function () { if (!CTD.busy) $("ctdFile").click(); });
+  $("ctdChoose").addEventListener("click", function () {
+    location.href = "/admin/categories/thumbnails?for=" + encodeURIComponent(CTD.node);
+  });
+  $("ctdFile").addEventListener("change", function () {
+    var file = this.files && this.files[0], node = CTD.node, spec = CTD.state && CTD.state.spec;
+    this.value = "";
+    if (!file || !spec) return;
+    ctdCheck(file, spec).then(function (v) {
+      if (!v.ok) { ctdStatus(v.message, "err"); return; }
+      ctdBusy(true);
+      ctdStatus("Uploading…");
+      var reader = new FileReader();
+      reader.onerror = function () { ctdBusy(false); ctdStatus(ctdMessage("unreadable", {}, spec), "err"); };
+      reader.onload = function () {
+        api("/api/admin/categories/thumbnail/upload", { node: node, filename: file.name, image: reader.result })
+          .then(function (j) {
+            ctdBusy(false);
+            if (CTD.node !== node) return;
+            ctdDraw(j.category);
+            ctdStatus(j.reused ? "This image was already in the library, so it was reused." : "Thumbnail replaced.", "ok", j.history_id);
+          })
+          .catch(function (e) {
+            ctdBusy(false);
+            if (e.status === 404) ctdGone();
+            else if (e.status === 422) ctdStatus(e.message, "err");
+            else ctdStatus("Couldn't save. Try again.", "err");
+          });
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+  $("ctdStatus").addEventListener("click", function (ev) {
+    if (!ev.target.closest("#ctdUndo") || !CTD.undo) return;
+    var node = CTD.node, hid = CTD.undo;
+    ctdBusy(true);
+    api("/api/admin/categories/thumbnail", { node: node, undo: hid }, "PUT").then(function (j) {
+      ctdBusy(false);
+      if (CTD.node !== node) return;
+      ctdDraw(j.category);
+      ctdStatus("Undone. The previous thumbnail is back.", "ok");
+    }).catch(function (e) {
+      ctdBusy(false);
+      ctdStatus(e.status === 409 ? e.message : "Couldn't undo. Try again.", "err");
+    });
+  });
+  // Back from the thumbnail browser, or a reload: open the category again,
+  // with Undo if a thumbnail was just chosen there (?undo=<history id>).
+  function ctdFromAddress() {
+    var p = ctdParams(), id = p.get("category"), undo = p.get("undo");
+    if (!id || (CTD.node === id && $("ctDlg").open)) return;
+    if (undo) ctdSetParam("undo", "");
+    ctdOpen(id).then(function (st) {
+      if (st && undo) ctdStatus("Thumbnail replaced.", "ok", undo);
+    });
+  }
+
   $("ctSummary").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-ct]");
     var card = b && document.getElementById("ct-" + b.getAttribute("data-ct"));
@@ -2925,6 +3210,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
 
   function loadCategories() {
     loadTree();
+    ctdFromAddress();
     loadCtEdits();
     loadCandidates();
     loadGate();
