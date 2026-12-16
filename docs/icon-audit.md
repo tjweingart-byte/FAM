@@ -537,6 +537,8 @@ Category, old, new. Teams, companies and people are left on their parent's drawi
 
 ## 4. Needs Brady's decision
 
+> **Decided (2026-12-16):** the faith glyphs stay as they are: Islam moon, Judaism star, Hinduism flame, Buddhism flower, Christianity cross, Religion praying hands. The LOW CONFIDENCE marks on those rows below are the audit's record, no longer open.
+
 1. **Vendoring Lucide glyphs.** 141 proposals are Lucide icons not yet in
    `CAT_ICONS` (marked `+`). Same library, grid and stroke; they need copying
    in (and `tools/ios_icons.py` re-run). If you would rather keep the set

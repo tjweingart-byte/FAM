@@ -130,7 +130,9 @@ def test_no_faith_wears_anothers_building():
     drawn = [si.icon_for(f, ("Religion",), "culture") for f in faiths]
     assert len(set(drawn)) == len(faiths), drawn
     assert "church" not in drawn and "pray" not in drawn, drawn
-    assert si.icon_for("Christianity", ("Religion",), "culture") == "cross"
+    # The owner, 2026-12-16: "Keep the faith glyphs as they are."
+    assert dict(zip(faiths, drawn)) == {"Islam": "moon", "Judaism": "star", "Hinduism": "flame",
+                                        "Buddhism": "flower", "Christianity": "cross"}
     assert si.icon_for("Catholic Church", ("Christianity",), "culture") == "church"
 
 

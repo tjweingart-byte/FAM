@@ -55029,6 +55029,10 @@ people, places still inherit by design), MISSING_LOGO 356 unchanged.
 
 **Not done, for the owner:** company and person logos (no pipeline: Apple,
 Google, Microsoft, Nvidia share Big Tech's glyph in the tray); the region
-lenses at chip size (ILLEGIBLE); the low-confidence faith glyphs (Judaism
-a five-point star, Hinduism a flame, Buddhism a flower); MLS and motorsport
-team logos. Listed in docs/icon-audit.md.
+lenses at chip size (ILLEGIBLE); MLS and motorsport team logos. Listed in
+docs/icon-audit.md.
+
+**Decided by the owner (2026-12-16): "Keep the faith glyphs as they are."**
+Islam a crescent moon, Judaism a five-point star, Hinduism a flame,
+Buddhism a flower, Christianity a cross, Religion the praying hands; no
+longer low confidence. `test_no_faith_wears_anothers_building` pins them.
