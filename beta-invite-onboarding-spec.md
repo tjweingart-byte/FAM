@@ -22,7 +22,7 @@ A tester goes from the link to audio in five moves, and every screen has one obv
 
 1. **Tap the invite link.** A FAM page opens with "\[Inviter\] saved you a spot", one line on what FAM is, and a play button on a sample brief.
 2. **Claim my spot.** One button, Continue with Apple, and one confirmation. The account now exists in the waitlist line, with the inviter recorded and the two already friends. The alternative is an email address alone, as the waitlist takes today; the password is set later, on first open. The page then shows their place in line.
-3. **Install, once let in.** An admin grant or an ambassador code lets them in, as today. The let-in email links back to this same page rather than to a raw TestFlight link, and the page now shows two numbered buttons, "1. Get TestFlight" and "2. Install FAM", with the line "Come back here after step 1". At launch this is one App Store button.
+3. **Install, once let in.** An admin grant or an ambassador code lets them in, as today. The let-in email links back to this same page rather than to a raw TestFlight link, and the page now shows one App Store button. The App Store launch is under two weeks away (owner, Dec 16), so the two-step TestFlight panel is not built.
 4. **Open FAM.** Apple's sign-in appears at once and takes one confirmation; someone who joined by email logs in and sets their password, as today. Then "Who are you?" (name, @handle, place), which stays before any audio (owner, Dec 16). The Terms, date-of-birth and AI-consent cards, where still owed, also stay before the first audio (owner, Dec 16). The welcome screen after them shows the inviter, already connected as a friend.
 5. **Listen.** After the profile, the welcome screen offers a ready-made brief behind one large play button. It waits for the tap (owner, Dec 16): the inviter's latest listen, or the day's top story if the inviter is in private mode (owner, Dec 16). The topic picker comes before it, straight after the profile (owner, Dec 16). "When do you have a free ear?" and the alerts prompt follow the first listen.
 
@@ -162,7 +162,7 @@ Order: Phase 0 Prepare → Phase 1 Invite page → Phase 2 First open → Phase 
 
 Phase 1 carries the most weight: the page, the claim and the launch switch are one piece of web work.
 
-Launch timing sets the scope. If the App Store release is under two weeks away, phase 1 ships with the App Store button from the start and the items marked beta only are skipped.
+Launch timing sets the scope. The App Store release is under two weeks away (owner, Dec 16), so phase 1 ships with the App Store button from the start and the items marked beta only are skipped.
 
 ### Phase 0: Confirm and prepare
 
@@ -172,8 +172,8 @@ The plan rests on an assumed flow until this phase replaces it with the real one
 - [ ] Record one full run on a phone that has never had TestFlight.
 - [ ] Take the baseline from existing counts: invites sent, TestFlight installs, accounts created, first listens.
 - [ ] Write the invite message: who is inviting, what FAM is, and "two quick steps".
-- [ ] Rewrite the TestFlight beta description and "What to Test" text in plain language (beta only).
-- [ ] Use one TestFlight public link with a tester cap (beta only).
+- [ ] ~~Rewrite the TestFlight beta description and "What to Test" text in plain language (beta only).~~ Skipped: launch under two weeks.
+- [ ] ~~Use one TestFlight public link with a tester cap (beta only).~~ Skipped: launch under two weeks.
 - [ ] Set up one help contact that a person answers.
 
 Done when the real flow is written down and the next invites go out with the new message.
@@ -187,8 +187,8 @@ The page replaces the bare TestFlight link and stays in place after launch.
 - [ ] Sample brief player.
 - [ ] Amend the `two-doors` rule (`docs/claude/product.md`, `CLAUDE.md`) for Sign in with Apple on the web, in the same commit as the button.
 - [ ] "Claim my spot": Sign in with Apple on the web, with an email address alone as the alternative (password set on first open, as today). It creates a waitlisted account with the invite attached (`WAITLIST.join`), then shows the place in line.
-- [ ] Install panel, shown only to a let-in account: two numbered buttons, remembered progress and the "come back here" line (beta only). One config value switches it to a single App Store button.
-- [ ] The let-in email's "Join the FAM beta" step links to this page instead of the raw `TESTFLIGHT_URL`.
+- [ ] Install panel, shown only to a let-in account: one App Store button (`APP_STORE_URL`, which the server already reads). The two-step TestFlight version is skipped: launch under two weeks.
+- [ ] The let-in email's install step links to this page instead of the raw `TESTFLIGHT_URL`.
 - [ ] Other devices: "Open in Safari" inside in-app browsers, a QR code on desktop, and "iPhone only for now" with the waitlist on Android.
 - [ ] Large type, large buttons, one action on screen at a time.
 - [ ] Events: opened, claimed, install tapped.
@@ -214,10 +214,10 @@ This phase catches the people who still stall and moves the same flow to the App
 
 - [ ] One reminder email, a day after being let in, to anyone who has not opened the app.
 - [ ] Furthest step per invite, shown in the waitlist admin.
-- [ ] Launch switch: flip the config value to the App Store button.
+- [ ] ~~Launch switch: flip the config value to the App Store button.~~ Not needed: phase 1 ships with the App Store button.
 - [ ] Five over-the-shoulder sessions with people aged 45 to 65, compared with the baseline.
 
-Done when the switch moves every invite link to the App Store with no other change.
+Done when the reminder and the admin view are live, and the five sessions are compared with the baseline.
 
 ## Measurement
 
@@ -228,7 +228,7 @@ The headline measure is the share of let-in accounts that reach a first listen, 
 | `invite_opened` | The page loads, with device and browser type | Web |
 | `invite_claimed` | The account exists in the line with the invite attached | Backend |
 | `access_granted` | An admin grant or ambassador code lets the account in (`access_granted_at`, already stored) | Backend |
-| `install_tapped` | The install button is tapped (step 2 during the beta) | Web |
+| `install_tapped` | The App Store button is tapped | Web |
 | `app_first_open` | The claimed account signs in inside FAM | App |
 | `first_listen_started` | The first brief begins | App |
 | `first_listen_completed` | The first brief plays to the end | App |
@@ -262,8 +262,8 @@ Six things could undo the flow, and each has a check in the plan.
 | Sign in with Apple on the web misbehaves outside Safari. Developers report embedded browsers falling back to a typed Apple login form ([Apple developer forums](https://developer.apple.com/forums/thread/740376)). | The page sends in-app browsers to Safari before the claim button appears. Phase 1 tests the claim in Safari, Instagram and Gmail on a real phone. |
 | The page and the app see two different people. | Apple gives one user ID per developer team across apps and websites. The web sign-in and the app stay in the same team, verified with a test account before anything is built on it. |
 | The TestFlight public link is forwarded to people with no invite. | Every new account is waitlisted while `WAITLIST=1`, whatever invite it has, and the public link carries a tester cap. |
-| A TestFlight build stops working 90 days after upload ([Apple](https://testflight.apple.com/)). | A fresh build goes up before the 90-day mark while the beta runs. |
-| Beta-only work is thrown away at launch. | Three items are beta only: the TestFlight text, the two-step panel and the tester cap. Everything else carries over. |
+| A TestFlight build stops working 90 days after upload ([Apple](https://testflight.apple.com/)). | A fresh build goes up before the 90-day mark while the beta runs; with launch under two weeks away, only the current testers depend on it. |
+| Beta-only work is thrown away at launch. | Launch is under two weeks away (owner, Dec 16), so the three beta-only items (the TestFlight text, the two-step panel and the tester cap) are not built. |
 | The ready-made first brief misses the person's interests. | Their topics are picked just before it, so the rails behind the welcome screen already fit them, and first-listen completion is tracked. |
 
 ## Moving this into Claude Code
@@ -306,7 +306,7 @@ Seven answers settle the plan, and the phase 0 audit can supply the technical on
 - [x] Is the beta iPhone-only, and does it go out by TestFlight public link or by emailed invites? *Audit:* an emailed let-in notice carrying the public link (`TESTFLIGHT_URL`); the web app is open to the same testers, so not iPhone-only.
 - [x] What does a tester receive today, and from whom? *Audit:* the automatic let-in email (and a text) sent when an admin grants access; see Current flow, step 4.
 - [x] How do people sign up today, and does the app know who invited them? *Audit:* email alone on the waitlist, password set on first open; yes, `referred_by` and the friendship exist before install.
-- [ ] How close is the App Store launch? Under two weeks means skipping the beta-only items.
+- [x] How close is the App Store launch? *Owner, Dec 16:* under two weeks, so the beta-only items are skipped.
 - [x] The first listen before the topic picker? *Owner, Dec 16:* no, topics before the listen. Alerts after the first listen: signed off.
 - [x] Does a friend's claimed invite let a tester in, or put them in line? *Owner, Dec 16:* it puts them in line.
 - [x] Keep passwords, or sign in by Apple and emailed code only? *Owner, Dec 16:* keep passwords.
