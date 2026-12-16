@@ -145,7 +145,7 @@ def count_words(text: str) -> int:
     voice is handed it (`spoken_text.speakable`) and whitespace splits words.
     Until §923 the split ran on the script as written, on the belief that
     numbers are already words in a FAM script; they are not - "48,712.35" was
-    one word and is nine when said, so budgets, the valve and the time fit
+    one word and is eight when said, so budgets, the valve and the time fit
     undercounted markets and sports scripts. Used for budgets, for validation
     and for WPM calibration (`tools/length_calibrate.py`) - and by
     `script_generator.count_words`, so the pacing and the budget agree too.

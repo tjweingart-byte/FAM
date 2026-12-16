@@ -55501,6 +55501,17 @@ lowercase word after "St." makes it a street and a capital makes it a saint,
 so "In St. Paul" stays a saint. With `voice_speed` empty, `_voice_speed`
 now answers 1.0 before asking which voice is speaking.
 
+**Main's own test, mended in the merge.** `tests/test_off_the_loop_761.py`
+pinned `/api/auth/me`'s threadpool call by its text; §922 (Main) moved the
+first-open stamp into the same call (`_auth_me_opened`, which reads the stores
+through `_auth_me_body`), so the pin failed on Main itself. The pin now names
+the new call and still requires the stores off the loop and the wake on it.
+Also in the review: `count_words`' docstring said "nine" words for
+`48,712.35`; it is eight. Two rows of `test_spoken_text_923.py` were in the
+wrong block ("5m people" is new; "the US ... WHO ... AI" was already right);
+run against Main's code, every gap row fails and every already-right row
+passes.
+
 **CLAUDE.md** had 2 bytes of its 40,000 left; the new rule's line was paid for
 by tightening the Voice paragraph's wording (`<<SAY:>>` lines, no longer the
 canonical form spelled out, since §921 takes every form).

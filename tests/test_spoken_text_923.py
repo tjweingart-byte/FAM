@@ -59,7 +59,7 @@ from spoken_text import speakable
     # Capitals for emphasis, said as the word; initialisms still spelled.
     ("He did NOT go.", "He did not go."),
     ("ALL of it. NEW rules.", "All of it. New rules."),
-    ("The US and the WHO and AI.", "The U S and the W H O and A I."),
+    ("5m people watched.", "five million people watched."),
     # Found on the way: an age's decade.
     ("In his 30s.", "In his thirties."),
 ])
@@ -82,7 +82,7 @@ def test_gap_closed(written, said):
     # What the new rules must not touch.
     ("They say: nothing has changed.", "They say: nothing has changed."),
     ("He scored 2 in the first.", "He scored two in the first."),
-    ("5m people watched.", "five million people watched."),
+    ("The US and the WHO and AI.", "The U S and the W H O and A I."),
     ("In the 1990s.", "In the nineteen nineties."),
     ("Mar. was cold.", "Mar. was cold."),
 ])
