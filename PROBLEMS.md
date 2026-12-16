@@ -55045,3 +55045,55 @@ ILLEGIBLE flag on those rows is accepted, not open.
 Islam a crescent moon, Judaism a five-point star, Hinduism a flame,
 Buddhism a flower, Christianity a cross, Religion the praying hands; no
 longer low confidence. `test_no_faith_wears_anothers_building` pins them.
+
+## 918. Logos in the topic picker: MLS, motorsport and companies (2026-12-16)
+
+The owner, after §917's audit and COMPANY_LOGOS.md: "Go with those
+choices" - MLS and motorsport first, through TheSportsDB; company logos in
+the topic picker only, never on episode pictures; people keep their genre
+glyph; companies from Wikimedia Commons through Wikidata, not a paid API.
+
+**MLS, F1, IndyCar, NASCAR.** Four more leagues in `episode_logos.LEAGUES`
+(4346, 4370, 4373, 4393, read from TheSportsDB's live API on 2026-12-16).
+Their sides come from `followable_teams.PICKER_SEEDED`; motorsport's
+entry names are long ("Mercedes-AMG PETRONAS Formula One Team"), so
+`ALSO_CALLED` names each, and `ALSO_CALLED_IN` keeps Team Penske's IndyCar
+and NASCAR rows apart. Live match that day: MLS 30/30, F1 11/11, NASCAR
+14/14, IndyCar 10/11 (Prema Racing is not in TheSportsDB's list; it waits
+on /admin as any miss). These four are `PICKER_ONLY`: their names are kept
+in a separate index that `for_team` reads under its own league and that
+episodes never read, because "Ferrari", "Mercedes", "Audi" and "Williams"
+are carmakers and surnames before they are teams.
+`tests/test_picker_logos_918.py`.
+
+**Companies.** `company_logos.py`, the same `LogoStore` under the group
+`companies`:
+- Which item a company is: the committed `data/company_qids.csv`, drafted
+  by `tools/company_qids.py` from each company's English Wikipedia article
+  (`Special:ItemByTitle`), never searched at serve time. A row is
+  `proposed`, `no-logo` (an item with no P154), `check` (no article found;
+  a person fills it) or `none` (a topic under a company heading:
+  Ransomware, Esports).
+- The file: P154 (preferred, else the newest current statement) rendered by
+  Commons at 512 px (`Special:FilePath`), stored, never hotlinked. Its
+  licence (Commons' `LicenseShortName`) and the item's label are shown on
+  /admin/episode-logos, so the approver sees what they approve. Every file
+  is pending; only live is drawn.
+- Weekly, one Wikidata request per 50 ids and one Commons request per 50
+  files, a download only when the file changed; counted under `wikidata`
+  in `provider_usage` (Commons' host added there). Staging fetches nothing:
+  `spend_guard` forces `WIKIPEDIA=0`, and `configured()` checks both. A
+  company run never counts as the teams' weekly run.
+- Drawn: `episode_logos.dress_follow_tree` gives a company entry its logo
+  only under the heading its table row names (a "Target" elsewhere is not
+  Target Corporation), and `logo_ground: dark` for a pale mark. Both
+  clients already read `logo` and `logo_ground` on any row: no client
+  change. `for_episode` never reads the group.
+- `tests/test_company_logos_918.py`, stubbed network, and the guard:
+  every company the audit lists has a row in the table.
+
+**Not verifiable here:** this container's address is rate-limited by
+Wikidata's API (429) and cannot reach Commons' image host, so no company
+file has been downloaded; the first production run (or Run on
+/admin/episode-logos, Companies) is the first. The table's ids were read
+from the live item pages here and are for a person to check.

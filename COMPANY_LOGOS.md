@@ -1,13 +1,21 @@
 # Company, MLS and motorsport logos - the plan
 
-Status: **plan only, nothing built.** The owner, 2026-12-16, after the
-category icon audit (PROBLEMS.md §917): "Plan a logo pipeline." The audit
-found 356 selectable entries with no logo: 211 companies, 33 people, and
-the 66 MLS and motorsport teams with no source at all. The other 46 (43
-teams and 3 league entries) are in leagues TheSportsDB already serves,
-with no file matched or approved yet: that is `/admin/episode-logos` work,
-not this plan's. In the picker's tray
-Apple, Google, Microsoft and Nvidia are four identical Big Tech chips.
+Status: **steps 1-4 built (PROBLEMS.md §918), 2026-12-16.** The owner:
+"Go with those choices" - MLS and motorsport through TheSportsDB; company
+logos in the picker only; people keep their genre glyph (option a);
+companies from Commons through Wikidata. Step 5 is not scheduled. What is
+left is a person's: check `data/company_qids.csv`, fill its `check` rows,
+then run Companies on `/admin/episode-logos` in production and approve.
+
+The plan as it was written follows.
+
+> Plan, 2026-12-16, after the category icon audit (PROBLEMS.md §917):
+> "Plan a logo pipeline." The audit found 356 selectable entries with no
+> logo: 211 companies, 33 people, and the 66 MLS and motorsport teams with
+> no source at all. The other 46 (43 teams and 3 league entries) are in
+> leagues TheSportsDB already serves, with no file matched or approved yet:
+> that is `/admin/episode-logos` work, not this plan's. In the picker's tray
+> Apple, Google, Microsoft and Nvidia are four identical Big Tech chips.
 
 This plan extends what `TEAM_LOGOS.md` built for teams, and changes none of
 its rules. A logo is a real file, fetched in the background, stored by FAM,
@@ -145,6 +153,13 @@ own plan.
 4. Episode pictures (step 5): not scheduled.
 
 ## Not verifiable from the build container
+
+> **Current (§918):** this container reached TheSportsDB through its proxy
+> and Wikidata's item pages (its API answers 429 here), so the four
+> leagues' ids and the company ids were read live. Commons' image host is
+> not reachable here: **how many of the companies have a usable logo file
+> is still not known.** The first production run's report is the first
+> number.
 
 This container's network refuses www.wikidata.org and commons.wikimedia.org,
 and it has no TheSportsDB key. So:

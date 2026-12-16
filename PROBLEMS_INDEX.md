@@ -908,3 +908,4 @@ and `limit` = Lines.
 | 54882 | 43 | 915. iOS build 28: the audit of Main since build 27 (2026-12-15) |
 | 54925 | 38 | 916. Share to several people at once (2026-12-15) |
 | 54963 | 86 | 917. The category icon audit: every category named, no placeholder in the tree (2026-12-16) |
+| 55049 | 52 | 918. Logos in the topic picker: MLS, motorsport and companies (2026-12-16) |

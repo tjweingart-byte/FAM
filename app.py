@@ -1114,6 +1114,12 @@ async def lifespan(_: FastAPI):
 
     if episode_logos_mod.configured()[0] and worker_role.runs_here("episode_logos"):
         _BACKGROUND.add(asyncio.create_task(episode_logos_mod.run_forever()))
+    # Company logos (§918): Commons' files for the picker, weekly, waiting
+    # on the same review page. Never in staging (`WIKIPEDIA=0` there).
+    import company_logos as company_logos_mod
+
+    if company_logos_mod.configured()[0] and worker_role.runs_here("episode_logos"):
+        _BACKGROUND.add(asyncio.create_task(company_logos_mod.run_forever()))
     # Every loop started above is watched (§488): one that stops with an
     # error is an incident, where before it was gone in silence.
     import incidents
@@ -19794,13 +19800,22 @@ async def admin_team_logo_run(req: TeamLogoRun, request: Request) -> dict:
     import episode_logos as episode_logos_mod
 
     _require_admin(request)
-    ok, why = episode_logos_mod.configured()
-    if not ok:
-        raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
     unknown = [lg for lg in req.leagues if lg not in episode_logos_mod.GROUPS]
     if unknown:
         raise HTTPException(status_code=422,
                             detail=f"Unknown league: {', '.join(unknown)}.")
+    if req.leagues == [episode_logos_mod.COMPANIES]:
+        # Companies come from Wikimedia, not TheSportsDB (§918).
+        import company_logos as company_logos_mod
+
+        ok, why = company_logos_mod.configured()
+        if not ok:
+            raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
+        _BACKGROUND.add(asyncio.create_task(company_logos_mod.refresh()))
+        return {"started": True, "leagues": req.leagues}
+    ok, why = episode_logos_mod.configured()
+    if not ok:
+        raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
     _BACKGROUND.add(asyncio.create_task(
         episode_logos_mod.refresh(req.leagues or None)))
     return {"started": True, "leagues": req.leagues or list(episode_logos_mod.GROUPS)}

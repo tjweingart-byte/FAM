@@ -189,7 +189,9 @@
                    '<span class="chip ' + (t.status === "live" ? "ok" : (t.status === "blocked" || t.status === "rejected") ? "bad" : "") + '">' + esc(t.status) + '</span>'];
       if (t.pending) chips.push('<span class="chip flag">new file (right) · live one kept (left)</span>');
       if (t.assigned) chips.push('<span class="chip flag">assigned by hand</span>');
-      if (t.sportsdb_name) chips.push('<span class="chip" title="TheSportsDB id ' + esc(t.sportsdb_id) + '">their name: ' + esc(t.sportsdb_name) + '</span>');
+      // A company (§918): the Wikidata item and the file's licence on Commons.
+      if (t.league === "companies" && t.sportsdb_id) chips.push('<a class="chip" target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/' + esc(t.sportsdb_id) + '">Wikidata ' + esc(t.sportsdb_id) + ': ' + esc(t.sportsdb_name) + '</a>');
+      else if (t.sportsdb_name) chips.push('<span class="chip" title="TheSportsDB id ' + esc(t.sportsdb_id) + '">their name: ' + esc(t.sportsdb_name) + '</span>');
       var cands = (t.candidates || []).length && t.status === "ambiguous"
         ? '<div class="scene">Could be: ' + t.candidates.map(function (c) { return esc(c.name) + ' (' + esc(c.id) + ')'; }).join(", ") + '</div>' : '';
       var acts = [];
@@ -200,7 +202,8 @@
                                        : '<button class="ghost" data-act="block"' + ref + '>Block</button>');
       // A league's mark (§842) is assigned by TheSportsDB's league id.
       var idName = t.league === "leagues" ? "TheSportsDB league id" : "TheSportsDB team id";
-      var assign = t.status === "blocked" ? '' : '<form class="assign"' + ref + '><input inputmode="numeric" pattern="[0-9]+" placeholder="' + idName + '" aria-label="' + idName + '"><button class="ghost" type="submit">Assign</button></form>';
+      // A company's item is data/company_qids.csv's, never assigned here.
+      var assign = (t.status === "blocked" || t.league === "companies") ? '' : '<form class="assign"' + ref + '><input inputmode="numeric" pattern="[0-9]+" placeholder="' + idName + '" aria-label="' + idName + '"><button class="ghost" type="submit">Assign</button></form>';
       return '<div class="card">' + pic + '<div class="body"><div class="node">' + esc(t.name || t.key) + '</div>'
         + '<div class="chips">' + chips.join("") + '</div>' + cands
         + (t.reason ? '<div class="reason">' + esc(t.reason) + '</div>' : '')
