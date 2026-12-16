@@ -10,7 +10,7 @@ Three rules shape the flow:
 
 - **One page guides the whole way.** Every invite opens a FAM page that says who invited you, plays a sample brief, and shows the next button.
 - **Identity once, up front.** "Claim my spot" with Apple on that page creates the account in the waitlist line with the invite attached. The app recognises the person on first open.
-- **Audio before setup, after a name.** "Who are you?" comes first (owner, Dec 16), then a brief is ready to play with one tap; nothing starts itself (owner, Dec 16). Topics and alerts come after.
+- **Audio before setup, after a name.** "Who are you?" comes first (owner, Dec 16), then the topic picker (owner, Dec 16), then a brief is ready to play with one tap; nothing starts itself (owner, Dec 16). Listening time and alerts come after.
 
 Today's path (audited Dec 16) takes about twelve steps in five places, sends the tester back to their email twice, opens the app on a page whose biggest button makes a second account, and asks for a typed password and a profile before any audio. Apple's two installs stay while FAM is in TestFlight, and become one App Store button at launch.
 
@@ -24,7 +24,7 @@ A tester goes from the link to audio in five moves, and every screen has one obv
 2. **Claim my spot.** One button, Continue with Apple, and one confirmation. The account now exists in the waitlist line, with the inviter recorded and the two already friends. The alternative is an email address alone, as the waitlist takes today; the password is set later, on first open. The page then shows their place in line.
 3. **Install, once let in.** An admin grant or an ambassador code lets them in, as today. The let-in email links back to this same page rather than to a raw TestFlight link, and the page now shows two numbered buttons, "1. Get TestFlight" and "2. Install FAM", with the line "Come back here after step 1". At launch this is one App Store button.
 4. **Open FAM.** Apple's sign-in appears at once and takes one confirmation; someone who joined by email logs in and sets their password, as today. Then "Who are you?" (name, @handle, place), which stays before any audio (owner, Dec 16). The Terms, date-of-birth and AI-consent cards, where still owed, also stay before the first audio (owner, Dec 16). The welcome screen after them shows the inviter, already connected as a friend.
-5. **Listen.** After the profile, the welcome screen offers a ready-made brief behind one large play button. It waits for the tap (owner, Dec 16): the inviter's latest listen, or the day's top story if the inviter is in private mode (owner, Dec 16). The topic picker, "When do you have a free ear?" and the alerts prompt follow the first listen.
+5. **Listen.** After the profile, the welcome screen offers a ready-made brief behind one large play button. It waits for the tap (owner, Dec 16): the inviter's latest listen, or the day's top story if the inviter is in private mode (owner, Dec 16). The topic picker comes before it, straight after the profile (owner, Dec 16). "When do you have a free ear?" and the alerts prompt follow the first listen.
 
 Two cases sit outside the main path:
 
@@ -53,10 +53,10 @@ Nine decisions define the flow, and each carries its reason so that a later chan
 | The page plays a sample brief | Hearing FAM is the reason to finish two installs. |
 | The first brief in the app is ready-made | There is nothing to wait for and nothing to generate. The inviter's latest listen makes the first minute social. |
 | The first brief waits for a tap (owner, Dec 16) | Nothing in FAM starts audio by itself (`post-episode-grid`, §686), and a sound the person did not ask for is a surprise on a phone. One large play button is the welcome screen's only action. |
-| Topics, listening time and alerts come after the first listen | Each is an easier decision once the person knows what a brief is. |
+| Topics come before the first listen (owner, Dec 16); listening time and alerts after it | Topics are what FAM is built from, and picking them first matches today's order. Listening time and alerts are easier decisions once the person knows what a brief is. |
 | One fallback: the waitlist screen's invite code box | It covers anyone who skips the page. The gate that stops a forwarded TestFlight link from bypassing the waitlist is the waitlist itself: any new account is `waitlisted` while `WAITLIST=1`. |
 
-Two of these differ from FAM's current onboarding direction: the first listen comes before the topic picker (still needs sign-off), and the alerts prompt comes after the first listen (signed off, owner, Dec 16). "Account before first listen" still holds; the account moves earlier, onto the page.
+One of these differs from FAM's current onboarding direction, and is signed off: the alerts prompt comes after the first listen (owner, Dec 16). The topic picker stays before the first listen (owner, Dec 16). "Account before first listen" still holds; the account moves earlier, onto the page.
 
 ## Set aside on purpose
 
@@ -202,7 +202,7 @@ This phase makes the app recognise the person and play audio before asking for a
 - [ ] Offer Sign in with Apple the moment the app opens, with Log In by email and password as the alternative. The password step stays for email accounts.
 - [ ] Look up the claimed invite for the signed-in account and connect the inviter as a friend.
 - [ ] After "Who are you?", a welcome screen with the inviter and one play button; a tap plays the first brief: the inviter's latest listen, or the day's top story when the inviter is in private mode.
-- [ ] Topic picker, "When do you have a free ear?" and the alerts prompt after the first listen.
+- [ ] The topic picker after "Who are you?" and before the first brief, as today. "When do you have a free ear?" and the alerts prompt after the first listen.
 - [ ] Invite code screen for accounts with no claimed invite, with the waitlist as the other choice.
 - [ ] Events: first open, first listen started, first listen completed.
 
@@ -264,7 +264,7 @@ Six things could undo the flow, and each has a check in the plan.
 | The TestFlight public link is forwarded to people with no invite. | Every new account is waitlisted while `WAITLIST=1`, whatever invite it has, and the public link carries a tester cap. |
 | A TestFlight build stops working 90 days after upload ([Apple](https://testflight.apple.com/)). | A fresh build goes up before the 90-day mark while the beta runs. |
 | Beta-only work is thrown away at launch. | Three items are beta only: the TestFlight text, the two-step panel and the tester cap. Everything else carries over. |
-| The ready-made first brief misses the person's interests. | The topic picker follows straight after, and first-listen completion is tracked. |
+| The ready-made first brief misses the person's interests. | Their topics are picked just before it, so the rails behind the welcome screen already fit them, and first-listen completion is tracked. |
 
 ## Moving this into Claude Code
 
@@ -307,7 +307,7 @@ Seven answers settle the plan, and the phase 0 audit can supply the technical on
 - [x] What does a tester receive today, and from whom? *Audit:* the automatic let-in email (and a text) sent when an admin grants access; see Current flow, step 4.
 - [x] How do people sign up today, and does the app know who invited them? *Audit:* email alone on the waitlist, password set on first open; yes, `referred_by` and the friendship exist before install.
 - [ ] How close is the App Store launch? Under two weeks means skipping the beta-only items.
-- [ ] Sign-off on the first listen before the topic picker. (Alerts after the first listen: signed off, owner, Dec 16.)
+- [x] The first listen before the topic picker? *Owner, Dec 16:* no, topics before the listen. Alerts after the first listen: signed off.
 - [x] Does a friend's claimed invite let a tester in, or put them in line? *Owner, Dec 16:* it puts them in line.
 - [x] Keep passwords, or sign in by Apple and emailed code only? *Owner, Dec 16:* keep passwords.
 - [x] Audio before or after "Who are you?"? *Owner, Dec 16:* profile first.
