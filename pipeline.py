@@ -180,6 +180,10 @@ def _kept_close(pace, cache, key: str, sentences, voice: str, stats=None) -> lis
             return sentences
         import episode_length
 
+        # Only a voice whose rate has been measured: a guessed rate would
+        # trim what the clock fits (P2.6 measures each voice).
+        if not episode_length.voice_rate_known(voice):
+            return sentences
         origin = getattr(cache, "origin_of", lambda _k: "")(key) or ""
         if origin in episode_length.COVERED_KINDS:
             return sentences

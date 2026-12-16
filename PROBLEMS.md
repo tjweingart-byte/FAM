@@ -55721,8 +55721,10 @@ voicing-ahead still compares the row against the script it read).
 `stats.trimmed_words` records it; browse rows are left to `_kept_length`. The
 voice's rate is `episode_length.voice_rate`: `voice_wpm_by_voice` (new, empty -
 P2.6 fills it once each voice is measured) else `voice_wpm`, times
-`voice_speed`. Today every voice reads as 150, so P3.1b trims only scripts
-longer than their own budget until P2.6 lands.
+`voice_speed`. It acts only for a voice whose rate is measured
+(`voice_rate_known`): the full check showed a guessed rate trimming replays
+the clock would have fit (three cache-hit tests), so until P2.6 measures the
+voices a replay is left to the clock as before.
 
 **P3.3 - the prose frame, measured.** `structured_script.prose_record` reads a
 prose script's paragraphs (blank lines) as lede, nut graf, body and close and
@@ -55748,6 +55750,11 @@ one at 2.
 "the playing voice's rate"; there is no per-voice rate yet (P2.6 waits on the
 owner's ear), so the reader's budget is the plan's `word_budget`, and
 `voice_rate` reads an empty `voice_wpm_by_voice` until it is measured.
+
+**Found by the full check:** the valve's flag fell back to false once the
+held sentences were released, so a writer FAM stopped read as one that ran
+out of room (`test_pipeline_health_271`); `read_total` counts every word read
+and keeps it. `test_endings_921`'s stream-valve test also pins the old valve.
 
 **Changed tests:** `test_endings_921`'s valve test and
 `test_first_sentence_twice`'s budget test now pin the old valve with

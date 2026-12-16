@@ -111,7 +111,10 @@ def _writer(text, stop="end_turn"):
     return gen
 
 
-def test_the_valve_on_a_stream_ends_on_a_whole_sentence():
+def test_the_valve_on_a_stream_ends_on_a_whole_sentence(monkeypatch):
+    # The word valve as it was (§921); with the close kept (§926) this script
+    # is trimmed, not stopped - `test_close_reserve_926`.
+    monkeypatch.setattr(sg, "settings", dataclasses.replace(sg.settings, close_reserve=False))
     gen = _writer(LONG)
 
     async def go():

@@ -303,6 +303,14 @@ def test_a_kept_script_never_loses_its_opening(monkeypatch):
     assert said[0] == script[0] and said[-1] == script[-1]
 
 
+def test_a_voice_with_no_measured_rate_is_left_to_the_clock(monkeypatch):
+    import pipeline
+
+    _voices(monkeypatch)                              # nothing measured yet
+    script = _sentences(20)
+    assert pipeline._kept_close(_pace(), _Cache(), "k", script, "remote:slow") == script
+
+
 def test_a_browse_row_is_left_to_its_own_clock(monkeypatch):
     import episode_length as L
     import pipeline

@@ -3360,6 +3360,8 @@ class _ScriptReader:
         self.held_words = 0
         #: Words left out of the middle to keep the close (§926).
         self.trimmed_words = 0
+        #: Every word read past the guards, spoken, held or left out (§926).
+        self.read_total = 0
         #: The prose as written, for the frame's measure (§926, P3.3).
         self.raw: list[str] = []
         # Mclovin's checks (§435), beside the guards - only while Netenyahu
@@ -3427,7 +3429,8 @@ class _ScriptReader:
         if self.budget:
             # With the close kept, the valve only stops *reading* far past
             # any plausible script (§926); it never decides what is said.
-            return self.read_words > 2 * self.budget
+            # Everything ever read, so it still says so after `finish`.
+            return max(self.read_total, self.read_words) > 2 * self.budget
         valve = _length_valve(self.plan)
         if valve:
             return self.emitted_words > valve
@@ -3512,6 +3515,7 @@ class _ScriptReader:
         if not self.budget:
             return False
         words = count_words(sentence)
+        self.read_total += words
         if not self.held and (not self.emitted_words or
                               self.emitted_words + words <= self.budget - self.reserve):
             return False

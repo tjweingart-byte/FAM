@@ -455,6 +455,15 @@ def voice_rate(voice: str, cfg: Optional[dict] = None) -> float:
         return 150.0
 
 
+def voice_rate_known(voice: str, cfg: Optional[dict] = None) -> bool:
+    """Whether `voice_wpm_by_voice` holds a measured rate for `voice`."""
+    try:
+        cfg = cfg or config()
+        return bool((cfg.get("voice_wpm_by_voice") or {}).get(_voice_slug(voice)))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def keep_close(sizes: list, room: int, close_sentences: int = 2) -> list:
     """Which of a script's sentences (`sizes`, their words) are said in
     `room` words, the close kept (§926, rule:close-is-kept): all of them if

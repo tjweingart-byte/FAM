@@ -171,8 +171,9 @@
   prompt names, which tells the writer exactly this - and the reserve the
   close's `max_words`. The word valve only stops reading (twice the budget).
   A kept script replayed in a slower voice is trimmed the same way before
-  its first chunk (`pipeline._kept_close`, `episode_length.voice_rate`); the
-  row is never rewritten. `trimmed_words` and the prose frame
+  its first chunk (`pipeline._kept_close`, `episode_length.voice_rate`), only
+  for a voice whose rate is measured - a guessed rate trims what the clock
+  fits; the row is never rewritten. `trimmed_words` and the prose frame
   (`structured_script.prose_record`) are on the quality row. With it on, the
   clock cutting is an error. Structured and content-driven episodes keep
   their own closes and are untouched. `CLOSE_RESERVE=0` restores the ceiling.
