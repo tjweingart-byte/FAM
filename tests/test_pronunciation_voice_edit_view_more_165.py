@@ -413,7 +413,7 @@ def test_view_more_asks_for_sixteen_and_has_a_refresh():
 
 
 # --------------------------------------------------------------------------
-# §919: a pronunciation line in whatever form it was written, and a stray "<<"
+# §921: a pronunciation line in whatever form it was written, and a stray "<<"
 # --------------------------------------------------------------------------
 _HEAD = ("The first written record of a decorated tree comes from Alsace. "
          "A town paid a forester to guard the firs. ")

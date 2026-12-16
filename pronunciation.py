@@ -66,7 +66,7 @@ log = logging.getLogger("fam.pronunciation")
 #: `<<TITLE:>>` and `<<NEXT:>>`.
 SAY_MARKER = re.compile(r"<<\s*SAY\s*:\s*([^<>=]{1,80}?)\s*=\s*([^<>]{1,160}?)\s*>>", re.I)
 
-#: The forms a writer drifts into (§919): bare, bold, one bracket, a colon
+#: The forms a writer drifts into (§921): bare, bold, one bracket, a colon
 #: or brackets for the "=". Each was spoken aloud - "S A Y: Sélestat =
 #: say-lay-S T A H" - or, half-closed, took the rest of the episode with it.
 #: "SAY" is matched in capitals only, never case-insensitively: that is what
@@ -505,7 +505,7 @@ def voiced(say: str, spaced: bool = False) -> str:
 
 def parse_markers(text: str, final: bool = True) -> list[tuple[str, str]]:
     """Every pronunciation pair in `text`, in any form the writer wrote it
-    (§919), cleaned, in order."""
+    (§921), cleaned, in order."""
     out = []
     for _s, _e, name, say in _say_matches(text, final):
         pair = clean(name, say)

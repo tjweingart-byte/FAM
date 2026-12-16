@@ -454,7 +454,7 @@ def test_a_researched_episode_speaks_one_stream(flag):
 
 def test_the_body_is_the_only_generation_stream_in_stream_pcm():
     """Two pumps and two speakers - replay and body - and nothing else (the
-    top-up was deleted, §919). A third would be a second opinion about what
+    top-up was deleted, §921). A third would be a second opinion about what
     the episode is."""
     import inspect
 

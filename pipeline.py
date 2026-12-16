@@ -359,7 +359,7 @@ class GenerationStats:
     register_notes: object = field(default=None, repr=False, compare=False)
     #: This episode's pace, chunk by chunk (`pace_level`, 11.12 notes).
     pace_leveller: Any = field(default=None, repr=False, compare=False)
-    #: Always 0 (§919): the top-up was deleted - filler by another name,
+    #: Always 0 (§921): the top-up was deleted - filler by another name,
     #: [no-filler]. Kept so a report that reads it keeps working.
     topups: int = 0
     #: The episode's own title, off the model's trailing marker line. Empty

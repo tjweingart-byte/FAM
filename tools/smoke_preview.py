@@ -6192,6 +6192,70 @@ def main() -> int:
         check("§747/§830: the new picker from Settings, league circles, and friend requests",
               the_747_packet_picker_chips_and_requests)
 
+        def college_sports_picker_920():
+            """§920 (docs/college-sports/PLAN.md section 7): one College
+            Sports circle; schools under conference headings; (+) opens a
+            school's own sports and follows nothing; a count, then a check;
+            one tray chip per school; search by nickname and by sport."""
+            page.evaluate("openSettings()")
+            page.wait_for_timeout(400)
+            page.evaluate("Onboarding.editTopics()")
+            page.wait_for_selector("#screen-ob.active #obList .ob-row", timeout=10000)
+            page.evaluate("Onboarding.tab('sports')")
+            page.wait_for_selector("#obList .ob-cell", timeout=5000)
+            cells = page.eval_on_selector_all("#obList .ob-cell", "e => e.map(x => x.dataset.label)")
+            assert cells.count("College Sports") == 1, cells
+            assert "College Football" not in cells and "College Basketball" not in cells, cells
+            page.click('#obList .ob-cell[data-label="College Sports"] .ob-cell-n')
+            page.wait_for_selector("#obList .ob-cs-row", timeout=5000)
+            heads = page.eval_on_selector_all("#obList .ob-sec", "e => e.map(x => x.textContent.trim())")
+            assert heads[:11] == ["SEC", "Big Ten", "Big 12", "ACC", "Pac-12", "American", "Mountain West",
+                                  "Sun Belt", "MAC", "Conference USA", "Big East"], heads[:11]
+            picks = page.evaluate("Onboarding.state().picks")
+            page.click('#obList .ob-cs-row[data-school="alabama"]')
+            page.wait_for_timeout(250)
+            assert page.evaluate("Onboarding.state().picks") == picks, "opening a school followed something"
+            sports = page.eval_on_selector_all('#obList .ob-cs-drop[data-school="alabama"] .ob-cs-sport b',
+                                               "e => e.map(x => x.textContent)")
+            assert sports == ["All sports", "Football", "Men's Basketball", "Women's Basketball", "Baseball",
+                              "Softball", "Women's Volleyball", "Women's Soccer", "Women's Gymnastics"], sports
+            page.click('#obList .ob-cs-sport[data-label="Alabama softball"]')
+            page.click('#obList .ob-cs-sport[data-label="Alabama baseball"]')
+            page.wait_for_timeout(400)
+            badge = page.inner_text('#obList .ob-cs-row[data-school="alabama"] .ob-cs-badge').strip()
+            assert badge == "2", badge
+            chips = page.eval_on_selector_all("#obTray .ob-slot.filled", "e => e.map(x => x.dataset.k)")
+            assert chips.count("cs-alabama") == 1, chips
+            # Every school's circle says something: a logo or its initials.
+            assert page.evaluate("""() => Array.from(document.querySelectorAll('#obList .ob-cs-ico'))
+                .every(e => e.querySelector('img') || e.textContent.trim())""")
+            page.click('#obList .ob-cs-row[data-school="vanderbilt"]')
+            page.wait_for_timeout(250)
+            assert not page.query_selector('#obList .ob-cs-drop[data-school="alabama"]'), "two schools open"
+            assert not page.query_selector('#obList .ob-cs-sport[data-label="Vanderbilt softball"]')
+            page.click('#obList .ob-cs-row[data-school="ohio-state"]')
+            page.wait_for_timeout(250)
+            page.click('#obList .ob-cs-all[data-school="ohio-state"]')
+            page.wait_for_timeout(400)
+            assert page.get_attribute('#obList .ob-cs-row[data-school="ohio-state"]', "data-state") == "all"
+            assert page.evaluate("Onboarding.state().picks") == picks + 16
+            page.fill("#obFind", "crimson tide")
+            page.wait_for_timeout(400)
+            assert page.eval_on_selector_all("#obList .ob-cs-row", "e => e.map(x => x.dataset.school)")[:1] == ["alabama"]
+            page.fill("#obFind", "alabama softball")
+            page.wait_for_timeout(400)
+            assert page.query_selector('#obList .ob-cs-drop[data-school="alabama"]'), \
+                "a school and a sport did not open the school"
+            page.fill("#obFind", "")
+            page.wait_for_timeout(300)
+            page.evaluate("Onboarding.back()")
+            page.wait_for_timeout(500)
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(300)
+
+        check("§920: College Sports - one circle, schools by conference, each school's own sports",
+              college_sports_picker_920)
+
         def a_price_card_opens_its_stock_page():
             # §887: a price card grows into its own page - the chart, the
             # day's range and figures, one button - and nothing plays.

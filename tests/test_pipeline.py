@@ -155,7 +155,7 @@ def test_a_short_script_ends_early_rather_than_being_padded(monkeypatch):
     asyncio.run(run_lean())
     assert lean_stats.topups == 0, "padding is on by default again"
     assert lean_stats.audio_seconds < plan.target_seconds - 10, "it padded anyway"
-    # And there is no setting that pads it back (§919: the top-up was deleted).
+    # And there is no setting that pads it back (§921: the top-up was deleted).
     assert not hasattr(settings, "allow_topups")
 
 
@@ -660,7 +660,7 @@ def _run_with_slow_body(delay, minutes=3):
 
 def test_a_short_script_is_not_padded_back_to_length():
     """A briefing that runs out of substance should end, not be stretched."""
-    assert not hasattr(settings, "allow_topups")   # deleted, §919
+    assert not hasattr(settings, "allow_topups")   # deleted, §921
 
     class BriefGenerator:
         async def stream_sentences(self, plan, notes=None):

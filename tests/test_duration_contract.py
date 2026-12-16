@@ -114,7 +114,7 @@ def test_a_short_script_ends_early_rather_than_being_padded_to_length(minutes):
     plan, stats, seconds = episode(minutes, ratio=0.5)
     assert seconds < plan.target_seconds - MAX_TAIL_SILENCE
     assert not stats.truncated
-    assert not hasattr(settings, "allow_topups"), "no padding, ever (§919)"
+    assert not hasattr(settings, "allow_topups"), "no padding, ever (§921)"
 
 
 @pytest.mark.parametrize("minutes, ratio", [(m, r) for m in (1, 3, 5)

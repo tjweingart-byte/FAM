@@ -117,7 +117,7 @@ def test_structured_episodes_are_reported(capsys):
 
 
 def test_since_splits_by_when_the_script_was_written_and_voicings_are_counted():
-    """§919 (P0.3): "over 2:15" read for scripts written under §882's cap
+    """§921 (P0.3): "over 2:15" read for scripts written under §882's cap
     alone, and one script voiced twice told from two scripts."""
     import datetime as dt
 

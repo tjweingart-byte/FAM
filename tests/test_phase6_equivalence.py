@@ -465,7 +465,7 @@ def test_both_architectures_are_reached_only_through_the_selector():
 def test_stream_pcm_routes_every_pump_through_the_selector():
     source = inspect.getsource(PodcastPipeline._stream_pcm)
     assert "self._start(" not in source
-    assert source.count("self._pump_for(") == 2      # replay, body (no top-up, §919)
+    assert source.count("self._pump_for(") == 2      # replay, body (no top-up, §921)
     assert source.count("self._speak_pump(") == 2
 
 

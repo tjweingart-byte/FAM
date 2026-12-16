@@ -1,4 +1,4 @@
-"""What the kept episodes actually say - read-only (PROBLEMS.md §919, P0.1).
+"""What the kept episodes actually say - read-only (PROBLEMS.md §921, P0.1).
 
 The 12.15.26 episode-quality packet found three defects by reading code and
 two screenshots: a pronunciation line spoken aloud ("S A Y: Sélestat =

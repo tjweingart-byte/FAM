@@ -48,6 +48,13 @@ def claim_link(base: str, code: str) -> str:
     return f"{base.rstrip('/')}/claim/{code}"
 
 
+def install_link(base: str, code: str) -> str:
+    """The invite page in its let-in state (`/invite?c=`): once FAM is on
+    the App Store, the email's install step goes there rather than to a raw
+    store link, so one FAM page guides the install (phase 1)."""
+    return f"{base.rstrip('/')}/invite?c={code}"
+
+
 def _when(starts: float) -> str:
     if not starts:
         return "It starts the day the full FAM app is published."
@@ -86,14 +93,28 @@ def beta_steps(testflight: str, can_sign_in: bool = True) -> str:
             f"3. {_sign_in_words(can_sign_in)}\n\n")
 
 
+def store_steps(install: str, can_sign_in: bool = True) -> str:
+    """How to get FAM from the App Store, or "" with no install link: the
+    plain-text twin of `email_html`'s two steps (phase 1)."""
+    if not install:
+        return ""
+    return ("GET FAM ON YOUR iPHONE\n"
+            "1. On your iPhone, open this link and tap Get FAM:\n"
+            f"   {install}\n\n"
+            f"2. {_sign_in_words(can_sign_in)}\n\n")
+
+
 def email_body(name: str, link: str, home: str, starts: float,
-               can_sign_in: bool = True, testflight: str = "") -> str:
+               can_sign_in: bool = True, testflight: str = "",
+               install: str = "") -> str:
     """The let-in email's plain text, for a mail app that does not draw
     `email_html`. An account that joined with the email alone has no
     password (§606); it signs in with that email and the app's first
     screen sets one (§619) - the email is a notice, never a step."""
     hello = f"Hi {name}!" if name else "Hi!"
-    beta = beta_steps(testflight, can_sign_in)
+    # The App Store, once it is there, over the TestFlight beta.
+    beta = (store_steps(install, can_sign_in) if install
+            else beta_steps(testflight, can_sign_in))
     if beta:
         web = ("Not on an iPhone? FAM works in your browser too: open "
                f"{home} and tap Log In.\n\n")
@@ -219,7 +240,8 @@ def _step(n: int, title: str, words: str, picture: str, button: str = "") -> str
 
 
 def email_html(name: str, link: str, home: str, starts: float,
-               can_sign_in: bool = True, testflight: str = "") -> str:
+               can_sign_in: bool = True, testflight: str = "",
+               install: str = "") -> str:
     """The let-in email as people see it (§744, the owner 12.3: "more
     enthusiastic and have more clear directions on how to download
     TestFlight and the app"): what changed, then the three steps, each with
@@ -238,7 +260,20 @@ def email_html(name: str, link: str, home: str, starts: float,
                    "which is for new accounts. Sign in with this email address "
                    "and <b>leave the password empty</b>; the first thing it asks "
                    "is to set your password.")
-    if testflight:
+    if install:
+        # FAM is on the App Store (phase 1): one FAM page does the install,
+        # then the app. The TestFlight steps below are the beta's.
+        lede = ("Getting FAM on your iPhone takes a minute. Do both steps on "
+                "your iPhone.")
+        steps = (
+            _step(1, "Get FAM",
+                  "Tap the button below on your iPhone, then <b>Get FAM</b>.",
+                  "", _button(install, "Get FAM"))
+            + _step(2, "Open FAM and log in", sign_in, _picture_log_in()))
+        web = (f'Not on an iPhone? FAM works in your browser too: '
+               f'<a href="{escape(app_url)}" style="color:{_DEEP};">'
+               f'{escape(app_url)}</a> &mdash; tap Log In.')
+    elif testflight:
         lede = ("Getting FAM on your iPhone takes about two minutes. FAM is in "
                 "beta, so it comes through <b>TestFlight</b>, Apple&rsquo;s free "
                 "app for trying apps before they reach the App Store. Do all "
@@ -318,7 +353,7 @@ def _why(sender, otherwise: str) -> str:
 
 
 def drain(waitlist, base: str, home: str, limit: int = 50,
-          testflight: str = "") -> dict:
+          testflight: str = "", app_store: str = "") -> dict:
     """Send whatever notices are due. Never raises. Blocking (SMTP, HTTP):
     callers run it in a thread. A drain already running in this process
     is not joined: whatever it leaves is the next one's."""
@@ -326,13 +361,14 @@ def drain(waitlist, base: str, home: str, limit: int = 50,
     if not _drain_lock.acquire(blocking=False):
         return result
     try:
-        return _drain(waitlist, base, home, limit, result, testflight)
+        return _drain(waitlist, base, home, limit, result, testflight,
+                      app_store)
     finally:
         _drain_lock.release()
 
 
 def _drain(waitlist, base: str, home: str, limit: int, result: dict,
-           testflight: str = "") -> dict:
+           testflight: str = "", app_store: str = "") -> dict:
     starts = waitlist.free_month_starts()
     for item in waitlist.due(limit=limit, actions=waitlist_mod.NOTIFY_ACTIONS):
         try:
@@ -343,6 +379,9 @@ def _drain(waitlist, base: str, home: str, limit: int, result: dict,
                 continue
             code = view["claim_code"] or waitlist.ensure_claim_code(item["user_id"])
             link = claim_link(base, code)
+            # With the App Store link set, the install step is the invite
+            # page (`/invite?c=`), which shows the App Store button.
+            install = install_link(base, code) if app_store else ""
             if item["action"] == waitlist_mod.NOTIFY_EMAIL:
                 if not view["email"]:
                     waitlist.mark_done(item["id"])
@@ -351,9 +390,10 @@ def _drain(waitlist, base: str, home: str, limit: int, result: dict,
                 can = view.get("can_sign_in", True)
                 ok = mail.send(view["email"], SUBJECT,
                                email_body(view["name"], link, home, starts,
-                                          can, testflight),
+                                          can, testflight, install),
                                html=email_html(view["name"], link, home,
-                                               starts, can, testflight))
+                                               starts, can, testflight,
+                                               install))
                 why = _why(mail, "the mail server refused it")
             else:
                 if not view["phone"]:

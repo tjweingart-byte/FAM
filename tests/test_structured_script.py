@@ -458,7 +458,7 @@ def test_a_plain_text_kind_keeps_its_margin_under_the_hard_cap():
     assert L.valve_words("roundup") <= L.limits_for("").ceiling_words
 
 
-# --- §919: a quotation mark the writer did not escape -------------------------
+# --- §921: a quotation mark the writer did not escape -------------------------
 
 def _raw_doc(lede, body1, close="They play Dallas on December 21."):
     """A six-section script written by hand, so a mark can be left unescaped
@@ -560,7 +560,7 @@ def test_an_object_that_never_closed_still_gives_its_closing_lines():
 
 
 def test_known_limit_two_quoted_words_in_a_list_read_as_two_strings():
-    # Pinned (§919): `"no", "never"` inside a sentence looks exactly like the
+    # Pinned (§921): `"no", "never"` inside a sentence looks exactly like the
     # end of one string and the start of the next, so it is read that way.
     stream = _stream()
     _feed(stream, '{"lede": "She said "no", "never" again.", "close": "Done."}')
