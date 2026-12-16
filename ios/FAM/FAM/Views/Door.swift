@@ -154,12 +154,15 @@ final class DoorModel: ObservableObject {
         DoorMoment(id: "winding", emoji: "\u{1F319}", label: "Winding down", at: "21:00"),
     ]
 
-    /// The steps of this flow, in order, as the bars count them.
+    /// The steps of this flow, in order, as the bars count them. "When do
+    /// you have a free ear?" is no step of any of them: it is asked after
+    /// the first listen (the beta invite spec's phase 2, the owner 12.16:
+    /// "topics before listen", "alerts after listen"), by `FreeEarsSheet`.
     var steps: [Step] {
         switch flow {
-        case .fresh: return [.topics, .moments, .account, .profile]
-        case .invite: return [.account, .profile, .topics, .moments]
-        case .member: return [.profile, .topics, .moments]
+        case .fresh: return [.topics, .account, .profile]
+        case .invite: return [.account, .profile, .topics]
+        case .member: return [.profile, .topics]
         }
     }
 
@@ -280,10 +283,13 @@ final class DoorModel: ObservableObject {
     }
 
     /// The end of the run (`arrive`/`save`): the topics, intro done, the
-    /// first playlist, the free ears as the daily reminder's time - then
-    /// dailyFAM. An account that already followed things keeps them, plus
-    /// these; one whose list could not be read is not written over.
-    func arrive(_ model: AppModel) async {
+    /// first playlist - then the welcome screen and its first brief (phase
+    /// 2), or straight into dailyFAM for an account that had finished its
+    /// first run on another phone (`welcome: false`). An account that
+    /// already followed things keeps them, plus these; one whose list could
+    /// not be read is not written over. The free ears come after the first
+    /// listen (`FreeEarsSheet`).
+    func arrive(_ model: AppModel, welcome: Bool = true) async {
         let api = model.api
         let labels = picks.map(\.label)
         var body: [String: Any] = ["intro_done": true]
@@ -297,6 +303,19 @@ final class DoorModel: ObservableObject {
         // Only the topics are waited for: the rails are drawn from them.
         _ = await model.you.savePreference(body)
         if !labels.isEmpty { Task { _ = try? await api.followMix() } }
+        saveMoments(api)
+        model.forgetInvite()
+        if welcome {
+            model.toWelcome()
+        } else {
+            model.finishEntry()
+        }
+        reset(.fresh)
+    }
+
+    /// The free ears as the daily reminder's time, and the listener's zone
+    /// (`/api/push/prefs`). Not waited for.
+    func saveMoments(_ api: FAMAPI) {
         let chosen = moments
         let picked: [[String: String]] = Self.allMoments.compactMap { m in
             chosen[m.id].map { ["id": m.id, "at": $0] }
@@ -305,9 +324,6 @@ final class DoorModel: ObservableObject {
         if !picked.isEmpty { push["moments"] = picked }
         let pushBody = push
         Task { _ = try? await api.savePushPrefs(pushBody) }
-        model.forgetInvite()
-        model.finishEntry()
-        reset(.fresh)
     }
 }
 
@@ -500,14 +516,13 @@ struct DoorFront: View {
                     PromisePage(getStarted: { start(.fresh) }, invite: { askingCode = true }, logIn: logIn)
                         .transition(Self.push)
                 }
-            case .topics?:
-                DoorTopicsStep(door: door, back: { go(nil) }, next: { go(.moments) })
-                    .transition(Self.push)
-            case .moments?:
-                DoorMomentsStep(door: door, back: { go(.topics) }, next: { go(.account) })
+            case .topics?, .moments?:
+                // No free ears before the account (phase 2): they follow
+                // the first listen.
+                DoorTopicsStep(door: door, back: { go(nil) }, next: { go(.account) })
                     .transition(Self.push)
             case .account?, .profile?:
-                DoorAccountStep(door: door, back: { go(door.flow == .invite ? nil : .moments) })
+                DoorAccountStep(door: door, back: { go(door.flow == .invite ? nil : .topics) })
                     .transition(Self.push)
             }
         }
@@ -579,12 +594,22 @@ struct DoorFront: View {
 
 /// 01-S2: the promise. Initials only - an illustration, never anybody's
 /// account (`no-dead-controls`); the pill says no count.
+///
+/// Sign in with Apple is offered the moment the app opens (the beta invite
+/// spec's phase 2): somebody who claimed a place with Apple on the invite
+/// page is signed in by one confirmation, the same Apple ID across FAM's
+/// app and website. Log in with email is the other way in, and keeps its
+/// password (the owner 12.16). Get Started, the waitlist's join, is a link
+/// under them: it was the biggest button, and a tester let in by email
+/// pressed it and made a second account (§744).
 struct PromisePage: View {
     let getStarted: () -> Void
     let invite: () -> Void
     let logIn: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var shown = false
+    @State private var problem = ""
+    @State private var working = false
 
     private let faces: [(String, UInt32, CGFloat, CGFloat, CGFloat)] = [
         ("M", 0xF4B24D, 0.5, 0.16, 64), ("J", 0x86D39A, 0.16, 0.10, 40), ("S", 0x9EC3F2, 0.84, 0.04, 40),
@@ -596,11 +621,8 @@ struct PromisePage: View {
             HStack {
                 Wordmark(size: 26).foregroundStyle(FAMColor.copper)
                 Spacer()
-                Button("Log In", action: logIn)
-                    .font(FAMFont.body(12.5, .semibold))
-                    .foregroundStyle(FAMColor.textMuted)
-                    .frame(minWidth: 44, minHeight: 44)
             }
+            .frame(minHeight: 44)
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
                     ForEach(faces.indices, id: \.self) { i in
@@ -636,10 +658,32 @@ struct PromisePage: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .opacity(shown ? 1 : 0).animation(.easeOut(duration: 0.24).delay(0.56), value: shown)
             Spacer(minLength: 24)
-            Button("Get Started", action: getStarted).buttonStyle(EntryButtonStyle(primary: true))
-            Button("I Have an Invite", action: invite)
-                .font(FAMFont.body(13, .semibold)).foregroundStyle(FAMColor.text)
-                .frame(maxWidth: .infinity, minHeight: 44).padding(.top, 4)
+            ProviderButtons(making: false, problem: $problem, working: $working,
+                            showGoogle: false, continues: true)
+            Button("Log in with email", action: logIn)
+                .buttonStyle(EntryButtonStyle(primary: false))
+                .disabled(working)
+                .padding(.top, 10)
+            if !problem.isEmpty {
+                Label(problem, systemImage: "exclamationmark.circle.fill")
+                    .font(FAMFont.body(12.5)).foregroundStyle(FAMColor.coral)
+                    .padding(.top, 8)
+            }
+            // Side by side, or stacked when larger text would squeeze them
+            // (`large-text`).
+            ViewThatFits {
+                HStack(spacing: 18) {
+                    Button("New to FAM? Get Started", action: getStarted)
+                    Button("I Have an Invite", action: invite)
+                }
+                VStack(spacing: 0) {
+                    Button("New to FAM? Get Started", action: getStarted).frame(minHeight: 44)
+                    Button("I Have an Invite", action: invite).frame(minHeight: 44)
+                }
+            }
+            .font(FAMFont.body(13, .semibold)).foregroundStyle(FAMColor.text)
+            .frame(maxWidth: .infinity, minHeight: 44).padding(.top, 4)
+            .disabled(working)
         }
         .padding(.horizontal, 22)
         .padding(.top, 8)
@@ -1419,11 +1463,16 @@ struct DoorMomentsStep: View {
     @ObservedObject var door: DoorModel
     var back: (() -> Void)?
     let next: () -> Void
+    /// Asked on its own after the first listen (`FreeEarsSheet`, phase 2):
+    /// no step bars and no tray, Done and "Not now".
+    var alone = false
+    var notNow: (() -> Void)?
     @State private var editing: String?
 
     var body: some View {
-        DoorShell(door: door, step: .moments, back: back, skip: next, showTray: true,
-                  primary: "Continue", onPrimary: next) {
+        DoorShell(door: door, step: alone ? nil : .moments, back: back, skip: next, showTray: !alone,
+                  primary: alone ? "Done" : "Continue", onPrimary: next,
+                  secondary: alone ? "Not now" : nil, onSecondary: alone ? notNow : nil) {
             VStack(alignment: .leading, spacing: 9) {
                 DoorHeadline(lines: ["When do you have", "a free ear?"])
                 Text("Your FAM is written before the first one, and we\u{2019}ll tell you when it\u{2019}s ready. Change it anytime in Settings.")
@@ -1664,7 +1713,7 @@ struct DoorAccountStep: View {
                     // straight in: what this run picked is still theirs,
                     // plus what they followed (the web's `save`).
                     if door.guestStepsDone && model.stage == .ready && model.entry == nil {
-                        await door.arrive(model)
+                        await door.arrive(model, welcome: false)
                     }
                 } else if joining {
                     // The waitlist's join: the email and an invite's code.
@@ -1687,8 +1736,8 @@ struct DoorAccountStep: View {
 // MARK: - Signed in: the door's remaining steps
 
 /// After Who are you?, the steps a run still owes: an invite's or a let-in
-/// member's topics and free ears; a fresh download's were done before the
-/// account, so it goes straight in.
+/// member's topics; a fresh download's were done before the account, so it
+/// goes straight to the welcome screen.
 struct DoorSignedIn: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject var door: DoorModel
@@ -1698,11 +1747,10 @@ struct DoorSignedIn: View {
     var body: some View {
         ZStack {
             switch step {
-            case .moments?:
-                DoorMomentsStep(door: door, back: { go(.topics) }, next: { arrive() })
-                    .transition(DoorFront.push)
             case .topics?:
-                DoorTopicsStep(door: door, back: nil, next: { go(.moments) })
+                // Then the welcome screen and the first brief (phase 2); the
+                // free ears follow the first listen.
+                DoorTopicsStep(door: door, back: nil, next: { arrive() })
                     .transition(DoorFront.push)
             default:
                 DoorBackground().ignoresSafeArea()

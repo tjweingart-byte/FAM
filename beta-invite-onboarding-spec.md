@@ -199,14 +199,14 @@ Done when a first-time tester gets from the link into the line alone, with the i
 
 This phase makes the app recognise the person and play audio before asking for anything.
 
-- [ ] Offer Sign in with Apple the moment the app opens, with Log In by email and password as the alternative. The password step stays for email accounts.
-- [ ] Look up the claimed invite for the signed-in account and connect the inviter as a friend.
-- [ ] After "Who are you?", a welcome screen with the inviter and one play button; a tap plays the first brief: the inviter's latest listen, or the day's top story when the inviter is in private mode.
-- [ ] The topic picker after "Who are you?" and before the first brief, as today. "When do you have a free ear?" and the alerts prompt after the first listen.
-- [ ] Invite code screen for accounts with no claimed invite, with the waitlist as the other choice.
-- [ ] Events: first open, first listen started, first listen completed.
+- [x] Offer Sign in with Apple the moment the app opens, with Log In by email and password as the alternative. The password step stays for email accounts. (`PromisePage`: Continue with Apple, then Log in with email; Get Started and I Have an Invite become links, §920)
+- [x] Look up the claimed invite for the signed-in account and connect the inviter as a friend. (`POST /api/entry/welcome`; a pair either side has unfollowed is left alone)
+- [x] After "Who are you?", a welcome screen with the inviter and one play button; a tap plays the first brief: the inviter's latest listen, or the day's top story when the inviter is in private mode. (`FirstBriefView`. The inviter's own searches count only if they made searches public, as the player's faces do. The top story is the first kept episode on Trending, else today's most played; with neither, the button says "Start listening" and opens the app.)
+- [x] The topic picker after "Who are you?" and before the first brief, as today. "When do you have a free ear?" and the alerts prompt after the first listen. (Free ears left every flow's steps and are asked once an episode is heard to 85% and the player is closed, `FreeEarsSheet`; the tour waits behind them. The iPhone has no alerts prompt to move. The web's door is unchanged: its free ears and alerts are still steps before the account.)
+- [x] Invite code screen for accounts with no claimed invite, with the waitlist as the other choice. (`InviteCodeScreen`, once per account on the phone, for an account in line whose `invited` is false; `POST /api/waitlist/invite`. It never lets anybody in.)
+- [x] Events: first open, first listen started, first listen completed. (`invites.FirstRun`, one row per account: see the measurement section.)
 
-Done when a tester who joined with Apple reaches the first brief after one confirmation, "Who are you?" and any owed cards, typing nothing else, and one who joined by email after logging in and setting a password as well.
+Done when a tester who joined with Apple reaches the first brief after one confirmation, "Who are you?" and any owed cards, typing nothing else, and one who joined by email after logging in and setting a password as well. Built (§920); the topic picker also comes before the brief, as decided. Confirmed only on a phone: the Swift was written without a compiler, and the Apple button signs in an invite-page account only once the website's Services ID is grouped with the app's App ID.
 
 ### Phase 3: Recovery and launch
 
@@ -237,7 +237,7 @@ FAM cannot log inside TestFlight, between `install_tapped` and `app_first_open`.
 
 ## Measurement: where each event would be logged
 
-Proposed in phase 0, task 2. Nothing is built.
+Proposed in phase 0, task 2. Built in phases 1 and 2: the invite page's steps per visit (`invites.InviteVisits`, §919), the app's per account (`invites.FirstRun`, §920). `app_first_open` is stamped by `/api/auth/me` from the iPhone app (`X-FAM-Client: ios/...`) rather than `/api/client/launch`, which is sent before a fresh install has signed in. `first_listen_started` is stamped with the play row; `first_listen_completed` with the first `complete` event.
 
 **Recommendation:** keep the funnel out of the `events` table. Its kinds are taste signals that the ranker reads, and `_remembers` drops a guest's events, while an invite opener is a guest. Instead, the phase 1 invite record carries one timestamp per step, plus the device and browser for the open. A new store opened through `data_path(...)` and `db.connect`, as `storage-durability` requires, holds it. The furthest step is then just the latest timestamp that is set.
 
@@ -248,7 +248,7 @@ Proposed in phase 0, task 2. Nothing is built.
 | `access_granted` | Already stored: `accounts.access_granted_at`, set by `Waitlist.grant` and the ambassador code. The invite record copies it. | Present today. |
 | `install_tapped` | The invite page posts `POST /api/invite/{code}/step` when "Install FAM" is tapped. | App Store Connect's public-link views and installs. |
 | `app_first_open` | Backend, stamped once per account by `/api/client/launch` (`app.py:9298`). The iPhone app already calls it with a token on every launch; today it is kept only in memory. | None that persists. |
-| `first_listen_started` | Already logged: the first `play` row for the account in `events`, written as the stream starts (`app.py` around 18324). The funnel copies its time onto the invite record. | The first `play` per account. Private-mode plays are not recorded, and stamping a time is not showing a play. This needs sign-off. |
+| `first_listen_started` | Already logged: the first `play` row for the account in `events`, written as the stream starts (`app.py` around 18324). The funnel copies its time onto the invite record. | The first `play` per account. Corrected in phase 2: plays in private mode *are* recorded as play rows (private mode shows them to nobody); only a private search's play is not. The stamp follows the play row, so it records nothing the row does not, and names no episode. |
 | `first_listen_completed` | Already logged: the first `complete` row. The iPhone app sends it at 85% heard (`NowPlaying.swift`), which is FAM's existing meaning of finished (`op-friend-profile`). It is proposed instead of "to the end". | The first `complete` per account. |
 
 The baseline for phase 0 comes from the counts above over the beta so far: grants, let-in emails sent, free months claimed, accounts with a first play and with a first complete, and App Store Connect's installs. The time from `access_granted_at` to the first `play` is the nearest thing today to the headline measure. That needs production data, and `admin_tracker.py` already has recipes for accounts and plays.

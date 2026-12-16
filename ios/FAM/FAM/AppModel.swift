@@ -63,6 +63,9 @@ final class AppModel: ObservableObject {
     /// beside the feed, as soon as `/api/auth/me` has answered.
     @Published private(set) var feedDrawn = false
     @Published var showPlayer = false
+    /// "When do you have a free ear?" is on screen (phase 2): asked after
+    /// the first listen, once the player is closed (`offerFreeEars`).
+    @Published var askFreeEars = false
     /// "taste", or "startup"/"sample": rail 1 is headed "Start here".
     @Published private(set) var tasteSource = "taste"
     /// The face book the cards' friends pills point into.
@@ -272,7 +275,10 @@ final class AppModel: ObservableObject {
     /// opens (`releaseActivation`, §414).
     @Published var entry: EntryStep? {
         didSet {
-            if entry == nil && oldValue != nil && activationOwed {
+            // Out of the first run, or onto its welcome screen: the date of
+            // birth is owed before the first brief plays (phase 2, the owner
+            // 12.16: "keep them before audio").
+            if (entry == nil || entry == .welcome) && oldValue != entry && activationOwed {
                 Task { [weak self] in await self?.checkActivation() }
             }
         }
@@ -633,6 +639,9 @@ final class AppModel: ObservableObject {
         nowPlaying.cancelMark = { [weak self] in self?.cancelSeq ?? 0 }
         nowPlaying.onEnded = { [weak self] ep in self?.mixItemEnded(ep) ?? false }
         nowPlaying.onHalfHeard = { [weak self] id in self?.markTileHeard(id) }
+        // An episode heard to its end (85%): the free ears, if owed, are
+        // asked once the player is closed (phase 2).
+        nowPlaying.onHeard = { [weak self] in self?.firstListenHeard() }
         nowPlaying.detourFor = { [weak self] base in self?.detour(for: base) ?? "" }
         mixes.say = { [weak self] text, action, perform in
             self?.nowPlaying.say(text, action: action, perform: perform)
@@ -1273,7 +1282,7 @@ final class AppModel: ObservableObject {
     /// is asked its name and place first); then `/api/activation`, and the
     /// card if it is still owed.
     func checkActivation() async {
-        guard activationOwed, stage == .ready, entry == nil, owedActivation == nil,
+        guard activationOwed, stage == .ready, entry == nil || entry == .welcome, owedActivation == nil,
               listener?.passwordNeeded != true else { return }
         guard let found = await you.loadActivation() else { return }
         activationOwed = false
@@ -1406,6 +1415,9 @@ final class AppModel: ObservableObject {
 
     func forgetEverything() {
         stopSample()
+        // The free ears were this account's first run's (phase 2).
+        UserDefaults.standard.removeObject(forKey: Self.freeEarsKey)
+        askFreeEars = false
         // The played tiles are this account's (§734): the next one starts clear.
         heardTiles = [:]
         liveTurnedOff = []

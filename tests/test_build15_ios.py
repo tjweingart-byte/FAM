@@ -37,9 +37,12 @@ def test_the_flows_are_the_webs_without_alerts():
     # The iPhone has no notifications yet: no alerts step (no-dead-controls).
     assert "case topics, moments, account, profile" in DOOR
     assert "alerts" not in DOOR.split("enum Step")[1].split("\n")[0]
-    for steps in ("[.topics, .moments, .account, .profile]",
-                  "[.account, .profile, .topics, .moments]",
-                  "[.profile, .topics, .moments]"):
+    # The free ears left every flow's steps in the beta invite spec's phase
+    # 2 (the owner 12.16: topics before the first listen, the free ears
+    # after it): `FreeEarsSheet` asks them once an episode is heard.
+    for steps in ("[.topics, .account, .profile]",
+                  "[.account, .profile, .topics]",
+                  "[.profile, .topics]"):
         assert steps in DOOR, steps
 
 
@@ -85,10 +88,14 @@ def test_who_are_you_has_no_skip_once_let_in():
 
 
 def test_the_arrival_keeps_an_accounts_topics_and_sets_the_reminder():
-    arrive = DOOR[DOOR.index("func arrive(_ model: AppModel)"):][:1600]
+    arrive = DOOR[DOOR.index("func arrive(_ model: AppModel"):][:1800]
     assert 'body["topics"] = existing + labels.filter' in arrive
-    assert 'push["moments"] = picked' in arrive
-    assert "model.finishEntry()" in arrive and "reset(.fresh)" in arrive
+    # The free ears are saved by `saveMoments`, which the sheet after the
+    # first listen calls too (phase 2); the run ends on the welcome screen.
+    assert "saveMoments(api)" in arrive
+    assert 'push["moments"] = picked' in DOOR[DOOR.index("func saveMoments("):][:600]
+    assert "model.toWelcome()" in arrive and "model.finishEntry()" in arrive
+    assert "reset(.fresh)" in arrive
 
 
 def test_a_run_never_carries_to_the_next_person():

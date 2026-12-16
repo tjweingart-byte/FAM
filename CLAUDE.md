@@ -80,7 +80,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   episodes; myFAM's header button (a bookshelf, §203) opens the A-Z of others'
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
   the episode's topic to a mix. [interface-181]
-- **Two doors** (§735,§919); tour once [two-doors] [tour]
+- **Two doors** §735,§919-920; tour once [two-doors] [tour]
 - Game card opens matchup page §865; price card, stock page §892 [matchup-page]
 
 - **The player is Spotify's layout**: back « §690, picture (4:3, §192;

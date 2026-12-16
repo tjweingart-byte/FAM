@@ -2432,6 +2432,7 @@ def erase_listener(user_id: str) -> dict:
         removed["waitlist"] = -1
     try:
         removed["invite_visits"] = INVITES.forget(user_id)
+        removed["first_run"] = FIRST_RUN.forget(user_id)
     except Exception:
         log.exception("could not erase invite visits for %r", user_id)
         removed["invite_visits"] = -1
@@ -3280,7 +3281,29 @@ async def auth_me(request: Request) -> dict:
     # (§329). `/api/voice/wake` is the same for a return to the foreground.
     _wake_for(listener)
     # The wake needs the loop; the four store reads below do not (§761).
+    # `app_first_open` (the spec's phase 2): the first time an account is
+    # seen signed in inside the iPhone app, which asks this on every open
+    # and after every sign-in.
+    if listener.is_authenticated and _from_app(request):
+        _first_run(listener.user_id, "opened")
     return await run_in_threadpool(_auth_me_body, listener)
+
+
+def _from_app(request: Request) -> bool:
+    """Whether the request came from the iPhone app (`X-FAM-Client: ios/...`)."""
+    parsed = client_versions.parse(request.headers.get(client_versions.HEADER, ""))
+    return bool(parsed and parsed[0] == "ios")
+
+
+def _first_run(user_id: str, step: str) -> None:
+    """Stamp one step of an account's first run (`invites.FirstRun`).
+    Never raises: a count is not worth failing a sign-in or a play over."""
+    if not user_id:
+        return
+    try:
+        FIRST_RUN.stamp(user_id, step)
+    except Exception:  # noqa: BLE001
+        log.exception("could not stamp first run step %r", step)
 
 
 def _auth_me_body(listener) -> dict:
@@ -4054,6 +4077,181 @@ async def invite_state_me(request: Request) -> dict:
     if not me or not ACCOUNTS.account(me):
         return {"state": ""}
     return _invite_state(me)
+
+
+# ---------------- The first open in the app (the spec's phase 2) ----------------
+#
+# beta-invite-onboarding-spec.md, phase 2: after "Who are you?" and the
+# topics, a welcome screen shows the inviter, already a friend, and one play
+# button. Its brief waits for the tap (the owner 12.16; `post-episode-grid`):
+# the inviter's latest listen, or the day's top story when the inviter is in
+# private mode (the owner 12.16) or has nothing to offer.
+
+#: How many of the inviter's newest history rows are looked through.
+WELCOME_HISTORY_SCAN = 40
+
+
+def _welcome_inviter(user: str) -> str:
+    """The account that invited `user`, if it may still be shown: not
+    suspended, not blocked either way, not gone. "" otherwise."""
+    inviter = WAITLIST.inviter_of(user)
+    if (not inviter or inviter == user or MODERATION.is_suspended(inviter)
+            or MODERATION.is_apart(user, inviter) or not ACCOUNTS.account(inviter)):
+        return ""
+    return inviter
+
+
+def _connect_inviter(user: str, inviter: str) -> bool:
+    """Make the two friends if they are not yet (`op-follow-graph`: a friend
+    is a mutual follow), recorded as the invite's. A claim already did this
+    (`_waitlist_after_signup`, `_invite_after_signup`); this covers an
+    account whose claim could not (a store that failed at sign-up). A follow
+    either has since undone is left undone: only a pair where neither side
+    follows the other is joined. Never raises."""
+    try:
+        mine = SOCIAL.is_following(user, inviter)
+        theirs = SOCIAL.is_following(inviter, user)
+        if not mine and not theirs:
+            for a, b in ((user, inviter), (inviter, user)):
+                SOCIAL.follow(a, b, via="invite")
+            return True
+        return bool(mine and theirs)
+    except Exception:  # noqa: BLE001 - the welcome screen draws without it
+        log.exception("could not connect %r to their inviter", user)
+        return False
+
+
+def _brief_from(item: dict, source: str) -> dict:
+    query = item.get("query") or ""
+    minutes = as_minutes(item.get("minutes") or BROWSE_MINUTES)
+    title = item.get("title") or query
+    return {"source": source, "query": query, "minutes": minutes,
+            "title": content_filter.scrub(title),
+            "episode": item.get("episode") or "",
+            "picture": _picture_url(query, title, minutes)}
+
+
+def _inviter_brief(user: str, inviter: str) -> Optional[dict]:
+    """The inviter's latest listen that the new account may hear: never
+    while the inviter is in private mode (`private-mode`, the owner 12.16),
+    never their own search unless they made searches public (§282, as the
+    player's faces), never an attachment's (never kept), never an episode a
+    reviewer took down, and only one still kept, so the tap replays it and
+    writes nothing. None when there is none."""
+    if not _listening_shown([inviter]):
+        return None
+    public_searches = PREFS.get(inviter).searches_public
+    try:
+        items = SAVED.history(inviter, limit=WELCOME_HISTORY_SCAN)
+    except Exception:  # noqa: BLE001
+        log.exception("could not read the inviter's history")
+        return None
+    for item in items:
+        if item.get("context"):
+            continue
+        if item.get("surface") == "search" and not public_searches:
+            continue
+        query = item.get("query") or ""
+        minutes = as_minutes(item.get("minutes") or BROWSE_MINUTES)
+        if not query or _episode_removed(user, query, minutes):
+            continue
+        episode = item.get("episode") or ""
+        if episode and (SCRIPT_CACHE is None
+                        or not SCRIPT_CACHE.resolve_episode(episode)):
+            episode = ""
+        if not episode:
+            episode = _kept_under_question(item)
+        if not episode:
+            continue
+        return _brief_from({**item, "episode": episode}, "inviter")
+    return None
+
+
+def _top_story_brief(request: Request, user: str) -> Optional[dict]:
+    """The day's top story: the first of the Trending rail (`rank_world`'s
+    order, `two-crowd-rows`) whose episode is kept, its audio kept first;
+    else the top of "Most played episodes today" with kept audio (the
+    sign-up samples). None when the deployment holds neither."""
+    if SCRIPT_CACHE is not None:
+        entries = _explore_rail_entries(request, user, "trending", SCRIPT_CACHE)
+        entries = [e for e in entries
+                   if not _episode_removed(user, e.get("query") or "",
+                                           as_minutes(e.get("minutes") or BROWSE_MINUTES))]
+        voiced = [e for e in entries
+                  if _audio_is_kept(e.get("query") or "",
+                                    as_minutes(e.get("minutes") or BROWSE_MINUTES))]
+        for entry in voiced or entries:
+            return _brief_from(entry, "top")
+    for sample in _welcome_episodes():
+        if not _episode_removed(user, sample.get("query") or "",
+                                as_minutes(sample.get("minutes") or BROWSE_MINUTES)):
+            return _brief_from(sample, "top")
+    return None
+
+
+def _entry_welcome(request: Request, user: str) -> dict:
+    inviter = _welcome_inviter(user)
+    out: dict = {"inviter": None, "friends": False, "brief": None}
+    if inviter:
+        person = SOCIAL.person(inviter)
+        out["inviter"] = {"name": person.get("name") or "",
+                          "handle": person.get("handle") or "",
+                          "avatar": person.get("avatar") or ""}
+        out["friends"] = _connect_inviter(user, inviter)
+        out["brief"] = _inviter_brief(user, inviter)
+    if out["brief"] is None:
+        out["brief"] = _top_story_brief(request, user)
+    return out
+
+
+@app.post("/api/entry/welcome")
+async def entry_welcome(request: Request) -> dict:
+    """The welcome screen's answer (the spec's phase 2): the inviter, made a
+    friend if the claim did not already (`_connect_inviter`, so a POST), and
+    the first brief - the inviter's latest listen, else the day's top story.
+    Never generates: the brief is a kept episode, played by its id. An
+    account with no inviter gets the top story alone."""
+    _read_limit(request)
+    user = _require_account(request)
+    return await asyncio.to_thread(_entry_welcome, request, user)
+
+
+class WaitlistInviteRequest(BaseModel):
+    code: str = Field(..., min_length=1, max_length=200)
+
+
+@app.post("/api/waitlist/invite")
+async def waitlist_add_invite(req: WaitlistInviteRequest, request: Request) -> dict:
+    """The invite code screen (the spec's phase 2): an account in line that
+    arrived without claiming an invite - a forwarded link, the App Store -
+    types its friend's code, or pastes the link. The same bookkeeping as a
+    join by that link (`_waitlist_after_signup`): who invited them, set once;
+    the two made friends; the inviter moved up. It never lets anybody in (the
+    owner 12.16). A code that names nobody is a 404; an account that already
+    has an inviter keeps it (409)."""
+    _rate_limit(request)
+    user = _require_account(request)
+    if WAITLIST.status_of(user) != waitlist_mod.WAITLISTED:
+        raise HTTPException(status_code=409, detail="You are already in.")
+    if WAITLIST.inviter_of(user):
+        raise HTTPException(status_code=409,
+                            detail="Your invite is already on your account.")
+    raw = req.code.strip()
+    found = re.search(r"(?:/invite/|[?&](?:invite|referralCode)=)([A-Za-z0-9_-]+)", raw)
+    code = waitlist_mod.clean_code(found.group(1) if found else raw)
+    inviter = _inviter_for(code, user)
+    if not inviter:
+        raise HTTPException(status_code=404, detail="That invite code didn\u2019t work.")
+    await asyncio.to_thread(_waitlist_after_signup, user, code)
+    if WAITLIST.inviter_of(user) != inviter:
+        # Past its hourly cap (`Waitlist.join`): the person stays in line,
+        # and is told rather than shown a friend who is not there.
+        raise HTTPException(status_code=429,
+                            detail="That invite can\u2019t be used right now. Try again later.")
+    person = SOCIAL.person(inviter)
+    return {"ok": True, "inviter": {"name": person.get("name") or "",
+                                    "handle": person.get("handle") or "",
+                                    "avatar": person.get("avatar") or ""}}
 
 
 @app.get("/api/account")
@@ -8565,6 +8763,8 @@ daily_edition.NEVER_AHEAD = ACCOUNTS.demo_ids  # §849
 WAITLIST = waitlist_mod.Waitlist(ACCOUNTS)
 #: The invite page's visits (`invites.py`), beside the waitlist's tables.
 INVITES = invites_mod.InviteVisits(ACCOUNTS)
+#: The first run in the app, per account (the spec's phase 2 funnel).
+FIRST_RUN = invites_mod.FirstRun(ACCOUNTS)
 if settings.waitlist:
     # Every route that creates an account (email, phone, Google, Apple) starts
     # it on the list - one switch in the INSERT, not a step each route has to
@@ -15994,6 +16194,10 @@ async def record_event(req: EventRequest, request: Request):
                          thread=req.thread)
     )
     SOCIAL.seen(_listener(request))
+    # `first_listen_completed` (the spec's phase 2): the first episode heard
+    # to 85%, which is when the app sends `complete`.
+    if req.kind == "complete":
+        _first_run(_listener(request), "listen_completed")
     return {"ok": True, "remembered": True}
 
 
@@ -18531,6 +18735,8 @@ async def audio(
     if (user and _remembers(request) and not link_failed and not reconnect
             and not private):
         SOCIAL.seen(user)
+        # `first_listen_started` (the spec's phase 2), with the play row.
+        _first_run(user, "listen_started")
         play_row = EVENTS.record(
             topics_mod.Event(
                 user, "play", topic_id, plan.query,
@@ -18631,6 +18837,7 @@ async def _linked_audio(request: Request, user: str, plan, pipeline, linked: dic
     seconds = linked["frames"] / sample_rate if sample_rate else 0.0
     if user and _remembers(request) and not private:
         SOCIAL.seen(user)
+        _first_run(user, "listen_started")
         EVENTS.record(topics_mod.Event(
             user, "play", topic_id, plan.query,
             _event_tags(topic_id, plan.query, plan.minutes, linked["episode"])))
@@ -21410,6 +21617,9 @@ async def waitlist_me(request: Request) -> dict:
         "referral_code": code,
         "referral_link": _referral_link(request, code),
         "invites": len(invites),
+        # Whether this account already names who invited it: without one,
+        # the app offers its invite code screen once (the spec's phase 2).
+        "invited": bool(WAITLIST.inviter_of(user)),
         "unlock": waitlist_mod.next_unlock(
             len(invites), waitlist_mod.parse_unlocks(settings.waitlist_unlocks)),
         # Five friends earn a free month, from the day the app goes live (§577).
