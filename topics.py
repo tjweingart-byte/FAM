@@ -4145,6 +4145,39 @@ _COLLEGE_SPORTS = {"football": "college football",
                    "hoops": "college basketball"}
 
 
+#: The tree's node for each College Sports sport (§917), nearest first;
+#: one the tree does not hold is skipped.
+_COLLEGE_SPORT_NODES = {"football": ("college football",),
+                        "mbb": ("college basketball",),
+                        "wbb": ("college basketball",)}
+
+
+def _college_pick(value: str):
+    """For a school's College Sports follow (§917, `college_sports.parse`:
+    "Alabama softball") the tree nodes it sits beside, else None.
+    Its own words are its subject; the node is only its kin, so a softball
+    follow never files under football."""
+    try:
+        import college_sports
+
+        found = college_sports.parse(value)
+    except Exception:  # noqa: BLE001 - read by its words as before
+        return None
+    # A national follow ("College Football") is the tree's own node, read
+    # as any subject is; only a school's sport is read here.
+    if not found or not found[0]:
+        return None
+    nodes = list(_COLLEGE_SPORT_NODES.get(found[1], ())) + ["college sports"]
+    out = []
+    for node in nodes:
+        try:
+            if category_tree().get(node) is not None:
+                out.append(node)
+        except Exception:  # noqa: BLE001
+            pass
+    return tuple(out[:1])
+
+
 def _college_side(value: str) -> str:
     """The tree node of one school's side named as "<school> <sport>" -
     "Cal Football", "Duke basketball" - or "". A school is one of the power
@@ -4459,6 +4492,10 @@ def chosen_subjects(interests: Iterable[str]) -> list:
             add(value, entry.label, _tags_for_interest(value))
             continue
         if value in TAG_PARENT:
+            continue
+        picked = _college_pick(value)
+        if picked is not None:
+            add(value, value[:1].upper() + value[1:], ("sports",), near=picked)
             continue
         college = _college_side(value)
         if college:
@@ -5054,7 +5091,20 @@ def followed_teams(interests: Iterable[str]) -> tuple:
     power-conference school (12.1.26 packet: "search within them to add
     teams to their favorites"), and since §746 any club, WNBA team or
     school `followable_teams` knows."""
-    return tuple(s.name for s in chosen_subjects(interests) if _is_team(s.name))
+    import college_sports
+
+    out: list = []
+    for s in chosen_subjects(interests):
+        if _is_team(s.name):
+            name = s.name
+        else:
+            # A followed school's sport the scoreboard reads (§917): its
+            # games are the school's side's ("Alabama football" -> Alabama).
+            side = college_sports.scored_side(s.interest)
+            name = " ".join(_WORD.findall(side.lower())) if side else ""
+        if name and name not in out:
+            out.append(name)
+    return tuple(out)
 
 
 #: What a followed league is called among the chosen subjects (§769, the
