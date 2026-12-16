@@ -159,6 +159,23 @@
   (`tests/fixtures/legacy_prompts.json`). The key keeps `BROWSE_MINUTES`, so an
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
+<!-- rule:close-is-kept -->
+- **The close is kept, in code** *(PROBLEMS.md §926, Phase 3 of
+  `docs/EPISODE_QUALITY_PLAN.md`)*. A prose script (search, Go Deeper) that
+  runs past its words loses the bottom of its body, never its close: past
+  `budget - reserve` words `_ScriptReader` holds every sentence that passed
+  the guards, and at the end `episode_length.keep_close` says the body from
+  the top while it fits and then the last one or two sentences. The opening
+  is never held; a close too long to fit is dropped and the last body
+  sentence ends it. The budget is the plan's `word_budget` - the number the
+  prompt names, which tells the writer exactly this - and the reserve the
+  close's `max_words`. The word valve only stops reading (twice the budget).
+  A kept script replayed in a slower voice is trimmed the same way before
+  its first chunk (`pipeline._kept_close`, `episode_length.voice_rate`); the
+  row is never rewritten. `trimmed_words` and the prose frame
+  (`structured_script.prose_record`) are on the quality row. With it on, the
+  clock cutting is an error. Structured and content-driven episodes keep
+  their own closes and are untouched. `CLOSE_RESERVE=0` restores the ceiling.
 <!-- rule:cutoff-guards -->
 > **Current (PROBLEMS.md §921):** half a sentence is never spoken: a tail is dropped when the writer was cut off *or* stopped at its word valve, and the one-sentence rewrite is left out when it ended on its ceiling or without a full stop. A quotation mark the writer did not escape no longer ends a structured episode, a stray `<<` costs its line not the rest, a pronunciation line in any form is taken out, and `speakable_sentence` keeps anything that is not a sentence from the voice. The top-up is deleted.
 > **Current (PROBLEMS.md §914):** the score check's mend never leaves a count without its number: a removed score followed by points, goals, seconds and the like drops the sentence ("he is points ahead" was about to be spoken). And "one hundred and sixty-eight" is one number, not a 160-8 score.

@@ -16,7 +16,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   `tests/test_claude_md.py` checks IDs and budget; history goes in
   `PROBLEMS.md`.
 - **History:** `PROBLEMS_INDEX.md` lists each PROBLEMS.md section and line
-  (`tools/problems_index.py`; a test fails if stale). Read by offset.
+  (`tools/problems_index.py`; tested). Read by offset.
 - "CLAUDE.md" cited elsewhere means this core plus `docs/claude/`.
 
 | Topic file | Holds |
@@ -293,7 +293,7 @@ Audio and the opening
   is, production voice, whole episodes; a week for all, then saved, shared or
   vibed moves to `kept/` (IA), the rest is deleted. `OfflineShelf` keeps
   finished episodes on the device, `sw.js` the shell. [no-audio-files]
-- **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time [duration-ceiling] [structured-scripts] [selected-length-holds]
+- **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time, close kept §926 [duration-ceiling] [structured-scripts] [selected-length-holds] [close-is-kept]
 - **Ending early fails** §903: a lost close errs, short is never kept, a
   score is cut not its sentence, broken streams abort, a tap continues [cutoff-guards]
 - **Two transport gestures, both stay**: draggable bar (clamped to what is
@@ -553,8 +553,8 @@ Every change ends the same way, without being asked [ship-loop]:
 
 - Previews show layout and flow, never writing or latency. [preview-fixtures]
 - **The algorithm documents itself**: `tools/algorithm_docs.py` writes the
-  PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; a test fails
-  if stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
+  PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; tested;
+  `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
 - `./demo.sh` shows the product; `tools/seed_demo.py` fills history. [demo-sh]
 - Feature branches->`staging` -> batched PR into
   `Main` (`fam`, deployed by hand §762); both from `render.yaml`, share nothing. [staging-flow]

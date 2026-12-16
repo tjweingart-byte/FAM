@@ -2228,6 +2228,13 @@ def length_blocks(plan: EpisodePlan, budget: int) -> tuple:
              "of its time with substance - the answer, what explains it, the particulars and\n"
              f"what it changes. If you are heading for well under {budget} words, look again\n"
              "at the evidence for the mechanism or the detail you skipped before you stop.\n\n")
+    if settings.close_reserve and float(plan.minutes or 0) <= 2:
+        # A short episode (§926, decision D3b): the browse wording - its
+        # budget is normal, never a minimum to be filled.
+        time_ = ("The time is the listener's, not a quota. If the story resolves early, stop\n"
+                 "there; a short piece that lands beats a long one padded out. If you catch\n"
+                 "yourself saying a topic is complex, or restating something, the story is over -\n"
+                 f"end it. About {budget} words is normal, not a minimum.\n\n")
     return length, finish, time_
 
 
@@ -2258,8 +2265,18 @@ Build it in four parts, in this order, without naming them:
   most important first.
 - the close, {_sentences(close.min_sentences, close.max_sentences)}: the most
   concrete thing you have. No recap.
-No sentence over {s.max_sentence_words} words. The time is a ceiling: the
-voice stops at it."""
+No sentence over {s.max_sentence_words} words. {_the_ceiling(budget)}"""
+
+
+def _the_ceiling(budget: int) -> str:
+    """What happens at the selected length, said as the code does it: with
+    the close kept (§926, rule:close-is-kept) the body is cut from the bottom
+    and the close is always spoken; off, the clock stops the voice."""
+    if not settings.close_reserve:
+        return "The time is a ceiling: the\nvoice stops at it."
+    return (f"Put a blank line between the parts.\nPast {int(budget)} words the body is "
+            "cut from the bottom; the close is always\nspoken, so it must lean only on "
+            "the lede and the nut graf.")
 
 
 #: The shape of a content-driven episode (the owner, 2026-12-09): one
@@ -3335,6 +3352,16 @@ class _ScriptReader:
         self.structured = structured_script.new_stream(plan)
         #: What a structured script's reader passed on, after the checks.
         self.heard: list = []
+        # The close is kept (§926, rule:close-is-kept): for a prose script
+        # with a budget, past `budget - reserve` words sentences are held,
+        # not spoken, and `finish` says the body from the top and the close.
+        self.budget, self.reserve = _close_reserve(plan, self.structured)
+        self.held: list = []
+        self.held_words = 0
+        #: Words left out of the middle to keep the close (§926).
+        self.trimmed_words = 0
+        #: The prose as written, for the frame's measure (§926, P3.3).
+        self.raw: list[str] = []
         # Mclovin's checks (§435), beside the guards - only while Netenyahu
         # lets him work on this episode. None otherwise, and nothing changes.
         self.mclovin = None
@@ -3387,7 +3414,20 @@ class _ScriptReader:
         return not self.mclovin.check(text).failing
 
     @property
+    def read_words(self) -> int:
+        """Words the reader has passed: spoken and held (§926)."""
+        return self.emitted_words + self.held_words
+
+    @property
+    def holding(self) -> bool:
+        return bool(self.held)
+
+    @property
     def over_budget(self) -> bool:
+        if self.budget:
+            # With the close kept, the valve only stops *reading* far past
+            # any plausible script (§926); it never decides what is said.
+            return self.read_words > 2 * self.budget
         valve = _length_valve(self.plan)
         if valve:
             return self.emitted_words > valve
@@ -3423,6 +3463,8 @@ class _ScriptReader:
             out = self._feed_text(text)
             self.heard.extend(out)
             return out
+        if self.budget:
+            self.raw.append(text)       # the frame's measure (§926, P3.3)
         return self._feed_text(text)
 
     def _feed_text(self, text: str) -> list[str]:
@@ -3455,10 +3497,58 @@ class _ScriptReader:
             if sentence and self.figures.allow(sentence) \
                     and self.retell.allow(sentence) and self._may_say(sentence) \
                     and self.repeats.allow(sentence):
+                if self._hold(sentence):
+                    continue
                 self.emitted_words += count_words(sentence)
                 out.append(self._checked(sentence))
         self.buffer = speech + held
         return out
+
+    def _hold(self, sentence: str) -> bool:
+        """Whether `sentence` is held rather than spoken (§926): from the
+        first sentence that would cross `budget - reserve`, everything after
+        is held until `finish`, which says what fits and always the close.
+        The opening is never held. Every guard has already seen it."""
+        if not self.budget:
+            return False
+        words = count_words(sentence)
+        if not self.held and (not self.emitted_words or
+                              self.emitted_words + words <= self.budget - self.reserve):
+            return False
+        self.held.append(self._checked(sentence))
+        self.held_words += words
+        return True
+
+    def _release(self) -> list:
+        """What is said of the held sentences (§926): all of them when they
+        fit in what is left of the budget; otherwise the body from the top
+        while it fits, then the close - the last one or two sentences, as
+        many as fit - so the close is always the last thing said. A close
+        that does not fit at all is dropped, and the last sentence already
+        said ends the episode."""
+        held, self.held = self.held, []
+        read, self.held_words = self.read_words, 0
+        if not held:
+            return []
+        import episode_length as L
+
+        size = [count_words(getattr(h, "sentence", h)) for h in held]
+        room = max(0, self.budget - self.emitted_words)
+        if sum(size) <= room:
+            self.emitted_words += sum(size)
+            return held
+        said = [held[i] for i in L.keep_close(size, room, self.close_sentences)]
+        spoken = sum(count_words(getattr(h, "sentence", h)) for h in said)
+        self.emitted_words += spoken
+        self.trimmed_words = sum(size) - spoken
+        if self.trimmed_words:
+            log.info("kept the close: %d word(s) of the body left out", self.trimmed_words)
+            pipeline_errors.record(
+                "writer", "the body was cut to keep the close",
+                f"{self.trimmed_words} of {read} words left out, "
+                f"budget {self.budget}", getattr(self.plan, "query", ""),
+                pipeline_errors.NOTICE)
+        return said
 
     def _hold_markers(self) -> tuple[str, str]:
         """`self.buffer` cut into what may be read as speech and what is held
@@ -3533,7 +3623,11 @@ class _ScriptReader:
         if tail and self.figures.allow(tail) \
                 and self.retell.allow(tail) and self._may_say(tail) \
                 and self.repeats.allow(tail):
-            out.append(self._checked(tail))
+            if not self._hold(tail):
+                out.append(self._checked(tail))
+        # The held sentences (§926): the body that fits, then the close.
+        out.extend(self._release())
+        self._note_trim()
         if self.structured is not None:
             # After the tail (§903): a script's last sentence is held until
             # here, and it is usually the close - judged before it, every
@@ -3625,6 +3719,33 @@ class _ScriptReader:
         self.finished_words = self.emitted_words + sum(
             count_words(getattr(line, "sentence", line)) for line in out)
         return out
+
+    @property
+    def close_sentences(self) -> int:
+        try:
+            import episode_length as L
+
+            return max(1, int(L.structure("search").close.max_sentences))
+        except Exception:  # noqa: BLE001
+            return 2
+
+    def _note_trim(self) -> None:
+        """`trimmed_words` and the prose frame's measure on the episode's
+        length record, which its quality row keeps (§926, P3.3). Report
+        only; never raises."""
+        if self.notes is None or not self.budget:
+            return
+        try:
+            import structured_script
+
+            record = self.notes.length if isinstance(self.notes.length, dict) else {}
+            record["trimmed_words"] = self.trimmed_words
+            record["close_budget"] = self.budget
+            record["structure"] = structured_script.prose_record(
+                "".join(self.raw), "search", self.trimmed_words)
+            self.notes.length = record
+        except Exception:  # noqa: BLE001 - a record never costs an episode
+            log.debug("could not record the prose frame", exc_info=True)
 
     def _note_structure(self) -> None:
         """The structured script's record on the notes (§882): on the length
@@ -4023,6 +4144,30 @@ def writer_report() -> dict:
 #: (`app._verify_small_models`). An edition writer set to one of them writes
 #: on `MODEL` instead of failing every episode of the edition.
 UNAVAILABLE_MODELS: set = set()
+
+
+def _close_reserve(plan, structured) -> tuple:
+    """(budget, reserve) for keeping a prose script's close (§926,
+    rule:close-is-kept), or (0, 0) when it is off: `CLOSE_RESERVE=0`, a
+    structured script (whose reader keeps its close its own way,
+    `StructuredStream.body_room`), or a plan with no word budget. The budget
+    is the plan's words at the planned rate; the reserve is the close's
+    allowance (`Structure.close.max_words`). A content-driven plan has its
+    own checks and one repair (`settle_length`), so it is left to them.
+    Never raises."""
+    try:
+        if not settings.close_reserve or structured is not None \
+                or getattr(plan, "structured", False) or _length_valve(plan):
+            return 0, 0
+        budget = int(getattr(plan, "word_budget", 0) or 0)
+        if budget <= 0:
+            return 0, 0
+        import episode_length as L
+
+        reserve = int(L.structure("search").close.max_words)
+        return budget, min(reserve, budget // 3)
+    except Exception:  # noqa: BLE001 - the old reader, never no reader
+        return 0, 0
 
 
 def _length_valve(plan) -> int:
@@ -5406,6 +5551,7 @@ class ScriptGenerator:
         # Its own reader: plain text, every guard, nothing kept on the notes
         # (the title and the ways down were settled by the first call).
         more = _ScriptReader(dataclasses.replace(plan, structured=False), None)
+        more.budget = more.reserve = 0     # its own room is counted below
         # Told what was said, so a continuation that starts by saying it
         # again is not heard twice (`RepeatGuard`).
         for sentence in said:
@@ -5807,7 +5953,7 @@ class ScriptGenerator:
         kwargs = self._request_kwargs(plan, notes)
         lp = getattr(plan, "length_plan", None)
         cap = int(lp.budget_words) if lp is not None else int(plan.max_words)
-        left = max(0, cap - int(reader.emitted_words))
+        left = max(0, cap - int(reader.read_words))
         block = kwargs["messages"][0]["content"][-1]
         block["text"] = block["text"] + TANDEM_CONTINUE.format(
             spoken=" ".join(spoken), words=left)

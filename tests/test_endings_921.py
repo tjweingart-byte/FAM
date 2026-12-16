@@ -11,6 +11,7 @@ No key, no model, no voice.
 """
 from __future__ import annotations
 
+import dataclasses
 import asyncio
 import types
 
@@ -48,7 +49,10 @@ def _whole(sentences):
 
 # --- P1.1: the valve ---------------------------------------------------------
 
-def test_the_valve_never_speaks_the_sentence_it_stopped_on():
+def test_the_valve_never_speaks_the_sentence_it_stopped_on(monkeypatch):
+    # The word valve as it was (§921); with the close kept (§926) the valve
+    # only stops reading - `test_close_reserve_926` holds that reader.
+    monkeypatch.setattr(sg, "settings", dataclasses.replace(sg.settings, close_reserve=False))
     reader = sg._ScriptReader(_plan(), ScriptNotes())
     for i in range(0, len(LONG), 48):
         reader.feed(LONG[i:i + 48])

@@ -1,6 +1,8 @@
 {
  "_doc": "Content-driven episode length (docs/claude/product.md, rule:content-driven-length). Read by episode_length.py; nothing length-related for covered types lives in a prompt or a function. Seconds are converted to words at voice_wpm, counted by episode_length.count_words. The target is a calibration point for estimates and monitoring, never shown to the writer.",
  "voice_wpm": 150,
+ "voice_wpm_by_voice": {},
+ "_voice_wpm_by_voice_doc": "Each bank voice's measured words a minute (P2.6, PROBLEMS.md section 926), read by episode_length.voice_rate to keep a kept script's close in a slower voice. Empty until each voice is measured: voice_wpm stands in.",
  "_voice_wpm_doc": "Provisional: TARGET_WPM. Replace with tools/length_calibrate.py's measurement from production episode_audio once the production voice has been heard.",
  "voice_speed": {},
  "voice_speed_proposed": {"ellie-scottish": 1.22, "sinco-aussie": 0.87},

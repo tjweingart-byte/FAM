@@ -79,7 +79,10 @@ def _note_cut_at_length(stats, spoken, unspoken) -> None:
             "episode", "stopped at its length before the script's end",
             f"last said: {last[-90:]!r}; not said: {nxt[:90]!r}",
             getattr(stats, "query", "") or getattr(stats, "title", ""),
-            pipeline_errors.NOTICE)
+            # With the close kept in the reader (§926) the clock should
+            # never cut: a cut then is a fault, not the design.
+            pipeline_errors.ERROR if settings.close_reserve
+            else pipeline_errors.NOTICE)
     except Exception:  # noqa: BLE001 - a notice is never worth an episode
         log.debug("could not note an episode cut at its length", exc_info=True)
 
@@ -162,6 +165,44 @@ def _kept_length(pace, cache, key: str, sentences) -> None:
         log.debug("could not fit the clock to a kept script", exc_info=True)
 
 
+def _kept_close(pace, cache, key: str, sentences, voice: str, stats=None) -> list:
+    """A kept search or Go Deeper script voiced in a slower voice keeps its
+    close (§926, P3.1b, rule:close-is-kept): when its words run past what the
+    playing voice says in the plan's time, the body is cut from the bottom
+    and the last one or two sentences kept (`episode_length.keep_close`) -
+    the same as the reader does for a new one. The kept row is not
+    rewritten; `trimmed_words` goes on the stats. A browse row is left to
+    `_kept_length`, whose clock fits its script. Off with `CLOSE_RESERVE=0`.
+    Never raises: on any failure, the script as it was."""
+    sentences = list(sentences or ())
+    try:
+        if not settings.close_reserve or not sentences:
+            return sentences
+        import episode_length
+
+        origin = getattr(cache, "origin_of", lambda _k: "")(key) or ""
+        if origin in episode_length.COVERED_KINDS:
+            return sentences
+        sizes = [episode_length.count_words(str(s)) for s in sentences]
+        if origin == "prefetch" and sum(sizes) > int(pace.total_words or 0):
+            return sentences                      # a browse tile's, warmed
+        room = int(float(pace.target_seconds) * episode_length.voice_rate(voice) / 60.0)
+        if sum(sizes) <= room:
+            return sentences
+        # The opening is never cut, as the reader never holds it.
+        said = sentences[:1] + [sentences[1 + i] for i in episode_length.keep_close(
+            sizes[1:], room - sizes[0])]
+        trimmed = sum(sizes) - sum(episode_length.count_words(str(s)) for s in said)
+        if stats is not None:
+            stats.trimmed_words = trimmed
+        log.info("a kept script trimmed to keep its close: %d word(s) left out "
+                 "for %s", trimmed, voice or "the voice")
+        return said
+    except Exception:  # noqa: BLE001 - the script as it was, never none
+        log.debug("could not keep a kept script's close", exc_info=True)
+        return sentences
+
+
 def _log_length(stats) -> None:
     """A content-driven episode's length line, once its audio's real length
     is known (Phase 6): what was planned beside what was heard, and how long
@@ -181,7 +222,8 @@ def _log_length(stats) -> None:
         structure = record.get("structure")
         if isinstance(structure, dict):
             line["structure"] = {k: structure.get(k) for k in (
-                "mode", "spoken_words", "trimmed", "long_sentences")}
+                "mode", "spoken_words", "trimmed", "long_sentences",
+                "trimmed_words", "repeats", "framed")}
             line["structure"]["body_paragraphs"] = (
                 structure.get("body") or {}).get("spoken_paragraphs")
         words = int(getattr(stats, "words", 0) or 0)
@@ -374,6 +416,9 @@ class GenerationStats:
     voice: str = ""
     sample_rate: int = settings.sample_rate
     truncated: bool = False
+    #: Words of a kept script left out of its body to keep its close in the
+    #: playing voice (§926, `_kept_close`); 0 when it was said whole.
+    trimmed_words: int = 0
     #: Whether this episode has reported text that was not words reaching
     #: the voice (§925): once an episode.
     voice_residue_noted: bool = False
@@ -1854,11 +1899,12 @@ class PodcastPipeline:
         pace = PaceController(target_seconds=float(plan.target_seconds),
                               total_words=plan.word_budget, sample_rate=rate)
         _kept_length(pace, self.cache, key, sentences)
+        said = _kept_close(pace, self.cache, key, sentences, self._audio_voice(), stats)
         self.ahead = True
         self._ahead_wait = wait
         pcm = bytearray()
         async for chunk in self._speak_pump(
-                self._pump_for(_replay(sentences), stats, pace), pace, stats):
+                self._pump_for(_replay(said), stats, pace), pace, stats):
             pcm.extend(chunk)
         async for chunk in self._finish(pace, stats):
             pcm.extend(chunk)
@@ -2052,6 +2098,8 @@ class PodcastPipeline:
                 self._count_play(key)
                 stats.thread = self.cache.thread(key)
                 _kept_length(pace, self.cache, key, cached)
+                said = _kept_close(pace, self.cache, key, cached,
+                                   self._audio_voice(), stats)
                 # A replay knows its name before its first word, so the player
                 # can show it from the first frame (§127).
                 # Under the *listener's* key, which is the one their player
@@ -2098,7 +2146,7 @@ class PodcastPipeline:
                 # so the chunk boundaries differ and with them the number of
                 # inter-chunk gaps. Measured at 0.161s over three minutes.
                 async for chunk in self._speak_pump(
-                        self._pump_for(_replay(cached), stats, pace), pace, stats):
+                        self._pump_for(_replay(said), stats, pace), pace, stats):
                     yield chunk
                 async for chunk in self._finish(pace, stats):
                     yield chunk

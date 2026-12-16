@@ -916,3 +916,4 @@ and `limit` = Lines.
 | 55389 | 79 | 923. A category's thumbnail, changed from the Categories page: a popup, a strict upload, and a browser of every thumbnail (2026-12-16) |
 | 55468 | 72 | 924. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16) |
 | 55540 | 138 | 925. Episode quality, phase 2: the text handed to the voice is words (2026-12-16) |
+| 55678 | 90 | 926. Episode quality, phase 3: the close is kept, in code (2026-12-16) |
