@@ -204,6 +204,25 @@ def scored_side(text: str) -> str:
     return _cc.full_name(row["directory"]) if row else ""
 
 
+def headline_names(text: str) -> list:
+    """The other ways a headline names a followed school's sport (§917,
+    for the watcher): each of the school's names, with and without its
+    nickname, then the sport ("lsu tigers baseball", "louisiana state
+    baseball"). [] for anything that is not a school's sport."""
+    found = parse(text)
+    if not found or not found[0]:
+        return []
+    row = school(found[0])
+    word = sport(found[1])["word"]
+    out = []
+    for name in _cc.names_of(row["directory"]):
+        for said in (name, f"{name} {row['nickname']}"):
+            phrase = f"{said} {word}"
+            if _fold(phrase) != _fold(text) and phrase not in out:
+                out.append(phrase)
+    return out
+
+
 @functools.lru_cache(maxsize=1)
 def _old_follows() -> dict:
     """`{folded name: school id}` for every name an old follow of a school

@@ -228,3 +228,13 @@ def test_the_iphone_never_draws_an_empty_logo_circle():
     school = logos[logos.index("struct SchoolLogo"):]
     assert "school?.initials" in school
     assert "LogoStore.shared.prefetch(urls)" in _swift("Views/Door.swift")
+
+
+def test_the_watcher_finds_a_school_sport_by_its_other_names():
+    """PLAN 4.4: a (school, sport) follow needs no score feed - the watcher
+    reads headlines for it, by every name a headline uses."""
+    import watch
+
+    names = watch.code_spec("lsu baseball", "LSU baseball").names
+    assert "lsu baseball" in names and "lsu tigers baseball" in names
+    assert watch.code_spec("eagles", "Eagles").names == ("eagles",)
