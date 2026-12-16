@@ -211,10 +211,11 @@ def test_a_period_phrase_the_next_words_belong_to_is_not_cut(sentence):
 def _f1_cases():
     for board in ("none", "final"):
         for sentence in F1:
-            # A period said with no scoreboard, not as now: S1.3's to free.
+            # A period with no scoreboard and no reporting that the match
+            # is over: held, as §883 pins (PROBLEMS.md §920; the plan would
+            # free it). S2.2 frees it when reporting says it finished.
             if board == "none" and sentence.startswith("Sinner"):
-                yield pytest.param(sentence, board, marks=pytest.mark.xfail(
-                    strict=True, reason="S1.3 (not built yet)"))
+                continue
             else:
                 yield pytest.param(sentence, board)
 
@@ -261,6 +262,7 @@ def test_each_decision_is_recorded_with_its_class_board_and_league():
         "reason": "score", "why": "score 2-1 is not on the scoreboard",
         "sentence": "Arsenal won 2-1 at Anfield on Saturday.", "outcome": "altered",
         "became": "Arsenal won at Anfield on Saturday.", "board": "facts",
+        "owned": True,
         "status": "final", "league": "nfl"}
     assert removed["reason"] == "who is ahead" and removed["outcome"] == "removed"
     assert removed["became"] == ""
@@ -427,3 +429,86 @@ def test_with_no_scoreboard_a_real_claim_is_still_held(sentence):
 ])
 def test_what_scores_in_reads_as_a_score(sentence, score):
     assert score_guard.scores_in(sentence) == score
+
+
+# --- S1.3: whose sentence is it --------------------------------------------
+
+LIVE = _board(lf.IN_PROGRESS, "Buffalo Bills lead Los Angeles Rams 14 to 7.")
+LIVE.facts.facts.insert(1, "They are in Second Quarter.")
+BOARDS["live"] = LIVE
+
+
+def _league_board():
+    facts = lf.LiveFacts(
+        domain="sports", source="balldontlie", as_of=datetime.now(timezone.utc),
+        facts=["Buffalo Bills beat Los Angeles Rams 24 to 17 on Sunday.",
+               "Kansas City Chiefs beat Denver Broncos 27 to 20 on Thursday."],
+        status=lf.FINAL, entity=lf.Entity(domain="sports", provider="balldontlie",
+                                          id="nfl:league", label="NFL"))
+    return lf.LiveLookup(domain="sports", outcome=lf.FACTS, facts=facts)
+
+
+@pytest.mark.parametrize("sentence,owned", [
+    ("The Bills beat the Rams on Sunday.", True),          # names a side
+    ("Buffalo was the better team.", True),                # a side's city
+    ("Los Angeles struggled to run the ball.", True),
+    ("Josh Allen threw three touchdowns.", True),          # no team: this game
+    ("It was decided tonight.", True),                     # tonight
+    ("The Chiefs scored twice in the fourth quarter.", False),
+    ("The Red Sox and Blue Jays meet next week.", False),
+])
+def test_on_a_game_board_a_sentence_is_its_own_unless_it_names_another_team(
+        sentence, owned):
+    assert _guard("final").owns(sentence) is owned
+
+
+def test_on_a_league_board_only_a_named_side_is_its_own():
+    g = score_guard.ScoreGuard(NS(brief=NS(live_domain="sports"),
+                                  live=_league_board(), evidence=""))
+    assert g.owns("The Chiefs held on in Denver.")
+    assert g.owns("Buffalo won at home.")
+    assert not g.owns("Josh Allen threw three touchdowns.")
+    assert not g.owns("The Jets lost again.")
+
+
+def test_with_no_scoreboard_no_sentence_is_its_own():
+    assert not _guard("none").owns("The Bills beat the Rams tonight.")
+
+
+@pytest.mark.parametrize("sentence", [
+    # The board says the second quarter - of the Bills' game, not this one.
+    "The Chiefs are in the second quarter now.",
+    "The Chiefs lead the Raiders right now.",
+    "The Chiefs and Raiders are under way in Las Vegas.",
+])
+def test_another_games_live_state_is_never_vouched_for_by_this_board(sentence):
+    assert _guard("live").why_not(sentence)
+
+
+def test_another_games_period_is_held_though_this_game_is_final():
+    # Spoken before S1.3: a final board made any period "history".
+    assert _guard("final").why_not("The Chiefs scored twice in the fourth quarter.")
+    assert _guard("final").why_not(
+        "Allen threw two touchdowns in the fourth quarter.") == ""
+
+
+def test_the_scoreboards_own_live_state_is_still_judged_by_it():
+    g = _guard("live")
+    assert g.why_not("Buffalo leads in the second quarter right now.") == ""
+    assert g.why_not("The Rams lead in the second quarter right now.")
+    assert g.why_not("The Bills are in the third quarter now.")
+
+
+def test_f4_the_recap_keeps_its_standings_and_the_news_its_lines():
+    recap = _guard("final")
+    assert recap.mend("The Bills are tied for the best record in the conference.") \
+        == "The Bills are tied for the best record in the conference."
+    # The Dolphins' record is S2's: with no evidence it is cut, cleanly.
+    assert recap.mend("Buffalo hosts the 3-2 Dolphins next Sunday afternoon.") == \
+        "Buffalo hosts the Dolphins next Sunday afternoon."
+    news = _guard("none")
+    for line in ("Josh Allen leads the MVP race with three weeks to play.",
+                 "He will miss two to three games with a hamstring strain.",
+                 "Golden State and Phoenix are tied for eighth place.",
+                 "The Lakers are up to fourth in the conference standings."):
+        assert news.mend(line) == line

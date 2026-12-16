@@ -910,3 +910,4 @@ and `limit` = Lines.
 | 54963 | 49 | 917. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16) |
 | 55012 | 92 | 918. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16) |
 | 55104 | 51 | 919. The score check, S1.2: three patterns stop matching what they are not (2026-12-16) |
+| 55155 | 54 | 920. The score check, S1.3: it asks whose sentence it is (2026-12-16) |

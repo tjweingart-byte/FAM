@@ -55151,3 +55151,57 @@ total"-type phrasings a writer might use for a record; a record is still
 held when said as "9-4". A tennis episode's set scores are not held at all
 now, by the plan: BALLDONTLIE's tennis scoreboard, if one is on the plan,
 does not vouch for them either.
+
+## 920. The score check, S1.3: it asks whose sentence it is (2026-12-16)
+
+**Why.** D11's F4 (`docs/SCORE_CHECK_PLAN.md`): one game's scoreboard
+judged every sentence of the episode. A final board made any period
+"history" for every team, so "The Chiefs scored twice in the fourth quarter"
+was spoken on a Bills episode with nothing to vouch the Chiefs' game was
+over; and a live Bills board in its second quarter let "The Chiefs are in
+the second quarter now" through.
+
+**Built** (`ScoreGuard.owns`, `_sides_of`, `_NICKNAMES`). A sentence is the
+scoreboard's when it names a side on it (`_team_words`, both sides: from a
+game entity's label "Away at Home", else the board's own "X beat / lead Y"
+and "X and Y are level / drew / have not started" lines); or, naming no
+other team, says tonight / this game or sits on a board of one game. Another
+team is known from `live_route.ROSTER` (the NFL, NBA, MLB and NHL) by
+nickname, so a player's name ("Josh Allen") never takes a sentence off its
+game; naming another team outranks "right now" ("the Chiefs lead the
+Raiders right now" is not the Bills' game). A race or a card, whose sides
+the guard cannot read, owns every sentence, as before. With no scoreboard,
+no sentence is owned.
+
+A sentence the board does not own is judged as with no scoreboard: its
+scores against what vouches for them (the board's pairs, two wire finals,
+the player report - S2 adds the evidence), its period, lead or "under way"
+never; the winner and loser, the league's word for a part and §880's "led
+for much of the night" only ever about the board's own game. Each decision
+records `owned`.
+
+**A deviation from the plan, for the owner.** The plan says: with no
+scoreboard, "the live-state rules (period now, who leads now, under way)
+still remove as today" - so a period said in the past ("Sinner dropped the
+second set before closing it out") would be spoken. Three pinned tests say
+otherwise: §883's "The Yankees scored twice in the top of the ninth" and
+§903's "Buffalo took over in the fourth quarter" and "The fourth quarter
+belonged to Josh Allen", all with no scoreboard. A period of a game nothing
+says is over is §259's own failure, and the branch's opening prompt says
+not to loosen a live-state rule, so it is kept: with no scoreboard, a
+period is still held. S2.2 (SD2, a finished game told from reporting
+published after it) is where such a period can stand. The F1 test leaves
+"Sinner ... second set" with no scoreboard out, with this reason.
+
+**Tests.** `tests/test_score_check_d11.py`: ownership on a game board, a
+league board and none; another game's live state held on a live board;
+another game's period held on a final one while this game's stays spoken;
+the board's own live state still judged by it; F4's recap and news lines.
+Every test file naming the guard: 570 passed.
+
+**Not verified.** College, soccer and other clubs are not in the roster, so
+"Arsenal won 2-1" on a Bills board counts as the Bills' game and is held to
+the Bills' board (as before S1.3). The full suite on S1.2's commit: 10,538
+passed; one failure, `tests/test_stock_store_902.py::
+test_a_redeploy_starts_with_its_charts`, fails the same on `Main` at
+7a97bf1 run today - a clock-dependent test outside this work, left alone.

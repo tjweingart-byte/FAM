@@ -46,6 +46,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 import live_facts
+import live_route
 
 log = logging.getLogger("fam.score_guard")
 
@@ -661,6 +662,49 @@ def without_claims(sentence: str, keep=()) -> str:
     return fixed
 
 
+#: Every major-league team's nickname, as a script says it ("the Chiefs",
+#: "the Red Sox"), from `live_route.ROSTER` (D11, S1.3): how a sentence is
+#: known to name a team that is not on the scoreboard. A player's name is
+#: never one, so "Josh Allen" does not take a sentence off its game.
+_NICKNAMES = sorted({
+    " ".join(name.split()[-2:]) if name.split()[-2] in (
+        "Red", "White", "Blue", "Maple", "Golden", "Trail", "Red") else name.split()[-1]
+    for teams in live_route.ROSTER.values() for name, _ in teams}, key=len, reverse=True)
+#: The scoreboard's sentences that name its sides: a final, a lead, a level
+#: game, one not started (`balldontlie_scores.game_facts`, `_final_said`).
+_SIDES_IN_FACT = re.compile(
+    r"^(?P<a>.+?) (?:beat|lead) (?P<b>.+?) \S+ to \S+"
+    r"|^(?P<c>.+?) and (?P<d>.+?) (?:are level at|drew|have not started|play)\b")
+
+
+def _sides_of(facts) -> Optional[list]:
+    """The scoreboard's sides, as `_team_words` alternations, or None when
+    it has none a sentence can name (a race, a card): then every sentence
+    is its own, as before S1.3."""
+    entity = getattr(facts, "entity", None)
+    eid = str(getattr(entity, "id", "") or "")
+    label = str(getattr(entity, "label", "") or "")
+    pairs = []
+    if ":game:" in eid and " at " in label:
+        away, home = label.split(" at ", 1)
+        pairs.append((away, home))
+    elif ":race:" in eid or ":event:" in eid or ":card:" in eid:
+        return None
+    else:
+        for sentence in list(getattr(facts, "facts", []) or []):
+            if is_line(sentence):
+                continue
+            m = _SIDES_IN_FACT.match(sentence)
+            if m:
+                pairs.append((m.group("a") or m.group("c"), m.group("b") or m.group("d")))
+    sides = []
+    for a, b in pairs:
+        for words in (_team_words(a, b), _team_words(b, a)):
+            if words and words not in sides:
+                sides.append(words)
+    return sides or None
+
+
 #: What a decision is about, from `why_not`'s own words (D11, S0.1): the
 #: class `tools/score_check_report.py` counts by. First match wins.
 REASON_CLASSES = (
@@ -731,6 +775,16 @@ class ScoreGuard:
         #: having one: no provider, a refusal, a timeout, a stuck feed.
         self.status = (facts.status if facts is not None else live_facts.UNKNOWN)
         sentences = list(getattr(facts, "facts", []) or []) if facts else []
+        #: Whose sentence is it (D11, S1.3): the scoreboard's sides, as
+        #: `_team_words`; None when every sentence is the scoreboard's (a
+        #: race, a card, a board whose sides it cannot read); [] with no
+        #: scoreboard, when no sentence is.
+        self.sides: Optional[list] = _sides_of(facts) if facts is not None else []
+        #: One game on the board, not a league's results: a sentence naming
+        #: no team at all is then about it.
+        eid = str(getattr(getattr(facts, "entity", None), "id", "") or "")
+        self.one_game = bool(self.sides) and (
+            ":game:" in eid or (not eid and len(self.sides) == 2))
         self.allowed = _pairs_in_facts(s for s in sentences if not is_line(s))
         self.allowed |= _report_pairs(s for s in sentences if is_line(s))
         #: The finals two wire reports agree on, said when there is no
@@ -791,6 +845,28 @@ class ScoreGuard:
                     self.leader, self.trailer = first, second
 
     # ------------------------------------------------------------------
+    def owns(self, sentence: str) -> bool:
+        """Whether the sentence is about the scoreboard's own game (D11,
+        S1.3): it names a side on it; or it names no other team and says
+        tonight / this game, or the board is one game. Only those are held to the
+        scoreboard's periods, leader and winner. Everything else is held as
+        with no scoreboard: a live state (a period now, who is ahead, under
+        way) is still never spoken, because nothing vouches for it."""
+        if self.sides is None:
+            return True
+        if not self.sides:
+            return False
+        text = " ".join(sentence.split())
+        if any(re.search(rf"\b(?:{words})\b", text, re.I) for words in self.sides):
+            return True
+        # Another team named outranks "tonight": "the Chiefs lead the
+        # Raiders right now" is not the Bills' game, whatever its board says.
+        side_words = set("|".join(self.sides).split("|"))
+        if any(re.search(rf"\b{re.escape(n)}\b", text) for n in _NICKNAMES
+               if n.split()[-1].lower() not in side_words):
+            return False
+        return bool(_TONIGHT.search(text)) or self.one_game
+
     def why_not(self, sentence: str) -> str:
         """Why this sentence may not be spoken, or "" when it may."""
         if not self.active or not sentence.strip():
@@ -800,7 +876,11 @@ class ScoreGuard:
         now = bool(_NOW.search(text) or _TONIGHT.search(text) or standing)
         past = bool(_PAST.search(text) or _years_other_than_now(text))
         history = past and not now
-        status = self.status
+        #: Another game's sentence is judged as if there were no scoreboard
+        #: (D11, S1.3): its scores still against what vouches for them, its
+        #: live state never.
+        owned = self.owns(text)
+        status = self.status if owned else live_facts.UNKNOWN
 
         for pair in scores_in(text):
             if frozenset(pair) in self.allowed:
@@ -810,14 +890,14 @@ class ScoreGuard:
             return (f"score {pair[0]}-{pair[1]} is not on the scoreboard"
                     + ("" if self.allowed else " (there is no scoreboard)"))
 
-        if self.term:
+        if self.term and owned:
             limit = _TERM_WORDS[self.term][2]
             for m in _wrong_parts(text, self.term):
                 if _COUNTS[m.group("n").lower()] > limit:
                     return (f"calls a part of the game a {m.group('word').lower()}; "
                             f"this league plays {self.term}")
 
-        if self.never_led and not history and _LED_LONG.search(text) and re.search(
+        if self.never_led and owned and not history and _LED_LONG.search(text) and re.search(
                 rf"\b(?:{self.never_led})\b[^.?!]{{0,40}}?{_LED_LONG.pattern}",
                 text, re.I):
             return ("says a side led for a long stretch; the scoreboard says "
@@ -825,11 +905,16 @@ class ScoreGuard:
 
         periods = _periods_in(text)
         if periods and not history:
+            # Another game's period is judged as with no scoreboard (D11,
+            # S1.3): nothing says that game is over, so it is held, as §883
+            # pins ("The Yankees scored twice in the top of the ninth"). The
+            # plan would hold only a period said as now; that is a live-state
+            # rule loosened, and is left for the owner (PROBLEMS.md §920).
             if status != live_facts.IN_PROGRESS and (now or status in (
                     live_facts.UNKNOWN, live_facts.SCHEDULED)):
                 return (f"names a period ({periods[0][0]}) of a game the "
                         f"scoreboard says is {status}")
-            if status == live_facts.IN_PROGRESS:
+            if owned and status == live_facts.IN_PROGRESS:
                 current = self.periods
                 for unit, number in periods:
                     same = [n for u, n in current if u == unit]
@@ -884,6 +969,7 @@ class ScoreGuard:
             "reason": cls or reason_class(why), "why": why,
             "sentence": " ".join(str(sentence or "").split()),
             "outcome": outcome, "became": became, "board": self.board,
+            "owned": bool(self.owns(sentence)) if self.active else False,
             "status": self.status, "league": self.league})
 
     def counts(self) -> dict:
