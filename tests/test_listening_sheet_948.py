@@ -1,4 +1,4 @@
-"""The owner's listening sheet (PROBLEMS.md §932, Phase 6): twelve kept
+"""The owner's listening sheet (PROBLEMS.md §948, Phase 6): twelve kept
 episodes, four per surface, the same six yes / no questions, kept as labels
 beside the 1-5 scores and never among them. No key, no voice."""
 from __future__ import annotations

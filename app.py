@@ -18438,7 +18438,7 @@ async def audio(
     # §656: the myFAM mix this episode is played from, so a free listener's
     # half of it can be counted. An older client never sends it.
     mix: str = Query("", max_length=64, description="The mix this is played from"),
-    # §932: the owner hearing an episode on /admin's listening sheet. Honoured
+    # §948: the owner hearing an episode on /admin's listening sheet. Honoured
     # only for an admin request; such a play is not a listen, so it is not
     # recorded - no crowd row, no taste.
     review: bool = Query(False, description="An admin's review play; not recorded"),
@@ -20617,7 +20617,7 @@ async def admin_quality_label(req: QualityLabels, request: Request) -> dict:
 
 @app.get("/api/admin/quality/listening")
 async def admin_listening_sheet(request: Request) -> dict:
-    """The owner's listening sheet (§932, Phase 6): twelve kept episodes,
+    """The owner's listening sheet (§948, Phase 6): twelve kept episodes,
     four per surface, none answered yet, and the same six questions. Each
     plays as a replay of what was kept (`/api/audio?episode=`), never a new
     episode. With it, the share of yes so far by surface."""
@@ -20629,7 +20629,7 @@ async def admin_listening_sheet(request: Request) -> dict:
 
 @app.get("/api/admin/script-audit/weekly")
 async def admin_weekly_audit(request: Request) -> dict:
-    """The week's script audit as Markdown to paste into PROBLEMS.md (§932,
+    """The week's script audit as Markdown to paste into PROBLEMS.md (§948,
     Phase 6): `tools/script_audit.py --weekly`, from this server's own
     databases. Read-only."""
     _require_admin(request)
@@ -20656,7 +20656,7 @@ class ListeningAnswers(BaseModel):
 
 @app.post("/api/admin/quality/listening")
 async def admin_answer_listening(req: ListeningAnswers, request: Request) -> dict:
-    """One episode's listening answers (§932), kept as the owner's labels:
+    """One episode's listening answers (§948), kept as the owner's labels:
     yes 5, no 1. Every answer is checked before any is kept."""
     _require_admin(request)
     try:

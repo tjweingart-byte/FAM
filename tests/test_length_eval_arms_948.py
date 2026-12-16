@@ -1,5 +1,5 @@
 """`tools/length_eval.py`'s search, Go Deeper and hard-name arms (PROBLEMS.md
-§932, Phase 6), with a fake writer: no key, no model."""
+§948, Phase 6), with a fake writer: no key, no model."""
 from __future__ import annotations
 
 import asyncio

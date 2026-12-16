@@ -350,7 +350,7 @@ def render(report: dict) -> str:
 
 
 def weekly(report: dict, listening: Optional[dict] = None, day: str = "") -> str:
-    """The week's audit as Markdown, to paste into PROBLEMS.md (§932, Phase
+    """The week's audit as Markdown, to paste into PROBLEMS.md (§948, Phase
     6): one row per origin - scripts, residue, a fragment end, the voice
     handed non-speech, the contract's checks, a lost close - then the
     listening sheet's share of yes by surface, and the length line. The same
@@ -392,7 +392,7 @@ def weekly(report: dict, listening: Optional[dict] = None, day: str = "") -> str
 def weekly_from_databases(days: float = 7, scripts_db: str = "", quality_db: str = "",
                           errors_db: str = "") -> str:
     """`--weekly`'s Markdown from this server's own databases (/admin's
-    Weekly audit button, §932). Read-only."""
+    Weekly audit button, §948). Read-only."""
     scripts_db = scripts_db or data_path("CACHE_PATH", "scripts.db", settings.cache_path)
     quality_db = quality_db or data_path("EPISODE_QUALITY_DB", "episode_quality.db", None)
     errors_db = errors_db or data_path("PIPELINE_ERRORS_DB", "pipeline_errors.db", None)
@@ -424,7 +424,7 @@ def main(argv=None) -> int:
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--weekly", action="store_true",
                         help="the last 7 days as Markdown to paste into "
-                             "PROBLEMS.md, with the listening sheet (§932)")
+                             "PROBLEMS.md, with the listening sheet (§948)")
     parser.add_argument("--retire", action="store_true",
                         help="list the kept rows with residue or a fragment; "
                              "with --yes, retire them")

@@ -70,7 +70,8 @@ def test_counted_kinds_are_one_kind_with_an_explanation(errors):
     assert {e["kind"] for e in score["examples"]} == {
         "score check removed 1 sentence", "score check removed 2 sentences",
         "score check removed 3 sentences"}
-    assert score["explain"]["title"] == "The score check removed a sentence"
+    # D11 S0.1: the row also counts sentences the check only altered.
+    assert score["explain"]["title"] == "The score check removed or altered a sentence"
     assert len(score["times"]) == 3
     live = kinds["BALLDONTLIE scores: provider_failed"]
     assert live["explain"]["title"] == "A live data provider broke"

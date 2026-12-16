@@ -80,7 +80,7 @@ LABELS = {
     "storytelling": "Storytelling",
 }
 
-#: The listening sheet (§932, Phase 6 of `docs/EPISODE_QUALITY_PLAN.md`):
+#: The listening sheet (§948, Phase 6 of `docs/EPISODE_QUALITY_PLAN.md`):
 #: the same six questions, heard, for every episode on it. Each is asked so
 #: that yes is right; a yes is kept as a label of 5 and a no as 1 under
 #: `listen_<id>`, beside the six metrics, never among them - the grader is
@@ -712,7 +712,7 @@ class QualityStore:
     def labelled_grades(self) -> list:
         """Every episode the owner has scored, with its grade: what the
         grader is calibrated on, whatever window the report shows. A
-        listening answer alone (§932) is not a score."""
+        listening answer alone (§948) is not a score."""
         return self._rows("SELECT e.key, e.sourced, e.grade FROM episodes e "
                           "WHERE EXISTS (SELECT 1 FROM labels l WHERE l.key = "
                           "e.key AND l.sourced = e.sourced "
@@ -738,7 +738,7 @@ class QualityStore:
 
     def unheard(self, origins: Iterable, limit: int) -> list:
         """The newest episodes of these origins nobody has answered the
-        listening sheet for (§932)."""
+        listening sheet for (§948)."""
         wanted = list(origins)
         if not wanted:
             return []
@@ -847,6 +847,11 @@ def note(key: str, sourced, query: str, minutes: int, origin: str,
         length = _length_record(notes, sentences)
         if length:
             measures["length"] = length
+        # Every sentence the score check removed or altered (D11, S0.1),
+        # beside the measures: what `tools/score_check_report.py` reads.
+        checked = list(getattr(notes, "score_check", None) or ())
+        if checked:
+            measures["score_check"] = checked
         store().record({
             "key": key, "sourced": sourced, "at": time.time(),
             "query": " ".join(str(query or "").split())[:300],
@@ -952,7 +957,7 @@ def label(episode: str, metric: str, score: int, by_whom: str = "owner") -> bool
 
 def listening_sheet(per_surface: int = SHEET_PER_SURFACE,
                     quality_store: Optional["QualityStore"] = None) -> dict:
-    """The owner's listening sheet (§932): the newest unheard episodes, four
+    """The owner's listening sheet (§948): the newest unheard episodes, four
     per surface, and the six questions. A surface with fewer than four kept
     episodes shows what it has; nothing is made up to fill it."""
     quality = quality_store or (store() if exists() else None)
@@ -968,7 +973,7 @@ def listening_sheet(per_surface: int = SHEET_PER_SURFACE,
 
 
 def answer_sheet(episode: str, answers: dict, by_whom: str = "owner") -> int:
-    """One episode's yes / no answers (§932), kept as labels: yes 5, no 1.
+    """One episode's yes / no answers (§948), kept as labels: yes 5, no 1.
     Unknown questions are refused before anything is kept. Returns how many
     were kept."""
     import cache
@@ -984,7 +989,7 @@ def answer_sheet(episode: str, answers: dict, by_whom: str = "owner") -> int:
 
 def listening_summary(quality_store: Optional["QualityStore"] = None) -> dict:
     """Each question's share of yes over every answered episode, by surface
-    (§932): what a change is heard to do, week on week."""
+    (§948): what a change is heard to do, week on week."""
     quality = quality_store or (store() if exists() else None)
     if quality is None:
         return {}

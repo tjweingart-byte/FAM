@@ -35,8 +35,9 @@ Those are the three states that matter and the three that were never checked.
 Read `live facts` on each row - `facts / status=in_progress` means the episode
 was told the game was on; anything else means it was told we do not know, and
 the script must not contain a result either way. With no provider the row says
-`not_configured`, and the script must say plainly that the current state is not
-something we have, without claiming the world has reported nothing.
+`not_configured`, and the script says what is established and leaves the rest
+out - no word about what FAM has, and no claim the world has reported nothing
+(D11, S4.1).
 
 **Not touched.** Whether the story is any good. That is `write.py` and a
 judgement call, and no harness is going to make it otherwise.
