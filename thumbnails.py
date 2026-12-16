@@ -377,10 +377,17 @@ class ThumbnailStore:
             for column, kind in (("pending_image", "BLOB"),
                                  ("pending_mime", "TEXT NOT NULL DEFAULT ''"),
                                  ("pending_scene", "TEXT NOT NULL DEFAULT ''"),
-                                 ("pending_check", "TEXT NOT NULL DEFAULT '{}'")):
+                                 ("pending_check", "TEXT NOT NULL DEFAULT '{}'"),
+                                 # §921: which library picture the row wears.
+                                 ("library_id", "TEXT NOT NULL DEFAULT ''")):
                 if column not in have:
                     conn.execute(
                         f"ALTER TABLE thumbnails ADD COLUMN {column} {kind}")
+            # §921: every picture a category has worn, beside the rows, so a
+            # replaced picture can be chosen again (`thumbnail_library.py`).
+            import thumbnail_library
+
+            thumbnail_library.create_tables(conn)
         self._data_version = -1
         self._checked_at = 0.0
         self.reload()
@@ -549,19 +556,26 @@ class ThumbnailStore:
             if not image_store.pointer_name(blob):
                 continue
             blob = bytes(blob)
+            # The library keeps a replaced picture (§921): an object it
+            # names is never deleted, whichever row stopped wearing it.
             image_store.release(blob, lambda b=blob: self._conn().execute(
                 "SELECT 1 FROM thumbnails WHERE image = ? OR pending_image = ?"
-                " LIMIT 1", (b, b)).fetchone() is not None)
+                " UNION ALL SELECT 1 FROM thumbnail_library WHERE image = ?"
+                " LIMIT 1", (b, b, b)).fetchone() is not None)
 
     def move_pictures_to_bucket(self, limit: int = 500) -> int:
         """Pictures held as bytes into the bucket (§330), compare-and-set; the
         row keeps a pointer, so `image IS NOT NULL` still means "has one"."""
         moved = 0
-        for column, mime_column in (("image", "mime"), ("pending_image", "pending_mime")):
+        # The library's pictures too (§921), under the same names.
+        for table, key, column, mime_column in (
+                ("thumbnails", "node_id", "image", "mime"),
+                ("thumbnails", "node_id", "pending_image", "pending_mime"),
+                ("thumbnail_library", "id", "image", "mime")):
             # Pointers are left out in SQL, so a batch is never filled with
             # rows already moved while inline ones wait behind them.
             rows = self._conn().execute(
-                f"SELECT node_id, {column}, {mime_column} FROM thumbnails"
+                f"SELECT {key}, {column}, {mime_column} FROM {table}"
                 f" WHERE {column} IS NOT NULL AND substr({column}, 1, ?) != ?"
                 " LIMIT ?", (len(image_store.POINTER), image_store.POINTER,
                              int(limit))).fetchall()
@@ -571,8 +585,8 @@ class ThumbnailStore:
                 kept = image_store.keep_bytes("thumb", bytes(blob), mime or "image/png")
                 if kept != bytes(blob):
                     cur = self._conn().execute(
-                        f"UPDATE thumbnails SET {column} = ?"
-                        f" WHERE node_id = ? AND {column} = ?",
+                        f"UPDATE {table} SET {column} = ?"
+                        f" WHERE {key} = ? AND {column} = ?",
                         (kept, node_id, bytes(blob)))
                     moved += cur.rowcount or 0
         if moved:
@@ -588,7 +602,11 @@ class ThumbnailStore:
         sql += " ORDER BY updated_at DESC"
         return [self._row(r) for r in self._conn().execute(sql, args)]
 
-    def put(self, thumb: Thumb, image: Optional[bytes]) -> None:
+    def put(self, thumb: Thumb, image: Optional[bytes],
+            library_id: str = "") -> None:
+        """Write a node's picture. `library_id` is the library picture it
+        is (§921); a painting or an upload elsewhere leaves it empty, and
+        `thumbnail_library.sync` files the new picture later."""
         now = thumb.updated_at or time.time()
         image = image_store.keep_bytes("thumb", image, thumb.mime or "image/png")
         before = self._blobs(thumb.node_id)
@@ -597,8 +615,8 @@ class ThumbnailStore:
         self._conn().execute(
             """INSERT INTO thumbnails (node_id, status, facet, image, mime,
                    scene, prompt, check_json, attempts, cost_usd, flagged,
-                   reason, created_at, updated_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                   reason, created_at, updated_at, library_id)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                ON CONFLICT(node_id) DO UPDATE SET
                    status=excluded.status, facet=excluded.facet,
                    image=excluded.image, mime=excluded.mime,
@@ -608,12 +626,13 @@ class ThumbnailStore:
                    cost_usd=thumbnails.cost_usd + excluded.cost_usd,
                    flagged=excluded.flagged, reason=excluded.reason,
                    updated_at=excluded.updated_at,
+                   library_id=excluded.library_id,
                    pending_image=NULL, pending_mime='', pending_scene='',
                    pending_check='{}'""",
             (thumb.node_id, thumb.status, thumb.facet, image, thumb.mime,
              thumb.scene, thumb.prompt, json.dumps(thumb.check),
              thumb.attempts, thumb.cost_usd, int(thumb.flagged), thumb.reason,
-             created, now))
+             created, now, library_id or ""))
         self._release(*before)
         self.reload()
 
@@ -665,7 +684,7 @@ class ThumbnailStore:
             "UPDATE thumbnails SET image = pending_image,"
             " mime = pending_mime, scene = pending_scene,"
             " check_json = pending_check, status = ?, reason = '',"
-            " updated_at = ?, pending_image = NULL, pending_mime = '',"
+            " updated_at = ?, library_id = '', pending_image = NULL, pending_mime = '',"
             " pending_scene = '', pending_check = '{}'"
             " WHERE node_id = ? AND pending_image IS NOT NULL",
             (STATUS_APPROVED, time.time(), node_id))

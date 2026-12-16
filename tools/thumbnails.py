@@ -9,6 +9,7 @@
     python tools/thumbnails.py approve "nfl"             # put a held picture on tiles
     python tools/thumbnails.py reject "nfl"              # take one off them
     python tools/thumbnails.py export ./thumbs           # write every picture to a folder to look at
+    python tools/thumbnails.py library                   # file every live picture in the library (§921); safe to re-run
 
 Runs against this machine's databases (`THUMBNAILS_DB`, `CATEGORIES_DB`).
 Against a deployment, use `/admin/thumbnails` instead - it is the same code
@@ -177,6 +178,23 @@ def cmd_export(args) -> int:
     return 0
 
 
+def cmd_library(args) -> int:
+    """The backfill (§921): every live picture into the library, each row
+    pointed at it. Re-running changes nothing the second time."""
+    import thumbnail_library as lib
+
+    if not th._exists():
+        print("no thumbnail store here yet")
+        return 0
+    counts = lib.sync(th.store(), _tree())
+    print(json.dumps(counts) if args.json else
+          f"{counts['rows']} live pictures: {counts['created']} filed, "
+          f"{counts['merged']} were duplicates of one already filed, "
+          f"{counts['already']} already filed, {counts['failed']} could not "
+          f"be read, {counts['undated']} with no date")
+    return 1 if counts["failed"] else 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -207,6 +225,9 @@ def main(argv=None) -> int:
     p = sub.add_parser("export")
     p.add_argument("dir")
 
+    p = sub.add_parser("library")
+    p.add_argument("--json", action="store_true")
+
     args = parser.parse_args(argv)
     if args.cmd == "plan":
         return cmd_plan(args)
@@ -220,6 +241,8 @@ def main(argv=None) -> int:
         return cmd_decide(args, th.STATUS_APPROVED)
     if args.cmd == "reject":
         return cmd_decide(args, th.STATUS_REJECTED)
+    if args.cmd == "library":
+        return cmd_library(args)
     return cmd_export(args)
 
 
