@@ -512,3 +512,110 @@ def test_f4_the_recap_keeps_its_standings_and_the_news_its_lines():
                  "Golden State and Phoenix are tied for eighth place.",
                  "The Lakers are up to fourth in the conference standings."):
         assert news.mend(line) == line
+
+
+# --- S2: reporting owns the rest (SD1, SD2, SD5 as recommended, 12.16) -----
+
+import research  # noqa: E402
+
+
+def _src(n, text, date="2026-12-14", grade=None, title=None):
+    grade = grade or research.TIER_LABELS["established"]
+    stamp = f"{date} (two days ago)" if date else "unknown (date unknown)"
+    return (f"SOURCE {n}\nTitle: {title or f'Report {n}'}\nPublished: {stamp}\n"
+            f"Source type: {grade}\nKey evidence:\n{text}\n\n")
+
+
+def _g(board="none", evidence="", query=""):
+    return score_guard.ScoreGuard(NS(brief=NS(live_domain="sports", subject=""),
+                                     live=BOARDS[board], evidence=evidence,
+                                     query=query))
+
+
+CHIEFS = _src(1, "The Kansas City Chiefs are 9-4 after beating Denver on Thursday.")
+SUNDAY = _src(2, "The New York Jets (5-8) visit the Miami Dolphins (3-2) on Sunday.")
+
+
+@pytest.mark.parametrize("board", ["none", "final"])
+def test_s21_a_record_the_evidence_states_for_the_team_is_said(board):
+    g = _g(board, CHIEFS + SUNDAY)
+    assert g.why_not("The Chiefs are 9-4 and hold the top seed.") == ""
+    assert g.why_not("The Chiefs are 10-3 and hold the top seed.")
+
+
+@pytest.mark.parametrize("board", ["none", "final"])
+def test_s21_the_dolphins_record_never_vouches_for_the_jets(board):
+    g = _g(board, SUNDAY)
+    # On a Bills board too: the 3-2 is the Dolphins', not the Bills' game.
+    assert g.why_not("Buffalo hosts the 3-2 Dolphins next week.") == ""
+    assert g.why_not("The 3-2 Jets have lost three straight.")
+    assert g.why_not("The Jets are 5-8 and out of the race.") == ""
+
+
+def test_s21_never_from_an_undated_source_or_a_reference():
+    undated = _src(1, "The Kansas City Chiefs are 9-4.", date="")
+    encyclopedia = _src(2, "The Kansas City Chiefs are 9-4.",
+                        grade=research.TIER_LABELS["reference"])
+    archive = _src(3, "The Kansas City Chiefs are 9-4.",
+                   grade=research.TIER_LABELS["archive"])
+    for evidence in (undated, encyclopedia, archive):
+        assert _g("none", evidence).why_not("The Chiefs are 9-4 this season.")
+
+
+def test_s21_another_games_result_takes_one_dated_source():
+    ev = _src(1, "Kansas City beat Denver 27-20 on Thursday night.")
+    g = _g("none", ev, query="how did the Bills do against the Rams")
+    said = "Kansas City beat Denver 27-20 on Thursday to stay on top."
+    assert g.why_not(said) == ""
+    assert g.mend(said) == said
+
+
+def test_s21_the_nights_own_final_with_no_scoreboard_still_takes_two_wire_reports():
+    # §880 stands for the question's own game: SD1 is for another game.
+    one = _src(1, "Buffalo beat Los Angeles 24-17 on Sunday.",
+               grade=research.TIER_LABELS["primary"])
+    g = _g("none", one, query="how did the Bills do against the Rams")
+    assert g.why_not("The Bills beat the Rams 24-17 on Sunday.")
+    two = one + _src(2, "The Bills beat the Rams 24-17 at home.",
+                     grade=research.TIER_LABELS["primary"])
+    assert _g("none", two, query="bills rams").why_not(
+        "The Bills beat the Rams 24-17 on Sunday.") == ""
+
+
+def test_s23_a_score_inside_the_final_game_from_reporting():
+    ev = _src(1, "Buffalo led 10-7 at the half before pulling away.")
+    g = _g("final", ev)
+    assert g.why_not("Buffalo led 10-7 at the half.") == ""
+    assert _g("final").why_not("Buffalo led 10-7 at the half.")
+    # Never the result: that is the scoreboard's alone.
+    rams = _src(2, "The Rams beat the Bills 27-20 in their last meeting.")
+    assert _g("final", rams).why_not("The Rams beat the Bills 27-20.")
+
+
+def test_s23_never_while_the_game_is_on():
+    ev = _src(1, "Buffalo led 10-7 at the half.")
+    assert _g("live", ev).why_not("Buffalo led 10-7 at the half.")
+
+
+YANKEES = _src(1, "The Yankees beat the Red Sox 5-3 on Tuesday night.")
+
+
+def test_s22_a_period_of_a_game_reporting_says_is_over_is_told():
+    sentence = "The Yankees scored twice in the top of the ninth."
+    assert _g("none", YANKEES).why_not(sentence) == ""
+    assert _g("none").why_not(sentence)                  # §883's case, held
+    sinner = _src(2, "Jannik Sinner beat Carlos Alcaraz to win the final.")
+    assert _g("none", sinner).mend(F1[11]) == F1[11]     # F1's Sinner
+
+
+def test_s22_a_live_state_is_never_taken_from_reporting():
+    for sentence in ("The Yankees are in the top of the ninth now.",
+                     "The Yankees lead the Red Sox right now.",
+                     "The Yankees and Red Sox are under way."):
+        assert _g("none", YANKEES).why_not(sentence)
+
+
+def test_s22_a_preview_says_nothing_is_over():
+    preview = _src(1, "The Yankees host the Red Sox on Tuesday night.")
+    assert _g("none", preview).why_not(
+        "The Yankees scored twice in the top of the ninth.")

@@ -55205,3 +55205,72 @@ the Bills' board (as before S1.3). The full suite on S1.2's commit: 10,538
 passed; one failure, `tests/test_stock_store_902.py::
 test_a_redeploy_starts_with_its_charts`, fails the same on `Main` at
 7a97bf1 run today - a clock-dependent test outside this work, left alone.
+
+## 921. The score check, S2: reporting owns every other game (2026-12-16)
+
+**Decisions** (the owner, 12.16, on `docs/SCORE_CHECK_PLAN.md` section 6,
+"Yes all three"): SD1 - one dated source naming the team vouches for a
+score about another game or team, any grade the packet accepts; SD2 - a
+finished game with no scoreboard may be told from reporting published
+after it; SD5 - scores inside the scoreboard's game that the feed does not
+give are allowed when reporting states them and the game is final.
+
+**Built** (`score_guard.Reporting`, `teams_named`, `is_result_score`,
+`ScoreGuard.reported`, `vouched_pairs`, `_reported_over`):
+
+- *Whose a score is.* `teams_named` finds each side a sentence names: a
+  roster team by full name, nickname or city (a city is every team of it),
+  else a capitalised name as itself ("Arsenal", "Sinner"). A pair is a
+  result's score ("Kansas City beat Denver 27-20": every side named) or a
+  record or label ("the Jets (5-8)", "the 3-2 Dolphins", "the Chiefs are
+  9-4", "the Knicks, 18-7,": the nearest side alone) - so the evidence's
+  Dolphins record never vouches for the Jets.
+- *S2.1.* The evidence is read once, at the first sentence that asks (36 ms
+  for a 55 KB, 20-source packet, measured here; 0.1 ms a sentence after):
+  per source, dated (`Published:` with a date) and graded wire, established
+  or unverified. The encyclopedia and FAM's archive say of themselves
+  "never a current state", so they vouch for nothing. A pair in a sentence
+  the scoreboard does not own stands when one such source states it for
+  the team it is said of - the sentence's, else the question's
+  (`plan.query`, `brief.subject`).
+- *§880 kept where it was decided.* With no scoreboard, a result score of
+  the question's own game (or of any game, when the question names no
+  team) still needs `wire_finals`' two wire reports: the plan says
+  two-source agreement "was decided for the night's own final with no
+  scoreboard, a harder case", and SD1 is for another game or team.
+  `test_one_report_is_not_enough` pinned it, and still does.
+- *A record inside the board's sentence.* "Buffalo hosts the 3-2 Dolphins"
+  on a Bills board: the 3-2 is the Dolphins', so it is judged by S2.1, not
+  by the Bills' scoreboard.
+- *S2.3.* In the board's own sentence, on a board that says final, a pair
+  the feed does not give stands when reporting states it and it is a score
+  inside the game ("led 10-7 at the half", "made it 21-10", a period named)
+  - never one after a result word: the final is the scoreboard's alone, so
+  an earlier meeting's 27-20 never vouches for "the Rams beat the Bills
+  27-20". Never while the game is on.
+- *S2.2.* A period said of a game the board does not own - or with no board
+  - is no longer held when a dated source reports that game as decided (a
+  result word, no period, nothing said as now) for every side the sentence
+  names. That is where §920's held periods ("The Yankees scored twice in the
+  top of the ninth", "Sinner dropped the second set") are now told. A live
+  state is never taken from reporting: a period said as now, who is ahead,
+  "under way" are held as before. A preview says nothing is over.
+- The mend keeps every pair anything vouches for (`vouched_pairs`).
+
+**Tests.** `tests/test_score_check_d11.py`, S2 block: the plan's four (a
+record the evidence states for the Chiefs is said, one it does not is not;
+the Dolphins' record does not vouch for the Jets; an undated source, the
+encyclopedia and the archive vouch for nothing; a preview is not a final)
+and §880's two-source rule for the night's own final, S2.3 on a final and a
+live board, S2.2 with and without reporting, F1's Sinner with reporting.
+Every test file naming the guard: 582 passed.
+
+**Not verified.** Nothing here met a real packet: the sources' sentences
+are split on full stops and newlines, and a highlight that runs two games
+into one sentence will pair them wrongly (the wrong way is "not vouched",
+so the cost is a removal). College and soccer sides are known only by
+their capitalised names, so "Man City" in a script does not meet
+"Manchester City" in a source. "Allen has thrown eleven touchdown passes in
+the fourth quarter this year" is still mended to "...this year" with no
+scoreboard: "this year" is not history to the guard, and making it so would
+let "their fourth win this season, 24-17" past the score check.
