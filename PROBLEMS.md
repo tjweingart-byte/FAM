@@ -55009,7 +55009,37 @@ time) on a day with evening games: every not-started card should carry
 both moneylines and a middle line within one sports tick (15 min) of a
 deploy.
 
-## 918. College Sports: one circle, schools by conference, each school's own sports (2026-12-16)
+## 918. Teams and stocks: games and prices one height (2026-12-16)
+
+The owner, 12.16.26, with a screenshot of DailyFAM's "Your teams and
+stocks" strip: "Don't stack them two high, but made the games thinner and
+the stocks taller so they match on dailyFAM." (The caption drawn on the
+screenshot asked for the prices two high; the message overrides it.)
+
+Measured in the browser before: a game card 64 tall (§913's 48 row, 7 + 7
+padding), a price card 54 by its own content, stretched by the row to 64
+with its two lines floating in the middle. Now both are 58, a floor
+(`large-text`):
+
+- **A game, thinner (64 -> 58).** Padding 7 -> 6; `.sc-row` 48 -> 44, by
+  one pixel off each line: the logo 22 -> 20 (30 -> 28 on an unpriced
+  card), the names, moneylines and spread line 13 -> 12, "POLYMARKET" 13 ->
+  11, the big line 22 -> 20 (28 -> 26). Nothing is taken off the card.
+- **A price, taller (54 -> 58).** The price 15 -> 18 and the move 11 -> 12,
+  and the two rows spread to the card's edges (`justify-content:
+  space-between`; on the phone a `Spacer` with the face filling the box),
+  so the extra height is figures, not an empty band.
+
+Explore's live rails draw the same `.team-game` cards and change with them.
+The phone mirrors the web (`LiveCardBox` 52 -> 58, `ScoreCardFace`,
+`QuoteCardFace`). Tests: `tests/test_strip_one_height_918.py`; the floors
+pinned by §734, §767, §913 and build 14's tests moved with it.
+
+**Not verified here:** the iOS build (no Xcode here) and the strip on a
+phone; the web was measured in Chromium at 390 wide (games and prices all
+58, wrapped or in one row).
+
+## 919. College Sports: one circle, schools by conference, each school's own sports (2026-12-16)
 
 **Asked.** The owner uploaded a plan (`docs/college-sports/PLAN.md`, kept
 with its two screenshots) and an audit of 152 schools' 2026-27 sports
@@ -55053,10 +55083,10 @@ the owner said "Go with recommendations":
 - All 14 sports are enabled: briefs are built from search and headlines,
   not from a scores provider, so a school sport needs nothing a league does.
 
-Tests: `tests/test_college_sports_918.py` (data, the plan's §7 dropdown
+Tests: `tests/test_college_sports_919.py` (data, the plan's §7 dropdown
 cases, a school without a logo entry fails, topics, migration, watcher
 names, iOS pins), `test_follow_696` (the tree carries the block); smoke
-check `college_sports_picker_918`.
+check `college_sports_picker_919`.
 
 **Review before merging (2026-12-16).** Four fixes:
 - A migrated follow ("Alabama football") is also matched by the school's

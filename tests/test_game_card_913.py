@@ -55,8 +55,8 @@ def test_every_card_is_the_priced_card_s_height_with_no_empty_line():
     assert "(small ? '<span class=\"sc-clock" in card
     assert "(priced ? '<span class=\"sc-ml\">'" in card
     assert "(priced ? ' is-priced' : ' is-big')" in card
-    assert ".sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; }" in HTML
-    assert ".sc-row.is-big .sc-nums{ font-size:22px; line-height:28px; }" in HTML
+    assert ".sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; }" in HTML
+    assert ".sc-row.is-big .sc-nums{ font-size:22px; line-height:26px; }" in HTML
     # "Today" is never said; another day is, beside the time.
     assert 'start.slice(0, cut) === "Today"' in card
     assert ': c.state === "final" ? "Final" : "";' in card
@@ -64,11 +64,11 @@ def test_every_card_is_the_priced_card_s_height_with_no_empty_line():
     assert 'c.state === "live" ? escapeHtml(cardClock(t, c))' in card
     assert 'String(c.clock || c.detail || "")' in HTML
     assert ".sc-clock.is-live{ color:var(--coral); }" in HTML
-    assert ".team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:7px 12px; }" in HTML
+    assert ".team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:6px 12px; }" in HTML
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
     assert "Text(bigLine(card))" in face and "Text(smallLine(card))" in face
     assert 'card.state == "live" ? FAMColor.coral : FAMColor.textMuted' in face
-    assert "let big = !priced(card)" in face and ".frame(minHeight: 48)" in face
+    assert "let big = !priced(card)" in face and ".frame(minHeight: 44)" in face
     assert 'start[..<space] == "Today"' in face
     assert 'return card.state == "final" ? "Final" : ""' in face
 

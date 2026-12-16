@@ -250,8 +250,8 @@ def test_reduce_motion_and_large_text_are_respected():
     # A little thinner since §734 (86 -> 68), smaller again since §767
     # (68 -> 52, the foot gone but for the row that asks which team):
     # floors still.
-    assert ".frame(minHeight: 52" in cards and ".frame(minHeight: 32)" in cards
-    assert ".frame(height: 52" not in cards
+    assert ".frame(minHeight: 58" in cards and ".frame(minHeight: 32)" in cards
+    assert ".frame(height: 58" not in cards
 
 
 def test_no_new_top_level_name_is_declared_twice():

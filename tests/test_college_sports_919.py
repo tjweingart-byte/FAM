@@ -1,4 +1,4 @@
-"""College Sports (§918, `docs/college-sports/PLAN.md`): one picker circle,
+"""College Sports (§919, `docs/college-sports/PLAN.md`): one picker circle,
 each school's own sports under it, a follow is (school, sport) saved as
 "Alabama softball", and an old school follow becomes its football and men's
 basketball."""
@@ -268,7 +268,7 @@ def _named(title, follows):
 def test_a_migrated_follow_still_names_the_schools_stories():
     """An old "Alabama Crimson Tide" follow matched every story saying the
     side; after the migration its football and men's basketball must too,
-    or Made for you loses the school (review of §918)."""
+    or Made for you loses the school (review of §919)."""
     follows = ["Alabama football", "Alabama men's basketball"]
     assert _named("Alabama Crimson Tide rout Georgia", follows) == "alabama football"
     assert _named("Alabama basketball falls to Auburn", follows) == "alabama men s basketball"
@@ -297,7 +297,7 @@ def test_search_reads_basketball_as_mens_basketball_and_opens_once():
 
 def test_the_store_migration_keeps_a_follow_made_while_it_ran():
     """It reads everyone at boot; a listener who follows something before
-    their turn keeps it (review of §918)."""
+    their turn keeps it (review of §919)."""
     prefs = _Prefs({"a": ("Alabama Crimson Tide",)})
     boot = prefs.all_followed()
     prefs.held["a"] = ("Alabama Crimson Tide", "Eagles")

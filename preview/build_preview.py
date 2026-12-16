@@ -76,7 +76,7 @@ def _follow_tree() -> dict:
 
             tree = dress_follow_tree(subject_icons.dress_follow_tree(json.loads(json.dumps(
                 followable_teams.dress_follow_tree(topics_mod.follow_tree())))))
-            # College Sports (§918), as `/api/follow/tree` adds it, with
+            # College Sports (§919), as `/api/follow/tree` adds it, with
             # whatever school logos the preview embeds.
             return {**tree, "college": _college_block()}
         finally:

@@ -1580,7 +1580,7 @@ class FamiliarWords(frozenset):
         # rally past the Suns" is about the Los Angeles Lakers. Only a short
         # name that means nothing but the team (`team_short_names`).
         shorts = _team_shorts_by_full()
-        # A school's sport (§918, "alabama football") is said as the school's
+        # A school's sport (§919, "alabama football") is said as the school's
         # side ("Alabama Crimson Tide") and its other names too.
         # The side alone is the broadest phrase, read after every other name
         # so "Alabama Crimson Tide softball" is the softball follow's.
@@ -4152,7 +4152,7 @@ _COLLEGE_SPORTS = {"football": "college football",
                    "hoops": "college basketball"}
 
 
-#: The tree's node for each College Sports sport (§918), nearest first;
+#: The tree's node for each College Sports sport (§919), nearest first;
 #: one the tree does not hold is skipped.
 _COLLEGE_SPORT_NODES = {"football": ("college football",),
                         "mbb": ("college basketball",),
@@ -4173,7 +4173,7 @@ def _college_said(name: str) -> tuple:
 
 
 def _college_pick(value: str):
-    """For a school's College Sports follow (§918, `college_sports.parse`:
+    """For a school's College Sports follow (§919, `college_sports.parse`:
     "Alabama softball") the tree nodes it sits beside, else None.
     Its own words are its subject; the node is only its kin, so a softball
     follow never files under football."""
@@ -5118,7 +5118,7 @@ def followed_teams(interests: Iterable[str]) -> tuple:
         if _is_team(s.name):
             name = s.name
         else:
-            # A followed school's sport the scoreboard reads (§918): its
+            # A followed school's sport the scoreboard reads (§919): its
             # games are the school's side's ("Alabama football" -> Alabama).
             side = college_sports.scored_side(s.interest)
             name = " ".join(_WORD.findall(side.lower())) if side else ""

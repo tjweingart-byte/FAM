@@ -108,7 +108,7 @@ def test_the_picker_wears_a_teams_logo():
     door = _swift("Views/Door.swift")
     assert "func logoOf(_ label: String) -> String" in door
     assert "TeamLogoIcon(logo: door.logoOf(label), side: 34)" in door
-    # §918: the tray reads the door too, to make one chip per school.
+    # §919: the tray reads the door too, to make one chip per school.
     assert "DoorTray(door: door, picks: door.picks, logos: door.teamLogos)" in door
     assert "teams.contains(where: { !door.logoOf($0).isEmpty })" in door
     assert "GridItem(.flexible(), spacing: 10), count: 3" in door
