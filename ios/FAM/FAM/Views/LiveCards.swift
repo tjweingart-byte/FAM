@@ -153,7 +153,7 @@ struct ScoreCardFace: View {
                             .foregroundStyle(FAMColor.text)
                             .lineLimit(1)
                             .fixedSize()
-                            .frame(minHeight: big ? 28 : 22)
+                            .frame(minHeight: big ? 26 : 20)
                         if card.state == "live" || card.state == "final" {
                             // Read again each minute, so a clock going stale
                             // (§913) drops its time with no new score.
@@ -173,21 +173,21 @@ struct ScoreCardFace: View {
                                 .foregroundStyle(FAMColor.textFaint)
                                 .lineLimit(1)
                                 .fixedSize()
-                                .frame(minHeight: 13)
+                                .frame(minHeight: 11)
                             Text(oddsLine(card).isEmpty ? " " : oddsLine(card))
                                 .font(FAMFont.mono(10))
                                 .monospacedDigit()
                                 .foregroundStyle(FAMColor.textMuted)
                                 .lineLimit(1)
                                 .fixedSize()
-                                .frame(minHeight: 13)
+                                .frame(minHeight: 12)
                         }
                     }
                     .frame(maxWidth: .infinity)
                     side(card.home.isEmpty ? game.title : card.home, abbr: card.homeAbbr,
                          logo: card.homeLogo, line: moneyline(card, home: true), big: big)
                 }
-                .frame(minHeight: 48)
+                .frame(minHeight: 44)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spoken(card))
             } else {
@@ -241,13 +241,13 @@ struct ScoreCardFace: View {
     /// priced card; larger on a card without prices (`.is-big`).
     private func side(_ name: String, abbr: String, logo: String, line: String, big: Bool) -> some View {
         VStack(spacing: big ? 2 : 0) {
-            mark(name, logo: logo, size: big ? 30 : 22)
+            mark(name, logo: logo, size: big ? 28 : 20)
             Text(LiveCardText.teamShort(name, abbr))
                 .font(FAMFont.mono(10))
                 .foregroundStyle(FAMColor.textMuted)
                 .lineLimit(1)
                 .fixedSize()
-                .frame(minHeight: 13)
+                .frame(minHeight: 12)
             if !big {
                 Text(line.isEmpty ? " " : line)
                     .font(FAMFont.mono(10, bold: true))
@@ -255,7 +255,7 @@ struct ScoreCardFace: View {
                     .foregroundStyle(FAMColor.text)
                     .lineLimit(1)
                     .fixedSize()
-                    .frame(minHeight: 13)
+                    .frame(minHeight: 12)
             }
         }
         .frame(minWidth: 34)
@@ -352,7 +352,7 @@ struct QuoteCardFace: View {
     private var up: Bool { quote.change >= 0 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             // `.qt-top`: the name gives way first, never the symbol or time.
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(quote.symbol)
@@ -373,27 +373,31 @@ struct QuoteCardFace: View {
                     .lineLimit(1)
                     .fixedSize()
             }
-            // `.qt-price`: the price in Geist Mono 15, the move in 11.
+            // Spread to the card's height (§918): the price sits on the
+            // bottom edge, as the game beside it fills its own.
+            Spacer(minLength: 0)
+            // `.qt-price`: the price in Geist Mono 18, the move in 12 (§918,
+            // "the stocks taller so they match").
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) { price; move }
                 VStack(alignment: .leading, spacing: 2) { price; move }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }
 
     private var price: some View {
         Text(LiveCardText.twoPlaces(quote.price))
-            .font(FAMFont.mono(15, bold: true))
+            .font(FAMFont.mono(18, bold: true))
             .foregroundStyle(FAMColor.text)
             .fixedSize()
     }
 
     private var move: some View {
         Text((up ? "\u{25B2} " : "\u{25BC} ") + LiveCardText.twoPlaces(abs(quote.change)) + "%")
-            .font(FAMFont.mono(11, bold: true))
+            .font(FAMFont.mono(12, bold: true))
             .foregroundStyle(up ? LiveCardColor.up : LiveCardColor.down)
             .fixedSize()
     }
@@ -420,7 +424,7 @@ enum LiveCardKind {
 }
 
 /// `.team-game`'s box: `kind`'s width (grown with the phone's text size),
-/// 52 tall at least (a floor), padding 7 10 7 12, radius 14, on the
+/// 58 tall at least (a floor), padding 6 10 6 12, radius 14, on the
 /// surface with a hairline. `bare` is the box inside an Explore card,
 /// which draws its own.
 struct LiveCardBox<Content: View>: View {
@@ -433,11 +437,13 @@ struct LiveCardBox<Content: View>: View {
         content
             .padding(.leading, 12)
             .padding(.trailing, 10)
-            .padding(.vertical, 7)
+            .padding(.vertical, 6)
             .modifier(LiveCardWidth(width: kind.width, grows: kind.grows, on: !bare))
-            // 52: smaller again with nothing taken off (12.4.26; 68
-            // since the 12.1.26 packet, 86 before).
-            .frame(minHeight: 52, alignment: .leading)
+            // 58, games and prices one height (§918, the owner 12.16.26:
+            // "made the games thinner and the stocks taller so they
+            // match"); 52 since 12.4.26, 68 since the 12.1.26 packet, 86
+            // before.
+            .frame(minHeight: 58, alignment: .leading)
             .background {
                 if !bare {
                     RoundedRectangle(cornerRadius: 14).fill(FAMColor.surface)

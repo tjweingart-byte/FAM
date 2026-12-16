@@ -88,7 +88,7 @@ def _sarah():
 def test_an_invite_opens_on_the_inviter_and_her_topics():
     sarah = _sarah()
     mine = sarah.get("/api/invite").json()
-    # The invite page since §917 (beta-invite-onboarding-spec.md, phase 1).
+    # The invite page since §919 (beta-invite-onboarding-spec.md, phase 1).
     assert mine["link"].endswith("/invite/" + mine["code"])
     door = TestClient(appmod.app).get("/api/invite/" + mine["code"]).json()
     assert door["name"] == "Sarah"
@@ -99,7 +99,7 @@ def test_an_invite_opens_on_the_inviter_and_her_topics():
 
 
 def test_while_the_waitlist_runs_an_invite_is_the_same_page(monkeypatch):
-    """§917: one invite page, gate on or off; claiming there while the
+    """§919: one invite page, gate on or off; claiming there while the
     waitlist runs puts the person in line (the owner 12.16)."""
     sarah = _sarah()
     import dataclasses

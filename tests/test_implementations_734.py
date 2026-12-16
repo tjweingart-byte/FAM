@@ -80,9 +80,10 @@ def test_a_game_to_come_says_its_league_and_not_later_today():
 
 
 def test_game_cards_are_thinner_on_both_clients():
-    # 68 since §734; 52 since §767, with nothing taken off the card.
-    assert "min-height:52px; padding:7px 10px 7px 12px" in HTML
-    assert ".frame(minHeight: 52, alignment: .leading)" in _swift("Views/LiveCards.swift")
+    # 68 since §734; 52 since §767, with nothing taken off the card; 58
+    # since §918, one height for games and prices.
+    assert "min-height:58px; padding:6px 10px 6px 12px" in HTML
+    assert ".frame(minHeight: 58, alignment: .leading)" in _swift("Views/LiveCards.swift")
 
 
 # --- 7. Major leagues only, unless followed --------------------------------

@@ -182,7 +182,7 @@ Done when the real flow is written down and the next invites go out with the new
 
 The page replaces the bare TestFlight link and stays in place after launch.
 
-- [x] Invite record: code, inviter, claimed account, furthest step, timestamps. (`invites.py`, one row per visit, §917)
+- [x] Invite record: code, inviter, claimed account, furthest step, timestamps. (`invites.py`, one row per visit, §919)
 - [x] Invite link route that opens the page with the inviter's name and photo. (`/invite/<code>`; `_invite_link` now points here)
 - [x] Sample brief player. (the front door's `/api/welcome` sample, a replay of kept audio)
 - [x] Amend the `two-doors` rule (`docs/claude/product.md`, `CLAUDE.md`) for Sign in with Apple on the web, in the same commit as the button.
@@ -193,7 +193,7 @@ The page replaces the bare TestFlight link and stays in place after launch.
 - [x] Large type, large buttons, one action on screen at a time. (19px type, 60px buttons)
 - [x] Events: opened, claimed, install tapped.
 
-Done when a first-time tester gets from the link into the line alone, with the inviter attached, and, once let in, from the let-in email to the App Store's Get button alone. Built (§917); confirmed only on a real phone against a deployment, with the Services ID registered for the Apple button.
+Done when a first-time tester gets from the link into the line alone, with the inviter attached, and, once let in, from the let-in email to the App Store's Get button alone. Built (§919); confirmed only on a real phone against a deployment, with the Services ID registered for the Apple button.
 
 ### Phase 2: First open in the app
 
