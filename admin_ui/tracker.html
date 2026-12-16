@@ -355,7 +355,7 @@
   .ct-row.leaf .ct-chev { visibility:hidden; }
   .ct-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ct-row.top .ct-name { font-weight:600; }
-  /* §921: a category's name opens its picture; the chevron still opens the branch. */
+  /* §923: a category's name opens its picture; the chevron still opens the branch. */
   .ct-name[data-cat], .ct-facet h3[data-cat] { cursor:pointer; border-radius:4px; }
   .ct-name[data-cat]:hover, .ct-facet h3[data-cat]:hover { text-decoration:underline; text-decoration-color:var(--c, var(--amber)); text-underline-offset:3px; }
   dialog.ctd { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:14px; padding:0;
@@ -388,7 +388,7 @@
   .ctd-status.ok { color:var(--green); }
   .ctd-status.err { color:var(--rose); }
   .ctd-status button { background:none; border:0; padding:0 2px; color:var(--amber); text-decoration:underline; font-weight:600; }
-  /* §921: the thumbnail browser, a page of its own inside /admin. */
+  /* §923: the thumbnail browser, a page of its own inside /admin. */
   .tb-top { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:center; }
   .tb-back { justify-self:start; }
   .tb-for { display:flex; gap:12px; align-items:center; min-width:0; }
@@ -1119,7 +1119,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     </div>
 
-    <!-- §921: every thumbnail, opened from a category's popup to choose one for it. -->
+    <!-- §923: every thumbnail, opened from a category's popup to choose one for it. -->
     <div class="page" data-page="thumbs" data-from="categories" data-title="Choose a thumbnail" hidden>
     <section class="card section">
       <div class="tb-top">
@@ -1161,7 +1161,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </dialog>
     </div>
   </main>
-  <!-- §921: one category's picture, opened from its name on the Categories page. -->
+  <!-- §923: one category's picture, opened from its name on the Categories page. -->
   <dialog class="ctd" id="ctDlg" aria-labelledby="ctdTitle">
     <div class="ctd-in">
       <div class="ctd-head">
@@ -2162,7 +2162,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         document.title = "FAM Admin · " + el.getAttribute("data-title");
       }
     });
-    // A page opened from another (data-from, §921) keeps that page lit.
+    // A page opened from another (data-from, §923) keeps that page lit.
     var pageEl = document.querySelector('[data-page="' + name + '"]');
     var lit = (pageEl && pageEl.getAttribute("data-from")) || name;
     Array.prototype.forEach.call(document.querySelectorAll("[data-nav]"), function (a) {
@@ -2711,7 +2711,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     drawTree();
   });
   $("ctToggle").addEventListener("click", function () { ctAllOpen = !ctAllOpen; drawTree(); });
-  // ------------------------------------------ one category's thumbnail (§921)
+  // ------------------------------------------ one category's thumbnail (§923)
   // A category's name opens its picture in a dialog; the chevron still opens
   // the branch. The open category is in the address (?category=), so a reload
   // keeps it and the thumbnail browser can come back to it.
@@ -2906,7 +2906,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       ctdStatus(e.status === 409 ? e.message : "Couldn't undo. Try again.", "err");
     });
   });
-  // ------------------------------------------------- thumbnail browser (§921)
+  // ------------------------------------------------- thumbnail browser (§923)
   // Every thumbnail in the library, to choose one for the category in ?for=.
   // The whole library arrives in one request and is searched, scoped, sorted
   // and shuffled here (the plan's P4); pictures load as they scroll in.

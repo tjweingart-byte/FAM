@@ -20,6 +20,9 @@ struct ProviderButtons: View {
     /// Which buttons to draw (the link list draws one at a time).
     var showApple = true
     var showGoogle = true
+    /// "Continue with Apple" whatever the form (the app's first screen,
+    /// phase 2: one button that signs in an account or makes one).
+    var continues = false
 
     @State private var appleNonce = ""
     /// Dark mode (Settings): the web has neither button, so each follows its
@@ -38,7 +41,7 @@ struct ProviderButtons: View {
     var body: some View {
         VStack(spacing: 10) {
             if showApple {
-            SignInWithAppleButton(linking ? .continue : making ? .signUp : .signIn) { request in
+            SignInWithAppleButton(linking || continues ? .continue : making ? .signUp : .signIn) { request in
                 appleNonce = Self.randomNonce()
                 request.requestedScopes = [.fullName, .email]
                 request.nonce = Self.sha256(appleNonce)
@@ -52,7 +55,7 @@ struct ProviderButtons: View {
             .opacity(enabled ? 1 : 0.45)
             // Apple's button sets its words once; a new id makes it redraw
             // when Log in and Sign up switch.
-            .id("apple-\(making)-\(linking)-\(scheme == .dark)")
+            .id("apple-\(making)-\(linking)-\(continues)-\(scheme == .dark)")
             }
 
             if showGoogle && Self.googleConfigured {

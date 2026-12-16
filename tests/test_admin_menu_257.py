@@ -22,7 +22,7 @@ def test_the_menu_button_opens_a_drawer():
 
 
 def _opened_from():
-    """Pages that only make sense opened from another page (§921: the
+    """Pages that only make sense opened from another page (§923: the
     thumbnail browser needs a category), named by `data-from`. A menu link
     to one would be a dead control."""
     return dict(re.findall(r'data-page="([a-z]+)"[^>]*data-from="([a-z]+)"', PAGE))

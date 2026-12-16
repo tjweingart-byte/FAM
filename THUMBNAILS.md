@@ -144,7 +144,7 @@ team kit still fails the checker.
 ## Changing one category's picture by hand
 
 Besides Replace/Add on `/admin/thumbnails` (§813), the admin's **Categories**
-page changes a category's picture from its tree (PROBLEMS.md §921): click a
+page changes a category's picture from its tree (PROBLEMS.md §923): click a
 category's name for its picture, **Upload a thumbnail** (JPEG, PNG or WebP,
 4:3, at least 480x360, up to 12 MB; anything else is refused with the
 reason, never cropped), or **Choose from existing thumbnails**, a page of

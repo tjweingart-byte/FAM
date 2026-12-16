@@ -1,4 +1,4 @@
-"""The thumbnail library and the strict upload gate (§921).
+"""The thumbnail library and the strict upload gate (§923).
 
 What these pin:
 
@@ -437,3 +437,14 @@ def test_the_thumbnails_page_still_uploads_its_own_way(tree, client):
                     json={"node": "golf", "mode": "add",
                           "image": _data_url(_img(size=(800, 800)))}, headers=ADMIN)
     assert r.status_code == 200 and r.json()["node"] == "golf#2"
+
+
+def test_a_live_picture_that_could_not_be_filed_is_still_its_own(tree, client, monkeypatch):
+    _put("american football")
+    _put("nfl")
+    # The bucket does not answer: nothing can be read to file it.
+    monkeypatch.setattr(image_store, "resolve_bytes", lambda blob: None)
+    body = client.get("/api/admin/categories/thumbnail?node=nfl", headers=ADMIN).json()
+    assert body["thumbnail"] and body["thumbnail"]["id"] is None
+    assert body["inherited"] is None
+    assert client.get(body["thumbnail"]["url"]).status_code == 200

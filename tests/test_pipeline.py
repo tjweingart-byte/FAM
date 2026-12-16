@@ -155,24 +155,8 @@ def test_a_short_script_ends_early_rather_than_being_padded(monkeypatch):
     asyncio.run(run_lean())
     assert lean_stats.topups == 0, "padding is on by default again"
     assert lean_stats.audio_seconds < plan.target_seconds - 10, "it padded anyway"
-
-    # ALLOW_TOPUPS=1 restores the old behaviour, and it still lands on the clock.
-    import dataclasses
-
-    import pipeline as pipeline_module
-
-    monkeypatch.setattr(pipeline_module, "settings",
-                        dataclasses.replace(settings, allow_topups=True))
-    pipeline = PodcastPipeline(generator=FakeGenerator(0.7), engine=DebugEngine(), cache=None)
-    stats = GenerationStats()
-
-    async def run():
-        async for _ in pipeline.stream_pcm(plan, stats):
-            pass
-
-    asyncio.run(run())
-    assert stats.topups >= 1, "with top-ups on, a short script should be extended"
-    assert abs(stats.audio_seconds - plan.target_seconds) <= 3.0
+    # And there is no setting that pads it back (§921: the top-up was deleted).
+    assert not hasattr(settings, "allow_topups")
 
 
 def test_wav_stream_starts_with_exactly_one_header():
@@ -676,7 +660,7 @@ def _run_with_slow_body(delay, minutes=3):
 
 def test_a_short_script_is_not_padded_back_to_length():
     """A briefing that runs out of substance should end, not be stretched."""
-    assert settings.allow_topups is False
+    assert not hasattr(settings, "allow_topups")   # deleted, §921
 
     class BriefGenerator:
         async def stream_sentences(self, plan, notes=None):

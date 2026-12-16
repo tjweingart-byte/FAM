@@ -378,12 +378,12 @@ class ThumbnailStore:
                                  ("pending_mime", "TEXT NOT NULL DEFAULT ''"),
                                  ("pending_scene", "TEXT NOT NULL DEFAULT ''"),
                                  ("pending_check", "TEXT NOT NULL DEFAULT '{}'"),
-                                 # §921: which library picture the row wears.
+                                 # §923: which library picture the row wears.
                                  ("library_id", "TEXT NOT NULL DEFAULT ''")):
                 if column not in have:
                     conn.execute(
                         f"ALTER TABLE thumbnails ADD COLUMN {column} {kind}")
-            # §921: every picture a category has worn, beside the rows, so a
+            # §923: every picture a category has worn, beside the rows, so a
             # replaced picture can be chosen again (`thumbnail_library.py`).
             import thumbnail_library
 
@@ -556,7 +556,7 @@ class ThumbnailStore:
             if not image_store.pointer_name(blob):
                 continue
             blob = bytes(blob)
-            # The library keeps a replaced picture (§921): an object it
+            # The library keeps a replaced picture (§923): an object it
             # names is never deleted, whichever row stopped wearing it.
             image_store.release(blob, lambda b=blob: self._conn().execute(
                 "SELECT 1 FROM thumbnails WHERE image = ? OR pending_image = ?"
@@ -567,7 +567,7 @@ class ThumbnailStore:
         """Pictures held as bytes into the bucket (§330), compare-and-set; the
         row keeps a pointer, so `image IS NOT NULL` still means "has one"."""
         moved = 0
-        # The library's pictures too (§921), under the same names.
+        # The library's pictures too (§923), under the same names.
         for table, key, column, mime_column in (
                 ("thumbnails", "node_id", "image", "mime"),
                 ("thumbnails", "node_id", "pending_image", "pending_mime"),
@@ -605,7 +605,7 @@ class ThumbnailStore:
     def put(self, thumb: Thumb, image: Optional[bytes],
             library_id: str = "") -> None:
         """Write a node's picture. `library_id` is the library picture it
-        is (§921); a painting or an upload elsewhere leaves it empty, and
+        is (§923); a painting or an upload elsewhere leaves it empty, and
         `thumbnail_library.sync` files the new picture later."""
         now = thumb.updated_at or time.time()
         image = image_store.keep_bytes("thumb", image, thumb.mime or "image/png")

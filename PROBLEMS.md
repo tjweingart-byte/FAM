@@ -55177,7 +55177,216 @@ school's name, so following any of a school's sports keeps all its scored
 games (football and basketball) on the strip. Logos for schools whose
 badge is not yet approved in `/admin` show initials.
 
-## 921. A category's thumbnail, changed from the Categories page: a popup, a strict upload, and a browser of every thumbnail (2026-12-16)
+## 921. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16)
+
+The owner's 12.15.26 packet (`docs/EPISODE_QUALITY_PLAN.md`, committed with
+this section): two screens of "Where the Indoor Christmas Tree Began" - a
+caption reading "SAY: Sélestat = say-lay-STAH" that the voice also spoke, and
+an episode that ended at exactly 1:30 on "Historians don't agree on who first
+dec" - and production's `/admin` counts. The plan's section 9 asked for P0.1
+and Phase 1, with P1.1's rewrite fix and P1.7 first, then a stop for the
+production runs. The plan numbers this section §917; Main took §917 for the
+betting lines the same evening, so it is §921 here (Main also took §918-§920 meanwhile), and the plan's file
+names (`test_endings_917.py`, `test_script_audit_917.py`) are `_921`.
+
+**P1.1 - half a sentence is never spoken.** Two paths put a fragment in front
+of the voice.
+- *The word valve* (`_ScriptReader.finish`): once the valve fired, the buffer
+  always held the start of the next sentence (the splitter cuts a sentence
+  only once the next has begun), and `finish()` spoke it. Now a tail without
+  terminal punctuation is dropped when the call was cut off **or** stopped at
+  its valve - one line, which covers the stream, the tandem's `finish` and a
+  batched message. A writer that ended on its own without a full stop is now
+  given one (it used to be spoken bare). The valve's stop is recorded with
+  its question: "stopped at its word valve", "N of about B words" (notice).
+- *The one-sentence rewrite* (`ScriptGenerator._repair`) asked for 300 tokens
+  with no effort set and never read how the call ended; a reply cut at its
+  ceiling stopped mid-word and was spoken. Production's own notice for the
+  reported episode ("last said: Historians don't ...", followed by more
+  script) rules the valve out for it and points here. Now: effort as the
+  writer's, `SUPERVISOR_REPAIR_MAX_TOKENS` (1000), and a reply that ended on
+  `max_tokens` or does not end a sentence is left out ("the rewrite was cut
+  off"), never spoken. The continuation's reader goes through the same
+  `finish`.
+
+**P1.7 - a quotation mark never costs a structured episode.** Reproduced
+with the four rows of the plan's 1b: a `"` the writer did not escape ended
+its JSON string, so a quoted word was deleted and the sentence broken, and
+one stray mark ended the episode and handed `],. :.` to the voice. Now a `"`
+inside a value string ends it only when what follows is structure (`}`,
+`]`, `:`, or a `,` before `"`, `{` or `[`); otherwise it is a quotation
+mark, kept in its sentence. A top-level key of punctuation alone is no
+longer recorded as a section: it is an error, "the reader lost its place in
+the script's JSON", with the last 120 characters read. The writer's own keys
+(`*_check`, `*_note`, `*_count`, `_*`) are ignored quietly. An object that
+never closed still gives up its closing lines, so its title and NEXT line
+are not lost with it. Known limit, pinned as a test: `"no", "never"` inside
+one sentence still reads as two strings. P4.8 (tagged sections, no JSON) is
+the real fix; this one stays for the rollback and for every kept script.
+
+**P1.2 - a pronunciation line is taken out in whatever form it was
+written.** Only `<<SAY: Name = respelling>>` was recognised. Bare, bold and
+single-bracket forms were spoken ("S A Y: ..."), and three half-closed forms
+deleted the rest of the episode. `pronunciation.SAY_LINE` and `SAY_INLINE`
+(the plan's Appendix B, adapted) sit beside `SAY_MARKER`; parsing and
+stripping use all three, learn the pair when `clean` accepts it, and remove
+the text either way. "SAY" is matched in capitals only, so "They say: ..."
+and "SAY NO TO DRUGS" are left alone. While streaming, a match that reaches
+the end of what has arrived waits to be whole. `clean_for_speech` now
+collapses newlines too, so a caption never carries a line break.
+
+**P1.3 - a stray `<<` costs one line, never the episode.** `_feed_text` held
+everything from the first `<<` to the end of the answer, and
+`clean_for_speech` then deleted it. Now `_hold_markers` holds a `<<` only
+while what follows could still be a marker's name, and from a closing
+marker (`TITLE`, `SUMMARY`, `CATEGORY`, `NEXT`, `THREADS`) on as before. A
+`<<` line that is no marker, or a SAY marker that reached its line's end
+unclosed, is taken out once the line ends and recorded ("a malformed marker
+was removed", notice); the text after it is spoken.
+
+**P1.4 - one gate in front of the voice.** `speakable_sentence` at the place
+every sentence leaves the generator (`stream_prepared`'s two loops and
+`sentences_from_message`): a sentence ends in terminal punctuation, holds
+two words of letters and no marker or SAY remnant. A remnant is mended when
+five words remain; anything else is kept from the voice. Every act is an
+error row with the text: every case is audible, so not report-first. It
+found one thing at once: the refusal line ("... the request was declined")
+had no full stop; it has one now.
+
+**P1.6 - the top-up is deleted** (decision D4): `ScriptGenerator.top_up`,
+the loop in `PodcastPipeline._stream_pcm`, `ALLOW_TOPUPS`, `TOPUP_THRESHOLD`,
+`MAX_TOPUPS`, the demo's copy and its docs lines. It had no reader, no
+guards and no evidence, and spoke an unfinished tail: the setting
+`[no-filler]` says cannot exist. `GenerationStats.topups` stays, always 0,
+for any report that reads it. Its tests are gone; the ones that asserted
+it was off now assert it does not exist.
+
+**P0.3 - three notices tell the truth.** "Script well under its length"
+judges a structured script against its kind's floor (`limits_for(kind).
+floor_words`, 112 words), not 70% of the planner's budget its prompt never
+shows ("176 of about 310 words" was two length systems disagreeing). Search
+and Go Deeper keep the old rule. `tools/length_report.py` has `--since
+YYYY-MM-DD` (every share before and after, by when the script was written)
+and counts voicings per kept script, so a cut can be told from a re-voicing.
+
+**P0.1 - `tools/script_audit.py`**, read-only: every kept script in the
+window by origin, for marker residue, a fragment last sentence, what the
+voice is handed (`speakable(respell())`) beyond letters and four marks,
+sentences over 25 words and a timeline flag, plus the /admin notices for the
+same question and `length_report`'s own join. The twenty worst keys per
+origin. P1.5's `--retire` lists the rows with residue or a fragment and
+changes nothing without `--yes`.
+
+Tests: `tests/test_endings_921.py`, `tests/test_script_audit_921.py`, and
+new cases in `tests/test_structured_script.py` (the four 1b rows),
+`tests/test_pronunciation_voice_edit_view_more_165.py` (nine SAY forms at
+three slice sizes, the inline and first-line forms, prose left alone, a stray
+marker, a closing block, a split marker) and `tests/test_length_report.py`.
+The new tests were run against the old code first: every test of a defect
+failed there (77); the nine that passed there are the regression cases -
+the canonical `<<SAY:>>` form, prose left alone, a closing block, a split
+marker.
+
+**Not verified here:** anything in production. How often each defect
+happened is what `script_audit` is for, and it has not been run there. That
+the rewrite was what cut the reported sentence (Mclovin's `repaired` list
+for that episode would say). Nothing was listened to. The tool's paragraph
+counts (first, second and last paragraph) are not built: kept scripts store
+sentences, not paragraphs. Phases 2-6 are not started.
+
+## 922. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16)
+
+Written as §920; Main took §920 (College Sports) and §921 (episode quality)
+the same day, so it is §922 here.
+
+**Asked.** The owner, 12.16: "Start phase 2" of `beta-invite-onboarding-spec.md`,
+after phase 1 (§919) merged. Phase 2 is the first open in the iPhone app:
+recognise the person, then play audio before asking for anything more. The
+order was decided in phase 0: profile first, topics before the listen, owed
+Terms and date-of-birth cards before audio, the brief waits for a tap, the
+inviter's latest listen unless they are in private mode (then the day's top
+story), and listening time and alerts after the listen.
+
+**What changed.**
+
+- **The promise page** (`Door.swift` `PromisePage`): Continue with Apple
+  (`ProviderButtons(... continues: true)`, Apple only) is the first button,
+  Log in with email under it. Get Started and I Have an Invite are links
+  beneath, side by side or stacked under larger text. The header's Log In
+  went with the duplicate. Get Started was the biggest button, and a let-in
+  tester pressed it and made a second account (§744).
+- **Free ears are no step** of any door flow: fresh is topics, account, Who
+  are you?; invite is account, Who are you?, topics; member is Who are you?,
+  topics. `DoorModel.arrive` saves the topics and moves the run to
+  `EntryStep.welcome` (`toWelcome`). A log-in that finishes a run already
+  finished elsewhere still goes straight in (`arrive(welcome: false)`).
+- **The welcome screen** (`Views/FirstListen.swift` `FirstBriefView`) reads
+  `POST /api/entry/welcome`: the inviter, the friendship, and the first
+  brief. It has one button: Play, or Start listening when there is nothing
+  to play. Play ends the first run (the tour is owed) and plays the brief by
+  its kept id on the full player. Nothing plays by itself (§686). The
+  date-of-birth card is now allowed over the welcome step
+  (`checkActivation`, the `entry` didSet), and the Terms layer is over
+  everything, as before.
+- **The server's welcome** (`app._entry_welcome`):
+  - The inviter is `WAITLIST.inviter_of`, unless suspended, blocked or gone.
+  - `_connect_inviter` follows both ways, `via="invite"`, only when neither
+    side follows the other. A claim already does this, so the call covers a
+    sign-up whose bookkeeping failed. Somebody who has since unfollowed is
+    never refollowed.
+  - The brief is the inviter's newest history row that is still kept, and
+    never:
+    - while they are in private mode (`_listening_shown`);
+    - their own search, unless `searches_public` (§282, the player's faces'
+      rule);
+    - an attachment's;
+    - an episode a reviewer took down.
+  - Otherwise the day's top story: the first kept episode on Trending
+    (`_explore_rail_entries`, those with kept audio first), else today's
+    most played (`_welcome_episodes`).
+- **Free ears after the first listen.** `NowPlaying.onHeard` fires at 85%,
+  FAM's finished. The phone's `fam.freeEars` goes from "owed" (set at the
+  welcome screen) to "due". `offerFreeEars` shows `FreeEarsSheet` (the
+  door's own moments step, `alone: true`, with Done and Not now) once the
+  app is on its tabs and the full player is closed. The tour waits while
+  the free ears are due or showing. A sign-out forgets the state.
+- **The invite code screen** (`InviteCodeScreen`, in front of
+  `WaitlistStatusPage`): offered once per account on the phone, to an
+  account in line whose `/api/waitlist/me` says `invited: false`.
+  `POST /api/waitlist/invite`:
+  - takes the code or a whole link;
+  - runs `_waitlist_after_signup`: the inviter is set once, the two become
+    friends and the inviter moves up;
+  - never lets anybody in;
+  - returns 404 for a code that names nobody, 409 when the account is
+    already in or already has an inviter, and 429 past the code's hourly
+    cap.
+- **The funnel, per account** (`invites.FirstRun`, table `first_run` beside
+  the accounts): `opened` is stamped by `/api/auth/me` from the iPhone app;
+  `listen_started` with the play row, by stream or by link; and
+  `listen_completed` with the first `complete` event. It is not on
+  `invite_visits`, because most beta testers were let in without an invite
+  page. It is not in `events`, because those are taste signals. The row is
+  deleted with the account.
+- **A correction to the spec's phase 0 table.** It said private-mode plays
+  are not recorded. They are recorded; private mode only hides them. Only a
+  private search's play is not recorded. The stamp follows the play row, so
+  the sign-off it asked for records nothing new.
+
+Tests: `tests/test_entry_phase2.py` (17: the store, the stamps, the welcome's
+choices and privacy, the code screen, and the Swift read as source).
+`test_build15_ios.py` and `test_follow_ios_700.py` now expect the new flows
+and `arrive`'s new signature. Rule `two-doors` has a Current note.
+
+**Not verified here.** The Swift was written without a compiler. The next
+iOS build's compile is the first check, and no screen has been seen on a
+phone. Apple signs an invite-page account into the app only if the website's
+Services ID is grouped with the app's App ID (the same Apple user ID across
+both). Untested: Apple, the date-of-birth card over the welcome screen, and
+the free ears sheet appearing after a real first listen. Phase 3 (the
+reminder email and the admin's furthest step) is not started.
+
+## 923. A category's thumbnail, changed from the Categories page: a popup, a strict upload, and a browser of every thumbnail (2026-12-16)
 
 Brady's plan (`category-thumbnails-plan.md`, 16 Dec): the Categories page
 was read-only; each category's thumbnail should be changeable from it. The

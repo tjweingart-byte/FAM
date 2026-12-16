@@ -114,3 +114,28 @@ def test_structured_episodes_are_reported(capsys):
     assert st["with_structure"] == 4
     assert st["frame_held"] == 0.75 and st["trimmed"] == 0.25 and st["revised"] == 0.25
     assert "frame held 75%" in R.render(report)
+
+
+def test_since_splits_by_when_the_script_was_written_and_voicings_are_counted():
+    """§921 (P0.3): "over 2:15" read for scripts written under §882's cap
+    alone, and one script voiced twice told from two scripts."""
+    import datetime as dt
+
+    cut = dt.datetime(2026, 12, 11, tzinfo=dt.timezone.utc).timestamp()
+
+    def ep(key, voice, seconds, written):
+        return {"key": key, "voice": voice, "seconds": seconds, "wpm": 160,
+                "minutes": 1.5, "words": 240, "tail": 1.0, "type": "myfam",
+                "length": {}, "written": written}
+
+    episodes = [ep("a", "v1", 170.0, cut - 86400), ep("a", "v2", 120.0, cut - 86400),
+                ep("b", "v1", 100.0, cut + 3600)]
+    report = R.summarise(episodes, cap=135, target=90)
+    assert report["voicings"]["scripts"] == 2
+    assert report["voicings"]["voiced_more_than_once"] == 1
+    report["since"] = R.split_since(episodes, "2026-12-11", 135, 90)
+    assert report["since"]["before"]["types"]["myfam"]["over_cap"] == 0.5
+    assert report["since"]["after"]["types"]["myfam"]["over_cap"] == 0.0
+    text = R.render(report)
+    assert "written before / after 2026-12-11" in text
+    assert "voiced in more than one voice" in text

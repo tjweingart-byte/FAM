@@ -1,4 +1,4 @@
-"""The thumbnail browser's logic (§921, `admin_ui/thumb_logic.js`), run in
+"""The thumbnail browser's logic (§923, `admin_ui/thumb_logic.js`), run in
 node: branch roll-up, search, every sort, the seeded shuffle, the gate's
 sentences (the same as the server's, word for word) and best matches."""
 from __future__ import annotations

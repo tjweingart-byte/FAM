@@ -1,5 +1,5 @@
 """Every picture a category has worn, and the admin's way to change one
-(PROBLEMS.md §921; docs/category-thumbnails-discovery.md).
+(PROBLEMS.md §923; docs/category-thumbnails-discovery.md).
 
 A category's picture is still its own row in `thumbnails` (keyed by the
 node id), and every reader - tiles, the player, `/api/thumb/` - reads that
@@ -788,6 +788,18 @@ def node_state(store, tree, node_id: str) -> dict:
     if item is not None:
         own = item_out(item, users.get(current, []))
         own["live_url"] = thumbnails.url_for(node_id, float(snap["updated_at"]))
+    elif snap and snap.get("status") == thumbnails.STATUS_APPROVED \
+            and snap.get("image") is not None:
+        # Live, but not filed: its picture could not be read just now (a
+        # bucket that did not answer). Still its own - never "inherited".
+        live = thumbnails.url_for(node_id, float(snap["updated_at"]))
+        own = {"id": None, "title": label_of(tree, node_id), "url": live,
+               "preview_url": live, "live_url": live,
+               "width": thumbnails.STORED_WIDTH, "height": thumbnails.STORED_HEIGHT,
+               "mime": snap.get("mime") or STORED_MIME, "bytes": 0,
+               "created_at": snap.get("updated_at"), "used_by": [node_id],
+               "origin_category_id": node_id, "source": "", "dominant_hex": "",
+               "hue": None, "saturation": None, "lightness": None}
     inherited = None
     if own is None:
         approved = store.approved()

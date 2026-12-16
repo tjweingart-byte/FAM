@@ -1,4 +1,4 @@
-// The thumbnail browser's logic (PROBLEMS.md §921), apart from the page so
+// The thumbnail browser's logic (PROBLEMS.md §923), apart from the page so
 // it is tested in node (tests/test_thumbnail_browser_js.py): which branch a
 // picture is in, search, the sorts, the seeded shuffle, the upload gate's
 // sentences and the best-matches ranking. Served at /admin/thumb-logic.js;

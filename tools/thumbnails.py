@@ -9,7 +9,7 @@
     python tools/thumbnails.py approve "nfl"             # put a held picture on tiles
     python tools/thumbnails.py reject "nfl"              # take one off them
     python tools/thumbnails.py export ./thumbs           # write every picture to a folder to look at
-    python tools/thumbnails.py library                   # file every live picture in the library (§921); safe to re-run
+    python tools/thumbnails.py library                   # file every live picture in the library (§923); safe to re-run
 
 Runs against this machine's databases (`THUMBNAILS_DB`, `CATEGORIES_DB`).
 Against a deployment, use `/admin/thumbnails` instead - it is the same code
@@ -179,7 +179,7 @@ def cmd_export(args) -> int:
 
 
 def cmd_library(args) -> int:
-    """The backfill (§921): every live picture into the library, each row
+    """The backfill (§923): every live picture into the library, each row
     pointed at it. Re-running changes nothing the second time."""
     import thumbnail_library as lib
 

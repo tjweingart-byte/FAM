@@ -449,8 +449,36 @@ struct FieldBox: ViewModifier {
 /// An account waiting for its place: the web's whole status page
 /// (`/waitlist/me`, decision 2), in `WaitlistStatusPage`.
 struct WaitingView: View {
+    @EnvironmentObject private var model: AppModel
+    /// The invite code screen first (phase 2), once per account on this
+    /// phone, when the account names no inviter.
+    @State private var askingCode = false
+
     var body: some View {
-        WaitlistStatusPage()
+        ZStack {
+            if askingCode {
+                InviteCodeScreen(done: answered)
+                    .transition(.opacity)
+            } else {
+                WaitlistStatusPage()
+                    .transition(.opacity)
+            }
+        }
+        .task { await ask() }
+    }
+
+    private var key: String { "fam.inviteAsked." + (model.listener?.userId ?? "") }
+
+    private func ask() async {
+        guard model.listener?.userId != nil, !UserDefaults.standard.bool(forKey: key),
+              let page = try? await model.api.waitlistMe(),
+              page.status == "waitlisted", page.invited == false else { return }
+        withAnimation(.easeOut(duration: 0.2)) { askingCode = true }
+    }
+
+    private func answered() {
+        UserDefaults.standard.set(true, forKey: key)
+        withAnimation(.easeOut(duration: 0.2)) { askingCode = false }
     }
 }
 

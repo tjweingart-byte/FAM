@@ -181,6 +181,9 @@ struct RootView: View {
                     DoorSignedIn(door: model.door)
                 case .password:
                     PasswordFirstView()
+                case .welcome:
+                    // The inviter and the first brief, one tap away (phase 2).
+                    FirstBriefView()
                 case nil:
                     // Drawn afresh for another account (`accountEpoch`).
                     MainTabs()
@@ -197,6 +200,17 @@ struct RootView: View {
                 .interactiveDismissDisabled(true)
                 .famThemed()
         }
+        // "When do you have a free ear?" after the first listen (phase 2),
+        // once the player is closed.
+        .fullScreenCover(isPresented: $model.askFreeEars) {
+            FreeEarsSheet()
+                .famObjects(model)
+                // The tour waits behind it (§594).
+                .tourCover()
+        }
+        .onChange(of: model.showPlayer) { _, _ in model.offerFreeEars() }
+        .onChange(of: model.entry) { _, _ in model.offerFreeEars() }
+        .onChange(of: model.stage) { _, _ in model.offerFreeEars() }
         .overlay { LoadingLayer(loading: model.loading) }
         // "Which one do you mean?" and the limit screen (`onGenerationFailed`).
         .overlay { RefusalLayer() }
