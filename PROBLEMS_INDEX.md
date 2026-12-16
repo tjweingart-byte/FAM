@@ -913,4 +913,5 @@ and `limit` = Lines.
 | 55113 | 67 | 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16) |
 | 55180 | 117 | 921. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16) |
 | 55297 | 92 | 922. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16) |
-| 55389 | 66 | 923. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16) |
+| 55389 | 79 | 923. A category's thumbnail, changed from the Categories page: a popup, a strict upload, and a browser of every thumbnail (2026-12-16) |
+| 55468 | 72 | 924. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16) |

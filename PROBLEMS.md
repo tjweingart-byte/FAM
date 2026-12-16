@@ -55386,7 +55386,89 @@ both). Untested: Apple, the date-of-birth card over the welcome screen, and
 the free ears sheet appearing after a real first listen. Phase 3 (the
 reminder email and the admin's furthest step) is not started.
 
-## 923. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16)
+## 923. A category's thumbnail, changed from the Categories page: a popup, a strict upload, and a browser of every thumbnail (2026-12-16)
+
+Brady's plan (`category-thumbnails-plan.md`, 16 Dec): the Categories page
+was read-only; each category's thumbnail should be changeable from it. The
+discovery notes are `docs/category-thumbnails-discovery.md`.
+
+**The library sits beside the rows, it does not replace them** (agreed with
+the owner before Phase 1). A category's picture is still its own row in
+`thumbnails` keyed by the node id, and every reader (tiles, the player,
+`/api/thumb/`, extras, renames) reads it exactly as before. Beside it,
+`thumbnail_library.py` keeps:
+
+- `thumbnail_library`: one row per distinct picture (sha256 of its stored
+  bytes) with size, dominant colour (hex + HSL), title, origin category,
+  source and date. `thumbnails.library_id` says which one a row wears.
+- `category_thumbnail_history`: every change from the page, with a snapshot
+  of the row it replaced. Undo writes the snapshot back (or deletes the row
+  when there was none), and only while the change is still what the row
+  shows (409 otherwise).
+- **Assigning writes the library picture into the category's row** with a
+  version at least a whole second past the last (the URL carries seconds),
+  so the app sees a new URL at once. Nothing is deleted: the bucket names a
+  picture by its bytes, and `ThumbnailStore._release` now keeps any object
+  the library names. `move_pictures_to_bucket` moves the library's inline
+  pictures too.
+- `sync` is the backfill: every live picture filed once, shallowest
+  category first (so it becomes the origin), duplicates merged, run again
+  it changes nothing. It runs before the library or a popup is read, and as
+  `python tools/thumbnails.py library`, which prints the counts.
+
+**The upload gate is strict** (`thumbnail_library.SPEC`, `check`): JPEG, PNG
+or WebP decided by the first bytes (a GIF called .png is a GIF), never
+SVG or GIF or an animated picture, 4:3 within 1%, at least 480x360 (the
+stored size), at most 12 MB (`MAX_UPLOAD_BYTES`). Larger is scaled down to
+480 wide keeping its own shape - never cropped, stretched or scaled up -
+and re-encoded as WebP, which drops metadata. Every refusal has its own
+sentence built from the spec. The spec, sentences included, is sent to the
+browser, which runs the same checks first (`admin_ui/thumb_logic.js`); the
+server is the gate. A file already in the library is reused, and the popup
+says so. The existing `/admin/thumbnails` upload (§813) is unchanged: it
+still centre-crops, and Brady may want it on the strict gate too.
+
+**The popup.** A category's name, or a facet's heading (facets have
+pictures of their own), opens a `<dialog>`; the chevron still only opens the
+branch (the name's click is cancelled before `<summary>` toggles). It shows
+the picture at its own shape, its size and type, its date, "Also used by N
+other categories" (a tooltip says they keep it), the picture it borrows when
+it has none ("Inherited from ..."), extra pictures read-only, and a repaint
+waiting for review. **Upload a thumbnail** and **Choose from existing
+thumbnails**. An allowed file replaces the picture at once with Undo for ten
+seconds. `?category=` in the address reopens it.
+
+**The browser is a page inside /admin (`#thumbs`), not a separate URL.**
+`/admin` ends the admin session on every load (deliberate), so a page of
+its own would have meant signing in again on the way back. It opens on Best
+matches for the category (Section 10's weights in `thumb_logic.js`, each
+tile with its reason), then every thumbnail: a "Search within" rail of the
+eight facets and their level-1 children only (a deeper category's pictures
+roll up), counts with zeros dimmed, a search over titles and the names of
+every category wearing or first given a picture, and A to Z (natural), Color
+(12 hue bands of 30 degrees light to dark, then neutrals below saturation
+15), Newest/Oldest (undated last) and Random (a seeded order that survives
+search and scope; only Shuffle again changes it). Choosing asks first, then
+returns to the popup with Undo. Scope, search and sort are in the address;
+the sort is remembered. Tiles are drawn 120 at a time as the grid scrolls:
+with 1,072 pictures a keystroke redraws in under 50 ms (it was 210 ms
+drawing every tile).
+
+Tests: `test_thumbnail_library.py` (the gate's every allow and deny,
+processing, colour, the backfill twice, the bucket keeping a replaced
+picture, every endpoint admin-only, upload, reuse, undo to a picture and to
+none, a stale undo refused, choosing leaves others alone, the old upload
+page still works) and `test_thumbnail_browser_js.py` (node: rail roll-up,
+search by wearer's name, every sort, the shuffle, the browser's sentences
+word for word against the server's, best matches and its tie-breaks).
+**Not verified here:** against the real bucket and real painted pictures,
+and how long the iPhone app takes to show a changed picture (its URL
+changes at once; any client-side cache of the tile payload is the delay).
+
+## 924. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16)
+
+Written as §923; Main took §923 (category thumbnails) the same day, so
+it is §924 here.
 
 **Asked.** The owner, 12.16: "Start phase 3" of `beta-invite-onboarding-spec.md`,
 after phase 2 (§922) merged. Phase 3 catches people who stall: one reminder
@@ -55402,8 +55484,9 @@ over-the-shoulder sessions are the owner's.
   `reminder_html`). The notice drain's five-minute loop first queues a
   reminder for every account that:
   - was let in between one and seven days ago;
-  - was sent the let-in email (an outbox `notify_email` row), so never an
-    admin let in at sign-up;
+  - was sent the let-in email (an outbox `notify_email` row finished with no
+    error), so never an admin let in at sign-up, and never ahead of a
+    let-in email that mail is still retrying;
   - has no first-run stamp (no iPhone app open, no listen);
   - has not signed in or been seen since the grant (`last_login`,
     `people.last_seen`);
@@ -55411,8 +55494,9 @@ over-the-shoulder sessions are the owner's.
 
   The same drain sends it. **Once per account, ever:** the outbox row is the
   record. Before sending, the drain asks `_reminder_owed` again. One that is
-  no longer owed is kept as `skipped: ...` (`Waitlist.mark_skipped`), so the
-  admin can tell it from one that went, and it does not count as refused.
+  no longer owed, or whose account is no longer let in, is kept as
+  `skipped: ...` (`Waitlist.mark_skipped`), so the admin can tell it from
+  one that went, and it does not count as refused.
   Email only: the let-in text is the one text (§597). It carries the same
   steps as the let-in email and the free-month link as one line. Nothing
   about the account but its own name.
@@ -55442,8 +55526,9 @@ over-the-shoulder sessions are the owner's.
   (`_picture_app_door`). The web's step and picture are unchanged, because
   the web door still has Log In there.
 
-**Tests.** `tests/test_invite_phase3.py` (8): one reminder, once; each kind of
-account that is not reminded; the re-check before sending; the wording;
+**Tests.** `tests/test_invite_phase3.py` (10): one reminder, once; each kind of
+account that is not reminded; none before the let-in email has gone; the
+re-check before sending; one for an account no longer in is skipped; the wording;
 the let-in email's iPhone step; the funnel's rows, headline and baseline;
 admin only; `since` written once. `tests/test_let_in_email_744.py` now
 expects the app's first screen on the iPhone steps.
