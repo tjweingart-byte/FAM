@@ -3,6 +3,7 @@
     python verify_voice.py
     python verify_voice.py --save     # also write a .wav to listen to
     python verify_voice.py --fingerprint   # does every chunk sound like the voice?
+    python verify_voice.py --tokenizer [voiced_characters.txt]   # §922
 
 Synthesises one sentence with every voice the server would offer and reports
 the duration, sample rate and how fast it ran. Writes nothing except the
@@ -171,6 +172,98 @@ async def fingerprint() -> int:
     return 0
 
 
+# ----------------------------------------------------------------- tokenizer
+#
+# §922 (episode quality plan, P2.4): names like "Sélestat" reach the voice as
+# written, and nobody had asked whether chatterbox's English tokenizer knows
+# "é" or reads it as its unknown token. This asks it, for every character
+# the voice was handed (`tools/script_audit.py --characters FILE`, run where
+# the production data is) or, with no file, for the accented Latin letters
+# and marks below. It reports; it changes nothing. If accented letters come
+# back unknown, the plan folds them (NFKD, marks dropped) in the voice's text
+# only; if they are known, that is written in VOICE_OPTIONS.md.
+TOKENIZER_SAMPLE = ("àáâãäåçèéêëìíîïñòóôõöøùúûüýÿœæß"
+                    "ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝŒÆ"
+                    "ăčďěłńňřśšťůźżž"
+                    "'’‘\"“”-–—.,?!:;…()[]%$€£¥°=+/&")
+
+
+def read_characters(path: str) -> list:
+    """The characters in a `script_audit --characters` file, in its order:
+    each line opens with the character's code point, "U+00E9"."""
+    out = []
+    for line in open(path, encoding="utf-8").read().splitlines():
+        first = line.split("\t", 1)[0].strip()
+        if first.startswith("U+"):
+            try:
+                out.append(chr(int(first[2:], 16)))
+            except ValueError:
+                continue
+    return out
+
+
+def unknown_characters(characters, encode, unknown_id) -> list:
+    """The characters `encode` maps (wholly or partly) to `unknown_id`.
+    `encode(text)` returns token ids. Pure, so it is tested without a model."""
+    unknown = []
+    for ch in characters:
+        if ch.isspace():
+            continue
+        try:
+            ids = list(encode(ch))
+        except Exception:  # noqa: BLE001 - a character it cannot take is unknown
+            ids = [unknown_id]
+        if unknown_id in ids or not ids:
+            unknown.append(ch)
+    return unknown
+
+
+def tokenizer_check(path: str = "") -> int:
+    """Ask the production model's tokenizer which characters it does not
+    know. Runs on the worker; prints and returns 0 whatever it finds, 1 only
+    when it cannot ask."""
+    from tts import ChatterboxEngine
+
+    ready, detail = ChatterboxEngine.diagnose()
+    if not ready:
+        print(f"Chatterbox cannot run here: {detail}")
+        print("Run this on the GPU worker, where the voice is spoken.")
+        return 1
+    characters = read_characters(path) if path else list(TOKENIZER_SAMPLE)
+    model = ChatterboxEngine._model()
+    tok = getattr(model, "tokenizer", None)
+    inner = getattr(tok, "tokenizer", tok)
+    unknown_id = None
+    for name in ("[UNK]", "<unk>", "[unk]"):
+        try:
+            unknown_id = inner.token_to_id(name)
+        except Exception:  # noqa: BLE001
+            unknown_id = None
+        if unknown_id is not None:
+            break
+    if tok is None or unknown_id is None:
+        print("Could not find the model's tokenizer or its unknown token; "
+              f"tokenizer is {type(tok).__name__}.")
+        return 1
+
+    def encode(text):
+        if hasattr(tok, "encode") and tok is not inner:
+            return tok.encode(text)
+        return inner.encode(text).ids
+
+    unknown = unknown_characters(characters, encode, unknown_id)
+    print(f"Asked the tokenizer about {len(characters)} character(s) "
+          f"({'from ' + path if path else 'the built-in sample'}).")
+    if not unknown:
+        print("It knows every one. Write that in VOICE_OPTIONS.md; change nothing.")
+    else:
+        print(f"{len(unknown)} it reads as its unknown token:")
+        print("  " + " ".join(f"{c} (U+{ord(c):04X})" for c in unknown))
+        print("Paste this into the session: the plan folds accented letters in "
+              "the voice's text only (P2.4).")
+    return 0
+
+
 def write_wav(name: str, pcm: bytes, rate: int) -> None:
     header = (b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt "
               + struct.pack("<IHHIIHH", 16, 1, 1, rate, rate * 2, 2, 16)
@@ -244,6 +337,9 @@ async def main() -> int:
 
 
 if __name__ == "__main__":
+    if "--tokenizer" in sys.argv[1:]:
+        after = sys.argv[sys.argv.index("--tokenizer") + 1:]
+        raise SystemExit(tokenizer_check(after[0] if after and not after[0].startswith("-") else ""))
     if "--fingerprint" in sys.argv[1:]:
         raise SystemExit(asyncio.run(fingerprint()))
     raise SystemExit(asyncio.run(main()))

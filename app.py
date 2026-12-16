@@ -7189,6 +7189,43 @@ async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -
             f"The voice could not be heard: {exc}")[:400]) from exc
 
 
+class VoiceSpeedTrialRequest(BaseModel):
+    voice: str = Field("", max_length=60)
+    speed: float = Field(1.0, ge=0.5, le=2.0)
+
+
+@app.get("/api/admin/voice/speed")
+async def admin_voice_speeds(request: Request) -> dict:
+    """The voices waiting for a speed (§922, P2.5): each at 1.0 and at its
+    proposed speed, and whether `voice_speed` has it on yet."""
+    _require_admin(request)
+    import expression_trial
+
+    return {"voices": expression_trial.speed_trials(),
+            "sentences": expression_trial.SPEED_SENTENCES}
+
+
+@app.post("/api/admin/voice/speed")
+async def admin_hear_voice_speed(req: VoiceSpeedTrialRequest, request: Request) -> dict:
+    """The same three sentences in one voice at one speed, made as an
+    episode is and kept nowhere. Changes nothing a listener hears."""
+    _require_admin(request)
+    import expression_trial
+    import voice_check
+
+    try:
+        return await expression_trial.take(
+            text=expression_trial.SPEED_SENTENCES, voice=req.voice,
+            speed=req.speed)
+    except expression_trial.TrialError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except voice_check.VoiceCheckUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - the voice's own words
+        raise HTTPException(status_code=502, detail=(
+            f"The voice could not be heard: {exc}")[:400]) from exc
+
+
 @app.post("/api/admin/voices")
 async def admin_add_voice(req: BankVoiceRequest, request: Request) -> dict:
     """Add a voice to the bank (§147). `tools/voice_bank.py add` calls this.
@@ -7474,6 +7511,16 @@ async def admin_hard_words(request: Request) -> dict:
     return {"words": rows, "scan": dict(hard_words.STATE),
             "dictionary": hard_words.available(),
             "hearing": dict(voice_check.STATE)}
+
+
+@app.get("/api/admin/voice-residue")
+async def admin_voice_residue(request: Request) -> dict:
+    """What reached the voice that was not words, by token, over the last
+    two weeks (§922, `rule:voice-text-is-words`): each token is a gap in
+    `spoken_text` waiting for its rule."""
+    _require_admin(request)
+    rows = pipeline_errors.store().since(time.time() - 14 * 86400)
+    return {"tokens": pipeline_errors.residue_tokens(rows)}
 
 
 @app.post("/api/admin/hard-words/scan")

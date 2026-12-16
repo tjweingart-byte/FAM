@@ -161,6 +161,17 @@ _LETTER_PHONES = {
 #: spelled ("I", "A" at the start of one).
 _NOT_ABBREVIATIONS = frozenset({"I", "A"})
 
+#: §922: two- and three-letter words written in capitals for emphasis ("did
+#: NOT", "ALL of it"), said as the word. A list, not the dictionary: at this
+#: length the dictionary holds "us", "it", "who" and "sec", so "the US" would
+#: become "the us". A word is added here only if it is never an initialism
+#: a listener would hear spelled.
+SAID_FOR_EMPHASIS = frozenset("""
+NOT ALL NEW YES BIG OUT HOT TOP WIN WON WAS HAS HAD THE AND BUT FOR YOU ARE
+DID WAY OWN ONE TWO TEN YET TOO WHY HOW SHE HIS HER HIM ANY GET GOT NOW
+LOT OLD BAD END OFF BE DO GO SO NO WE MY
+""".split())
+
 _SPOKEN_ABBREVIATIONS = [
     (re.compile(r"\bvs\.?(?=\s)", re.I), "versus"),
     (re.compile(r"\be\.g\.", re.I), "for example"),
@@ -171,7 +182,38 @@ _SPOKEN_ABBREVIATIONS = [
     (re.compile(r"\bMrs\.(?=\s)"), "Missus"),
     (re.compile(r"\bNo\.\s*(?=\d)"), "number "),
     (re.compile(r"\bapprox\.", re.I), "approximately"),
+    # §922: titles before a name. Only before a capital, so "the gen. of"
+    # and a sentence that ends "Rep." are left as written.
+    (re.compile(r"\bMt\.(?=\s+[A-Z])"), "Mount"),
+    (re.compile(r"\bGov\.(?=\s+[A-Z])"), "Governor"),
+    (re.compile(r"\bSen\.(?=\s+[A-Z])"), "Senator"),
+    (re.compile(r"\bRep\.(?=\s+[A-Z])"), "Representative"),
+    (re.compile(r"\bGen\.(?=\s+[A-Z])"), "General"),
+    (re.compile(r"\bProf\.(?=\s+[A-Z])"), "Professor"),
 ]
+
+#: §922: a month abbreviated before a day or a year, "Dec. 12", "Sept. 11",
+#: "Jan. 2027" - the voice read "Dec." as a word. Only before a digit, so
+#: "Mar." and "Jun." elsewhere are not touched.
+_MONTH_ABBREVIATION = re.compile(
+    r"\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.(?=\s*\d)")
+_MONTH_NAMES = {"Jan": "January", "Feb": "February", "Mar": "March",
+                "Apr": "April", "Jun": "June", "Jul": "July", "Aug": "August",
+                "Sep": "September", "Sept": "September", "Oct": "October",
+                "Nov": "November", "Dec": "December"}
+
+#: §922: "St." is Saint before a name ("St. Louis") unless a capitalised
+#: word stands before it, which makes it a street ("Main St."); "Jr." and
+#: "Sr." after a name. The full stop is kept when it also ended the
+#: sentence: at the end, or before a word that opens sentences ("Main St.
+#: Then he left"); before any other capital it is part of a name ("the Wall
+#: St. Journal"). The word before a street must
+#: itself follow a lowercase word or a comma, so the capital that only opens
+#: a sentence ("In St. Paul") does not make one.
+_OPENER = r"(?:\s+(?:The|He|She|It|They|We|I|A|An|But|And|Then|In|On|At|This|That|There|So)\b|\s*$)"
+_STREET = re.compile(r"(?<=[a-z,] )([A-Z][a-z]+)\s+St\.(" + _OPENER + ")?")
+_SAINT = re.compile(r"\bSt\.(?=\s+[A-Z])")
+_SUFFIX = re.compile(r"(?<=[A-Za-z]),?\s+(Jr|Sr)\.(" + _OPENER + ")?")
 
 _DOTTED = re.compile(r"\b((?:[A-Za-z]\.){2,})")
 #: "AT&T", "S&P", "P&G": letters either side of an ampersand.
@@ -281,6 +323,12 @@ def _caps(m: re.Match) -> str:
         return m.group(0)
     if word in SAID_AS:
         return SAID_AS[word] + tail
+    if word in SAID_FOR_EMPHASIS and not tail:
+        said = word.lower()
+        before = m.string[:m.start()].rstrip()
+        if not before or before[-1] in ".!?\"“":
+            said = said.capitalize()
+        return said
     if _said_as_word(word):
         return (word.capitalize() if WORD_CASE == "title" else word) + tail
     return _spell(word) + tail
@@ -293,7 +341,48 @@ _NUM = r"\d{1,3}(?:,\d{3})+|\d+"
 _DASH = r"\s*[-–—]\s*"
 _SCALE_WORDS = r"(?:thousand|million|billion|trillion)"
 
-_MONEY = re.compile(r"\$\s?(" + _NUM + r")(?:\.(\d{1,2}))?(?:\s?(" + _SCALE_WORDS + r"|[kKmMbB]n?)\b)?")
+_MONEY = re.compile(r"([$€£¥])\s?(" + _NUM + r")(?:\.(\d{1,2}))?(?:\s?(" + _SCALE_WORDS + r"|[kKmMbB]n?)\b)?")
+_FIGURE = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+#: §922: a range of percentages or figures, "4.25%-4.50%", "10-15 percent",
+#: "3.5-4.2": said with "to". Whole numbers alone are left to `_PAIR` and
+#: `_RECORD`, which know a score from a record.
+_PERCENT_RANGE = re.compile(r"(?<![\d.])(" + _FIGURE + r")\s?%?" + _DASH
+                            + r"(" + _FIGURE + r")\s?(?:%|percent\b)")
+_DECIMAL_RANGE = re.compile(r"(?<![\d.])(\d+\.\d+)\s*[-–—]\s*(\d+\.\d+)(?![\d]|\.\d)")
+#: §922: feet and inches, "6'2\"" - a height, "six foot two".
+_FEET_INCHES = re.compile(r"\b(\d)\s?['’′]\s?(\d{1,2})\s?(?:\"|”|″|''|’’)?(?![\d\w])")
+#: §922: "=" between words or figures is "equals"; it reached the voice as a
+#: symbol.
+_EQUALS = re.compile(r"(?<=[\w)])\s*=\s*(?=[\w(−-])")
+#: §922: a unit after a number, as words; the number is left for the number
+#: rules. Units that are also ordinary words or endings ("m", "g", "s", "in",
+#: "x") count only glued to the number ("100m", "2.9s", "2in", "3x"); "s"
+#: only after a decimal, so "his 30s" and "the 1990s" stay what they are.
+_UNITS = {"km/h": ("kilometer per hour", "kilometers per hour"),
+          "kph": ("kilometer per hour", "kilometers per hour"),
+          "mph": ("mile per hour", "miles per hour"),
+          "km": ("kilometer", "kilometers"), "cm": ("centimeter", "centimeters"),
+          "mm": ("millimeter", "millimeters"), "kg": ("kilogram", "kilograms"),
+          "lbs": ("pound", "pounds"), "lb": ("pound", "pounds"),
+          "ft": ("foot", "feet"), "ms": ("millisecond", "milliseconds"),
+          "pts": ("point", "points"), "bps": ("basis point", "basis points"),
+          "m": ("meter", "meters"), "g": ("gram", "grams"),
+          "in": ("inch", "inches"), "s": ("second", "seconds"),
+          "°F": ("degree Fahrenheit", "degrees Fahrenheit"),
+          "°C": ("degree Celsius", "degrees Celsius"),
+          "°": ("degree", "degrees")}
+_UNIT = re.compile(
+    r"(?<![\w.,])(" + _FIGURE + r")(?:"
+    r"\s?(km/h|kph|mph|km|cm|mm|kg|lbs|lb|ft|ms|pts|bps|°F|°C|°)"
+    r"|(m|g|in|s|x))(?![\w/])")
+#: Glued "m" is a million, not meters, before a word that counts things:
+#: "5m people", "2.5m viewers" - and meters before "hurdles" or "relay".
+#: "4x100m": a relay, "four by one hundred meters".
+_BY = re.compile(r"(?<![\w.])(\d+)x(?=\d)")
+#: "in his 30s": a decade of age or temperature, "thirties".
+_SHORT_DECADE = re.compile(r"(?<![\d'’.,])\b([1-9])0s\b")
+_MILLION_AFTER = re.compile(r"\s+(?:people|(?!hurdles\b)[a-z]{3,}s)\b")
+
 _PERCENT = re.compile(r"(" + _NUM + r")(?:\.(\d+))?\s?(?:%|percent\b)")
 _ORDINAL = re.compile(r"\b(\d+)(st|nd|rd|th)\b", re.I)
 _DECADE = re.compile(r"(?:\b(1[1-9]|20)(\d)0s\b|['’](\d)0s\b)")
@@ -320,7 +409,10 @@ _SPECIAL = [(re.compile(r"\b401\(k\)", re.I), "four oh one K")]
 _NUMBER_ERS = re.compile(r"\b(\d{1,3})ers\b")
 _PAIR = re.compile(r"\b(\d{1,3})" + _DASH + r"(\d{1,3})\b(?![-–—\d])")
 _YEAR = re.compile(r"\b(1[1-9]\d\d|20\d\d)\b(?!\s*(?:,\d|\.\d))")
-_DECIMAL = re.compile(r"(?<![\d.])(\d+\.\d+)(?![\d.])(?=([A-Za-z])?)")
+#: A decimal, its whole part grouped or not ("48,712.35", §922: it was read
+#: as an integer and then ".35"); a full stop after it ends the sentence and
+#: is not a second decimal point.
+_DECIMAL = re.compile(r"(?<![\d.,])((?:\d{1,3}(?:,\d{3})+|\d+)\.\d+)(?!\d|\.\d)(?=([A-Za-z])?)")
 _INTEGER = re.compile(r"(?<![\d.A-Za-z])(" + _NUM + r")(?!\d)(?=([A-Za-z])?)")
 #: Capital letters stuck to a number: "Q3", "F1", "G7", "B12" - and a
 #: code (§288) such as a gene or protein, "ZBTB44", "CD4", "IL22", which the
@@ -352,18 +444,54 @@ _YEAR_BEFORE = re.compile(r"\b(?:in|since|from|by|until|till|of|during|before|"
                           r"December)\s*$", re.I)
 
 
+#: Each currency sign's name, singular and plural (§922 added the three
+#: after the dollar: "€4.5bn" reached the voice as "€four point five bn").
+_CURRENCIES = {"$": ("dollar", "dollars"), "€": ("euro", "euros"),
+               "£": ("pound", "pounds"), "¥": ("yen", "yen")}
+
+
 def _money(m: re.Match) -> str:
-    whole, cents, scale = m.group(1), m.group(2), (m.group(3) or "").lower()
+    one, many = _CURRENCIES[m.group(1)]
+    whole, cents, scale = m.group(2), m.group(3), (m.group(4) or "").lower()
     scale = {"k": "thousand", "m": "million", "mn": "million", "b": "billion",
              "bn": "billion"}.get(scale, scale)
     if scale:
         amount = decimal(whole + ("." + cents if cents else ""))
-        return f"{amount} {scale} dollars"
+        return f"{amount} {scale} {many}"
     n = int(whole.replace(",", ""))
-    out = cardinal(n) + (" dollar" if n == 1 else " dollars")
+    out = cardinal(n) + (" " + one if n == 1 else " " + many)
     if cents and int(cents):
         out += " " + cardinal(int(cents.ljust(2, "0")))
     return out
+
+
+def _unit(m: re.Match) -> str:
+    number, spaced, glued = m.group(1), m.group(2), m.group(3)
+    unit = spaced or glued
+    after = m.string[m.end():]
+    if unit == "s" and "." not in number:
+        return m.group(0)
+    if unit == "x":
+        return number + (" by " if after[:1].isdigit() else " times")
+    if unit == "m" and _MILLION_AFTER.match(after):
+        return number + " million"
+    one, many = _UNITS[unit]
+    return number + " " + (one if number == "1" else many)
+
+
+def _percent_range(m: re.Match) -> str:
+    return decimal(m.group(1)) + " to " + decimal(m.group(2)) + " percent"
+
+
+def _decimal_range(m: re.Match) -> str:
+    return decimal(m.group(1)) + " to " + decimal(m.group(2))
+
+
+def _feet_inches(m: re.Match) -> str:
+    inches = int(m.group(2))
+    if inches > 11:
+        return m.group(0)
+    return cardinal(int(m.group(1))) + " foot" + (" " + cardinal(inches) if inches else "")
 
 
 def _percent(m: re.Match) -> str:
@@ -511,6 +639,39 @@ def _dashes(text: str) -> str:
     return text
 
 
+#: §922 (`rule:voice-text-is-words`): what the voice may be handed after
+#: `speakable`. Letters, apostrophes, in-word hyphens, spaces and . , ? !;
+#: quotes and brackets are silent; colons, semicolons and ellipses are turned
+#: into pauses by Chatterbox's own clean-up (`punc_norm`), so they are words'
+#: punctuation too. Anything else - a digit, "=", "°", "€", "+", "/" - is
+#: residue.
+_ALLOWED_MARKS = set(".,?!'’‘\"“”()[]:;…") | {" "}
+
+
+def residue(text: str) -> list:
+    """The tokens in `text` (as handed to the voice) holding something that
+    is not a word or its punctuation, each once, in order. Pure; never
+    raises."""
+    found: list = []
+    try:
+        for token in (text or "").split():
+            core = token
+            bad = False
+            for i, ch in enumerate(core):
+                if ch.isalpha() or ch in _ALLOWED_MARKS:
+                    continue
+                if ch == "-" and 0 < i < len(core) - 1 \
+                        and core[i - 1].isalpha() and core[i + 1].isalpha():
+                    continue
+                bad = True
+                break
+            if bad and token not in found:
+                found.append(token)
+    except Exception:  # noqa: BLE001 - a report is never worth an episode
+        return []
+    return found
+
+
 def speakable(text: str) -> str:
     """`text` with numbers and abbreviations written as they are said.
 
@@ -525,6 +686,12 @@ def speakable(text: str) -> str:
             out = pattern.sub(words, out)
         for pattern, words in _SPECIAL:
             out = pattern.sub(words, out)
+        out = _MONTH_ABBREVIATION.sub(lambda m: _MONTH_NAMES[m.group(1)], out)
+        out = _STREET.sub(lambda m: m.group(1) + " Street" + ("." + m.group(2) if m.group(2) is not None else ""), out)
+        out = _SAINT.sub("Saint", out)
+        out = _SUFFIX.sub(lambda m: (" Junior" if m.group(1) == "Jr" else " Senior") + ("." + m.group(2) if m.group(2) is not None else ""), out)
+        out = _FEET_INCHES.sub(_feet_inches, out)
+        out = _EQUALS.sub(" equals ", out)
         out = _AMPERSAND.sub(_ampersand, out)
         out = _ROMAN.sub(_roman, out)
         out = _PHONE.sub(_phone, out)
@@ -532,9 +699,14 @@ def speakable(text: str) -> str:
         out = _NUMBER_ERS.sub(_number_ers, out)
         out = _LETTER_NUMBER.sub(_letter_number, out)
         out = _MONEY.sub(_money, out)
+        out = _PERCENT_RANGE.sub(_percent_range, out)
         out = _PERCENT.sub(_percent, out)
+        out = _DECIMAL_RANGE.sub(_decimal_range, out)
+        out = _BY.sub(r"\1 by ", out)
+        out = _UNIT.sub(_unit, out)
         out = _ORDINAL.sub(_ordinal, out)
         out = _DECADE.sub(_decade, out)
+        out = _SHORT_DECADE.sub(lambda m: _decade_word(int(m.group(1))), out)
         out = _TIME.sub(_time, out)
         out = _HOUR_AMPM.sub(_hour_ampm, out)
         out = _YEAR_RANGE.sub(_year_range, out)

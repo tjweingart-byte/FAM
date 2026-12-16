@@ -31,6 +31,12 @@ listed so they can be retired on /admin, or here:
     python tools/script_audit.py --days 7 --json
     python tools/script_audit.py --days 7 --retire          # lists, changes nothing
     python tools/script_audit.py --days 7 --retire --yes    # retires (§903's Retire)
+    python tools/script_audit.py --days 14 --characters voiced_characters.txt
+
+`--characters FILE` (§922, P2.4) writes every distinct character the voice
+was handed in the window, one a line with its code point and count, for
+`verify_voice.py --tokenizer FILE` on the worker to ask the model's
+tokenizer which it does not know.
 
 Never writes unless `--retire --yes` is given. Run where the production data
 is (a Render shell); here it reports nothing. No model, no network.
@@ -53,7 +59,11 @@ import episode_length  # noqa: E402
 from config import settings  # noqa: E402
 from paths import data_path  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Appended, never put first: tools/ holds its own trending_bank.py and
+# voice_bank.py, which would otherwise shadow the app's for whatever imports
+# them after this (a test process, §922).
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.append(str(Path(__file__).resolve().parent))
 import length_report  # noqa: E402
 
 #: Origins reported, in this order; anything else is reported as itself.
@@ -268,6 +278,37 @@ def collect(scripts_db: str, errors_db: str, days: float) -> list:
     return rows
 
 
+def voiced_characters(scripts_db: str, days: float) -> Counter:
+    """Every character the voice was handed, over the kept scripts written
+    in the last `days`, by count (§922, P2.4). Read-only."""
+    found: Counter = Counter()
+    if not Path(scripts_db).exists() and not settings_has_database():
+        return found
+    import cache as cache_mod
+
+    since = time.time() - days * 86400 if days else 0
+    try:
+        store = cache_mod.SqliteScriptCache(scripts_db)
+        for e in store.recent(limit=1_000_000):
+            if float(e.get("created") or 0) < since:
+                continue
+            for sentence in store.get(e["key"], current=False) or ():
+                found.update(voice_text(str(sentence)))
+    except Exception as exc:  # noqa: BLE001
+        print(f"(could not read the script cache: {exc})", file=sys.stderr)
+    return found
+
+
+def characters_text(found: Counter) -> str:
+    """One line a character: "U+00E9\té\t12", most used first. A space and
+    the other blanks are named, so a line is never empty."""
+    lines = []
+    for ch, n in sorted(found.items(), key=lambda kv: (-kv[1], kv[0])):
+        shown = {" ": "SPACE", "\t": "TAB", "\n": "NEWLINE"}.get(ch, ch)
+        lines.append(f"U+{ord(ch):04X}\t{shown}\t{n}")
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
 def settings_has_database() -> bool:
     import os
 
@@ -309,6 +350,9 @@ def main(argv=None) -> int:
                         help="list the kept rows with residue or a fragment; "
                              "with --yes, retire them")
     parser.add_argument("--yes", action="store_true")
+    parser.add_argument("--characters", default="", metavar="FILE",
+                        help="write every character the voice was handed in "
+                             "the window to FILE, for verify_voice.py --tokenizer")
     args = parser.parse_args(argv)
     scripts_db = args.scripts_db or data_path("CACHE_PATH", "scripts.db",
                                               settings.cache_path)
@@ -316,6 +360,11 @@ def main(argv=None) -> int:
                                               "episode_quality.db", None)
     errors_db = args.errors_db or data_path("PIPELINE_ERRORS_DB",
                                             "pipeline_errors.db", None)
+    if args.characters:
+        found = voiced_characters(scripts_db, args.days)
+        Path(args.characters).write_text(characters_text(found), encoding="utf-8")
+        print(f"wrote {len(found)} distinct character(s) to {args.characters}")
+        return 0
     rows = collect(scripts_db, errors_db, args.days)
     report = summarise(rows, args.worst)
     report["days"] = args.days

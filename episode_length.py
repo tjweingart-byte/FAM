@@ -33,6 +33,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
+from spoken_text import speakable
+
+#: The same sentence is counted many times while an episode is written and
+#: paced (the reader, the assembler, the pacer); its said form is kept.
+_said = lru_cache(maxsize=4096)(speakable)
+
 log = logging.getLogger("fam.length")
 
 CONFIG_PATH = Path(__file__).with_name("episode_length_config.json")
@@ -127,22 +133,31 @@ def mode_for(kind: str, context: str = "") -> str:
 #: the pronunciation lines (`<<SAY: Name = respelling>>`), complete or cut off.
 _MARKER = re.compile(r"<<[^<>]*>>|<<[^<>]*$", re.S)
 _STAGE = re.compile(r"\[[^\]]*\]")
+#: Text `speakable` could change the count of: a digit, a symbol it reads,
+#: capitals it spells, or a dotted abbreviation. Plain prose skips it.
+_NEEDS_SAYING = re.compile(r"[\d$€£¥%&°=]|[A-Z]{2}|\b[A-Za-z]\.[A-Za-z]\.")
 
 
 def count_words(text: str) -> int:
     """Words as spoken, counted the one way FAM counts them.
 
-    The writer's markers are stripped first; then whitespace splits words.
-    Numbers are already words in a FAM script ("six hundred twelve yards"), so
-    a word here is a word the voice says. Used for budgets, for validation and
-    for WPM calibration (`tools/length_calibrate.py`) - and by
-    `script_generator.count_words`, so the pacing and the budget agree too."""
+    The writer's markers are stripped first; then the text is written as the
+    voice is handed it (`spoken_text.speakable`) and whitespace splits words.
+    Until §922 the split ran on the script as written, on the belief that
+    numbers are already words in a FAM script; they are not - "48,712.35" was
+    one word and is nine when said, so budgets, the valve and the time fit
+    undercounted markets and sports scripts. Used for budgets, for validation
+    and for WPM calibration (`tools/length_calibrate.py`) - and by
+    `script_generator.count_words`, so the pacing and the budget agree too.
+    `spoken_text` is pure and imports nothing from the app."""
     if not text:
         return 0
     if "<<" in text:
         text = _MARKER.sub(" ", text)
     if "[" in text:
         text = _STAGE.sub(" ", text)
+    if _NEEDS_SAYING.search(text):
+        text = _said(text)
     return len(text.split())
 
 
@@ -405,6 +420,23 @@ def apply_mode(plan, kind: str):
     except Exception:  # noqa: BLE001
         log.warning("could not apply the length mode; legacy", exc_info=True)
         return plan
+
+
+def voice_speed(voice: str, cfg: Optional[dict] = None,
+                proposed: bool = False) -> float:
+    """How much faster (>1) or slower (<1) bank voice `voice` ("remote:x" or
+    "x") is played (§922, P2.5): `voice_speed` in the config, 1.0 for any
+    voice not listed and while the map is empty. `proposed=True` reads the
+    numbers waiting for the owner's ear instead."""
+    cfg = cfg or config()
+    table = cfg.get("voice_speed_proposed" if proposed else "voice_speed") or {}
+    slug = str(voice or "").strip()
+    slug = (slug.split(":", 1)[1] if ":" in slug else slug).lower()
+    try:
+        speed = float(table.get(slug, 1.0))
+    except (TypeError, ValueError):
+        return 1.0
+    return speed if speed > 0 else 1.0
 
 
 def estimated_seconds(words: int, cfg: Optional[dict] = None) -> int:

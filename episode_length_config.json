@@ -2,6 +2,9 @@
  "_doc": "Content-driven episode length (docs/claude/product.md, rule:content-driven-length). Read by episode_length.py; nothing length-related for covered types lives in a prompt or a function. Seconds are converted to words at voice_wpm, counted by episode_length.count_words. The target is a calibration point for estimates and monitoring, never shown to the writer.",
  "voice_wpm": 150,
  "_voice_wpm_doc": "Provisional: TARGET_WPM. Replace with tools/length_calibrate.py's measurement from production episode_audio once the production voice has been heard.",
+ "voice_speed": {},
+ "voice_speed_proposed": {"ellie-scottish": 1.22, "sinco-aussie": 0.87},
+ "_voice_speed_doc": "PROBLEMS.md section 922 (episode quality plan, P2.5; the owner 12.15: 'Speed up ellie's voice to 160 WPM and slow down sinco to 180'). A bank voice's playback speed, applied after synthesis as one WSOLA stretch with the pace leveller's own correction (pitch unchanged, rule speed-pitch), clamped to 0.75-1.35. Empty: off, every voice as voiced. voice_speed_proposed is what /admin's Voice speed card plays beside 1.0; it ships only when the owner has heard both voices at both speeds and copies the numbers into voice_speed. Fixed numbers, never derived: kept audio is already stretched, so a derived factor would chase itself.",
  "length_mode_by_type": {
   "myfam": "content_driven",
   "dailyfam": "content_driven",

@@ -55293,3 +55293,125 @@ the rewrite was what cut the reported sentence (Mclovin's `repaired` list
 for that episode would say). Nothing was listened to. The tool's paragraph
 counts (first, second and last paragraph) are not built: kept scripts store
 sentences, not paragraphs. Phases 2-6 are not started.
+
+## 922. Episode quality, phase 2: the text handed to the voice is words (2026-12-16)
+
+Phase 2 of the owner's 12.15.26 plan (`docs/EPISODE_QUALITY_PLAN.md`; its
+file names say `_917`, which is §921 and §922 here - Main took §917-§920).
+Everything here runs on the app server: no worker rebuild, no cache key, and
+kept audio keeps its old reading until it is voiced again. The voice's
+generation settings are not touched anywhere.
+
+**P2.1 - the gaps in the plan's section 4.3.** Each row was reproduced on the
+commit before this one; one differs from the plan, and the code wins:
+`48,712.35` did not come out "forty-eight,seven hundred..." but "forty-eight
+thousand seven hundred twelve.35" - `_DECIMAL` refused a number followed by
+a full stop (`(?![\d.])`), so "It rose 3.5." was broken too. Now, in
+`spoken_text.py`, each with its pattern and its own comment:
+- a grouped decimal is one number; a full stop after a decimal ends the
+  sentence;
+- `Jan.` ... `Dec.`, `Sept.` before a digit are the month's name;
+- `Mt.`, `Gov.`, `Sen.`, `Rep.`, `Gen.`, `Prof.` before a capital; `St.` is
+  Saint before a name and Street after a capitalised word that itself
+  follows a lowercase word or comma (so "In St. Paul" stays a saint);
+  `Jr.`/`Sr.` after a name; the full stop is kept when it also ended the
+  sentence (end of text, or before a word that opens sentences: "Main St.
+  Then he left"), never before a name ("the Wall St. Journal");
+- units after a number: km/h, kph, mph, km, cm, mm, kg, lb(s), ft, ms, pts,
+  bps, °F, °C, ° spaced or glued; m, g, in, s, x only glued, s only after a
+  decimal (so "his 30s" and "the 1990s" stay decades); glued m is a million
+  before a counted plural or "people" ("5m people"), except "hurdles";
+  `4x100m` is "four by one hundred meters"; one is singular;
+- €, £ and ¥ read as $ is, with bn, m, k and scale words, and pence/cents
+  as the dollar's;
+- a range of percentages or figures joined by a hyphen or dash, with "to"
+  (`4.25%-4.50%`, `10-15 percent`, `3.5-4.2`); whole-number pairs stay with
+  `_PAIR` and `_RECORD`, which tell a score from a record;
+- `6'2"` is "six foot two";
+- `=` between words or figures is "equals";
+- a short word in capitals for emphasis (`NOT`, `ALL`, `NEW`) is the word.
+  The plan says "a dictionary word that is not a listed initialism"; at two
+  and three letters the dictionary holds "us", "it", "who" and "sec", so it
+  is a list (`SAID_FOR_EMPHASIS`) - the reason `_said_as_word` never asks the
+  dictionary below four letters.
+- Found on the way: "in his 30s" read "thirty s"; it is "thirties".
+One existing expectation changed on purpose: "1.5x" is "one point five
+times" and "3.5mm" is "millimeters" (`tests/test_spoken_text.py`). Known
+limits: a unit before a noun is plural ("a ninety degrees turn", "the four
+hundred meters hurdles"); `+` is left for the residue report.
+
+**P2.2 - the voice-text check** (`rule:voice-text-is-words`, new). After
+`speakable(respell())` in `_speak_chunk` and `_speak_one`,
+`spoken_text.residue` names any token holding something other than letters,
+apostrophes, in-word hyphens, spaces and `. , ? !`, and
+`pipeline._note_voice_residue` records one NOTICE, "voice text residue",
+per episode, with the tokens and the question. The chunk is voiced as it is.
+Where the plan and the code disagree: the plan allows quotes and brackets
+only; colons, semicolons and ellipses are allowed too, because Chatterbox's
+own `punc_norm` makes them pauses and they are in most episodes - reporting
+them would bury the digits and symbols the check exists to find. /admin's
+Voice bank page has **Symbols the voice was handed** (`/api/admin/voice-residue`,
+`pipeline_errors.residue_tokens`): each token by how many episodes reported
+it in two weeks, beside the words the voice may not know. The notice has
+its explanation in `pipeline_errors.EXPLAIN`. `tools/script_audit.py` keeps
+its own, stricter test of kept sentences (§921), which also flags quotes.
+
+**P2.3 - words are counted as they are said.** `episode_length.count_words`
+counts `speakable(text)` (markers stripped first, as before), so budgets,
+the valve, the time fit and calibration all see "48,712.35" as eight words,
+not one. Plain prose skips `speakable` (`_NEEDS_SAYING`: a digit, a symbol,
+two capitals, a dotted abbreviation) and the said form is cached
+(`lru_cache`, 4096), about 2 ms for a 450-word script. No expectation in
+`tests/test_episode_length.py` changed. Re-run `tools/length_calibrate.py`
+after this ships: measured WPM rises a little, because the same audio now
+holds more counted words.
+
+**P2.4 - ask the tokenizer.** `tools/script_audit.py --characters FILE` writes
+every character the voice was handed in the window (code point, character,
+count); `python verify_voice.py --tokenizer [FILE]`, on the worker, asks the
+production model's tokenizer which of them it reads as its unknown token
+(the built-in sample of accented Latin letters and marks without a file).
+It reports and changes nothing; folding accents is decided on its answer.
+Nothing here can run it (no model).
+
+**P2.5 - two voices' speed, built and off.** `episode_length_config.json`
+gains `voice_speed` (empty: off) and `voice_speed_proposed`
+(`{"ellie-scottish": 1.22, "sinco-aussie": 0.87}`). `PaceLeveller.level`
+takes the voice's speed, multiplies it into its own correction and stretches
+once (WSOLA, pitch unchanged, `[speed-pitch]`), clamped to 0.75-1.35
+(`pace_level.VOICE_SPEED_RANGE`); with levelling off the voice's speed still
+applies; `pipeline._voice_speed` asks for the speaking voice (the house voice
+when none is named). The plan's section 9: "Before P2.5 ships, give me the
+two voices at both speeds to hear" - so /admin's Voice bank page has **Voice
+speed (not on yet)**: the same three sentences (a score, a name, a turn) in
+each proposed voice at 1.0 and at its speed, made as an episode is
+(`expression_trial.take(speed=...)`, `/api/admin/voice/speed`) and kept
+nowhere. It goes live when the numbers are copied into `voice_speed`.
+
+**P2.6 - not built.** The median voice landing on 1:30 (`voice_wpm` 168.6,
+`target_wpm` reading it, `voice_wpm_by_voice`, `said_ratio` per voice) is
+computed from the rates *after* P2.5. Raising the writer's target to 168.6
+while ellie still reads at 131 would hand her scripts she cannot finish in
+the time, so it waits for P2.5 to be heard and switched on.
+
+**Also:** `tools/script_audit.py` put `tools/` first on `sys.path`, as did
+`tests/test_script_audit_921.py` and `tests/test_length_report.py`; `tools/`
+holds its own `trending_bank.py` and `voice_bank.py`, so a test run that
+imported either afterwards got the tool's module (`trending_bank` has no
+`reset`). Those three now append instead. Several older tests still insert
+`tools/` first; they pass in the full run because the app's modules are
+imported before them.
+
+**CLAUDE.md** had 2 bytes of its 40,000 left; the new rule's line was paid for
+by tightening the Voice paragraph's wording (`<<SAY:>>` lines, no longer the
+canonical form spelled out, since §921 takes every form).
+
+Tests: `tests/test_spoken_text_922.py` (every 4.3 row, the rows already right,
+and counting), `tests/test_voice_residue_922.py`,
+`tests/test_tokenizer_check_922.py`, `tests/test_voice_speed_922.py`.
+
+**For the owner:** listen on /admin, Voice bank, Voice speed: ellie at 1.0 and
+1.22, sinco at 1.0 and 0.87. If ellie smears at 1.22, 1.15 (about 151 a
+minute) is the fallback. On the worker: `python tools/script_audit.py --days
+14 --characters voiced_characters.txt` where the data is, then `python
+verify_voice.py --tokenizer voiced_characters.txt` on the GPU worker.
