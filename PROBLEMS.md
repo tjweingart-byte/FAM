@@ -56041,6 +56041,12 @@ search, section 1a of the plan).
   as it was (0.12 s, 6 s after), as it is now (0.35 s, 1.5 s), and longer
   (0.5 s, 1.5 s). It changes nothing a listener hears.
 
+**Found by the double check:** the pause was added after the fit was
+decided, so a sentence that fitted only without it could overrun the
+length by the pause on top of `OVERRUN_GRACE`. Both speaking paths now
+count the pause against the time left (`_pause_before`), and a test pins
+it.
+
 **P5.4, the episode ends on a breath** (D9): `MAX_TAIL_SILENCE` is 1.5 s, not
 6 s. `non_script_audio_seconds` is 5, not 8. That is about 2 s of sentence
 gaps, about 1.2 s of section pauses on a browse episode and the 1.5 s tail,

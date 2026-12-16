@@ -243,3 +243,30 @@ def test_a_chunk_that_opens_a_section_is_heard_after_a_pause():
         P.settings = original
     assert paused - base == pytest.approx(0.23, abs=0.01)
     assert stats.section_pause_seconds == pytest.approx(0.23, abs=0.01)
+
+
+def test_the_pause_is_counted_against_the_time_left():
+    """A sentence that fits only without its pause is not said (§931): the
+    pause would otherwise buy an overrun past the grace."""
+    async def run(opens):
+        pipe = P.PodcastPipeline(generator=None, engine=ENGINE, cache=None)
+        pace = PaceController(target_seconds=10.0, total_words=40,
+                              sample_rate=ENGINE.sample_rate)
+        stats = P.GenerationStats()
+        stats.sentences = 1
+        wpm = pace.next_wpm()
+        # Exactly what is left plus the grace, without the pause.
+        words = int((pace.remaining_seconds + P.OVERRUN_GRACE - P.SENTENCE_GAP) * wpm / 60.0)
+        text = " ".join(["word"] * words) + "."
+        sentence = SectionStart(text) if opens else text
+        async for _ in pipe._speak_one(sentence, pace, stats):
+            pass
+        return stats
+
+    original = P.settings
+    P.settings = dataclasses.replace(original, section_gap=1.0)
+    try:
+        assert not asyncio.run(run(False)).truncated
+        assert asyncio.run(run(True)).truncated
+    finally:
+        P.settings = original

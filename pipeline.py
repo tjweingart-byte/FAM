@@ -1003,16 +1003,18 @@ class PodcastPipeline:
         pace.total_words = max(pace.total_words, pace.spoken_words + chunk.words)
 
         wpm = pace.next_wpm()
-        fit = fit_to_budget(chunk.parts, pace.remaining_seconds, wpm,
+        # The section's pause is time spent too (§931): the chunk must fit
+        # in what is left after it, or the pause buys an overrun.
+        pause = self._pause_before(chunk.starts_section, stats)
+        fit = fit_to_budget(chunk.parts, pace.remaining_seconds - pause, wpm,
                             SENTENCE_GAP, OVERRUN_GRACE)
         if fit.truncated:
             _note_cut_at_length(stats, fit.spoken or stats.script, fit.remainder)
             stats.truncated = True
         if not fit.spoken:
             return
-        if chunk.starts_section:
-            for pad in self._section_pause(pace, stats):
-                yield pad
+        for pad in self._section_pause(pause, pace, stats):
+            yield pad
 
         # Marked here, in the synthesis path itself, rather than in the pump
         # loop. A mark placed in the loop once recorded the wrong item and
@@ -1068,16 +1070,24 @@ class PodcastPipeline:
         yield pcm
         yield gap
 
-    def _section_pause(self, pace: PaceController, stats: "GenerationStats"):
-        """The pause before a sentence that opens a section (§931, P5.1,
-        rule:section-gap): `SECTION_GAP` in all, the sentence gap already
-        after the last chunk included. Never before the first word, never
-        with `SECTION_GAP` at or under the sentence gap. Counted as audio
-        that is not words (`stats.section_pause_seconds`)."""
+    @staticmethod
+    def _pause_before(opens: bool, stats: "GenerationStats") -> float:
+        """Seconds of silence to add before a sentence or chunk (§931, P5.1,
+        rule:section-gap): `SECTION_GAP` in all for one that opens a section,
+        the sentence gap already after the last one included. None before
+        the first word, none with `SECTION_GAP` at or under the sentence gap."""
         extra = float(getattr(settings, "section_gap", SENTENCE_GAP) or 0.0) - SENTENCE_GAP
-        if stats.sentences == 0 or extra <= 0.005:
+        if not opens or stats.sentences == 0 or extra <= 0.005:
+            return 0.0
+        return extra
+
+    def _section_pause(self, seconds: float, pace: PaceController,
+                       stats: "GenerationStats"):
+        """`_pause_before`'s silence, observed by the pace and counted as
+        audio that is not words (`stats.section_pause_seconds`)."""
+        if seconds <= 0:
             return
-        pad = silence(extra, self.engine.sample_rate)
+        pad = silence(seconds, self.engine.sample_rate)
         pace.observe(len(pad), 0)
         stats.section_pause_seconds += pcm_duration(len(pad), self.engine.sample_rate)
         yield pad
@@ -1305,14 +1315,14 @@ class PodcastPipeline:
         # already clamped to a rate a listener accepts, so an over-long script
         # has to be cut rather than gabbled. Cutting at a sentence boundary is
         # why the pipeline works in sentences.
-        estimated = words / (wpm / 60.0) + SENTENCE_GAP
+        pause = self._pause_before(starts_section(sentence), stats)
+        estimated = words / (wpm / 60.0) + SENTENCE_GAP + pause
         if estimated > pace.remaining_seconds + OVERRUN_GRACE:
             _note_cut_at_length(stats, stats.script, [sentence])
             stats.truncated = True
             return
-        if starts_section(sentence):
-            for pad in self._section_pause(pace, stats):
-                yield pad
+        for pad in self._section_pause(pause, pace, stats):
+            yield pad
 
         stats.marks.mark("first_sentence")
         stats.marks.mark("first_tts_start")
