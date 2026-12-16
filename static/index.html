@@ -4026,7 +4026,11 @@
      game is two rows (88 -> 60 tall, 240 wide for the whole of a team's
      name), and a company's name joins its symbol's row (81 -> 53, 172
      wide). Heights are floors (large text). */
-  .team-game{ flex:0 0 auto; width:188px; min-height:52px; padding:7px 10px 7px 12px; border-radius:14px;
+  /* One height for games and prices (§918, the owner 12.16.26: "made the
+     games thinner and the stocks taller so they match on dailyFAM"): 58
+     both, a game's lines closer (64 -> 58), a price's figures larger and
+     its two rows spread to fill the card (54 -> 58) - no empty band. */
+  .team-game{ flex:0 0 auto; width:188px; min-height:58px; padding:6px 10px 6px 12px; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
     justify-content:center; gap:3px; }
@@ -4034,8 +4038,8 @@
      thinner"): 64 tall whatever its state, Polymarket's lines included,
      and 240 wide - room for "BOS −6.5 · O/U 224.5" between the moneylines -
      so a game starting never narrows it; long names widen it. */
-  .team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:7px 12px; }
-  .team-game.is-quote{ width:172px; gap:2px; }
+  .team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:6px 12px; }
+  .team-game.is-quote{ width:172px; gap:4px; justify-content:space-between; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
   .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
@@ -4043,21 +4047,21 @@
      side, the big line (start time, then score) over the small one (day,
      then the clock, then Final). Both lines always drawn, so a game is one
      height before, during and after; heights are floors (large text). */
-  .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; }
+  .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; }
   /* Lines on one grid: a name beside the day or clock, a moneyline beside
      the spread and total, so each row reads across the card. */
   .sc-side{ flex:0 0 auto; min-width:34px; display:flex; flex-direction:column; align-items:center; }
-  .sc-side .sc-badge{ width:22px; height:22px; }
-  .sc-ab{ font-family:'Geist Mono', monospace; font-size:10px; line-height:13px; color:var(--text-muted);
+  .sc-side .sc-badge{ width:20px; height:20px; }
+  .sc-ab{ font-family:'Geist Mono', monospace; font-size:10px; line-height:12px; color:var(--text-muted);
     white-space:nowrap; }
-  .sc-ml{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
+  .sc-ml{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:12px;
     color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums; }
   .sc-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:center; }
-  .sc-line{ font-family:'Geist Mono', monospace; font-size:10px; line-height:13px; color:var(--text-muted);
+  .sc-line{ font-family:'Geist Mono', monospace; font-size:10px; line-height:12px; color:var(--text-muted);
     white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:13px; letter-spacing:.08em;
+  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:11px; letter-spacing:.08em;
     text-transform:uppercase; color:var(--text-faint); white-space:nowrap; }
-  .sc-nums{ font-family:'Geist Mono', monospace; font-size:18px; font-weight:600; line-height:22px;
+  .sc-nums{ font-family:'Geist Mono', monospace; font-size:18px; font-weight:600; line-height:20px;
     font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--text); }
   .sc-nums i{ font-style:normal; margin:0 2px; color:var(--text-muted); }
   .sc-clock{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
@@ -4065,9 +4069,9 @@
   .sc-clock.is-live{ color:var(--coral); }
   /* A card without prices - live, final, or a game nobody priced - fills
      the same 48 with larger logos and score, centred (§913). */
-  .sc-row.is-big .sc-side .sc-badge{ width:30px; height:30px; font-size:10px; }
+  .sc-row.is-big .sc-side .sc-badge{ width:28px; height:28px; font-size:10px; }
   .sc-row.is-big .sc-ab{ margin-top:2px; }
-  .sc-row.is-big .sc-nums{ font-size:22px; line-height:28px; }
+  .sc-row.is-big .sc-nums{ font-size:22px; line-height:26px; }
   .sc-row.is-big .sc-clock{ font-size:11px; line-height:14px; }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
@@ -4089,7 +4093,8 @@
   .qt-name{ flex:0 1 auto; min-width:0; font-size:12.5px; font-weight:600; line-height:1.25; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .qt-price{ display:flex; align-items:baseline; gap:8px; }
   .qt-price b{ font-family:'Geist Mono', monospace; font-size:16px; font-weight:600; }
-  .team-game .qt-price b{ font-size:15px; }
+  .team-game .qt-price b{ font-size:18px; }
+  .team-game .qt-move{ font-size:12px; }
   .qt-up{ color:#2e9e5b; } .qt-down{ color:#d0453b; }
   .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; }
   /* Explore's live rails (§726): Sports above Markets, the same cards as

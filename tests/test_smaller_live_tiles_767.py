@@ -55,10 +55,10 @@ def test_a_price_keeps_symbol_name_time_price_and_move():
 def test_widths_are_per_kind_and_heights_are_floors():
     # A game is option 4's card from 240 (§913).
     assert ".team-game.is-game{ width:auto; min-width:240px; max-width:320px;" in HTML
-    assert ".team-game.is-quote{ width:172px; gap:2px; }" in HTML
+    assert ".team-game.is-quote{ width:172px; gap:4px; justify-content:space-between; }" in HTML
     assert "self == .game ? 240 : 172" in SWIFT
     # `large-text`: a height is a floor, on both clients.
-    assert "min-height:52px" in HTML and ".frame(minHeight: 52" in SWIFT
+    assert "min-height:58px" in HTML and ".frame(minHeight: 58" in SWIFT
     assert '"is-game"' in _fn("teamStripHTML", 1200) and '"is-quote"' in _fn("teamStripHTML", 1200)
 
 
