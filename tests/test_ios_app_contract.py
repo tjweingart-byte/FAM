@@ -1239,3 +1239,35 @@ def test_the_iphone_catches_up_part_two_652():
     settings = (views / "SettingsView.swift").read_text()
     assert ".pageSheetCover(isPresented: $editing)" in settings
     assert "you.checkingPhoto = true" in settings
+
+
+def test_the_iphone_asks_the_date_of_birth_on_who_are_you_916():
+    """§916's port: while the activation step is owed, the first run's
+    Who are you? asks the date of birth and sends it before the profile;
+    an under-13 date is asked to be confirmed; a skip never skips it."""
+    edit = _swift("Views", "ProfileEdit.swift")
+    assert "if birthOwed { birthBlock }" in edit
+    assert "guard await saveBirth(), await saveAmbassador() else {" in edit
+    assert 'body["confirm_under_13"] = true' in edit and "model.accountErased()" in edit
+    skip = edit[edit.index("private func skip() {"):][:900]
+    assert "guard await saveBirth() else { return }" in skip
+    you = _swift("YourFAM.swift")
+    assert "named && hasPlace && listener?.activationNeeded != true" in you
+
+
+def test_the_iphone_offers_free_ears_after_the_first_episode_916():
+    """§916's port: the let-in run ends at its topics; a finished episode
+    makes the owed times card ready; Pick times opens the free-ears page
+    alone and saves it as the run would."""
+    door = _swift("Views", "Door.swift")
+    assert "next: { door.flow == .member ? arrive() : go(.moments) })" in door
+    assert "if flow == .member { model.oweTimesCard() }" in door
+    assert "struct TimesCard: View" in door and "TimesSheet()" in door
+    sheet = door[door.index("struct TimesSheet: View"):]
+    assert "alone: true" in sheet and "savePushPrefs" in sheet and "timesCardDone()" in sheet
+    assert "TimesCard()" in _swift("Views", "DailyView.swift")
+    playing = _swift("NowPlaying.swift")
+    assert playing.count("onFinished?()") == 2
+    model = _swift("AppModel.swift")
+    assert "nowPlaying.onFinished = { [weak self] in self?.timesCardHeard() }" in model
+    assert 'static let timesCardKey = "fam.timesCard"' in model

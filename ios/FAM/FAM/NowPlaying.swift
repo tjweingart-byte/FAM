@@ -360,6 +360,8 @@ final class NowPlayingModel: ObservableObject {
     /// The episode played to its end.
     func ended() {
         guard let ep = episode else { return }
+        // Finished: the times card is offered (§916).
+        onFinished?()
         // Played to its end: heard, however the bar was moved (§837).
         if !halfHeard && !ep.topicID.isEmpty {
             halfHeard = true
@@ -457,6 +459,8 @@ final class NowPlayingModel: ObservableObject {
     private func reportComplete() {
         guard !reported, let ep = episode else { return }
         reported = true
+        // Finished, private or not: the times card is offered (§916).
+        onFinished?()
         // A private episode's finish is not reported (§282).
         if ep.isPrivate { return }
         Task { await api.event("complete", topicID: ep.topicID, text: ep.key.query,
@@ -838,6 +842,9 @@ final class NowPlayingModel: ObservableObject {
     /// Half of a tile's episode heard (§837): the app model marks the tile
     /// played, so the rails leave it out.
     var onHalfHeard: ((String) -> Void)?
+    /// An episode finished (85%, or played to its end): the app model offers
+    /// DailyFAM's times card once it is owed (§916, the web's `TimesCard.heard`).
+    var onFinished: (() -> Void)?
     /// The playlist a follow-up of this episode is a detour of (§519,
     /// `mixDetourFor`), "" when none.
     var detourFor: ((Episode) -> String)?

@@ -54999,10 +54999,7 @@ email sign-in."
 * The tour already had Skip; nothing changed there.
 
 **Not done.**
-* *iOS* asks the date of birth on its own activation screen still, and has
-  no free-ears card: its member run drops the free-ears step, so on the
-  iPhone the time is Settings' Daily reminder. Both are the web's shape to
-  port next build.
+* ~~iOS behind the web~~ - ported the same day (below).
 * The web's `#screen-password-first` and its functions are unreached but
   kept (deleting CSS has broken the app before, `[css-deletion]`); installed
   iOS builds still open their own on `password_needed`, which stays.
@@ -55022,3 +55019,27 @@ no claim card in either app, `TimesCard`), `tests/test_ios_app_contract.py`
 compiled here. Not verified: a real universal link opening a TestFlight
 build (needs `APPLE_TEAM_ID`/`IOS_BUNDLE_ID` set on the server and the
 build installed), and a real mailbox receiving the sign-in link.
+
+**The iPhone port (same day; the owner: "port the date of birth and times
+card to iOS").**
+* *Who are you?* (`IdentityView`, first run) asks the **date of birth**
+  while `activation_needed` (`birthBlock`, the activation card's picker,
+  help line and counting notice), sent before the ambassador code and the
+  profile (`saveBirth`); an under-13 date is an alert ("Yes" / "Change
+  it"), a confirmed one the deletion message and `accountErased`. Skip for
+  now never skips it. `beginEntry` shows Who are you? to an account that is
+  named and placed but still owes the date.
+* *The run ends at topics* for a let-in member: `DoorSignedIn` went from
+  topics to free ears whatever `DoorModel.steps` said, so the first port
+  had cut only the bars; it now arrives (an invite still goes on).
+* *The times card*: `AppModel.timesCardState` under the web's
+  `fam.timesCard` key, per account; owed at the member run's end, ready on
+  a finished episode (`NowPlaying.onFinished`, at 85% and at the end),
+  drawn as DailyFAM's first card (`TimesCard`, where `FreeMonthCard` was);
+  **Pick times** is the free-ears page alone (`DoorMomentsStep(alone:)`,
+  no bars, no tray, Save) saved through `/api/push/prefs`. No alerts page:
+  the iPhone has no notification step (build 15).
+
+**Tests:** `tests/test_ios_app_contract.py` (both, 916). Swift parsed with
+tree-sitter; not compiled here.
+

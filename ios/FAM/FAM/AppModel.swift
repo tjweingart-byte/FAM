@@ -22,23 +22,36 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var stage: Stage = .opening
     @Published private(set) var listener: Listener?
-    /// The claimed free-month card closed on this phone (§593), under the
-    /// web's own key, as `fam.theme` is.
-    @Published var freeMonthClosed = UserDefaults.standard.bool(forKey: "fam.freeMonthClosed") {
-        didSet { UserDefaults.standard.set(freeMonthClosed, forKey: "fam.freeMonthClosed") }
+    // MARK: - DailyFAM's times card (§916, the web's `TimesCard`)
+
+    /// Where the times card stands for the signed-in account on this phone:
+    /// "" never owed, "owed" (the let-in run did not ask free ears),
+    /// "ready" (an episode has been finished since), "done" (answered or
+    /// closed). Kept per account, as the web keeps `fam.timesCard`.
+    @Published private(set) var timesCardState = ""
+    static let timesCardKey = "fam.timesCard"
+
+    private func readTimesCard() -> String {
+        guard let who = listener?.userId, !who.isEmpty,
+              let kept = UserDefaults.standard.dictionary(forKey: Self.timesCardKey),
+              kept["who"] as? String == who else { return "" }
+        return kept["state"] as? String ?? ""
     }
 
-    /// The card's Claim button (§593): claimed, or why not - both a toast,
-    /// as the web's `claimFreeMonth` says them.
-    func claimFreeMonth() async {
-        do {
-            let offer = try await api.claimFreeMonth()
-            listener?.freeMonth = offer
-            nowPlaying.say("Free month claimed")
-        } catch {
-            nowPlaying.say((error as? LocalizedError)?.errorDescription ?? "Could not claim it. Try again.")
-        }
+    private func writeTimesCard(_ state: String) {
+        guard let who = listener?.userId, !who.isEmpty else { return }
+        UserDefaults.standard.set(["who": who, "state": state], forKey: Self.timesCardKey)
+        timesCardState = state
     }
+
+    /// The let-in run ended without asking free ears.
+    func oweTimesCard() { if readTimesCard().isEmpty { writeTimesCard("owed") } }
+    /// An episode finished: an owed card is offered.
+    func timesCardHeard() { if readTimesCard() == "owed" { writeTimesCard("ready") } }
+    /// Answered or closed: gone.
+    func timesCardDone() { writeTimesCard("done") }
+    /// Read again for whoever is signed in now.
+    func drawTimesCard() { timesCardState = readTimesCard() }
     /// "FAM Ambassador code" (§648), from Settings or the first-run
     /// profile step: nil once it is in, else the server's words for why
     /// not. In, `listener.ambassador` is set at once and the plan is read
@@ -636,6 +649,7 @@ final class AppModel: ObservableObject {
         nowPlaying.cancelMark = { [weak self] in self?.cancelSeq ?? 0 }
         nowPlaying.onEnded = { [weak self] ep in self?.mixItemEnded(ep) ?? false }
         nowPlaying.onHalfHeard = { [weak self] id in self?.markTileHeard(id) }
+        nowPlaying.onFinished = { [weak self] in self?.timesCardHeard() }
         nowPlaying.detourFor = { [weak self] base in self?.detour(for: base) ?? "" }
         mixes.say = { [weak self] text, action, perform in
             self?.nowPlaying.say(text, action: action, perform: perform)
@@ -1410,6 +1424,8 @@ final class AppModel: ObservableObject {
         if let at = who.home, !at.isEmpty { home = at }
         let another = listener?.userId != who.userId
         listener = who
+        // The times card is this account's (§916).
+        drawTimesCard()
         // The simplified app, for a table demo's dummy account (§847).
         if isDemo != (who.demo == true) { isDemo = who.demo == true }
         // This account's played tiles, as this phone last kept them (§734).

@@ -58,7 +58,9 @@ struct DailyView: View {
                                 if model.isOffline { OfflineBar() }
                                 // No free-month card (§916): every account
                                 // has the month from launch day (§656), so
-                                // there is nothing to claim.
+                                // there is nothing to claim. Its place is
+                                // the times card, after a first episode.
+                                TimesCard()
                                 // No "Follow this?" (§886, the owner:
                                 // "I no longer want 'Follow ____?' popups
                                 // to be anywhere in the app").

@@ -307,6 +307,9 @@ final class DoorModel: ObservableObject {
         if !picked.isEmpty { push["moments"] = picked }
         let pushBody = push
         Task { _ = try? await api.savePushPrefs(pushBody) }
+        // A let-in member was not asked their free ears (§916): owed, and
+        // offered on DailyFAM once they have finished an episode.
+        if flow == .member { model.oweTimesCard() }
         model.forgetInvite()
         model.finishEntry()
         reset(.fresh)
@@ -1421,11 +1424,15 @@ struct DoorMomentsStep: View {
     @ObservedObject var door: DoorModel
     var back: (() -> Void)?
     let next: () -> Void
+    /// Opened from DailyFAM's times card (§916): one page, no bars, no
+    /// tray, and Save.
+    var alone = false
     @State private var editing: String?
 
     var body: some View {
-        DoorShell(door: door, step: .moments, back: back, skip: next, showTray: true,
-                  primary: "Continue", onPrimary: next) {
+        DoorShell(door: door, step: .moments, back: back, skip: alone ? nil : next,
+                  showTray: !alone, primary: alone ? "Save" : "Continue", onPrimary: next,
+                  editing: alone) {
             VStack(alignment: .leading, spacing: 9) {
                 DoorHeadline(lines: ["When do you have", "a free ear?"])
                 Text("Your FAM is written before the first one, and we\u{2019}ll tell you when it\u{2019}s ready. Change it anytime in Settings.")
@@ -1704,7 +1711,10 @@ struct DoorSignedIn: View {
                 DoorMomentsStep(door: door, back: { go(.topics) }, next: { arrive() })
                     .transition(DoorFront.push)
             case .topics?:
-                DoorTopicsStep(door: door, back: nil, next: { go(.moments) })
+                // A let-in member's run ends at its topics (§916); an
+                // invite's goes on to its free ears.
+                DoorTopicsStep(door: door, back: nil,
+                               next: { door.flow == .member ? arrive() : go(.moments) })
                     .transition(DoorFront.push)
             default:
                 DoorBackground().ignoresSafeArea()
@@ -1745,5 +1755,81 @@ struct DoorSignedIn: View {
         arriving = true
         withAnimation(.easeIn(duration: 0.2)) { step = nil }
         Task { await door.arrive(model) }
+    }
+}
+
+// MARK: - DailyFAM's times card (§916)
+
+/// "When do you have a free ear?" once a let-in member has finished an
+/// episode (the web's `TimesCard`): the run no longer asks it. **Pick times**
+/// opens the door's own free-ears page; saved as the run saves it
+/// (`/api/push/prefs`), and the card is gone once answered or closed.
+struct TimesCard: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var picking = false
+
+    var body: some View {
+        if model.timesCardState == "ready" {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    Text("YOUR LISTENING TIMES")
+                        .monoLabel(9.5, color: FAMColor.copper, bold: true, tracking: 1.1)
+                    Spacer(minLength: 8)
+                    Button { model.timesCardDone() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(FAMColor.textMuted)
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(.press)
+                    .accessibilityLabel("Close")
+                }
+                Text("When do you have a free ear?")
+                    .font(FAMFont.heading(19, .medium))
+                    .foregroundStyle(FAMColor.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+                Text("Tell FAM when you listen, and myFAM is ready by then.")
+                    .font(FAMFont.body(12.5))
+                    .foregroundStyle(FAMColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+                Button("Pick times") { picking = true }
+                    .buttonStyle(EntryButtonStyle(primary: true))
+                    .padding(.top, 12)
+            }
+            .padding(.horizontal, 15)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(FAMColor.copper))
+            .padding(.bottom, 14)
+            .fullScreenCover(isPresented: $picking) { TimesSheet() }
+        }
+    }
+}
+
+/// The free-ears page alone, over DailyFAM (the web's `Onboarding.editTimes`).
+struct TimesSheet: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var door = DoorModel()
+
+    var body: some View {
+        DoorMomentsStep(door: door, back: { dismiss() }, next: { save() }, alone: true)
+    }
+
+    private func save() {
+        let picked: [[String: String]] = DoorModel.allMoments.compactMap { m in
+            door.moments[m.id].map { ["id": m.id, "at": $0] }
+        }
+        var push: [String: Any] = ["tz": FAMAPI.listenerZone]
+        if !picked.isEmpty { push["moments"] = picked }
+        let body = push
+        let api = model.api
+        Task { _ = try? await api.savePushPrefs(body) }
+        if !picked.isEmpty { model.nowPlaying.say("Saved") }
+        model.timesCardDone()
+        dismiss()
     }
 }
