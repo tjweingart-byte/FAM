@@ -1274,6 +1274,10 @@ class ScriptNotes:
     #: start "reworded, kept:" were spoken, with another sport's word for a
     #: part of the game put right (§880).
     score_drops: tuple = ()
+    #: Every sentence the score check removed or altered, as a record
+    #: (`ScoreGuard.decisions`, D11 S0.1): kept on the quality row so what
+    #: it does can be counted and labelled (`tools/score_check_report.py`).
+    score_check: tuple = ()
     #: How many sentences were spoken before a hand-over's second call took
     #: over (§456, §836), or None when there was none (§880).
     handover_after: Optional[int] = None
@@ -3367,6 +3371,7 @@ class _ScriptReader:
         self.notes.score_drops = tuple(self.scores.dropped) + tuple(
             f"reworded, kept: {r}" for r in self.scores.reworded) + tuple(
             f"mended, kept: {m}" for m in self.scores.mended)
+        self.notes.score_check = tuple(dict(d) for d in self.scores.decisions)
         self.notes.figure_drops = tuple(self.figures.dropped)
 
     def recheck(self, text: str) -> bool:
@@ -3562,13 +3567,27 @@ class _ScriptReader:
                                ("material check", self.material.dropped),
                                ("repeat check", self.repeats.dropped),
                                ("retell check", self.retell.dropped),
-                               ("score check", self.scores.dropped),
                                ("figure check", self.figures.dropped)):
             if dropped:
                 pipeline_errors.record(
                     "writer", f"{check} removed {len(dropped)} sentence"
                     f"{'s' if len(dropped) != 1 else ''}", dropped[0],
                     self.plan.query, pipeline_errors.NOTICE)
+        # The score check's notice names its counts (D11, S0.1): one that
+        # removed six and one that removed one were the same row, and an
+        # episode it only altered raised none. Every sentence is on the
+        # quality row.
+        counts = self.scores.counts()
+        if counts["removed"] or counts["altered"]:
+            first = (self.scores.dropped[:1] or self.scores.mended[:1]
+                     or self.scores.reworded[:1])
+            verb = "removed" if counts["removed"] else "altered"
+            n = counts[verb]
+            pipeline_errors.record(
+                "writer", f"score check {verb} {n} sentence{'s' if n != 1 else ''}",
+                f"removed {counts['removed']}, altered {counts['altered']}"
+                + (f". First: {first[0]}" if first else ""),
+                self.plan.query, pipeline_errors.NOTICE)
         if self.retell.mostly_retold:
             pipeline_errors.record(
                 "writer", "a Go Deeper mostly retold the episode it follows",

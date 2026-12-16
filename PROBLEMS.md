@@ -55008,3 +55008,93 @@ the card on a phone. Look at Explore's Sports rail in the afternoon (US
 time) on a day with evening games: every not-started card should carry
 both moneylines and a middle line within one sports tick (15 min) of a
 deploy.
+
+## 918. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16)
+
+**Seen.** `/admin`, the week to 12.15: "the score check removed a sentence"
+on 52 episodes in 7 days, as often as the clock cut an episode short. The
+owner's audit (`docs/SCORE_CHECK_PLAN.md`, decision D11) ran `ScoreGuard` on
+`Main` at 79ec30c against ordinary sports sentences and found six faults
+(F1-F6): it removes or damages sentences that say nothing about the
+scoreboard's game; its §903 repair speaks sentences that are not sentences
+("The Chiefs are and hold the top seed", "The Knicks,, host the Hawks,, on
+Friday", "...that made it."); it lets a wrong score through when it is not
+written as two numbers joined by a hyphen or "to"; one game's scoreboard
+judges every sentence; the no-scoreboard block asks for a sentence the house
+rules forbid; and nobody can see what it does, because the notice keeps the
+first removed sentence and nothing keeps an altered one.
+
+Appendix A was run again here first: all twenty-six rows, the six F2 mends
+and the five F3 wrong claims came out exactly as the packet says.
+
+**Built, in the plan's order.**
+
+*Appendix A as tests first* (`tests/test_score_check_d11.py`). 24 assertions
+failed on this commit before anything changed. The rows a later phase fixes
+are `xfail(strict=True)` - F1's thirteen (S1.2, except the three Appendix A
+already marks "ok" with a final board) and F3's five wrong claims (S3) - so
+each flips loudly when its phase lands. The F3 right-way-round twins are
+plain tests now, so S3 cannot over-fire on them. F4's three scripts are not
+in the packet in full; they become tests with S1.3.
+
+*S1.1, a repair is whole or not made* (`score_guard.without_claims`):
+- `keep=`: `mend` passes the scoreboard's pairs, and only unvouched ones are
+  cut. "The Bills, 4-1, host the Rams, 3-2, on Sunday." keeps the Bills'
+  record.
+- A score is cut only where a sentence is left (`_score_place`): after a
+  result word and up to six words it governs ("won 2-1", "beat the Green Bay
+  Packers forty to thirty-seven"), as a result's size ("a 120-119 win"), as
+  a label before a team ("the 3-2 Dolphins"), or set off by commas after a
+  team ("the Knicks, 18-7, host", "over Czechia, four to three."), both
+  commas going. After "are", "made it", "come in" or "at" the sentence is
+  removed.
+- A period phrase is not cut when the next words belong to it (`of`, pick,
+  series, draft...): "in the first half of the season" is removed, not
+  spoken as "struggled badly of the season".
+- The seam is checked: the word before a cut may not end a clause or stand
+  before "and" when it needs a word after it ("made it.", "are and"); a
+  doubled comma refuses the repair.
+
+*One slip found by the tests:* "They were tied at 14-14 before Allen found
+Shakir" was mended to "They were tied before Allen found Shakir", a
+level-game claim the second check then passed (`_STANDING` knows "are tied"
+and "tied at", not "were tied"). A score after "at" is no longer cut.
+
+*S0.1, every decision kept.* `ScoreGuard.decisions` records each sentence
+removed or altered as `{reason, why, sentence, outcome, became, board,
+status, league}` (`reason_class` maps `why_not`'s words to score / period /
+who is ahead / level / result / under way / led long / part word; `board` is
+the lookup's outcome or "none"; `league` the entity id's prefix). It reaches
+`ScriptNotes.score_check` and the quality row as `measures["score_check"]`
+(inside `measures`, not a new column: no migration, and the row's JSON is
+what every report already reads). The `/admin` notice is now one per
+episode with counts - "score check removed 3 sentences", detail "removed 3,
+altered 2. First: ..." - and an episode the check only altered raises
+"score check altered N sentences", which it never did. The explanation on
+`/admin` says both, and that the check misreads ordinary sentences.
+
+*S0.2, `tools/score_check_report.py`*, read-only: fourteen days by reason
+class, scoreboard (facts / none / failed / no entity, `BOARD_GROUPS`),
+league, surface (the row's origin) and outcome; sentences per episode; the
+fifty most recent with what they became. `--json`. Rows from before this
+change carry no record.
+
+**After, Appendix A** (none / final / scheduled): no alteration is a broken
+sentence. Removed where it was mended before: "two to three games", "the
+6-8 forward", "are 9-4", "made it 21-10", "come in 4-1", "first half of the
+season", "second round of the draft". Mended cleanly: "The Knicks host the
+Hawks on Friday." Unchanged: everything F1 lists as misread (S1.2).
+
+**Tests.** `tests/test_score_check_d11.py`; §903's and §914's pinned mends
+unchanged; `tests/test_admin_page_289.py` pins the new explanation title.
+Every test file that names the guard, the notes or the quality store: 2,661
+passed, 28 xfailed.
+
+**Not verified.** Nothing here was run against a writer, BALLDONTLIE or
+production. Two cuts are whole but narrow the meaning, and are left for
+S1.2/S1.3: "eleven touchdown passes in the fourth quarter this year" becomes
+"...this year", and "score more in the second half than any team" becomes
+"score more than any team". Removing more sentences whole (the F2 rows) means
+more short episodes until S1.2 stops misreading them; `rule:cutoff-guards`'s
+continuation and keep floor are what catch that. S0.3, the labelled set,
+waits on the owner's paste; S2 on SD1, SD2 and SD5.

@@ -438,26 +438,112 @@ _COUNTED = re.compile(
 #: win" (§903), so result words are left off `_COUNTED`.
 
 
-def without_claims(sentence: str) -> str:
-    """`sentence` with every score and every period phrase taken out, with
-    the words that lead into them ("by", "early in the"), or "" when what is
-    left is not a sentence: one that loses its first words, keeps under
-    `MENDED_LEAST` words, or loses nothing (§903)."""
+#: Where a score can be cut out and leave a sentence (D11, S1.1). After a
+#: result word and what it governs: "won 31-10", "beat the Packers 31-24".
+_RESULT_BEFORE = re.compile(
+    r"\b(?:won|wins?|beat|beats|beating|defeated|defeats|topped|edged|held off|"
+    r"outlasted|lost|loses|losing|fell to|falls? to|routed|blanked|downed|"
+    r"went on to win)"
+    r"(?:\s+(?!(?:and|but|or|then|after|before|when|while|as|because)\b)"
+    r"[A-Za-z][\w.'’-]*){0,6}\s*$", re.I)
+#: ... or before one, as its size: "a 31-10 win over Miami".
+_RESULT_AFTER = re.compile(
+    r"^\s*(?:win|wins|victory|victories|loss|losses|defeat|rout|triumph|"
+    r"decision|upset|thriller|shutout)\b", re.I)
+#: ... or as a label before a team: "the 3-2 Dolphins".
+_LABEL_BEFORE = re.compile(r"\bthe\s*$", re.I)
+_TEAM_AFTER = re.compile(r"^\s+[A-Z]")
+#: ... or set off by commas after a team: "the Knicks, 18-7, host", "over
+#: Czechia, four to three."
+_TEAM_COMMA_BEFORE = re.compile(r"\b[A-Z][\w.'’-]*\s*,\s*$")
+_COMMA_OR_END_AFTER = re.compile(r"^\s*(?:,|[.!?…]|$)")
+#: Words after a period phrase that make it part of something else: "the
+#: first half of the season", "a second round pick", "a first round series".
+#: Cut there, what is left is not a sentence ("struggled badly of the season").
+_PERIOD_BELONGS = re.compile(
+    r"^\s*(?:of|pick|picks|selection|choice|draft|series|exit|matchup|"
+    r"appearance|berth|bye|sweep|upset|loss|win|game|games|leader|leaders)\b",
+    re.I)
+#: A word a clause cannot end on, or stand before "and" with nothing between:
+#: "that made it.", "The Chiefs are and hold", "The Bills come in, the Rams."
+_DANGLING = re.compile(
+    r"\b(?:it|at|to|in|into|of|by|for|from|with|than|the|a|an|and|or|but|"
+    r"is|are|was|were|be|been|am|made|make|makes|come|comes|came|managed|"
+    r"put|puts|leaves|left)\s*$", re.I)
+_SEAM_END = re.compile(r"^\s*(?:[,.;:!?…)]|$|(?:and|but|or)\b)", re.I)
+
+
+def _score_place(text: str, start: int, end: int) -> Optional[int]:
+    """Where the cut for the score at `text[start:end]` begins, or None when
+    no cut there leaves a sentence (D11, S1.1): after a result word, as a
+    result's size or a team's label, or set off by commas after a team.
+    Anywhere else - after "are", "is", "made it", "come in", "at" - the
+    sentence is not repaired."""
+    before, after = text[:start], text[end:]
+    lead = _SCORE_LEAD.search(before)
+    head = before[:lead.start()] if lead else before
+    if lead is None and _LED_BY.search(before):
+        return None          # what a side led by: no sentence is left
+    if lead is not None and re.search(r"\bat\s*$", lead.group(0), re.I):
+        return None          # "tied at 14-14", "level at 2-2": the claim itself
+    if _RESULT_BEFORE.search(head):
+        return lead.start() if lead else start
+    if lead is not None:
+        return None
+    if re.search(r"\b(?:a|an)\s*$", before, re.I) and _RESULT_AFTER.match(after):
+        return start
+    if _LABEL_BEFORE.search(before) and _TEAM_AFTER.match(after):
+        return start
+    comma = _TEAM_COMMA_BEFORE.search(before)
+    if comma and _COMMA_OR_END_AFTER.match(after):
+        return before.rindex(",")
+    return None
+
+
+def _pair_at(match: "re.Match") -> Optional[frozenset]:
+    a, b = _value(match.group(1)), _value(match.group(3))
+    return None if a is None or b is None else frozenset((a, b))
+
+
+def without_claims(sentence: str, keep=()) -> str:
+    """`sentence` with every unvouched score and every period phrase taken
+    out, with the words that lead into them ("by", "early in the"), or ""
+    when what is left would not be a sentence (§903, D11 S1.1).
+
+    `keep` is the pairs the scoreboard vouches for: they stay (D11, F2 -
+    "The Bills come in 4-1, the Rams 3-2" lost the Bills' true record with
+    the Rams' unchecked one). A score is cut only where a sentence is left
+    (`_score_place`); a period phrase only when the words after it are not
+    part of it ("of the season"); and the result is refused when it opens
+    on what was cut, keeps under `MENDED_LEAST` words, or leaves a clause
+    ending on a word that needs one after it ("that made it.")."""
     text = " ".join(str(sentence or "").split())
     if not text:
         return ""
+    keep = {frozenset(p) for p in keep}
     spans = []
     for m in _SCORE.finditer(text):
         if not scores_in(text[m.start():m.end()] + text[m.end():][:40]):
             continue
-        lead = _SCORE_LEAD.search(text[:m.start()])
-        if lead is None and _LED_BY.search(text[:m.start()]):
-            return ""    # what a side led by: no sentence is left
-        spans.append((lead.start() if lead else m.start(), m.end()))
+        if _pair_at(m) in keep:
+            continue
+        place = _score_place(text, m.start(), m.end())
+        if place is None:
+            return ""
+        end = m.end()
+        if text[place:place + 1] == ",":
+            # Set off by commas: both go. "the Knicks, 18-7, host" ->
+            # "the Knicks host".
+            trailing = re.match(r"\s*,", text[end:])
+            if trailing:
+                end += trailing.end()
+        spans.append((place, end))
     for m in _PERIOD.finditer(text):
         before = text[:m.start()]
         if not _PERIOD_PREP.search(before):
             return ""    # the period is what the sentence is about
+        if _PERIOD_BELONGS.match(text[m.end():]):
+            return ""    # "in the first half of the season": no cut leaves one
         lead = _PERIOD_LEAD.search(before)
         start = lead.start() if lead and lead.group(0).strip() else m.start()
         if _TIME_LEFT.search(text[:start]):
@@ -475,9 +561,14 @@ def without_claims(sentence: str) -> str:
         if start < at:
             start = at
         out.append(text[at:start])
+        # The seam: what is left before the cut, then what follows it.
+        if _DANGLING.search(text[:start]) and _SEAM_END.match(text[end:]):
+            return ""    # "that made it.", "The Chiefs are and hold"
         at = max(at, end)
     out.append(text[at:])
     fixed = "".join(out)
+    if re.search(r",\s*,", fixed):
+        return ""
     fixed = re.sub(r"\s+([,.;:!?])", r"\1", fixed)
     fixed = re.sub(r",\s*([.;:!?])", r"\1", fixed)
     fixed = re.sub(r"\b(a|an)\s+(an?)\b", r"\2", fixed, flags=re.I)
@@ -489,6 +580,37 @@ def without_claims(sentence: str) -> str:
     if len(re.findall(r"[A-Za-z0-9']+", fixed)) < MENDED_LEAST:
         return ""
     return fixed
+
+
+#: What a decision is about, from `why_not`'s own words (D11, S0.1): the
+#: class `tools/score_check_report.py` counts by. First match wins.
+REASON_CLASSES = (
+    ("score", re.compile(r"^score ")),
+    ("period", re.compile(r"\bnames (?:a|the current) period|says it is the |"
+                          r"names a \w+ the game has not|names overtime")),
+    ("under way", re.compile(r"under way")),
+    ("result", re.compile(r"result|side won|side lost")),
+    ("level", re.compile(r"\blevel\b")),
+    ("who is ahead", re.compile(r"who is ahead|side leads|side trails")),
+    ("led long", re.compile(r"led for a long stretch")),
+    ("part word", re.compile(r"calls a part of the game|another sport")),
+)
+
+
+def reason_class(why: str) -> str:
+    """The class of a `why_not` reason, or "other"."""
+    for name, pattern in REASON_CLASSES:
+        if pattern.search(why or ""):
+            return name
+    return "other"
+
+
+#: The scoreboard's lookup outcome as the report groups it (D11, S0.2).
+BOARD_GROUPS = {live_facts.FACTS: "facts", "none": "none",
+                live_facts.NOT_CONFIGURED: "none",
+                live_facts.PROVIDER_FAILED: "failed", live_facts.TIMEOUT: "failed",
+                live_facts.STALE: "failed",
+                live_facts.NO_ENTITY: "no entity", live_facts.NO_FACTS: "no entity"}
 
 
 class ScoreGuard:
@@ -505,6 +627,18 @@ class ScoreGuard:
         live_domain = str(getattr(live, "domain", "") or "")
         self.active = domain == "sports" or live_domain == "sports"
         self.dropped: list = []
+        #: Every sentence the check touched, as a record (D11, S0.1): what
+        #: it was, why, what became of it, against which scoreboard. On the
+        #: quality row (`measures["score_check"]`), read by
+        #: `tools/score_check_report.py`.
+        self.decisions: list = []
+        #: The lookup's outcome ("none" when nothing was asked) and the
+        #: league its entity is in, for each decision.
+        self.board = str(getattr(live, "outcome", "") or "none") \
+            if live is not None else "none"
+        entity = getattr(getattr(live, "facts", None), "entity", None)
+        self.league = (str(getattr(entity, "id", "") or "").split(":")[0]
+                       if entity is not None else "")
         #: Sentences spoken with only a score or a period taken out (§903),
         #: as "why: was -> now".
         self.mended: list = []
@@ -665,6 +799,19 @@ class ScoreGuard:
                 return "says the leading side trails; the scoreboard says they lead"
         return ""
 
+    def _decide(self, why: str, sentence: str, outcome: str, became: str = "",
+                cls: str = "") -> None:
+        self.decisions.append({
+            "reason": cls or reason_class(why), "why": why,
+            "sentence": " ".join(str(sentence or "").split()),
+            "outcome": outcome, "became": became, "board": self.board,
+            "status": self.status, "league": self.league})
+
+    def counts(self) -> dict:
+        """How many sentences were removed and how many altered (D11, S0.1)."""
+        removed = sum(1 for d in self.decisions if d["outcome"] == "removed")
+        return {"removed": removed, "altered": len(self.decisions) - removed}
+
     def reword(self, sentence: str) -> str:
         """The sentence with the league's own word for its parts (§880):
         "tight through three periods" of an NBA game is "tight through three
@@ -693,6 +840,8 @@ class ScoreGuard:
                           in _WRONG_WORDS.get(self.term, ()) else m.group(0), sentence)
         if fixed != sentence:
             self.reworded.append(f"{sentence.strip()} -> {fixed.strip()}")
+            self._decide("another sport's word for a part of the game", sentence,
+                         "altered", fixed.strip(), cls="part word")
             log.warning("score guard: a part of the game named in another "
                         "sport's word, put right: %r", fixed.strip()[:160])
         return fixed
@@ -714,14 +863,17 @@ class ScoreGuard:
         if not why:
             self.spoken += 1
             return sentence
-        fixed = without_claims(sentence) if self.active else ""
+        fixed = (without_claims(sentence, keep=self.allowed)
+                 if self.active else "")
         if fixed and fixed != sentence.strip() and not self.why_not(fixed):
             self.spoken += 1
             self.mended.append(f"{why}: {sentence.strip()} -> {fixed}")
+            self._decide(why, sentence, "altered", fixed)
             log.warning("score guard: took out what the scoreboard cannot "
                         "vouch for (%s): %r", why, fixed[:160])
             return fixed
         self.dropped.append(f"{why}: {sentence.strip()}")
+        self._decide(why, sentence, "removed")
         log.warning("score guard: removed before it was spoken (%s): %r",
                     why, sentence.strip()[:160])
         return ""
@@ -732,6 +884,7 @@ class ScoreGuard:
             self.spoken += 1
             return True
         self.dropped.append(f"{why}: {sentence.strip()}")
+        self._decide(why, sentence, "removed")
         log.warning("score guard: removed before it was spoken (%s): %r",
                     why, sentence.strip()[:160])
         return False

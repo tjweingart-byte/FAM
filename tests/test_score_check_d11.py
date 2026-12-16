@@ -1,0 +1,391 @@
+"""The score check audit (docs/SCORE_CHECK_PLAN.md, decision D11).
+
+Appendix A's tables, as tests. Each was run on `Main` at 79ec30c before
+anything changed, and every assertion below failed there. Rows a later
+phase fixes are `xfail(strict=True)`: they flip, and fail loudly, the day
+that phase makes them pass, so the marker is taken off with the work.
+
+Boards as the appendix ran them: none; a final (Bills 24, Rams 17; Bills
+4-1); a scheduled game with the same record line.
+"""
+from __future__ import annotations
+
+import re
+from datetime import datetime, timezone
+from types import SimpleNamespace as NS
+
+import pytest
+
+import live_facts as lf
+import score_guard
+
+
+RECORD = "The Buffalo Bills have won 4 and lost 1 in the regular season so far."
+
+
+def _board(status, first):
+    facts = lf.LiveFacts(domain="sports", source="balldontlie",
+                         as_of=datetime.now(timezone.utc),
+                         facts=[first, RECORD], status=status,
+                         entity=lf.Entity(domain="sports", provider="balldontlie",
+                                          id="nfl:game:1", label="Rams at Bills"))
+    return lf.LiveLookup(domain="sports", outcome=lf.FACTS, facts=facts)
+
+
+BOARDS = {
+    "none": None,
+    "final": _board(lf.FINAL, "Buffalo Bills beat Los Angeles Rams 24 to 17."),
+    "scheduled": _board(lf.SCHEDULED, "Buffalo Bills play Los Angeles Rams on Sunday."),
+}
+
+
+def _guard(board="none", evidence=""):
+    return score_guard.ScoreGuard(NS(brief=NS(live_domain="sports"),
+                                     live=BOARDS[board], evidence=evidence))
+
+
+def _mend(sentence, board="none"):
+    return _guard(board).mend(sentence)
+
+
+# --------------------------------------------------------------------------
+# What a listener would hear as a broken sentence. Independent of the code's
+# own test of what is left (S1.1), so the two cannot agree by construction.
+# --------------------------------------------------------------------------
+_BROKEN = (
+    r",\s*,",                                       # "The Knicks,, host"
+    r",\s*[.!?;:]",                                 # "the Hawks, ."
+    r"\b(?:are|is|was|were)\s+(?:and|but|or)\b",    # "The Chiefs are and hold"
+    r"\b(?:are|is|was|were)\s*[,.!?]",              # "The Chiefs are."
+    r"\b(?:it|at|to|in|into|of|by|the|a|an|and)\s*[,.!?;:]",  # "that made it."
+    r"\bcome in\s*,",                               # "The Bills come in, the Rams."
+    r"\b(?:badly|him|struggled)\s+of\b",            # "struggled badly of the season"
+)
+
+
+def _whole(text: str) -> bool:
+    return not any(re.search(p, text, re.I) for p in _BROKEN)
+
+
+# --------------------------------------------------------------------------
+# A.1 - twenty-six sentences that claim nothing about the scoreboard's game,
+# with what the guard did to them at 79ec30c: (none, final, scheduled).
+# --------------------------------------------------------------------------
+A1 = [
+    ("He will miss two to three games with a hamstring strain.", "A", "A", "A"),
+    ("The 6-8 forward is averaging twenty-four points a game.", "A", "A", "A"),
+    ("The Chiefs are 9-4 and hold the top seed in the conference.", "A", "A", "A"),
+    ("The Knicks, 18-7, host the Hawks, 12-13, on Friday.", "A", "A", "A"),
+    ("The Bengals struggled badly in the first half of the season.", "A", "ok", "A"),
+    ("Buffalo took him in the second round of the draft in April.", "A", "ok", "A"),
+    ("They have not won a first round series since the move.", "R", "ok", "R"),
+    ("Josh Allen leads the MVP race with three weeks to play.", "R", "R", "R"),
+    ("Verstappen leads the championship by twelve points.", "R", "R", "R"),
+    ("The Lakers are up to fourth in the conference standings.", "R", "R", "R"),
+    ("Golden State and Phoenix are tied for eighth place.", "R", "R", "R"),
+    ("The Rams are down to their third-string left tackle.", "R", "R", "R"),
+    ("The Bills play in front of a home crowd for the first time in a month.",
+     "R", "R", "R"),
+    ("Boston leads the series three games to one.", "ok", "ok", "ok"),
+    ("The series is level at 2-2 heading back to Denver.", "R", "R", "R"),
+    ("Sinner dropped the second set before closing it out.", "R", "ok", "R"),
+    ("She shot a 66 in the third round to move into contention.", "A", "ok", "A"),
+    ("Buffalo's defense has allowed ten to fourteen points in each of its wins.",
+     "R", "R", "R"),
+    ("Buffalo opened as a three to four point favorite.", "R", "R", "R"),
+    ("Kansas City beat Denver 27-20 on Thursday to stay on top of the division.",
+     "A", "A", "A"),
+    ("Arsenal won 2-1 at Anfield on Saturday.", "A", "A", "A"),
+    ("The Celtics won that series in five games last spring.", "ok", "ok", "ok"),
+    ("Allen has thrown eleven touchdown passes in the fourth quarter this year.",
+     "A", "ok", "A"),
+    ("The Rams score more in the second half than any team in football.",
+     "A", "ok", "A"),
+    ("He signed a four-year extension worth one hundred twenty million dollars.",
+     "ok", "ok", "ok"),
+    ("Buffalo plays three of its last four on the road.", "ok", "ok", "ok"),
+]
+
+#: F2's sentences: what the repair at 79ec30c spoke, which is not a sentence.
+F2 = [
+    ("The Chiefs are 9-4 and hold the top seed in the conference.", "none"),
+    ("The Knicks, 18-7, host the Hawks, 12-13, on Friday.", "none"),
+    ("The Bengals struggled badly in the first half of the season.", "none"),
+    ("Buffalo took him in the second round of the draft in April.", "none"),
+    ("He threw a 12-yard pass to Khalil Shakir that made it 21-10.", "none"),
+    ("The Bills come in 4-1, the Rams 3-2.", "final"),
+]
+
+#: F1's thirteen: read as a score, a period or who is ahead, and none is.
+F1 = [
+    "He will miss two to three games with a hamstring strain.",
+    "The 6-8 forward is averaging twenty-four points a game.",
+    "Buffalo opened as a three to four point favorite.",
+    "Josh Allen leads the MVP race with three weeks to play.",
+    "Verstappen leads the championship by twelve points.",
+    "The Lakers are up to fourth in the conference standings.",
+    "Golden State and Phoenix are tied for eighth place.",
+    "The Rams are down to their third-string left tackle.",
+    "The Bills play in front of a home crowd for the first time in a month.",
+    "The Bengals struggled badly in the first half of the season.",
+    "Buffalo took him in the second round of the draft in April.",
+    "Sinner dropped the second set before closing it out.",
+    "The series is level at 2-2 heading back to Denver.",
+]
+
+#: A.3 / F3: wrong claims about the scoreboard's own game (Bills 24, Rams
+#: 17), each spoken at 79ec30c, with its right-way-round twin.
+F3 = [
+    ("The final was Rams 27, Bills 20.", "The final was Bills 24, Rams 17."),
+    ("Los Angeles scored 31 points and Buffalo managed 10.",
+     "Buffalo scored 24 points and Los Angeles managed 17."),
+    ("Buffalo was held to ten points, the Rams put up thirty-one.",
+     "The Rams were held to seventeen points, Buffalo put up twenty-four."),
+    ("It ended thirty-one, ten.", "It ended twenty-four, seventeen."),
+    ("The Rams came away with the win in Buffalo.",
+     "The Bills came away with the win at home."),
+]
+
+
+# --- S1.1: a repair is whole or it is not made -----------------------------
+
+@pytest.mark.parametrize("sentence,board", F2)
+def test_f2_a_repair_is_a_sentence_or_nothing(sentence, board):
+    said = _mend(sentence, board)
+    assert said == "" or (said != sentence and _whole(said)), said
+
+
+@pytest.mark.parametrize("sentence", [row[0] for row in A1])
+@pytest.mark.parametrize("board", list(BOARDS))
+def test_every_alteration_of_appendix_a_is_a_sentence(sentence, board):
+    said = _mend(sentence, board)
+    assert said in ("", sentence) or _whole(said), said
+
+
+def test_a_repair_keeps_the_score_the_scoreboard_vouches_for():
+    # 4-1 is the Bills' record on the board; 3-2 is not. Only 3-2 goes.
+    said = _mend("The Bills, 4-1, host the Rams, 3-2, on Sunday.", "final")
+    assert said == "The Bills, 4-1, host the Rams on Sunday."
+
+
+def test_a_score_set_off_by_commas_after_a_team_is_cut_cleanly():
+    assert (_mend("The Knicks, 18-7, host the Hawks, 12-13, on Friday.")
+            == "The Knicks host the Hawks on Friday.")
+
+
+def test_a_score_after_a_result_word_is_still_cut():
+    # §903's own case, and its shape with the score straight after the verb.
+    assert _mend("Arsenal won 2-1 at Anfield on Saturday.") == \
+        "Arsenal won at Anfield on Saturday."
+    assert _mend("Kansas City beat Denver 27-20 on Thursday to stay on top "
+                 "of the division.") == \
+        "Kansas City beat Denver on Thursday to stay on top of the division."
+
+
+def test_a_score_used_as_a_label_before_a_team_is_cut_cleanly():
+    assert _mend("Buffalo hosts the 3-2 Dolphins on Sunday afternoon.") == \
+        "Buffalo hosts the Dolphins on Sunday afternoon."
+
+
+@pytest.mark.parametrize("sentence", [
+    "The Chiefs are 9-4 and hold the top seed in the conference.",
+    "He threw a 12-yard pass to Khalil Shakir that made it 21-10.",
+    "The Bills come in 4-1 and the Rams 3-2 for Sunday night.",
+    "They were tied at 14-14 before Allen found Shakir.",
+])
+def test_a_score_anywhere_else_is_not_repaired(sentence):
+    assert _mend(sentence) == ""
+
+
+@pytest.mark.parametrize("sentence", [
+    "The Bengals struggled badly in the first half of the season.",
+    "Buffalo took him in the second round of the draft in April.",
+])
+def test_a_period_phrase_the_next_words_belong_to_is_not_cut(sentence):
+    assert _mend(sentence) in ("", sentence)
+
+
+# --- S1.2: three patterns stop matching what they are not ------------------
+
+#: Appendix A's "ok" with a final board: a period of a finished game is not
+#: held today, so these three already pass there.
+_F1_OK_ON_A_FINAL = {F1[9], F1[10], F1[11]}
+
+
+def _f1_cases():
+    for board in ("none", "final"):
+        for sentence in F1:
+            if board == "final" and sentence in _F1_OK_ON_A_FINAL:
+                yield pytest.param(sentence, board)
+            else:
+                yield pytest.param(sentence, board, marks=pytest.mark.xfail(
+                    strict=True, reason="S1.2 (not built yet)"))
+
+
+@pytest.mark.parametrize("sentence,board", list(_f1_cases()))
+def test_f1_is_left_alone(sentence, board):
+    assert _mend(sentence, board) == sentence
+
+
+# --- S3: the promise, for the scoreboard's own game ------------------------
+
+@pytest.mark.xfail(strict=True, reason="S3.1/S3.2 (not built yet)")
+@pytest.mark.parametrize("wrong", [w for w, _ in F3])
+def test_f3_a_wrong_claim_about_the_scoreboards_game_is_held(wrong):
+    assert _guard("final").why_not(wrong)
+
+
+@pytest.mark.parametrize("right", [r for _, r in F3])
+def test_f3_the_right_way_round_is_spoken(right):
+    assert _guard("final").why_not(right) == ""
+
+
+# --- S0.1: every decision is kept -----------------------------------------
+
+import dataclasses  # noqa: E402
+import json  # noqa: E402
+import importlib.util  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import episode_quality  # noqa: E402
+import pipeline_errors  # noqa: E402
+import script_generator as sg  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_each_decision_is_recorded_with_its_class_board_and_league():
+    g = _guard("final")
+    assert g.mend("Arsenal won 2-1 at Anfield on Saturday.") == \
+        "Arsenal won at Anfield on Saturday."
+    assert g.mend("Josh Allen leads the MVP race with three weeks to play.") == ""
+    altered, removed = g.decisions
+    assert altered == {
+        "reason": "score", "why": "score 2-1 is not on the scoreboard",
+        "sentence": "Arsenal won 2-1 at Anfield on Saturday.", "outcome": "altered",
+        "became": "Arsenal won at Anfield on Saturday.", "board": "facts",
+        "status": "final", "league": "nfl"}
+    assert removed["reason"] == "who is ahead" and removed["outcome"] == "removed"
+    assert removed["became"] == ""
+    assert g.counts() == {"removed": 1, "altered": 1}
+
+
+def test_with_no_scoreboard_the_board_is_none():
+    g = _guard("none")
+    g.mend("The Chiefs are 9-4 and hold the top seed in the conference.")
+    assert g.decisions[0]["board"] == "none" and g.decisions[0]["league"] == ""
+    assert g.decisions[0]["status"] == "unknown"
+
+
+@pytest.mark.parametrize("why,cls", [
+    ("score 2-3 is not on the scoreboard (there is no scoreboard)", "score"),
+    ("names a period (half) of a game the scoreboard says is unknown", "period"),
+    ("says it is the quarter 2 but the scoreboard says otherwise", "period"),
+    ("names the current period; the scoreboard does not", "period"),
+    ("says the game is under way; the scoreboard says final", "under way"),
+    ("states tonight's result; the scoreboard says unknown", "result"),
+    ("says the losing side won; the scoreboard says they lost", "result"),
+    ("says who is ahead; the scoreboard says final", "who is ahead"),
+    ("says the game is level; the scoreboard says it is not", "level"),
+    ("says the trailing side leads; the scoreboard says they trail", "who is ahead"),
+    ("says a side led for a long stretch; the scoreboard says it led at the "
+     "end of no part of the game", "led long"),
+    ("calls a part of the game a period; this league plays quarters", "part word"),
+])
+def test_every_reason_the_guard_gives_has_a_class(why, cls):
+    assert score_guard.reason_class(why) == cls
+
+
+@pytest.fixture
+def _errors(monkeypatch):
+    monkeypatch.setattr(pipeline_errors, "FLUSH_SECONDS", 10 ** 9)
+    pipeline_errors._PENDING.clear()
+    yield pipeline_errors._PENDING
+    pipeline_errors._PENDING.clear()
+
+
+def _read(text):
+    plan = sg.plan_episode("how the Bills game went", 1.5, search=False)
+    plan = dataclasses.replace(plan, brief=NS(live_domain="sports", title="",
+                                              structure=""))
+    notes = sg.ScriptNotes()
+    reader = sg._ScriptReader(plan, notes)
+    out = reader.feed(text) + reader.finish()
+    return [str(getattr(s, "sentence", s)) for s in out], notes
+
+
+def test_the_notes_and_the_notice_carry_the_counts(_errors):
+    said, notes = _read(
+        "Arsenal won 2-1 at Anfield on Saturday afternoon. "
+        "The Chiefs are 9-4 and hold the top seed in the conference. "
+        "Josh Allen threw for three hundred yards in the win.")
+    assert "Arsenal won at Anfield on Saturday afternoon." in said
+    assert [d["outcome"] for d in notes.score_check] == ["altered", "removed"]
+    rows = [r for r in _errors if r["kind"].startswith("score check")]
+    assert len(rows) == 1
+    assert rows[0]["kind"] == "score check removed 1 sentence"
+    assert rows[0]["detail"].startswith("removed 1, altered 1. First: ")
+
+
+def test_an_episode_the_check_only_altered_still_raises_a_notice(_errors):
+    _said, notes = _read("Arsenal won 2-1 at Anfield on Saturday afternoon. "
+                         "Josh Allen threw for three hundred yards in the win.")
+    rows = [r for r in _errors if r["kind"].startswith("score check")]
+    assert [r["kind"] for r in rows] == ["score check altered 1 sentence"]
+    assert rows[0]["detail"].startswith("removed 0, altered 1")
+
+
+def test_the_quality_row_keeps_every_decision(tmp_path, monkeypatch):
+    store = episode_quality.QualityStore(str(tmp_path / "q.db"))
+    monkeypatch.setattr(episode_quality, "store", lambda: store)
+    monkeypatch.setattr(episode_quality, "_grade_soon", lambda *a, **k: None)
+    notes = sg.ScriptNotes()
+    notes.score_check = ({"reason": "score", "why": "w", "sentence": "s",
+                          "outcome": "removed", "became": "", "board": "none",
+                          "status": "unknown", "league": ""},)
+    episode_quality.note("k", 1, "q", 2, "search", ["One sentence here."], notes)
+    row = store._rows("SELECT measures FROM episodes")[0]
+    assert json.loads(row["measures"])["score_check"] == list(notes.score_check)
+
+
+# --- S0.2: the report -------------------------------------------------------
+
+def _report_tool():
+    spec = importlib.util.spec_from_file_location(
+        "score_check_report", ROOT / "tools" / "score_check_report.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_the_report_counts_by_class_board_league_and_surface():
+    tool = _report_tool()
+
+    def d(reason, outcome, board, league=""):
+        return {"reason": reason, "why": reason, "sentence": f"{reason} said",
+                "outcome": outcome, "became": "", "board": board, "league": league}
+    rows = [
+        {"at": 2, "key": "a", "sourced": 1, "query": "bills", "origin": "search",
+         "measures": json.dumps({"score_check": [
+             d("score", "altered", "facts", "nfl"), d("period", "removed", "timeout")]})},
+        {"at": 1, "key": "b", "sourced": 1, "query": "epl", "origin": "myfam",
+         "measures": json.dumps({"score_check": [d("who is ahead", "removed", "none")]})},
+        {"at": 3, "key": "c", "sourced": 1, "query": "x", "origin": "search",
+         "measures": "{}"},
+    ]
+    rep = tool.summarize(rows, days=14, recent=2)
+    assert rep["episodes"] == 3 and rep["episodes_touched"] == 2
+    assert rep["decisions"] == 3
+    assert rep["by"]["board"] == {"facts": 1, "failed": 1, "none": 1}
+    assert rep["by"]["surface"] == {"search": 2, "myfam": 1}
+    assert rep["by"]["league"] == {"nfl": 1, "-": 2}
+    assert rep["by"]["outcome"] == {"removed": 2, "altered": 1}
+    assert rep["per_episode"] == {1: 1, 2: 1}
+    assert [s["query"] for s in rep["recent"]] == ["bills", "bills"]
+
+
+def test_the_report_reads_and_never_writes():
+    text = (ROOT / "tools" / "score_check_report.py").read_text()
+    assert "SELECT" in text
+    for verb in ("INSERT", "UPDATE", "DELETE", ".record(", "anthropic"):
+        assert verb not in text
