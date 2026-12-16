@@ -33976,6 +33976,7 @@
   // One, two, or the first and how many more - a label that names everyone
   // would not fit the button.
   function shareNames(people, name){
+    if(!people.length) return "";
     if(people.length === 1) return name(people[0]);
     if(people.length === 2) return name(people[0]) + " and " + name(people[1]);
     var rest = people.length - 1;
@@ -34046,7 +34047,7 @@
       var sent = results.filter(function(r){ return r.ok && !r.skip; });
       var failed = results.filter(function(r){ return !r.ok; });
       if(!failed.length){
-        snack("Sent to " + shareNames(sent.map(function(r){ return r.person; }), shareFirstName));
+        if(sent.length) snack("Sent to " + shareNames(sent.map(function(r){ return r.person; }), shareFirstName));
       } else if(!sent.length){
         toast(failed[0].message);
       } else {

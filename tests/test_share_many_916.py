@@ -126,3 +126,13 @@ def test_swift_and_web_name_a_choice_the_same_way():
     share = swift("Views", "SocialShare.swift")
     assert 'names[0] + " and \\(names.count - 1) others"' in share
     assert '" and " + rest + " others"' in js_function("shareNames")
+
+
+def test_nobody_left_to_name_says_nothing_rather_than_throwing():
+    out = run_js(PEOPLE + """
+        console.log(JSON.stringify(shareNames([], shareHandle)));
+        shareChosen = [0]; shareContacts = [];
+        confirmShareContact();
+        console.log(JSON.stringify([said, sentTo]));
+    """)
+    assert out.splitlines() == ['""', "[[],[]]"]
