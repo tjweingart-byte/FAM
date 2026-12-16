@@ -125,10 +125,10 @@ On a phone without FAM installed, the universal link opens the web page. There i
 
 ### Where this spec conflicts with the code or a settled rule
 
-These need the owner's call before phase 1. Conflicts 1, 2, 3, 4 and 6 have been decided.
+These need the owner's call before phase 1. Conflicts 1, 2, 3, 4 and 6 have been decided; 5 is open.
 
 1. **Who lets a tester in.** *Decided (owner, Dec 16): a friend's invite puts people in line, not lets them in.* The ideal flow and phase 1 are updated: the claim joins the line, and the install panel appears once the account is let in.
-2. **Sign-in without passwords.** *Decided (owner, Dec 16): keep passwords.* The email path keeps "Set your password" (`PasswordFirstView`, §606); no emailed-code sign-in is built. *Still open:* Sign in with Apple on the invite page needs the `two-doors` rule changed, since it keeps Apple and Google off the web, and a Services ID added to `APPLE_CLIENT_IDS`, which already allows "any web client id".
+2. **Sign-in without passwords.** *Decided (owner, Dec 16): keep passwords.* The email path keeps "Set your password" (`PasswordFirstView`, §606); no emailed-code sign-in is built. *Also decided (owner, Dec 16): add Apple on the web.* The invite page offers Sign in with Apple. This changes the `two-doors` rule, which keeps Apple and Google off the web: phase 1 updates its text in `docs/claude/product.md` and its line in `CLAUDE.md` in the same commit that adds the button. It also needs a Services ID in the Apple Developer account, added to `APPLE_CLIENT_IDS`, which already allows "any web client id". Google stays off the web.
 3. **Steps before the first audio.** *Decided (owner, Dec 16): profile first.* "Who are you?" stays before any audio, as the `two-doors` rule requires; the ideal flow is updated. *Also decided (owner, Dec 16): keep them before audio.* The Terms, date-of-birth and AI-consent cards (`app-review-safety`) stay before the first brief wherever they are owed. It also conflicts with the date-of-birth activation step, the Terms card and the AI-consent card that can come before a play (`app-review-safety`).
 4. **The inviter's latest listen.** *Decided (owner, Dec 16): the day's top story if the inviter is in private mode.* `private-mode` shows a private listener's plays to nobody, so a private inviter's listen is never offered.
 5. **Alerts after the first listen.** The iPhone app has no alerts step or notification permission yet ("a later version"), so this decision only affects the web.
@@ -185,6 +185,7 @@ The page replaces the bare TestFlight link and stays in place after launch.
 - [ ] Invite record: code, inviter, claimed account, furthest step, timestamps.
 - [ ] Invite link route that opens the page with the inviter's name and photo.
 - [ ] Sample brief player.
+- [ ] Amend the `two-doors` rule (`docs/claude/product.md`, `CLAUDE.md`) for Sign in with Apple on the web, in the same commit as the button.
 - [ ] "Claim my spot": Sign in with Apple on the web, with an email address alone as the alternative (password set on first open, as today). It creates a waitlisted account with the invite attached (`WAITLIST.join`), then shows the place in line.
 - [ ] Install panel, shown only to a let-in account: two numbered buttons, remembered progress and the "come back here" line (beta only). One config value switches it to a single App Store button.
 - [ ] The let-in email's "Join the FAM beta" step links to this page instead of the raw `TESTFLIGHT_URL`.
@@ -313,7 +314,8 @@ Seven answers settle the plan, and the phase 0 audit can supply the technical on
 - [x] Should the first brief play by itself? *Owner, Dec 16:* no, it waits for a tap.
 - [x] What plays first if the inviter is in private mode? *Owner, Dec 16:* the day's top story.
 - [x] Do the Terms, date-of-birth and AI-consent cards stay before the first audio? *Owner, Dec 16:* yes.
-- [ ] Conflict 5 listed under Current flow, and Sign in with Apple on the web (conflict 2's open half).
+- [x] Sign in with Apple on the web invite page? *Owner, Dec 16:* add it; the `two-doors` rule is amended in phase 1.
+- [ ] Conflict 5 listed under Current flow.
 - [x] Is there a FAM website and codebase where the invite page can live, such as the waitlist page? *Audit:* yes - `static/waitlist.html` at `/` already reads a referral code and plays samples; `/app?invite=` is flow 06.
 - [x] Can a brief be played publicly on a web page, and can a new tester be shown the inviter's latest listen? *Audit:* kept samples (`/api/welcome`) and shared episodes already play for anyone; the inviter's latest listen only when they are not in private mode (conflict 4).
 
