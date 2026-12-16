@@ -55110,7 +55110,194 @@ that path. Old links (`/app?invite=`, `/waitlist?referralCode=`) are
 unchanged. `tests/test_onboarding_735.py`'s two link-shape tests now expect
 the page.
 
-## 920. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16)
+## 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16)
+
+**Asked.** The owner uploaded a plan (`docs/college-sports/PLAN.md`, kept
+with its two screenshots) and an audit of 152 schools' 2026-27 sports
+(`college_sports.json`): replace the College Football and College
+Basketball circles with one **College Sports** circle; schools under
+conference headings; a school's (+) opens its own sports inline and follows
+nothing by itself; a count badge or check on the row and one tray chip per
+school; search by school, nickname, and school + sport; never a blank logo;
+a follow is (school, sport) with topic text like "Alabama softball"; old
+follows migrated. Step 0 asked for conflicts first. Three were raised and
+the owner said "Go with recommendations":
+
+1. **Every Division I school stays** (§901 made all 366 followable). The
+   audit's 152 carry their full sport lists; the other 214 offer football,
+   men's and women's basketball where `college_conferences` lists them.
+2. **Old follows migrate, nothing is lost**: a school's old full name
+   ("Alabama Crimson Tide") becomes its football and men's basketball where
+   it plays them; the old league names (College Football, NCAAF, ...) become
+   the national follows of the same name. Idempotent, run at boot
+   (`app._migrate_college_follows`); a school with neither sport is kept as
+   it was and logged.
+3. **No bundled logos.** A circle is the school's initials until a logo is
+   in hand; the iPhone keeps logos on disk (`LogoStore`: one fetch per URL,
+   one retry, a 404 never asked again, prefetched six at a time).
+
+**Now.**
+- `college_sports.py` reads the JSON and the directory: `schools()`,
+  `topic`/`parse`, `migrate_topics`/`migrate_store`, `follow_block` (the
+  `college` block in `/api/follow/tree`; the old league circles stay in the
+  tree for installed clients and `college.replaces` names them for new ones
+  to hide), `scored_side` (the score strip keeps a school's games) and
+  `headline_names` (the watcher reads "LSU baseball" as "LSU Tigers
+  baseball" and "Louisiana State baseball" too).
+- `topics.chosen_subjects` files a school sport under college football,
+  basketball or sports; `followed_teams` maps it to the scored side.
+- Web (`Onboarding` in `static/index.html`) and iPhone (`Door.swift`,
+  `TeamLogos.swift`): the circle, headings in `picker_group_order`, rows
+  that open in place, All sports, badge and check, one chip per school that
+  scrolls back to its row, search hits for schools, nicknames and school +
+  sport ("alabama softball" opens Alabama).
+- All 14 sports are enabled: briefs are built from search and headlines,
+  not from a scores provider, so a school sport needs nothing a league does.
+
+Tests: `tests/test_college_sports_920.py` (data, the plan's §7 dropdown
+cases, a school without a logo entry fails, topics, migration, watcher
+names, iOS pins), `test_follow_696` (the tree carries the block); smoke
+check `college_sports_picker_920`.
+
+**Review before merging (2026-12-16).** Four fixes:
+- A migrated follow ("Alabama football") is also matched by the school's
+  other names, and football and men's basketball by the side alone, read
+  last (`FamiliarWords`, `college_sports.said_as`/`side_said`). Without
+  this, stories saying "Alabama Crimson Tide" stopped counting for
+  Made for you.
+- `parse` reads a topic as `topics` splits it ("men s basketball").
+- A searched school opens once per typed term (web and iPhone), so its row
+  can be closed; "duke basketball" finds Duke.
+- The boot migration re-reads each listener's follows before it writes, so
+  a follow made while it runs is kept.
+
+**Not verified here:** the Swift was written without Xcode. No paid brief
+was run for a school sport (no key here). The score strip matches by the
+school's name, so following any of a school's sports keeps all its scored
+games (football and basketball) on the strip. Logos for schools whose
+badge is not yet approved in `/admin` show initials.
+
+## 921. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16)
+
+The owner's 12.15.26 packet (`docs/EPISODE_QUALITY_PLAN.md`, committed with
+this section): two screens of "Where the Indoor Christmas Tree Began" - a
+caption reading "SAY: Sélestat = say-lay-STAH" that the voice also spoke, and
+an episode that ended at exactly 1:30 on "Historians don't agree on who first
+dec" - and production's `/admin` counts. The plan's section 9 asked for P0.1
+and Phase 1, with P1.1's rewrite fix and P1.7 first, then a stop for the
+production runs. The plan numbers this section §917; Main took §917 for the
+betting lines the same evening, so it is §921 here (Main also took §918-§920 meanwhile), and the plan's file
+names (`test_endings_917.py`, `test_script_audit_917.py`) are `_921`.
+
+**P1.1 - half a sentence is never spoken.** Two paths put a fragment in front
+of the voice.
+- *The word valve* (`_ScriptReader.finish`): once the valve fired, the buffer
+  always held the start of the next sentence (the splitter cuts a sentence
+  only once the next has begun), and `finish()` spoke it. Now a tail without
+  terminal punctuation is dropped when the call was cut off **or** stopped at
+  its valve - one line, which covers the stream, the tandem's `finish` and a
+  batched message. A writer that ended on its own without a full stop is now
+  given one (it used to be spoken bare). The valve's stop is recorded with
+  its question: "stopped at its word valve", "N of about B words" (notice).
+- *The one-sentence rewrite* (`ScriptGenerator._repair`) asked for 300 tokens
+  with no effort set and never read how the call ended; a reply cut at its
+  ceiling stopped mid-word and was spoken. Production's own notice for the
+  reported episode ("last said: Historians don't ...", followed by more
+  script) rules the valve out for it and points here. Now: effort as the
+  writer's, `SUPERVISOR_REPAIR_MAX_TOKENS` (1000), and a reply that ended on
+  `max_tokens` or does not end a sentence is left out ("the rewrite was cut
+  off"), never spoken. The continuation's reader goes through the same
+  `finish`.
+
+**P1.7 - a quotation mark never costs a structured episode.** Reproduced
+with the four rows of the plan's 1b: a `"` the writer did not escape ended
+its JSON string, so a quoted word was deleted and the sentence broken, and
+one stray mark ended the episode and handed `],. :.` to the voice. Now a `"`
+inside a value string ends it only when what follows is structure (`}`,
+`]`, `:`, or a `,` before `"`, `{` or `[`); otherwise it is a quotation
+mark, kept in its sentence. A top-level key of punctuation alone is no
+longer recorded as a section: it is an error, "the reader lost its place in
+the script's JSON", with the last 120 characters read. The writer's own keys
+(`*_check`, `*_note`, `*_count`, `_*`) are ignored quietly. An object that
+never closed still gives up its closing lines, so its title and NEXT line
+are not lost with it. Known limit, pinned as a test: `"no", "never"` inside
+one sentence still reads as two strings. P4.8 (tagged sections, no JSON) is
+the real fix; this one stays for the rollback and for every kept script.
+
+**P1.2 - a pronunciation line is taken out in whatever form it was
+written.** Only `<<SAY: Name = respelling>>` was recognised. Bare, bold and
+single-bracket forms were spoken ("S A Y: ..."), and three half-closed forms
+deleted the rest of the episode. `pronunciation.SAY_LINE` and `SAY_INLINE`
+(the plan's Appendix B, adapted) sit beside `SAY_MARKER`; parsing and
+stripping use all three, learn the pair when `clean` accepts it, and remove
+the text either way. "SAY" is matched in capitals only, so "They say: ..."
+and "SAY NO TO DRUGS" are left alone. While streaming, a match that reaches
+the end of what has arrived waits to be whole. `clean_for_speech` now
+collapses newlines too, so a caption never carries a line break.
+
+**P1.3 - a stray `<<` costs one line, never the episode.** `_feed_text` held
+everything from the first `<<` to the end of the answer, and
+`clean_for_speech` then deleted it. Now `_hold_markers` holds a `<<` only
+while what follows could still be a marker's name, and from a closing
+marker (`TITLE`, `SUMMARY`, `CATEGORY`, `NEXT`, `THREADS`) on as before. A
+`<<` line that is no marker, or a SAY marker that reached its line's end
+unclosed, is taken out once the line ends and recorded ("a malformed marker
+was removed", notice); the text after it is spoken.
+
+**P1.4 - one gate in front of the voice.** `speakable_sentence` at the place
+every sentence leaves the generator (`stream_prepared`'s two loops and
+`sentences_from_message`): a sentence ends in terminal punctuation, holds
+two words of letters and no marker or SAY remnant. A remnant is mended when
+five words remain; anything else is kept from the voice. Every act is an
+error row with the text: every case is audible, so not report-first. It
+found one thing at once: the refusal line ("... the request was declined")
+had no full stop; it has one now.
+
+**P1.6 - the top-up is deleted** (decision D4): `ScriptGenerator.top_up`,
+the loop in `PodcastPipeline._stream_pcm`, `ALLOW_TOPUPS`, `TOPUP_THRESHOLD`,
+`MAX_TOPUPS`, the demo's copy and its docs lines. It had no reader, no
+guards and no evidence, and spoke an unfinished tail: the setting
+`[no-filler]` says cannot exist. `GenerationStats.topups` stays, always 0,
+for any report that reads it. Its tests are gone; the ones that asserted
+it was off now assert it does not exist.
+
+**P0.3 - three notices tell the truth.** "Script well under its length"
+judges a structured script against its kind's floor (`limits_for(kind).
+floor_words`, 112 words), not 70% of the planner's budget its prompt never
+shows ("176 of about 310 words" was two length systems disagreeing). Search
+and Go Deeper keep the old rule. `tools/length_report.py` has `--since
+YYYY-MM-DD` (every share before and after, by when the script was written)
+and counts voicings per kept script, so a cut can be told from a re-voicing.
+
+**P0.1 - `tools/script_audit.py`**, read-only: every kept script in the
+window by origin, for marker residue, a fragment last sentence, what the
+voice is handed (`speakable(respell())`) beyond letters and four marks,
+sentences over 25 words and a timeline flag, plus the /admin notices for the
+same question and `length_report`'s own join. The twenty worst keys per
+origin. P1.5's `--retire` lists the rows with residue or a fragment and
+changes nothing without `--yes`.
+
+Tests: `tests/test_endings_921.py`, `tests/test_script_audit_921.py`, and
+new cases in `tests/test_structured_script.py` (the four 1b rows),
+`tests/test_pronunciation_voice_edit_view_more_165.py` (nine SAY forms at
+three slice sizes, the inline and first-line forms, prose left alone, a stray
+marker, a closing block, a split marker) and `tests/test_length_report.py`.
+The new tests were run against the old code first: every test of a defect
+failed there (77); the nine that passed there are the regression cases -
+the canonical `<<SAY:>>` form, prose left alone, a closing block, a split
+marker.
+
+**Not verified here:** anything in production. How often each defect
+happened is what `script_audit` is for, and it has not been run there. That
+the rewrite was what cut the reported sentence (Mclovin's `repaired` list
+for that episode would say). Nothing was listened to. The tool's paragraph
+counts (first, second and last paragraph) are not built: kept scripts store
+sentences, not paragraphs. Phases 2-6 are not started.
+
+## 922. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16)
+
+Written as §920; Main took §920 (College Sports) and §921 (episode quality)
+the same day, so it is §922 here.
 
 **Asked.** The owner, 12.16: "Start phase 2" of `beta-invite-onboarding-spec.md`,
 after phase 1 (§919) merged. Phase 2 is the first open in the iPhone app:

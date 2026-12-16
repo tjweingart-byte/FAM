@@ -96,7 +96,8 @@ def test_an_ordinary_ending_is_spoken_whole_and_counted_ok(monkeypatch):
     plan = sg.plan_episode("what did the fed do", 2)
     said = _write(_writer("The Fed held rates. It meets again in December"),
                   plan, sg.ScriptNotes())
-    assert said[-1] == "It meets again in December"
+    # Said whole, with the full stop it was written without (§917).
+    assert said[-1] == "It meets again in December."
     health = sg.writer_report()
     assert health["since_boot_by_path"]["search"] == {"ok": 1}
     assert health["first_word_seconds_by_path"]["search"]["n"] == 1

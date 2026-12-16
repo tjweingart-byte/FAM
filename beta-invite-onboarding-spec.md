@@ -199,14 +199,14 @@ Done when a first-time tester gets from the link into the line alone, with the i
 
 This phase makes the app recognise the person and play audio before asking for anything.
 
-- [x] Offer Sign in with Apple the moment the app opens, with Log In by email and password as the alternative. The password step stays for email accounts. (`PromisePage`: Continue with Apple, then Log in with email; Get Started and I Have an Invite become links, §920)
+- [x] Offer Sign in with Apple the moment the app opens, with Log In by email and password as the alternative. The password step stays for email accounts. (`PromisePage`: Continue with Apple, then Log in with email; Get Started and I Have an Invite become links, §922)
 - [x] Look up the claimed invite for the signed-in account and connect the inviter as a friend. (`POST /api/entry/welcome`; a pair either side has unfollowed is left alone)
 - [x] After "Who are you?", a welcome screen with the inviter and one play button; a tap plays the first brief: the inviter's latest listen, or the day's top story when the inviter is in private mode. (`FirstBriefView`. The inviter's own searches count only if they made searches public, as the player's faces do. The top story is the first kept episode on Trending, else today's most played; with neither, the button says "Start listening" and opens the app.)
 - [x] The topic picker after "Who are you?" and before the first brief, as today. "When do you have a free ear?" and the alerts prompt after the first listen. (Free ears left every flow's steps and are asked once an episode is heard to 85% and the player is closed, `FreeEarsSheet`; the tour waits behind them. The iPhone has no alerts prompt to move. The web's door is unchanged: its free ears and alerts are still steps before the account.)
 - [x] Invite code screen for accounts with no claimed invite, with the waitlist as the other choice. (`InviteCodeScreen`, once per account on the phone, for an account in line whose `invited` is false; `POST /api/waitlist/invite`. It never lets anybody in.)
 - [x] Events: first open, first listen started, first listen completed. (`invites.FirstRun`, one row per account: see the measurement section.)
 
-Done when a tester who joined with Apple reaches the first brief after one confirmation, "Who are you?" and any owed cards, typing nothing else, and one who joined by email after logging in and setting a password as well. Built (§920); the topic picker also comes before the brief, as decided. Confirmed only on a phone: the Swift was written without a compiler, and the Apple button signs in an invite-page account only once the website's Services ID is grouped with the app's App ID.
+Done when a tester who joined with Apple reaches the first brief after one confirmation, "Who are you?" and any owed cards, typing nothing else, and one who joined by email after logging in and setting a password as well. Built (§922); the topic picker also comes before the brief, as decided. Confirmed only on a phone: the Swift was written without a compiler, and the Apple button signs in an invite-page account only once the website's Services ID is grouped with the app's App ID.
 
 ### Phase 3: Recovery and launch
 
@@ -237,7 +237,7 @@ FAM cannot log inside TestFlight, between `install_tapped` and `app_first_open`.
 
 ## Measurement: where each event would be logged
 
-Proposed in phase 0, task 2. Built in phases 1 and 2: the invite page's steps per visit (`invites.InviteVisits`, §919), the app's per account (`invites.FirstRun`, §920). `app_first_open` is stamped by `/api/auth/me` from the iPhone app (`X-FAM-Client: ios/...`) rather than `/api/client/launch`, which is sent before a fresh install has signed in. `first_listen_started` is stamped with the play row; `first_listen_completed` with the first `complete` event.
+Proposed in phase 0, task 2. Built in phases 1 and 2: the invite page's steps per visit (`invites.InviteVisits`, §919), the app's per account (`invites.FirstRun`, §922). `app_first_open` is stamped by `/api/auth/me` from the iPhone app (`X-FAM-Client: ios/...`) rather than `/api/client/launch`, which is sent before a fresh install has signed in. `first_listen_started` is stamped with the play row; `first_listen_completed` with the first `complete` event.
 
 **Recommendation:** keep the funnel out of the `events` table. Its kinds are taste signals that the ranker reads, and `_remembers` drops a guest's events, while an invite opener is a guest. Instead, the phase 1 invite record carries one timestamp per step, plus the device and browser for the open. A new store opened through `data_path(...)` and `db.connect`, as `storage-durability` requires, holds it. The furthest step is then just the latest timestamp that is set.
 

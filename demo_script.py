@@ -65,13 +65,3 @@ class DemoGenerator:
             spoken += len(sentence.split())
             await asyncio.sleep(0.02)
             yield sentence
-
-    async def top_up(self, plan, spoken_so_far: str, words_needed: int,
-                     notes=None) -> AsyncIterator[str]:
-        spoken = 0
-        index = 0
-        while spoken < words_needed:
-            sentence = SAMPLE_SENTENCES[index % len(SAMPLE_SENTENCES)]
-            index += 1
-            spoken += len(sentence.split())
-            yield sentence
