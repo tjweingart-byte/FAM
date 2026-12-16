@@ -131,6 +131,11 @@ async def one(gen, kind: str, question: str) -> dict:
                 "calls": getattr(u, "model_calls", 0),
                 "dollars": round(float(prefetch._dollars(notes) or 0.0), 4)}
 
+    def checked(notes) -> list:
+        # What the score check did to this script (D11, S5): every sentence
+        # removed or altered, with its class. Empty before S0.1.
+        return [dict(d) for d in getattr(notes, "score_check", ()) or ()]
+
     lp = content.length_plan
     words_legacy = L.count_words(" ".join(legacy))
     words_content = L.count_words(" ".join(written))
@@ -141,6 +146,7 @@ async def one(gen, kind: str, question: str) -> dict:
                    "padding": L.padding_hits(" ".join(legacy)),
                    "contract": _contract(legacy),
                    "write_seconds": round(legacy_seconds, 1),
+                   "score_check": checked(legacy_notes),
                    "usage": usage(legacy_notes)},
         "content": {"script": written, "words": words_content,
                     "estimated_sec": L.estimated_seconds(words_content),
@@ -151,6 +157,7 @@ async def one(gen, kind: str, question: str) -> dict:
                     "held": lp.held_record() if lp else [],
                     "plan_seconds": round(plan_seconds, 1),
                     "write_seconds": round(content_seconds, 1),
+                    "score_check": checked(content_notes),
                     "usage": usage(content_notes)},
         "prepare_seconds": round(prepare_seconds, 1),
         "live": live_said(prepared),
@@ -273,6 +280,7 @@ def report(rows: list, expectations: dict) -> str:
              and (r["content"]["record"] or {}).get("status") != L.STATUS_INSUFFICIENT]
     out.append(f"- over the ceiling: {len(broken)}; under the floor without "
                f"`insufficient_material`: {len(short)}")
+    out += [""] + score_check(rows)
     out += [""] + acceptance(rows)
     out.append("")
     for r in rows:
@@ -297,7 +305,16 @@ def report(rows: list, expectations: dict) -> str:
             f"{r.get('live', {}).get('attempts')}",
             f"- planning added {r['content']['plan_seconds']}s; usage legacy "
             f"{r['legacy']['usage']} / content {r['content']['usage']}",
-            "", "**Selected beats**", ""]
+            "", "**Score check**", ""]
+        for arm in ("legacy", "content"):
+            for d in r[arm].get("score_check", []):
+                out.append(f"- {arm}, {d.get('outcome')} ({d.get('reason')}, "
+                           f"board {d.get('board')}): {d.get('sentence')!r}"
+                           + (f" -> {d.get('became')!r}" if d.get("became") else "")
+                           + f" - {d.get('why')}")
+        if not any(r[arm].get("score_check") for arm in ("legacy", "content")):
+            out.append("(nothing removed or altered)")
+        out += ["", "**Selected beats**", ""]
         out += [f"{i}. {b['summary']} ({b['size']}, p{b['priority']}) - {b['why_it_matters']}"
                 for i, b in enumerate(r["content"]["selected"], 1)] or ["(none)"]
         out += ["", "**Held**", ""]
@@ -306,6 +323,19 @@ def report(rows: list, expectations: dict) -> str:
                 "| " + " ".join(r["legacy"]["script"]).replace("|", "/") + " | "
                 + " ".join(r["content"]["script"]).replace("|", "/") + " |", ""]
     return "\n".join(out) + "\n"
+
+
+def score_check(rows: list) -> list:
+    """Removals and alterations per episode (D11, S5): the numbers to set
+    beside a run on Main, whose job log counts the same from its warnings."""
+    out = ["## Score check", "", "| | episodes | removed | altered |", "|---|---|---|---|"]
+    for arm in ("legacy", "content"):
+        done = [r[arm] for r in rows if arm in r]
+        ds = [d for a in done for d in a.get("score_check", [])]
+        out.append(f"| {arm} | {len(done)} | "
+                   f"{sum(d.get('outcome') == 'removed' for d in ds)} | "
+                   f"{sum(d.get('outcome') == 'altered' for d in ds)} |")
+    return out
 
 
 async def main() -> int:

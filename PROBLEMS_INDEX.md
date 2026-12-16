@@ -922,3 +922,18 @@ and `limit` = Lines.
 | 55837 | 97 | 929. Episode quality, phase 3: the close is kept, in code (2026-12-16) |
 | 55934 | 79 | 930. Episode quality, phase 4: one contract (2026-12-16) |
 | 56013 | 86 | 931. Episode quality, phase 5: the structure is heard (2026-12-16) |
+| 56099 | 92 | 932. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16) |
+| 56191 | 51 | 933. The score check, S1.2: three patterns stop matching what they are not (2026-12-16) |
+| 56242 | 54 | 934. The score check, S1.3: it asks whose sentence it is (2026-12-16) |
+| 56296 | 69 | 935. The score check, S2: reporting owns every other game (2026-12-16) |
+| 56365 | 19 | 936. The score check: a period with no scoreboard stays held (2026-12-16) |
+| 56384 | 51 | 937. The score check, S3: the scoreboard's own game, however it is said (2026-12-16) |
+| 56435 | 44 | 938. The score check, S4: what the writer is told with no scoreboard (2026-12-16) |
+| 56479 | 50 | 939. The score check, S5: the first paid run, before and after (2026-12-16) |
+| 56529 | 33 | 940. The score check: the five patterns S5's paid run found (2026-12-16) |
+| 56562 | 48 | 941. The score check: S5's second paid run, two bugs and five patterns (2026-12-16) |
+| 56610 | 41 | 942. The score check: S5's third paid run, records and four patterns (2026-12-16) |
+| 56651 | 58 | 943. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16) |
+| 56709 | 27 | 944. The score check: one report is enough, the asked team's final too (2026-12-16) |
+| 56736 | 46 | 945. The score check: S5's fifth paid run, five true sentences (2026-12-16) |
+| 56782 | 50 | 946. The score check: the branch review, six openings closed (2026-12-16) |
