@@ -21,6 +21,12 @@ With DATABASE_URL set, `db.connect` reads the same tables in Postgres.
     python tools/length_report.py                    # last 14 days
     python tools/length_report.py --days 3 --json    # machine-readable
     python tools/length_report.py --cap 135 --target 90
+    python tools/length_report.py --since 2026-12-11  # before/after a change
+
+`--since` splits every share by when the script was written (§918), so
+"over 2:15" can be read for episodes written under §882's cap alone. Each
+episode also says how many times its kept script was voiced, and in which
+voices, so a cut can be told from a re-voicing of the same script.
 
 Run where the production data is (a Render shell); here it reports nothing.
 """
@@ -202,8 +208,31 @@ def summarise(episodes: list, cap: float, target: float) -> dict:
         if ep["wpm"]:
             voices[ep["voice"] or "?"].append(ep["wpm"])
     out["wpm_by_voice"] = {v: spread(r) for v, r in sorted(voices.items())}
+    # One kept script voiced in several voices is several rows here (§918):
+    # a cut in one voice and a whole reading in another is one script.
+    per_key: dict = {}
+    for ep in episodes:
+        per_key.setdefault(ep.get("key") or id(ep), set()).add(ep.get("voice") or "?")
+    out["voicings"] = {
+        "scripts": len(per_key), "audio_rows": len(episodes),
+        "voiced_more_than_once": sum(1 for v in per_key.values() if len(v) > 1),
+        "voices_per_script": spread([len(v) for v in per_key.values()]),
+    }
     out["configured_wpm"] = episode_length.config()["voice_wpm"]
     return out
+
+
+def split_since(episodes: list, date: str, cap: float, target: float) -> dict:
+    """The report twice: scripts written before `date` (UTC) and from it on
+    (§918). A row whose script has no written time counts as before."""
+    import datetime as _dt
+
+    at = _dt.datetime.strptime(date, "%Y-%m-%d").replace(
+        tzinfo=_dt.timezone.utc).timestamp()
+    after = [e for e in episodes if (e.get("written") or 0) >= at]
+    before = [e for e in episodes if (e.get("written") or 0) < at]
+    return {"date": date, "before": summarise(before, cap, target),
+            "after": summarise(after, cap, target)}
 
 
 def _count(items) -> dict:
@@ -227,6 +256,8 @@ def collect(scripts_db: str, quality_db: str, days: float) -> list:
             meta = {r[0]: r[1:] for r in conn.execute(
                 "SELECT key, origin, minutes, query, thread, threads FROM scripts"
             ).fetchall()}
+            # When each script was written (§918's `--since`).
+            written = dict(conn.execute("SELECT key, created FROM scripts").fetchall())
     except Exception as exc:  # noqa: BLE001 - a machine with no episodes
         print(f"(no kept episodes here: {exc})", file=sys.stderr)
         return []
@@ -267,6 +298,7 @@ def collect(scripts_db: str, quality_db: str, days: float) -> list:
             "tail": tail_seconds(sentences, starts, seconds, wpm),
             "type": episode_type(origin, minutes, query, next_lines),
             "length": length,
+            "written": written.get(key),
         })
     return episodes
 
@@ -329,6 +361,25 @@ def render(report: dict) -> str:
         lines.append("\n  speaking rate by voice:")
         for voice, s in report["wpm_by_voice"].items():
             lines.append(_row(voice[:14], s))
+    v = report.get("voicings") or {}
+    if v.get("scripts"):
+        lines.append(f"\n  voicings: {v['audio_rows']} kept audio rows from "
+                     f"{v['scripts']} scripts; {v['voiced_more_than_once']} "
+                     "script(s) voiced in more than one voice")
+    split = report.get("since")
+    if split:
+        lines.append(f"\n  written before / after {split['date']}:")
+        names = list(dict.fromkeys(list(split["before"]["types"])
+                                   + list(split["after"]["types"])))
+        for name in names:
+            b = split["before"]["types"].get(name) or {}
+            a = split["after"]["types"].get(name) or {}
+            lines.append(
+                f"    {name:<10} n {b.get('episodes', 0)} / {a.get('episodes', 0)}"
+                f"   over {_mmss(cap)} {_pct(b.get('over_cap'))} / {_pct(a.get('over_cap'))}"
+                f"   under 1:50 {_pct(b.get('under_1m50'))} / {_pct(a.get('under_1m50'))}"
+                f"   median {_mmss((b.get('seconds') or {}).get('median'))} / "
+                f"{_mmss((a.get('seconds') or {}).get('median'))}")
     return "\n".join(lines)
 
 
@@ -342,13 +393,18 @@ def main(argv=None) -> int:
     parser.add_argument("--cap", type=float, default=limits.ceiling_sec)
     parser.add_argument("--target", type=float, default=limits.target_sec)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--since", default="",
+                        help="YYYY-MM-DD: split every share by scripts written "
+                             "before and after it (UTC)")
     args = parser.parse_args(argv)
     scripts_db = args.scripts_db or data_path("CACHE_PATH", "scripts.db",
                                               settings.cache_path)
     quality_db = args.quality_db or data_path("EPISODE_QUALITY_DB",
                                               "episode_quality.db", None)
-    report = summarise(collect(scripts_db, quality_db, args.days),
-                       args.cap, args.target)
+    episodes = collect(scripts_db, quality_db, args.days)
+    report = summarise(episodes, args.cap, args.target)
+    if args.since:
+        report["since"] = split_since(episodes, args.since, args.cap, args.target)
     print(json.dumps(report, indent=1) if args.json else render(report))
     return 0
 

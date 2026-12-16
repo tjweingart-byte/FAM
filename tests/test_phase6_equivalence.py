@@ -326,15 +326,6 @@ def test_topups_off_is_the_default_on_both_paths(minutes):
     assert legacy.topups == 0 and phase6.topups == 0
 
 
-@pytest.mark.parametrize("minutes", [3, 5])
-def test_topups_on_behave_the_same_on_both_paths(minutes):
-    plan = plan_episode("q", minutes)
-    legacy, phase6 = both(minutes, 0.5, allow_topups=True)
-    assert phase6.topups == legacy.topups > 0
-    assert phase6.seconds <= plan.target_seconds + OVERRUN_GRACE
-    _same_prefix(legacy, phase6)
-
-
 # ==========================================================================
 # Two streams, two assemblers
 # ==========================================================================

@@ -68,6 +68,12 @@ ALIASES = {
 #: Every key the reader knows; anything else written at the top is recorded
 #: as a section it could not speak (`unknown`).
 _KNOWN = frozenset(ALIASES.values())
+#: A key the writer added for its own working ("lede_check", "_note"):
+#: never a section, never an error (§918).
+_OWN_KEY = re.compile(r"^_|_(?:check|note|notes|count)$")
+#: How much of what was read an error about a lost place shows (§918).
+_LOST_TAIL = 120
+
 #: The field a body paragraph written as an object (`{"text": ...}`) is
 #: spoken from, in order; failing all of them, its longest string.
 _PARAGRAPH_FIELDS = ("text", "paragraph", "content", "body", "sentences",
@@ -199,12 +205,24 @@ class StructuredStream:
         #: A body paragraph written as an object: its fields so far (§903).
         self.item: dict = {}
         self.subkey = ""
+        #: A '"' met inside a value string, and what has followed it: held
+        #: until it is clear whether it ends the string or is a quotation
+        #: mark the writer did not escape (§918).
+        self.quote = ""
+        #: Everything the writer wrote, for the closing lines of an object
+        #: that never closed, and for an error's context (§918).
+        self.raw = ""
+        #: Top-level "keys" that were only punctuation: the reader had lost
+        #: its place in the JSON (§918), with what it had read.
+        self.lost_place: list = []
 
     # -- feeding -------------------------------------------------------------
     def feed(self, text: str) -> str:
         """The writer's next text; returns what may be read as speech."""
         out: list = []
-        for ch in str(text or ""):
+        text = str(text or "")
+        self.raw += text
+        for ch in text:
             out.append(self._char(ch))
         return "".join(out)
 
@@ -220,8 +238,25 @@ class StructuredStream:
         if self.mode != "json":
             return ""
         out = []
+        if self.quote:
+            # The answer ended on a held '"': it closed its string.
+            held, self.quote = self.quote[1:], ""
+            out.append(self._string_end())
+            for ch in held:
+                out.append(self._char(ch))
+            if self.mode != "json":
+                return "".join(out)
         if self.in_string and not self.string_is_key and self.key in _STREAMED:
             out.append(self._flush(self.sections[self.key], final=True))
+        # An object that never closed (§918): its closing lines, if the
+        # writer wrote them, are still the episode's title and ways down.
+        at = self.raw.rfind("<<TITLE")
+        if at < 0:
+            at = min((i for i in (self.raw.rfind("<<" + k) for k in
+                                  ("SUMMARY", "CATEGORY", "NEXT", "THREADS"))
+                      if i >= 0), default=-1)
+        if at >= 0:
+            out.append("\n" + self.raw[at:])
         return "".join(out)
 
     # -- the reader, one character at a time ---------------------------------
@@ -305,14 +340,42 @@ class StructuredStream:
         return ""
 
     def _string_char(self, ch: str) -> str:
+        if self.quote:
+            return self._quoted(ch)
         if self.escape:
             return self._escaped(ch)
         if ch == "\\":
             self.escape = "\\"
             return ""
         if ch == '"':
-            return self._string_end()
+            if self.string_is_key:
+                return self._string_end()
+            self.quote = ch
+            return ""
         return self._string_text(ch)
+
+    def _quoted(self, ch: str) -> str:
+        """A '"' inside a value string ends it only when what follows is
+        structure (§918): `}`, `]` or `:`, or a `,` before `"`, `{` or `[`.
+        Anything else - a word, a full stop - and it was a quotation mark
+        the writer did not escape, kept in its sentence. News quotes people,
+        and one unescaped mark used to cost the rest of the episode."""
+        self.quote += ch
+        rest = self.quote[1:].lstrip()
+        if not rest:
+            return ""
+        if rest[0] == ",":
+            after = rest[1:].lstrip()
+            if not after:
+                return ""
+            ends = after[0] in '"{['
+        else:
+            ends = rest[0] in "}]:"
+        held, self.quote = self.quote[1:], ""
+        out = [self._string_end() if ends else self._string_text('"')]
+        for c in held:
+            out.append(self._char(c))
+        return "".join(out)
 
     def _escaped(self, ch: str) -> str:
         if self.escape == "\\":
@@ -353,9 +416,14 @@ class StructuredStream:
         if self.string_is_key:
             if len(self.stack) == 1:
                 self.key = canonical_key(value)
-                # A key the writer marks as its own ("_note") is never a
-                # section: not spoken, and not an error (§903's eval).
-                if (self.key not in _KNOWN and not self.key.startswith("_")
+                # A key the writer marks as its own ("_note", "lede_check")
+                # is never a section: not spoken, and not an error (§903's
+                # eval, §918).
+                if not re.search(r"[a-z0-9]", self.key):
+                    # Only punctuation: not a name the writer chose, but the
+                    # reader lost in the JSON (§918).
+                    self.lost_place.append(self.raw[-_LOST_TAIL:])
+                elif (self.key not in _KNOWN and not _OWN_KEY.search(self.key)
                         and self.key not in self.unknown):
                     self.unknown.append(self.key)
             elif len(self.stack) == 3:
@@ -487,6 +555,8 @@ class StructuredStream:
         out["close_lost"] = self.close_lost
         if self.unknown:
             out["unknown_sections"] = list(self.unknown)
+        if self.lost_place:
+            out["lost_place"] = len(self.lost_place)
         if self.stray:
             out["stray_chars"] = len(self.stray)
         return out

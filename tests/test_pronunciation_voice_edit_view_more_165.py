@@ -410,3 +410,100 @@ def test_view_more_asks_for_sixteen_and_has_a_refresh():
     # Less the rail's own tiles on Made for you's first page (§286).
     assert "SECTION_PAGE - head.length" in html and '"&page_size=" + size' in html
     assert T.VIEW_MORE_PAGE == 16
+
+
+# --------------------------------------------------------------------------
+# §918: a pronunciation line in whatever form it was written, and a stray "<<"
+# --------------------------------------------------------------------------
+_HEAD = ("The first written record of a decorated tree comes from Alsace. "
+         "A town paid a forester to guard the firs. ")
+_REST = ("Strasbourg Cathedral raised a tree in 1539. Merchants hung apples "
+         "on it. The custom spread along the Rhine. By the 1840s it had "
+         "reached London.\n<<TITLE: Where the indoor tree began>>\n"
+         "<<SUMMARY: x>>\n<<CATEGORY: History>>\n<<NEXT: how it crossed the sea>>\n"
+         "<<THREADS: a | b>>")
+
+
+def _spoken(text, step=48):
+    notes = script_generator.ScriptNotes()
+    plan = plan_episode("where did the indoor christmas tree begin", 1.5)
+    reader = script_generator._ScriptReader(plan, notes)
+    out = []
+    for i in range(0, len(text), step):
+        out += reader.feed(text[i:i + step])
+    out += reader.finish()
+    return [str(s) for s in out], notes
+
+
+@pytest.mark.parametrize("form", [
+    "<<SAY: Sélestat = say-lay-STAH>>",
+    "SAY: Sélestat = say-lay-STAH",
+    "**SAY: Sélestat = say-lay-STAH**",
+    "<SAY: Sélestat = say-lay-STAH>",
+    "[SAY: Sélestat = say-lay-STAH]",
+    "<<SAY: Sélestat: say-lay-STAH>>",
+    "<<SAY: Sélestat (say-lay-STAH)>>",
+    "<<SAY: Sélestat = say-lay-STAH>",
+    "< <SAY: Sélestat = say-lay-STAH> >",
+])
+@pytest.mark.parametrize("step", [1, 7, 48])
+def test_a_pronunciation_line_in_any_form_is_taken_out_and_learned(lexicon, form, step):
+    spoken, notes = _spoken(_HEAD + form + "\n\n" + _REST, step)
+    said = " ".join(spoken)
+    assert "SAY" not in said and "=" not in said and "STAH" not in said
+    assert "<" not in said and ">" not in said
+    assert len(spoken) == 6, spoken
+    assert "Strasbourg Cathedral raised a tree in 1539." in spoken
+    assert ("Sélestat", "say-lay-STAH") in notes.pronunciations
+    assert notes.title == "Where the indoor tree began"
+    assert all("\n" not in s for s in spoken)
+
+
+def test_a_two_word_name_is_learned(lexicon):
+    _, notes = _spoken(_HEAD + "SAY: Khan Younis = KAHN yoo-NEES\n" + _REST)
+    assert ("Khan Younis", "KAHN yoo-NEES") in notes.pronunciations
+
+
+def test_one_run_into_a_sentence_is_taken_out(lexicon):
+    spoken, notes = _spoken("One thing first. SAY: Keawe = keh-AH-veh Next "
+                            "sentence is here. " + _REST)
+    assert ("Keawe", "keh-AH-veh") in notes.pronunciations
+    assert "Next sentence is here." in spoken
+    assert not any("SAY" in s for s in spoken)
+
+
+def test_one_as_the_very_first_thing(lexicon):
+    spoken, notes = _spoken("SAY: Sélestat = say-lay-STAH\n" + _HEAD + _REST)
+    assert spoken[0] == "The first written record of a decorated tree comes from Alsace."
+    assert ("Sélestat", "say-lay-STAH") in notes.pronunciations
+
+
+@pytest.mark.parametrize("prose", [
+    "They say: nothing has changed. Critics SAY otherwise, and x = y is maths.",
+    "The sign read SAY NO TO DRUGS. Say it plainly: rates fell.",
+])
+def test_ordinary_prose_is_left_alone(lexicon, prose):
+    spoken, notes = _spoken(prose + " " + _REST)
+    assert " ".join(spoken).startswith(prose)
+    assert not notes.pronunciations
+
+
+def test_a_stray_marker_costs_its_line_never_the_episode(lexicon):
+    import pipeline_errors
+    spoken, notes = _spoken(_HEAD + "<<NOTE: check the date>>\n" + _REST)
+    assert len(spoken) == 6
+    assert notes.title == "Where the indoor tree began"
+
+
+def test_a_closing_block_still_speaks_nothing_after_it(lexicon):
+    title = "<<TITLE: " + "a very long title that goes on " * 6 + ">>\n"
+    spoken, _ = _spoken(_HEAD + "It ended there.\n" + title
+                        + "This is not speech. Nor is this.\n<<NEXT: x>>")
+    assert spoken[-1] == "It ended there."
+
+
+@pytest.mark.parametrize("step", [1, 2, 3])
+def test_a_marker_split_across_events_is_still_held(lexicon, step):
+    spoken, notes = _spoken(_HEAD + _REST, step)
+    assert not any("<" in s or "TITLE" in s for s in spoken)
+    assert notes.title == "Where the indoor tree began"

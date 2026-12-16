@@ -2972,19 +2972,25 @@ def _take_brief_names(plan: EpisodePlan) -> None:
 
 
 def _take_pronunciations(buffer: str, notes: "ScriptNotes | None",
-                         keep: bool = True) -> str:
-    """Take every complete `<<SAY:>>` line out of `buffer`, keeping (or, for
-    a personal episode, holding) what it says."""
-    if not pronunciation.SAY_MARKER.search(buffer):
+                         keep: bool = True, final: bool = False) -> str:
+    """Take every complete pronunciation line out of `buffer`, in any form
+    the writer wrote it (§918), keeping (or, for a personal episode,
+    holding) what it says. `final` is the end of the answer: until then a
+    line that reaches the end of what has arrived waits to be whole."""
+    if not pronunciation.has_marker(buffer):
         return buffer
-    pairs = pronunciation.parse_markers(buffer)
+    pairs = pronunciation.parse_markers(buffer, final)
     if pairs:
         pronunciation.learn(pairs, "writer", keep=keep)
         if notes is not None:
             notes.pronunciations = tuple(notes.pronunciations) + tuple(pairs)
-    # Only complete lines go; a half-written one stays until it is whole.
-    return pronunciation.strip_markers(buffer).lstrip() if buffer.lstrip().startswith("<<") \
-        else pronunciation.strip_markers(buffer)
+    found = pronunciation._say_matches(buffer, final)
+    stripped = pronunciation.strip_markers(buffer, final)
+    # A script that opened on one starts at its first word.
+    lead = len(buffer) - len(buffer.lstrip())
+    if found and found[0][0] <= lead:
+        return stripped.lstrip()
+    return stripped
 
 
 #: How much of a batched answer `_ScriptReader` is fed at a time - about what
@@ -3427,12 +3433,13 @@ class _ScriptReader:
         # the moment each line is complete - before the sentence that names
         # them reaches the voice - and taken out of the text, so the "<<"
         # below never holds the episode back behind one.
-        if "<<" in self.buffer:
+        if "<<" in self.buffer or "SAY" in self.buffer:
             self.buffer = _take_pronunciations(self.buffer, self.notes, self.shared)
-        # Everything from "<<" onwards is the go-deeper marker rather than
-        # speech, and it can arrive split across events. Hold it back instead
-        # of letting the sentence splitter reach it.
-        speech, marker, rest = self.buffer.partition("<<")
+        # From a closing marker ("<<TITLE:" ...) onwards is metadata rather
+        # than speech, and it can arrive split across events. Hold it back
+        # instead of letting the sentence splitter reach it. A "<<" that is
+        # no marker costs its line, never the rest of the episode (§918).
+        speech, held = self._hold_markers()
         while True:
             match = find_sentence_end(speech)
             if not match:
@@ -3450,8 +3457,40 @@ class _ScriptReader:
                     and self.repeats.allow(sentence):
                 self.emitted_words += count_words(sentence)
                 out.append(self._checked(sentence))
-        self.buffer = speech + marker + rest
+        self.buffer = speech + held
         return out
+
+    def _hold_markers(self) -> tuple[str, str]:
+        """`self.buffer` cut into what may be read as speech and what is held
+        from the first marker on (§918). A "<<" is held while what follows
+        could still be a marker's name; from a closing marker on, everything
+        is metadata, as before. A "<<" line that is no marker - or a SAY
+        marker that reached its line's end unclosed - is taken out as a line
+        once the line ends, recorded, and the text after it read as speech:
+        before, everything after it was deleted in silence."""
+        start = 0
+        while True:
+            at = self.buffer.find("<<", start)
+            if at < 0:
+                return self.buffer, ""
+            after = self.buffer[at + 2:].lstrip(" \t")
+            word = re.match(r"[A-Za-z]*", after).group(0).upper()
+            if word in _CLOSING_MARKERS:
+                return self.buffer[:at], self.buffer[at:]
+            if len(word) == len(after) and any(k.startswith(word) for k in _MARKER_NAMES):
+                return self.buffer[:at], self.buffer[at:]      # still arriving
+            end = self.buffer.find("\n", at)
+            if end < 0 or (word == "SAY" and not self.buffer[end:].strip()):
+                # Its line goes on - or a pronunciation line has just ended,
+                # and is taken (and learned) once the next text arrives.
+                return self.buffer[:at], self.buffer[at:]
+            line = self.buffer[at:end]
+            log.warning("a malformed marker was removed: %r", line[:120])
+            pipeline_errors.record(
+                "writer", "a malformed marker was removed", line[:160],
+                getattr(self.plan, "query", ""), pipeline_errors.NOTICE)
+            self.buffer = self.buffer[:at] + self.buffer[end + 1:]
+            start = at
 
     def _may_say(self, sentence: str) -> bool:
         """The opening check, then the material check (§628). The opening
@@ -3469,18 +3508,26 @@ class _ScriptReader:
         """The tail, and what the writer said that is not spoken.
 
         `cut_off` is a script stopped by its token ceiling (§270): its tail
-        is spoken only when it is a whole sentence, never half of one.
+        is spoken only when it is a whole sentence, never half of one. A
+        script FAM stopped itself at its word valve is the same (§918): the
+        buffer then always holds the start of the next sentence, and it is
+        never said. A writer that ended on its own without a full stop is
+        given one.
         """
         out: list[str] = []
         if self.structured is not None:
             # What the JSON still owed (a section cut off mid-way), read as
             # sentences before the tail; then the structure's record.
             out.extend(self._feed_text(self.structured.finish()))
-        self.buffer = _take_pronunciations(self.buffer, self.notes, self.shared)
+        self.buffer = _take_pronunciations(self.buffer, self.notes, self.shared,
+                                           final=True)
         tail = clean_for_speech(self.buffer)
-        if cut_off and tail and not re.search(r"[.!?…][\"'”’)\]]*\s*$", tail):
-            log.info("writer cut off mid-sentence; not speaking %r", tail[-80:])
-            tail = ""
+        if tail and not _TERMINATED.search(tail):
+            if cut_off or self.over_budget:
+                log.info("writer stopped mid-sentence; not speaking %r", tail[-80:])
+                tail = ""
+            else:
+                tail = tail.rstrip() + "."
         tail = self.scores.reword(tail)
         tail = self.scores.mend(tail) if tail else tail
         if tail and self.figures.allow(tail) \
@@ -3620,6 +3667,10 @@ class _ScriptReader:
                 pipeline_errors.record(
                     "writer", "the writer named a section the reader does not know",
                     "not spoken: " + ", ".join(stream.unknown), query)
+            for tail in getattr(stream, "lost_place", ()):
+                pipeline_errors.record(
+                    "writer", "the reader lost its place in the script's JSON",
+                    "it had read: " + " ".join(str(tail).split()), query)
         except Exception:  # noqa: BLE001 - a record never costs an episode
             log.warning("could not record the structure", exc_info=True)
 
@@ -3676,6 +3727,25 @@ class _ScriptReader:
         budget = int(getattr(self.plan, "word_budget", 0) or 0)
         if cut_off or not words or not budget:
             return
+        if self.structured is not None:
+            # A structured script is judged against its kind's floor, not
+            # 70% of the planner's budget, which its prompt never shows it
+            # (§918): "176 of about 310 words" was two length systems
+            # disagreeing, not a short episode.
+            kind = getattr(self.plan, "length_kind", "") or ""
+            try:
+                import episode_length
+
+                floor = int(episode_length.limits_for(kind).floor_words) if kind else 0
+            except Exception:  # noqa: BLE001 - a notice never costs an episode
+                floor = 0
+            if not floor or words >= floor:
+                return
+            pipeline_errors.record(
+                "writer", "script well under its length",
+                f"{words} words, under the {kind} floor of {floor}",
+                self.plan.query, pipeline_errors.NOTICE)
+            return
         if words >= budget * SHORT_SCRIPT_SHARE:
             return
         pipeline_errors.record(
@@ -3696,7 +3766,10 @@ def _refusal_line(message) -> str:
         return ""
     detail = getattr(message, "stop_details", None)
     reason = getattr(detail, "explanation", None) or "the request was declined"
-    return clean_for_speech(f"I can't put together a briefing on that. {reason}")
+    line = clean_for_speech(f"I can't put together a briefing on that. {reason}")
+    # A sentence ends as one, or the gate in front of the voice keeps it
+    # back (§918).
+    return line if _TERMINATED.search(line) else line.rstrip() + "."
 
 
 #: Sounds, not words (§879). The owner, 12.11: "random loud noises come up
@@ -3731,6 +3804,47 @@ def drop_sounds(text: str) -> str:
     return kept[:1].upper() + kept[1:]
 
 
+#: The markers a writer may write, and those that open its closing lines:
+#: from one of those on, everything is metadata (§918).
+_CLOSING_MARKERS = ("TITLE", "SUMMARY", "CATEGORY", "NEXT", "THREADS")
+_MARKER_NAMES = ("SAY",) + _CLOSING_MARKERS
+
+#: A sentence that ends as a sentence does: terminal mark, then closers.
+_TERMINATED = re.compile(r"[.!?…][\"'”’)\]]*\s*$")
+
+
+#: What is never part of a spoken sentence (§918): a marker's brackets, or
+#: what is left of a pronunciation line.
+_NOT_SPEECH = re.compile(r"<<[^<>]*>>|<[^<>]*>|[<>]|\bSAY\s*[:=][^.!?]*?=\s*[A-Za-z'-]+")
+_WORDS_OF_LETTERS = re.compile(r"[^\W\d_]{2,}")
+
+
+def speakable_sentence(sentence: str) -> tuple[str, str]:
+    """The one gate in front of the voice (§918): `(sentence, "")` when it is
+    a sentence, `(mended, why)` when a mechanical mend made it one, and
+    `("", why)` when it is not one and is never said.
+
+    A sentence ends in terminal punctuation, holds at least two words of
+    letters (`],. :.` does not), and holds no marker or pronunciation-line
+    remnant. Three defects of one class - half a sentence, JSON punctuation
+    and a SAY line - each reached the voice because nothing looked."""
+    text = str(sentence or "").strip()
+    if not text:
+        return "", "empty"
+    why = ""
+    if _NOT_SPEECH.search(text):
+        why = "a marker's remnant"
+        mended = " ".join(_NOT_SPEECH.sub(" ", text).split())
+        if len(_WORDS_OF_LETTERS.findall(mended)) < 5:
+            return "", why
+        text = mended
+    if len(_WORDS_OF_LETTERS.findall(text)) < 2:
+        return "", "no words"
+    if not _TERMINATED.search(text):
+        return "", "half a sentence"
+    return text, why
+
+
 def clean_for_speech(text: str) -> str:
     """Strip anything the model may have added that should not be spoken."""
     # The go-deeper marker, and any half-written one: everything from an
@@ -3747,7 +3861,8 @@ def clean_for_speech(text: str) -> str:
     text = re.sub(r"\((?:music|sfx|pause|beat|sound)[^)]*\)", "", text, flags=re.I)
     text = _MARKDOWN.sub("", text)
     text = re.sub(r"^\s*(?:host|narrator|intro|outro)\s*:\s*", "", text, flags=re.I | re.M)
-    text = re.sub(r"[ \t]+", " ", text)
+    # Newlines too (§918): a caption never carries a line break.
+    text = re.sub(r"\s+", " ", text)
     text = drop_sounds(text)
     # The one thing FAM will not say (§171): a slur becomes "a slur". Here,
     # because every sentence any writer yields - search, prefetch, DailyFAM,
@@ -3828,8 +3943,23 @@ def _writer_path(notes) -> str:
     return "search"
 
 
+def _gate(sentence, plan):
+    """`speakable_sentence`, recorded on /admin with the text whenever it
+    acts (§918). Report-first is not appropriate here: every case is
+    audible. A `Repair` passes untouched: its rewrite is gated after."""
+    if not isinstance(sentence, str):
+        return sentence
+    kept, why = speakable_sentence(sentence)
+    if why:
+        pipeline_errors.record(
+            "writer", "a sentence was mended before the voice" if kept else
+            "a sentence that was not speech was kept from the voice",
+            f"{why}: {sentence[:200]}", getattr(plan, "query", ""))
+    return kept
+
+
 def _writer_outcome(message, plan, notes, model, batched: bool = False,
-                    over_budget: bool = False) -> str:
+                    over_budget: bool = False, emitted: int | None = None) -> str:
     """How a writer call ended: `ok`, `refused`, `over_budget` or
     `out_of_room` - the last recorded on /admin's errors, because the script
     was cut off (§271). A script FAM stopped itself at the word budget is
@@ -3839,6 +3969,13 @@ def _writer_outcome(message, plan, notes, model, batched: bool = False,
     if stop == "refusal":
         return "refused"
     if over_budget:
+        # With its question (§918): a step count alone could not say which
+        # episode the valve stopped.
+        budget = getattr(plan, "max_words", 0) or 0
+        pipeline_errors.record(
+            "writer", "stopped at its word valve" + (" (batch)" if batched else ""),
+            f"{emitted if emitted is not None else '?'} of about {budget} words",
+            getattr(plan, "query", ""), pipeline_errors.NOTICE)
         return "over_budget"
     if stop == "max_tokens":
         pipeline_errors.record(
@@ -5189,6 +5326,9 @@ class ScriptGenerator:
         said: list = []
         try:
             async for sentence in written:
+                sentence = _gate(sentence, plan)
+                if not sentence:
+                    continue
                 said.append(sentence)
                 yield sentence
         finally:
@@ -5199,6 +5339,9 @@ class ScriptGenerator:
         more = self._continue_if_short(plan, notes, said)
         try:
             async for sentence in more:
+                sentence = _gate(sentence, plan)
+                if not sentence:
+                    continue
                 said.append(sentence)
                 yield sentence
         finally:
@@ -5440,7 +5583,8 @@ class ScriptGenerator:
         writer_warm.note_used(model, request["output_config"]["effort"])
         refused = _refusal_line(final)
         outcome = _writer_outcome(final, plan, notes, model,
-                                  over_budget=reader.over_budget)
+                                  over_budget=reader.over_budget,
+            emitted=reader.emitted_words)
         reader.note_if_short(outcome)
         _writer_ended(path, outcome, first_word, time.monotonic() - started)
         if refused:
@@ -5513,9 +5657,10 @@ class ScriptGenerator:
 
         async def finish(stream_):
             """The tail, in the order `stream_prepared` keeps: past the
-            budget it is spoken before the rest of the stream is read;
-            otherwise after, so a script cut off by its ceiling does not
-            speak half a sentence (§270)."""
+            budget it is read before the rest of the stream (and an
+            unfinished one is never spoken, §918); otherwise after, so a
+            script cut off by its ceiling does not speak half a sentence
+            (§270)."""
             if ctx["over"]:
                 tail = reader.finish()
             else:
@@ -5644,7 +5789,8 @@ class ScriptGenerator:
             _tandem_count(state)
         writer_warm.note_used(model, request["output_config"]["effort"])
         refused = _refusal_line(final)
-        outcome = _writer_outcome(final, plan, notes, model, over_budget=reader.over_budget)
+        outcome = _writer_outcome(final, plan, notes, model, over_budget=reader.over_budget,
+            emitted=reader.emitted_words)
         reader.note_if_short(outcome)
         _writer_ended(path, outcome, ctx["first_word"], time.monotonic() - started)
         if refused:
@@ -5730,7 +5876,10 @@ class ScriptGenerator:
         model, _effort = writer_for(notes)
         try:
             message = await asyncio.wait_for(self.client.messages.create(
-                model=model, max_tokens=300, system=REPAIR_INSTRUCTIONS,
+                model=model,
+                max_tokens=max(300, int(settings.supervisor_repair_max_tokens)),
+                system=REPAIR_INSTRUCTIONS,
+                output_config={"effort": _effort or "low"},
                 messages=[{"role": "user", "content": supervisor_checks.repair_prompt(
                     checker, item.sentence, item.why)}]),
                 timeout=max(0.1, float(settings.supervisor_repair_timeout_seconds)))
@@ -5745,6 +5894,11 @@ class ScriptGenerator:
             if getattr(block, "type", "") == "text").strip())
         if not text or text.strip(" .").upper() == "NONE":
             return dropped("the writer had no true version")
+        # A reply cut at its ceiling, or one that does not end a sentence,
+        # is half a sentence: never spoken (§918).
+        if getattr(message, "stop_reason", None) == "max_tokens" \
+                or not _TERMINATED.search(text):
+            return dropped("the rewrite was cut off")
         if not reader.recheck(text):
             return dropped("the rewrite failed again")
         summary.setdefault("repaired", []).append({"text": item.sentence[:240],
@@ -5797,7 +5951,8 @@ class ScriptGenerator:
         outcome = _writer_outcome(
             message, plan, notes, getattr(message, "model", None)
             or writer_for(notes)[0], batched=True,
-            over_budget=reader.over_budget)
+            over_budget=reader.over_budget,
+            emitted=reader.emitted_words)
         reader.note_if_short(outcome)
         _writer_ended("ahead", outcome, None, None)
         # The model the batch answered with, as the API says it.
@@ -5815,58 +5970,9 @@ class ScriptGenerator:
         credit = market_credit(plan, notes)     # last, as a stream ends (§566)
         if credit:
             out.append(credit)
-        return out
+        gated = (_gate(s, plan) if isinstance(s, str) else s for s in out)
+        return [s for s in gated if s]
 
-    async def top_up(
-        self, plan: EpisodePlan, spoken_so_far: str, words_needed: int,
-        notes: ScriptNotes | None = None,
-    ) -> AsyncIterator[str]:
-        """Ask for a short continuation when the episode is running short.
-
-        Kept deliberately small and web-search-free: this call happens while the
-        listener is already hearing audio, so latency matters more than depth,
-        and the research has already been done by the first call.
-        """
-        words_needed = max(20, min(words_needed, 400))
-        # Only the tail is sent back. The model needs to know where it is in the
-        # episode, not to re-read the whole thing - and a short prompt is a
-        # cheap prompt.
-        tail = " ".join(spoken_so_far.split()[-120:])
-        prompt = (
-            f"You are continuing a spoken briefing about: {plan.query}\n\n"
-            f"These were the last words spoken:\n<so_far>{tail}</so_far>\n\n"
-            f"Write about {words_needed} more words that continue naturally from "
-            "there, adding substance rather than restating what was said, and "
-            "finish with a clean closing sentence. Spoken prose only - no "
-            "headings, markdown or stage directions. Do not repeat the text above."
-        )
-        model = writer_for(notes)[0]
-        async with self.client.messages.stream(
-            model=model,
-            max_tokens=min(settings.max_output_tokens, 2000),
-            system=SYSTEM_PROMPT,
-            output_config={"effort": "low"},
-            messages=[{"role": "user", "content": prompt}],
-        ) as stream:
-            buffer = ""
-            async for event in stream.text_stream:
-                buffer += event
-                while True:
-                    match = find_sentence_end(buffer)
-                    if not match:
-                        break
-                    sentence = clean_for_speech(buffer[: match.end()])
-                    buffer = buffer[match.end() :]
-                    if sentence:
-                        yield sentence
-            tail_sentence = clean_for_speech(buffer)
-            if tail_sentence:
-                yield tail_sentence
-            # Small, but not free, and it happens on the episodes that already
-            # cost the most - an under-written long one. Counting it is the
-            # difference between "a 10-minute episode costs X" and a guess.
-            final = await stream.get_final_message()
-            metering.fold_call(notes, model, getattr(final, "usage", None))
 
 async def _demo() -> None:  # pragma: no cover - manual check
     plan = plan_episode("what is a heat pump", 2)

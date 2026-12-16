@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pipeline as pipeline_module
 from audio_utils import pcm_duration
 from config import Settings, settings
-from pipeline import (MAX_TAIL_SILENCE, MAX_TOPUPS, OVERRUN_GRACE,
+from pipeline import (MAX_TAIL_SILENCE, OVERRUN_GRACE,
                       GenerationStats, PodcastPipeline)
 from script_generator import plan_episode
 from speech_assembly import AssembledChunk, AssemblyPolicy
@@ -453,31 +453,19 @@ def test_a_researched_episode_speaks_one_stream(flag):
 
 
 def test_the_body_is_the_only_generation_stream_in_stream_pcm():
-    """Three pumps and three speakers - replay, body, top-up - and nothing
-    else. A fourth would be a second opinion about what the episode is."""
+    """Two pumps and two speakers - replay and body - and nothing else (the
+    top-up was deleted, §918). A third would be a second opinion about what
+    the episode is."""
     import inspect
 
     source = inspect.getsource(PodcastPipeline._stream_pcm)
-    assert source.count("self._pump_for(") == 3
+    assert source.count("self._pump_for(") == 2
     assert not hasattr(PodcastPipeline, "_answer_first")
 
 
 # ==========================================================================
-# Top-ups and cache, unchanged by the selector
+# Cache, unchanged by the selector
 # ==========================================================================
-@pytest.mark.parametrize("value", ["legacy", "phase6"])
-def test_topups_still_fill_a_short_episode(flag, monkeypatch, value):
-    flag(value)
-    monkeypatch.setattr(pipeline_module, "settings",
-                        dataclasses.replace(pipeline_module.settings,
-                                            allow_topups=True))
-    plan = plan_episode("q", 3)
-    seconds, stats = episode(3, 0.5)
-    assert 0 < stats.topups <= MAX_TOPUPS
-    assert seconds <= plan.target_seconds + OVERRUN_GRACE
-    assert seconds > 98.0, "the top-up added nothing"
-
-
 @pytest.mark.parametrize("value", ["legacy", "phase6"])
 def test_a_cached_script_replays_through_the_selected_path(flag, value):
     from cache import MemoryScriptCache

@@ -456,3 +456,112 @@ def test_a_plain_text_kind_keeps_its_margin_under_the_hard_cap():
     assert L.valve_words("roundup") >= L.limits_for("roundup").ceiling_words
     assert 90 < L.valve_seconds("roundup") <= L.valve_seconds("dailyfam") == 135
     assert L.valve_words("roundup") <= L.limits_for("").ceiling_words
+
+
+# --- §918: a quotation mark the writer did not escape -------------------------
+
+def _raw_doc(lede, body1, close="They play Dallas on December 21."):
+    """A six-section script written by hand, so a mark can be left unescaped
+    exactly as a writer leaves it."""
+    return ('{"angle": "The win puts them top.", '
+            f'"lede": "{lede}", '
+            '"nut_graf": "That puts them first in the East. One more win clinches it.", '
+            '"body_points": ["the defence", "the schedule"], '
+            f'"body": ["{body1}", "Philadelphia has three home games left."], '
+            f'"close": "{close}"}}'
+            "\n<<TITLE: Eagles top the East>>\n<<NEXT: how the Eagles clinch>>")
+
+
+def _read(text, step=7):
+    notes = sg.ScriptNotes()
+    reader = sg._ScriptReader(_structured_plan(), notes)
+    spoken = []
+    for i in range(0, len(text), step):
+        spoken += reader.feed(text[i:i + step])
+    spoken += reader.finish()
+    return [str(getattr(s, "sentence", s)) for s in spoken], notes, reader
+
+
+def _letters_only(spoken):
+    import re
+    return all(len(re.findall(r"[A-Za-z]{2,}", s)) >= 2 for s in spoken)
+
+
+def test_a_quoted_word_is_spoken_inside_its_sentence():
+    for step in (1, 3, 7, 48):
+        spoken, notes, reader = _read(_raw_doc(
+            "The Eagles beat the Giants. The coach called the stretch "
+            '"concerning" in a radio interview.',
+            "The defence held them to 61 yards."), step)
+        said = " ".join(spoken)
+        assert 'called the stretch "concerning" in a radio interview.' in said
+        assert "They play Dallas on December 21." in said
+        assert not reader.structured.unknown and not reader.structured.lost_place
+
+
+def test_a_quotation_in_the_lede_keeps_the_rest_of_its_sentence():
+    spoken, _, _ = _read(_raw_doc(
+        'The Eagles beat the Giants. Hurts left the field and said "not today" '
+        "to reporters.", "The defence held them to 61 yards."))
+    assert 'Hurts left the field and said "not today" to reporters.' in " ".join(spoken)
+
+
+def test_one_stray_mark_costs_nothing():
+    spoken, notes, reader = _read(_raw_doc(
+        "The Eagles beat the Giants. It was their fifth straight win.",
+        'The line moved to 3" on the spread.'))
+    said = " ".join(spoken)
+    assert "Philadelphia has three home games left." in said
+    assert "They play Dallas on December 21." in said
+    assert _letters_only(spoken)
+    assert not reader.structured.unknown and not reader.structured.lost_place
+    assert notes.thread == "how the Eagles clinch"
+    assert notes.title == "Eagles top the East"
+
+
+def test_a_quotation_never_closed_costs_nothing():
+    spoken, notes, reader = _read(_raw_doc(
+        "The Eagles beat the Giants. It was their fifth straight win.",
+        'The coach said "we are not good enough right now.'))
+    said = " ".join(spoken)
+    assert "Philadelphia has three home games left." in said
+    assert "They play Dallas on December 21." in said
+    assert _letters_only(spoken)
+    assert not reader.structured.unknown and not reader.structured.lost_place
+    assert notes.title == "Eagles top the East"
+
+
+def test_the_writers_own_keys_are_ignored_quietly():
+    doc = _doc()
+    doc["lede_check"] = "two sentences"
+    doc["word_count"] = 212
+    stream = _stream()
+    _feed(stream, json.dumps(doc))
+    assert stream.unknown == []
+
+
+def test_a_punctuation_key_is_a_lost_place_not_a_section():
+    stream = _stream()
+    stream.key, stream.stack = "", ["{"]
+    stream.mode, stream.expect = "json", "key"
+    stream.raw = 'x' * 200
+    for ch in '"],": "a"}':
+        stream._char(ch)
+    assert stream.unknown == [] and len(stream.lost_place) == 1
+
+
+def test_an_object_that_never_closed_still_gives_its_closing_lines():
+    text = ('{"angle": "x", "lede": "The Eagles won. They lead the East.", '
+            '"body": ["The defence held.", ') + \
+        "\n<<TITLE: Eagles top the East>>\n<<NEXT: how the Eagles clinch>>"
+    spoken, notes, _ = _read(text)
+    assert notes.title == "Eagles top the East"
+    assert notes.thread == "how the Eagles clinch"
+
+
+def test_known_limit_two_quoted_words_in_a_list_read_as_two_strings():
+    # Pinned (§918): `"no", "never"` inside a sentence looks exactly like the
+    # end of one string and the start of the next, so it is read that way.
+    stream = _stream()
+    _feed(stream, '{"lede": "She said "no", "never" again.", "close": "Done."}')
+    assert stream.sections["lede"].raw == 'She said "no'

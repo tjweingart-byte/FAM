@@ -250,11 +250,6 @@ QUEUE_DEPTH = 4
 SENTENCE_GAP = 0.12
 # A sentence may overshoot the remaining time by this much before it is cut.
 OVERRUN_GRACE = 0.6
-# Dead air worth going back to Claude for.
-TOPUP_THRESHOLD = 4.0
-# Cap the number of extra requests, so a model that keeps under-writing cannot
-# turn one episode into an unbounded fan-out of API calls.
-MAX_TOPUPS = 2
 OPENER_BUFFER_TARGET = 6.0
 
 # How far ahead of the listener the opener keeps the stream. Enough that a slow
@@ -364,6 +359,8 @@ class GenerationStats:
     register_notes: object = field(default=None, repr=False, compare=False)
     #: This episode's pace, chunk by chunk (`pace_level`, 11.12 notes).
     pace_leveller: Any = field(default=None, repr=False, compare=False)
+    #: Always 0 (§918): the top-up was deleted - filler by another name,
+    #: [no-filler]. Kept so a report that reads it keeps working.
     topups: int = 0
     #: The episode's own title, off the model's trailing marker line. Empty
     #: when it wrote none, and every caller falls back to the question.
@@ -2131,30 +2128,6 @@ class PodcastPipeline:
             self.generator.stream_sentences(plan, notes), stats, pace)
         async for chunk in self._speak_pump(body, pace, stats):
             yield chunk
-
-        # The model under-wrote. Rather than pad minutes of silence, buy more
-        # script: a top-up request is small, cheap and arrives while the
-        # listener is still hearing the material already generated.
-        while (
-            settings.allow_topups
-            and not stats.truncated
-            and pace.remaining_seconds > TOPUP_THRESHOLD
-            and stats.topups < MAX_TOPUPS
-        ):
-            stats.topups += 1
-            words_needed = int(pace.remaining_seconds / 60.0 * settings.target_wpm)
-            log.info("topping up %d words for %.1fs of dead air", words_needed, pace.remaining_seconds)
-            before = pace.spoken_words
-            # A top-up is more of the same episode, so it must not re-mark a
-            # completion that already happened.
-            extra = self._pump_for(
-                self.generator.top_up(plan, " ".join(stats.script), words_needed,
-                                      notes),
-                stats, pace, completion_mark="topup_complete")
-            async for chunk in self._speak_pump(extra, pace, stats):
-                yield chunk
-            if pace.spoken_words == before:
-                break  # the top-up produced nothing; stop asking
 
         stats.thread = notes.thread
         stats.threads = tuple(getattr(notes, "threads", ()) or ())
