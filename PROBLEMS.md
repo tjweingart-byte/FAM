@@ -55930,3 +55930,80 @@ prose frame; the prompt.
 **Phase 3's success test** needs paid runs: `tools/length_eval.py` extended to
 search and Go Deeper at 1, 1.5 and 3 minutes, through `writing.yml`, on the
 owner's yes.
+
+## 930. Episode quality, phase 4: one contract (2026-12-16)
+
+`docs/EPISODE_QUALITY_PLAN.md` phase 4. Every writer (the JSON reader, the
+new tagged reader, prose) was judged by its own checks, and the prompts said
+the same rules three ways. Now one contract judges every script and each
+rule is written once.
+
+**P4.3, one contract** (`episode_contract.py`, `rule:one-contract`):
+`Script` (lede, nut graf, body paragraphs, close) built `from_sentences` or
+`from_prose`; `check(script, kind)` never raises and returns `Violation`s
+with codes (`CODES`): the frame checks moved word for word from
+`StructuredStream.violations`, plus the ending (`unterminated_end`,
+`close_question`, `recap`), sentences over `structure(kind)`'s
+`max_sentence_words`, repeats, and voice-text residue
+(`spoken_text.residue`). `StructuredStream.violations()` delegates to it;
+`record()` and `prose_record` carry the `contract` codes;
+`tools/script_audit.py` and `tools/length_eval.py` report them ("contract
+clean" is an acceptance row).
+
+**P4.1, the doctrine** (decisions D2, D3a): the close, attribution and
+numbers rules are each one constant in `script_generator.py`
+(`CLOSE_WHAT`/`CLOSE_DEFINITION`/`the_close(kind)`, `ATTRIBUTION`,
+`NUMBERS_RULE`) that every prompt renders - system, content, structured,
+roundup, continuation. Numbers are now in digits, as a newspaper prints
+them; the voice says them (§925 made that safe). "Do not state your
+conclusion" is **reversed on purpose**: the opening is the lede (what
+happened, in particulars) then the nut graf (why it matters now); the old
+rule argued with the four-part frame every episode is held to. The three
+ending bullets are one ("Never tease, forecast or recap", the banned phrases
+still named). `SYSTEM_PROMPT` is 7,733 characters, under the 7,800 guard.
+`rule:no-inverted-pyramid` has a Current note.
+
+**P4.4, small contracts**: the roundup's and the continuation's sentence
+limit and close come from `structure(kind)`, not prose copies.
+
+**P4.5, SAY**: a structured plan's pronunciation block asks for every `<<SAY:>>`
+line before the JSON object (or before `<angle>`), whichever sentence first
+says the name.
+
+**P4.7, the planner fits the frame**: for a structured kind (not the
+roundup) `episode_length.decide` holds beats until their words fit
+`structure(kind).body_max_words`, and the budget is its `target_words`.
+
+**P4.8, tagged sections** (`TaggedStream`, `STRUCTURED_FORMAT`): the writer
+can answer in `<angle>`, `<lede>`, `<nut>`, `<points>`, `<body><p>..</p></body>`
+and `<close>` instead of a JSON object, read by the same contract.
+Forgiving: case-insensitive tags, aliases via `canonical_key`, a `{` before
+any tag hands over to the JSON reader, a closing `<<TITLE:>>` line ends an
+open section, unknown tags are not spoken, loose body text becomes
+paragraphs, a cut-off section's tail is handed on. **Off**:
+`STRUCTURED_FORMAT=json` is the default until P4.2's examples teach the tags.
+
+**Where the plan and the code disagreed:** the plan's contract would refuse a
+script; the reader cannot unsay what was voiced, so the contract records and
+the one revision ahead of the tap (`_structured_revision`) is asked to fix
+it - which now also covers `close_question`, `recap`, `unterminated_end` and
+residue.
+
+**What waits:**
+- **P4.2** (the examples rewritten to the frame, `test_examples_obey_917`,
+  `VOICE_SHAPE` on, `STRUCTURED_FORMAT=tags` as default) waits for the
+  episodes the owner marks good and bad. Until then `examples/` may still
+  teach numbers in words; the prompt rule wins where they meet.
+- **P4.6** (the latency of tags against JSON) needs a paid
+  `tools/latency_probe.py` run through `writing.yml`, on the owner's yes.
+
+**Changed tests, on purpose:** `test_pipeline`'s
+`test_the_opening_must_not_state_the_conclusion` became
+`test_the_opening_is_the_lede_and_the_nut_graf` (D3a);
+`test_voice_shape_790` and `test_length_planner` read the shared constants;
+`tests/fixtures/legacy_prompts.json` regenerated.
+
+Tests: `tests/test_episode_contract_930.py`, `test_small_contracts_930.py`,
+`test_tagged_script_930.py` (twins of the JSON cases, the forgiving cases,
+the default stays JSON, the tags prompt and revision), and two P4.7 tests in
+`test_episode_length.py`.

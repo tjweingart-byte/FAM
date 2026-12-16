@@ -723,6 +723,20 @@ def decide(kind: str, beats: dict, selected: list, held: list, *,
         held.insert(0, drop)
         held_for_ceiling.append(drop)
         budget = raw_budget(beats, selected, cfg, kind)
+    # A'. A structured kind (§930, P4.7): the beats it is handed must fit
+    # the structure's body, not the old ceiling - the lead and two or three
+    # more, not six for a body meant for three. The top five is its own.
+    shaped = kind != ROUNDUP and structured_output(kind, cfg)
+    if shaped:
+        room = structure(kind, cfg).body_max_words
+        while sum(beat_words(beats[b], cfg, kind) for b in selected) > room:
+            drop = _lowest_priority(beats, selected)
+            if drop is None:
+                break                   # the lead alone
+            selected.remove(drop)
+            held.insert(0, drop)
+            held_for_ceiling.append(drop)
+        budget = raw_budget(beats, selected, cfg, kind)
     raw = budget
     thin_at = limits.floor_words * float(cfg["thresholds"]["thin_trigger"])
     plan = LengthPlan(
@@ -745,6 +759,10 @@ def decide(kind: str, beats: dict, selected: list, held: list, *,
     # D. Clamped. Between the thin trigger and the floor is raised to the
     # floor: within the writer's tolerance, not padding.
     plan.budget_words = max(limits.floor_words, min(limits.ceiling_words, budget))
+    if shaped:
+        # One number (§930): the structure's target, which the prompt, the
+        # pacing and the short-script notice all read.
+        plan.budget_words = structure(kind, cfg).target_words
     return plan
 
 

@@ -147,13 +147,13 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Nothing grows the tree alone** (§826): one resolver, candidates,
   agent screens, owner sees only what is addable (§829); no new
   pictures. [tree-candidates] [tree-reviewed] [candidate-queue]
-- Openings are concrete and open a question, never inverted-pyramid. [no-inverted-pyramid]
+- Lede says what happened, nut graf, body, close; one check §930 [no-inverted-pyramid] [one-contract]
 
 ## The writing problem (`product.md`)
 
 - **The scripts are not good enough; the writing is the product.** The ending
   rewrite and the §108 opening changes are unheard - listen for them first. [writing-is-the-problem]
-- `python write.py "<query>" --minutes 3` is the writing loop. [write-py-loop]
+- `python write.py "<query>" --minutes 3`: the writing loop. [write-py-loop]
 - Quality came from inputs, not the prompt: EI decides the query, the
   packet dates and grades sources, `DEPTH_BANDS` says what minutes are for. [inputs-not-prompt]
 - **Two packets**: archive recall in the search results,
@@ -249,7 +249,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   `not_interested` (-1.5) keeps that tile off every rail, Trending and the
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
 - **Pick up where you left off**: episodes under **60% heard** (the real
-  length once the player has it, else the minutes) and finished episodes'
+  length once known, else the minutes) and finished episodes'
   Go Deeper prompts, from the **last 24 hours** only; <4 honest; titles only. [pick-up-rail]
 - Unreturned follow = friend request (§747); friend = mutual, derived,
   the only door; cards show friends' faces. [op-follow-graph] [friends-listened]

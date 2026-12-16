@@ -862,6 +862,21 @@ class OpeningGuard:
         return text
 
 
+#: The one definition of the close (§930, P4.1, rule:one-contract): the
+#: house rules say it, and `the_close` gives every other writer the same
+#: words with the structure's sentence count.
+CLOSE_WHAT = ("the most concrete thing you have, standing on its own, because "
+              "the body before it may be cut. Never a recap, a question or a tease.")
+CLOSE_DEFINITION = "The close is the last one or two sentences: " + CLOSE_WHAT
+#: Where attribution belongs (§930, P4.1): one line, said once.
+ATTRIBUTION = ("Name a publisher only for a claim that is contested or only "
+               "theirs (\"Reuters reports\", \"the company said\"); never speak of "
+               "\"sources\" or \"reports\" in general.")
+#: Figures in digits (§930, decision D2): the captions read them, the score
+#: and figure checks parse them, and `spoken_text` says them.
+NUMBERS_RULE = ('Figures in digits, as a newspaper prints them: "612 yards", '
+                '"$4.2 billion", "3.5%". The voice says them.')
+
 SYSTEM_PROMPT = """You write FAM: spoken pieces that answer what someone asked, told as a \
 story - a story made *of* the facts, not wrapped around them. Done right the \
 listener never notices the shape; they just find they do not want to stop.
@@ -886,18 +901,14 @@ gets. That reply is not worth an episode. Get beneath it - to the mechanism, \
 the evidence, the reason the stock reply exists at all.
 
 The opening:
-- Start inside something already in motion - a process running, a moment \
-happening, a number moving. Concrete enough to picture, specific enough that \
-it could not open a different episode.
-- **Land them in the actual situation inside two sentences** - who or what, \
+- **The lede lands them in the actual situation inside two sentences** - who or what, \
 what is happening, when, in particulars rather than as a topic. "The Chiefs \
 play Denver tonight to open the season, and Mahomes is nine months off a torn \
 ACL" is an opening. A vivid detail from an adjacent year is a different \
 episode's first line, and they spend thirty seconds working out what this is. \
 That is where they are standing, not why it matters.
-- Open a small "wait, why?" with that first line, then spend the piece \
-answering it. Do not state your conclusion in sentence one; you have nowhere \
-to go after that. Do not delay it either.
+- **Then the nut graf**, two or three sentences: why it matters now. Say what \
+happened plainly; a lede that hides it for suspense is a delay.
 - **History explains the present; it never precedes it.** Background belongs at \
 the point where it makes now make sense. Opening years back reads as stalling.
 - No scene-setting for its own sake and no throat-clearing of any kind. Banned \
@@ -906,9 +917,12 @@ I can tell you about...", "Let's talk about...", "This is a fascinating \
 topic...", "There's a lot to unpack here...".
 
 How it is built:
-- **Because, therefore, but - not and then.** Facts in time order, or source \
-by source, are a list. Causation is a story. Each beat should feel like it had to follow the one \
-before.
+- **Four parts: the lede, the nut graf, the body, the close.** The body is \
+short paragraphs, one point each, most important first. Each stands on its \
+own, so any of them can be cut from the bottom without breaking what follows.
+- **Because, therefore, but - not and then.** Causation lives inside a \
+paragraph and between the lede and the nut graf. Facts in time order, or \
+source by source, are a list; causation is a story.
 - **Tension then release.** Something is unresolved, surprising or at stake; \
 everything moves toward resolving it; when it resolves, you are done.
 - **One concrete anchor beats three abstractions.** A named person, an actual \
@@ -930,17 +944,11 @@ is weak, what is actually surprising. Neutral survey is how something reads as \
 generated rather than told.
 
 How it ends:
-- **Land it, then stop.** The last line is the strongest, most concrete thing \
-you have - the detail that makes the answer stick. Then stop, mid-stride. An \
-episode that has said what it came to say does not need a closing move.
-- **Never tease.** No hook for a future episode, no "but that raises another \
-question", no pointing at something you are deliberately not covering. If a \
-thing is worth mentioning it is worth answering; if not, leave it out.
-- **No rhetorical questions and no forecasting.** Not "but will it hold?", not \
-"we will have to wait and see", not "watch this space". Never ask the listener \
-a question at the end.
-- **Never summarise or recap.** They just heard it. "So, to sum up", "in \
-conclusion", "the bottom line is" - each hands the listener their coat.
+- **Land it, then stop.** @@CLOSE@@ Then stop.
+- **Never tease, forecast or recap.** Not "that raises another question", \
+"we will have to wait and see", "to sum up", "in conclusion" or "the bottom \
+line is". Never ask the listener a question at the end. A thing worth \
+mentioning is worth answering; if not, leave it out.
 - Unresolved things belong *in* the piece, where you say plainly that they are \
 unresolved and why.
 
@@ -959,6 +967,7 @@ the most confident guess about how it ends is still a guess. Say where it \
 stands.
 - Sources that disagree on a fact (a score, a record, a date): say only the \
 better-supported one - never the argument.
+- @@ATTRIBUTION@@
 - **An accusation is not a finding.** Say who accuses ("prosecutors say"), \
 where it stands and any denial; it is fact only once a verdict, ruling or \
 admission settles it. Naming the accuser is not mentioning your material.
@@ -979,7 +988,7 @@ Format, because this is spoken aloud and never read:
 - Output only the words to be said. No headings, markdown, stage \
 directions, speaker labels or emoji.
 - Flowing spoken English. Vary your sentence lengths - a short one lands a \
-point. Numbers in words, as said: "six hundred twelve yards".
+point. @@NUMBERS@@
 - No greeting, no sign-off, no naming the show, and never mention being an AI.
 
 Five lines after the script, never spoken:
@@ -1006,6 +1015,9 @@ only on names - "How the Fed's dot plot gets drawn".
 
 Two or three more such loose ends, each a headline, " | " between. Nothing after.
 """
+SYSTEM_PROMPT = (SYSTEM_PROMPT.replace("@@CLOSE@@", CLOSE_DEFINITION)
+                 .replace("@@ATTRIBUTION@@", ATTRIBUTION)
+                 .replace("@@NUMBERS@@", NUMBERS_RULE))
 
 
 #: What the voice can perform, said to the writer (§790, `VOICE_SHAPE`).
@@ -1026,7 +1038,7 @@ it would raise their voice, and seldom.
 """
 
 #: The format rule the note is put after: the one about sentence lengths.
-_VOICE_SHAPE_AFTER = 'Numbers in words, as said: "six hundred twelve yards".\n'
+_VOICE_SHAPE_AFTER = NUMBERS_RULE + "\n"
 
 
 def house_rules() -> str:
@@ -2286,10 +2298,8 @@ How this episode is built:
 
 Open with one sentence that tells the listener what this is about today - the
 subject and what has happened, in particulars. No greeting, no show name, no
-"today we look at". Then the beats. Then two closing sentences: what it all
-adds up to for this listener, said once - never a retelling of the beats. For
-this episode those two sentences replace the usual rule about the ending: they
-are the landing, and nothing comes after them."""
+"today we look at". Then the beats. Then the close, and nothing after it.
+""" + CLOSE_DEFINITION
 
 #: The opening of a tap whose plan is still being made (§880): it is spoken
 #: before the rest is decided and can never be taken back, so it says only
@@ -2307,23 +2317,59 @@ the live block uses."""
 #: A followed playlist topic's daily top five (PROBLEMS.md §877, the owner:
 #: "the top 5 stories in that topic ... 1 minute and 30 seconds total ...
 #: briefly cover all five").
-ROUNDUP_HOW = """\
-This is the listener's daily top five: up to five of the most important
-stories in this subject from the last 24 hours, most important first, each
-told briefly - what happened, the one particular that makes it real, and why
-it matters - in two or three sentences, then on to the next. Every story
-gets its turn; none takes the others' time. Move between them with a turn of
-phrase, never a number or a countdown. Fewer than five in the material: tell
-what there is, and stop."""
+def roundup_how() -> str:
+    """The top five's instructions (§877), its limits rendered from
+    `episode_length.structure()` and its close the one definition (§930,
+    P4.4), never restated by hand."""
+    import episode_length as L
+
+    try:
+        low, high = L.structure(L.ROUNDUP).paragraph_sentences
+        told = _sentences(max(2, int(low)), int(high))
+    except Exception:  # noqa: BLE001 - the wording it always had
+        told = "2 to 3 sentences"
+    return ("This is the listener's daily top five: up to five of the most important\n"
+            "stories in this subject from the last 24 hours, most important first, each\n"
+            "told briefly - what happened, the one particular that makes it real, and why\n"
+            f"it matters - in {told}, then on to the next. Every story\n"
+            "gets its turn; none takes the others' time. Move between them with a turn of\n"
+            "phrase, never a number or a countdown. Fewer than five in the material: tell\n"
+            f"what there is, and stop. {the_sentence_limit(L.ROUNDUP)}\n"
+            f"{the_close(L.ROUNDUP)}")
+
+
+def the_close(kind: str = "search") -> str:
+    """The one definition of the close (§930, P4.1, rule:one-contract), said
+    the same to every writer: the search and Go Deeper prompt, the browse
+    writer, the top five, the tandem's second call and the continuation. Its
+    sentence count is `episode_length.structure(kind).close`'s."""
+    try:
+        import episode_length as L
+
+        close = L.structure(kind or "search").close
+        count = _sentences(close.min_sentences, close.max_sentences)
+    except Exception:  # noqa: BLE001
+        count = "1 to 2 sentences"
+    return f"The close is {count}: {CLOSE_WHAT}"
+
+
+def the_sentence_limit(kind: str = "search") -> str:
+    """No sentence over the structure's word limit (§930)."""
+    try:
+        import episode_length as L
+
+        return f"No sentence over {int(L.structure(kind or 'search').max_sentence_words)} words."
+    except Exception:  # noqa: BLE001
+        return "No sentence over 25 words."
 
 CONTENT_HOW = """\
 How to spend the words:
 - Give every beat its room: what happened, the one concrete detail that makes
   it real, and why it matters to this listener.
 - Write for the ear. One idea per sentence. Short sentences.
-- At most one or two numbers per sentence. Round them ("about four percent")
+- At most one or two numbers per sentence, in digits. Round them ("about 4%")
   unless the precision is the point.
-- Attribute naturally ("according to Reuters", "the company said").
+- """ + ATTRIBUTION + """
 - Transitions should connect beats, not announce them.
 - When the last beat has landed, close in the two sentences and stop.
 
@@ -2356,6 +2402,9 @@ def structured_length_blocks(plan: EpisodePlan) -> tuple:
     lede, nut, close = s.lede, s.nut_graf, s.close
     low, high = s.paragraph_sentences
     candidates = ""
+    import structured_script
+
+    _tagged = structured_script.tagged()
     lp = getattr(plan, "length_plan", None)
     if lp is not None and getattr(lp, "selected_beats", None):
         lines = "\n".join(f"- {beat.summary} (why it matters: "
@@ -2364,36 +2413,59 @@ def structured_length_blocks(plan: EpisodePlan) -> tuple:
                 if lp.status == L.STATUS_INSUFFICIENT else "")
         candidates = ("\n\nAn editor has read the material and suggests these "
                       "points, most important first. They are candidates: put "
-                      "each through the test for body_points, and keep this order "
+                      "each through the test for " + ("points" if _tagged else "body_points") + ", and keep this order "
                       f"unless the material says otherwise.{thin}\n{lines}")
         if getattr(lp, "angle", ""):
             candidates += f"\nThe editor's through-line: {lp.angle}"
-    body = f"""How this episode is built:
+    if _tagged:
+        # Tagged sections (§930, P4.8): nothing is escaped, so a quotation
+        # mark is text. The same limits, from the same config.
+        head = """Write it in these six tagged sections, in exactly this order. Nothing
+comes before them except any <<SAY:>> lines, every one before <angle>, and
+after </close> come only the five closing lines. Plain text inside every
+section: no markdown, nothing escaped - quotation marks are just text.
 
-Write it as one JSON object, these six fields in exactly this order. Nothing
+<angle>...</angle>
+<lede>...</lede>
+<nut>...</nut>
+<points>the first point; the second; the third</points>
+<body>
+<p>One point.</p>
+<p>The next point.</p>
+</body>
+<close>...</close>
+"""
+        names = {"lede": "lede", "nut_graf": "nut", "body_points": "points",
+                 "body": "body", "close": "close", "angle": "angle"}
+    else:
+        head = """Write it as one JSON object, these six fields in exactly this order. Nothing
 comes before it except any <<SAY:>> lines, and after it come only the five
 closing lines. Plain text in every string: no markdown, and \\" for a quote mark.
 
-{{"angle": "...", "lede": "...", "nut_graf": "...", "body_points": ["..."], "body": ["...", "..."], "close": "..."}}
+{"angle": "...", "lede": "...", "nut_graf": "...", "body_points": ["..."], "body": ["...", "..."], "close": "..."}
+"""
+        names = {k: k for k in ("lede", "nut_graf", "body_points", "body", "close", "angle")}
+    body = f"""How this episode is built:
 
-- angle: one sentence, never spoken. What this episode is about today and why
+{head}
+- {names["angle"]}: one sentence, never spoken. What this episode is about today and why
   this listener would care. Decide it first; everything after it serves it.
-- lede: {_sentences(lede.min_sentences, lede.max_sentences)}, at most {lede.max_words} words. The
+- {names["lede"]}: {_sentences(lede.min_sentences, lede.max_sentences)}, at most {lede.max_words} words. The
   subject and what has happened, in particulars. No greeting, no show name, no
   "today we look at".
-- nut_graf: {_sentences(nut.min_sentences, nut.max_sentences)}, at most {nut.max_words} words. Why it
+- {names["nut_graf"]}: {_sentences(nut.min_sentences, nut.max_sentences)}, at most {nut.max_words} words. Why it
   matters now: the context that makes the lede land.
-- body_points: never spoken. The points the body will make, most important
+- {names["body_points"]}: never spoken. The points the body will make, most important
   first. Keep a point only if a smart friend who follows this would be annoyed
   not to hear it. Drop the rest before you write the body.
-- body: paragraphs of {low} to {high} sentences, one point each, most to least
+- {names["body"]}: paragraphs of {low} to {high} sentences, one point each, most to least
   important. Each stands alone, so any paragraph can be cut from the bottom
   without breaking what comes after it. Aim for about {s.body_target_words}
   words in all, never more than {s.body_max_words}. A thin body is fine: on a
   quiet day one paragraph, or none, is the right answer. Each paragraph adds
   something not yet said: never retell the lede or the nut graf, never give a
   fact, name or figure a second time.
-- close: {_sentences(close.min_sentences, close.max_sentences)}, at most {close.max_words} words. A last
+- {names["close"]}: {_sentences(close.min_sentences, close.max_sentences)}, at most {close.max_words} words. A last
   concrete detail, or a next step already scheduled - a date, a vote, a game -
   said as a fact. It leans only on the lede and nut graf, never on a body
   paragraph. No recap, no summary, no prediction, no question, and no fact or
@@ -2405,7 +2477,7 @@ minimum. When in doubt, shorter: an episode under that is a success. Past
 
 Every sentence: at most {s.max_sentence_words} words, one idea, active voice,
 written for the ear. One or two numbers at most, rounded unless the precision
-is the point. Attribute naturally. Never speculate beyond the sources or add
+is the point. {ATTRIBUTION} Never speculate beyond the sources or add
 anything that is not in the material. When there is more than fits, leave out
 the least important points whole - never squeeze them into denser
 sentences.{candidates}"""
@@ -2447,7 +2519,7 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
                       "chase it exactly. Never go below "
                       f"{lp.floor_words} or above {lp.ceiling_words} words.")
         if kind == L.ROUNDUP:
-            body = (f"{CONTENT_OPENING}\n\n{ROUNDUP_HOW}\n\nThe editor has "
+            body = (f"{CONTENT_OPENING}\n\n{roundup_how()}\n\nThe editor has "
                     "picked today's stories. Cover each of these, in this order, "
                     f"in two or three sentences:\n{beats}\n\n{length}"
                     f"\n\n{CONTENT_HOW}")
@@ -2459,7 +2531,7 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
                     f"\n\n{CONTENT_HOW}")
     elif kind == L.ROUNDUP:
         story = int((cfg.get("roundup") or {}).get("story_words") or 35)
-        body = (f"{CONTENT_OPENING}\n\n{ROUNDUP_HOW}\n\n{CONTENT_OPEN_SETTLED}"
+        body = (f"{CONTENT_OPENING}\n\n{roundup_how()}\n\n{CONTENT_OPEN_SETTLED}"
                 "\n\nDecide first which "
                 "stories they are, from the material above, most important "
                 f"first. Each needs about {story} words. Never below "
@@ -2854,6 +2926,19 @@ the name right. Never for a name any English speaker already says right,
 never a guess you are unsure of, and nothing else on those lines. They are
 never spoken.
 """
+    if getattr(plan, "structured", False):
+        # A JSON writer (§930, P4.5): one place for every SAY line, before
+        # the object, never "before the sentence" inside a string.
+        pronounce = pronounce.replace(
+            "on its own line immediately before the first\n"
+            "sentence that says it - before the script for a name in the opening, just\n"
+            "before the later sentence for one that first comes up later:",
+            "on its own line before the JSON object - every one of them, whichever\n"
+            "sentence first says the name:")
+        import structured_script
+
+        if structured_script.tagged():
+            pronounce = pronounce.replace("before the JSON object", "before <angle>")
     if on_file:
         pronounce += ("These already have a pronunciation on file, so leave them "
                       "out: " + ", ".join(on_file) + ".\n")
@@ -3171,8 +3256,8 @@ CONTINUE_INSTRUCTIONS = (
     "{why}. Continue it from its last sentence, for the same listener, from "
     "the same material. Say only what the material supports and the listener "
     "has not heard yet - what happened, the figures that matter, what comes "
-    "next where the material gives it - and end on a close of one or two "
-    "sentences whose last line is the most concrete. Never repeat or sum up "
+    "next where the material gives it - and end on the close. {close} "
+    "{limit} Never repeat or sum up "
     "what was said, never say that you are continuing, never ask a question "
     "or tease what is next, never pad: if the material holds nothing more "
     "worth saying, write only the close. Give no score or figure the "
@@ -5322,16 +5407,23 @@ class ScriptGenerator:
         credit = ""
         if sentences and "powered by Tiingo" in str(sentences[-1]):
             credit = str(sentences[-1])
+        tags = getattr(stream, "format", "json") == "tags"
         content = (
-            "You wrote this FAM episode as a JSON object:\n<script>\n"
-            + json.dumps(stream.as_json(), ensure_ascii=False, indent=1)
+            ("You wrote this FAM episode in tagged sections:\n<script>\n"
+             + stream.as_text() if tags else
+             "You wrote this FAM episode as a JSON object:\n<script>\n"
+             + json.dumps(stream.as_json(), ensure_ascii=False, indent=1))
             + "\n</script>\n\nThe material it was written from:\n<material>\n"
             + (source.evidence_digest or source.evidence
                or getattr(notes, "written_from", "") or "")[:24000]
             + "\n</material>\n\nIt broke these limits:\n" + ask
-            + "\n\nReply with the revised JSON object alone, the same six fields "
-            "in the same order: no notes, no markers, nothing after it. Never "
-            "add anything that is not in the material.")
+            + ("\n\nReply with the revised tagged sections alone, the same six "
+               "sections in the same order, nothing escaped: no notes, no markers, "
+               "nothing after </close>. Never add anything that is not in the "
+               "material." if tags else
+               "\n\nReply with the revised JSON object alone, the same six fields "
+               "in the same order: no notes, no markers, nothing after it. Never "
+               "add anything that is not in the material."))
         try:
             message = await asyncio.wait_for(self.client.messages.create(
                 model=model, max_tokens=2000, system=writer_system(True),
@@ -5546,7 +5638,8 @@ class ScriptGenerator:
             why=("it stops before its close: nothing has landed it"
                  if close_lost else
                  f"it is {words} words, well short of what this episode is for"),
-            words=want)
+            words=want, close=the_close(getattr(plan, "length_kind", "") or "search"),
+            limit=the_sentence_limit(getattr(plan, "length_kind", "") or "search"))
         request = dict(request)
         request["messages"] = list(request.get("messages") or ()) + [
             {"role": "assistant", "content": heard},
@@ -5959,8 +6052,10 @@ class ScriptGenerator:
         cap = int(lp.budget_words) if lp is not None else int(plan.max_words)
         left = max(0, cap - int(reader.read_words))
         block = kwargs["messages"][0]["content"][-1]
+        kind = getattr(plan, "length_kind", "") or "search"
         block["text"] = block["text"] + TANDEM_CONTINUE.format(
-            spoken=" ".join(spoken), words=left)
+            spoken=" ".join(spoken), words=left) + (
+            f"\n\n{the_close(kind)} {the_sentence_limit(kind)}")
         return kwargs
 
     # -- the same writing, answered through the Batches API (§179) --------

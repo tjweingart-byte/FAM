@@ -139,11 +139,13 @@ async def one(gen, kind: str, question: str) -> dict:
         "legacy": {"script": legacy, "words": words_legacy,
                    "estimated_sec": L.estimated_seconds(words_legacy),
                    "padding": L.padding_hits(" ".join(legacy)),
+                   "contract": _contract(legacy),
                    "write_seconds": round(legacy_seconds, 1),
                    "usage": usage(legacy_notes)},
         "content": {"script": written, "words": words_content,
                     "estimated_sec": L.estimated_seconds(words_content),
                     "padding": L.padding_hits(" ".join(written)),
+                    "contract": _contract(written),
                     "record": content_notes.length or {},
                     "selected": [b.as_dict() for b in lp.selected_beats] if lp else [],
                     "held": lp.held_record() if lp else [],
@@ -153,6 +155,15 @@ async def one(gen, kind: str, question: str) -> dict:
         "prepare_seconds": round(prepare_seconds, 1),
         "live": live_said(prepared),
     }
+
+
+def _contract(sentences) -> dict:
+    """The one contract's codes for a written script (§930), counted as on
+    every other surface."""
+    import episode_contract
+
+    return episode_contract.codes(episode_contract.check(
+        episode_contract.from_sentences(sentences)))
 
 
 def live_said(plan) -> dict:
@@ -209,6 +220,7 @@ def acceptance(rows: list) -> list:
     trimmed = sum(1 for st in shaped if st.get("trimmed"))
     frame = sum(1 for st in shaped if st and held(st))
     over = sum(1 for x in secs if x > cap)
+    clean = sum(1 for r in done if not r["content"].get("contract"))
     rows_ = [
         ("none over 2:15", over == 0, f"{over}"),
         ("median 1:15-1:40", 75 <= median <= 100, f"{median:.0f}s"),
@@ -216,6 +228,7 @@ def acceptance(rows: list) -> list:
         ("frame sentence counts held", frame == len(done), pct(frame)),
         ("revised under 20%", revised < 0.2 * len(done), pct(revised)),
         ("trimmed under 5%", trimmed < 0.05 * len(done), pct(trimmed)),
+        ("contract clean (§930)", clean == len(done), pct(clean)),
     ]
     out = ["## Acceptance (§882)", "", "| criterion | met | measured |", "|---|---|---|"]
     out += [f"| {name} | {'yes' if ok else '**no**'} | {got} |" for name, ok, got in rows_]

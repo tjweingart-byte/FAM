@@ -786,13 +786,19 @@ def test_the_prompt_guards_against_over_storytelling():
         assert banned in SYSTEM_PROMPT.lower(), f"{banned!r} should be called out"
 
 
-def test_the_opening_must_not_state_the_conclusion():
-    """News-writing front-loads the answer; a story opens a question instead."""
+def test_the_opening_is_the_lede_and_the_nut_graf():
+    """Reversed on purpose (PROBLEMS.md §930, decision D3a): the rule was
+    "do not state your conclusion in sentence one", a story opening a
+    question, and it argued with the four-part frame every episode is now
+    held to. The opening is the lede - what happened, in particulars - and
+    the nut graf, why it matters now; hiding what happened is a delay."""
     from script_generator import SYSTEM_PROMPT
 
-    assert "Do not state your" in SYSTEM_PROMPT
-    assert "nowhere to go after that" in SYSTEM_PROMPT
-    assert "Do not delay it" in SYSTEM_PROMPT, "and it must not become a stall either"
+    assert "nowhere to go after that" not in SYSTEM_PROMPT
+    assert "The lede lands them in the actual situation" in SYSTEM_PROMPT
+    assert "Then the nut graf" in SYSTEM_PROMPT
+    assert "a lede that hides it for suspense is a delay" in SYSTEM_PROMPT
+    assert "Four parts: the lede, the nut graf, the body, the close." in SYSTEM_PROMPT
 
 
 def test_length_describes_story_scope_not_a_section_template():
