@@ -171,8 +171,12 @@ def test_auth_me_reads_its_stores_off_the_loop_and_wakes_on_it():
 
     source = inspect.getsource(appmod.auth_me)
     assert "_wake_for(listener)" in source
-    assert "await run_in_threadpool(_auth_me_body, listener)" in source
-    assert "_wake_for" not in inspect.getsource(appmod._auth_me_body)
+    # The first-open stamp (§922) joined the stores read in the pool:
+    # `_auth_me_opened` stamps it, then reads the body there too.
+    assert "await run_in_threadpool(_auth_me_opened, listener, opened)" in source
+    assert "_auth_me_body(listener)" in inspect.getsource(appmod._auth_me_opened)
+    for name in ("_auth_me_opened", "_auth_me_body"):
+        assert "_wake_for" not in inspect.getsource(getattr(appmod, name))
 
 
 # ------------------------------------------------------------- messages
