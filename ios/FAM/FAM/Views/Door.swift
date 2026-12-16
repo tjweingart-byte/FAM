@@ -79,9 +79,12 @@ final class DoorModel: ObservableObject {
         didSet {
             teamLogos = Self.logos(in: tree)
             darkGrounds = Self.darkGrounds(in: tree)
-            treeIcons = Self.icons(in: tree)
+            treeIcons = Self.icons(in: tree).merging(catalogueIcons) { own, _ in own }
         }
     }
+    /// The onboarding interests' drawings, named by the server beside the
+    /// tree (`icons`): the tree's own name wins where both have one.
+    private var catalogueIcons: [String: String] = [:]
     /// College Sports (§920): every school and its own sports, from the
     /// tree's `college`. nil from an older server: the college league
     /// circles are drawn as they were.
@@ -358,6 +361,7 @@ final class DoorModel: ObservableObject {
     /// The tree and the popular list (`/api/follow/tree`, `/api/follow/popular`).
     func load(_ api: FAMAPI) async {
         if tree.isEmpty, let t = try? await api.followTree() {
+            catalogueIcons = t.icons ?? [:]
             tree = t.worlds ?? []
             college = t.college
             // Every school's logo warmed now, not row by row (§920, PLAN

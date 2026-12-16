@@ -1131,6 +1131,12 @@ async def lifespan(_: FastAPI):
 
     if episode_logos_mod.configured()[0] and worker_role.runs_here("episode_logos"):
         _BACKGROUND.add(asyncio.create_task(episode_logos_mod.run_forever()))
+    # Company logos (§927): Commons' files for the picker, weekly, waiting
+    # on the same review page. Never in staging (`WIKIPEDIA=0` there).
+    import company_logos as company_logos_mod
+
+    if company_logos_mod.configured()[0] and worker_role.runs_here("episode_logos"):
+        _BACKGROUND.add(asyncio.create_task(company_logos_mod.run_forever()))
     # Every loop started above is watched (§488): one that stops with an
     # error is an incident, where before it was gone in silence.
     import incidents
@@ -12761,8 +12767,10 @@ def read_preferences(request: Request):
             {"id": topic,
              "label": (topics_mod.CATALOGUE_BY_ID[topic].label
                        if topic in topics_mod.CATALOGUE_BY_ID else topic),
+             # A followed subject of the tree wears its drawing there
+             # (`subject_icons`); only a typed word with none is the card.
              "icon": (topics_mod.CATALOGUE_BY_ID[topic].icon
-                      if topic in topics_mod.CATALOGUE_BY_ID else "news"),
+                      if topic in topics_mod.CATALOGUE_BY_ID else _subject_icon(topic)),
              # True for something they typed rather than picked off the list.
              # Shown identically; carried because "this is not one of ours" is
              # worth being able to see when reading the data back.
@@ -12873,8 +12881,12 @@ async def follow_tree(request: Request) -> dict:
     import followable_teams
     import subject_icons
 
+    # The onboarding interests' drawings ride along in `icons` (the category
+    # audit, docs/icon-audit.md): the door's rows for them read the server's
+    # choice, not a word list.
     tree = subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
-        episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(topics_mod.follow_tree()))))
+        episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(topics_mod.follow_tree()))),
+        catalogue=[i.label for i in topics_mod.INTEREST_CATALOGUE])
     # College Sports (§920): one circle for every school, each school's own
     # sports under it. Added beside the old college league circles, which
     # stay for the clients already installed (`rule:old-clients`); a client
@@ -12899,6 +12911,14 @@ def _college_block(now: Optional[float] = None) -> dict:
     block = college_sports.follow_block(episode_logos.for_team)
     _COLLEGE_BLOCK.update(at=now, block=block)
     return block
+
+
+def _subject_icon(label: str) -> str:
+    """The drawing `subject_icons` names for a followed subject, by its own
+    name or its tab's; the card for a typed word it cannot place."""
+    import subject_icons
+
+    return subject_icons.icon_for(label)
 
 
 #: Followed by at least this many accounts before a topic is "popular on
@@ -20294,15 +20314,29 @@ async def admin_team_logo_run(req: TeamLogoRun, request: Request) -> dict:
     import episode_logos as episode_logos_mod
 
     _require_admin(request)
-    ok, why = episode_logos_mod.configured()
-    if not ok:
-        raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
     unknown = [lg for lg in req.leagues if lg not in episode_logos_mod.GROUPS]
     if unknown:
         raise HTTPException(status_code=422,
                             detail=f"Unknown league: {', '.join(unknown)}.")
+    if req.leagues == [episode_logos_mod.COMPANIES]:
+        # Companies come from Wikimedia, not TheSportsDB (§927).
+        import company_logos as company_logos_mod
+
+        ok, why = company_logos_mod.configured()
+        if not ok:
+            raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
+        _BACKGROUND.add(asyncio.create_task(company_logos_mod.refresh()))
+        return {"started": True, "leagues": req.leagues}
+    import company_logos as company_logos_mod
+
+    ok, why = episode_logos_mod.configured()
+    if not ok:
+        raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
     _BACKGROUND.add(asyncio.create_task(
         episode_logos_mod.refresh(req.leagues or None)))
+    if not req.leagues and company_logos_mod.configured()[0]:
+        # "All" on the page: the companies too (§927).
+        _BACKGROUND.add(asyncio.create_task(company_logos_mod.refresh()))
     return {"started": True, "leagues": req.leagues or list(episode_logos_mod.GROUPS)}
 
 

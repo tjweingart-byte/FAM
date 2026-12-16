@@ -510,11 +510,14 @@ def clean_cover(cover: str) -> str:
     return cover
 
 
-#: A typed topic still deserves a picture. Reuses the bank's icon vocabulary.
+#: A typed topic still deserves a picture: its facet's tab drawing, as
+#: `subject_icons.WORLDS` names it (the category audit: the old names here,
+#: "sports", "business", "tech", "music", were no drawing at all and drew the
+#: news card).
 _ICON_FOR_TAG = {
-    "sports": "sports", "business": "business", "money": "business",
-    "tech": "tech", "science": "rocket", "health": "leaf",
-    "culture": "music", "world": "business",
+    "sports": "trophy", "business": "briefcase", "money": "chart",
+    "tech": "chip", "science": "atom", "health": "pulse",
+    "culture": "palette", "world": "globe",
 }
 
 

@@ -95,6 +95,52 @@ def trees() -> dict:
             for name, make in (("seed", seed_tree), ("handoff", handoff_tree))}
 
 
+def fixed_trees() -> dict:
+    """The two trees a listener can be shown, exactly as `/api/follow/tree`
+    dresses them: the seed (`category_seed`, what a fresh deployment holds)
+    and production's (the seed, then the stage-3 migration, §827, then the
+    owner's additions, §834), each built in a throwaway database. Nothing
+    here touches a real store. Slow (tens of seconds): the guard test
+    builds it once."""
+    import os
+    import tempfile
+
+    import categories
+    import category_additions
+    import category_migration
+    import episode_logos
+    import followable_teams
+    import team_logos
+    import topics
+
+    def dress(tree: dict) -> dict:
+        return subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
+            episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(tree))),
+            catalogue=[i.label for i in topics.INTEREST_CATALOGUE])
+
+    was = topics._CATEGORIES
+    out = {}
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            seed = categories.CategoryStore(os.path.join(d, "seed.db"))
+            categories.apply_seed(seed)
+            topics._CATEGORIES = seed
+            topics.reset_topic_tags()
+            out["seed"] = json.loads(json.dumps(dress(topics.follow_tree())))
+            prod = categories.CategoryStore(os.path.join(d, "prod.db"))
+            categories.apply_seed(prod)
+            category_migration.run(prod)
+            category_additions.run(prod, category_additions.load(
+                os.path.join(category_migration.BUNDLE, "additions-2026-12-09.csv")))
+            topics._CATEGORIES = prod
+            topics.reset_topic_tags()
+            out["production"] = json.loads(json.dumps(dress(topics.follow_tree())))
+    finally:
+        topics._CATEGORIES = was
+        topics.reset_topic_tags()
+    return out
+
+
 def table() -> str:
     lines = []
     for name, tree in trees().items():
