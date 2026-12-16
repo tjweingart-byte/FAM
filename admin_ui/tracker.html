@@ -1024,6 +1024,12 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         </form>
       </details>
     </section>
+    <section class="card section" id="speedCard">
+      <h2>Voice speed (not on yet)</h2>
+      <p class="sub">Two voices read far from the rest: ellie near 131 words a minute, sinco near 206. The proposal plays ellie 1.22 times as fast (about 160) and sinco at 0.87 (about 180), stretched after the voice speaks so the pitch does not move. Hear the same three sentences in each voice as it is today and at its new speed. <b>Nothing here changes what listeners hear</b>: the speeds go live only when they are copied into <code>voice_speed</code> in episode_length_config.json. If ellie smears at 1.22, say so - 1.15 is the fallback.</p>
+      <div id="speedList"></div>
+      <p class="sub" id="speedState"></p>
+    </section>
     <section class="card section" id="feelCard">
       <h2>How much feeling</h2>
       <p class="sub">Every sentence of every episode is read at 0.7 / 0.35 (since 12.10, a little under Lively's 0.75 / 0.3; the old neutral was 0.5 / 0.5). Hear the same words at today's setting and at others, in any voice in the bank, and hear a passage as it is written beside the same facts rewritten for the voice (shorter sentences, a question in the middle). A take is made the way an episode is and kept nowhere. <b>Nothing here changes what listeners hear</b>: a setting you prefer is adopted on purpose afterwards. Listen for three things: the race should lift, the collapse should not sound cheerful, and no word should slur or repeat.</p>
@@ -1116,6 +1122,11 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <button class="ghost" id="hardHear" type="button">Hear the unheard</button>
       </div>
       <div id="hardList"></div>
+    </section>
+    <section class="card section" id="residueCard">
+      <h2>Symbols the voice was handed</h2>
+      <p class="sub">After numbers and abbreviations are written as words and hard names respelled, the voice should get only words and . , ? ! - these are the digits and symbols that still reached it in the last two weeks, by how many episodes. Each is a reading the voice guessed at, and a rule missing from spoken_text.py.</p>
+      <div id="residueList"></div>
     </section>
     </div>
 
@@ -2264,7 +2275,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       loadReports();
       loadVoices();
       loadAgents();
-      loadSay(); loadHard();
+      loadSay(); loadHard(); loadResidue();
       return api("/api/admin/schema").then(function (x) { drawStores(x.stores || []); });
     }).catch(function (e) {
       if (e.status === 404) {
@@ -4046,6 +4057,17 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     }).join("") : '<p class="sub">' + (v.scan && v.scan.at ? "Every word in recent episodes is in the dictionary or respelled." : "Scan recent episodes to list them.") + '</p>';
     if (sc.running) setTimeout(loadHard, 3000);
   }
+  // Symbols the voice was handed (§925).
+  function loadResidue() {
+    return api("/api/admin/voice-residue").then(function (v) {
+      var rows = v.tokens || [];
+      $("residueList").innerHTML = rows.length ? rows.map(function (x) {
+        return '<div class="vrow sayrow"><div class="sayname"><b>' + esc(x.token) + '</b> <span class="faint">' +
+          x.episodes + ' episode' + (x.episodes === 1 ? '' : 's') + '</span></div>' +
+          (x.query ? '<span class="hardex">' + esc(x.query) + '</span>' : '') + '</div>';
+      }).join("") : '<p class="sub">Nothing but words reached the voice in the last two weeks.</p>';
+    }).catch(function () {});
+  }
   function loadHard() {
     return api("/api/admin/hard-words").then(function (v) {
       hardRows = v.words || [];
@@ -4191,7 +4213,35 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   // How much feeling: the same words at several of the voice's settings,
   // one take a request so each draws as it arrives. Changes nothing.
   var feelInfo = null, feelRuns = [];
+  // Voice speed (§925): each proposed voice at 1.0 and at its new speed.
+  function loadSpeed() {
+    return api("/api/admin/voice/speed").then(function (d) {
+      var rows = d.voices || [];
+      $("speedList").innerHTML = rows.length ? rows.map(function (v) {
+        var speeds = [1.0, v.proposed];
+        return '<div class="vrow sayrow"><div class="sayname"><b>' + esc(v.label) + '</b> <span class="faint">' +
+          (v.in_bank ? (v.live !== 1 ? 'live at ' + v.live : 'not on') : 'not in this bank') + '</span></div>' +
+          '<div class="sayacts">' + speeds.map(function (x) {
+            return '<button class="ghost tiny" type="button" data-speed-voice="' + esc(v.voice) + '" data-speed="' + x + '"' +
+              (v.in_bank ? '' : ' disabled') + '>Hear at ' + x + '</button>';
+          }).join(" ") + '</div><div data-speed-out="' + esc(v.voice) + '"></div></div>';
+      }).join("") : '<p class="sub">No voice is waiting for a new speed.</p>';
+    }).catch(function () {});
+  }
+  $("speedList").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-speed-voice]"); if (!b) return;
+    var voice = b.getAttribute("data-speed-voice"), speed = parseFloat(b.getAttribute("data-speed"));
+    b.disabled = true; $("speedState").textContent = "Saying it in " + voice + " at " + speed + "…";
+    api("/api/admin/voice/speed", { voice: voice, speed: speed }).then(function (r) {
+      var out = document.querySelector('[data-speed-out="' + voice + '"]');
+      out.insertAdjacentHTML("beforeend", '<p class="sub">At ' + speed + ': ' + r.seconds + ' s, about ' + r.wpm +
+        ' words a minute <audio controls src="' + r.audio + '"></audio></p>');
+      $("speedState").textContent = "";
+    }).catch(function (e) { $("speedState").textContent = e.message; })
+      .then(function () { b.disabled = false; });
+  });
   function loadFeel() {
+    loadSpeed();
     return api("/api/admin/voice/expression").then(function (d) {
       feelInfo = d;
       $("feelVoice").innerHTML = (d.voices.length ? d.voices : [{ slug: "", label: "The built-in recording" }]).map(function (v) {
