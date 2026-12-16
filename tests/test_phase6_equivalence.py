@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pipeline as pipeline_module
 from audio_utils import PaceController, pcm_duration
 from config import settings
-from pipeline import (MAX_TOPUPS, OVERRUN_GRACE, TOPUP_THRESHOLD,
+from pipeline import (OVERRUN_GRACE,
                       GenerationStats, PodcastPipeline)
 from script_generator import ScriptNotes, plan_episode
 from speech_assembly import AssembledChunk, AssemblyPolicy
@@ -69,7 +69,7 @@ class Episode:
     first_chunk: str
 
 
-async def _run(path: str, minutes: int, ratio: float, allow_topups: bool = False,
+async def _run(path: str, minutes: int, ratio: float,
                generator=None) -> Episode:
     """`stream_pcm`'s orchestration, with the start/speak pair swappable.
 
@@ -107,18 +107,6 @@ async def _run(path: str, minutes: int, ratio: float, allow_topups: bool = False
     async for audio in speak(start(pipeline.generator.stream_sentences(plan, notes))):
         total += len(audio)
 
-    while (allow_topups and not stats.truncated
-           and pace.remaining_seconds > TOPUP_THRESHOLD
-           and stats.topups < MAX_TOPUPS):
-        stats.topups += 1
-        words_needed = int(pace.remaining_seconds / 60.0 * settings.target_wpm)
-        before = pace.spoken_words
-        extra = start(pipeline.generator.top_up(plan, " ".join(stats.script),
-                                                words_needed))
-        async for audio in speak(extra):
-            total += len(audio)
-        if pace.spoken_words == before:
-            break
 
     body = pcm_duration(total, ENGINE.sample_rate)
     async for audio in pipeline._finish(pace, stats):
@@ -322,7 +310,7 @@ def test_a_sentence_longer_than_a_whole_one_minute_episode():
 # ==========================================================================
 @pytest.mark.parametrize("minutes", [1, 3])
 def test_topups_off_is_the_default_on_both_paths(minutes):
-    legacy, phase6 = both(minutes, 0.5, allow_topups=False)
+    legacy, phase6 = both(minutes, 0.5)
     assert legacy.topups == 0 and phase6.topups == 0
 
 
@@ -477,8 +465,8 @@ def test_both_architectures_are_reached_only_through_the_selector():
 def test_stream_pcm_routes_every_pump_through_the_selector():
     source = inspect.getsource(PodcastPipeline._stream_pcm)
     assert "self._start(" not in source
-    assert source.count("self._pump_for(") == 3      # replay, body, top-up
-    assert source.count("self._speak_pump(") == 3
+    assert source.count("self._pump_for(") == 2      # replay, body (no top-up, §918)
+    assert source.count("self._speak_pump(") == 2
 
 
 def test_legacy_start_differs_from_trunk_only_by_three_deliberate_changes():
