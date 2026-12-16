@@ -60,6 +60,10 @@ def test_a_redeploy_starts_with_its_charts(atlas, monkeypatch):
     live_sources.remember_history("META", _closes(), NOW)
     matchup_store.flush()
     _redeploy(monkeypatch)
+    # The store's read is current by the clock; this test's clock is NOW,
+    # not the day it runs (it failed from 12.16.26, when NOW's quote expired).
+    load_all = matchup_store.load_all
+    monkeypatch.setattr(matchup_store, "load_all", lambda **kw: load_all(now=NOW, **kw))
     assert live_sources.chart_ranges("META") == {}
     assert live_sources.restore_market_from_store() == 2
     assert live_sources.swept_quote("META")["data"]["c"] == 665.07
