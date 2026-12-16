@@ -569,7 +569,7 @@ def code_spec(key: str, label: str) -> Spec:
     except Exception:  # noqa: BLE001 - a spec with one name still watches
         log.exception("watch: could not read the tree's other names")
     try:
-        # A school's sport (§919, "LSU baseball") is also said with the
+        # A school's sport (§920, "LSU baseball") is also said with the
         # school's other names and its nickname: "LSU Tigers baseball".
         import college_sports
 

@@ -55039,7 +55039,78 @@ pinned by §734, §767, §913 and build 14's tests moved with it.
 phone; the web was measured in Chromium at 390 wide (games and prices all
 58, wrapped or in one row).
 
-## 919. College Sports: one circle, schools by conference, each school's own sports (2026-12-16)
+## 919. The invite page: a friend's invite claims a place in line (2026-12-16)
+
+**Asked.** The owner's beta invite onboarding spec
+(`beta-invite-onboarding-spec.md`), phase 1, after the phase 0 audit and
+these decisions, all the owner's on 12.16: a friend's invite puts people in
+line, never lets them in; keep passwords; Sign in with Apple on the web
+invite page; launch is under two weeks away, so one App Store button and no
+TestFlight-only work.
+
+**Now.** An invite link is `/invite/<code>` (`app._invite_link`, gate on or
+off), a page of its own (`static/invite.html`, light, 19px type, 60px
+buttons, one action at a time):
+
+- "<Name> saved you a spot", one line on FAM, and a sample: the front
+  door's own `/api/welcome` episode, played as a replay of kept audio.
+- **Claim my spot.** While the waitlist runs: the email alone, through
+  `/api/waitlist/join` with the invite as `referral_code` - the account is
+  `waitlisted`, the inviter recorded and the two friends, as any referral.
+  Gate off: the app's own sign-up (email, password, Terms) through
+  `/api/auth/signup`. **Continue with Apple** through `/api/auth/provider`,
+  drawn only when `APPLE_WEB_SERVICES_ID` is set, listed in
+  `APPLE_CLIENT_IDS` and verifiable (`app._apple_web`); the `two-doors` rule
+  is narrowed to allow it there.
+- Then the page says where they stand (`/api/invite/state/me`): "You're
+  number N in line", or, once let in, **Get FAM** (`APP_STORE_URL`) on an
+  iPhone; Android and computers get the web app, a computer a QR code too.
+- Opened inside Instagram, Facebook, TikTok and the like (`invites.classify`
+  on the user agent), it asks for Safari first (`x-safari-https://`, and
+  Copy the link). On a computer it shows a QR code of itself first
+  (`segno`), with "Continue on this computer".
+- `/invite?c=<let-in code>` is the same page in its let-in state, and the
+  let-in email's install step goes there instead of TestFlight **once
+  `APP_STORE_URL` is set** (`waitlist_notify.install_link`, two steps:
+  Get FAM, Open FAM and log in). Unset, the email is unchanged. The code
+  only decides whether to show the button; it signs nobody in.
+
+**The funnel's first three events** live in `invite_visits`
+(`invites.py`), on the accounts store's connection like the waitlist's
+tables: one row per visit, opened by the page's own script
+(`POST /api/invite/<code>/open`, never the serve, so link-preview crawlers
+are not counted), claimed by the join or sign-in that carries the page's
+`invite_visit`, and `install_tapped` (`POST /api/invite/visit/<id>/install`).
+Device and browser are recorded with the open. Account deletion clears the
+people and keeps the counts (`InviteVisits.forget`). `/api/invite/` is
+open past the gate; `/api/invite` (an account's own link) is not.
+
+**Fixed on the way** (both found by the phase 0 audit): `/api/auth/provider`
+now also runs `_invite_after_signup`, so an Apple or Google account made
+from an invite with the gate off keeps its inviter; and `"invite"` is in
+`social.FOLLOW_VIA`, so an invite's two follows are recorded as one instead
+of `""`.
+
+Tests: `tests/test_invite_page_phase1.py` (16). The five page states were
+screenshotted at 390px and 1280px with the server stubbed: claim, in line,
+let in, Instagram, computer.
+
+**Not verified here:** Sign in with Apple on the web against Apple itself
+(needs the Services ID and its return URL, `https://<host>/invite`,
+registered in the Apple Developer account); `x-safari-https://` from inside
+Instagram on a real iPhone; the sample's audio on a real deployment. The
+web Apple sign-in sends no authorization code, so deleting such an account
+cannot revoke Apple's link to it, as it can for the app's.
+
+**A trade, on purpose:** `/invite/*` is not a universal link, so an iPhone
+that already has FAM opens the page in Safari rather than the app's own
+invite door (`InviterPage`, still reached by `/app?invite=`). The page is
+for people who do not have FAM yet; the app would also not read a code from
+that path. Old links (`/app?invite=`, `/waitlist?referralCode=`) are
+unchanged. `tests/test_onboarding_735.py`'s two link-shape tests now expect
+the page.
+
+## 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16)
 
 **Asked.** The owner uploaded a plan (`docs/college-sports/PLAN.md`, kept
 with its two screenshots) and an audit of 152 schools' 2026-27 sports
@@ -55083,10 +55154,10 @@ the owner said "Go with recommendations":
 - All 14 sports are enabled: briefs are built from search and headlines,
   not from a scores provider, so a school sport needs nothing a league does.
 
-Tests: `tests/test_college_sports_919.py` (data, the plan's §7 dropdown
+Tests: `tests/test_college_sports_920.py` (data, the plan's §7 dropdown
 cases, a school without a logo entry fails, topics, migration, watcher
 names, iOS pins), `test_follow_696` (the tree carries the block); smoke
-check `college_sports_picker_919`.
+check `college_sports_picker_920`.
 
 **Review before merging (2026-12-16).** Four fixes:
 - A migrated follow ("Alabama football") is also matched by the school's

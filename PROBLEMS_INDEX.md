@@ -909,4 +909,5 @@ and `limit` = Lines.
 | 54925 | 38 | 916. Share to several people at once (2026-12-15) |
 | 54963 | 49 | 917. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16) |
 | 55012 | 30 | 918. Teams and stocks: games and prices one height (2026-12-16) |
-| 55042 | 67 | 919. College Sports: one circle, schools by conference, each school's own sports (2026-12-16) |
+| 55042 | 71 | 919. The invite page: a friend's invite claims a place in line (2026-12-16) |
+| 55113 | 67 | 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16) |

@@ -80,7 +80,7 @@ struct TeamLogoIcon<Glyph: View>: View {
     /// The box as it is drawn without a logo, the fallback.
     @ViewBuilder let glyph: () -> Glyph
 
-    /// §919: the glyph is drawn until the logo is in hand, from the logo
+    /// §920: the glyph is drawn until the logo is in hand, from the logo
     /// cache, so a row is never an empty disc - not on a slow connection,
     /// not while a cancelled load waits, not offline. It was a blank cream
     /// disc while `AsyncImage` loaded, and stayed blank when a list redraw
@@ -94,7 +94,7 @@ struct TeamLogoIcon<Glyph: View>: View {
     }
 }
 
-/// **Logos load once and stay** (§919, PLAN 3.5): every team logo the
+/// **Logos load once and stay** (§920, PLAN 3.5): every team logo the
 /// picker draws goes through here. A file is fetched once - concurrent asks
 /// share one fetch, and a view that scrolls away never cancels it - kept in
 /// memory and in the app's Caches folder across launches, so a second open
@@ -199,7 +199,7 @@ struct CachedLogo<Fallback: View>: View {
     }
 }
 
-/// A school's circle on College Sports (§919): its initials on the light
+/// A school's circle on College Sports (§920): its initials on the light
 /// disc always, its logo over them once in hand. Never an empty circle.
 struct SchoolLogo: View {
     @EnvironmentObject private var model: AppModel

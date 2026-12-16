@@ -3696,7 +3696,7 @@
   .ob-cell .ob-check::after{ content:""; position:absolute; inset:-10px; }
   .ob-cell .ob-check .plus{ width:10px; height:10px; }
   .ob-cell .ob-check .tick{ width:12px; height:12px; }
-  /* College Sports (§919): a school's circle holds its initials, and its
+  /* College Sports (§920): a school's circle holds its initials, and its
      logo covers them once it has loaded - a fixed box, never an empty
      disc. Its (+) is +, a count, or a check; its sports open below it. */
   .ob-ico.ob-cs-ico{ position:relative; border-radius:50%; background:#F4EFE4; color:#2F2C3A; overflow:hidden; }
@@ -36751,7 +36751,7 @@
 
     // ================= the tray (G7) =================
     var SLOTS = 5;
-    // A tray slot's key: one per school for College Sports (§919, PLAN
+    // A tray slot's key: one per school for College Sports (§920, PLAN
     // 3.4: five Alabama sports are one Alabama chip), else one per pick.
     function slotKey(label){
       var cs = csParse(label);
@@ -37068,7 +37068,7 @@
         });
       });
       var az = function(a, b){ return a.label.toLowerCase().localeCompare(b.label.toLowerCase()); };
-      // College Sports stands in for the college league circles (§919).
+      // College Sports stands in for the college league circles (§920).
       if(college()){
         leagues = leagues.filter(function(m){ return !csReplaced(m.label); });
         leagues.push({ label: CS_LABEL });
@@ -37137,7 +37137,7 @@
       // A sport followed before §841 keeps its row, only so it can be let go.
       return back + (isLeague(w, label) || picked(label) ? rowHTML(label, w.label, w.id, "", false, o) : "") + under;
     }
-    // ---- College Sports (§919, docs/college-sports/PLAN.md) ----
+    // ---- College Sports (§920, docs/college-sports/PLAN.md) ----
     // One circle for every school in place of the college league circles;
     // a school opens in place to the sports it plays, and each is its own
     // follow, saved as "Alabama softball" (`college_sports.topic`: the
@@ -37351,7 +37351,7 @@
     }
     function searchHTML(){
       var term = searchTerm.toLowerCase();
-      // The schools themselves come from College Sports (§919), not as the
+      // The schools themselves come from College Sports (§920), not as the
       // old league circles listed them.
       var all = followLabels().filter(function(m){ return !csOld(m.label); });
       var found = all.filter(function(m){ return m.label.toLowerCase().indexOf(term) === 0; })

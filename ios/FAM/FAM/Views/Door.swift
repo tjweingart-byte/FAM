@@ -82,7 +82,7 @@ final class DoorModel: ObservableObject {
             treeIcons = Self.icons(in: tree)
         }
     }
-    /// College Sports (§919): every school and its own sports, from the
+    /// College Sports (§920): every school and its own sports, from the
     /// tree's `college`. nil from an older server: the college league
     /// circles are drawn as they were.
     @Published var college: CollegeSports? {
@@ -357,7 +357,7 @@ final class DoorModel: ObservableObject {
         if tree.isEmpty, let t = try? await api.followTree() {
             tree = t.worlds ?? []
             college = t.college
-            // Every school's logo warmed now, not row by row (§919, PLAN
+            // Every school's logo warmed now, not row by row (§920, PLAN
             // 3.5): a second open draws them from disk.
             let urls = (t.college?.groups ?? []).flatMap(\.schools).compactMap { s -> URL? in
                 guard let logo = s.logo, !logo.isEmpty else { return nil }
@@ -426,7 +426,7 @@ struct DoorShell<Page: View>: View {
             ScrollViewReader { proxy in
                 ScrollView { page().padding(.horizontal, 22).padding(.top, 6).padding(.bottom, 18) }
                     .scrollDismissesKeyboard(.interactively)
-                    // A school's tray chip opens its row (§919): brought to the middle.
+                    // A school's tray chip opens its row (§920): brought to the middle.
                     .onChange(of: door.collegeScroll) { _, id in
                         guard let id else { return }
                         withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("cs-" + id, anchor: .center) }
@@ -510,7 +510,7 @@ struct DoorBackground: View {
 }
 
 /// The picked icons, a slot each, and the next empty one dashed (G7).
-/// College Sports picks share one chip per school (§919, PLAN 3.4: five
+/// College Sports picks share one chip per school (§920, PLAN 3.4: five
 /// Alabama sports are one Alabama chip); a tap on it opens that school.
 struct DoorTray: View {
     @ObservedObject var door: DoorModel
@@ -1013,7 +1013,7 @@ struct DoorTopicsStep: View {
     @State private var open: Set<String> = []
     /// §747: the league chip picked on a sports world ("" is All).
     @State private var league = ""
-    /// §919: the one College Sports row open ("" none; `DoorModel.nationalID`
+    /// §920: the one College Sports row open ("" none; `DoorModel.nationalID`
     /// for the top row's national sports).
     @State private var collegeOpen = ""
     /// The search that last opened a school's row (`collegeSearch`).
@@ -1116,7 +1116,7 @@ struct DoorTopicsStep: View {
         VStack(alignment: .leading, spacing: 0) {
             if !term.isEmpty {
                 collegeSearch(term)
-                // The schools come from College Sports (§919), not as the
+                // The schools come from College Sports (§920), not as the
                 // old league circles listed them.
                 let all = door.allLabels.filter { !door.collegeOld($0.label) }
                 let lower = term.lowercased()
@@ -1227,7 +1227,7 @@ struct DoorTopicsStep: View {
                 leagues.append(m.label)
             }
         }
-        // College Sports stands in for the college league circles (§919),
+        // College Sports stands in for the college league circles (§920),
         // and for the tree's own subject of that name.
         if door.college != nil {
             leagues = leagues.filter { !door.collegeReplaced($0) } + [Self.collegeLabel]
@@ -1309,7 +1309,7 @@ struct DoorTopicsStep: View {
         }
     }
 
-    // MARK: College Sports (§919, docs/college-sports/PLAN.md)
+    // MARK: College Sports (§920, docs/college-sports/PLAN.md)
 
     /// The one College Sports circle: the college football mark; ringed
     /// when any school's sport is followed. A tap opens every school.

@@ -6192,8 +6192,8 @@ def main() -> int:
         check("§747/§830: the new picker from Settings, league circles, and friend requests",
               the_747_packet_picker_chips_and_requests)
 
-        def college_sports_picker_919():
-            """§919 (docs/college-sports/PLAN.md section 7): one College
+        def college_sports_picker_920():
+            """§920 (docs/college-sports/PLAN.md section 7): one College
             Sports circle; schools under conference headings; (+) opens a
             school's own sports and follows nothing; a count, then a check;
             one tray chip per school; search by nickname and by sport."""
@@ -6253,8 +6253,8 @@ def main() -> int:
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(300)
 
-        check("§919: College Sports - one circle, schools by conference, each school's own sports",
-              college_sports_picker_919)
+        check("§920: College Sports - one circle, schools by conference, each school's own sports",
+              college_sports_picker_920)
 
         def a_price_card_opens_its_stock_page():
             # §887: a price card grows into its own page - the chart, the

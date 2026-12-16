@@ -241,6 +241,7 @@ FAM_ENVIRONMENT = (
     # which client ids a provider token is accepted for. A developer with any
     # of these set must not run a different suite from CI.
     "ENFORCE_QUOTAS", "API_ORIGINS", "GOOGLE_CLIENT_IDS", "APPLE_CLIENT_IDS",
+    "APPLE_WEB_SERVICES_ID",
     # Where share links point. A developer's real host must not leak into the
     # suite: a test asserting a link is not yet public would pass or fail
     # depending on whose machine it ran on.
