@@ -80,6 +80,31 @@ LABELS = {
     "storytelling": "Storytelling",
 }
 
+#: The listening sheet (§932, Phase 6 of `docs/EPISODE_QUALITY_PLAN.md`):
+#: the same six questions, heard, for every episode on it. Each is asked so
+#: that yes is right; a yes is kept as a label of 5 and a no as 1 under
+#: `listen_<id>`, beside the six metrics, never among them - the grader is
+#: still calibrated on `METRICS` alone, and these are what it is checked
+#: against by ear.
+LISTENING = (
+    ("opened", "Did it open on the subject - what happened, in the first two sentences?"),
+    ("repeat", "Could you repeat it to a friend?"),
+    ("parts", "Did you hear the parts - what happened, why it matters, the points, the close?"),
+    ("ended", "Did it end on purpose - a last concrete line, not cut off, no tease?"),
+    ("words", "Was every word said right - every name, number and place?"),
+    ("noise", "Was it clean - no squeal, nothing said twice, no long silence?"),
+)
+LISTEN_METRICS = tuple(f"listen_{k}" for k, _ in LISTENING)
+#: The sheet's surfaces, four episodes each, by the origins written for
+#: them. Code names; the listener sees rails as "DailyFAM" and mixes as
+#: "myFAM" ([names-swapped]).
+SHEET_SURFACES = (
+    ("search", "searchFAM", ("search", "go_deeper")),
+    ("rails", "Rails (shown as DailyFAM)", ("myfam", "trending", "startup", "tap")),
+    ("mixes", "Mixes (shown as myFAM)", ("dailyfam",)),
+)
+SHEET_PER_SURFACE = 4
+
 #: Episodes written before anybody tapped: the only ones `QUALITY_GRADE=ahead`
 #: grades, and the only ones a later rewrite pass could ever touch.
 AHEAD_ORIGINS = frozenset({"prefetch", "dailyfam", "myfam", "trending", "startup"})
@@ -686,10 +711,12 @@ class QualityStore:
 
     def labelled_grades(self) -> list:
         """Every episode the owner has scored, with its grade: what the
-        grader is calibrated on, whatever window the report shows."""
+        grader is calibrated on, whatever window the report shows. A
+        listening answer alone (§932) is not a score."""
         return self._rows("SELECT e.key, e.sourced, e.grade FROM episodes e "
                           "WHERE EXISTS (SELECT 1 FROM labels l WHERE l.key = "
-                          "e.key AND l.sourced = e.sourced)")
+                          "e.key AND l.sourced = e.sourced "
+                          "AND l.metric NOT LIKE 'listen_%')")
 
     def unlabelled(self, limit: int = 20, origins: Optional[Iterable] = None) -> list:
         """Episodes the owner has not scored yet, newest first - the list a
@@ -697,7 +724,8 @@ class QualityStore:
         rows = self._rows(
             "SELECT e.key, e.sourced, e.at, e.query, e.title, e.origin, "
             "e.minutes, e.grade != '' AS graded FROM episodes e WHERE NOT EXISTS "
-            "(SELECT 1 FROM labels l WHERE l.key = e.key AND l.sourced = e.sourced) "
+            "(SELECT 1 FROM labels l WHERE l.key = e.key AND l.sourced = e.sourced "
+            "AND l.metric NOT LIKE 'listen_%') "
             "ORDER BY e.at DESC LIMIT ?", (int(limit) * 10,))
         if origins is not None:
             wanted = set(origins)
@@ -707,6 +735,20 @@ class QualityStore:
     def labels(self) -> list:
         return self._rows("SELECT key, sourced, metric, score, by_whom, at "
                           "FROM labels")
+
+    def unheard(self, origins: Iterable, limit: int) -> list:
+        """The newest episodes of these origins nobody has answered the
+        listening sheet for (§932)."""
+        wanted = list(origins)
+        if not wanted:
+            return []
+        marks = ",".join("?" for _ in wanted)
+        return self._rows(
+            "SELECT e.key, e.sourced, e.at, e.query, e.title, e.origin, e.minutes "
+            f"FROM episodes e WHERE e.origin IN ({marks}) AND NOT EXISTS "
+            "(SELECT 1 FROM labels l WHERE l.key = e.key AND l.sourced = e.sourced "
+            "AND l.metric LIKE 'listen_%') ORDER BY e.at DESC LIMIT ?",
+            (*wanted, int(limit)))
 
     def forget(self, user_id: str) -> int:
         with self._lock, closing(self._connect()) as db:
@@ -896,7 +938,7 @@ def label(episode: str, metric: str, score: int, by_whom: str = "owner") -> bool
     import cache
 
     parsed = cache.parse_episode_id(episode or "")
-    if parsed is None or metric not in METRICS:
+    if parsed is None or (metric not in METRICS and metric not in LISTEN_METRICS):
         return False
     try:
         score = int(score)
@@ -906,6 +948,57 @@ def label(episode: str, metric: str, score: int, by_whom: str = "owner") -> bool
         return False
     store().label(parsed[0], parsed[1], metric, score, by_whom)
     return True
+
+
+def listening_sheet(per_surface: int = SHEET_PER_SURFACE,
+                    quality_store: Optional["QualityStore"] = None) -> dict:
+    """The owner's listening sheet (§932): the newest unheard episodes, four
+    per surface, and the six questions. A surface with fewer than four kept
+    episodes shows what it has; nothing is made up to fill it."""
+    quality = quality_store or (store() if exists() else None)
+    surfaces = []
+    for surface, label, origins in SHEET_SURFACES:
+        rows = quality.unheard(origins, per_surface) if quality is not None else []
+        surfaces.append({"surface": surface, "label": label, "episodes": [
+            {"episode": f"{r['key']}.{int(r['sourced'])}", "query": r["query"],
+             "title": r["title"], "origin": r["origin"], "minutes": r["minutes"],
+             "at": r["at"]} for r in rows]})
+    return {"questions": [{"metric": f"listen_{k}", "question": q} for k, q in LISTENING],
+            "surfaces": surfaces}
+
+
+def answer_sheet(episode: str, answers: dict, by_whom: str = "owner") -> int:
+    """One episode's yes / no answers (§932), kept as labels: yes 5, no 1.
+    Unknown questions are refused before anything is kept. Returns how many
+    were kept."""
+    for metric, value in answers.items():
+        if metric not in LISTEN_METRICS or not isinstance(value, bool):
+            raise ValueError(f"{metric}: a listening question answered yes or no")
+    return sum(1 for metric, value in answers.items()
+               if label(episode, metric, 5 if value else 1, by_whom))
+
+
+def listening_summary(quality_store: Optional["QualityStore"] = None) -> dict:
+    """Each question's share of yes over every answered episode, by surface
+    (§932): what a change is heard to do, week on week."""
+    quality = quality_store or (store() if exists() else None)
+    if quality is None:
+        return {}
+    origin_of = {}
+    for row in quality._rows("SELECT key, sourced, origin FROM episodes"):
+        origin_of[(row["key"], int(row["sourced"]))] = row["origin"]
+    surface_of = {o: s for s, _, origins in SHEET_SURFACES for o in origins}
+    out: dict = {}
+    for item in quality.labels():
+        if item["metric"] not in LISTEN_METRICS:
+            continue
+        surface = surface_of.get(origin_of.get((item["key"], int(item["sourced"]))), "other")
+        cell = out.setdefault(surface, {}).setdefault(item["metric"], [0, 0])
+        cell[0] += 1 if int(item["score"]) >= 3 else 0
+        cell[1] += 1
+    return {surface: {m: {"yes": y, "answered": n, "share": round(y / n, 2)}
+                      for m, (y, n) in metrics.items()}
+            for surface, metrics in out.items()}
 
 
 def forget(user_id: str) -> int:

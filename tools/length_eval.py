@@ -6,6 +6,16 @@ Phase 7). Not production code; spends the owner's key, so it runs from the
     python tools/length_eval.py --topics my.txt       # "kind|thin|question" lines
     python tools/length_eval.py --only 3              # the first three
     python tools/length_eval.py --skip 5              # all but the first five
+    python tools/length_eval.py --arms search --only 1   # one search, 3 lengths + Go Deeper
+    python tools/length_eval.py --arms names          # the six hard names
+    python tools/length_eval.py --arms all            # browse, search and names
+
+The search arm (§932) writes each of `SEARCH_TOPICS` as a search at 1, 1.5
+and 3 minutes, and after the 1-minute one the Go Deeper its own `<<NEXT:>>`
+names, reading it as its parent. The names arm writes `HARD_NAMES`. Both
+report the contract's codes, voice and marker residue, whether the close was
+said last, and for a hard name whether its SAY line was learned and never
+voiced. `--only` and `--skip` count questions in whichever arms run.
 
 For each topic the brief and the evidence are prepared **once**, then the
 episode is written twice from that same retrieval: legacy (the fixed minute
@@ -31,6 +41,7 @@ import argparse
 import asyncio
 import dataclasses
 import json
+import re
 import statistics
 import sys
 import time
@@ -72,6 +83,145 @@ TOPICS = (
     ("myfam", "thin", "What's new in competitive chess this week"),
     ("dailyfam", "rich", "What's new with interest rates and mortgages"),
 )
+
+
+#: The search arm (§932, Phase 6): each question written as a search at
+#: every length in `SEARCH_MINUTES`, then the Go Deeper its own `<<NEXT:>>`
+#: points to, at 1.5 minutes, reading the search's script as its parent.
+SEARCH_TOPICS = (
+    "Why did the Federal Reserve hold rates this week",
+    "How did the Eagles do on Sunday",
+    "What is happening with Nvidia stock",
+    "Why are egg prices so high",
+    "What is going on in the Champions League",
+)
+SEARCH_MINUTES = (1, 1.5, 3)
+GO_DEEPER_MINUTES = 1.5
+
+#: Hard names (§932): each question's name must come back as a learned
+#: `<<SAY:>>` line - or need none - and never be voiced as one. (name,
+#: question); edit freely.
+HARD_NAMES = (
+    ("Sélestat", "What's new in Sélestat, France"),
+    ("Sagapolutele", "What's the latest on quarterback Sagapolutele"),
+    ("Nguyen", "Who is Nguyen in the news this week"),
+    ("Draisaitl", "How is Leon Draisaitl playing this season"),
+    ("Wojciechowska", "Why is Wojciechowska in the news"),
+    ("Khan Younis", "What is happening in Khan Younis"),
+)
+
+#: The contract's codes that mean the close was not the last thing said.
+_CLOSE_CODES = {"close_lost", "close_question", "recap", "unterminated_end"}
+
+
+def checks(sentences, notes=None, name: str = "") -> dict:
+    """What every arm reports of a written script (§932): the contract's
+    codes, the voice residue and kept-marker residue (`script_audit`'s own
+    checks, not a copy), whether the close was said last, and for a hard
+    name whether its SAY line was learned and never voiced."""
+    import unicodedata
+
+    if str(Path(__file__).resolve().parent) not in sys.path:
+        sys.path.append(str(Path(__file__).resolve().parent))
+    import script_audit
+
+    sentences = [str(getattr(s, "sentence", s)) for s in sentences]
+    audit = script_audit.audit_script(sentences)
+    codes = audit.get("contract") or {}
+    out = {"contract": codes,
+           "residue": sum(len(v) for v in (audit.get("residue") or {}).values()),
+           "voice_residue": len(audit.get("voice_residue") or []),
+           "close_last": bool(sentences) and not audit.get("fragment_end")
+           and not (_CLOSE_CODES & set(codes))}
+    if name:
+        def fold(text):
+            return "".join(c for c in unicodedata.normalize("NFKD", str(text))
+                           if not unicodedata.combining(c)).lower()
+
+        learned = [p for p in (getattr(notes, "pronunciations", None) or ())
+                   if any(fold(part) in fold(str(p)) for part in name.split())]
+        said = " ".join(sentences)
+        out["say"] = {"name": name, "learned": [str(p) for p in learned][:4],
+                      "voiced": bool(re.search(r"\bSAY\b|<<|>>", said)),
+                      "named": fold(name.split()[-1]) in fold(said)}
+    return out
+
+
+async def search_one(gen, question: str, minutes: float, name: str = "") -> dict:
+    """One search episode at `minutes`, as a tap writes it, then (when it
+    named a way down) the Go Deeper after it, reading it as its parent."""
+    import dataclasses as _dc
+
+    import episode_length as L
+    from script_generator import ScriptNotes, plan_episode
+
+    async def write(plan) -> tuple:
+        notes = ScriptNotes()
+        started = time.monotonic()
+        sentences = [s async for s in gen.stream_sentences(plan, notes)]
+        return sentences, notes, time.monotonic() - started
+
+    plan = plan_episode(question, minutes)
+    said, notes, seconds = await write(plan)
+    words = L.count_words(" ".join(str(s) for s in said))
+    row = {"arm": "names" if name else "search", "question": question,
+           "minutes": minutes, "script": [str(s) for s in said], "words": words,
+           "budget_words": plan.word_budget,
+           "estimated_sec": L.estimated_seconds(words),
+           "target_sec": plan.target_seconds,
+           "trimmed_words": ((notes.length or {}).get("structure") or {}).get("trimmed_words", 0),
+           "write_seconds": round(seconds, 1),
+           **checks(said, notes, name)}
+    nxt = str(getattr(notes, "thread", "") or "")
+    if nxt and not name and minutes == SEARCH_MINUTES[0]:
+        deeper = _dc.replace(plan_episode(nxt, GO_DEEPER_MINUTES, context=question),
+                             heard=" ".join(row["script"]))
+        d_said, d_notes, d_seconds = await write(deeper)
+        d_words = L.count_words(" ".join(str(s) for s in d_said))
+        row["go_deeper"] = {"question": nxt, "minutes": GO_DEEPER_MINUTES,
+                            "script": [str(s) for s in d_said], "words": d_words,
+                            "estimated_sec": L.estimated_seconds(d_words),
+                            "target_sec": deeper.target_seconds,
+                            "write_seconds": round(d_seconds, 1),
+                            **checks(d_said, d_notes)}
+    return row
+
+
+def search_report(rows: list) -> list:
+    """The search, Go Deeper and hard-name arms, as a table and a summary."""
+    done = [r for r in rows if "words" in r]
+    deeper = [r["go_deeper"] for r in done if "go_deeper" in r]
+    every = done + deeper
+    if not every:
+        return []
+
+    def share(items, test):
+        return f"{sum(1 for x in items if test(x))} of {len(items)}"
+
+    out = ["## Search, Go Deeper and hard names (§932)", "",
+           f"- close said last: {share(every, lambda x: x['close_last'])}",
+           f"- contract clean: {share(every, lambda x: not x['contract'])}",
+           f"- voice residue: {sum(x['voice_residue'] for x in every)} sentence(s); "
+           f"kept-marker residue: {sum(x['residue'] for x in every)}",
+           f"- over the selected time: {share(every, lambda x: x['estimated_sec'] > x['target_sec'])}"]
+    names = [r for r in done if r.get("say")]
+    if names:
+        out.append(f"- hard names: SAY learned {share(names, lambda r: r['say']['learned'])}, "
+                   f"voiced {share(names, lambda r: r['say']['voiced'])}")
+    out += ["", "| arm | question | min | words | ~sec | close last | contract | residue |",
+            "|---|---|---|---|---|---|---|---|"]
+    for r in done:
+        for x, arm in [(r, r["arm"])] + ([(r["go_deeper"], "go deeper")] if "go_deeper" in r else []):
+            out.append(f"| {arm} | {x['question'][:60]} | {x['minutes']} | {x['words']} | "
+                       f"{x['estimated_sec']} | {'yes' if x['close_last'] else '**no**'} | "
+                       f"{', '.join(f'{k} {v}' for k, v in x['contract'].items()) or '-'} | "
+                       f"{x['voice_residue'] + x['residue']} |")
+    for r in rows:
+        if "error" in r:
+            out.append(f"| {r.get('arm')} | {r['question'][:60]} | {r.get('minutes')} | "
+                       f"failed: {r['error'][:80]} | | | | |")
+    out.append("")
+    return out
 
 
 def topics_from(path: str) -> list:
@@ -315,7 +465,15 @@ async def main() -> int:
     parser.add_argument("--skip", type=int, default=0,
                         help="leave out the first N topics (run 6-28: --skip 5)")
     parser.add_argument("--out", default="writing-run/length_eval.md")
+    parser.add_argument("--arms", default="browse",
+                        help="browse (the default), search (search and Go Deeper "
+                             "at 1, 1.5 and 3 minutes), names (the hard names), "
+                             "or several, comma-separated, or all (§932)")
     args = parser.parse_args()
+    arms = {"browse", "search", "names"} if args.arms == "all" else \
+        {a.strip() for a in args.arms.split(",") if a.strip()}
+    if not arms <= {"browse", "search", "names"}:
+        parser.error(f"unknown arm in {args.arms!r}")
     topics = topics_from(args.topics) if args.topics else list(TOPICS)
     if args.skip:
         topics = topics[args.skip:]
@@ -332,6 +490,28 @@ async def main() -> int:
         print(f"  live config: {problem}")
     gen = ScriptGenerator()
     rows = []
+    searches = []
+    if "search" in arms:
+        questions = list(SEARCH_TOPICS)[args.skip:]
+        for question in questions[:args.only] if args.only else questions:
+            for minutes in SEARCH_MINUTES:
+                print(f"... search {minutes} min: {question}", flush=True)
+                try:
+                    searches.append(await search_one(gen, question, minutes))
+                except Exception as exc:  # noqa: BLE001
+                    searches.append({"arm": "search", "question": question,
+                                     "minutes": minutes,
+                                     "error": f"{type(exc).__name__}: {exc}"})
+    if "names" in arms:
+        for name, question in HARD_NAMES:
+            print(f"... hard name {name}: {question}", flush=True)
+            try:
+                searches.append(await search_one(gen, question, 1.5, name=name))
+            except Exception as exc:  # noqa: BLE001
+                searches.append({"arm": "names", "question": question, "minutes": 1.5,
+                                 "error": f"{type(exc).__name__}: {exc}"})
+    if "browse" not in arms:
+        topics = []
     for kind, expect, question in topics:
         print(f"... {kind} ({expect}): {question}", flush=True)
         try:
@@ -342,10 +522,14 @@ async def main() -> int:
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     # The rows first: what was paid for is kept even if the report fails.
-    (out.with_suffix(".json")).write_text(json.dumps(rows, indent=1, default=str))
+    (out.with_suffix(".json")).write_text(json.dumps(
+        {"browse": rows, "search": searches} if searches else rows, indent=1, default=str))
     # In a thread: the regression check renders prompts with its own
     # `asyncio.run`, which cannot run inside this loop.
-    text = await asyncio.to_thread(report, rows, {q: e for _k, e, q in topics})
+    text = await asyncio.to_thread(report, rows, {q: e for _k, e, q in topics}) \
+        if rows else "# Length evaluation\n\n"
+    if searches:
+        text += "\n".join(search_report(searches)) + "\n"
     out.write_text(text)
     print(text)
     print(f"wrote {out}")

@@ -51,6 +51,7 @@ import time
 from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
+from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -348,6 +349,71 @@ def render(report: dict) -> str:
     return "\n".join(lines)
 
 
+def weekly(report: dict, listening: Optional[dict] = None, day: str = "") -> str:
+    """The week's audit as Markdown, to paste into PROBLEMS.md (§932, Phase
+    6): one row per origin - scripts, residue, a fragment end, the voice
+    handed non-speech, the contract's checks, a lost close - then the
+    listening sheet's share of yes by surface, and the length line. The same
+    numbers every week, so a week is read against the one before."""
+    import datetime as _dt
+
+    day = day or _dt.date.today().isoformat()
+    lines = [f"### Weekly script audit, {day}", "",
+             f"{report['scripts']} kept script(s), the last {report.get('days', 7):g} days. "
+             "`python tools/script_audit.py --weekly` on production.", "",
+             "| origin | scripts | residue | fragment end | voice non-speech | "
+             "contract | close lost |", "|---|---|---|---|---|---|---|"]
+    for name, t in report["types"].items():
+        contract = ", ".join(f"{k} {v}" for k, v in sorted(t.get("contract", {}).items())) or "-"
+        lost = t.get("notices", {}).get("close_lost", 0)
+        lines.append(f"| {name} | {t['scripts']} | {t['with_residue']} | {t['fragment_end']} | "
+                     f"{t['voice_residue']} | {contract} | {lost} |")
+    if not report["types"]:
+        lines.append("| - | 0 | | | | | |")
+    if listening:
+        lines += ["", "Listening sheet, share of yes (answered):", ""]
+        for surface, metrics in sorted(listening.items()):
+            cells = ", ".join(f"{m.replace('listen_', '')} {c['share']:.0%} ({c['answered']})"
+                              for m, c in sorted(metrics.items()))
+            lines.append(f"- {surface}: {cells}")
+    kinds = (report.get("length") or {}).get("types") or {}
+    if kinds:
+        lines += ["", "| origin | episodes | median s | p90 s | median tail s | over cap |",
+                  "|---|---|---|---|---|---|"]
+        for name, t in kinds.items():
+            secs, tail = t.get("seconds") or {}, t.get("tail_seconds") or {}
+            over = t.get("over_cap")
+            lines.append(f"| {name} | {t.get('episodes', 0)} | {secs.get('median', '-')} | "
+                         f"{secs.get('p90', '-')} | {tail.get('median', '-')} | "
+                         f"{'-' if over is None else f'{over:.0%}'} |")
+    return "\n".join(lines) + "\n"
+
+
+def weekly_from_databases(days: float = 7, scripts_db: str = "", quality_db: str = "",
+                          errors_db: str = "") -> str:
+    """`--weekly`'s Markdown from this server's own databases (/admin's
+    Weekly audit button, §932). Read-only."""
+    scripts_db = scripts_db or data_path("CACHE_PATH", "scripts.db", settings.cache_path)
+    quality_db = quality_db or data_path("EPISODE_QUALITY_DB", "episode_quality.db", None)
+    errors_db = errors_db or data_path("PIPELINE_ERRORS_DB", "pipeline_errors.db", None)
+    report = summarise(collect(scripts_db, errors_db, days), 5)
+    report["days"] = days
+    limits = episode_length.limits_for("myfam")
+    report["length"] = length_report.summarise(
+        length_report.collect(scripts_db, quality_db, days),
+        limits.ceiling_sec, limits.target_sec)
+    listening = None
+    try:
+        import episode_quality
+
+        if Path(quality_db).exists():
+            listening = episode_quality.listening_summary(
+                episode_quality.QualityStore(quality_db))
+    except Exception:  # noqa: BLE001 - the audit stands without it
+        listening = None
+    return weekly(report, listening)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--days", type=float, default=14)
@@ -356,6 +422,9 @@ def main(argv=None) -> int:
     parser.add_argument("--errors-db", default="")
     parser.add_argument("--worst", type=int, default=20)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--weekly", action="store_true",
+                        help="the last 7 days as Markdown to paste into "
+                             "PROBLEMS.md, with the listening sheet (§932)")
     parser.add_argument("--retire", action="store_true",
                         help="list the kept rows with residue or a fragment; "
                              "with --yes, retire them")
@@ -364,6 +433,8 @@ def main(argv=None) -> int:
                         help="write every character the voice was handed in "
                              "the window to FILE, for verify_voice.py --tokenizer")
     args = parser.parse_args(argv)
+    if args.weekly and args.days == 14:
+        args.days = 7
     scripts_db = args.scripts_db or data_path("CACHE_PATH", "scripts.db",
                                               settings.cache_path)
     quality_db = args.quality_db or data_path("EPISODE_QUALITY_DB",
@@ -392,6 +463,9 @@ def main(argv=None) -> int:
 
             store = cache_mod.SqliteScriptCache(scripts_db)
             report["retired"] = [r["key"] for r in bad if store.retire(r["key"])]
+    if args.weekly:
+        print(weekly_from_databases(args.days, scripts_db, quality_db, errors_db))
+        return 0
     if args.json:
         print(json.dumps(report, indent=1, default=str))
     else:

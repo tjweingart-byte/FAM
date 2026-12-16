@@ -809,6 +809,16 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
 
     <section class="card section q-episode" id="qEpisode" hidden></section>
 
+    <section class="card section" id="listenCard">
+      <h2>Listening sheet</h2>
+      <p class="sub">Twelve kept episodes, four from each surface, that you have not answered yet. Play each and answer the same six questions, yes or no. Answers are kept beside your 1-5 scores (yes as 5, no as 1) and say, week on week, whether a change is heard. Playing an episode replays what was kept; nothing is written.</p>
+      <p><button class="ghost tiny" type="button" id="listenLoad">Load the sheet</button> <span class="sub" id="listenState"></span></p>
+      <p class="sub">Each week, the script audit to paste into PROBLEMS.md: <button class="ghost tiny" type="button" id="weeklyLoad">Weekly audit</button></p>
+      <textarea id="weeklyText" rows="10" readonly hidden style="width:100%;font-family:var(--mono, monospace)"></textarea>
+      <div id="listenSoFar"></div>
+      <div id="listenSheet"></div>
+    </section>
+
     <section class="card section">
       <h2>Score these</h2>
       <p class="sub">Episodes you have not scored yet, newest first. Twenty or so scored by you, on each
@@ -2450,6 +2460,57 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       $("qNodes").innerHTML = '<tr><td>Could not load: ' + esc(e.message) + '</td></tr>';
     });
   }
+  // The listening sheet (§932): twelve episodes, six yes / no questions.
+  var listenQuestions = [];
+  function loadListening() {
+    $("listenState").textContent = "Loading…";
+    return api("/api/admin/quality/listening").then(function (d) {
+      listenQuestions = d.questions || [];
+      var so = d.so_far || {}, names = Object.keys(so);
+      $("listenSoFar").innerHTML = names.length ? '<div class="tbl"><table><tr><th>So far</th>' +
+        listenQuestions.map(function (q) { return '<th>' + esc(q.metric.replace("listen_", "")) + '</th>'; }).join("") + '</tr>' +
+        names.map(function (n) {
+          return '<tr><td>' + esc(n) + '</td>' + listenQuestions.map(function (q) {
+            var c = so[n][q.metric]; return '<td class="n">' + (c ? Math.round(c.share * 100) + "% of " + c.answered : "-") + '</td>';
+          }).join("") + '</tr>';
+        }).join("") + '</table></div>' : "";
+      $("listenSheet").innerHTML = (d.surfaces || []).map(function (s) {
+        return '<h3>' + esc(s.label) + '</h3>' + (s.episodes.length ? s.episodes.map(function (e) {
+          var src = "/api/audio?fmt=wav&cached_only=1&surface=other&minutes=" + encodeURIComponent(e.minutes || 1) +
+            "&q=" + encodeURIComponent(e.query || "") + "&episode=" + encodeURIComponent(e.episode);
+          return '<div class="vrow sayrow" data-listen="' + esc(e.episode) + '"><div class="sayname"><b>' + esc(e.title || e.query) +
+            '</b> <span class="faint">' + esc(e.origin) + ' · ' + e.minutes + ' min</span></div>' +
+            '<audio controls preload="none" src="' + esc(src) + '"></audio>' +
+            listenQuestions.map(function (q) {
+              return '<p class="sub">' + esc(q.question) + ' <label><input type="radio" name="' + esc(e.episode + q.metric) +
+                '" data-lq="' + esc(q.metric) + '" value="yes"> yes</label> <label><input type="radio" name="' + esc(e.episode + q.metric) +
+                '" data-lq="' + esc(q.metric) + '" value="no"> no</label></p>';
+            }).join("") + '<button class="go" type="button" data-listen-save="' + esc(e.episode) + '">Save answers</button> <span class="sub" data-listen-saved></span></div>';
+        }).join("") : '<p class="sub">Nothing kept here that you have not answered.</p>');
+      }).join("");
+      $("listenState").textContent = "";
+    }).catch(function (e) { $("listenState").textContent = e.message; });
+  }
+  $("listenLoad").addEventListener("click", loadListening);
+  $("weeklyLoad").addEventListener("click", function () {
+    $("weeklyLoad").disabled = true;
+    api("/api/admin/script-audit/weekly").then(function (r) {
+      $("weeklyText").value = r.markdown; $("weeklyText").hidden = false; $("weeklyText").select();
+    }).catch(function (e) { $("weeklyText").value = e.message; $("weeklyText").hidden = false; })
+      .then(function () { $("weeklyLoad").disabled = false; });
+  });
+  $("listenSheet").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-listen-save]"); if (!b) return;
+    var row = b.closest("[data-listen]"), answers = {};
+    Array.prototype.forEach.call(row.querySelectorAll("input[data-lq]:checked"), function (i) {
+      answers[i.getAttribute("data-lq")] = i.value === "yes";
+    });
+    var out = row.querySelector("[data-listen-saved]");
+    if (!Object.keys(answers).length) { out.textContent = "Answer at least one."; return; }
+    api("/api/admin/quality/listening", { episode: b.getAttribute("data-listen-save"), answers: answers })
+      .then(function (r) { out.textContent = "Saved " + r.kept + "."; })
+      .catch(function (e) { out.textContent = e.message; });
+  });
   function drawToScore(rows) {
     $("qToScore").innerHTML = '<tr><th>Episode</th><th>From</th><th>Min</th><th>Graded</th></tr>'
       + (rows.length ? rows.map(function (r) {

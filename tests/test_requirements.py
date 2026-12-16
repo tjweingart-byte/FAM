@@ -41,6 +41,11 @@ DELIBERATELY_OPTIONAL = {
     # from requirements-chatterbox.txt. Imported inside the engine, which
     # raises TTSUnavailable when they are absent, so the app starts and says
     # what it cannot do rather than failing to import.
+    # §932: the weekly script audit's /admin button imports the developer
+    # tool `tools/script_audit.py` (not a package). The image copies the
+    # whole repo, so it ships; if it is missing the endpoint answers 503 with
+    # a sentence saying so, and the CLI is unaffected.
+    "script_audit": "tools/script_audit.py; /admin weekly audit says so if absent",
     "chatterbox": "requirements-chatterbox.txt",
     "torch": "requirements-chatterbox.txt",
     # §446: the fast T3 loop's logits processors. Pinned by chatterbox-tts
