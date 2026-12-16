@@ -1717,12 +1717,91 @@ def _keep_readings(league: League, rows: list, catalogue: dict, source: str,
         log.warning("sweep scores were not kept as readings: %s", exc)
 
 
+#: Each swept league's team catalogue as its last sweep read it, for the
+#: odds pass between sweeps (§916): it names the sides of a held row.
+ODDS_CATALOGUE: dict = {}
+#: How far ahead of its start a held game's prices are kept fresh (§916).
+ODDS_AHEAD_SECONDS = 24 * 3600.0
+#: The odds pass running between sweeps, if one is (§916).
+ODDS_PASS: Optional[asyncio.Task] = None
+
+
+def odds_due(now: float) -> dict:
+    """`{league: rows}` - the held day cards' games not yet started, starting
+    within `ODDS_AHEAD_SECONDS`, whose prices are missing or older than
+    `game_odds.ODDS_SECONDS` (§916).
+
+    **Prices are kept fresh until the start, not only while a sweep runs.**
+    A league's day card is read once, just after UTC midnight, and again
+    only while one of its games is on (`rule:sweep-on-demand`); its prices
+    were asked only inside that read and are shown for `ODDS_MAX_AGE`. So
+    from about 06:00 UTC until the night's first game no pregame card had
+    a line (the owner 12.16.26, a Leafs-Wild card at 17:00 with none). The
+    rows are the held card's - no BALLDONTLIE request; only Polymarket is
+    asked, at most once a game every `ODDS_SECONDS`, and only for a game
+    on today's card that has not started: there is something to see."""
+    import game_odds
+
+    if not game_odds.enabled():
+        return {}
+    out: dict = {}
+    for key in SWEPT:
+        if key in CARD_ONLY:
+            continue
+        rows = []
+        for _, (_, held) in sorted((CARDS.get(key) or {}).items()):
+            for row in held or ():
+                if status_of(row) != live_facts.SCHEDULED:
+                    continue
+                start = start_of(row)
+                if start is None or not 0 < start.timestamp() - now <= ODDS_AHEAD_SECONDS:
+                    continue
+                home, away = sides(row, ODDS_CATALOGUE.get(key, {}))
+                held_at = (game_odds.ODDS.get(game_odds._key(  # noqa: SLF001
+                    team_said(home), team_said(away))) or {}).get("at")
+                if held_at is not None and now - held_at < game_odds.ODDS_SECONDS:
+                    continue
+                rows.append(row)
+        if rows:
+            out[key] = rows
+    return out
+
+
+def start_odds_pass(now: float) -> bool:
+    """The odds pass for `odds_due` games, in a task of its own, on the
+    sports sweep's tick (§916). Never two at once; never raises. True when
+    one was started."""
+    global ODDS_PASS
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return False  # asked outside the sweep's loop: nothing to schedule on
+    try:
+        if ODDS_PASS is not None and not ODDS_PASS.done():
+            return False
+        due = odds_due(now)
+        if not due:
+            return False
+
+        async def run():
+            for key, rows in due.items():
+                await _ask_odds(key, rows, ODDS_CATALOGUE.get(key, {}))
+
+        ODDS_PASS = loop.create_task(run())
+        return True
+    except Exception:  # noqa: BLE001 - a card's extra line, never the sweep's
+        log.exception("game odds: the pass between sweeps did not start")
+        return False
+
+
 async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
     """`game_odds.refresh` for the swept games that have not started (§747).
     Never raises: odds are a card's extra line, never worth a sweep."""
     try:
         import game_odds
 
+        if catalogue:
+            ODDS_CATALOGUE[league] = catalogue
         games = []
         for row in rows:
             if status_of(row) != live_facts.SCHEDULED:
@@ -1939,6 +2018,9 @@ def make_signals():
             return days
 
         def idle(self, now: float) -> str:
+            # Today's pregame prices, kept fresh between reads (§916): asked
+            # on this tick whether or not the scores are.
+            start_odds_pass(now)
             if not any(sweepable(k) for k in SWEPT):
                 return (f"BALLDONTLIE's {settings.balldontlie_tier} plan cannot "
                         "carry the sweep; sports are looked up on demand")
