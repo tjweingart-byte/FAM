@@ -83,8 +83,8 @@ struct MatchupView: View {
             .buttonStyle(.press)
             .accessibilityLabel("Close")
             Spacer()
-            if !tile.league.isEmpty {
-                Text(tile.league.uppercased())
+            if let tag = LeagueTag.of(tile.league) {
+                Text(tag.short.uppercased())
                     .font(FAMFont.mono(11))
                     .tracking(1.1)
                     .foregroundStyle(FAMColor.textMuted)
@@ -98,11 +98,26 @@ struct MatchupView: View {
     // MARK: - The header: both sides and where the game stands
 
     private func header(_ card: ScoreCard) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            side(name: card.away, logo: card.awayLogo, record: page?.awayRecord ?? "")
-            middle(card)
-                .frame(width: middleWidth)
-            side(name: card.home, logo: card.homeLogo, record: page?.homeRecord ?? "")
+        VStack(spacing: 8) {
+            // The league across the top of the header (`.mu-sport`, the
+            // owner 12.16.26: NCAAF / NCAAM / NCAAW, and every pro league's
+            // abbreviation).
+            if let tag = LeagueTag.of(tile.league) {
+                Text(tag.short)
+                    .monoLabel(11, color: FAMColor.copper, tracking: 11 * 0.08)
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 3)
+                    .background(FAMColor.text.opacity(0.08), in: Capsule())
+                    .padding(.top, -4)
+                    .accessibilityLabel(tag.long)
+            }
+            HStack(alignment: .top, spacing: 8) {
+                side(name: card.away, logo: card.awayLogo, record: page?.awayRecord ?? "")
+                middle(card)
+                    .frame(width: middleWidth)
+                side(name: card.home, logo: card.homeLogo, record: page?.homeRecord ?? "")
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 16)

@@ -56038,3 +56038,11 @@ NCAAF / NCAAM / NCAAW), and the matchup page's header pill shows the same.
 This puts the league back on the card's face, which an earlier pass had
 taken off; it costs no height. A label not in `LEAGUE_TAGS` is shown as the
 card carries it.
+
+**Then the iPhone.** The owner's screenshot was the native app
+(`MatchupView`'s chevron-down), which draws its own cards and never loads
+`static/index.html`. `LeagueTag` / `LeagueTagLabel` in
+`ios/FAM/FAM/Views/LiveCards.swift` are the same table and label, on
+`TeamStrip`'s cards and Explore's Sports rail, and `MatchupView` gained the
+header pill. Written without a compiler here; the iOS workflow builds it.
+It reaches phones only with a new iOS build.

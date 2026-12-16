@@ -306,9 +306,13 @@ struct TeamStrip: View {
                     // Every card as tall as the tallest (`.team-rail`'s
                     // stretch); 52 is the floor, never a cap.
                     .fixedSize(horizontal: false, vertical: true)
+                    // Room for a game's league on its top border (`.sc-sport`),
+                    // given back above so the strip does not move.
+                    .padding(.top, 7)
                     .padding(.bottom, 2)
                     .padding(.trailing, 14)
                 }
+                .padding(.top, -7)
                 // To the screen's edge, as a rail's cards run.
                 .padding(.trailing, -18)
             }
@@ -326,6 +330,9 @@ struct TeamStrip: View {
         return Button { asking = LiveAsk(tile: tile, subject: subject, quote: quote) } label: {
             LiveCardBox(kind: kind) { inner }
                 .frame(maxHeight: .infinity, alignment: .top)
+                .overlay(alignment: .topTrailing) {
+                    if kind == .game { LeagueTagLabel(league: tile.league) }
+                }
         }
         .buttonStyle(.press)
         .accessibilityElement(children: .combine)
