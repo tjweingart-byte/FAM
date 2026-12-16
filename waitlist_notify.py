@@ -77,6 +77,21 @@ def _sign_in_words(can_sign_in: bool) -> str:
             "set your password.")
 
 
+def _app_sign_in_words(can_sign_in: bool) -> str:
+    """The same step inside the iPhone app, whose first screen since phase 2
+    of the beta invite spec is Continue with Apple and Log in with email,
+    with Get Started a link under them - there is no Log In at the top
+    right to point at."""
+    if can_sign_in:
+        return ("Open FAM and tap Continue with Apple or Log in with email - "
+                "not Get Started, which is for new accounts - and sign in "
+                "the way you joined.")
+    return ("Open FAM and tap Log in with email - not Get Started, which is "
+            "for new accounts. Sign in with this email address and leave "
+            "the password empty; the first thing it asks is to set your "
+            "password.")
+
+
 def beta_steps(testflight: str, can_sign_in: bool = True) -> str:
     """How to get the iPhone beta, or "" with no TestFlight link (§720)."""
     if not testflight:
@@ -90,7 +105,7 @@ def beta_steps(testflight: str, can_sign_in: bool = True) -> str:
             "2. On the same iPhone, open this link - TestFlight opens it. "
             "Tap Accept, then Install:\n"
             f"   {testflight}\n\n"
-            f"3. {_sign_in_words(can_sign_in)}\n\n")
+            f"3. {_app_sign_in_words(can_sign_in)}\n\n")
 
 
 def store_steps(install: str, can_sign_in: bool = True) -> str:
@@ -101,7 +116,7 @@ def store_steps(install: str, can_sign_in: bool = True) -> str:
     return ("GET FAM ON YOUR iPHONE\n"
             "1. On your iPhone, open this link and tap Get FAM:\n"
             f"   {install}\n\n"
-            f"2. {_sign_in_words(can_sign_in)}\n\n")
+            f"2. {_app_sign_in_words(can_sign_in)}\n\n")
 
 
 def email_body(name: str, link: str, home: str, starts: float,
@@ -223,6 +238,25 @@ def _picture_log_in() -> str:
         dark=True)
 
 
+def _picture_app_door() -> str:
+    """The iPhone app's first screen (phase 2): Continue with Apple and Log
+    in with email, ringed, with Get Started the small link under them."""
+    pill = ('<div style="border-radius:20px;{look}font-family:' + _FONT + ';'
+            'font-size:14px;font-weight:700;text-align:center;padding:9px 0;'
+            'margin-top:{gap}px;">{label}</div>')
+    return _screen(
+        f'<div style="font-family:{_FONT};font-size:20px;font-weight:800;'
+        f'letter-spacing:1px;color:{_COPPER};">FAM</div>'
+        + pill.format(look=f"background:#FFFFFF;color:#000000;border:2px solid {_COPPER};",
+                      gap=18, label="&#63743; Continue with Apple")
+        + pill.format(look=f"background:#3A3546;color:#F4EFE4;border:2px solid {_COPPER};",
+                      gap=8, label="Log in with email")
+        + f'<div style="font-family:{_FONT};font-size:12px;color:#8A83A0;'
+        f'text-align:center;margin-top:10px;">New to FAM? Get Started '
+        f'(new accounts only)</div>',
+        dark=True)
+
+
 def _step(n: int, title: str, words: str, picture: str, button: str = "") -> str:
     return (f'<tr><td style="padding:0 0 14px;"><table role="presentation" '
             f'cellpadding="0" cellspacing="0" border="0" width="100%" style="'
@@ -237,6 +271,18 @@ def _step(n: int, title: str, words: str, picture: str, button: str = "") -> str
             f'<div style="font-family:{_FONT};font-size:15px;line-height:1.5;'
             f'color:{_MUTED};margin-top:8px;">{words}</div>'
             f'{picture}{button}</td></tr></table></td></tr>')
+
+
+def _app_sign_in_html(can_sign_in: bool) -> str:
+    """`_app_sign_in_words`, drawn."""
+    if can_sign_in:
+        return ("Tap <b>Continue with Apple</b> or <b>Log in with email</b> "
+                "&mdash; not Get Started, which is for new accounts &mdash; "
+                "and sign in the way you joined.")
+    return ("Tap <b>Log in with email</b> &mdash; not Get Started, which is "
+            "for new accounts. Sign in with this email address and <b>leave "
+            "the password empty</b>; the first thing it asks is to set your "
+            "password.")
 
 
 def email_html(name: str, link: str, home: str, starts: float,
@@ -260,6 +306,7 @@ def email_html(name: str, link: str, home: str, starts: float,
                    "which is for new accounts. Sign in with this email address "
                    "and <b>leave the password empty</b>; the first thing it asks "
                    "is to set your password.")
+    app_sign_in = _app_sign_in_html(can_sign_in)
     if install:
         # FAM is on the App Store (phase 1): one FAM page does the install,
         # then the app. The TestFlight steps below are the beta's.
@@ -269,7 +316,7 @@ def email_html(name: str, link: str, home: str, starts: float,
             _step(1, "Get FAM",
                   "Tap the button below on your iPhone, then <b>Get FAM</b>.",
                   "", _button(install, "Get FAM"))
-            + _step(2, "Open FAM and log in", sign_in, _picture_log_in()))
+            + _step(2, "Open FAM and log in", app_sign_in, _picture_app_door()))
         web = (f'Not on an iPhone? FAM works in your browser too: '
                f'<a href="{escape(app_url)}" style="color:{_DEEP};">'
                f'{escape(app_url)}</a> &mdash; tap Log In.')
@@ -286,7 +333,7 @@ def email_html(name: str, link: str, home: str, starts: float,
                     "On the <b>same iPhone</b>, tap the button below. TestFlight "
                     "opens: tap <b>Accept</b>, then <b>Install</b>.",
                     _picture_join(), _button(testflight, "Join the FAM beta"))
-            + _step(3, "Open FAM and log in", sign_in, _picture_log_in()))
+            + _step(3, "Open FAM and log in", app_sign_in, _picture_app_door()))
         web = (f'Not on an iPhone? FAM works in your browser too: '
                f'<a href="{escape(app_url)}" style="color:{_DEEP};">'
                f'{escape(app_url)}</a> &mdash; tap Log In.')
@@ -331,6 +378,102 @@ def email_html(name: str, link: str, home: str, starts: float,
         '</table></td></tr></table></body></html>')
 
 
+# ---------------------------------------------------------------------------
+# The reminder (beta-invite-onboarding-spec.md, phase 3)
+# ---------------------------------------------------------------------------
+#
+# One email, a day after the let-in email, to an account that has neither
+# opened the iPhone app nor started a listen anywhere since (`app.
+# _queue_reminders` picks them; the drain asks again before it sends). Email
+# only: the let-in text was the one text an account ever gets (§597). The
+# same steps as the let-in email, nothing new to learn, and nothing about
+# the account but its own name.
+
+REMINDER_SUBJECT = "Your FAM is ready when you are"
+
+
+def reminder_body(name: str, link: str, home: str, can_sign_in: bool = True,
+                  testflight: str = "", install: str = "") -> str:
+    """The reminder's plain text."""
+    hello = f"Hi {name}!" if name else "Hi!"
+    steps = (store_steps(install, can_sign_in) if install
+             else beta_steps(testflight, can_sign_in))
+    if steps:
+        web = ("Not on an iPhone? FAM works in your browser too: open "
+               f"{home} and tap Log In.\n\n")
+    else:
+        web = ("Open FAM in your browser:\n"
+               f"{home}\n"
+               f"{_sign_in_words(can_sign_in)}\n\n")
+    return (f"{hello}\n\n"
+            "You're in: your place in FAM is ready whenever you are. "
+            "Getting in takes about a minute.\n\n"
+            f"{steps}{web}"
+            f"Your free month of FAM Plus is still yours to claim:\n{link}\n\n"
+            "- The FAM team\n")
+
+
+def reminder_html(name: str, link: str, home: str, can_sign_in: bool = True,
+                  testflight: str = "", install: str = "") -> str:
+    """The reminder, drawn as the let-in email is: the same steps and
+    pictures, a shorter top, the free month as one line."""
+    hello = f"Hi {escape(name)}!" if name else "Hi!"
+    app_sign_in = _app_sign_in_html(can_sign_in)
+    web = (f'Not on an iPhone? FAM works in your browser too: '
+           f'<a href="{escape(home)}" style="color:{_DEEP};">'
+           f'{escape(home)}</a> &mdash; tap Log In.')
+    if install:
+        steps = (_step(1, "Get FAM",
+                       "Tap the button below on your iPhone, then <b>Get FAM</b>.",
+                       "", _button(install, "Get FAM"))
+                 + _step(2, "Open FAM and log in", app_sign_in, _picture_app_door()))
+    elif testflight:
+        steps = (_step(1, "Get TestFlight",
+                       "Install TestFlight from the App Store: tap <b>Get</b>.",
+                       _picture_testflight(), _button(TESTFLIGHT_APP, "Get TestFlight"))
+                 + _step(2, "Join the FAM beta",
+                         "On the <b>same iPhone</b>, tap the button below. "
+                         "TestFlight opens: tap <b>Accept</b>, then <b>Install</b>.",
+                         _picture_join(), _button(testflight, "Join the FAM beta"))
+                 + _step(3, "Open FAM and log in", app_sign_in, _picture_app_door()))
+    else:
+        if can_sign_in:
+            sign_in = ("Tap <b>Log In</b> at the top right &mdash; not Get "
+                       "Started, which is for new accounts &mdash; and sign in "
+                       "the way you joined.")
+        else:
+            sign_in = ("Tap <b>Log In</b> at the top right &mdash; not Get "
+                       "Started, which is for new accounts. Sign in with this "
+                       "email address and <b>leave the password empty</b>; the "
+                       "first thing it asks is to set your password.")
+        steps = _step(1, "Open FAM and log in", sign_in, _picture_log_in(),
+                      _button(home, "Open FAM"))
+        web = ""
+    month = (f'Your free month of FAM Plus is still yours to claim: '
+             f'<a href="{escape(link)}" style="color:{_DEEP};">claim it here</a>.')
+    foot = (f'<tr><td style="padding:8px 4px 0;font-family:{_FONT};font-size:13px;'
+            f'line-height:1.5;color:{_MUTED};">{web}{"<br><br>" if web else ""}'
+            f'{month}<br><br>&mdash; The FAM team</td></tr>')
+    return (
+        '<!doctype html><html><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        f'<title>{escape(REMINDER_SUBJECT)}</title></head>'
+        f'<body style="margin:0;padding:0;background:{_PAGE};">'
+        f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+        f'width="100%" style="background:{_PAGE};"><tr><td align="center" '
+        f'style="padding:24px 12px;"><table role="presentation" cellpadding="0" '
+        f'cellspacing="0" border="0" width="100%" style="max-width:520px;">'
+        f'<tr><td style="padding:0 4px 18px;font-family:{_FONT};font-size:26px;'
+        f'font-weight:800;letter-spacing:2px;color:{_DEEP};">FAM</td></tr>'
+        f'<tr><td style="padding:0 4px;font-family:{_FONT};"><div style="'
+        f'font-size:28px;line-height:1.15;font-weight:800;color:{_INK};">'
+        f'Your FAM is ready</div><div style="font-size:16px;line-height:1.5;'
+        f'color:{_INK};margin:12px 0 20px;">{hello} You&rsquo;re in: your place in FAM '
+        f'is ready whenever you are. Getting in takes about a minute.'
+        f'</div></td></tr>{steps}{foot}'
+        '</table></td></tr></table></body></html>')
+
+
 def sms_body(link: str, starts: float, can_sign_in: bool = True) -> str:
     """One SMS segment (160 GSM characters) with today's link length."""
     t = time.gmtime(starts)
@@ -353,7 +496,8 @@ def _why(sender, otherwise: str) -> str:
 
 
 def drain(waitlist, base: str, home: str, limit: int = 50,
-          testflight: str = "", app_store: str = "") -> dict:
+          testflight: str = "", app_store: str = "",
+          still_owed=None) -> dict:
     """Send whatever notices are due. Never raises. Blocking (SMTP, HTTP):
     callers run it in a thread. A drain already running in this process
     is not joined: whatever it leaves is the next one's."""
@@ -362,13 +506,13 @@ def drain(waitlist, base: str, home: str, limit: int = 50,
         return result
     try:
         return _drain(waitlist, base, home, limit, result, testflight,
-                      app_store)
+                      app_store, still_owed)
     finally:
         _drain_lock.release()
 
 
 def _drain(waitlist, base: str, home: str, limit: int, result: dict,
-           testflight: str = "", app_store: str = "") -> dict:
+           testflight: str = "", app_store: str = "", still_owed=None) -> dict:
     starts = waitlist.free_month_starts()
     for item in waitlist.due(limit=limit, actions=waitlist_mod.NOTIFY_ACTIONS):
         try:
@@ -382,7 +526,26 @@ def _drain(waitlist, base: str, home: str, limit: int, result: dict,
             # With the App Store link set, the install step is the invite
             # page (`/invite?c=`), which shows the App Store button.
             install = install_link(base, code) if app_store else ""
-            if item["action"] == waitlist_mod.NOTIFY_EMAIL:
+            if item["action"] == waitlist_mod.NOTIFY_REMINDER:
+                # Asked again at the send: somebody who opened the app since
+                # it was queued is not reminded (`still_owed`, the app's).
+                if not view["email"] or (still_owed is not None
+                                         and not still_owed(item["user_id"])):
+                    skip = getattr(waitlist, "mark_skipped", None)
+                    if skip is not None:
+                        skip(item["id"], "no longer owed when its turn came")
+                    else:
+                        waitlist.mark_done(item["id"])
+                    result["skipped"] += 1
+                    continue
+                can = view.get("can_sign_in", True)
+                ok = mail.send(view["email"], REMINDER_SUBJECT,
+                               reminder_body(view["name"], link, home, can,
+                                             testflight, install),
+                               html=reminder_html(view["name"], link, home,
+                                                  can, testflight, install))
+                why = _why(mail, "the mail server refused it")
+            elif item["action"] == waitlist_mod.NOTIFY_EMAIL:
                 if not view["email"]:
                     waitlist.mark_done(item["id"])
                     result["skipped"] += 1

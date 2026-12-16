@@ -212,12 +212,13 @@ Done when a tester who joined with Apple reaches the first brief after one confi
 
 This phase catches the people who still stall and moves the same flow to the App Store.
 
-- [ ] One reminder email, a day after being let in, to anyone who has not opened the app.
-- [ ] Furthest step per invite, shown in the waitlist admin.
+- [x] One reminder email, a day after being let in, to anyone who has not opened the app. (`app._queue_reminders`, every five minutes with the let-in notices; sent by the same outbox, `notify_reminder`, once per account ever. Only to an account that was sent the let-in email, let in one to seven days ago, and with no sign of it since: no app open, no listen anywhere, no sign-in, no visit; never to a suspended or demo account. Asked again just before it is sent. Email only: the let-in text is the one text an account gets. §923)
+- [x] Furthest step per invite, shown in the waitlist admin. (The Invite funnel on `/admin/waitlist`, from `GET /api/admin/waitlist/funnel`: each let-in account's steps from invite opened to listen finished, and unclaimed invite visits behind a checkbox; the headline - let-in accounts reaching a first listen, and the median time - over those let in since the stamps began, and beside it the baseline from accounts let in before, read from their first play in `events`. §923)
+- [x] Found on the way: the let-in email still told iPhone users to tap "Log In at the top right", which phase 2 removed. Its iPhone steps now name Continue with Apple and Log in with email, with a drawing of that screen; the web's step is unchanged. (§923)
 - [ ] ~~Launch switch: flip the config value to the App Store button.~~ Not needed: phase 1 ships with the App Store button.
 - [ ] Five over-the-shoulder sessions with people aged 45 to 65, compared with the baseline.
 
-Done when the reminder and the admin view are live, and the five sessions are compared with the baseline.
+Done when the reminder and the admin view are live, and the five sessions are compared with the baseline. Built (§923); the five sessions, and phase 0's recorded run, baseline and help contact, are the owner's.
 
 ## Measurement
 
@@ -237,7 +238,7 @@ FAM cannot log inside TestFlight, between `install_tapped` and `app_first_open`.
 
 ## Measurement: where each event would be logged
 
-Proposed in phase 0, task 2. Built in phases 1 and 2: the invite page's steps per visit (`invites.InviteVisits`, §919), the app's per account (`invites.FirstRun`, §922). `app_first_open` is stamped by `/api/auth/me` from the iPhone app (`X-FAM-Client: ios/...`) rather than `/api/client/launch`, which is sent before a fresh install has signed in. `first_listen_started` is stamped with the play row; `first_listen_completed` with the first `complete` event.
+Proposed in phase 0, task 2. Shown on `/admin/waitlist` since phase 3 (§923). Built in phases 1 and 2: the invite page's steps per visit (`invites.InviteVisits`, §919), the app's per account (`invites.FirstRun`, §922). `app_first_open` is stamped by `/api/auth/me` from the iPhone app (`X-FAM-Client: ios/...`) rather than `/api/client/launch`, which is sent before a fresh install has signed in. `first_listen_started` is stamped with the play row; `first_listen_completed` with the first `complete` event.
 
 **Recommendation:** keep the funnel out of the `events` table. Its kinds are taste signals that the ranker reads, and `_remembers` drops a guest's events, while an invite opener is a guest. Instead, the phase 1 invite record carries one timestamp per step, plus the device and browser for the open. A new store opened through `data_path(...)` and `db.connect`, as `storage-durability` requires, holds it. The furthest step is then just the latest timestamp that is set.
 

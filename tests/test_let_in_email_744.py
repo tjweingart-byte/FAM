@@ -25,8 +25,12 @@ def test_the_drawn_email_has_three_steps_each_with_its_button():
     assert page.index(f'href="{W.TESTFLIGHT_APP}"') < page.index(f'href="{TF}"') < page.index(f'href="{CLAIM}"')
     # What to tap, drawn - never an image, so nothing is held back or fetched.
     assert "<img" not in page and "url(" not in page
-    for tap in (">Get<", ">Accept<", ">Install<", "Log In &larr; tap here"):
+    for tap in (">Get<", ">Accept<", ">Install<"):
         assert tap in page
+    # The app's first screen since phase 2 of the beta invite spec (§922):
+    # Continue with Apple and Log in with email, no Log In at the top right.
+    assert "Continue with Apple</div>" in page and "Log in with email</div>" in page
+    assert "Log In &larr; tap here" not in page
     assert "not Get Started" in page
     # The web app is the way in for anybody not on an iPhone.
     assert f'href="{HOME}"' in page and "/app/app" not in page
@@ -40,6 +44,8 @@ def test_without_testflight_it_names_no_iphone_app():
             assert "TestFlight" not in body and "iPhone" not in body
             assert HOME in body and CLAIM in body
         assert f'href="{HOME}"' in page
+        # The web door still has Log In at the top right.
+        assert "Log In &larr; tap here" in page
 
 
 def test_no_password_yet_is_told_to_leave_it_empty():
