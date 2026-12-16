@@ -264,8 +264,7 @@ _NOW = re.compile(
 _UNDER_WAY = re.compile(
     r"\b(?:under ?way|in progress|still (?:going|playing)|being played|"
     # "still on" a game, not "still on the roster" (§930).
-    r"still on\b(?!\s+(?:the|a|an|his|her|their|its|track|course|"
-    r"schedule|board|books|roster|table))|"
+    r"still on\b(?=\s*(?:[,.;:!?…]|$|tonight|for tonight|as scheduled))|"
     r"is live|are live|live right now)\b", re.I)
 
 #: Words that put a sentence in another season or an earlier game, where a
@@ -339,7 +338,10 @@ _RESULT_NOUN_AFTER = re.compile(r"^\s*(?:draw|tie|win|loss|victory|defeat|rout|"
 def _a_live_score(text: str) -> bool:
     """Whether `text` carries a score that is not a result's."""
     return any(not (_RESULT_NOUN_AFTER.match(text[b:])
-                    or _RESULT_BEFORE.search(text[:a]))
+                    or _RESULT_BEFORE.search(text[:a])
+                    or re.search(r"\b(?:lost|won|beat|drew|fell|went down|"
+                                 r"were beaten|was beaten)\b[^.;:]{0,40}$",
+                                 text[:a], re.I))
                for _pair, a, b in scores_at(text))
 
 
@@ -368,7 +370,8 @@ _NOT_A_GAME_STARTS = re.compile(
     r"\b(?:season|postseason|playoffs|tournament|free agency|training camp|"
     r"camp|draft|campaign|transfer window|window|spring training|"
     r"preseason|offseason|festival|construction|work|talks|negotiations|"
-    r"investigation|process|search|sale)\s+(?:has\s+|had\s+|have\s+|is\s+|"
+    r"investigation|process|search|sale|run|streak|stretch|career|tenure|"
+    r"rebuild|slide|skid|tradition|rivalry|party|celebration)\s+(?:has\s+|had\s+|have\s+|is\s+|"
     r"are\s+|was\s+|were\s+)?(?:got|gets|get|gotten|been|now|well|already)?"
     r"\s*$", re.I)
 
@@ -428,7 +431,8 @@ def _standing_in(text: str) -> bool:
         # A table's record (§930): "In the East, Boston leads at eighteen and
         # eight, with Miami second" - never said as now or of a part.
         if (word.startswith("lead") and re.match(
-                rf"\s+at\s+(?:{_NUM})\s*(?:and|-|–)\s*(?:{_NUM})\b", after, re.I)
+                rf"\s+at\s+(?:{_NUM})\s*(?:wins?\s+)?(?:and|-|–)\s*(?:{_NUM})\b",
+                after, re.I)
                 and _A_TABLE.search(text) and not (
                     _NOW.search(text) or _TONIGHT.search(text) or _period_matches(text))):
             continue
@@ -445,7 +449,8 @@ def _standing_in(text: str) -> bool:
             ahead = _WILL.search(text) and _A_STRETCH.search(text)
             if plain and (_A_TABLE.search(text) or ahead or (
                     _GAVE_UP.search(text[max(0, m.start() - 30):m.start()])
-                    and re.search(r"\b(?:lost|won|beat|drew|fell)\b", text, re.I))):
+                    and re.search(r"\b(?:lost|won|beat|drew|fell|went down|"
+                                  r"were beaten|was beaten)\b", text, re.I))):
                 continue
         if re.search(r"\bseries\b", text[max(0, m.start() - 30):m.end() + 20], re.I):
             continue
@@ -738,6 +743,9 @@ class Reporting:
         self.pairs: list = []
         #: `teams` of each game a dated source reports as decided.
         self.finished: list = []
+        #: `(pair, teams)` of every pair a dated source states, with every
+        #: side its sentence names: a season record's (§931).
+        self.records: list = []
         if not evidence:
             return
         starts = [m.start() for m in _BLOCK.finditer(evidence)]
@@ -755,6 +763,7 @@ class Reporting:
                     teams = _pair_teams(sentence, a, b, named)
                     if teams:
                         self.pairs.append((frozenset(pair), teams))
+                    self.records.append((frozenset(pair), _all_teams(named)))
                 # A game reported as decided (S2.2): a result word, no
                 # period named, nothing said as now - §880's test for a
                 # final, without its two sources (SD2).
@@ -766,6 +775,14 @@ class Reporting:
         """Whether a dated source states `pair` for one of `teams`."""
         pair = frozenset(pair)
         return bool(teams) and any(p == pair and _meets(teams, t) for p, t in self.pairs)
+
+    def vouches_record(self, pair, groups) -> bool:
+        """Whether a dated source states `pair` as a record of a team in
+        every one of `groups`, or, with no group, at all (§931): "He had gone
+        21-5" names nobody a check could hold it to."""
+        pair = frozenset(pair)
+        return any(p == pair and all(_meets(g, t) for g in groups)
+                   for p, t in self.records)
 
     def over(self, groups) -> bool:
         """Whether a dated source reports a game of every side in `groups`
@@ -799,6 +816,25 @@ def reported_finished(plan) -> bool:
         groups = [t for _a, _b, t in teams_named(subject)]
     evidence = str(getattr(plan, "evidence", "") or "")
     return bool(groups) and bool(evidence) and Reporting(evidence).over(groups)
+
+
+#: A season's record, not a game's score (§931): "went 12-1", "finished
+#: 6-6 this season", "a 6-6 record", "are now 12-1 and the No. 4 seed".
+_RECORD_BEFORE = re.compile(
+    r"\b(?:went|gone|go|goes|going|finished|finish|finishes|record of|"
+    r"improved to|improves to|fell to|falls to|dropped to|drops to|moved to|"
+    r"moves to|evened (?:its|their) record at)\s*$", re.I)
+_RECORD_AFTER = re.compile(
+    r"^\s*(?:records?\b|on the (?:season|year)\b|this (?:season|year)\b|"
+    r"overall\b|in conference\b|in (?:league|conference|division) play\b|"
+    r"at home\b|on the road\b|in (?:\w+|\d+) (?:years|seasons)\b|"
+    r"over (?:\w+|\d+) (?:years|seasons)\b|(?:,\s*)?and (?:the )?(?:no\.|number) "
+    r"\w+ seed\b|(?:,\s*)?(?:good for|with)\b)", re.I)
+
+
+def _record_at(text: str, start: int, end: int) -> bool:
+    """Whether the pair at `text[start:end]` is said as a season's record."""
+    return bool(_RECORD_BEFORE.search(text[:start]) or _RECORD_AFTER.match(text[end:]))
 
 
 def _meets(group, teams) -> bool:
@@ -1358,6 +1394,14 @@ class ScoreGuard:
         the scoreboard says is final ("led 10-7 at the half"), never its
         result, which is the scoreboard's alone."""
         named = teams_named(text)
+        # A season's record (§931), whoever's sentence it is: the board
+        # vouches for its own (`allowed`); else a dated source stating it for
+        # the major-league team the sentence names, or, naming none, at all.
+        if (_record_at(text, start, end) and not _IN_GAME.search(text)
+                and not _periods_in(text) and not _UNDER_WAY.search(text)):
+            roster = [t for _a, _b, t in named
+                      if any(" " in x and x[:1].isupper() for x in t)]
+            return self.reporting.vouches_record(pair, roster)
         teams = _pair_teams(text, start, end, named) or self.subject
         if owned and named and self.sides and not is_result_score(text, start, end):
             # A record said of another team in the board's sentence: "Buffalo
@@ -1367,6 +1411,20 @@ class ScoreGuard:
             if not (near[2] & self.side_teams or any(
                     re.search(rf"\b(?:{w})\b", said, re.I) for w in self.sides)):
                 owned = False
+        # A result on a board that is not final cannot be its own game's
+        # (§931): "He had one season, a 6-6 record, and a 45-0 loss to close
+        # it" on a scheduled board, naming no team, is another game's, and
+        # any dated source stating it vouches for it.
+        if (owned and self.status in (live_facts.SCHEDULED, live_facts.IN_PROGRESS)
+                and (_RESULT_AFTER.match(text[end:])
+                     or _RESULT_NOUN_AFTER.match(text[end:])
+                     or _RESULT_BEFORE.search(text[:start]))
+                and not _IN_GAME.search(text) and not _periods_in(text)):
+            # Never a result naming the board's own sides: the scoreboard
+            # overrules the wire (§880's "Golden State beat Denver" on a game
+            # not started).
+            if not named:
+                return self.reporting.vouches_record(pair, [])
         if not owned:
             # With no scoreboard, the night's own final keeps §880's two wire
             # reports (`wire_finals`, the owner 12.12): SD1's one source is

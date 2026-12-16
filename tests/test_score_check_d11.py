@@ -902,3 +902,77 @@ def test_s5_a_record_is_not_the_winner_but_the_loser_winning_still_is():
     g = _s5_guard(_EAGLES)
     assert g.why_not("The Eagles won on Sunday.")
     assert g.why_not("It was a Philadelphia win.")
+
+
+# --- S5's third paid run (§931) ---------------------------------------------
+
+def _s5_src(n, text):
+    return (f"SOURCE {n}\nTitle: R{n}\nPublished: 2026-12-14 (two days ago)\n"
+            f"Source type: {research.TIER_LABELS['established']}\nKey evidence:\n"
+            f"{text}\n\n")
+
+
+_S5_EV = (_s5_src(1, "Michigan fired Kyle Whittingham after one season and hired Wake "
+                     "Forest's Jake Dickert, who is 21-5 in two years and 12-1 this "
+                     "season after winning the ACC title.")
+          + _s5_src(2, "It is the biggest coaching move of the week: a 6-6 Michigan "
+                       "team that ended with a 45-0 loss is replacing its coach.")
+          + _s5_src(3, "Dickert went 21-5 over two years at Wake Forest and led the "
+                       "Deacons to the ACC title."))
+_CFB_SCHEDULED = _s5_board(lf.SCHEDULED, "Indiana Hoosiers and BYU Cougars have not "
+                           "started yet.", "ncaaf:game:7", "BYU Cougars at Indiana Hoosiers")
+_CFB_FINAL = _s5_board(lf.FINAL, "Indiana Hoosiers beat BYU Cougars 31 to 17.",
+                       "ncaaf:game:7", "BYU Cougars at Indiana Hoosiers")
+
+
+def _s5_reported(live):
+    return score_guard.ScoreGuard(NS(brief=NS(live_domain="sports", subject=""),
+                                     live=live, evidence=_S5_EV,
+                                     query="What's new in college football this week"))
+
+
+@pytest.mark.parametrize("live", [_CFB_SCHEDULED, _CFB_FINAL])
+@pytest.mark.parametrize("sentence", [
+    "He had gone 21-5 in two seasons with the Deacons.",
+    "This year they went 12-1, won the ACC title, and earned the number four seed "
+    "in the College Football Playoff.",
+    "Michigan finished 6-6 this season, closing with a 45-0 loss.",
+    "They are now 12-1 and the No. 4 seed in the College Football Playoff.",
+])
+def test_s5_a_record_the_reporting_states_is_said_whoever_the_sentence_is_about(
+        live, sentence):
+    assert _s5_reported(live).why_not(sentence) == ""
+
+
+def test_s5_another_games_result_on_a_board_not_final_is_the_reportings():
+    assert _s5_reported(_CFB_SCHEDULED).why_not(
+        "He had one season, a 6-6 record, and a 45-0 loss to close it.") == ""
+
+
+@pytest.mark.parametrize("live,sentence", [
+    (_CFB_SCHEDULED, "They are now 14-7."),                  # not a record
+    (_CFB_SCHEDULED, "The Hoosiers lead 14-7."),
+    (_CFB_SCHEDULED, "Indiana beat BYU 24-17 tonight."),
+    (_CFB_SCHEDULED, "They went 9-3 this season."),           # nothing states it
+    (_CFB_FINAL, "They are now 14-7 in the third quarter."),
+    (_CFB_SCHEDULED, "He had one season and a 44-0 loss to close it."),
+    (_CFB_SCHEDULED, "The game is still on."),
+    (_CFB_SCHEDULED, "Indiana's run is still going in the fourth quarter."),
+])
+def test_s5_third_run_a_live_state_or_an_unstated_record_is_still_held(live, sentence):
+    assert _s5_reported(live).why_not(sentence)
+
+
+@pytest.mark.parametrize("live,sentence", [
+    (_NFL, "Jalen Hurts is still on injured reserve."),
+    (_NBA, "In the East, Boston leads at 18 wins and 8 losses, with Miami second "
+           "at 17 and 8."),
+    (_CFB_SCHEDULED, "He has accepted the job, and that run is still going."),
+])
+def test_s5_third_runs_true_sentences_are_spoken(live, sentence):
+    assert _s5_guard(live).why_not(sentence) == ""
+
+
+def test_s5_a_lead_thrown_away_in_a_loss_is_not_who_is_ahead():
+    assert not score_guard._standing_in(
+        "Liverpool went down at home to Porto, two to one, after throwing away a lead.")

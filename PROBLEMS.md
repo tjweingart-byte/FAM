@@ -55687,3 +55687,44 @@ on Sunday" on a board the Eagles lost.
 
 Not met yet: S5's bar is measured by a run, and the next paid run is the
 owner's call.
+
+## 931. The score check: S5's third paid run, records and four patterns (2026-12-16)
+
+The owner's "Run third paid check". Run 49897020134 on afc8d9c: the same
+eight sports topics, 16 scripts, writer $0.068. The report counted 9
+removed, 4 altered. No broken sentence; none of §929's or §930's patterns
+came back. Read, every removal was a true sentence; the run's own beats
+(written from its evidence) state each record that was held.
+
+- *A season's record was never the reporting's when the sentence named no
+  major-league team* (the largest: 6 of the log's lines). "He had gone 21-5
+  in two seasons with the Deacons", "This year they went 12-1...", "They
+  are now 12-1 and the No. 4 seed...", "He had one season, a 6-6 record...":
+  a sentence naming no roster team sits on a one-game board as its own
+  (S1.3), and the board's own sentences are vouched by reporting only
+  inside a final game (S2.3). Now a record said as one (`_record_at`:
+  "went", "finished", "improved to" before it; "record", "this season",
+  "in two years", "and the No. 4 seed" after it) is judged by the
+  reporting whoever's sentence it is (`Reporting.vouches_record`): stated
+  by a dated source for the major-league team the sentence names, or,
+  naming none, by any dated source. "They are now 14-7" (no record word)
+  is not a record; "They went 9-3 this season" that nothing states is held.
+- *Another game's result on a board not final:* "...and a 45-0 loss to
+  close it" on a scheduled board, naming no team, is any dated source's.
+  A result naming the board's own sides is still the board's (§880:
+  "Golden State beat Denver 142 to 117" on a game not started is held).
+- *"Still on" and "still going":* "Jalen Hurts is still on injured
+  reserve" and "that run is still going" are not a game under way. "Still
+  on" is a game only when nothing follows ("The game is still on"); a run,
+  streak, career or rivalry still going is not one.
+- *Standings:* "Boston leads at 18 wins and 8 losses, with Miami second".
+- *A lead thrown away in a loss:* "Liverpool went down at home to Porto,
+  two to one, after throwing away a lead" (the score in a result's clause
+  no longer reads as a live one).
+
+Right by the rules and left: "in any half" and "in the fourth quarter" cut
+from a past game's line on a board that is not final (the owner's "Keep it
+held", §925), and an ACC title game's 34-31 cut from a sentence about Wake
+Forest (S1.3 owns by team, not by game). The mend that cut "in the fourth
+quarter" from "fifteen rebounds, eight of them in the fourth quarter" left
+"eight of them," - a sentence, but one that says less.
