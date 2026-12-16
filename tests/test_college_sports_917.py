@@ -197,3 +197,34 @@ def test_the_follow_block_carries_a_logo_only_when_one_is_approved():
     first = block["groups"][0]["schools"]
     assert first[0]["id"] == "alabama" and first[0]["logo"] == "/api/logo/x.png"
     assert "logo" not in first[1]
+
+
+# ---- the iPhone (written without a compiler, as PARITY.md says) ----------
+
+def _swift(name):
+    from pathlib import Path
+
+    return (Path(__file__).resolve().parent.parent / "ios" / "FAM" / "FAM" / name).read_text()
+
+
+def test_the_iphone_decodes_and_draws_college_sports():
+    api = _swift("API.swift")
+    assert "var college: CollegeSports? = nil" in api
+    door = _swift("Views/Door.swift")
+    # Topics are made by the server's rule, school + " " + word.
+    assert 'CollegeItem(topic: "\\(school.school) \\($0.word)", label: $0.label)' in door
+    assert "leagues = leagues.filter { !door.collegeReplaced($0) } + [Self.collegeLabel]" in door
+    # (+) opens; it follows nothing by itself.
+    row = door[door.index("@ViewBuilder private func collegeRow("):door.index("private func collegeDrop(")]
+    assert "collegeOpen = isOpen ? \"\" : id" in row and "door.toggle" not in row
+
+
+def test_the_iphone_never_draws_an_empty_logo_circle():
+    logos = _swift("Views/TeamLogos.swift")
+    icon = logos[logos.index("struct TeamLogoIcon"):logos.index("final class LogoStore")]
+    # The glyph until the logo is in hand, from the cache - no AsyncImage
+    # whose loading or cancelled state is an empty disc.
+    assert "AsyncImage(" not in icon and "CachedLogo(url: url, side: side) { glyph() }" in icon
+    school = logos[logos.index("struct SchoolLogo"):]
+    assert "school?.initials" in school
+    assert "LogoStore.shared.prefetch(urls)" in _swift("Views/Door.swift")
