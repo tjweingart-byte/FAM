@@ -91,12 +91,14 @@ def test_nobody_who_got_going_is_reminded(world, mailbox, monkeypatch):
     # Let in long ago: a first deploy emails nobody from the past.
     _let_in(world, "old", at=now - 9 * 24 * HOUR)
     _let_in(world, "stalled", at=now)
+    _drain(world)  # the let-in emails
     assert world._queue_reminders(now=now + 25 * HOUR) == 1
     assert set(world.WAITLIST.reminders()) == {"stalled"}
 
 
 def test_the_reminder_is_asked_again_before_it_is_sent(world, mailbox):
     _let_in(world, "ann", at=time.time() - 30 * HOUR)
+    _drain(world)
     assert world._queue_reminders() == 1
     # She opens the app before the drain comes round.
     world.FIRST_RUN.stamp("ann", "opened")
@@ -188,3 +190,26 @@ def test_the_stamps_start_is_written_once(tmp_path):
     assert store.since() == 500
     store.stamp("v", "opened", at=100)
     assert invites_mod.FirstRun(acc).since() == 500
+
+
+def test_no_reminder_before_the_let_in_email_has_gone(world, mailbox, monkeypatch):
+    _let_in(world, "ann", at=time.time() - 30 * HOUR)
+    # Mail is down: the let-in email is still waiting to be retried.
+    monkeypatch.setattr(waitlist_notify.mail, "send", lambda *a, **k: False)
+    _drain(world)
+    assert world._queue_reminders() == 0
+    monkeypatch.setattr(waitlist_notify.mail, "send", lambda *a, **k: True)
+    world.ACCOUNTS._conn().execute("UPDATE waitlist_outbox SET next_at = 0")
+    _drain(world)
+    assert world._queue_reminders() == 1
+
+
+def test_a_reminder_for_an_account_no_longer_in_is_skipped_not_sent(world, mailbox):
+    _let_in(world, "ann", at=time.time() - 30 * HOUR)
+    _drain(world)
+    assert world._queue_reminders() == 1
+    world.ACCOUNTS._conn().execute(
+        "UPDATE accounts SET status = 'waitlisted' WHERE user_id = 'ann'")
+    _drain(world)
+    assert world.WAITLIST.reminders()["ann"]["state"] == "skipped"
+    assert waitlist_notify.REMINDER_SUBJECT not in [s for _, s, _ in mailbox]

@@ -518,7 +518,13 @@ def _drain(waitlist, base: str, home: str, limit: int, result: dict,
         try:
             view = waitlist.notice_view(item["user_id"])
             if view is None or view["status"] != waitlist_mod.ACTIVE:
-                waitlist.mark_done(item["id"])  # deleted, or not in after all
+                # Deleted, or not in after all. A reminder is kept as
+                # skipped, so the admin never reads it as sent.
+                if item["action"] == waitlist_mod.NOTIFY_REMINDER \
+                        and getattr(waitlist, "mark_skipped", None):
+                    waitlist.mark_skipped(item["id"], "the account is not let in")
+                else:
+                    waitlist.mark_done(item["id"])
                 result["skipped"] += 1
                 continue
             code = view["claim_code"] or waitlist.ensure_claim_code(item["user_id"])

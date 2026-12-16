@@ -323,8 +323,9 @@ class FirstRun:
 
     def unopened_let_in(self, now: float, after: float, within: float,
                         told: str, reminded: str) -> list[str]:
-        """Accounts let in between `within` and `after` seconds ago that were
-        sent the let-in email (an outbox row of action `told`), have not been
+        """Accounts let in between `within` and `after` seconds ago whose
+        let-in email went (an outbox row of action `told`, finished with no
+        error - never one still failing or refused), have not been
         reminded (`reminded`), and have neither opened the iPhone app nor
         started a listen anywhere. The reminder's candidates (phase 3); the
         caller still screens out the suspended, the demo accounts and anybody
@@ -338,7 +339,8 @@ class FirstRun:
             " AND COALESCE(f.opened_at, 0) = 0"
             " AND COALESCE(f.listen_started_at, 0) = 0"
             " AND EXISTS (SELECT 1 FROM waitlist_outbox o"
-            "   WHERE o.user_id = a.user_id AND o.action = ?)"
+            "   WHERE o.user_id = a.user_id AND o.action = ?"
+            "   AND o.done_at > 0 AND o.last_error = '')"
             " AND NOT EXISTS (SELECT 1 FROM waitlist_outbox o"
             "   WHERE o.user_id = a.user_id AND o.action = ?)"
             " ORDER BY a.access_granted_at",
