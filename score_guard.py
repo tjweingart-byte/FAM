@@ -77,6 +77,17 @@ _NOT_A_SCORE_AFTER = re.compile(
     r"feet|foot|degrees?|defen[cs]e|front|scheme|formation|base|split|ratio|"
     r"times|o'clock|am\b|pm\b|p\.m\.|a\.m\.|underdogs?|favou?rites?|odds|"
     r"shots?|chance|"
+    # A count, not a score (D11, S1.2): "two to three games", "ten to
+    # fourteen points", "a three to four point favorite", "two to three
+    # starts". Not "win": "a 120-119 win" is a result's score (§903).
+    r"games?|points?|pts\b|starts?|snaps?|carries|possessions?|picks?|spots?|"
+    r"places?|strokes?|seasons?|wins\b|losses\b|"
+    # A height, not a score: "the 6-8 forward", "a 6-5 tight end".
+    r"(?:power |small |shooting |tight |defensive |offensive |wide |left |"
+    r"right |nose |middle |outside )?(?:forwards?|guards?|centers?|centres?|"
+    r"wings?|quarterbacks?|receivers?|tackles?|ends?|linem[ae]n|linebackers?|"
+    r"safety|safeties|cornerbacks?|rookies?|big man|pitchers?|"
+    r"outfielders?|defensem[ae]n|goalies?)\b|"
     # A kickoff or tip-off said aloud: "eight-fifteen Eastern" is a clock,
     # not an 8-15 score (§857), and was dropping the sentence with the time.
     # Only where the zone ends the phrase: "31-24 Central Michigan" and "a
@@ -84,6 +95,11 @@ _NOT_A_SCORE_AFTER = re.compile(
     r"(?:eastern|pacific|central|mountain|local|et|est|edt|pt|pst|pdt|ct|cst|"
     r"cdt|mt|mst|mdt|gmt|utc|bst)(?:\s+time\b|(?=\s*(?:[,.;:!?)]|$))|"
     r"(?=\s+(?:on|tonight|tomorrow|and|with|at|from)\b)))", re.I)
+#: A tennis sentence: its 6-4s and 7-6s are sets (D11, S1.2).
+_TENNIS = re.compile(
+    r"\b(?:sets?|tie-?breaks?|break points?|serve|served|aces?|Wimbledon|"
+    r"Roland[- ]Garros|French Open|US Open|Australian Open|ATP|WTA|"
+    r"straight sets)\b", re.I)
 _MONTHS = ("january|february|march|april|may|june|july|august|september|"
            "october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|"
            "oct|nov|dec")
@@ -135,6 +151,14 @@ def scores_in(text: str) -> list:
         # "one to watch" never matches (the second side must be a number);
         # "from one to three" is a range, not a score.
         if re.search(r"\b(?:from|between)$", before):
+            continue
+        # A series, not a game (D11, S1.2): "the series is level at 2-2",
+        # "a 3-1 series lead". A best-of-seven never passes four.
+        near = text[max(0, match.start() - 40):match.end() + 25]
+        if max(a, b) <= 4 and re.search(r"\bseries\b", near, re.I):
+            continue
+        # A set inside a tennis sentence: "won 6-4, 7-6" is a match's sets.
+        if max(a, b) in (6, 7) and _TENNIS.search(text):
             continue
         out.append((a, b))
     return out
@@ -263,12 +287,67 @@ _STANDING = re.compile(
     r"pac-12|big east)\b)",
     re.I)
 _LEVEL = re.compile(r"\b(?:tied|level)\b", re.I)
+#: After "lead(s)": a race, a table, a category - a season, not this game
+#: (D11, S1.2): "leads the MVP race", "leads the championship by twelve".
+_LEADS_A_SEASON = re.compile(
+    r"^\s+(?:the\s+)?(?:[\w'-]+\s+){0,2}?(?:race|races|standings|championship|"
+    r"voting|scoring|chase|pack|field|charts?|polls?|ballot|leaderboard|"
+    r"rankings?|order of merit|points table)\b"
+    r"|^\s+(?:the\s+)?(?:\w+\s+)?(?:league|team|nfl|nba|nhl|mlb|wnba|"
+    r"conference|division|country|nation|tour)\s+in\b", re.I)
+
+
+def _standing_in(text: str) -> bool:
+    """Whether `text` says where a game stands now: who is ahead or level.
+    Not "up to fourth", "down to their third-string", "tied for eighth",
+    "in front of a home crowd", "leads the MVP race", a series, or "tied"
+    with no score, no game and no side it is tied with (D11, S1.2; "the
+    Bills are tied with the Rams" is a game, §259's test)."""
+    for m in _STANDING.finditer(text):
+        word, after = m.group(0).lower(), text[m.end():]
+        if re.search(r"\b(?:up|down)$", word) and re.match(r"\s+to\b", after, re.I):
+            continue
+        if word.endswith("in front") and re.match(r"\s+of\b", after, re.I):
+            continue
+        if re.search(r"\btied$", word) and re.match(r"\s+for\b", after, re.I):
+            continue
+        if word.startswith("lead") and _LEADS_A_SEASON.match(after):
+            continue
+        if re.search(r"\bseries\b", text[max(0, m.start() - 30):m.end() + 20], re.I):
+            continue
+        if (re.search(r"\b(?:tied|level)\b", word) and not scores_in(text)
+                and not re.match(r"\s+(?:with|against|at)\b", after, re.I)
+                and not re.search(r"\b(?:game|match|contest|it|score|"
+                                  r"scores|scoreline)\b", text, re.I)):
+            continue
+        return True
+    return False
+
+
+#: What follows an ordinal and a unit that make it a season's, a draft's or
+#: a bracket's, not a game's (D11, S1.2): "the first half of the season",
+#: "the second round of the draft", "a first round pick", "a second round
+#: series".
+_NOT_A_PERIOD_AFTER = re.compile(
+    r"^\s*(?:of\s+(?:the|this|that|last|next|his|her|their|its)\s+"
+    r"(?:\w+\s+)?(?:season|year|schedule|draft|playoffs|postseason|"
+    r"tournament|masters|open|campaign|calendar|decade|century|month|series|"
+    r"bracket|championships?|cup)\b"
+    r"|(?:-\s*)?(?:picks?|selections?|choices?|series|draft|exit|bye|matchups?)\b)",
+    re.I)
+
+
+def _period_matches(text: str) -> list:
+    """`_PERIOD`'s matches that are a game's part: not one followed by "of
+    the season", "pick" or "series" (D11, S1.2)."""
+    return [m for m in _PERIOD.finditer(text)
+            if not (m.group("ord") and _NOT_A_PERIOD_AFTER.match(text[m.end():]))]
 
 
 def _periods_in(text: str) -> list:
     """`(unit, number)` for each period named; named states have number 0."""
     out = []
-    for m in _PERIOD.finditer(text):
+    for m in _period_matches(text):
         if m.group("ord"):
             unit = m.group("unit").lower().rstrip("s") if m.group("unit").lower() \
                 != "innings" else "inning"
@@ -538,7 +617,7 @@ def without_claims(sentence: str, keep=()) -> str:
             if trailing:
                 end += trailing.end()
         spans.append((place, end))
-    for m in _PERIOD.finditer(text):
+    for m in _period_matches(text):
         before = text[:m.start()]
         if not _PERIOD_PREP.search(before):
             return ""    # the period is what the sentence is about
@@ -717,7 +796,7 @@ class ScoreGuard:
         if not self.active or not sentence.strip():
             return ""
         text = " ".join(sentence.split())
-        standing = bool(_STANDING.search(text))
+        standing = _standing_in(text)
         now = bool(_NOW.search(text) or _TONIGHT.search(text) or standing)
         past = bool(_PAST.search(text) or _years_other_than_now(text))
         history = past and not now

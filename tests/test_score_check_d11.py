@@ -152,7 +152,8 @@ F3 = [
 @pytest.mark.parametrize("sentence,board", F2)
 def test_f2_a_repair_is_a_sentence_or_nothing(sentence, board):
     said = _mend(sentence, board)
-    assert said == "" or (said != sentence and _whole(said)), said
+    # Left alone is right too since S1.2: "of the season" is not a period.
+    assert said in ("", sentence) or _whole(said), said
 
 
 @pytest.mark.parametrize("sentence", [row[0] for row in A1])
@@ -207,19 +208,15 @@ def test_a_period_phrase_the_next_words_belong_to_is_not_cut(sentence):
 
 # --- S1.2: three patterns stop matching what they are not ------------------
 
-#: Appendix A's "ok" with a final board: a period of a finished game is not
-#: held today, so these three already pass there.
-_F1_OK_ON_A_FINAL = {F1[9], F1[10], F1[11]}
-
-
 def _f1_cases():
     for board in ("none", "final"):
         for sentence in F1:
-            if board == "final" and sentence in _F1_OK_ON_A_FINAL:
-                yield pytest.param(sentence, board)
-            else:
+            # A period said with no scoreboard, not as now: S1.3's to free.
+            if board == "none" and sentence.startswith("Sinner"):
                 yield pytest.param(sentence, board, marks=pytest.mark.xfail(
-                    strict=True, reason="S1.2 (not built yet)"))
+                    strict=True, reason="S1.3 (not built yet)"))
+            else:
+                yield pytest.param(sentence, board)
 
 
 @pytest.mark.parametrize("sentence,board", list(_f1_cases()))
@@ -258,7 +255,7 @@ def test_each_decision_is_recorded_with_its_class_board_and_league():
     g = _guard("final")
     assert g.mend("Arsenal won 2-1 at Anfield on Saturday.") == \
         "Arsenal won at Anfield on Saturday."
-    assert g.mend("Josh Allen leads the MVP race with three weeks to play.") == ""
+    assert g.mend("The Rams lead the Bills right now in Buffalo.") == ""
     altered, removed = g.decisions
     assert altered == {
         "reason": "score", "why": "score 2-1 is not on the scoreboard",
@@ -400,3 +397,33 @@ def test_the_report_lists_every_past_notice_for_labelling():
             {"at": 3, "kind": "score check altered 1 sentence", "query": "epl",
              "detail": "removed 0, altered 1"}]
     assert [n["query"] for n in tool.notices(rows)] == ["epl", "bills"]
+
+
+# --- S1.2: what is still held after the narrowing --------------------------
+
+@pytest.mark.parametrize("sentence", [
+    "The Bills lead 21-14 right now.",                 # a score, now
+    "Toronto beat Boston 6-4 on Tuesday night.",       # hockey, not a set
+    "The game is tied at the half.",                   # a game, level
+    "The Bills are tied with the Rams.",               # a side tied with one
+    "Buffalo is up by a touchdown in the third quarter.",
+    "The Rams are in front late in this game.",
+    "Allen and the Bills lead the Rams in this one.",
+    "It is the second half of the game now.",
+])
+def test_with_no_scoreboard_a_real_claim_is_still_held(sentence):
+    assert _guard("none").why_not(sentence)
+
+
+@pytest.mark.parametrize("sentence,score", [
+    ("He will miss two to three games.", []),
+    ("The 6-8 forward scored.", []),
+    ("A 6-5 tight end caught it.", []),
+    ("Buffalo opened as a three to four point favorite.", []),
+    ("Boston took a 3-1 series lead.", []),
+    ("Sinner won 6-4, 7-6 in straight sets.", []),
+    ("Toronto won 6-4.", [(6, 4)]),
+    ("That gave the Jazz a 120-119 win.", [(120, 119)]),
+])
+def test_what_scores_in_reads_as_a_score(sentence, score):
+    assert score_guard.scores_in(sentence) == score

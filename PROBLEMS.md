@@ -55100,3 +55100,54 @@ S1.2/S1.3: "eleven touchdown passes in the fourth quarter this year" becomes
 more short episodes until S1.2 stops misreading them; `rule:cutoff-guards`'s
 continuation and keep floor are what catch that. S0.3, the labelled set,
 waits on the owner's paste; S2 on SD1, SD2 and SD5.
+
+## 919. The score check, S1.2: three patterns stop matching what they are not (2026-12-16)
+
+**Why.** D11's F1 (`docs/SCORE_CHECK_PLAN.md`): ordinary sports sentences
+were read as a score, a period or who is ahead. With a correct final on the
+plan, 15 of Appendix A's 26 sentences that claim nothing about the game were
+removed or altered; with no scoreboard, 22.
+
+**The owner, 12.16**, on the plan's decisions: SD1, SD2 and SD5 as
+recommended (one dated source naming the team vouches for its score; a
+finished game's result may be told from reporting published after it;
+scores inside a final game may be told from reporting). Those are S2's;
+recorded here as given.
+
+**Built** (`score_guard.py`):
+- *Not a score* (`scores_in`): a pair before a counted noun (games, points,
+  starts, snaps, carries, possessions, picks, spots, places, strokes,
+  seasons, wins, losses - "a three to four point favorite" with them; not
+  "win", which is a result's score, §903); before a position ("the 6-8
+  forward", "a 6-5 tight end"); a pair of four or under within reach of
+  "series"; a 6 or a 7 in a tennis sentence (`_TENNIS`).
+- *Not a period* (`_period_matches`, used by `_periods_in` and the mend): an
+  ordinal and a unit followed by "of the season / year / draft / playoffs /
+  tournament..." or by pick, series, draft, exit (`_NOT_A_PERIOD_AFTER`).
+- *Not who is ahead* (`_standing_in`, replacing `_STANDING.search` in
+  `why_not`): "lead(s)" before a race, standings, championship, voting,
+  scoring or "the league / team in"; "up to", "down to", "tied for", "in
+  front of"; a standing within reach of "series"; "tied" or "level" with no
+  score, no game word and no side it is tied "with", "against" or "at".
+  §259's pinned test held that last one: "The Bills are tied with the Rams"
+  is a game, and the plan's wording ("tied with no score and no game")
+  would have freed it.
+
+**After, Appendix A** (left alone, of 26): no scoreboard 18 (was 4), final
+22 (was 11), scheduled 18 (was 4). F1's thirteen are spoken with no
+scoreboard and with one, except "Sinner dropped the second set" with none,
+which is a period and S1.3's (still `xfail`). What remains is other teams'
+records and results (S2) and periods said with no scoreboard (S1.3).
+
+**Tests.** `tests/test_score_check_d11.py`: F1 no longer `xfail`; real
+claims still held with no scoreboard ("The Bills lead 21-14 right now",
+"Toronto beat Boston 6-4", "The game is tied at the half", "Buffalo is up
+by a touchdown in the third quarter"); `scores_in` on the new shapes. Every
+test file naming the guard: 539 passed.
+
+**Not verified.** The lists come from about forty sentences and will miss
+some (the plan says so). "wins" and "losses" after a pair free "a 9-4 wins
+total"-type phrasings a writer might use for a record; a record is still
+held when said as "9-4". A tennis episode's set scores are not held at all
+now, by the plan: BALLDONTLIE's tennis scoreboard, if one is on the plan,
+does not vouch for them either.
