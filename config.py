@@ -2724,6 +2724,13 @@ class Settings:
     close_reserve: bool = field(
         default_factory=lambda: os.environ.get("CLOSE_RESERVE", "1")
         not in ("0", "false", "False"))
+    # The pause between sections (PROBLEMS.md §931, P5.1, rule:section-gap):
+    # seconds of silence before a sentence that opens a paragraph, the nut
+    # graf or the close, in place of the 0.12 s between sentences. The owner
+    # tunes it by ear (/admin's voice speeds card plays it); `0.12` is the
+    # delivery as it was.
+    section_gap: float = field(
+        default_factory=lambda: _env_float("SECTION_GAP", 0.35))
     # An episode that came out short or lost its close is continued at the
     # tap, once, from what was said and the same material (PROBLEMS.md
     # §903): the writer's own request with the heard script after it, read

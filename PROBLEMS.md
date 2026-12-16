@@ -56009,3 +56009,83 @@ Tests: `tests/test_episode_contract_930.py`, `test_small_contracts_930.py`,
 `test_tagged_script_930.py` (twins of the JSON cases, the forgiving cases,
 the default stays JSON, the tags prompt and revision), and two P4.7 tests in
 `test_episode_length.py`.
+
+## 931. Episode quality, phase 5: the structure is heard (2026-12-16)
+
+`docs/EPISODE_QUALITY_PLAN.md` phase 5. A script is written as a lede, a nut
+graf, body paragraphs and a close (§882, §930), and it was voiced as one run:
+0.12 s between every sentence, chunks merged across the sections, and up to
+6 s of silence after the last word (a median 4.8 to 6 s on browse, 3.3 s on
+search, section 1a of the plan).
+
+**P5.1, sections are heard** (`rule:section-gap`):
+- The reader marks a sentence that opens a section as a `SectionStart` (a
+  `str` subclass that rides the stream as `Repair` does). A section starts
+  after a blank line in the writer's text. The structured readers (JSON and
+  tags) write one before the nut graf, each body paragraph and the close.
+  The first sentence never starts one, and a sentence a guard drops passes
+  its section on to the next sentence said. The tail said at `finish`
+  counts too.
+- A close said after a cut body (`_release`, §929) is its own section,
+  whatever paragraph it was in.
+- `SpeechAssembler.offer` never merges pending text across a section start.
+  The chunk carries `starts_section`, and the start survives the
+  assembler's `strip`. The first chunk's rule is unchanged.
+- `pipeline._section_pause` puts `SECTION_GAP` (0.35 s) before such a
+  sentence or chunk instead of the sentence gap. It never comes before the
+  first word, and nothing is added at `SECTION_GAP=0.12`, the old delivery.
+  The pause is counted as `stats.section_pause_seconds` and is on the
+  length line.
+- **/admin has a Pauses card** (`/api/admin/voice/pause`,
+  `expression_trial.take_pauses`). It plays a lede, a nut graf and a close
+  as it was (0.12 s, 6 s after), as it is now (0.35 s, 1.5 s), and longer
+  (0.5 s, 1.5 s). It changes nothing a listener hears.
+
+**P5.4, the episode ends on a breath** (D9): `MAX_TAIL_SILENCE` is 1.5 s, not
+6 s. `non_script_audio_seconds` is 5, not 8. That is about 2 s of sentence
+gaps, about 1.2 s of section pauses on a browse episode and the 1.5 s tail,
+so myFAM's `script_cap_words` is 300, up from 292: the words got the time
+back.
+
+**P5.2, short chunks are measured first:** P5.1 makes more short chunks.
+The worker now counts every reading by its size in words
+(`ChatterboxEngine.by_words`: readings, §652 retakes, §856 squeal retakes
+and short readings). `/health` reports it as `readings_by_words`, and
+`tools/chunk_sizes.py --url <worker>` answers the plan's question: do
+chunks under five words carry more than their share? The merge in `flush`
+is **not built** until that says so.
+
+**P5.3, a reading that ran short:** the worker logs "a reading ran short"
+for a reading under 0.6 of its words' length (`pace_level.SAID_SHORT_RATIO`)
+and counts it as `short_readings`. It is report only; the retake (as §652's)
+comes only if it is seen to happen. Both P5.2 and P5.3 reach production at
+the next worker build.
+
+**Where the plan and the code disagreed:**
+- **The ratio's rate.** The plan measures P5.3 "against the voice's own
+  rate", after P2.5. Per-voice speeds are not live yet (P2.6 waits on the
+  owner's ear), so the ratio is against `TARGET_WPM`, as §652's is.
+- **The close in prose.** The plan has "the close is always its own chunk",
+  but a prose script's close is known only when the reader held it (§929).
+  Otherwise its section is the writer's last paragraph.
+- **Replays.** A script replayed through the voice from the cache has no
+  section starts; they are not stored. Kept audio is unaffected.
+
+**What waits on the owner:**
+- Hear the Pauses card and set `SECTION_GAP` (and say if 1.5 s is right).
+- After the next worker build and a day of episodes, run
+  `tools/chunk_sizes.py`.
+
+**Changed tests, on purpose:**
+- `test_duration_contract`'s baselines are 4.5 s shorter on every short
+  script; a full one lands within 2 s, was 1 s.
+- The tail test pins 1.5 s.
+- `test_structured_script`'s cap is 300.
+- `test_review_fixes_883` compares words, since sections are passed on
+  after a blank line.
+
+Tests: `tests/test_section_pause_931.py` (the reader in prose, JSON and
+tags; a dropped start passed on; the close after a cut; no chunk spans a
+section and the text is unchanged; the pause heard and counted on both
+speaking paths; none before the first word or at 0.12; the numbers; the
+admin card) and `tests/test_chunk_sizes_931.py`.

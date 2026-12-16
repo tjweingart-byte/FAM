@@ -144,6 +144,14 @@ def _retakes(name: str = "retakes") -> int:
         return 0
 
 
+def _by_words() -> dict:
+    try:
+        from tts import ChatterboxEngine
+        return {k: dict(v) for k, v in ChatterboxEngine.by_words.items()}
+    except Exception:  # noqa: BLE001 - a count, never the probe
+        return {}
+
+
 @app.get("/health")
 async def health() -> dict:
     """What this worker can actually do, and which build of it is doing it.
@@ -166,7 +174,11 @@ async def health() -> dict:
             # Readings taken again for a held, sung note, and notes
             # silenced because the retake sang too (§856).
             "squeal_retakes": _retakes("squeal_retakes"),
-            "squeals_silenced": _retakes("squeals_silenced")}
+            "squeals_silenced": _retakes("squeals_silenced"),
+            # Readings that ran short, and every reading by its chunk's
+            # size in words (§931, P5.2/P5.3): `tools/chunk_sizes.py`.
+            "short_readings": _retakes("short_readings"),
+            "readings_by_words": _by_words()}
     body.update(identity())
     return body
 

@@ -117,6 +117,9 @@ OBJECT = ('{"angle":"x","lede":"The Eagles lost on Sunday.","nut_graf":"It hurt.
 
 def test_a_preamble_before_the_object_is_not_spoken():
     out = read("Here is the episode, written as the JSON object:\n" + OBJECT)
+    # Sections are passed on after a blank line since §931 (P5.1): the
+    # words are what is compared.
+    out = " ".join(out.split())
     assert out.strip() == ("The Eagles lost on Sunday. It hurt. It matters. "
                            "One point here. Next is Dallas.")
 
@@ -135,6 +138,7 @@ def test_a_body_string_and_a_close_list_are_spoken():
 def test_a_section_with_no_end_does_not_run_into_the_next():
     out = read('{"angle":"x","lede":"The Eagles won on Sunday","nut_graf":"They lead. '
                'It holds.","body":["One point"],"close":"Next is Dallas"}')
+    out = " ".join(out.split())        # §931: a blank line between sections
     assert "The Eagles won on Sunday. They lead." in out
     assert "One point. Next is Dallas." in out
 

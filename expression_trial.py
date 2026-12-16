@@ -293,6 +293,39 @@ SPEED_SENTENCES = (
 )
 
 
+#: Three short sections for /admin's Pauses card (§931, P5.1/P5.4): a lede,
+#: a nut graf and a close, so the pause between sections and the silence
+#: after the last sentence are heard where an episode has them.
+PAUSE_SECTIONS = (
+    "The Eagles beat Dallas 31 to 17 on Sunday. Jalen Hurts threw for 300 yards.",
+    "It puts them two games clear in the division with four to play.",
+    "They host the Giants next Sunday at 1 p.m.",
+)
+
+
+async def take_pauses(section_gap: float, tail: float, voice: str = "") -> dict:
+    """The three sections said as an episode says them: 0.12 s between
+    sentences, `section_gap` between sections, `tail` of silence after the
+    close. Changes nothing a listener hears; keeps nothing."""
+    import voice_check
+    from audio_utils import silence
+
+    slug = voice_for(voice)
+    generation = generation_for()
+    audio, rate = b"", 24000
+    for index, section in enumerate(PAUSE_SECTIONS):
+        if index:
+            audio += silence(max(0.0, section_gap - 0.12), rate)
+        for chunk in chunks(section):
+            pcm, rate = await _say(chunk, slug, generation)
+            audio += pcm + silence(0.12, rate)
+    audio += silence(max(0.0, tail - 0.12), rate)
+    return {"voice": slug, "section_gap": section_gap, "tail": tail,
+            "seconds": round(len(audio) / float(rate * 2), 1),
+            "audio": "data:audio/wav;base64," + base64.b64encode(
+                voice_check.wav(audio, rate)).decode("ascii")}
+
+
 def speed_trials() -> list:
     """What /admin's Voice speed card offers: each voice with a proposed
     speed, at 1.0 and at that speed, and whether it is on yet."""

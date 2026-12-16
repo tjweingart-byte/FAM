@@ -46,7 +46,7 @@ import provenance as provenance_mod
 from pronunciation import respell
 from spoken_text import residue as _voice_residue, speakable
 from script_buffer import ASSEMBLER_TICK, ScriptBuffer
-from script_generator import (EpisodePlan, ScriptGenerator, ScriptNotes, count_words,
+from script_generator import (EpisodePlan, ScriptGenerator, ScriptNotes, count_words, starts_section,
                               plan_episode)
 from speech_assembly import (AssembledChunk, AssemblyPolicy,
                              SpeechAssembler, fit_to_budget)
@@ -232,6 +232,7 @@ def _log_length(stats) -> None:
                 structure.get("body") or {}).get("spoken_paragraphs")
         words = int(getattr(stats, "words", 0) or 0)
         line.update(final_words=words, actual_audio_sec=round(stats.audio_seconds, 1),
+                    section_pause_sec=round(getattr(stats, "section_pause_seconds", 0.0) or 0.0, 2),
                     first_audio_at=round(getattr(stats, "first_audio_at", 0.0) or 0.0, 2))
         log.info("LENGTH heard %r: %s", getattr(stats, "query", ""),
                  _json.dumps(line, sort_keys=True))
@@ -329,7 +330,10 @@ OPENER_HEADROOM_TARGET = 8.0
 # unbounded API calls. The real limit is COLD_OPEN_MAX_SECONDS.
 MAX_OPENER_FILLS = 12
 # Residual gap after the last top-up, closed with room tone rather than a cut.
-MAX_TAIL_SILENCE = 6.0
+# A breath, not five seconds of nothing (§931, P5.4, decision D9): it was 6 s,
+# and a browse clock is always far away, so every browse episode ended on a
+# median 4.8 to 6 s of silence. The owner tunes it by ear (/admin's Pauses).
+MAX_TAIL_SILENCE = 1.5
 # A chunk whose speech lasts this many times what its words take at the
 # planned rate is reported on /admin (`_note_if_said_twice`): the voice has
 # no check of its own against saying a short chunk again, and the first chunk
@@ -420,6 +424,8 @@ class GenerationStats:
     voice: str = ""
     sample_rate: int = settings.sample_rate
     truncated: bool = False
+    #: Silence put before sections (§931, P5.1): audio that is not words.
+    section_pause_seconds: float = 0.0
     #: Words of a kept script left out of its body to keep its close in the
     #: playing voice (§929, `_kept_close`); 0 when it was said whole.
     trimmed_words: int = 0
@@ -1004,6 +1010,9 @@ class PodcastPipeline:
             stats.truncated = True
         if not fit.spoken:
             return
+        if chunk.starts_section:
+            for pad in self._section_pause(pace, stats):
+                yield pad
 
         # Marked here, in the synthesis path itself, rather than in the pump
         # loop. A mark placed in the loop once recorded the wrong item and
@@ -1058,6 +1067,20 @@ class PodcastPipeline:
             log.info("first audio ready after %.2fs", stats.first_audio_at)
         yield pcm
         yield gap
+
+    def _section_pause(self, pace: PaceController, stats: "GenerationStats"):
+        """The pause before a sentence that opens a section (§931, P5.1,
+        rule:section-gap): `SECTION_GAP` in all, the sentence gap already
+        after the last chunk included. Never before the first word, never
+        with `SECTION_GAP` at or under the sentence gap. Counted as audio
+        that is not words (`stats.section_pause_seconds`)."""
+        extra = float(getattr(settings, "section_gap", SENTENCE_GAP) or 0.0) - SENTENCE_GAP
+        if stats.sentences == 0 or extra <= 0.005:
+            return
+        pad = silence(extra, self.engine.sample_rate)
+        pace.observe(len(pad), 0)
+        stats.section_pause_seconds += pcm_duration(len(pad), self.engine.sample_rate)
+        yield pad
 
     async def _synth(self, text: str, wpm: float, stats: "GenerationStats",
                      pace: PaceController) -> bytes:
@@ -1287,6 +1310,9 @@ class PodcastPipeline:
             _note_cut_at_length(stats, stats.script, [sentence])
             stats.truncated = True
             return
+        if starts_section(sentence):
+            for pad in self._section_pause(pace, stats):
+                yield pad
 
         stats.marks.mark("first_sentence")
         stats.marks.mark("first_tts_start")

@@ -572,9 +572,12 @@ class StructuredStream:
                 or self.emitted_words + words > self.s.script_cap_words:
             section.dropped.append(sentence)
             return ""
+        # A section after the lede opens on a blank line, which the reader
+        # passes on as a section start (§931, P5.1): a pause, its own chunk.
+        lead = "\n\n" if not section.spoken and section.name != "lede" else ""
         section.spoken.append(sentence)
         self.emitted_words += words
-        return sentence + " "
+        return lead + sentence + " "
 
     def _paragraph(self, value: str) -> str:
         """One body paragraph, whole: spoken if it fits the body's room
@@ -593,7 +596,7 @@ class StructuredStream:
         self.kept.append(index)
         self.body_words += words
         self.emitted_words += words
-        return text + " "
+        return "\n\n" + text + " "      # a section of its own (§931)
 
     # -- what was written ----------------------------------------------------
     def record(self) -> dict:
