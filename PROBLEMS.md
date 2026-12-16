@@ -55819,3 +55819,17 @@ Wikidata's API (429) and cannot reach Commons' image host, so no company
 file has been downloaded; the first production run (or Run on
 /admin/episode-logos, Companies) is the first. The table's ids were read
 from the live item pages here and are for a person to check.
+
+## 928. CI's Postgres jobs failed before a test ran: Docker Hub's pull limit (2026-12-16)
+
+On PR #551 and on Main the same evening, all three `postgres` jobs failed
+in under 25 seconds: starting the `postgres:16` service, Docker Hub
+answered "429 Too Many Requests" for the token (anonymous pulls are
+limited per address, and GitHub's runners share addresses), three times,
+and the job stopped. No test ran; nothing in the code was at fault.
+
+The image is now pulled through Google's mirror of Docker Hub,
+`mirror.gcr.io/library/postgres:16` (the same official image; it served
+the manifest without a login when checked here, where AWS's mirror of
+it, `public.ecr.aws`, answered 429 once). `.github/workflows/ci.yml`
+says why beside the line.
