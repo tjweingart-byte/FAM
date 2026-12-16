@@ -5035,6 +5035,9 @@ struct MyInvitePage: Decodable {
 /// `/api/follow/tree` (`topics.follow_tree`).
 struct FollowTree: Decodable {
     let worlds: [FollowWorld]?
+    /// The onboarding interests' drawings by lower-cased label (the category
+    /// audit, `subject_icons.dress_follow_tree`); absent from older servers.
+    var icons: [String: String]? = nil
 }
 
 /// One general topic: "Sports", "News & politics", ... in the server's order.

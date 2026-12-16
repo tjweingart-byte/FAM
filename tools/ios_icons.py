@@ -26,7 +26,7 @@ def icons() -> dict[str, str]:
     block = re.search(r"var CAT_ICONS = \{(.*?)\n\s*\};", text, re.S)
     assert block, "CAT_ICONS not found in static/index.html"
     found = {}
-    for name, markup in re.findall(r'^\s*"?([a-z-]+)"?\s*:\s*\'(.*?)\',?\s*$', block.group(1), re.M):
+    for name, markup in re.findall(r'^\s*"?([a-z0-9-]+)"?\s*:\s*\'(.*?)\',?\s*$', block.group(1), re.M):
         found[name] = markup
     assert "news" in found and len(found) >= 40, sorted(found)
     return found

@@ -54959,3 +54959,76 @@ the smoke step `sharing_to_a_person_asks_first` now picks two faces.
 **Not verified here:** the Swift was written without Xcode; the next iOS
 build's compile is the first check. On a phone, look at the ring on two
 faces at once and the button's label with three chosen.
+
+## 917. The category icon audit: every category named, no placeholder in the tree (2026-12-16)
+
+**The owner's report** (`FAM-icon-audit-plan.md`, a screenshot of "Pick
+what you care about"): Technology drew the news card, Business & Finance
+and Stocks & Economy drew one chart, Health & Fitness a stethoscope, and
+the picked tray read ball, card, logo, logo, basketball, grid, card, grid,
+grid, grid.
+
+**Why.** Seven mappings chose icons and disagreed. The door (onboarding)
+ignored the catalogue's own `icon` and read a catalogue label with its own
+word list (`WORD_ICONS`, `Door.swift`'s `wordIcons`): "Technology" matched
+nothing and fell to the card; "finance" matched the chart. Big Tech was
+named the grid (`apps`) and every company under it inherited it.
+`mixes._ICON_FOR_TAG` and `topics.TOPIC_BANK` named drawings that do not
+exist ("sports", "business", "tech", "music", "food", "world"), which
+`catIcon` draws as the card. 364 sibling duplicates, 38 placeholders.
+
+**Phases 1-3** (b761ec2): the inventory of every selectable category
+(`docs/icon-audit.md`, `docs/icon-audit.csv`, 2,070 rows), flags, a
+proposal for each, contact sheets (`docs/icon-audit/before/`), built by
+`tools/icon_audit.py` from the seed and from production's tree (seed,
+migration §827, additions §834) in throwaway databases.
+
+**Phase 4, on the owner's "Approve proposals":**
+
+- `subject_icons.NAMED` is the single source: every heading and subtopic
+  of both trees and every catalogue label, ~830 names; the selection rules
+  (the plan's section 6) are a comment above it. Children of
+  `HOLDS_NAMED_THINGS` headings (leagues' teams, Big Tech's companies, a
+  region's countries) are the only inheritors: logo first, then their
+  heading.
+- `topics.INTEREST_CATALOGUE`'s icon column equals `subject_icons` (a
+  test), every one distinct.
+- `/api/follow/tree` carries `icons` for the catalogue labels; the web's
+  `logoOf` and iOS's `DoorModel` (`catalogueIcons`, `FollowTree.icons`)
+  read them after the tree's own. The word list is left for typed topics.
+- `mixes._ICON_FOR_TAG` names each facet's tab drawing; the topic bank's
+  undrawable names are drawable; `_icon_for_tags` falls to the globe.
+  `topics_chosen` gives a followed tree subject its drawing, not the card.
+- 126 Lucide glyphs vendored beside `CAT_ICONS` (ISC, same notice, same
+  1.6 stroke, inner SVG only; `package`'s polyline as a path); 15 the
+  audit proposed were drawings FAM already had under its own name and use
+  that name. `tools/ios_icons.py` and the tests now read names with
+  digits (`music-2`, `disc-3`), which they silently skipped.
+- Style unchanged: no CSS, size, stroke, colour, gradient or container
+  touched.
+- Two seed-only proposals changed when the guard found sibling clashes the
+  audit had missed: Foreign Policy compass (was to share the globe with
+  United Nations), Parliament building (was to share people with Political
+  Parties); and two whose proposed Lucide name was a glyph FAM already had
+  under its parent's name: Weather Storms cloud-rain, Founding Revolution
+  file-signature.
+
+**Guard:** `tests/test_icon_assignments.py` builds both trees as the
+endpoint dresses them and fails on a category with no name of its own, a
+fixed node on the grid or the card, sibling glyph clashes outside
+`ALLOWED_TWINS` (Presidential/National Election, Medicare/Medicaid in the
+seed; NBA/WNBA, which wear league marks first), a catalogue icon that is
+not `subject_icons`', or a door client that stops reading `icons`. About 40
+seconds (the migration), once per module.
+
+**Counts** (`tools/icon_audit.py`; after: `--after`, `docs/icon-audit-after.csv`,
+`docs/icon-audit/after/`): FALLBACK 38 -> 0, FALLBACK-LOOKALIKE 10 -> 0,
+SPLIT_MAPPING 49 -> 0, MISMATCH 17 -> 0, PARTIAL 2 -> 1 (Wearables & VR keeps the goggles, listed), DUPLICATE 364 -> 4
+(the two allowed seed pairs), subjects INHERITED -> 0 (teams, companies,
+people, places still inherit by design), MISSING_LOGO 356 unchanged.
+
+**Not done, for the owner:** company and person logos (no pipeline: Apple,
+Google, Microsoft, Nvidia share Big Tech's glyph in the tray); the region
+lenses at chip size (ILLEGIBLE); the low-confidence faith glyphs (Judaism
+a five-point star, Hinduism a flame, Buddhism a flower); MLS and motorsport
+team logos. Listed in docs/icon-audit.md.

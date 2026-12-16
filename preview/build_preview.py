@@ -74,8 +74,10 @@ def _follow_tree() -> dict:
             import followable_teams
             import subject_icons
 
+            # The catalogue's drawings ride along (`icons`, §917), as there.
             return dress_follow_tree(subject_icons.dress_follow_tree(json.loads(json.dumps(
-                followable_teams.dress_follow_tree(topics_mod.follow_tree())))))
+                followable_teams.dress_follow_tree(topics_mod.follow_tree()))),
+                catalogue=[i.label for i in topics_mod.INTEREST_CATALOGUE]))
         finally:
             topics_mod._CATEGORIES = was
             topics_mod.reset_topic_tags()

@@ -4,6 +4,7 @@ and the drawing proposed for it.
 
     python tools/icon_audit.py            # write docs/icon-audit.md and .csv
     python tools/icon_audit.py --sheet    # also render the contact sheets (needs Playwright)
+    python tools/icon_audit.py --after --sheet   # the state after the fix, beside it
 
 Read-only: it builds the trees in a temporary database and changes nothing
 the app reads. Three sources, each audited as the app resolves it:
@@ -54,7 +55,7 @@ def cat_icons() -> dict:
     end = text.index("\n  };", start)
     body = text[start:end]
     out = {}
-    for m in re.finditer(r"^\s{4}([a-z0-9]+):\s*'((?:[^'\\]|\\.)*)'", body, re.M):
+    for m in re.finditer(r"^\s{4}\"?([a-z0-9-]+)\"?:\s*'((?:[^'\\]|\\.)*)'", body, re.M):
         out[m.group(1)] = m.group(2)
     return out
 
@@ -100,8 +101,10 @@ def _dress(tree: dict) -> dict:
     import followable_teams
     import subject_icons
     import team_logos
+    import topics
     return subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
-        episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(tree))))
+        episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(tree))),
+        catalogue=[i.label for i in topics.INTEREST_CATALOGUE])
 
 
 def build_trees() -> dict:
@@ -782,6 +785,15 @@ def _lucide_names() -> set:
     return {f.stem for f in p.glob("*.svg")} if p.is_dir() else set()
 
 
+#: Lucide names the audit proposed that turned out to be a drawing FAM
+#: already held under its own name (vendored as that name, not twice).
+SAME_AS = {"access": ("accessibility",), "book": ("book-open",), "building": ("building-2",),
+           "storm": ("cloud-lightning",), "flask": ("flask-conical",), "flower": ("flower-2",),
+           "care": ("hand-heart",), "passport": ("id-card",), "bulb": ("lightbulb",),
+           "scales": ("scale",), "scroll": ("scroll-text",), "shop": ("store",),
+           "trend": ("trending-up",), "wave": ("waves",), "bolt": ("zap",)}
+
+
 def proposed_for(key: str, current: str) -> tuple:
     hit = PROPOSE.get(key)
     if hit and hit[0]:
@@ -851,6 +863,10 @@ def audit() -> tuple:
             prod_icons.setdefault(s["label"].lower(), s["icon"])
             for m in s.get("more") or ():
                 prod_icons.setdefault(m["label"].lower(), m["icon"])
+    # Since the category audit's fix the tree carries the catalogue's own
+    # drawings (`icons`); the door reads them after the tree's.
+    for k, v in (trees["prod"].get("icons") or {}).items():
+        prod_icons.setdefault(k, v)
     for it in topics.INTEREST_CATALOGUE:
         door, how = door_icon(it.label, "", prod_icons, rules)
         world = topics.TAG_PARENT.get(it.tags[0], it.tags[0]) if it.tags else ""
@@ -884,7 +900,7 @@ def audit() -> tuple:
             sibs = [x for x in rows if x["source"] == "catalogue" and x is not r]
             if any(x["current_icon"] == cur for x in sibs):
                 flags.append("DUPLICATE")
-            if r.get("catalogue_icon") == "news" or cur == "news" and r["id"] != "cat:news":
+            if (r.get("catalogue_icon") == "news" or cur == "news") and r["id"] != "cat:news":
                 flags.append("FALLBACK") if "FALLBACK" not in flags else None
         else:
             if r["icon_source"].endswith("fallback (tab)") or cur not in have or (cur == "news" and "inherited" in r["icon_source"]):
@@ -913,8 +929,11 @@ def audit() -> tuple:
                 flags.append("MISSING_LOGO")
         key = r["id"] if r["source"] == "catalogue" else si.norm(r["label"])
         prop, reason, extra = proposed_for(key, r["current_icon"] if r["source"] != "catalogue" else r["current_icon"])
+        # A hand flag (MISMATCH, PARTIAL) describes the drawing it was
+        # written against: once the row wears its proposal it no longer holds.
+        held = prop.lstrip("+") != r["current_icon"] and prop.lstrip("+") not in SAME_AS.get(r["current_icon"], ())
         for f in (extra or "").split(","):
-            if f and f not in flags:
+            if f and f not in flags and held:
                 flags.append(f)
         if r["type"] == "place" and not reason:
             reason = "A place wears its region's lens (no flags in the library). Needs your decision for the tray."
@@ -1272,7 +1291,7 @@ DISCOVERY = """
 
 **The reference image was not attached** to this session (only the plan was),
 so every reading of it below comes from the plan's own description. The
-reconstruction in `icon-audit/0-for-you.png` reproduces that description
+reconstruction in `icon-audit/before/0-for-you.png` reproduces that description
 glyph for glyph, which is the strongest check available here.
 
 **1. Icon library.** One set, `CAT_ICONS` in `static/index.html` (about line
@@ -1397,7 +1416,7 @@ DECISIONS = """
 8. **Least sure** (marked LOW CONFIDENCE in the table): {low}
 9. **Health & Fitness**: proposal is FAM's own `pulse` (heart with pulse
    line - what the catalogue already names). Dumbbell is drawn beside it in
-   `icon-audit/1-alternatives.png`.
+   `icon-audit/before/1-alternatives.png`.
 """
 
 NOTICED = """
@@ -1523,9 +1542,19 @@ if __name__ == "__main__":
     before, after = flag_counts(rows), after_flags(rows)
     print("before", before)
     print("after ", after)
+    if "--after" in sys.argv:
+        # After the fix (phase 4): the state the app now draws, beside the
+        # audit's own record, which stays as it was taken.
+        OUT_CSV = DOCS / "icon-audit-after.csv"
+        write(rows)
+        print(len(rows), "rows ->", OUT_CSV)
+        if "--sheet" in sys.argv:
+            render(sheets(rows), SHEETS / "after")
+            print("sheets ->", SHEETS / "after")
+        raise SystemExit(0)
     write(rows)
     write_md(rows, before, after)
     print(len(rows), "rows ->", OUT_CSV)
     if "--sheet" in sys.argv:
-        render(sheets(rows), SHEETS)
-        print("sheets ->", SHEETS)
+        render(sheets(rows), SHEETS / "before")
+        print("sheets ->", SHEETS / "before")

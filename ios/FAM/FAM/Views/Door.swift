@@ -79,9 +79,12 @@ final class DoorModel: ObservableObject {
         didSet {
             teamLogos = Self.logos(in: tree)
             darkGrounds = Self.darkGrounds(in: tree)
-            treeIcons = Self.icons(in: tree)
+            treeIcons = Self.icons(in: tree).merging(catalogueIcons) { own, _ in own }
         }
     }
+    /// The onboarding interests' drawings, named by the server beside the
+    /// tree (`icons`): the tree's own name wins where both have one.
+    private var catalogueIcons: [String: String] = [:]
     /// The labels whose league mark is pale and keeps the dark circle
     /// (§830, `logo_ground`); every other mark sits on the light disc.
     private(set) var darkGrounds: Set<String> = []
@@ -275,7 +278,10 @@ final class DoorModel: ObservableObject {
 
     /// The tree and the popular list (`/api/follow/tree`, `/api/follow/popular`).
     func load(_ api: FAMAPI) async {
-        if tree.isEmpty, let t = try? await api.followTree() { tree = t.worlds ?? [] }
+        if tree.isEmpty, let t = try? await api.followTree() {
+            catalogueIcons = t.icons ?? [:]
+            tree = t.worlds ?? []
+        }
         if popular.isEmpty, let p = try? await api.followPopular() { popular = p }
     }
 

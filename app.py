@@ -12278,8 +12278,10 @@ def read_preferences(request: Request):
             {"id": topic,
              "label": (topics_mod.CATALOGUE_BY_ID[topic].label
                        if topic in topics_mod.CATALOGUE_BY_ID else topic),
+             # A followed subject of the tree wears its drawing there
+             # (`subject_icons`); only a typed word with none is the card.
              "icon": (topics_mod.CATALOGUE_BY_ID[topic].icon
-                      if topic in topics_mod.CATALOGUE_BY_ID else "news"),
+                      if topic in topics_mod.CATALOGUE_BY_ID else _subject_icon(topic)),
              # True for something they typed rather than picked off the list.
              # Shown identically; carried because "this is not one of ours" is
              # worth being able to see when reading the data back.
@@ -12390,8 +12392,20 @@ async def follow_tree(request: Request) -> dict:
     import followable_teams
     import subject_icons
 
+    # The onboarding interests' drawings ride along in `icons` (the category
+    # audit, docs/icon-audit.md): the door's rows for them read the server's
+    # choice, not a word list.
     return subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
-        episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(topics_mod.follow_tree()))))
+        episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(topics_mod.follow_tree()))),
+        catalogue=[i.label for i in topics_mod.INTEREST_CATALOGUE])
+
+
+def _subject_icon(label: str) -> str:
+    """The drawing `subject_icons` names for a followed subject, by its own
+    name or its tab's; the card for a typed word it cannot place."""
+    import subject_icons
+
+    return subject_icons.icon_for(label)
 
 
 #: Followed by at least this many accounts before a topic is "popular on

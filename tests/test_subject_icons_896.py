@@ -27,7 +27,7 @@ API = (ROOT / "ios" / "FAM" / "FAM" / "API.swift").read_text(encoding="utf-8")
 
 def _cat_icons() -> set:
     block = re.search(r"var CAT_ICONS = \{(.*?)\n\s*\};", HTML, re.S).group(1)
-    return set(re.findall(r'^\s*"?([a-z-]+)"?\s*:', block, re.M))
+    return set(re.findall(r'^\s*"?([a-z0-9-]+)"?\s*:', block, re.M))
 
 
 def _fn(name):
@@ -113,17 +113,25 @@ def test_patterns_match_whole_words_only():
     Corporate news ("rate"), a ballot for Electric vehicles ("elect")."""
     assert si.icon_for("Educational Outreach", (), "culture") != "paw"
     assert si.icon_for("Corporate Watch", (), "business") != "chart"
-    assert si.icon_for("Fantasy Novels", (), "culture") == "book"
-    assert si.icon_for("Bird Flu", (), "health") == "syringe"
+    # "Fantasy Novels" is now named (a wand, the category audit); the pattern
+    # still reads a novel no tree holds.
+    assert si.icon_for("Novels of the Sea", (), "culture") == "book"
+    assert si.icon_for("Stomach Flu Outbreaks", (), "health") == "syringe"
     js = HTML.split("var WORD_ICONS", 1)[1].split("];", 1)[0]
     for loose in ("/pet|dog|cat", "|rate|", "/elect|", "|tech/"):
         assert loose not in js, loose
 
 
 def test_no_faith_wears_anothers_building():
-    for faith in ("Islam", "Judaism", "Hinduism", "Buddhism"):
-        assert si.icon_for(faith, ("Religion",), "culture") == "pray", faith
-    assert si.icon_for("Christianity", ("Religion",), "culture") == "church"
+    """Since the category audit (docs/icon-audit.md) each faith has its own
+    drawing: none wears a church but the Catholic Church, and none shares
+    Religion's praying hands or another faith's sign."""
+    faiths = ("Islam", "Judaism", "Hinduism", "Buddhism", "Christianity")
+    drawn = [si.icon_for(f, ("Religion",), "culture") for f in faiths]
+    assert len(set(drawn)) == len(faiths), drawn
+    assert "church" not in drawn and "pray" not in drawn, drawn
+    assert si.icon_for("Christianity", ("Religion",), "culture") == "cross"
+    assert si.icon_for("Catholic Church", ("Christianity",), "culture") == "church"
 
 
 def test_the_endpoint_and_the_preview_dress_the_tree():
