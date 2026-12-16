@@ -4092,6 +4092,15 @@
   .sc-clock{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
     color:var(--text-muted); white-space:nowrap; }
   .sc-clock.is-live{ color:var(--coral); }
+  /* A college game's sport (12.16.26): a label on the card's top border,
+     right side (a reason, `.lr-why`, takes the left), so the card keeps
+     its one height. Rows give it room above, as they do the reason. */
+  .team-game.is-game{ position:relative; }
+  .lr-card > .team-game.is-game{ position:static; }
+  .team-game > .sc-sport{ position:absolute; top:-7px; right:11px; padding:0 5px; background:var(--bg);
+    font-family:'Geist Mono', monospace; font-size:8.5px; line-height:13px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--copper); white-space:nowrap; pointer-events:none; }
+  .team-strip .team-rail{ padding-top:7px; margin-top:-7px; }
   /* A card without prices - live, final, or a game nobody priced - fills
      the same 44 with larger logos and score, centred (§913, §918). */
   .sc-row.is-big .sc-side .sc-badge{ width:28px; height:28px; font-size:10px; }
@@ -5234,6 +5243,10 @@
   .mu-head{ position:sticky; top:0; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) 118px minmax(0,1fr);
     align-items:start; gap:8px; padding:16px 14px; border-radius:20px; background:var(--surface);
     border:1px solid var(--border); box-shadow:0 10px 24px rgba(0,0,0,.25); }
+  /* A college game names its sport across the top of the header (12.16.26). */
+  .mu-sport{ grid-column:1 / -1; justify-self:center; margin:-4px 0 2px; padding:3px 10px; border-radius:999px;
+    background:rgba(var(--fg-rgb),0.08); font-family:'Geist Mono', monospace; font-size:11px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--copper); text-align:center; }
   .mu-side, .mu-side.is-home{ display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0;
     text-align:center; }
   .mu-side .sc-badge{ width:48px; height:48px; font-size:13px; }
@@ -22584,8 +22597,25 @@
   // before kickoff, Polymarket's prices (§747; the owner 12.14.26: "put the
   // Polymarket line back on the card"); any other state holds the line
   // empty, so a game is one height whatever its state (§898).
+  // **Which college sport** (the owner 12.16.26: "For the college games,
+  // add a way to distinguish which sport (NCAAB vs NCAAF vs NCAAW etc)"):
+  // a school plays all three, so Duke vs UCLA alone does not say which
+  // game it is. A college card wears its sport on its top border and the
+  // matchup page spells it out; a professional league's card is its own
+  // answer. Keyed on the label the card carries (`topics.LEAGUE_LABELS`).
+  // Said as NCAAF / NCAAM / NCAAW (the owner 12.16.26: "NCAAW, NCAAM,
+  // NCAAF is what they should say"); the long name is the hover title.
+  var COLLEGE_SPORTS = {
+    CFB: ["NCAAF", "College football"], NCAAF: ["NCAAF", "College football"],
+    NCAAB: ["NCAAM", "Men\u2019s college basketball"],
+    NCAAM: ["NCAAM", "Men\u2019s college basketball"],
+    NCAAW: ["NCAAW", "Women\u2019s college basketball"]
+  };
+  function collegeSport(league){ return COLLEGE_SPORTS[String(league || "").toUpperCase()] || null; }
   function scoreCardHTML(t){
     var c = t.card || {};
+    var sport = collegeSport(t.league);
+    var tag = sport ? '<span class="sc-sport" title="' + escapeHtml(sport[1]) + '">' + escapeHtml(sport[0]) + '</span>' : '';
     if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
       + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
     var scored = c.home_score !== null && c.home_score !== undefined;
@@ -22619,8 +22649,8 @@
         + '<span class="sc-ab">' + escapeHtml(teamShort(name, abbr)) + '</span>'
         + (priced ? '<span class="sc-ml">' + (line || "&#160;") + '</span>' : '') + '</span>';
     };
-    return '<div class="sc-row' + (priced ? ' is-priced' : ' is-big') + '" title="'
-      + escapeHtml((c.away || "") + " vs " + (c.home || "")) + '">'
+    return tag + '<div class="sc-row' + (priced ? ' is-priced' : ' is-big') + '" title="'
+      + escapeHtml((c.away || "") + " vs " + (c.home || "") + (sport ? ", " + sport[1] : "")) + '">'
       + side(c.away, c.away_abbr, c.away_logo, moneyline("away_moneyline"))
       + '<span class="sc-mid"><span class="sc-nums">' + (big || "&#160;") + '</span>'
       + (small ? '<span class="sc-clock' + (c.state === "live" ? ' is-live' : '') + '">' + small + '</span>' : '')
@@ -23287,7 +23317,8 @@
     var t = myFamTopics[topicId];
     if(!t || !t.card) return;
     var req = ++matchupReq;
-    document.getElementById("muLeague").textContent = t.league || "";
+    var sport = collegeSport(t.league);
+    document.getElementById("muLeague").textContent = sport ? sport[0] : (t.league || "");
     drawMatchup(t, null);
     navigate("matchup");
     var c = t.card;
@@ -23341,7 +23372,9 @@
         + escapeHtml(c.state === "live" ? ("Live" + (c.detail ? " \u00b7 " + c.detail : "")) : "Final") + '</span>'
       : '<b>' + escapeHtml(cut < 0 ? start : start.slice(cut + 1)) + '</b>'
         + '<span>' + escapeHtml(line || (cut < 0 ? "" : start.slice(0, cut))) + '</span>';
+    var sport = collegeSport(t.league);
     var html = '<div class="mu-head">'
+      + (sport ? '<div class="mu-sport" title="' + escapeHtml(sport[1]) + '">' + escapeHtml(sport[0]) + '</div>' : '')
       + side(c.away, awayAbbr, c.away_logo, d && d.away_record, false)
       + '<div class="mu-mid">' + mid + '</div>'
       + side(c.home, homeAbbr, c.home_logo, d && d.home_record, true) + '</div>';
