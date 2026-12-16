@@ -3660,6 +3660,26 @@ class EventStore:
             return []
         return [(r[0], r[1]) for r in rows]
 
+    def first_of(self, kind: str, user_ids: Iterable[str]) -> dict[str, float]:
+        """{user_id: the time of their first `kind` event} for these
+        accounts, those with none left out. The waitlist admin's baseline
+        (beta-invite-onboarding-spec.md, phase 3): the first play of
+        accounts let in before the first run was stamped (`invites.FirstRun`)."""
+        ids = [u for u in dict.fromkeys(user_ids) if u]
+        out: dict[str, float] = {}
+        try:
+            for i in range(0, len(ids), 500):
+                chunk = ids[i:i + 500]
+                marks = ",".join("?" * len(chunk))
+                for uid, at in self._conn().execute(
+                        f"SELECT user_id, MIN(at) FROM events WHERE kind = ?"
+                        f" AND user_id IN ({marks}) GROUP BY user_id",
+                        (kind, *chunk)).fetchall():
+                    out[uid] = float(at)
+        except Exception:
+            log.exception("could not read first %s events", kind)
+        return out
+
     def impression_outcomes(self, since: float = 0.0,
                             now: Optional[float] = None) -> list[dict]:
         """Every tile put in front of somebody in the window, and whether they

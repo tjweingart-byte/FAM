@@ -30,6 +30,7 @@ import sqlite3
 import threading
 import secrets
 import time
+import statistics
 from contextlib import asynccontextmanager
 from urllib.parse import quote, urlparse
 from collections import OrderedDict, defaultdict, deque
@@ -21626,7 +21627,65 @@ def _drain_notices(base: str = "", home: str = "") -> dict:
         base, home = _notice_bases()
     return waitlist_notify.drain(WAITLIST, base, home,
                                  testflight=settings.testflight_url,
-                                 app_store=settings.app_store_url)
+                                 app_store=settings.app_store_url,
+                                 still_owed=_reminder_owed)
+
+
+# ---------------- The reminder (beta-invite-onboarding-spec.md, phase 3) ----------------
+#
+# One email, a day after being let in, to anybody who has not opened the
+# app. Email only (the let-in text is the one text an account gets, §597),
+# once per account ever (its outbox row is the record), and only to an
+# account that was sent the let-in email - so never to an admin let in at
+# sign-up, who was never waiting.
+
+#: How long after being let in the reminder is due.
+REMINDER_AFTER_SECONDS = 24 * 3600
+#: How long after being let in it is still sent. Past this the person has
+#: moved on, and a first deploy does not email everybody ever let in.
+REMINDER_WITHIN_SECONDS = 7 * 24 * 3600
+
+
+def _reminder_owed(user_id: str) -> bool:
+    """Whether this account is still owed its reminder: let in, not
+    suspended, not a demo, and no sign of it since - the iPhone app never
+    opened, no listen started anywhere, no sign-in and no visit since the
+    grant (`people.last_seen`, which the web app's surfaces stamp). Asked
+    when the reminder is queued and again just before it is sent."""
+    try:
+        standing = FIRST_RUN.standing(user_id)
+        if (standing is None or standing["status"] != waitlist_mod.ACTIVE
+                or not standing["let_in_at"]):
+            return False
+        let_in = standing["let_in_at"]
+        if standing["opened_at"] or standing["listen_started_at"]:
+            return False
+        if standing["last_login"] > let_in:
+            return False
+        if float(SOCIAL.person(user_id).get("last_seen") or 0) > let_in:
+            return False
+        if MODERATION.is_suspended(user_id) or user_id in ACCOUNTS.demo_ids():
+            return False
+        return True
+    except Exception:  # noqa: BLE001 - when in doubt, no email
+        log.exception("could not tell whether %r is owed a reminder", user_id)
+        return False
+
+
+def _queue_reminders(now: float = 0.0) -> int:
+    """Queue the reminder for every account now owed one. Returns how many."""
+    now = now or time.time()
+    queued = 0
+    for user_id in FIRST_RUN.unopened_let_in(
+            now, REMINDER_AFTER_SECONDS, REMINDER_WITHIN_SECONDS,
+            told=waitlist_mod.NOTIFY_EMAIL, reminded=waitlist_mod.NOTIFY_REMINDER):
+        if not _reminder_owed(user_id):
+            continue
+        if WAITLIST.has_action(user_id, waitlist_mod.NOTIFY_REMINDER):
+            continue
+        WAITLIST.enqueue(user_id, waitlist_mod.NOTIFY_REMINDER, at=now)
+        queued += 1
+    return queued
 
 
 def _kick_notices() -> None:
@@ -21642,6 +21701,14 @@ def _kick_notices() -> None:
 
 async def _drain_notices_forever(every: float = 300.0) -> None:
     while True:
+        try:
+            # The reminders due since the last round (phase 3), then the
+            # drain that sends them with the let-in notices.
+            queued = await asyncio.to_thread(_queue_reminders)
+            if queued:
+                log.info("waitlist reminders queued: %d", queued)
+        except Exception:  # noqa: BLE001
+            log.exception("could not queue waitlist reminders")
         try:
             result = await asyncio.to_thread(_drain_notices)
             if result["sent"] or result["failed"]:
@@ -22646,6 +22713,132 @@ async def admin_waitlist(request: Request) -> dict:
                     **WAITLIST.outbox_summary(waitlist_mod.NOTIFY_ACTIONS)},
         "rows": rows,
     }
+
+
+# ---------------- The funnel (beta-invite-onboarding-spec.md, phase 3) ----------------
+
+#: The steps a person goes through, in order, as the waitlist admin shows
+#: them: the invite page's (`invites.InviteVisits`), the let-in, and the
+#: app's first run (`invites.FirstRun`). The furthest is the last one set.
+FUNNEL_STEPS = ("invite_opened", "claimed", "let_in", "install_tapped",
+                "app_opened", "listen_started", "listen_completed")
+#: How many rows of each kind the admin page is sent.
+FUNNEL_ROWS = 500
+
+
+def _median_hours(pairs) -> Optional[float]:
+    """The median of (later - earlier) in hours, over pairs with both set."""
+    gaps = [max(0.0, b - a) / 3600 for a, b in pairs if a and b]
+    return round(statistics.median(gaps), 1) if gaps else None
+
+
+def _share(part: int, whole: int) -> Optional[int]:
+    return round(100 * part / whole) if whole else None
+
+
+def _admin_funnel() -> dict:
+    demos = set(ACCOUNTS.demo_ids())
+    people: dict[str, dict] = {}
+
+    def who(uid: str) -> dict:
+        if uid not in people:
+            people[uid] = SOCIAL.person(uid) if uid else {}
+        return people[uid]
+
+    def inviter_label(uid: str) -> str:
+        if not uid:
+            return ""
+        p = who(uid)
+        return ("@" + p["handle"]) if p.get("handle") else (p.get("name") or "")
+
+    accounts = [a for a in FIRST_RUN.let_in() if a["user_id"] not in demos]
+    since = FIRST_RUN.since()
+    reminders = WAITLIST.reminders()
+    visits = INVITES.recent(limit=5000)
+    claimed_by = {}
+    for v in visits:  # newest first: the latest claimed visit wins
+        if v["user_id"] and v["user_id"] not in claimed_by:
+            claimed_by[v["user_id"]] = v
+
+    rows = []
+    for a in accounts[:FUNNEL_ROWS]:
+        v = claimed_by.get(a["user_id"], {})
+        steps = {"invite_opened": v.get("opened_at", 0),
+                 "claimed": v.get("claimed_at", 0),
+                 "let_in": a["let_in_at"],
+                 "install_tapped": v.get("install_tapped_at", 0),
+                 "app_opened": a["opened_at"],
+                 "listen_started": a["listen_started_at"],
+                 "listen_completed": a["listen_completed_at"]}
+        p = who(a["user_id"])
+        rows.append({"kind": "account", "name": p.get("name") or a["name"] or "",
+                     "handle": p.get("handle") or "", "email": a["email"],
+                     "inviter": inviter_label(a["inviter"] or v.get("inviter", "")),
+                     "device": v.get("device", ""), "browser": v.get("browser", ""),
+                     "steps": steps,
+                     "furthest": next((k for k in reversed(FUNNEL_STEPS) if steps[k]), ""),
+                     # Let in before the first run was stamped: the app's
+                     # steps are unknown, not missing.
+                     "untracked": a["let_in_at"] < since,
+                     "reminder": reminders.get(a["user_id"])})
+    open_visits = []
+    for v in visits:
+        if v["user_id"] or len(open_visits) >= FUNNEL_ROWS:
+            continue
+        steps = {k: 0 for k in FUNNEL_STEPS}
+        steps["invite_opened"] = v["opened_at"]
+        steps["install_tapped"] = v["install_tapped_at"]
+        open_visits.append({"kind": "visit", "name": "", "handle": "", "email": "",
+                            "inviter": inviter_label(v["inviter"]),
+                            "device": v["device"], "browser": v["browser"],
+                            "steps": steps,
+                            "furthest": next((k for k in reversed(FUNNEL_STEPS)
+                                              if steps[k]), ""),
+                            "untracked": False, "reminder": None})
+
+    # The headline: let-in accounts reaching a first listen, and the median
+    # time it took - over those let in since the stamps began.
+    tracked = [a for a in accounts if a["let_in_at"] >= since]
+    started = [a for a in tracked if a["listen_started_at"]]
+    # The baseline: the accounts let in before, read from `events` (their
+    # first play), the nearest thing the data held before phase 2.
+    before = [a for a in accounts if a["let_in_at"] < since]
+    first_play = EVENTS.first_of("play", [a["user_id"] for a in before])
+    played = [a for a in before if first_play.get(a["user_id"], 0) >= a["let_in_at"]]
+    states = [r["state"] for r in reminders.values()]
+    return {
+        "since": since,
+        "invites": INVITES.counts(),
+        "headline": {
+            "let_in": len(tracked),
+            "app_opened": sum(1 for a in tracked if a["opened_at"]),
+            "listen_started": len(started),
+            "listen_completed": sum(1 for a in tracked if a["listen_completed_at"]),
+            "listen_pct": _share(len(started), len(tracked)),
+            "median_hours": _median_hours(
+                (a["let_in_at"], a["listen_started_at"]) for a in started),
+        },
+        "baseline": {
+            "let_in": len(before),
+            "played": len(played),
+            "played_pct": _share(len(played), len(before)),
+            "median_hours": _median_hours(
+                (a["let_in_at"], first_play[a["user_id"]]) for a in played),
+        },
+        "reminders": {state: states.count(state)
+                      for state in ("waiting", "sent", "skipped", "refused")},
+        "rows": rows + open_visits,
+        "more": max(0, len(accounts) - FUNNEL_ROWS),
+    }
+
+
+@app.get("/api/admin/waitlist/funnel")
+async def admin_waitlist_funnel(request: Request) -> dict:
+    """The invite funnel (beta-invite-onboarding-spec.md, phase 3): each
+    let-in account's furthest step, each unclaimed invite visit's, the
+    headline measure and its baseline. Admin only (404 otherwise)."""
+    _require_admin(request)
+    return await asyncio.to_thread(_admin_funnel)
 
 
 class AdminGrantRequest(BaseModel):
