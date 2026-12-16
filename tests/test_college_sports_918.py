@@ -175,6 +175,14 @@ class _Prefs:
     def save(self, user, topics=None):
         self.held[user] = tuple(topics)
 
+    def get(self, user):
+        class _P:
+            pass
+
+        p = _P()
+        p.topics = self.held.get(user, ())
+        return p
+
 
 def test_the_store_migration_moves_each_listener_once(caplog):
     prefs = _Prefs({"a": ("Alabama Crimson Tide",), "b": ("Eagles",)})
@@ -285,3 +293,14 @@ def test_search_reads_basketball_as_mens_basketball_and_opens_once():
     swift = (ROOT / "ios" / "FAM" / "FAM" / "Views" / "Door.swift").read_text(encoding="utf-8")
     assert '(s.key == "mbb" ? ["basketball"] : [])' in swift
     assert "collegeAutoFor != term" in swift
+
+
+def test_the_store_migration_keeps_a_follow_made_while_it_ran():
+    """It reads everyone at boot; a listener who follows something before
+    their turn keeps it (review of §918)."""
+    prefs = _Prefs({"a": ("Alabama Crimson Tide",)})
+    boot = prefs.all_followed()
+    prefs.held["a"] = ("Alabama Crimson Tide", "Eagles")
+    prefs.all_followed = lambda: boot
+    college_sports.migrate_store(prefs)
+    assert prefs.held["a"] == ("Alabama football", "Alabama men's basketball", "Eagles")

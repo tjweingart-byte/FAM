@@ -381,6 +381,18 @@ def migrate_store(prefs) -> dict:
         return report
     for user, _interests, typed in everyone:
         typed = tuple(typed or ())
+        if not migrate_topics(typed)[1]:
+            for t in unmatched_college(typed):
+                log.warning("college sports: %s follows %r, which names no school", user, t)
+                report["unmatched"].append(t)
+            continue
+        # Read again just before writing: the list above was read at boot,
+        # and a follow made since must not be overwritten by it.
+        try:
+            typed = tuple(prefs.get(user).topics or ())
+        except Exception:  # noqa: BLE001 - the next boot tries again
+            log.exception("college sports: could not re-read %s's follows", user)
+            continue
         new, moved = migrate_topics(typed)
         for t in unmatched_college(typed):
             log.warning("college sports: %s follows %r, which names no school", user, t)
