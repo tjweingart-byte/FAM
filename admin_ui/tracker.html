@@ -388,6 +388,62 @@
   .ctd-status.ok { color:var(--green); }
   .ctd-status.err { color:var(--rose); }
   .ctd-status button { background:none; border:0; padding:0 2px; color:var(--amber); text-decoration:underline; font-weight:600; }
+  /* §921: the thumbnail browser, a page of its own inside /admin. */
+  .tb-top { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:center; }
+  .tb-back { justify-self:start; }
+  .tb-for { display:flex; gap:12px; align-items:center; min-width:0; }
+  .tb-for img, .tb-for .tb-none { width:96px; aspect-ratio:4/3; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:var(--surface); flex:none; }
+  .tb-for .tb-none { display:grid; place-items:center; font-size:11px; color:var(--faint); }
+  .tb-for .eyebrow { margin:0; }
+  .tb-for b { display:block; font:600 16px var(--serif); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:52vw; }
+  .tb-for small { color:var(--faint); font:11.5px var(--mono); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:52vw; }
+  .tb-h { font:11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--amber); margin:0 0 10px; }
+  .tb-best { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(132px,1fr); gap:12px; overflow-x:auto; padding-bottom:4px; }
+  .tb-bestline { background:none; border:0; padding:0; color:var(--muted); text-decoration:underline; font-size:13px; }
+  .tb-all { display:grid; grid-template-columns:230px minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:760px) { .tb-all { grid-template-columns:1fr; } }
+  .tb-rail { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:8px; position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto; }
+  .tb-rail h3 { font:10.5px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin:4px 6px 6px; }
+  .tb-rail ul { list-style:none; margin:0; padding:0; }
+  .tb-rail ul ul { margin-left:12px; border-left:1px solid var(--line); padding-left:4px; }
+  .tb-ent { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; gap:4px; }
+  .tb-ent > button.sel { grid-column:2; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:center; text-align:left; background:none; border:0; border-radius:6px; padding:4px 6px; color:var(--ink); font-size:13px; grid-column-end:4; }
+  .tb-ent > button.sel span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tb-ent > button.sel em { font:11px var(--mono); font-style:normal; color:var(--faint); }
+  .tb-ent > button.sel:hover { background:var(--raised); }
+  .tb-ent > button.sel[aria-current="true"] { background:color-mix(in srgb, var(--amber) 18%, transparent); color:var(--amber); }
+  .tb-ent.zero > button.sel { opacity:.45; }
+  .tb-ent.top > button.sel span { font-weight:600; }
+  .tb-caret { grid-column:1; background:none; border:0; padding:0; width:16px; height:22px; color:var(--faint); }
+  .tb-caret svg { width:12px; height:12px; transition:transform .15s ease; }
+  .tb-caret[aria-expanded="true"] svg { transform:rotate(90deg); }
+  .tb-tools { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  .tb-search { position:relative; flex:1 1 260px; }
+  .tb-search input { width:100%; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:9px 34px 9px 12px; }
+  .tb-search button { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:0; color:var(--muted); font-size:15px; padding:2px 6px; }
+  .tb-tools select { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 10px; color:var(--ink); }
+  .tb-count { font:12px var(--mono); color:var(--faint); margin:0 0 10px; }
+  .tb-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .tb-tile { display:grid; gap:4px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:6px; text-align:left; color:var(--ink); position:relative; min-width:0; }
+  .tb-tile:hover:not(:disabled) { border-color:var(--amber-dk); background:var(--raised); }
+  .tb-tile:disabled { cursor:default; opacity:.75; }
+  .tb-tile .tb-img { aspect-ratio:4/3; border-radius:6px; overflow:hidden; background:var(--raised); display:grid; place-items:center; color:var(--faint); font-size:11px; text-align:center; padding:0; }
+  .tb-tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tb-tile .tb-img.broken img { display:none; }
+  .tb-tile .tb-t { font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tb-tile .tb-b { font:10.5px var(--mono); color:var(--faint); display:flex; gap:6px; flex-wrap:wrap; }
+  .tb-tile .tb-cur { color:var(--amber); }
+  .tb-tile .tb-why { font-size:11.5px; color:var(--green); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tb-empty { padding:24px 6px; color:var(--muted); grid-column:1 / -1; }
+  .tb-more { grid-column:1 / -1; height:1px; }
+  dialog.tbc { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:14px; padding:18px; width:min(640px, calc(100vw - 24px)); }
+  dialog.tbc::backdrop { background:rgba(10,8,16,.66); }
+  .tbc-pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
+  .tbc-pair figure { margin:0; display:grid; gap:4px; font:11px var(--mono); color:var(--faint); }
+  .tbc-pair img, .tbc-pair .tb-none { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:var(--surface); display:grid; place-items:center; }
+  .tbc-acts { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+  .tbc-acts .go, .tbc-acts .ghost { padding:9px 14px; font-size:13px; border-radius:10px; }
+
   .ct-name mark { background:color-mix(in srgb, var(--amber) 35%, transparent); color:inherit; border-radius:3px; padding:0 1px; }
   .ct-kids { font:10.5px var(--mono); color:var(--faint); border:1px solid var(--line); border-radius:999px; padding:0 6px; }
   .ct-kids:empty { visibility:hidden; }
@@ -1062,6 +1118,48 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       <div id="hardList"></div>
     </section>
     </div>
+
+    <!-- §921: every thumbnail, opened from a category's popup to choose one for it. -->
+    <div class="page" data-page="thumbs" data-from="categories" data-title="Choose a thumbnail" hidden>
+    <section class="card section">
+      <div class="tb-top">
+        <button class="ghost tb-back" type="button" id="tbBack">← Back to Categories</button>
+        <div class="tb-for" id="tbFor"></div>
+      </div>
+    </section>
+    <section class="card section" id="tbBestCard" hidden>
+      <h2 class="tb-h">Best matches</h2>
+      <div id="tbBest"></div>
+    </section>
+    <section class="card section">
+      <h2 class="tb-h">All thumbnails</h2>
+      <div class="tb-all">
+        <nav class="tb-rail" aria-label="Search within"><h3>Search within</h3><ul id="tbRail"></ul></nav>
+        <div>
+          <div class="tb-tools">
+            <div class="tb-search"><input id="tbQ" type="search" autocomplete="off" aria-label="Search thumbnails">
+              <button type="button" id="tbClear" aria-label="Clear the search" hidden>✕</button></div>
+            <label class="sub">Sort <select id="tbSort">
+              <option value="az">A to Z</option><option value="color">Color</option>
+              <option value="new">Newest first</option><option value="old">Oldest first</option>
+              <option value="random">Random</option></select></label>
+            <button class="ghost" type="button" id="tbShuffle" hidden>Shuffle again</button>
+          </div>
+          <p class="tb-count" id="tbCount" aria-live="polite"></p>
+          <div class="tb-grid" id="tbGrid"></div>
+        </div>
+      </div>
+    </section>
+    <dialog class="tbc" id="tbConfirm" aria-labelledby="tbcTitle">
+      <h2 id="tbcTitle" style="margin:0"></h2>
+      <div class="tbc-pair" id="tbcPair"></div>
+      <p class="sub" id="tbcNote"></p>
+      <div class="tbc-acts">
+        <button class="ghost" type="button" id="tbcCancel">Cancel</button>
+        <button class="go" type="button" id="tbcUse"></button>
+      </div>
+    </dialog>
+    </div>
   </main>
   <!-- §921: one category's picture, opened from its name on the Categories page. -->
   <dialog class="ctd" id="ctDlg" aria-labelledby="ctdTitle">
@@ -1084,6 +1182,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   </dialog>
 </div>
 
+<script src="/admin/thumb-logic.js"></script>
 <script>
 (function () {
   "use strict";
@@ -2063,8 +2162,11 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         document.title = "FAM Admin · " + el.getAttribute("data-title");
       }
     });
+    // A page opened from another (data-from, §921) keeps that page lit.
+    var pageEl = document.querySelector('[data-page="' + name + '"]');
+    var lit = (pageEl && pageEl.getAttribute("data-from")) || name;
     Array.prototype.forEach.call(document.querySelectorAll("[data-nav]"), function (a) {
-      var on = a.getAttribute("data-nav") === name;
+      var on = a.getAttribute("data-nav") === lit;
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
@@ -2072,6 +2174,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     if (name === "overview") drawChart(series);
     if (name === "quality" && !$("main").hidden) loadQuality();
     if (name === "categories" && !$("main").hidden) loadCategories();
+    if (name === "thumbs" && !$("main").hidden) tbLoad();
     if (name === "egan" && !$("main").hidden) loadEgan();
     window.scrollTo(0, 0);
   }
@@ -2628,55 +2731,24 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   }
   // The upload gate in the browser (P5): the server's spec, the server's
   // sentences, the server's order of checks. The server checks again.
-  function ctdMB(n) { return (Math.round(n / 104857.6) / 10).toFixed(1).replace(/\.0$/, "") + " MB"; }
-  function ctdAllowed(names) { return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " or " + names[names.length - 1]; }
-  function ctdMessage(code, m, spec) {
-    m = m || {};
-    var v = { size: ctdMB(m.bytes || 0), limit: ctdMB(spec.max_bytes),
-              type_phrase: spec.type_phrases[m.type] || (m.type ? "a " + m.type : "this file"),
-              allowed: ctdAllowed(spec.type_names), width: m.width || 0, height: m.height || 0,
-              ratio: spec.aspect_width + ":" + spec.aspect_height, min_width: spec.min_width, min_height: spec.min_height };
-    return spec.messages[code].replace(/\{(\w+)\}/g, function (_, k) { return v[k]; });
-  }
-  function ctdSniff(b) {
-    function at(i, s) { for (var j = 0; j < s.length; j++) if (b[i + j] !== s.charCodeAt(j)) return false; return true; }
-    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "JPEG";
-    if (b[0] === 0x89 && at(1, "PNG\r\n\x1a\n")) return "PNG";
-    if (at(0, "RIFF") && at(8, "WEBP")) return "WebP";
-    if (at(0, "GIF87a") || at(0, "GIF89a")) return "GIF";
-    if (at(0, "BM")) return "BMP";
-    if (at(0, "II*\x00") || at(0, "MM\x00*")) return "TIFF";
-    if (at(0, "%PDF")) return "PDF";
-    if (at(0, "\x00\x00\x01\x00")) return "ICO";
-    if (at(4, "ftyp")) {
-      if (at(8, "avif") || at(8, "avis")) return "AVIF";
-      if (["heic", "heix", "hevc", "heif", "mif1", "msf1"].some(function (x) { return at(8, x); })) return "HEIC";
-    }
-    var text = String.fromCharCode.apply(null, Array.prototype.slice.call(b, 0, 1024)).toLowerCase();
-    if (/^[﻿\s]*(<svg|<\?xml)/.test(text) || text.indexOf("<svg") >= 0) return "SVG";
-    return "";
-  }
+  var FT = window.FAMThumbs;
+  function ctdMessage(code, m, spec) { return FT.message(code, m, spec); }
   function ctdCheck(file, spec) {
-    var m = { bytes: file.size };
-    function deny(code) { return { ok: false, code: code, measured: m, message: ctdMessage(code, m, spec) }; }
-    if (file.size > spec.max_bytes) return Promise.resolve(deny("too_large"));
-    if (!file.size) return Promise.resolve(deny("unreadable"));
+    function out(v) { v.message = v.ok ? "" : FT.message(v.code, v.measured, spec); return v; }
+    if (file.size > spec.max_bytes || !file.size) return Promise.resolve(out(FT.checkHead(file.size, new Uint8Array(0), spec)));
     return file.slice(0, 1024).arrayBuffer().then(function (buf) {
-      var kind = ctdSniff(new Uint8Array(buf));
-      m.type = kind;
-      if (kind && ["JPEG", "PNG", "WebP"].indexOf(kind) < 0) return deny("wrong_type");
+      var head = FT.checkHead(file.size, new Uint8Array(buf), spec);
+      if (!head.ok) return out(head);
+      var m = head.measured;
       return new Promise(function (resolve) {
         var url = URL.createObjectURL(file), img = new Image();
         img.onload = function () {
           URL.revokeObjectURL(url);
           m.width = img.naturalWidth; m.height = img.naturalHeight;
-          if (!kind) { resolve({ ok: true, measured: m }); return; }   // the server names it
-          var target = spec.aspect_width / spec.aspect_height;
-          if (Math.abs(m.width / m.height - target) / target > spec.aspect_tolerance) { resolve(deny("wrong_aspect")); return; }
-          if (m.width < spec.min_width || m.height < spec.min_height) { resolve(deny("too_small")); return; }
-          resolve({ ok: true, measured: m });
+          // A type only the server can name goes to the server to be named.
+          resolve(m.type ? out(FT.checkSize(m, spec)) : { ok: true, measured: m });
         };
-        img.onerror = function () { URL.revokeObjectURL(url); resolve(deny("unreadable")); };
+        img.onerror = function () { URL.revokeObjectURL(url); resolve(out({ ok: false, code: "unreadable", measured: m })); };
         img.src = url;
       });
     });
@@ -2784,7 +2856,13 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   });
   $("ctdUpload").addEventListener("click", function () { if (!CTD.busy) $("ctdFile").click(); });
   $("ctdChoose").addEventListener("click", function () {
-    location.href = "/admin/categories/thumbnails?for=" + encodeURIComponent(CTD.node);
+    var node = CTD.node;
+    $("ctDlg").close();
+    var p = new URLSearchParams(location.search);
+    p.delete("category"); p.delete("undo"); p.delete("scope"); p.delete("q");
+    p.set("for", node);
+    history.replaceState(history.state, "", location.pathname + "?" + p.toString() + location.hash);
+    location.hash = "thumbs";
   });
   $("ctdFile").addEventListener("change", function () {
     var file = this.files && this.files[0], node = CTD.node, spec = CTD.state && CTD.state.spec;
@@ -2828,6 +2906,244 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       ctdStatus(e.status === 409 ? e.message : "Couldn't undo. Try again.", "err");
     });
   });
+  // ------------------------------------------------- thumbnail browser (§921)
+  // Every thumbnail in the library, to choose one for the category in ?for=.
+  // The whole library arrives in one request and is searched, scoped, sorted
+  // and shuffled here (the plan's P4); pictures load as they scroll in.
+  // Scope (?scope=), search (?q=) and sort (?sort=, and remembered) are in
+  // the address so a reload keeps them.
+  var TB = { node: "", cat: null, items: [], byId: {}, info: {}, rail: [], scope: "", q: "", sort: "az",
+             seed: 0, open: {}, history: [], searchTimer: null, picked: null, showBest: false, shown: [], drawn: 0 };
+  var TB_SORT_KEY = "fam.admin.thumbSort";
+  var TB_CARET = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function tbLabel(id) { return FT.label(TB.info, id); }
+  function tbSorted(list) { return FT.sort(list, TB.sort, TB.seed); }
+  function tbDate(ts) { return ts ? new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Date unknown"; }
+  function tbCurrentId() { return TB.cat && TB.cat.thumbnail ? TB.cat.thumbnail.id : ""; }
+  function tbTile(it, why) {
+    var cur = it.id === tbCurrentId(), n = (it.used_by || []).length;
+    var tip = it.title + "\n" + it.width + "×" + it.height + " · " + tbDate(it.created_at)
+      + (n ? "\nUsed by " + (it.used_by || []).map(tbLabel).join(", ") : "\nUnused");
+    return '<button type="button" class="tb-tile" data-tb="' + esc(it.id) + '"' + (cur ? ' disabled aria-disabled="true"' : "")
+      + ' title="' + esc(tip) + '"><span class="tb-img"><img alt="" loading="lazy" decoding="async" src="' + esc(it.preview_url)
+      + '" onerror="this.parentNode.classList.add(\'broken\');this.parentNode.insertAdjacentText(\'beforeend\',this.alt||\'\')">'
+      + '</span><span class="tb-t">' + esc(it.title) + '</span>'
+      + (why ? '<span class="tb-why">' + esc(why) + '</span>' : "")
+      + '<span class="tb-b">' + (cur ? '<span class="tb-cur">Current</span>' : "")
+      + '<span>' + (n ? "Used by " + n : "Unused") + '</span></span></button>';
+  }
+  function tbScopeName(scope) {
+    if (!scope || scope === "all") return "";
+    if (scope === "unused") return "Not used anywhere";
+    return tbLabel(scope);
+  }
+  function tbDrawRail() {
+    var counts = FT.counts(TB.items);
+    function ent(id, label, cls, caret) {
+      var n = counts[id] || 0;
+      return '<div class="tb-ent' + (cls ? " " + cls : "") + (n ? "" : " zero") + '">' + (caret || "")
+        + '<button type="button" class="sel" data-scope="' + esc(id) + '"' + (TB.scope === id ? ' aria-current="true"' : "")
+        + ' title="' + esc(label) + '"><span>' + esc(label) + '</span><em>' + n + '</em></button></div>';
+    }
+    var html = '<li>' + ent("all", "All thumbnails", "top") + '</li>';
+    TB.rail.forEach(function (f) {
+      var open = !!TB.open[f.id];
+      var caret = '<button type="button" class="tb-caret" data-open="' + esc(f.id) + '" aria-expanded="' + open
+        + '" aria-label="' + esc((open ? "Close " : "Open ") + tbLabel(f.id)) + '">' + TB_CARET + '</button>';
+      html += '<li>' + ent(f.id, tbLabel(f.id), "top", caret)
+        + (open ? '<ul>' + f.kids.map(function (k) { return '<li>' + ent(k, tbLabel(k)) + '</li>'; }).join("") + '</ul>' : "")
+        + '</li>';
+    });
+    html += '<li>' + ent("unused", "Not used anywhere", "top") + '</li>';
+    $("tbRail").innerHTML = html;
+  }
+  function tbDrawGrid() {
+    var words = FT.words(TB.q), scope = TB.scope, name = tbScopeName(scope);
+    $("tbQ").placeholder = name ? "Search within " + name + "…" : "Search all thumbnails…";
+    $("tbClear").hidden = !TB.q;
+    $("tbShuffle").hidden = TB.sort !== "random";
+    if (!TB.items.length) {
+      $("tbCount").textContent = "";
+      $("tbGrid").innerHTML = '<div class="tb-empty">No thumbnails yet. <a href="#" id="tbToUpload">Go back and upload one</a>.</div>';
+      return;
+    }
+    var shown = tbSorted(TB.items.filter(function (it) { return FT.inScope(it, scope) && FT.matches(it, words); }));
+    $("tbCount").textContent = shown.length + " thumbnail" + (shown.length === 1 ? "" : "s") + " in " + (name || "the library")
+      + (TB.q ? ' matching "' + TB.q.trim() + '"' : "");
+    if (!shown.length) {
+      $("tbGrid").innerHTML = '<div class="tb-empty">' + (TB.q ? 'No thumbnails match ‘' + esc(TB.q.trim()) + '’ in ' + esc(name || "the library") + '.'
+        : 'Nothing in ' + esc(name) + ' yet.')
+        + (scope && scope !== "all" ? ' <button type="button" class="ghost" id="tbAll">Search all thumbnails</button>' : "") + '</div>';
+      return;
+    }
+    // Drawn a batch at a time as the grid scrolls (TB_BATCH), so a keystroke
+    // over a thousand pictures redraws a page of tiles, not all of them.
+    TB.shown = shown; TB.drawn = 0;
+    $("tbGrid").innerHTML = "";
+    tbMore();
+  }
+  var TB_BATCH = 120;
+  function tbMore() {
+    var grid = $("tbGrid"), next = TB.shown.slice(TB.drawn, TB.drawn + TB_BATCH);
+    var old = grid.querySelector(".tb-more");
+    if (old) old.remove();
+    grid.insertAdjacentHTML("beforeend", next.map(function (it) { return tbTile(it); }).join(""));
+    TB.drawn += next.length;
+    if (TB.drawn < TB.shown.length) {
+      grid.insertAdjacentHTML("beforeend", '<div class="tb-more" aria-hidden="true"></div>');
+      tbWatch.observe(grid.querySelector(".tb-more"));
+    }
+  }
+  var tbWatch = "IntersectionObserver" in window ? new IntersectionObserver(function (seen) {
+    seen.forEach(function (e) { if (e.isIntersecting) { tbWatch.unobserve(e.target); tbMore(); } });
+  }, { rootMargin: "800px 0px" }) : { observe: function () { while (TB.drawn < TB.shown.length) tbMore(); }, unobserve: function () {} };
+  function tbSaveAddress() {
+    var p = new URLSearchParams(location.search);
+    p.delete("category"); p.delete("undo");
+    p.set("for", TB.node);
+    if (TB.scope) p.set("scope", TB.scope); else p.delete("scope");
+    if (TB.q) p.set("q", TB.q); else p.delete("q");
+    p.set("sort", TB.sort);
+    history.replaceState(history.state, "", location.pathname + "?" + p.toString() + location.hash);
+  }
+  function tbDraw() { tbDrawRail(); tbDrawGrid(); tbDrawBest(); tbSaveAddress(); }
+  function tbDrawFor() {
+    var c = TB.cat, t = c.thumbnail;
+    var crumbs = c.path.map(function (p) { return p.label; }).join(" › ");
+    $("tbFor").innerHTML = (t ? '<img alt="" src="' + esc(t.url) + '">' : c.inherited ? '<img alt="" style="opacity:.7" src="' + esc(c.inherited.url) + '">'
+      : '<span class="tb-none">No thumbnail</span>')
+      + '<div style="min-width:0"><p class="eyebrow">Choosing a thumbnail for</p><b title="' + esc(c.label) + '">' + esc(c.label)
+      + '</b><small title="' + esc(crumbs) + '">' + esc(crumbs) + '</small></div>';
+  }
+  function tbLoad() {
+    var p = new URLSearchParams(location.search), node = p.get("for") || "";
+    if (!node) { tbLeave(""); return; }
+    TB.node = node;
+    TB.scope = p.get("scope") || "";
+    TB.q = p.get("q") || "";
+    TB.sort = p.get("sort") || localStorage.getItem(TB_SORT_KEY) || "az";
+    if (FT.SORTS.indexOf(TB.sort) < 0) TB.sort = "az";
+    TB.seed = parseInt(sessionStorage.getItem("fam.admin.thumbSeed") || "0", 10) || (Date.now() & 0x7fffffff);
+    sessionStorage.setItem("fam.admin.thumbSeed", String(TB.seed));
+    $("tbQ").value = TB.q; $("tbSort").value = TB.sort;
+    $("tbGrid").innerHTML = '<div class="tb-empty">Loading the library…</div>';
+    $("tbFor").innerHTML = ""; $("tbRail").innerHTML = ""; $("tbBestCard").hidden = true;
+    Promise.all([api("/api/admin/categories/thumbnail?node=" + encodeURIComponent(node)),
+                 api("/api/admin/thumbnail-library?for=" + encodeURIComponent(node)),
+                 ctData ? Promise.resolve(ctData) : api("/api/admin/categories/tree")])
+      .then(function (got) {
+        if (TB.node !== node) return;
+        TB.cat = got[0]; TB.history = got[1].history || [];
+        if (!ctData) ctData = got[2];
+        var idx = FT.index(got[2]);
+        TB.info = idx.info; TB.rail = idx.rail;
+        TB.items = got[1].items || [];
+        TB.byId = {};
+        TB.items.forEach(function (it) { TB.byId[it.id] = it; FT.place(it, TB.info); });
+        var facet = (TB.info[node] || {}).facet || "";
+        if (!TB.scope) TB.scope = facet || "all";
+        TB.open = {};
+        if (facet) TB.open[facet] = true;
+        var sel = TB.info[TB.scope];
+        if (sel && sel.facet) TB.open[sel.facet] = true;
+        tbDrawFor();
+        tbDraw();
+      })
+      .catch(function (e) {
+        if (e.status === 404) { tbLeave(""); return; }
+        $("tbGrid").innerHTML = '<div class="tb-empty">Could not load the library: ' + esc(e.message) + '</div>';
+      });
+  }
+  // Back to the Categories page with the popup open on the same category,
+  // and Undo when a thumbnail was just chosen.
+  function tbLeave(node, undo) {
+    var p = new URLSearchParams(location.search);
+    ["for", "scope", "q", "sort"].forEach(function (k) { p.delete(k); });
+    if (node) p.set("category", node); else p.delete("category");
+    if (undo) p.set("undo", undo); else p.delete("undo");
+    var qs = p.toString();
+    history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + "#thumbs");
+    TB.node = "";
+    location.hash = "categories";
+  }
+  $("tbBack").addEventListener("click", function () { tbLeave(TB.node); });
+  $("tbRail").addEventListener("click", function (ev) {
+    var c = ev.target.closest("[data-open]");
+    if (c) { var id = c.getAttribute("data-open"); TB.open[id] = !TB.open[id]; tbDrawRail(); return; }
+    var b = ev.target.closest("[data-scope]");
+    if (!b) return;
+    TB.scope = b.getAttribute("data-scope");
+    if (TB.info[TB.scope] && !TB.info[TB.scope].l1) TB.open[TB.scope] = true;
+    tbDraw();
+  });
+  $("tbQ").addEventListener("input", function () {
+    var v = this.value;
+    clearTimeout(TB.searchTimer);
+    TB.searchTimer = setTimeout(function () { TB.q = v; tbDrawGrid(); tbDrawBest(); tbSaveAddress(); }, 150);
+  });
+  $("tbClear").addEventListener("click", function () { $("tbQ").value = ""; TB.q = ""; tbDrawGrid(); tbDrawBest(); tbSaveAddress(); $("tbQ").focus(); });
+  $("tbSort").addEventListener("change", function () {
+    TB.sort = this.value;
+    try { localStorage.setItem(TB_SORT_KEY, TB.sort); } catch (e) { /* private mode */ }
+    tbDrawGrid(); tbSaveAddress();
+  });
+  $("tbShuffle").addEventListener("click", function () {
+    TB.seed = (TB.seed * 1103515245 + 12345 + Date.now()) & 0x7fffffff;
+    sessionStorage.setItem("fam.admin.thumbSeed", String(TB.seed));
+    tbDrawGrid();
+  });
+  $("tbGrid").addEventListener("click", function (ev) {
+    if (ev.target.closest("#tbAll")) { TB.scope = "all"; tbDraw(); return; }
+    if (ev.target.closest("#tbToUpload")) { ev.preventDefault(); tbLeave(TB.node); return; }
+    tbPick(ev);
+  });
+  $("tbBest").addEventListener("click", function (ev) {
+    if (ev.target.closest("#tbShowBest")) { TB.showBest = true; tbDrawBest(); return; }
+    tbPick(ev);
+  });
+  function tbPick(ev) {
+    var b = ev.target.closest("[data-tb]");
+    if (!b || b.disabled) return;
+    var it = TB.byId[b.getAttribute("data-tb")], c = TB.cat;
+    if (!it) return;
+    TB.picked = it;
+    var cur = c.thumbnail;
+    $("tbcTitle").textContent = "Use this thumbnail for " + c.label + "?";
+    $("tbcPair").innerHTML = '<figure>' + (cur ? '<img alt="" src="' + esc(cur.url) + '">' : '<span class="tb-none">No thumbnail</span>')
+      + '<figcaption>Now</figcaption></figure><figure><img alt="" src="' + esc(it.url) + '"><figcaption>New: ' + esc(it.title) + '</figcaption></figure>';
+    var n = (it.used_by || []).length;
+    $("tbcNote").textContent = n ? "Used by " + n + " categor" + (n === 1 ? "y" : "ies") + ": " + it.used_by.map(tbLabel).join(", ") + ". They keep it." : "Not used by any category yet.";
+    $("tbcUse").textContent = "Use for " + c.label;
+    $("tbcUse").disabled = false;
+    $("tbConfirm").showModal();
+  }
+  $("tbcCancel").addEventListener("click", function () { $("tbConfirm").close(); });
+  $("tbcUse").addEventListener("click", function () {
+    var it = TB.picked, node = TB.node;
+    if (!it) return;
+    this.disabled = true;
+    api("/api/admin/categories/thumbnail", { node: node, thumbnailId: it.id }, "PUT").then(function (j) {
+      $("tbConfirm").close();
+      tbLeave(node, j.history_id);
+    }).catch(function (e) {
+      $("tbcUse").disabled = false;
+      $("tbcNote").textContent = e.status === 404 ? e.message : "Couldn't save. Try again.";
+    });
+  });
+  // Best matches (the plan's D1, Section 10): ranked from the library, the
+  // tree and this category's history, each with the reason it is here.
+  // While searching it folds to one line so results sit under the box.
+  function tbDrawBest() {
+    var picks = TB.cat ? FT.best(TB.node, TB.items, TB.info, TB.history, tbCurrentId()) : [];
+    $("tbBestCard").hidden = !picks.length;
+    if (!picks.length) return;
+    if (!TB.q) TB.showBest = false;
+    if (TB.q && !TB.showBest) {
+      $("tbBest").innerHTML = '<button type="button" class="tb-bestline" id="tbShowBest">Show best matches (' + picks.length + ')</button>';
+      return;
+    }
+    $("tbBest").innerHTML = '<div class="tb-best">' + picks.map(function (p) { return tbTile(p.item, p.why); }).join("") + '</div>';
+  }
   // Back from the thumbnail browser, or a reload: open the category again,
   // with Undo if a thumbnail was just chosen there (?undo=<history id>).
   function ctdFromAddress() {

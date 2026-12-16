@@ -21,11 +21,22 @@ def test_the_menu_button_opens_a_drawer():
     assert '<nav class="drawer" id="drawer"' in PAGE
 
 
+def _opened_from():
+    """Pages that only make sense opened from another page (§921: the
+    thumbnail browser needs a category), named by `data-from`. A menu link
+    to one would be a dead control."""
+    return dict(re.findall(r'data-page="([a-z]+)"[^>]*data-from="([a-z]+)"', PAGE))
+
+
 def test_every_page_is_on_the_menu_and_every_link_is_a_page():
     pages = _pages()
     links = re.findall(r'data-nav="([a-z]+)"', PAGE)
     assert len(pages) == len(set(pages))
-    assert set(pages) == set(links)
+    inner = _opened_from()
+    assert set(pages) - set(inner) == set(links)
+    # Each is opened from a page that is on the menu, and is not on it itself.
+    assert all(src in links and name not in links for name, src in inner.items())
+    assert inner == {"thumbs": "categories"}
     # The ones asked for, by name.
     for name in ("ask", "feedback", "services", "accounts", "names"):
         assert name in pages

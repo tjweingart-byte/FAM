@@ -20115,6 +20115,18 @@ async def admin_claude_prompt_script(request: Request):
                     headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
+@app.get("/admin/thumb-logic.js", include_in_schema=False)
+async def admin_thumb_logic_script(request: Request):
+    """The thumbnail browser's logic (§921): search, scope, sorts, the
+    upload gate's sentences and best matches. The script holds no data."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    page = PROJECT_ROOT / "admin_ui" / "thumb_logic.js"
+    return Response(page.read_text(encoding="utf-8"),
+                    media_type="application/javascript; charset=utf-8",
+                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+
 @app.get("/admin/keith-alerts.js", include_in_schema=False)
 async def admin_keith_alerts_script(request: Request):
     """Keith's pop-up (§489), included by every admin page: it asks
