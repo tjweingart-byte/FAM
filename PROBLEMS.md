@@ -55155,3 +55155,13 @@ the rewrite was what cut the reported sentence (Mclovin's `repaired` list
 for that episode would say). Nothing was listened to. The tool's paragraph
 counts (first, second and last paragraph) are not built: kept scripts store
 sentences, not paragraphs. Phases 2-6 are not started.
+
+**Also fixed: a date bomb in `tests/test_stock_store_902.py`.**
+`test_a_redeploy_starts_with_its_charts` failed on Main as well as here. The
+test writes its documents at a fixed 11 Dec, but
+`restore_market_from_store` reads only documents whose `expires` is after
+the *real* clock, so once that date passed the quote was no longer
+restored. `restore_market_from_store` now takes an optional `now` and hands
+it to `matchup_store.load_all`, which already took one. The test passes its
+own clock. The boot's call passes nothing, so production behaviour is
+unchanged.

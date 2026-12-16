@@ -16,6 +16,8 @@ from tests.test_matchup_store_876 import _Collection
 
 DAY = 86400
 NOW = 1_797_000_000.0  # a Monday afternoon in December 2026
+# Every read is given this clock (§919): kept documents expire on the real
+# one, so a test that read at `time.time()` began failing once 11 Dec passed.
 
 
 def _closes(days=120):
@@ -61,7 +63,7 @@ def test_a_redeploy_starts_with_its_charts(atlas, monkeypatch):
     matchup_store.flush()
     _redeploy(monkeypatch)
     assert live_sources.chart_ranges("META") == {}
-    assert live_sources.restore_market_from_store() == 2
+    assert live_sources.restore_market_from_store(now=NOW) == 2
     assert live_sources.swept_quote("META")["data"]["c"] == 665.07
     assert set(live_sources.chart_ranges("META")) == {"1M", "6M"}
     assert live_sources.history_read_today("META", NOW)
@@ -73,7 +75,7 @@ def test_memory_newer_than_atlas_wins(atlas, monkeypatch):
     _redeploy(monkeypatch)
     live_sources.remember_quote.__globals__["QUOTES"]["BA"] = {
         "data": {"c": 153.82, "t": NOW}, "is_open": True, "at": NOW}
-    live_sources.restore_market_from_store()
+    live_sources.restore_market_from_store(now=NOW)
     assert live_sources.swept_quote("BA")["data"]["c"] == 153.82
 
 
@@ -106,7 +108,7 @@ def test_the_store_off_keeps_to_memory(monkeypatch):
     assert not matchup_store.active(markets=True)
     live_sources.remember_history("BA", _closes(), NOW)
     assert matchup_store._QUEUE.qsize() == 0  # noqa: SLF001
-    assert live_sources.restore_market_from_store() == 0
+    assert live_sources.restore_market_from_store(now=NOW) == 0
 
 
 def test_markets_do_not_wait_on_the_matchup_pages(monkeypatch):

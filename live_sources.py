@@ -523,14 +523,15 @@ def restore_market(found: list) -> int:
     return put
 
 
-def restore_market_from_store() -> int:
-    """The boot's read (in a thread): every kept stock line and quote."""
+def restore_market_from_store(now: Optional[float] = None) -> int:
+    """The boot's read (in a thread): every kept stock line and quote still
+    current at `now` (the clock; a test passes its own, §919)."""
     import matchup_store
 
     if not matchup_store.active(markets=True):
         return 0
     matchup_store.ensure_indexes()
-    return restore_market(matchup_store.load_all(kinds=matchup_store.MARKET_KINDS))
+    return restore_market(matchup_store.load_all(now=now, kinds=matchup_store.MARKET_KINDS))
 
 
 def restore_symbol(symbol: str) -> int:
