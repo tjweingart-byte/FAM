@@ -20379,6 +20379,18 @@ async def admin_claude_prompt_script(request: Request):
                     headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
+@app.get("/admin/thumb-logic.js", include_in_schema=False)
+async def admin_thumb_logic_script(request: Request):
+    """The thumbnail browser's logic (§923): search, scope, sorts, the
+    upload gate's sentences and best matches. The script holds no data."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    page = PROJECT_ROOT / "admin_ui" / "thumb_logic.js"
+    return Response(page.read_text(encoding="utf-8"),
+                    media_type="application/javascript; charset=utf-8",
+                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+
 @app.get("/admin/keith-alerts.js", include_in_schema=False)
 async def admin_keith_alerts_script(request: Request):
     """Keith's pop-up (§489), included by every admin page: it asks
@@ -20610,6 +20622,174 @@ async def admin_thumbnail_upload(request: Request) -> dict:
     log.info("thumbnails: %s uploaded by an admin (%s)", thumb.node_id, req.mode)
     return {"node": thumb.node_id, "status": thumb.status, "mode": req.mode,
             "thumbnail": thumb.as_dict()}
+
+
+# ------------------------------------------- category thumbnails (§923)
+#
+# The Categories page's own way to change one category's picture: a popup
+# per category (`GET /api/admin/categories/thumbnail`), a strict upload
+# (`.../thumbnail/upload`), choosing from the library (`PUT`, which is also
+# Undo), and the whole library for the browser page. `thumbnail_library.py`
+# does the work; these check who is asking and translate refusals.
+
+
+def _admin_who(request: Request) -> str:
+    """Who made a change, for the history: the admin account's email, or
+    "admin token" for a terminal."""
+    listener = _admin_listener(request)
+    if listener is not None and _allowed_admin(listener):
+        return listener.email or listener.user_id
+    return "admin token"
+
+
+def _library_refusal(exc) -> JSONResponse:
+    body = {"error": str(exc), "detail": str(exc)}
+    if getattr(exc, "code", ""):
+        body["code"] = exc.code
+        body["measured"] = exc.measured
+    return JSONResponse(body, status_code=exc.status)
+
+
+@app.get("/api/admin/categories/thumbnail")
+async def admin_category_thumbnail(request: Request,
+                                   node: str = Query(..., min_length=1, max_length=200)) -> dict:
+    """One category's picture for its popup: its own (with who else wears
+    it), else the one it borrows, its extras, recent history and the spec."""
+    _require_admin(request)
+    import thumbnail_library
+
+    try:
+        return await asyncio.to_thread(thumbnail_library.node_state, thumbnails_mod.store(),
+                                       topics_mod.category_tree(), node)
+    except thumbnail_library.LibraryError as exc:
+        return _library_refusal(exc)
+
+
+class CategoryThumbnailUpload(BaseModel):
+    node: str = Field(..., min_length=1, max_length=200)
+    filename: str = Field("", max_length=300)
+    #: A `data:` URL, as the page's file picker reads it. Its type is never
+    #: trusted: the bytes are sniffed (`thumbnail_library.check`).
+    image: str = Field(..., min_length=1,
+                       max_length=thumbnails_mod.MAX_UPLOAD_BYTES * 4 // 3 + 4096)
+
+
+@app.post("/api/admin/categories/thumbnail/upload")
+async def admin_category_thumbnail_upload(request: Request):
+    """Upload a file and put it on one category in one request (§923): the
+    strict gate, then the library (reusing a picture already there), then
+    the category's row, with history. Refused with a code, the measured
+    values and a sentence; nothing changes on a refusal."""
+    _require_admin(request)
+    import thumbnail_library
+
+    sent = int(request.headers.get("content-length") or 0) * 3 // 4
+    if sent > thumbnail_library.SPEC["max_bytes"] + 4096:
+        measured = {"bytes": sent}
+        return _library_refusal(thumbnail_library.LibraryError(
+            thumbnail_library.message("too_large", measured), 422, "too_large", measured))
+    try:
+        req = CategoryThumbnailUpload.model_validate(await request.json())
+    except (ValueError, ValidationError):
+        return JSONResponse({"error": "Send node, filename and the image as a data URL.",
+                             "detail": "Send node, filename and the image as a data URL."},
+                            status_code=422)
+    _head, _, body = req.image.partition(",")
+    try:
+        data = base64.b64decode(body, validate=True)
+    except (ValueError, binascii.Error):
+        return _library_refusal(thumbnail_library.LibraryError(
+            thumbnail_library.message("unreadable"), 422, "unreadable", {}))
+    try:
+        result = await asyncio.to_thread(
+            thumbnail_library.upload, thumbnails_mod.store(), topics_mod.category_tree(),
+            req.node, data, filename=req.filename, by=_admin_who(request))
+        state = await asyncio.to_thread(thumbnail_library.node_state, thumbnails_mod.store(),
+                                        topics_mod.category_tree(), req.node)
+    except thumbnail_library.LibraryError as exc:
+        return _library_refusal(exc)
+    log.info("thumbnails: %s given an uploaded picture from the Categories page", req.node)
+    return {**result, "category": state}
+
+
+class CategoryThumbnailAssign(BaseModel):
+    node: str = Field(..., min_length=1, max_length=200)
+    #: A library picture's id. Null only with `undo`.
+    thumbnailId: Optional[str] = Field(None, max_length=64)
+    #: The history id of the change to undo: the row goes back exactly as it
+    #: was before it (`thumbnail_library.undo`).
+    undo: Optional[str] = Field(None, max_length=64)
+
+
+@app.put("/api/admin/categories/thumbnail")
+async def admin_category_thumbnail_assign(req: CategoryThumbnailAssign, request: Request):
+    """Put a library picture on a category (chosen on the browser page), or
+    undo a change. Live at once; history written either way."""
+    _require_admin(request)
+    import thumbnail_library
+
+    store, tree, who = thumbnails_mod.store(), topics_mod.category_tree(), _admin_who(request)
+    try:
+        if req.undo:
+            result = await asyncio.to_thread(thumbnail_library.undo, store, tree,
+                                             req.node, req.undo, by=who)
+        elif req.thumbnailId:
+            result = await asyncio.to_thread(thumbnail_library.assign, store, tree,
+                                             req.node, req.thumbnailId, by=who)
+        else:
+            raise thumbnail_library.LibraryError("Choose a thumbnail.", 422)
+        state = await asyncio.to_thread(thumbnail_library.node_state, store, tree, req.node)
+    except thumbnail_library.LibraryError as exc:
+        return _library_refusal(exc)
+    return {**result, "category": state}
+
+
+@app.get("/api/admin/thumbnail-library")
+async def admin_thumbnail_library(request: Request,
+                                  for_node: str = Query("", alias="for", max_length=200)) -> dict:
+    """The whole library as metadata, unpaged (the plan's P4: hundreds to a
+    few thousand pictures, filtered in the browser). Files any live picture
+    not yet in it first. With `for`, that category's history too, for its
+    best matches."""
+    _require_admin(request)
+    import thumbnail_library
+
+    store, tree = thumbnails_mod.store(), topics_mod.category_tree()
+
+    def read() -> dict:
+        thumbnail_library.sync(store, tree)
+        out = {"items": thumbnail_library.library(store), "spec": thumbnail_library.SPEC}
+        if for_node:
+            out["history"] = thumbnail_library.history(store, for_node, 200)
+        return out
+    return await asyncio.to_thread(read)
+
+
+@app.get("/api/admin/thumbnail-library/{item_id}/image", include_in_schema=False)
+async def admin_thumbnail_library_image(item_id: str, request: Request) -> Response:
+    """A library picture. Its bytes never change (the address carries its
+    sha), so the admin's browser may keep it."""
+    _require_admin(request)
+    import thumbnail_library
+
+    if not re.fullmatch(r"[0-9a-f]{1,64}", item_id or ""):
+        raise HTTPException(status_code=404, detail="Not found")
+    found = await asyncio.to_thread(thumbnail_library.item_blob,
+                                    thumbnails_mod.store(), item_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    data, mime = found
+    cache = "private, max-age=31536000, immutable"
+    pointer = image_store.pointer_name(data)
+    if pointer:
+        linked = image_store.link(pointer)
+        if linked:
+            return Response(status_code=302, headers={
+                "Location": linked[0], "Cache-Control": f"private, max-age={linked[1]}"})
+        data = await asyncio.to_thread(image_store.resolve_bytes, data)
+        if data is None:
+            raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=data, media_type=mime, headers={"Cache-Control": cache})
 
 
 class ThumbnailRun(BaseModel):
