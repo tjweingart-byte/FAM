@@ -56029,3 +56029,12 @@ header. Professional leagues' cards are unchanged: the teams say the sport.
 say". Card label, header pill and the page's bar all read NCAAF / NCAAM /
 NCAAW (CFB and NCAAB, the cards' own labels, are mapped); the long name
 ("Women's college basketball") stays only as the hover title.
+
+**Then every game**, the owner: "For pro games, please also list the
+abbreviation for the league. This should be on every sports tile".
+`collegeSport` became `leagueTag`: every game card with a league wears it on
+its top border (NFL, NBA, WNBA, MLB, NHL, EPL, UCL, La Liga, Bundesliga, and
+NCAAF / NCAAM / NCAAW), and the matchup page's header pill shows the same.
+This puts the league back on the card's face, which an earlier pass had
+taken off; it costs no height. A label not in `LEAGUE_TAGS` is shown as the
+card carries it.

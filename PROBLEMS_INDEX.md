@@ -921,4 +921,4 @@ and `limit` = Lines.
 | 55823 | 14 | 928. CI's Postgres jobs failed before a test ran: Docker Hub's pull limit (2026-12-16) |
 | 55837 | 97 | 929. Episode quality, phase 3: the close is kept, in code (2026-12-16) |
 | 55934 | 79 | 930. Episode quality, phase 4: one contract (2026-12-16) |
-| 56013 | 20 | 931. A college game did not say which sport it was (2026-12-16) |
+| 56013 | 29 | 931. A college game did not say which sport it was (2026-12-16) |

@@ -4092,7 +4092,7 @@
   .sc-clock{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
     color:var(--text-muted); white-space:nowrap; }
   .sc-clock.is-live{ color:var(--coral); }
-  /* A college game's sport (12.16.26): a label on the card's top border,
+  /* A game's league (12.16.26, every game card): a label on its top border,
      right side (a reason, `.lr-why`, takes the left), so the card keeps
      its one height. Rows give it room above, as they do the reason. */
   .team-game.is-game{ position:relative; }
@@ -5243,7 +5243,7 @@
   .mu-head{ position:sticky; top:0; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) 118px minmax(0,1fr);
     align-items:start; gap:8px; padding:16px 14px; border-radius:20px; background:var(--surface);
     border:1px solid var(--border); box-shadow:0 10px 24px rgba(0,0,0,.25); }
-  /* A college game names its sport across the top of the header (12.16.26). */
+  /* A game names its league across the top of the header (12.16.26). */
   .mu-sport{ grid-column:1 / -1; justify-self:center; margin:-4px 0 2px; padding:3px 10px; border-radius:999px;
     background:rgba(var(--fg-rgb),0.08); font-family:'Geist Mono', monospace; font-size:11px; letter-spacing:.08em;
     text-transform:uppercase; color:var(--copper); text-align:center; }
@@ -22597,24 +22597,36 @@
   // before kickoff, Polymarket's prices (§747; the owner 12.14.26: "put the
   // Polymarket line back on the card"); any other state holds the line
   // empty, so a game is one height whatever its state (§898).
-  // **Which college sport** (the owner 12.16.26: "For the college games,
-  // add a way to distinguish which sport (NCAAB vs NCAAF vs NCAAW etc)"):
-  // a school plays all three, so Duke vs UCLA alone does not say which
-  // game it is. A college card wears its sport on its top border and the
-  // matchup page spells it out; a professional league's card is its own
-  // answer. Keyed on the label the card carries (`topics.LEAGUE_LABELS`).
-  // Said as NCAAF / NCAAM / NCAAW (the owner 12.16.26: "NCAAW, NCAAM,
-  // NCAAF is what they should say"); the long name is the hover title.
-  var COLLEGE_SPORTS = {
+  // **Every game card names its league** (the owner 12.16.26: first "For
+  // the college games, add a way to distinguish which sport (NCAAB vs NCAAF
+  // vs NCAAW etc)", then "For pro games, please also list the abbreviation
+  // for the league. This should be on every sports tile"). This puts the
+  // league back on the face, as a label on the card's top border, so the
+  // card keeps its height; the matchup page shows the same abbreviation in
+  // its header. College reads NCAAF / NCAAM / NCAAW ("NCAAW, NCAAM, NCAAF is
+  // what they should say"); the long name is the hover title. Keyed on the
+  // label the card carries (`topics.LEAGUE_LABELS`); a label not listed
+  // here is shown as it comes.
+  var LEAGUE_TAGS = {
     CFB: ["NCAAF", "College football"], NCAAF: ["NCAAF", "College football"],
     NCAAB: ["NCAAM", "Men\u2019s college basketball"],
     NCAAM: ["NCAAM", "Men\u2019s college basketball"],
-    NCAAW: ["NCAAW", "Women\u2019s college basketball"]
+    NCAAW: ["NCAAW", "Women\u2019s college basketball"],
+    NFL: ["NFL", "National Football League"], NBA: ["NBA", "National Basketball Association"],
+    WNBA: ["WNBA", "Women\u2019s National Basketball Association"],
+    MLB: ["MLB", "Major League Baseball"], NHL: ["NHL", "National Hockey League"],
+    EPL: ["EPL", "Premier League"], "PREMIER LEAGUE": ["EPL", "Premier League"],
+    UCL: ["UCL", "Champions League"], "CHAMPIONS LEAGUE": ["UCL", "Champions League"],
+    "LA LIGA": ["La Liga", "La Liga"], BUNDESLIGA: ["Bundesliga", "Bundesliga"]
   };
-  function collegeSport(league){ return COLLEGE_SPORTS[String(league || "").toUpperCase()] || null; }
+  function leagueTag(league){
+    var said = String(league || "").trim();
+    if(!said) return null;
+    return LEAGUE_TAGS[said.toUpperCase()] || [said, said];
+  }
   function scoreCardHTML(t){
     var c = t.card || {};
-    var sport = collegeSport(t.league);
+    var sport = leagueTag(t.league);
     var tag = sport ? '<span class="sc-sport" title="' + escapeHtml(sport[1]) + '">' + escapeHtml(sport[0]) + '</span>' : '';
     if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
       + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
@@ -23317,7 +23329,7 @@
     var t = myFamTopics[topicId];
     if(!t || !t.card) return;
     var req = ++matchupReq;
-    var sport = collegeSport(t.league);
+    var sport = leagueTag(t.league);
     document.getElementById("muLeague").textContent = sport ? sport[0] : (t.league || "");
     drawMatchup(t, null);
     navigate("matchup");
@@ -23372,7 +23384,7 @@
         + escapeHtml(c.state === "live" ? ("Live" + (c.detail ? " \u00b7 " + c.detail : "")) : "Final") + '</span>'
       : '<b>' + escapeHtml(cut < 0 ? start : start.slice(cut + 1)) + '</b>'
         + '<span>' + escapeHtml(line || (cut < 0 ? "" : start.slice(0, cut))) + '</span>';
-    var sport = collegeSport(t.league);
+    var sport = leagueTag(t.league);
     var html = '<div class="mu-head">'
       + (sport ? '<div class="mu-sport" title="' + escapeHtml(sport[1]) + '">' + escapeHtml(sport[0]) + '</div>' : '')
       + side(c.away, awayAbbr, c.away_logo, d && d.away_record, false)
