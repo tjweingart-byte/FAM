@@ -179,6 +179,8 @@ def _say_number(n: int) -> str:
             "twelve thirteen fourteen fifteen sixteen seventeen eighteen "
             "nineteen").split()
     tens = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+    if n < 0 or n >= 1000:
+        return str(n)     # no sport's score; digits rather than an error
     if n < 20:
         return ones[n]
     if n < 100:

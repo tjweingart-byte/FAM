@@ -1145,3 +1145,72 @@ def test_s5_a_score_win_at_its_opponent_is_a_finished_game():
 def test_s5_fifth_run_a_live_state_is_still_the_scoreboards(live, evidence, sentence):
     g = _s5_round_up("What's new this week", live=live, evidence=evidence)
     assert g.why_not(sentence)
+
+
+# The branch review (§944): live states and other games' scores the §934-
+# §943 changes let through. Each is held again.
+
+_RAMS = _s5_board(lf.IN_PROGRESS, "Los Angeles Rams lead Buffalo Bills 17 to 10.",
+                  "nfl:game:11", "Buffalo Bills at Los Angeles Rams")
+_RAMS_EV = _s5_src(1, "The Bills beat the Rams 24-17 in their last meeting.")
+
+
+@pytest.mark.parametrize("sentence", [
+    "It's 24-17 with two minutes left.",
+    "The score is 24-17 with two minutes to play.",
+    "Buffalo trails 24-17 with two minutes left.",
+    "Buffalo extended its lead.",
+    "Buffalo built a ten-point lead.",
+    "Buffalo had the lead over Los Angeles.",
+])
+def test_review_a_live_board_keeps_its_game(sentence):
+    g = _s5_round_up("Bills Rams", live=_RAMS, evidence=_RAMS_EV)
+    assert g.why_not(sentence)
+
+
+def test_review_a_preview_is_no_decided_game():
+    ev = _s5_src(1, "The Bills have won four straight heading into Sunday's game "
+                    "against the Rams.")
+    assert not score_guard.Reporting(ev).finished
+    g = _s5_round_up("Bills Rams", evidence=ev)
+    for sentence in ("Buffalo scored twice in the fourth quarter against the Rams.",
+                     "The Bills took the lead against the Rams.",
+                     "They led at halftime."):
+        assert g.why_not(sentence), sentence
+
+
+def test_review_a_score_is_its_own_clauses():
+    ev = _s5_src(1, "Arsenal beat Chelsea 2-1 on Saturday, and Liverpool host "
+                    "Everton on Wednesday.")
+    g = _s5_round_up("Premier League this week", evidence=ev)
+    assert g.why_not("Arsenal beat Chelsea 2-1 on Saturday.") == ""
+    assert g.why_not("Everton beat Liverpool 2-1 on Wednesday.")
+    assert g.why_not("Liverpool beat Everton 2-1.")
+
+
+def test_review_an_earlier_meeting_never_makes_tonight_history():
+    ev = _s5_src(1, "The Lakers beat the Celtics 110-100 in November.")
+    g = _s5_round_up("Lakers vs Celtics tonight", evidence=ev)
+    for sentence in ("The Lakers led the Celtics at halftime.",
+                     "The Lakers scored twelve straight in the third quarter.",
+                     "The Lakers had the lead over the Celtics."):
+        assert g.why_not(sentence), sentence
+
+
+@pytest.mark.parametrize("evidence,before,sentence", [
+    ("In the Premier League, Arsenal beat Chelsea 2-1.", "",
+     "In the Premier League, Liverpool scored twice in the second half against Everton."),
+    ("Meanwhile, Arsenal beat Fulham 1-0.", "",
+     "Meanwhile, Villa took the lead against Wolves."),
+    ("Arsenal beat Chelsea 2-1 on Saturday.", "Arsenal beat Chelsea on Saturday.",
+     "Liverpool scored twice in the second half against Everton."),
+])
+def test_review_a_shared_word_or_the_game_before_is_not_this_game(evidence, before, sentence):
+    g = _s5_round_up("Premier League this week", evidence=_s5_src(1, evidence))
+    if before:
+        g.mend(before)
+    assert g.why_not(sentence)
+
+
+def test_review_a_competition_or_a_linking_word_is_no_side():
+    assert score_guard.teams_named("In the Premier League, Meanwhile, on Sunday's") == []

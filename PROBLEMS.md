@@ -56692,3 +56692,53 @@ scoreboard writes it ("Buffalo Bills lead Miami Dolphins 14 to 7").
 `test_the_guard_vouches_for_a_league_result_and_nothing_else` failed once
 in a suite run and passed alone and in two further runs: an ordering
 flake, not this change. Appendix A unchanged (33 / 23 / 22 / 23).
+
+## 945. The score check: the branch review, six openings closed (2026-12-16)
+
+The owner's "double check all changes made in this branch". A reviewer
+that had not written the code read the branch's diff against Main and
+built a sentence and a board for each finding; every one reproduced.
+Main had merged §921-§930 in the meantime, so this branch's sections
+were renumbered §931-§945 in the merge (only lines this branch added).
+
+1. *A live score passed as a record.* "It's 24-17 with two minutes left"
+   on a board where the Rams lead 17-10, with an old 24-17 in the
+   evidence: `_RECORD_AFTER` took a trailing "with" as a record word, and
+   a record is judged by any source. "With" is gone from it.
+2. *A preview made a game decided.* "The Bills have won four straight
+   heading into Sunday's game against the Rams" put Bills-Rams in
+   `Reporting.finished`, so its periods and leads passed and the writer
+   was told its result could be told. A decided game is now never a
+   perfect tense (`_PERFECT`) or a sentence that looks ahead (`_AHEAD`).
+3. *The board's own side by its city.* §944's past lead checked a
+   one-game board's sides by their regex ("rams|bills") and missed
+   "Buffalo": "Buffalo built a ten-point lead" passed on a game the Rams
+   lead. It now also tests `teams_named` against `side_teams`, and no
+   past lead is history on any board that is not final (its docstring
+   said so; the code did not).
+4. *A source's score credited to every team in its sentence.* "Arsenal
+   beat Chelsea 2-1 on Saturday, and Liverpool host Everton on Wednesday"
+   vouched for "Everton beat Liverpool 2-1". Reporting reads a source
+   clause by clause (`_SOURCE_CLAUSE`: ";" and ", and/while/but/as").
+5. *An earlier meeting made tonight's periods history.* Asked "Lakers vs
+   Celtics tonight" with November's result in the evidence, "The Lakers
+   led the Celtics at halftime" passed. On a question about tonight or now
+   (`_asked_now`, `reported_finished`'s own test) no report makes a period
+   or a lead history.
+6. *Any shared capitalised word made two games one.* "In the Premier
+   League" and "Meanwhile" were names, so one decided game vouched for
+   another's second half; and the game in context was borrowed by a
+   sentence that named its own sides. A competition (`_A_COMPETITION`),
+   a linking word and a possessive day are no side; a sentence naming a
+   side a source gives in a game (`Reporting.sides`: beat, host, face,
+   against...) or two sides of its own is that game's, decided or not.
+   Only a sentence naming no side, or a player alone ("Raya saved
+   Mbappé's shot", §942), takes the game in hand; two names replace it.
+
+Left, and said in the PR: "Buffalo led the Rams" on a live game the Rams
+lead passes, as it did on Main (a plain past "led" is no live claim and can
+be true of earlier in the game); "Spurs" in a soccer report resolves to San
+Antonio (the roster); `mend` is quadratic in the scores in one sentence
+(13 s for 2,000, none in a real script). Tests:
+`test_review_*` in `tests/test_score_check_d11.py`. The fifth run's five
+sentences still pass; Appendix A unchanged (33 / 23 / 22 / 23).

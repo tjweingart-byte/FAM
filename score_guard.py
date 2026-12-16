@@ -685,6 +685,15 @@ _NOT_A_NAME = frozenset("""
     Game Week Season Half Quarter Period Set Round Inning Final Overtime
     Eastern Western Pacific Central Mountain Time Here There What Who Why How
     Both Neither Each Every One Two Three Four Five Six Seven Eight Nine Ten
+    Meanwhile Elsewhere Also However Still Yet Instead Plus Already Only Just
+    Despite Although Though Until Since Over Under Even Again Now Afterwards
+""".split())
+#: A competition is no side (§944, the branch review): "In the Premier
+#: League, Arsenal beat Chelsea" made every Premier League sentence that
+#: game's.
+_A_COMPETITION = frozenset("""
+    League Cup Conference Division Championship Championships Series Bowl
+    Playoff Playoffs Tournament Open Trophy Shield Final Finals Stage Phase
 """.split())
 #: Each roster team, by every way a script names it: its full name, its
 #: nickname and its city (`live_route.ROSTER`). A city names every team of
@@ -713,8 +722,9 @@ def teams_named(text: str) -> list:
     for m in _PROPER.finditer(text):
         if any(a < m.end() and m.start() < b for a, b in taken):
             continue
-        words = [w for w in m.group(0).split() if w not in _NOT_A_NAME]
-        if not words:
+        words = [w for w in m.group(0).split()
+                 if re.sub(r"['’]s$", "", w) not in _NOT_A_NAME]
+        if not words or any(w in _A_COMPETITION for w in words):
             continue
         found.append((m.start(), m.end(), frozenset({" ".join(words).lower()})))
     return sorted(found, key=lambda t: t[0])
@@ -764,6 +774,19 @@ _IN_GAME = re.compile(
     r"at the break|going into)\b", re.I)
 
 
+#: Where a source's sentence turns to another game (§944): ", and", ";",
+#: ", while", ", but".
+_SOURCE_CLAUSE = re.compile(r";\s*|,\s+(?=(?:and|while|but|whereas|as)\b)", re.I)
+#: Words that make two names a game's sides (§944).
+_A_FIXTURE = re.compile(r"\b(?:hosts?|hosted|faces?|faced|plays?|played|visits?|"
+                        r"visited|against|vs\.?|versus|meets?|met|takes? on|took on|"
+                        r"drew with|draws? with|lost to|loses to|fell to)\b", re.I)
+#: A sentence that looks ahead, so no game in it is decided (§944).
+_AHEAD = re.compile(r"\b(?:heading into|ahead of|going into|will|would|could|"
+                    r"set to|upcoming|preview|before (?:their|the|its|his|her|"
+                    r"this|next) \w*\s*(?:game|match|meeting|showdown))\b", re.I)
+
+
 class Reporting:
     """What the evidence says, per source, for the score check (D11, S2):
     each dated source's pairs with whose they are, and the games it reports
@@ -777,6 +800,10 @@ class Reporting:
         #: `(pair, teams)` of every pair a dated source states, with every
         #: side its sentence names: a season record's (§941).
         self.records: list = []
+        #: Every name a source gives as a side of a game (§944): "Liverpool
+        #: host Everton" - a sentence naming one is that game's, never the
+        #: game before it (`ScoreGuard._reported_over`).
+        self.sides: set = set()
         if not evidence:
             return
         starts = [m.start() for m in _BLOCK.finditer(evidence)]
@@ -788,22 +815,33 @@ class Reporting:
                 continue    # never from an undated source (S2.1)
             body = "\n".join(line for line in block.splitlines() if not re.match(
                 r"(?:SOURCE \d+|Title:|Published:|Source type:|Key evidence:)", line))
-            for sentence in re.split(r"(?<=[.!?])\s+|\n+", body):
-                named = teams_named(sentence)
-                for pair, a, b in scores_at(sentence):
-                    teams = _pair_teams(sentence, a, b, named)
-                    if teams:
-                        self.pairs.append((frozenset(pair), teams))
-                    self.records.append((frozenset(pair), _all_teams(named)))
-                # A game reported as decided (S2.2): a result word, no
-                # period named, nothing said as now - §880's test for a
-                # final, without its two sources (SD2).
-                # Won in overtime is still won (§942).
-                extra = [p for p in _periods_in(sentence)
-                         if p[0] not in ("overtime", "extra time")]
-                if (named and _FINAL_WORDS.search(sentence)
-                        and not extra and not _NOW.search(sentence)):
-                    self.finished.append(_all_teams(named))
+            for whole in re.split(r"(?<=[.!?])\s+|\n+", body):
+                # Each clause its own (§944, the branch review): "Arsenal beat
+                # Chelsea 2-1 on Saturday, and Liverpool host Everton" gives
+                # 2-1 to Arsenal and Chelsea, never to Liverpool and Everton.
+                for sentence in _SOURCE_CLAUSE.split(whole):
+                    named = teams_named(sentence)
+                    if len(named) > 1 and (_FINAL_WORDS.search(sentence)
+                                           or _A_FIXTURE.search(sentence)):
+                        self.sides |= _all_teams(named)
+                    for pair, a, b in scores_at(sentence):
+                        teams = _pair_teams(sentence, a, b, named)
+                        if teams:
+                            self.pairs.append((frozenset(pair), teams))
+                        self.records.append((frozenset(pair), _all_teams(named)))
+                    # A game reported as decided (S2.2): a result word, no
+                    # period named, nothing said as now - §880's test for a
+                    # final, without its two sources (SD2).
+                    # Won in overtime is still won (§942).
+                    extra = [p for p in _periods_in(sentence)
+                             if p[0] not in ("overtime", "extra time")]
+                    # Never a perfect tense or a look ahead (§944): "have won
+                    # four straight heading into Sunday's game" is no result.
+                    if (named and _FINAL_WORDS.search(sentence)
+                            and not extra and not _NOW.search(sentence)
+                            and not _PERFECT.search(sentence)
+                            and not _AHEAD.search(whole)):
+                        self.finished.append(_all_teams(named))
 
     def vouches(self, pair, teams) -> bool:
         """Whether a dated source states `pair` for one of `teams`."""
@@ -869,7 +907,7 @@ _RECORD_AFTER = re.compile(
     r"overall\b|in conference\b|in (?:league|conference|division) play\b|"
     r"at home\b|on the road\b|in (?:\w+|\d+) (?:years|seasons)\b|"
     r"over (?:\w+|\d+) (?:years|seasons)\b|(?:,\s*)?and (?:the )?(?:no\.|number) "
-    r"\w+ seed\b|(?:,\s*)?(?:good for|with)\b)", re.I)
+    r"\w+ seed\b|(?:,\s*)?good for\b)", re.I)
 
 
 #: A record under a coach (§944): "Under Pettine, Dallas is 1-2 and has
@@ -1353,6 +1391,12 @@ class ScoreGuard:
         #: about them - "The comeback came in the second half" after one
         #: about the Spurs. Set as each sentence is decided, in order.
         self._context: list = []
+        #: The question asks about tonight or now (§944): no report then
+        #: makes a period or a lead history (`_reported_over`).
+        query = str(getattr(plan, "query", "") or "")
+        self._asked_now = bool(
+            _NOW.search(query) or _TONIGHT.search(query)
+            or re.search(r"\b(?:live|so far|score now|winning)\b", query, re.I))
         asked = " ".join(str(x or "") for x in (
             getattr(plan, "query", ""), getattr(brief, "subject", "")))
         self.subject = frozenset(t for m in _ROSTER_RE.finditer(asked.title())
@@ -1516,6 +1560,11 @@ class ScoreGuard:
         """Whether a dated source reports the game this sentence is about as
         decided: every side it names (its roster teams, else its names),
         else the question's (S2.2)."""
+        if self._asked_now:
+            # A question about tonight or now (§944): an earlier meeting's
+            # report never makes tonight's periods or leads history - the
+            # same test `reported_finished` gives the writer.
+            return False
         named = teams_named(text)
         roster = [t for _a, _b, t in named if any(" " in x and x[:1].isupper()
                                                   for x in t)]
@@ -1528,6 +1577,15 @@ class ScoreGuard:
         names = [t for _a, _b, t in named]
         if names and self.reporting.over_any(names):
             return True
+        # A sentence naming a side of another game is that game's, decided
+        # or not (§944, the branch review); one naming only a player
+        # ("Raya saved Mbappé's shot", §942) is the game in hand.
+        if any(_meets(n, self.reporting.sides) for n in names):
+            return False
+        # Or names two sides of its own: "Liverpool scored twice against
+        # Everton" after a sentence about Arsenal.
+        if len(names) > 1 and (_A_FIXTURE.search(text) or _FINAL_WORDS.search(text)):
+            return False
         context = [t for _a, _b, t in self._context]
         if context and self.reporting.over_any(context):
             return True
@@ -1668,11 +1726,15 @@ class ScoreGuard:
         if (_NOW.search(text) or _TONIGHT.search(text) or _a_live_score(text)
                 or _period_matches(text) or _UNDER_WAY.search(text)):
             return False
-        if self.status in (live_facts.SCHEDULED, live_facts.IN_PROGRESS) and \
-                self.sides is None:
+        if self.status in (live_facts.SCHEDULED, live_facts.IN_PROGRESS):
             return False
+        # The board's own sides by any name - "Buffalo" for the Bills (§944,
+        # the branch review).
         if self.sides and any(re.search(rf"\b(?:{side})\b", text, re.I)
                               for side in self.sides):
+            return False
+        if self.side_teams and any(t & self.side_teams
+                                   for _a, _b, t in teams_named(text)):
             return False
         return self._reported_over(text)
 
@@ -1849,7 +1911,8 @@ class ScoreGuard:
     def _remember(self, sentence: str) -> None:
         """Keep what the sentence named, for the next that names nothing."""
         named = teams_named(" ".join(str(sentence or "").split()))
-        if any(any(" " in x and x[:1].isupper() for x in t) for _a, _b, t in named):
+        if len(named) > 1 or any(any(" " in x and x[:1].isupper() for x in t)
+                                 for _a, _b, t in named):
             self._context = named
         elif named:
             # A player alone ("In overtime, Carter Bryant hit a late three")
