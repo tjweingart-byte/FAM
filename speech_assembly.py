@@ -56,7 +56,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from config import settings
-from script_generator import count_words
+from script_generator import SectionStart, count_words
 
 #: A complete thought ends on terminal punctuation, optionally inside a closing
 #: quote or bracket. The character class is `script_generator._SENTENCE_END`'s -
@@ -117,6 +117,9 @@ class AssembledChunk:
     ready_at: float
     reason: str
     first_sentence_at: float
+    #: Its first sentence opens a section (§931, P5.1): the pipeline puts
+    #: `SECTION_GAP` before it, not the sentence gap.
+    starts_section: bool = False
 
     @property
     def held_seconds(self) -> float:
@@ -128,6 +131,7 @@ class AssembledChunk:
                 "sentences": self.sentences, "words": self.words,
                 "characters": self.characters, "ready_at": self.ready_at,
                 "reason": self.reason, "held_seconds": self.held_seconds,
+                "starts_section": self.starts_section,
                 "audio_seconds_planned": audio_seconds_for(self.words)}
 
 
@@ -298,7 +302,8 @@ class SpeechAssembler:
             words=count_words(text), characters=len(text), ready_at=now,
             reason=reason,
             first_sentence_at=self.first_pending_at
-            if self.first_pending_at is not None else now)
+            if self.first_pending_at is not None else now,
+            starts_section=bool(getattr(self.pending[0], "starts_section", False)))
         self.pending = []
         self.first_pending_at = None
         self.released += 1
@@ -307,11 +312,21 @@ class SpeechAssembler:
     # ---- the interface ---------------------------------------------------
     def offer(self, sentence: str, headroom: Optional[float] = None) -> list:
         """Accept one sentence; return the chunks that became ready (0, 1 or 2)."""
+        opens = bool(getattr(sentence, "starts_section", False))
         sentence = (sentence or "").strip()
         if not sentence:
             return []
+        if opens:
+            # Stripping made a plain str; the section start is kept (§931).
+            sentence = SectionStart(sentence)
         self.seen.append(sentence)
         out = []
+
+        # A section starts here (§931, P5.1): nothing pending is merged
+        # across it, however short - the pause and the chunk both fall at
+        # the writer's boundary. The first chunk's rule is untouched.
+        if opens and self.pending:
+            out.append(self._emit("a section starts"))
 
         # Adding this sentence would blow the cap and what is pending can stand
         # alone: ship it first rather than merging past a size nothing has been

@@ -112,12 +112,7 @@ struct MatchupView: View {
                     .padding(.top, -4)
                     .accessibilityLabel(tag.long)
             }
-            HStack(alignment: .top, spacing: 8) {
-                side(name: card.away, logo: card.awayLogo, record: page?.awayRecord ?? "")
-                middle(card)
-                    .frame(width: middleWidth)
-                side(name: card.home, logo: card.homeLogo, record: page?.homeRecord ?? "")
-            }
+            sides(card)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 16)
@@ -126,6 +121,16 @@ struct MatchupView: View {
         .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
         .padding(.top, 8)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Both sides and where the game stands, under the league's pill.
+    private func sides(_ card: ScoreCard) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            side(name: card.away, logo: card.awayLogo, record: page?.awayRecord ?? "")
+            middle(card)
+                .frame(width: middleWidth)
+            side(name: card.home, logo: card.homeLogo, record: page?.homeRecord ?? "")
+        }
     }
 
     private func shortName(_ name: String, _ abbr: String, _ fromPage: String?) -> String {

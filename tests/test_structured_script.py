@@ -40,8 +40,9 @@ def _stream(kind="myfam"):
 def test_the_numbers_are_derived_from_one_config():
     s = L.structure("myfam")
     assert s.target_words == 225                # 90 s at 150 wpm
-    # (135 - 10 margin - 8 non-script audio) * 150 / 60
-    assert s.script_cap_words == 292
+    # (135 - 10 margin - 5 non-script audio) * 150 / 60; 8 s of non-script
+    # audio (292 words) until the tail became a 1.5 s breath (§931, P5.4)
+    assert s.script_cap_words == 300
     assert s.body_target_words == s.target_words - s.typical_frame_words
     assert s.body_max_words == s.script_cap_words - s.frame_max_words + 45
     assert s.body_room(0) == s.script_cap_words - s.section("close").max_words

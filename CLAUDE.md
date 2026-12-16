@@ -293,7 +293,7 @@ Audio and the opening
   is, production voice, whole episodes; a week for all, then saved, shared or
   vibed moves to `kept/` (IA), the rest is deleted. `OfflineShelf` keeps
   finished episodes on the device, `sw.js` the shell. [no-audio-files]
-- **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time, close kept §929 [duration-ceiling] [structured-scripts] [selected-length-holds] [close-is-kept]
+- **Duration is a ceiling**, never padded; browse 2:15 cap in code; search keeps its time; close kept §929; pauses, 1.5s tail §931 [duration-ceiling] [structured-scripts] [selected-length-holds] [close-is-kept] [section-gap]
 - **Ending early fails** §903: a lost close errs, short is never kept, a
   score is cut not its sentence, broken streams abort, a tap continues [cutoff-guards]
 - **Two transport gestures, both stay**: draggable bar (clamped to what is
@@ -475,7 +475,7 @@ Accounts, tiers, sharing
 - **Type: Bricolage Grotesque (headings), Geist (body), Geist Mono (labels)**
  ; daily/my/your one rule, centred, web light, app dark. [typefaces]
 - **Larger phone text never breaks a screen**: heights are floors,
-  headings never share a squeezed row. [large-text]
+  headings never squeezed in a row. [large-text]
 - **A speed change must not change the voice** (WSOLA; bypassed at 1x; default 1x). [speed-pitch]
 - **A dead control is worse than none**; never fabricate people. [no-dead-controls]
 - **The intro screen is off the navigation stack**; screens opened over it
@@ -573,11 +573,11 @@ Every change ends the same way, without being asked [ship-loop]:
 - **Check CI on `Main` first** (`mcp__github__actions_list` on `ci.yml`). [ci-green-first]
 - Fonts differ here and in CI [fonts-env]
 - No Anthropic key here: paid runs go via `writing.yml`, on the owner's yes. [no-api-key]
-- `tools/shots.py`, `stall_probe.py`, `compare_search.py` before claims. [shots-probes]
+- `tools/shots.py`, `stall_probe.py`, `compare_search.py` first. [shots-probes]
 - Deleting CSS broke the app: `tools/check_css.py`, `shots.py`. [css-deletion]
 - A top-level name declared twice in `static/index.html` silently wins (`tools/check_js.py`). [js-dup-names]
 - **A setting is settled only where it is copied** - `.env.example` must agree
   with `config.py`; interface literals pinned to their variable. [settings-copied]
 - `PROBLEMS.md` is the engineering log; add to it. [problems-log]
-- Tests need no key or speech engine [tests-no-key]
+- Tests: no key or speech engine [tests-no-key]
 - `diagnose_api.py`, `compare_models.py` [diag-tools]

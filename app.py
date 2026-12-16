@@ -7441,6 +7441,33 @@ async def admin_hear_voice_speed(req: VoiceSpeedTrialRequest, request: Request) 
             f"The voice could not be heard: {exc}")[:400]) from exc
 
 
+class VoicePauseTrialRequest(BaseModel):
+    voice: str = Field("", max_length=60)
+    section_gap: float = Field(0.35, ge=0.0, le=2.0)
+    tail: float = Field(1.5, ge=0.0, le=8.0)
+
+
+@app.post("/api/admin/voice/pause")
+async def admin_hear_voice_pause(req: VoicePauseTrialRequest, request: Request) -> dict:
+    """A lede, a nut graf and a close with `section_gap` between them and
+    `tail` after (§931, P5.1/P5.4), made as an episode is and kept nowhere.
+    Changes nothing a listener hears: `SECTION_GAP` and `MAX_TAIL_SILENCE`
+    are set on purpose afterwards."""
+    _require_admin(request)
+    import expression_trial
+    import voice_check
+
+    try:
+        return await expression_trial.take_pauses(req.section_gap, req.tail, req.voice)
+    except expression_trial.TrialError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except voice_check.VoiceCheckUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - the voice's own words
+        raise HTTPException(status_code=502, detail=(
+            f"The voice could not be heard: {exc}")[:400]) from exc
+
+
 @app.post("/api/admin/voices")
 async def admin_add_voice(req: BankVoiceRequest, request: Request) -> dict:
     """Add a voice to the bank (§147). `tools/voice_bank.py add` calls this.

@@ -159,6 +159,19 @@
   (`tests/fixtures/legacy_prompts.json`). The key keeps `BROWSE_MINUTES`, so an
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
+<!-- rule:section-gap -->
+- **The structure is heard** *(PROBLEMS.md §931, Phase 5 of
+  `docs/EPISODE_QUALITY_PLAN.md`)*. A sentence that opens a section - the nut
+  graf, a body paragraph, the close, or after a blank line in a prose script -
+  reaches the pipeline as a `SectionStart` (a `str` that rides the stream as
+  `Repair` does). `SpeechAssembler` never merges a chunk across one, and the
+  pipeline puts `SECTION_GAP` (0.35 s, the owner tunes it by ear on /admin's
+  Pauses card) before it instead of the 0.12 s sentence gap, never before the
+  first word. A close said after a cut body is its own section. An episode
+  ends on a breath: `MAX_TAIL_SILENCE` 1.5 s, not up to 6 s (decision D9), and
+  `non_script_audio_seconds` is 5, not 8, so the words got the time back.
+  `SECTION_GAP=0.12` is the old delivery. A script replayed through the voice
+  from the cache has no section starts (they are not stored).
 <!-- rule:close-is-kept -->
 - **The close is kept, in code** *(PROBLEMS.md §929, Phase 3 of
   `docs/EPISODE_QUALITY_PLAN.md`)*. A prose script (search, Go Deeper) that

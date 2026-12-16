@@ -91,6 +91,22 @@ def voiced_seconds(pcm: bytes, sample_rate: int) -> float:
 SAID_TWICE_RATIO = 1.6
 #: Never judged under this many words: a short chunk's pauses are most of it.
 SAID_TWICE_MIN_WORDS = 4
+#: A reading this many times its words' length or less ran short (§931,
+#: P5.3): words skipped or swallowed. Reported only, by the worker, until it
+#: is seen to happen; then retaken once, as §652 retakes a long one.
+SAID_SHORT_RATIO = 0.6
+#: Chunk sizes, in words, that readings are counted under (§931, P5.2): is a
+#: short chunk retaken or squealing more than its share?
+WORD_BUCKETS = ((1, 4), (5, 9), (10, 19), (20, 34), (35, 10_000))
+
+
+def word_bucket(text: str) -> str:
+    """The bucket `text`'s word count falls in, as "5-9" or "35+"."""
+    n = len((text or "").split())
+    for low, high in WORD_BUCKETS:
+        if low <= n <= high:
+            return f"{low}+" if high >= 10_000 else f"{low}-{high}"
+    return "0"
 
 
 def said_ratio(pcm: bytes, sample_rate: int, text: str,
