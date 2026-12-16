@@ -1223,6 +1223,7 @@ strongest available lever on the remaining problem is untouched — and unlike
 the rest of this list it needs taste rather than a key.
 
 <!-- rule:episode-quality -->
+> **Current (PROBLEMS.md §948, Phase 6 of `docs/EPISODE_QUALITY_PLAN.md`):** a listening sheet sits beside the 1-5 scores - twelve kept episodes, four per surface, the same six yes / no questions (opened on the subject, could repeat it, heard the parts, ended on purpose, every word right, clean), kept as `listen_*` labels (yes 5, no 1) and never among `METRICS`: the grader is still calibrated on the six metrics alone. /admin's Listening sheet card plays each as a replay; `tools/script_audit.py --weekly` (or that card's Weekly audit button) is the week's Markdown for PROBLEMS.md.
 > **Current (PROBLEMS.md §711):** a code score is read against the house examples' own score on the same measure (`house_benchmark`, the page's first row), not against 1.00; code storytelling only checks the ending, so it is shown as an "ending check" and never moves Overall - only a trusted grade of it does; the report gives the same means by origin, story shape, writer and effort, and length.
 **Episode quality is measured, by category, three ways** *(PROBLEMS.md §309,
 at the owner's direction: "properly categorize episode quality based on their

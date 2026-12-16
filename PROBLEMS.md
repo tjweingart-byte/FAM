@@ -56865,3 +56865,93 @@ card carries it.
 `TeamStrip`'s cards and Explore's Sports rail, and `MatchupView` gained the
 header pill. Written without a compiler here; the iOS workflow builds it.
 It reaches phones only with a new iOS build.
+
+## 948. Episode quality, phase 6: keep it fixed (2026-12-16)
+
+`docs/EPISODE_QUALITY_PLAN.md` phase 6, the last. Phases 1-5 fixed the
+reader, the voice text, the close, the contract and the pauses. This adds
+the three things that say, week on week, whether they stay fixed.
+
+**`tools/length_eval.py` gets two new arms** (`--arms`; `browse` stays the
+default, so no run costs more than it did):
+- **`search`**: each of `SEARCH_TOPICS` is written as a tap writes it, at 1,
+  1.5 and 3 minutes. After the 1-minute one comes the Go Deeper its own
+  `<<NEXT:>>` names, reading it as its parent (`heard`).
+- **`names`**: `HARD_NAMES` (Sélestat, Sagapolutele, Nguyen, Draisaitl,
+  Wojciechowska, Khan Younis).
+- **What every script in them reports** (`checks`): the contract's codes,
+  voice residue and kept-marker residue (`script_audit`'s own checks, not a
+  copy), and whether the close was said last. A hard name also reports
+  whether its SAY line was learned and whether one was voiced.
+- **The report** gets a section with the shares and a row per episode.
+  `--only` and `--skip` count questions. Pricing from five first (D8):
+  `--arms search --only 1` is three searches and one Go Deeper.
+
+**The listening sheet**:
+- **The questions.** Six yes / no questions (`episode_quality.LISTENING`),
+  the same every time: opened on the subject, could repeat it to a friend,
+  heard the parts, ended on purpose, every word said right, clean.
+- **The episodes.** Twelve kept episodes nobody has answered yet, four per
+  surface: searchFAM, rails, mixes (`listening_sheet`).
+- **How answers are kept.** As the owner's labels under `listen_*`, yes as
+  5 and no as 1 (`answer_sheet`, which checks every answer before keeping
+  any), and `listening_summary` gives the share of yes by surface.
+- **The grader is unaffected.** A listening answer is not a score:
+  `labelled_grades` and `unlabelled` count only the six metrics, so
+  calibration is unchanged and an episode answered by ear still waits for
+  its 1-5 scores.
+- **On /admin**, the Listening sheet card plays each episode as a replay of
+  what was kept (`/api/audio?episode=&cached_only=1`, never a write). The
+  endpoints are `GET` and `POST /api/admin/quality/listening`.
+
+**The weekly audit:** `python tools/script_audit.py --weekly` prints the
+last 7 days as Markdown to paste into PROBLEMS.md:
+- by origin: scripts, residue, a fragment end, the voice handed non-speech,
+  the contract's checks and a lost close;
+- the listening sheet's share of yes;
+- the length table (median, p90, median tail, over the cap).
+
+/admin's Weekly audit button (`/api/admin/script-audit/weekly`) gives the
+same from the server's own databases, so it needs no shell. Pasting it is a
+person's step each week: FAM does not commit to its own repository.
+
+**Where the plan and the code disagreed:**
+- **The surfaces.** The plan's "four per surface" names no surfaces. They
+  are the three the app has, by the origins written for them (rails:
+  myfam, trending, startup, a tap; mixes: dailyfam).
+- **The hard-name questions.** The plan names only the names, so the
+  questions are mine; the owner may edit them.
+
+**What waits on the owner:**
+- the paid runs, through `writing.yml`, on the owner's yes:
+  - `--arms search --only 1` first, to price;
+  - then `--arms all`;
+- the first listening sheet;
+- the first weekly paste.
+
+Tests: `tests/test_listening_sheet_948.py` (four per surface, newest first,
+none made up; an answered episode leaves the sheet; answers are not grader
+scores; an unknown question keeps nothing; the admin round trip and the
+replay; the weekly audit endpoint) and `tests/test_length_eval_arms_948.py`
+(the search and its Go Deeper reading its parent; an ending that asks is
+not a close said last; a hard name learned and not voiced; the report; the
+weekly Markdown).
+
+**Double check (before the PR), four fixes:**
+- The sheet's player replayed through `/api/audio` as a real listen, so
+  the owner's twelve plays a week would have entered Most played and the
+  owner's own taste ([heard-not-tapped]). It now sends `review=1`, honoured
+  only on an admin request (`_admin_request`): such a play records nothing.
+  Anyone else's `review=1` is ignored.
+- `LIKE 'listen_%'` treats `_` as any character, so the listening labels
+  were picked out by a looser pattern than meant. All three queries now
+  test the exact prefix (`substr(metric, 1, 7) = 'listen_'`).
+- A malformed episode id answered `{"ok": true, "kept": 0}`: a silent
+  nothing. `answer_sheet` now refuses it (422, "not an episode id")
+  ([failures-visible]).
+- `length_eval.py`'s names arm ignored `--only` / `--skip`, which its
+  docstring says count questions in every arm. It honours them now.
+
+Tests added: a review play records nothing for an admin and is recorded
+for anyone else; a malformed id is refused; the sheet's player sends
+`review=1`; the names arm counts `--only` and `--skip`.

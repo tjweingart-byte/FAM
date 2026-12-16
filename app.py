@@ -18438,6 +18438,10 @@ async def audio(
     # §656: the myFAM mix this episode is played from, so a free listener's
     # half of it can be counted. An older client never sends it.
     mix: str = Query("", max_length=64, description="The mix this is played from"),
+    # §948: the owner hearing an episode on /admin's listening sheet. Honoured
+    # only for an admin request; such a play is not a listen, so it is not
+    # recorded - no crowd row, no taste.
+    review: bool = Query(False, description="An admin's review play; not recorded"),
     # The episode a Go Deeper follows, by its id (`X-FAM-Episode`), so the
     # follow-up is written knowing what that one said. An older client
     # never sends it; the listener's history is asked by title instead.
@@ -18876,8 +18880,9 @@ async def audio(
             "the listener's connection dropped part-way and the web player "
             "reconnected by the episode's id", plan.query,
             severity=pipeline_errors.NOTICE)
+    reviewing = review and _admin_request(request)
     if (user and _remembers(request) and not link_failed and not reconnect
-            and not private):
+            and not private and not reviewing):
         SOCIAL.seen(user)
         # `first_listen_started` (the spec's phase 2), with the play row.
         _first_run(user, "listen_started")
@@ -20607,6 +20612,58 @@ async def admin_quality_label(req: QualityLabels, request: Request) -> dict:
         if await asyncio.to_thread(episode_quality.label, req.episode, metric,
                                    int(score), "owner"):
             kept += 1
+    return {"ok": True, "kept": kept}
+
+
+@app.get("/api/admin/quality/listening")
+async def admin_listening_sheet(request: Request) -> dict:
+    """The owner's listening sheet (§948, Phase 6): twelve kept episodes,
+    four per surface, none answered yet, and the same six questions. Each
+    plays as a replay of what was kept (`/api/audio?episode=`), never a new
+    episode. With it, the share of yes so far by surface."""
+    _require_admin(request)
+    sheet = await asyncio.to_thread(episode_quality.listening_sheet)
+    sheet["so_far"] = await asyncio.to_thread(episode_quality.listening_summary)
+    return sheet
+
+
+@app.get("/api/admin/script-audit/weekly")
+async def admin_weekly_audit(request: Request) -> dict:
+    """The week's script audit as Markdown to paste into PROBLEMS.md (§948,
+    Phase 6): `tools/script_audit.py --weekly`, from this server's own
+    databases. Read-only."""
+    _require_admin(request)
+    import sys as _sys
+
+    tools = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
+    if tools not in _sys.path:
+        _sys.path.append(tools)      # appended, never first (§925)
+    try:
+        import script_audit
+    except ImportError:
+        raise HTTPException(
+            503, "The weekly audit needs tools/script_audit.py, "
+                 "which this build does not have.")
+
+    return {"markdown": await asyncio.to_thread(script_audit.weekly_from_databases, 7)}
+
+
+class ListeningAnswers(BaseModel):
+    episode: str = Field(..., min_length=3, max_length=80)
+    #: listen_<question> -> yes (True) or no (False).
+    answers: dict[str, bool] = Field(default_factory=dict)
+
+
+@app.post("/api/admin/quality/listening")
+async def admin_answer_listening(req: ListeningAnswers, request: Request) -> dict:
+    """One episode's listening answers (§948), kept as the owner's labels:
+    yes 5, no 1. Every answer is checked before any is kept."""
+    _require_admin(request)
+    try:
+        kept = await asyncio.to_thread(episode_quality.answer_sheet,
+                                       req.episode, req.answers)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"ok": True, "kept": kept}
 
 
