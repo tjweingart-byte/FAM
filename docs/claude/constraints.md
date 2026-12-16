@@ -160,7 +160,7 @@
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
 <!-- rule:close-is-kept -->
-- **The close is kept, in code** *(PROBLEMS.md §926, Phase 3 of
+- **The close is kept, in code** *(PROBLEMS.md §929, Phase 3 of
   `docs/EPISODE_QUALITY_PLAN.md`)*. A prose script (search, Go Deeper) that
   runs past its words loses the bottom of its body, never its close: past
   `budget - reserve` words `_ScriptReader` holds every sentence that passed

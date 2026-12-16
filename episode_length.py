@@ -443,7 +443,7 @@ def _voice_slug(voice: str) -> str:
 
 
 def voice_rate(voice: str, cfg: Optional[dict] = None) -> float:
-    """Words a minute bank voice `voice` says as it is played (§926): its
+    """Words a minute bank voice `voice` says as it is played (§929): its
     measured rate (`voice_wpm_by_voice`, empty until P2.6 measures each
     voice) else `voice_wpm`, times its `voice_speed`. Never raises."""
     try:
@@ -466,7 +466,7 @@ def voice_rate_known(voice: str, cfg: Optional[dict] = None) -> bool:
 
 def keep_close(sizes: list, room: int, close_sentences: int = 2) -> list:
     """Which of a script's sentences (`sizes`, their words) are said in
-    `room` words, the close kept (§926, rule:close-is-kept): all of them if
+    `room` words, the close kept (§929, rule:close-is-kept): all of them if
     they fit; otherwise the last one or two - as many as fit - and before
     them the body from the top while it fits. A close that cannot fit at all
     is dropped, and the last body sentence said ends it. The writer's order,

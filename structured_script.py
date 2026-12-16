@@ -129,7 +129,7 @@ def _sentence_end(text: str):
 
 def repeats_in(frame: list, later: list) -> list:
     """Sentences of `later` that retell `frame` or an earlier one of `later`
-    (§882; reused for prose, §926)."""
+    (§882; reused for prose, §929)."""
     seen = set()
     for text in frame:
         for sentence in split_sentences(text):
@@ -146,7 +146,7 @@ def repeats_in(frame: list, later: list) -> list:
 
 
 def prose_record(text: str, kind: str = "search", trimmed_words: int = 0) -> dict:
-    """The frame of a prose script, measured as a structured one is (§926,
+    """The frame of a prose script, measured as a structured one is (§929,
     P3.3): its paragraphs (blank lines) read as lede, nut graf, body and
     close - the first, the second, the last and what is between - with the
     sentences in each, the sentences over their limits, the repeats and the

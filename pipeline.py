@@ -79,7 +79,7 @@ def _note_cut_at_length(stats, spoken, unspoken) -> None:
             "episode", "stopped at its length before the script's end",
             f"last said: {last[-90:]!r}; not said: {nxt[:90]!r}",
             getattr(stats, "query", "") or getattr(stats, "title", ""),
-            # With the close kept in the reader (§926) the clock should
+            # With the close kept in the reader (§929) the clock should
             # never cut: a cut then is a fault, not the design.
             pipeline_errors.ERROR if settings.close_reserve
             else pipeline_errors.NOTICE)
@@ -167,7 +167,7 @@ def _kept_length(pace, cache, key: str, sentences) -> None:
 
 def _kept_close(pace, cache, key: str, sentences, voice: str, stats=None) -> list:
     """A kept search or Go Deeper script voiced in a slower voice keeps its
-    close (§926, P3.1b, rule:close-is-kept): when its words run past what the
+    close (§929, P3.1b, rule:close-is-kept): when its words run past what the
     playing voice says in the plan's time, the body is cut from the bottom
     and the last one or two sentences kept (`episode_length.keep_close`) -
     the same as the reader does for a new one. The kept row is not
@@ -421,7 +421,7 @@ class GenerationStats:
     sample_rate: int = settings.sample_rate
     truncated: bool = False
     #: Words of a kept script left out of its body to keep its close in the
-    #: playing voice (§926, `_kept_close`); 0 when it was said whole.
+    #: playing voice (§929, `_kept_close`); 0 when it was said whole.
     trimmed_words: int = 0
     #: Whether this episode has reported text that was not words reaching
     #: the voice (§925): once an episode.

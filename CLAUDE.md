@@ -293,7 +293,7 @@ Audio and the opening
   is, production voice, whole episodes; a week for all, then saved, shared or
   vibed moves to `kept/` (IA), the rest is deleted. `OfflineShelf` keeps
   finished episodes on the device, `sw.js` the shell. [no-audio-files]
-- **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time, close kept §926 [duration-ceiling] [structured-scripts] [selected-length-holds] [close-is-kept]
+- **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time, close kept §929 [duration-ceiling] [structured-scripts] [selected-length-holds] [close-is-kept]
 - **Ending early fails** §903: a lost close errs, short is never kept, a
   score is cut not its sentence, broken streams abort, a tap continues [cutoff-guards]
 - **Two transport gestures, both stay**: draggable bar (clamped to what is

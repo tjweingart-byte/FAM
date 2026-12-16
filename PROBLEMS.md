@@ -55675,7 +55675,7 @@ minute) is the fallback. On the worker: `python tools/script_audit.py --days
 14 --characters voiced_characters.txt` where the data is, then `python
 verify_voice.py --tokenizer voiced_characters.txt` on the GPU worker.
 
-## 926. Episode quality, phase 3: the close is kept, in code (2026-12-16)
+## 929. Episode quality, phase 3: the close is kept, in code (2026-12-16)
 
 **The problem** (`docs/EPISODE_QUALITY_PLAN.md`, Phase 3). A search or Go
 Deeper script that ran past its words was cut by the clock at a sentence
@@ -55761,7 +55761,7 @@ and keeps it. `test_endings_921`'s stream-valve test also pins the old valve.
 `CLOSE_RESERVE=0` (the valve no longer decides what is said);
 `test_tester_feedback_693` pins ERROR with the reserve, NOTICE without.
 
-Tests: `tests/test_close_reserve_926.py` - a script at its budget said whole;
+Tests: `tests/test_close_reserve_929.py` - a script at its budget said whole;
 at 140% the middle goes and the close is last; a close that cannot fit is
 dropped; the opening never held; guards see every sentence; the valve; off;
 the tandem across the hand-over; the batch path; a 300-word kept script at 131

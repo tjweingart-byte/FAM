@@ -2709,7 +2709,7 @@ class Settings:
     structured_scripts: bool = field(
         default_factory=lambda: os.environ.get("STRUCTURED_SCRIPTS", "1")
         not in ("0", "false", "False"))
-    # The close is kept, in code (PROBLEMS.md §926, rule:close-is-kept): a
+    # The close is kept, in code (PROBLEMS.md §929, rule:close-is-kept): a
     # prose script (search, Go Deeper) that runs past its words has its body
     # cut from the bottom and its last sentence or two still said, instead of
     # stopping wherever the clock runs out. `0` restores the old reader.

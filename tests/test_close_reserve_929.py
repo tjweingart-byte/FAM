@@ -1,4 +1,4 @@
-"""The close is kept, in code (PROBLEMS.md §926, rule:close-is-kept).
+"""The close is kept, in code (PROBLEMS.md §929, rule:close-is-kept).
 
 A prose script that runs past its words used to be cut by the clock at a
 sentence boundary: the listener heard the middle and never the ending the

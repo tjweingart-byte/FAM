@@ -65,7 +65,7 @@ def test_two_minutes_no_longer_asks_for_two_or_three_facts():
 
 def test_the_prompt_keeps_the_ceiling_and_asks_for_the_time_to_be_used():
     # Past two minutes; a 1-2 minute episode is told its words are normal,
-    # not a minimum (§926, decision D3b).
+    # not a minimum (§929, decision D3b).
     prompt = build_prompt(plan_episode("a topic", 3))
     assert "not a quota" in prompt
     assert "resolving early is rare" in prompt
