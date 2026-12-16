@@ -10,7 +10,7 @@ Three rules shape the flow:
 
 - **One page guides the whole way.** Every invite opens a FAM page that says who invited you, plays a sample brief, and shows the next button.
 - **Identity once, up front.** "Claim my spot" with Apple on that page creates the account in the waitlist line with the invite attached. The app recognises the person on first open.
-- **Audio before setup, after a name.** "Who are you?" comes first (owner, Dec 16), then a brief plays. Topics and alerts come after.
+- **Audio before setup, after a name.** "Who are you?" comes first (owner, Dec 16), then a brief is ready to play with one tap; nothing starts itself (owner, Dec 16). Topics and alerts come after.
 
 Today's path (audited Dec 16) takes about twelve steps in five places, sends the tester back to their email twice, opens the app on a page whose biggest button makes a second account, and asks for a typed password and a profile before any audio. Apple's two installs stay while FAM is in TestFlight, and become one App Store button at launch.
 
@@ -24,7 +24,7 @@ A tester goes from the link to audio in five moves, and every screen has one obv
 2. **Claim my spot.** One button, Continue with Apple, and one confirmation. The account now exists in the waitlist line, with the inviter recorded and the two already friends. The alternative is an email address alone, as the waitlist takes today; the password is set later, on first open. The page then shows their place in line.
 3. **Install, once let in.** An admin grant or an ambassador code lets them in, as today. The let-in email links back to this same page rather than to a raw TestFlight link, and the page now shows two numbered buttons, "1. Get TestFlight" and "2. Install FAM", with the line "Come back here after step 1". At launch this is one App Store button.
 4. **Open FAM.** Apple's sign-in appears at once and takes one confirmation; someone who joined by email logs in and sets their password, as today. Then "Who are you?" (name, @handle, place), which stays before any audio (owner, Dec 16). The welcome screen after it shows the inviter, already connected as a friend.
-5. **Listen.** A ready-made brief plays straight after the profile: the inviter's latest listen, or the day's top story. The topic picker, "When do you have a free ear?" and the alerts prompt follow the first listen.
+5. **Listen.** After the profile, the welcome screen offers a ready-made brief behind one large play button. It waits for the tap (owner, Dec 16): the inviter's latest listen, or the day's top story. The topic picker, "When do you have a free ear?" and the alerts prompt follow the first listen.
 
 Two cases sit outside the main path:
 
@@ -42,7 +42,7 @@ Two cases sit outside the main path:
 
 ## Decisions and why
 
-Eight decisions define the flow, and each carries its reason so that a later change is deliberate.
+Nine decisions define the flow, and each carries its reason so that a later change is deliberate.
 
 | Decision | Why |
 | --- | --- |
@@ -52,6 +52,7 @@ Eight decisions define the flow, and each carries its reason so that a later cha
 | Sign-in is Apple first, email and password second; passwords stay (owner, Dec 16) | Passwords stay so that nothing changes for accounts that already have one, and the email path keeps the sign-in it has today; no emailed-code sign-in is built. Apple comes first because every TestFlight tester already has an Apple Account. Apple issues the same user ID to a team's apps and websites, so the page and the app see one person ([Apple developer forums](https://developer.apple.com/forums/thread/762023)). |
 | The page plays a sample brief | Hearing FAM is the reason to finish two installs. |
 | The first brief in the app is ready-made | There is nothing to wait for and nothing to generate. The inviter's latest listen makes the first minute social. |
+| The first brief waits for a tap (owner, Dec 16) | Nothing in FAM starts audio by itself (`post-episode-grid`, §686), and a sound the person did not ask for is a surprise on a phone. One large play button is the welcome screen's only action. |
 | Topics, listening time and alerts come after the first listen | Each is an easier decision once the person knows what a brief is. |
 | One fallback: the waitlist screen's invite code box | It covers anyone who skips the page. The gate that stops a forwarded TestFlight link from bypassing the waitlist is the waitlist itself: any new account is `waitlisted` while `WAITLIST=1`. |
 
@@ -124,14 +125,14 @@ On a phone without FAM installed, the universal link opens the web page. There i
 
 ### Where this spec conflicts with the code or a settled rule
 
-These need the owner's call before phase 1. The first two have been decided, and the profile half of the third.
+These need the owner's call before phase 1. Conflicts 1, 2 and 6 have been decided, and the profile half of 3.
 
 1. **Who lets a tester in.** *Decided (owner, Dec 16): a friend's invite puts people in line, not lets them in.* The ideal flow and phase 1 are updated: the claim joins the line, and the install panel appears once the account is let in.
 2. **Sign-in without passwords.** *Decided (owner, Dec 16): keep passwords.* The email path keeps "Set your password" (`PasswordFirstView`, §606); no emailed-code sign-in is built. *Still open:* Sign in with Apple on the invite page needs the `two-doors` rule changed, since it keeps Apple and Google off the web, and a Services ID added to `APPLE_CLIENT_IDS`, which already allows "any web client id".
 3. **Steps before the first audio.** *Decided (owner, Dec 16): profile first.* "Who are you?" stays before any audio, as the `two-doors` rule requires; the ideal flow is updated. *Still open:* the rest of this item. It also conflicts with the date-of-birth activation step, the Terms card and the AI-consent card that can come before a play (`app-review-safety`).
 4. **The inviter's latest listen.** `private-mode` shows a private listener's plays to nobody. The first brief can be the inviter's latest listen only when they are not in private mode, so the day's top story is the fallback.
 5. **Alerts after the first listen.** The iPhone app has no alerts step or notification permission yet ("a later version"), so this decision only affects the web.
-6. **A brief that plays by itself.** Nothing in the app starts audio without a tap today, and `post-episode-grid` says "nothing starts itself" (§686) after an episode. Does an automatic first brief on open sit outside that rule?
+6. **A brief that plays by itself.** *Decided (owner, Dec 16): wait for a tap.* The first brief is one tap away on the welcome screen and never starts itself, in line with `post-episode-grid` (§686).
 
 
 ## Friction analysis
@@ -199,7 +200,7 @@ This phase makes the app recognise the person and play audio before asking for a
 
 - [ ] Offer Sign in with Apple the moment the app opens, with Log In by email and password as the alternative. The password step stays for email accounts.
 - [ ] Look up the claimed invite for the signed-in account and connect the inviter as a friend.
-- [ ] After "Who are you?", a welcome screen with the inviter, then the first brief plays: the inviter's latest listen, or the day's top story.
+- [ ] After "Who are you?", a welcome screen with the inviter and one play button; a tap plays the first brief: the inviter's latest listen, or the day's top story.
 - [ ] Topic picker, "When do you have a free ear?" and the alerts prompt after the first listen.
 - [ ] Invite code screen for accounts with no claimed invite, with the waitlist as the other choice.
 - [ ] Events: first open, first listen started, first listen completed.
@@ -309,7 +310,8 @@ Seven answers settle the plan, and the phase 0 audit can supply the technical on
 - [x] Does a friend's claimed invite let a tester in, or put them in line? *Owner, Dec 16:* it puts them in line.
 - [x] Keep passwords, or sign in by Apple and emailed code only? *Owner, Dec 16:* keep passwords.
 - [x] Audio before or after "Who are you?"? *Owner, Dec 16:* profile first.
-- [ ] Conflicts 4 to 6 listed under Current flow, Sign in with Apple on the web (conflict 2's open half), and whether the Terms, date-of-birth and AI-consent cards stay before the first audio (conflict 3's open half).
+- [x] Should the first brief play by itself? *Owner, Dec 16:* no, it waits for a tap.
+- [ ] Conflicts 4 and 5 listed under Current flow, Sign in with Apple on the web (conflict 2's open half), and whether the Terms, date-of-birth and AI-consent cards stay before the first audio (conflict 3's open half).
 - [x] Is there a FAM website and codebase where the invite page can live, such as the waitlist page? *Audit:* yes - `static/waitlist.html` at `/` already reads a referral code and plays samples; `/app?invite=` is flow 06.
 - [x] Can a brief be played publicly on a web page, and can a new tester be shown the inviter's latest listen? *Audit:* kept samples (`/api/welcome`) and shared episodes already play for anyone; the inviter's latest listen only when they are not in private mode (conflict 4).
 
