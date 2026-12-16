@@ -55077,7 +55077,9 @@ altered 2. First: ..." - and an episode the check only altered raises
 class, scoreboard (facts / none / failed / no entity, `BOARD_GROUPS`),
 league, surface (the row's origin) and outcome; sentences per episode; the
 fifty most recent with what they became. `--json`. Rows from before this
-change carry no record.
+change carry no record. `--notices` prints every past score-check notice in
+the window from the errors store (question and first removed sentence) -
+`/admin` shows a kind's newest eight, the store keeps all of them - for S0.3.
 
 **After, Appendix A** (none / final / scheduled): no alteration is a broken
 sentence. Removed where it was mended before: "two to three games", "the

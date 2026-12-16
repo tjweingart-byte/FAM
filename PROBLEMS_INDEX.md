@@ -908,4 +908,4 @@ and `limit` = Lines.
 | 54882 | 43 | 915. iOS build 28: the audit of Main since build 27 (2026-12-15) |
 | 54925 | 38 | 916. Share to several people at once (2026-12-15) |
 | 54963 | 49 | 917. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16) |
-| 55012 | 90 | 918. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16) |
+| 55012 | 92 | 918. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16) |

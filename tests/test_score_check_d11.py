@@ -389,3 +389,14 @@ def test_the_report_reads_and_never_writes():
     assert "SELECT" in text
     for verb in ("INSERT", "UPDATE", "DELETE", ".record(", "anthropic"):
         assert verb not in text
+
+
+def test_the_report_lists_every_past_notice_for_labelling():
+    tool = _report_tool()
+    rows = [{"at": 1, "kind": "score check removed 2 sentences", "query": "bills",
+             "detail": "score 3-4 is not on the scoreboard: Buffalo opened as..."},
+            {"at": 2, "kind": "figure check removed 1 sentence", "query": "nvda",
+             "detail": "x"},
+            {"at": 3, "kind": "score check altered 1 sentence", "query": "epl",
+             "detail": "removed 0, altered 1"}]
+    assert [n["query"] for n in tool.notices(rows)] == ["epl", "bills"]

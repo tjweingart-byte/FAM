@@ -16,6 +16,12 @@ for the last fourteen days:
     python tools/score_check_report.py              # last 14 days
     python tools/score_check_report.py --days 3 --json
     python tools/score_check_report.py --recent 100
+    python tools/score_check_report.py --notices    # every past notice (S0.3)
+
+`--notices` prints the score check's `/admin` notices instead - every one in
+the window, where `/admin` shows a kind's newest eight - with the question
+and the first sentence each removed: what the owner labels for S0.3 from
+before S0.1 kept every sentence.
 
 Reads `EPISODE_QUALITY_DB` (or Postgres with DATABASE_URL), never writes,
 never calls a model or the network. Run where the production data is (a
@@ -91,6 +97,28 @@ def _rows(days: float) -> list:
         "WHERE at >= ? ORDER BY at DESC", (since,))
 
 
+def notices(rows) -> list:
+    """The score check's notices among pipeline error rows, newest first."""
+    return sorted(({"at": float(r.get("at") or 0), "kind": r.get("kind") or "",
+                    "query": r.get("query") or "", "detail": r.get("detail") or ""}
+                   for r in rows if str(r.get("kind") or "").startswith("score check")),
+                  key=lambda r: -r["at"])
+
+
+def _notice_rows(days: float) -> list:
+    import pipeline_errors
+
+    return pipeline_errors.ErrorStore().since(time.time() - days * 86400)
+
+
+def show_notices(found: list) -> None:
+    print(f"{len(found)} score check notices\n")
+    for i, n in enumerate(found, 1):
+        when = time.strftime("%m-%d %H:%M", time.localtime(n["at"]))
+        print(f"{i:>3}. {when}  {n['kind']}\n     asked: {n['query']}\n"
+              f"     {n['detail']}\n")
+
+
 def show(report: dict) -> None:
     print(f"{report['episodes']} episodes kept in the last {report['days']:g} days; "
           f"the score check touched {report['episodes_touched']} "
@@ -125,7 +153,16 @@ def main(argv=None) -> int:
     parser.add_argument("--days", type=float, default=DAYS)
     parser.add_argument("--recent", type=int, default=RECENT)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--notices", action="store_true",
+                        help="every past score check notice on /admin, in full")
     args = parser.parse_args(argv)
+    if args.notices:
+        found = notices(_notice_rows(args.days))
+        if args.json:
+            print(json.dumps(found, indent=2))
+        else:
+            show_notices(found)
+        return 0
     report = summarize(_rows(args.days), args.days, args.recent)
     if args.json:
         print(json.dumps(report, indent=2))
