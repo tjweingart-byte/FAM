@@ -5035,6 +5035,57 @@ struct MyInvitePage: Decodable {
 /// `/api/follow/tree` (`topics.follow_tree`).
 struct FollowTree: Decodable {
     let worlds: [FollowWorld]?
+    /// College Sports (§920): one circle for every school, each school's
+    /// own sports under it. Absent from an older server, and then the
+    /// college league circles are drawn as before.
+    var college: CollegeSports? = nil
+}
+
+/// `/api/follow/tree`'s `college` (`college_sports.follow_block`).
+struct CollegeSports: Decodable, Hashable {
+    let label: String
+    /// Every name the college league circles it replaces go by, folded
+    /// (`CollegeSports.fold`): those circles are hidden.
+    var replacesLabels: [String]? = nil
+    let sports: [CollegeSport]
+    let groups: [CollegeGroup]
+
+    /// The server's `_fold`: lower case, apostrophes dropped, every other
+    /// run of symbols a space.
+    static func fold(_ s: String) -> String {
+        let lower = s.lowercased().replacingOccurrences(of: "\u{2019}", with: "")
+            .replacingOccurrences(of: "'", with: "")
+        return lower.components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "&")).inverted)
+            .filter { !$0.isEmpty }.joined(separator: " ")
+    }
+}
+
+struct CollegeSport: Decodable, Hashable {
+    let key: String
+    let label: String
+    let short: String
+    /// The topic a follow with no school is saved as ("College Football").
+    let national: String
+    /// How a school's topic ends: "Alabama" + " " + "softball".
+    let word: String
+}
+
+struct CollegeGroup: Decodable, Hashable {
+    let label: String
+    let schools: [CollegeSchool]
+}
+
+struct CollegeSchool: Decodable, Hashable {
+    let id: String
+    let school: String
+    let nickname: String
+    let displayName: String
+    let initials: String
+    /// The sports it plays, in the data file's order.
+    let sports: [String]
+    /// Every name search finds it by, folded.
+    var names: [String]? = nil
+    var logo: String? = nil
 }
 
 /// One general topic: "Sports", "News & politics", ... in the server's order.

@@ -548,6 +548,17 @@ def _seed_categories() -> None:
                       "ranking continues on the hand-written tags")
 
 
+def _migrate_college_follows() -> None:
+    """`college_sports.migrate_store` over every listener (§920). Never
+    raises: a follow left as it was still plays."""
+    try:
+        import college_sports
+
+        college_sports.migrate_store(PREFS)
+    except Exception:  # noqa: BLE001
+        log.exception("could not migrate college follows")
+
+
 def _announce_storage() -> None:
     """Say at startup whether a redeploy will erase this deployment's listeners.
 
@@ -829,6 +840,10 @@ async def lifespan(_: FastAPI):
     # Episodes still filed under a node the owner took out (§600): moved to
     # what it became, or unfiled for Nando - in a thread, never awaited.
     asyncio.get_running_loop().run_in_executor(None, _refile_owner_edits)
+    # A school followed from the old college league circles becomes its
+    # football and men's basketball (§920): in a thread, never awaited, and
+    # a second boot finds nothing to move.
+    asyncio.get_running_loop().run_in_executor(None, _migrate_college_follows)
     # The rule-book lock, read and verified at boot (§348) and again before
     # every agent call. Says in the log which agents it holds and why.
     agent_rulebooks.load()
@@ -12600,8 +12615,32 @@ async def follow_tree(request: Request) -> dict:
     import followable_teams
     import subject_icons
 
-    return subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
+    tree = subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
         episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(topics_mod.follow_tree()))))
+    # College Sports (§920): one circle for every school, each school's own
+    # sports under it. Added beside the old college league circles, which
+    # stay for the clients already installed (`rule:old-clients`); a client
+    # that reads `college` draws it in their place.
+    return {**(tree or {}), "college": await asyncio.to_thread(_college_block)}
+
+
+#: How long one `college` block answers for: the logos approved since are
+#: on it within a minute, and the tree's page never rebuilds it per tap.
+COLLEGE_BLOCK_SECONDS = 60.0
+_COLLEGE_BLOCK: dict = {"at": 0.0, "block": None}
+
+
+def _college_block(now: Optional[float] = None) -> dict:
+    """`college_sports.follow_block` with each school's approved logo."""
+    import college_sports
+    import episode_logos
+
+    now = time.time() if now is None else now
+    if _COLLEGE_BLOCK["block"] is not None and now - _COLLEGE_BLOCK["at"] < COLLEGE_BLOCK_SECONDS:
+        return _COLLEGE_BLOCK["block"]
+    block = college_sports.follow_block(episode_logos.for_team)
+    _COLLEGE_BLOCK.update(at=now, block=block)
+    return block
 
 
 #: Followed by at least this many accounts before a topic is "popular on

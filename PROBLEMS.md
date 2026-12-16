@@ -55109,3 +55109,70 @@ for people who do not have FAM yet; the app would also not read a code from
 that path. Old links (`/app?invite=`, `/waitlist?referralCode=`) are
 unchanged. `tests/test_onboarding_735.py`'s two link-shape tests now expect
 the page.
+
+## 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16)
+
+**Asked.** The owner uploaded a plan (`docs/college-sports/PLAN.md`, kept
+with its two screenshots) and an audit of 152 schools' 2026-27 sports
+(`college_sports.json`): replace the College Football and College
+Basketball circles with one **College Sports** circle; schools under
+conference headings; a school's (+) opens its own sports inline and follows
+nothing by itself; a count badge or check on the row and one tray chip per
+school; search by school, nickname, and school + sport; never a blank logo;
+a follow is (school, sport) with topic text like "Alabama softball"; old
+follows migrated. Step 0 asked for conflicts first. Three were raised and
+the owner said "Go with recommendations":
+
+1. **Every Division I school stays** (§901 made all 366 followable). The
+   audit's 152 carry their full sport lists; the other 214 offer football,
+   men's and women's basketball where `college_conferences` lists them.
+2. **Old follows migrate, nothing is lost**: a school's old full name
+   ("Alabama Crimson Tide") becomes its football and men's basketball where
+   it plays them; the old league names (College Football, NCAAF, ...) become
+   the national follows of the same name. Idempotent, run at boot
+   (`app._migrate_college_follows`); a school with neither sport is kept as
+   it was and logged.
+3. **No bundled logos.** A circle is the school's initials until a logo is
+   in hand; the iPhone keeps logos on disk (`LogoStore`: one fetch per URL,
+   one retry, a 404 never asked again, prefetched six at a time).
+
+**Now.**
+- `college_sports.py` reads the JSON and the directory: `schools()`,
+  `topic`/`parse`, `migrate_topics`/`migrate_store`, `follow_block` (the
+  `college` block in `/api/follow/tree`; the old league circles stay in the
+  tree for installed clients and `college.replaces` names them for new ones
+  to hide), `scored_side` (the score strip keeps a school's games) and
+  `headline_names` (the watcher reads "LSU baseball" as "LSU Tigers
+  baseball" and "Louisiana State baseball" too).
+- `topics.chosen_subjects` files a school sport under college football,
+  basketball or sports; `followed_teams` maps it to the scored side.
+- Web (`Onboarding` in `static/index.html`) and iPhone (`Door.swift`,
+  `TeamLogos.swift`): the circle, headings in `picker_group_order`, rows
+  that open in place, All sports, badge and check, one chip per school that
+  scrolls back to its row, search hits for schools, nicknames and school +
+  sport ("alabama softball" opens Alabama).
+- All 14 sports are enabled: briefs are built from search and headlines,
+  not from a scores provider, so a school sport needs nothing a league does.
+
+Tests: `tests/test_college_sports_920.py` (data, the plan's §7 dropdown
+cases, a school without a logo entry fails, topics, migration, watcher
+names, iOS pins), `test_follow_696` (the tree carries the block); smoke
+check `college_sports_picker_920`.
+
+**Review before merging (2026-12-16).** Four fixes:
+- A migrated follow ("Alabama football") is also matched by the school's
+  other names, and football and men's basketball by the side alone, read
+  last (`FamiliarWords`, `college_sports.said_as`/`side_said`). Without
+  this, stories saying "Alabama Crimson Tide" stopped counting for
+  Made for you.
+- `parse` reads a topic as `topics` splits it ("men s basketball").
+- A searched school opens once per typed term (web and iPhone), so its row
+  can be closed; "duke basketball" finds Duke.
+- The boot migration re-reads each listener's follows before it writes, so
+  a follow made while it runs is kept.
+
+**Not verified here:** the Swift was written without Xcode. No paid brief
+was run for a school sport (no key here). The score strip matches by the
+school's name, so following any of a school's sports keeps all its scored
+games (football and basketball) on the strip. Logos for schools whose
+badge is not yet approved in `/admin` show initials.
