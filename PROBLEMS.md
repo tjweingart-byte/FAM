@@ -55058,6 +55058,18 @@ cases, a school without a logo entry fails, topics, migration, watcher
 names, iOS pins), `test_follow_696` (the tree carries the block); smoke
 check `college_sports_picker_918`.
 
+**Review before merging (2026-12-16).** Four fixes:
+- A migrated follow ("Alabama football") is also matched by the school's
+  other names, and football and men's basketball by the side alone, read
+  last (`FamiliarWords`, `college_sports.said_as`/`side_said`). Without
+  this, stories saying "Alabama Crimson Tide" stopped counting for
+  Made for you.
+- `parse` reads a topic as `topics` splits it ("men s basketball").
+- A searched school opens once per typed term (web and iPhone), so its row
+  can be closed; "duke basketball" finds Duke.
+- The boot migration re-reads each listener's follows before it writes, so
+  a follow made while it runs is kept.
+
 **Not verified here:** the Swift was written without Xcode. No paid brief
 was run for a school sport (no key here). The score strip matches by the
 school's name, so following any of a school's sports keeps all its scored
