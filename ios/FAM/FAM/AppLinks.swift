@@ -47,6 +47,8 @@ extension AppModel {
         case join(String)
         /// `/@handle` (§669): somebody's profile.
         case person(String)
+        /// `/claim/<code>` (§916): the let-in link, which signs this phone in.
+        case signIn(String)
     }
 
     /// Only a handle's own characters ever come from a link (§674's
@@ -81,6 +83,7 @@ extension AppModel {
                 case "s": return .episode(value)
                 case "m": return .mix(value)
                 case "j": return .join(value)
+                case "claim": return .signIn(value)
                 default: break
                 }
             }
@@ -106,6 +109,12 @@ extension AppModel {
         // The same link can arrive twice (as a URL and as a web activity).
         if let last = lastLink, last.link == link, Date().timeIntervalSince(last.at) < 2 { return }
         lastLink = (link: link, at: Date())
+        // The let-in link (§916) is a sign-in, whatever the app is showing:
+        // never held behind one.
+        if case .signIn(let code) = link {
+            openSignInLink(code: code)
+            return
+        }
         pendingLink = url
         // A profile link that arrives before the app is on its tabs is
         // held like any other (`pendingLink`), and opens that profile once
@@ -151,6 +160,8 @@ extension AppModel {
             case let .mix(id): await self.openLinkedMix(id)
             case let .join(token): await self.joinLinkedMix(token)
             case let .person(handle): self.openLinkedPerson(handle)
+            // Never held (`openLink` signs in at once, §916).
+            case .signIn: break
             }
         }
     }

@@ -44,11 +44,12 @@ class Step:
 
 #: The flow, in the order a new member meets it. Sign Up on the app goes to
 #: the waitlist (rule waitlist-gate); joining asks for the email and an
-#: optional phone number (§791) - no password (§606), Terms or profile (§749) - and the password is the first
-#: thing the app asks once they are let in, the Terms and profile after;
-#: then who they are, then the topics they follow (§696), the wordmark's
-#: hand-off into DailyFAM (§201), the activation step it holds back until
-#: then (§414), and the tour (§594).
+#: optional phone number (§791) - no password (§606), Terms or profile (§749).
+#: Let in, the email's link opens the app signed in, with no password first
+#: (§916); then who they are (the date of birth with it), the topics they
+#: follow (§696), the wordmark's hand-off into DailyFAM (§201) and the tour
+#: (§594). Free ears and alerts come after their first episode, from a card
+#: on DailyFAM (§916).
 STEPS: tuple[Step, ...] = (
     Step("landing", "waitlist", "Waitlist",
          "Landing page",
@@ -83,30 +84,30 @@ STEPS: tuple[Step, ...] = (
     Step("account", "app", "App",
          "Create your account",
          "A fresh download's account, after topics, free ears and alerts: email, password, phone (optional), the Terms ticked."),
-    Step("password-first", "app", "First run",
-         "Set your password",
-         "The first screen for somebody let in with the email alone: a password, typed twice."),
     Step("profile", "app", "First run",
          "Who are you?",
-         "Name, @handle, photo, phone, ambassador code and place - the same form as Edit profile, as a step of the door."),
+         "The first screen after the let-in link (§916): name, @handle, photo, date of birth, place - the same form as Edit profile. A phone or ambassador code already on the account is not asked."),
     Step("topics", "app", "First run",
          "Pick what you care about",
          "One list with tabs and a search; each pick flies into the tray and the count rolls."),
-    Step("moments", "app", "First run",
-         "When do you have a free ear?",
-         "The moments they listen; the daily reminder goes at the first."),
-    Step("alerts", "app", "First run",
-         "Wake up briefed",
-         "The lock screen drawn from their picks, and the browser's own question."),
     Step("handoff", "app", "Into FAM",
          "Into dailyFAM",
          "The door fades out over dailyFAM; the Made for you tiles grow out of the tray."),
     Step("activation", "app", "Into FAM",
          "Your details",
-         "The activation step held back until sign-up's own steps are done: date of birth, place, gender."),
+         "Only for an account the profile step was not shown to (already named and placed): date of birth, place, gender."),
     Step("tour", "app", "Into FAM",
          "The tour",
          "The tour's first card, over the real screens."),
+    Step("times-card", "app", "After the first episode",
+         "Your listening times",
+         "DailyFAM's first card once an episode is finished (§916): free ears and alerts, no longer asked at sign-up."),
+    Step("moments", "app", "After the first episode",
+         "When do you have a free ear?",
+         "Opened from the card: the moments they listen; the daily reminder goes at the first."),
+    Step("alerts", "app", "After the first episode",
+         "Wake up briefed",
+         "The lock screen drawn from their picks, and the browser's own question."),
 )
 
 STEP_IDS = tuple(s.id for s in STEPS)

@@ -39,7 +39,8 @@ def test_the_flows_are_the_webs_without_alerts():
     assert "alerts" not in DOOR.split("enum Step")[1].split("\n")[0]
     for steps in ("[.topics, .moments, .account, .profile]",
                   "[.account, .profile, .topics, .moments]",
-                  "[.profile, .topics, .moments]"):
+                  # §916: a let-in member's run is who they are and topics.
+                  "[.profile, .topics]"):
         assert steps in DOOR, steps
 
 

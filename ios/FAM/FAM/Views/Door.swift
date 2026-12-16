@@ -159,7 +159,9 @@ final class DoorModel: ObservableObject {
         switch flow {
         case .fresh: return [.topics, .moments, .account, .profile]
         case .invite: return [.account, .profile, .topics, .moments]
-        case .member: return [.profile, .topics, .moments]
+        // Let in off the waitlist (§916): who they are and their topics.
+        // Free ears are Settings' Daily reminder.
+        case .member: return [.profile, .topics]
         }
     }
 

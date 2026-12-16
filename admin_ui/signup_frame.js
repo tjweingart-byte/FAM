@@ -164,7 +164,7 @@
       return reply({});
     }
     if (path === "/api/waitlist/join") return goStep("status");
-    if (path === "/api/ambassador") return goStep("password-first");
+    if (path === "/api/ambassador") return goStep("profile");
     if (path === "/api/auth/login") return goStep("status");
     if (path === "/api/auth/reset/start") return reply({ message: "If that address has a FAM account, a code is on its way. (Walkthrough: nothing was sent.)" });
     if (path === "/api/auth/reset/finish") return goStep("status");
@@ -190,7 +190,7 @@
              ambassador: false, plan: "free" };
   }
   var app = {
-    auth: BEFORE_SIGN_IN[W.step] ? guest() : member(W.step === "password-first"),
+    auth: BEFORE_SIGN_IN[W.step] ? guest() : member(false),
     prefs: { saved: true, interests: [], topics: [], topics_chosen: [], intro_done: false, location: {} },
     profile: { name: "", handle: "", avatar: "", topics: [] },
     activationDone: false
@@ -292,7 +292,7 @@
       if (step) tell({ type: "go", step: step });
     };
     if (PAGE === "waitlist") {
-      if (t.closest("#grantedCard .cta")) return stop("password-first");
+      if (t.closest("#grantedCard .cta")) return stop("profile");
       if (t.closest("#adminNote a")) return stop("welcome");
       if (t.closest("#sampleCard")) return stop("", "Playing is off in the walkthrough.");
     } else {
@@ -408,10 +408,6 @@
       signedOut(); resetFirstRun();
       Onboarding.showStep("fresh", "account");
     },
-    "password-first": function () {
-      resetFirstRun(); signedIn(true);
-      openPasswordFirst();
-    },
     "profile": function () {
       resetFirstRun(); signedIn(false);
       loadPrefChoices().then(function () { Onboarding.showStep("member", "profile"); });
@@ -420,21 +416,33 @@
       resetFirstRun(); signedIn(false);
       loadPrefChoices().then(function () { Onboarding.showStep("member", "topics"); });
     },
+    // Free ears and alerts, opened from dailyFAM's card (§916).
+    "times-card": function () {
+      signedIn(false);
+      app.activationDone = true; window.AUTH.activation_needed = false;
+      try { saveLocalPrefs({ entry: "done", intro: "done" }); } catch (e) {}
+      openMyFamTab();
+      TimesCard.owe(); TimesCard.heard();
+    },
     "moments": function () {
       resetFirstRun(); signedIn(false);
-      loadPrefChoices().then(function () { Onboarding.showStep("member", "moments"); });
+      loadPrefChoices().then(function () { Onboarding.showStep("times", "moments"); });
     },
     "alerts": function () {
       resetFirstRun(); signedIn(false);
-      loadPrefChoices().then(function () { Onboarding.showStep("member", "alerts"); });
+      loadPrefChoices().then(function () { Onboarding.showStep("times", "alerts"); });
     },
     "handoff": function () {
       resetFirstRun(); signedIn(false);
       loadPrefChoices().then(function () {
-        // A beat on the last step, then Maybe Later as a member would press
-        // it: the real arrival into dailyFAM.
-        Onboarding.showStep("member", "alerts").then(function () {
-          setTimeout(function () { Onboarding.secondary(); }, 900);
+        // A beat on the last step - topics, one picked - then Continue as a
+        // member would press it: the real arrival into dailyFAM.
+        Onboarding.showStep("member", "topics").then(function () {
+          setTimeout(function () {
+            var row = document.querySelector("#obList .ob-row");
+            if (row) Onboarding.toggle(row);
+            setTimeout(function () { Onboarding.primary(); }, 400);
+          }, 900);
         });
       });
     },

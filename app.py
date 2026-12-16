@@ -2192,20 +2192,51 @@ def _no_password_words(user_id: str) -> str:
                 "then you can add a password in Settings.")
     account = ACCOUNTS.account(user_id) or {}
     if account.get("status") == waitlist_mod.WAITLISTED and settings.waitlist:
-        return ("You're on the waitlist, so there's no password yet. Once "
-                "you're let in, sign in with your email alone and FAM will "
-                "ask you to set one.")
-    # Let in: a phone sign-in is sent to the email, which signs in (§619).
-    # An admin account never signs in by email alone: its let-in link, or
-    # a reset code where mail exists.
-    if _allowed_admin(ACCOUNTS.listener_of(user_id)):
-        words = ("This admin account has no password yet. Open the link we "
-                 "sent you when you were let in, and set one there")
-        if mail_mod.status().get("available"):
-            words += ", or use Forgot password? to get a code by email"
-        return words + "."
-    return ("This account has no password yet. Sign in with your email - "
-            "leave the password empty - and FAM will ask you to set one.")
+        return ("You're on the waitlist, so there's no password yet. When "
+                "you're let in, we'll email you a link that opens FAM, "
+                "signed in.")
+    # Let in: the link in the let-in email signs them in (§916); a sign-in
+    # with the email mails it again.
+    return ("This account has no password yet. Sign in with your email and "
+            "we'll send you a link that opens FAM, signed in.")
+
+
+#: One sign-in link a while per account (§916): typing the email again and
+#: again never fills an inbox. Kept in this process; a restart forgets it.
+SIGN_IN_LINK_EVERY = 120.0
+_sign_in_link_sent: dict[str, float] = {}
+
+
+def _email_sign_in_link(user_id: str) -> bool:
+    """Mail this let-in account its link (`/claim/<code>`) again, for a
+    sign-in by email (§916). True when a message went now or a moment ago;
+    False when mail is not set up or would not take it. Never raises."""
+    try:
+        now = time.time()
+        if now - _sign_in_link_sent.get(user_id, 0.0) < SIGN_IN_LINK_EVERY:
+            return True
+        account = ACCOUNTS.account(user_id) or {}
+        email = (account.get("email") or "").strip()
+        if not email or not mail_mod.status().get("available"):
+            return False
+        base, _home = _notice_bases()
+        link = waitlist_notify.claim_link(base, WAITLIST.ensure_claim_code(user_id))
+        ok = mail_mod.send(email, waitlist_notify.SIGN_IN_SUBJECT,
+                           waitlist_notify.sign_in_body(link))
+        if ok:
+            _sign_in_link_sent[user_id] = now
+        return bool(ok)
+    except Exception:  # noqa: BLE001 - a sign-in says what it can, never 500s
+        log.exception("could not mail a sign-in link")
+        return False
+
+
+def _link_sent_words(sent: bool) -> str:
+    if sent:
+        return ("We've emailed you a link. Open it on this device and FAM "
+                "opens with you signed in - no password needed.")
+    return ("This account has no password yet. Open FAM from the link in "
+            "your \"you're in\" email and you're signed in.")
 
 
 def _quota_snapshot(user: str, tier_name: str) -> dict:
@@ -3519,20 +3550,19 @@ async def auth_login(req: CredentialsRequest, request: Request) -> dict:
             listener = await asyncio.to_thread(ACCOUNTS.log_in_phone, req.phone,
                                                req.password)
     except accounts_mod.NoPasswordYet as exc:
-        # Let in off the waitlist with the email alone (§619, the owner
-        # 16/11): the email is the way in, and the app's first screen sets
-        # the password - no link, no inbox. Whatever was typed as a password
-        # is ignored: there is none to check. Anyone else (still waiting,
-        # Google/Apple, a phone) is told how *that* account gets in (§606).
-        # Never an admin account (`FAM_ADMIN_ACCOUNTS`): the email alone
-        # must not open /admin; an admin gets in by its link or Forgot password?.
-        if (_one_identifier(req) == "email" and _password_needed(exc.user_id)
-                and not _allowed_admin(ACCOUNTS.listener_of(exc.user_id))):
-            listener = await asyncio.to_thread(ACCOUNTS.signed_in_by_email,
-                                               exc.user_id)
-        else:
+        # Let in off the waitlist with the email alone (§916, the owner
+        # 12.16, reversing §619): the email alone no longer signs anybody
+        # in - until a password was set, anyone who knew a let-in address
+        # could. The let-in link is the way in, so a sign-in by email for
+        # such an account mails that link again and says so. Anyone else
+        # (still waiting, Google/Apple, a phone) is told how *that* account
+        # gets in (§606).
+        if _one_identifier(req) == "email" and _password_needed(exc.user_id):
+            sent = await asyncio.to_thread(_email_sign_in_link, exc.user_id)
             raise HTTPException(status_code=401,
-                                detail=_no_password_words(exc.user_id)) from exc
+                                detail=_link_sent_words(sent)) from exc
+        raise HTTPException(status_code=401,
+                            detail=_no_password_words(exc.user_id)) from exc
     except accounts_mod.AuthError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
     _auth_passed(tried)
@@ -6335,7 +6365,8 @@ def apple_app_site_association(team_id: str, bundle_id: str) -> Optional[dict]:
     """What iOS reads from this domain to trust the app (APP_STORE.md).
 
     `applinks`: a shared episode (`/s/<id>`), a mix (`/m/<id>`), a joint
-    mix's invite (`/j/<token>`, §541) or an invite to the door
+    mix's invite (`/j/<token>`, §541), the let-in link (`/claim/<code>`,
+    §916, which the app trades for a session) or an invite to the door
     (`/app?invite=<code>`, §735) opens in the app when it is installed,
     and in the browser - the landing page, which plays it, or the web app,
     which joins the mix - when it is not. `webcredentials`: the app may offer a FAM
@@ -6348,6 +6379,8 @@ def apple_app_site_association(team_id: str, bundle_id: str) -> Optional[dict]:
         "applinks": {"details": [{
             "appIDs": [app_id],
             "components": [{"/": "/s/*"}, {"/": "/m/*"}, {"/": "/j/*"},
+                           # The let-in link (§916): opens the app signed in.
+                           {"/": "/claim/*"},
                            # An invite to the app's door (§735): `/app?invite=`.
                            {"/": "/app", "?": {"invite": "?*"}}],
         }]},
@@ -7954,6 +7987,45 @@ async def support() -> HTMLResponse:
     return HTMLResponse(legal_page("support", settings.support_email))
 
 
+class LinkSignIn(BaseModel):
+    code: str = Field(..., min_length=8, max_length=64)
+    want_token: bool = False
+
+
+@app.post("/api/auth/link")
+async def auth_link(req: LinkSignIn, request: Request) -> dict:
+    """The let-in link, opened in the iPhone app (§916): `/claim/<code>` is
+    a universal link, and the app trades its code for a session here, as
+    `/claim/<code>` does for a browser.
+
+    The same rule as the link: it signs in only an account that has no other
+    way in (`_password_needed`: no password, no Google or Apple) - it
+    reached their own address or number, as a reset code would. For any
+    other account it is no way in, and says how that account signs in. The
+    free month is stamped as the link always has (`old-clients`)."""
+    _rate_limit(request)
+    user = await asyncio.to_thread(WAITLIST.claim_free_month, req.code)
+    if not user:
+        raise HTTPException(status_code=404,
+                            detail="That link doesn't work. Open the newest "
+                                   "one we sent you, or sign in with your email.")
+    if not await asyncio.to_thread(_password_needed, user):
+        providers = _signs_in_with_provider(user)
+        words = (f"This account signs in with {' or '.join(providers)}. Tap Log In "
+                 "and use that." if providers else
+                 "This account has a password. Tap Log In and sign in with it.")
+        raise HTTPException(status_code=409, detail=words)
+    listener = _admit_admin(ACCOUNTS.listener_of(user))
+    old = _session_token(request)
+    token, _user_id = ACCOUNTS.new_session(user)
+    if old:
+        ACCOUNTS.end_session(old)
+    request.state.set_session = token
+    return {**listener.as_dict(), "admin": _allowed_admin(listener),
+            "password_needed": False,
+            **_maybe_token(request, token, req.want_token)}
+
+
 @app.get("/claim/{code}", include_in_schema=False)
 async def claim_free_month(code: str, request: Request):
     """The link in "you're off the waitlist" (§587): claims the free month.
@@ -7963,12 +8035,14 @@ async def claim_free_month(code: str, request: Request):
     one account and does one harmless, idempotent thing to it. The month runs
     from the day the real app is published, never in the beta.
 
-    **And it is the way in for an account with no password** (§606): the
-    waitlist asks for the email alone, so somebody let in on another device
-    has nothing to sign in with. While the account has no password and no
-    Google or Apple (`_password_needed`), the link signs this browser in -
-    a fresh session, as `/api/auth/login` mints - and opens the app, whose
-    first screen is "Set your password". It arrived at their own address or
+    **And it is the way in for an account with no password** (§606, §916):
+    the waitlist asks for the email alone. While the account has no
+    password and no Google or Apple (`_password_needed`), the link signs
+    this browser in - a fresh session, as `/api/auth/login` mints - and
+    opens the app, straight into the first run: no password is asked first
+    (§916; Settings' "Set a password" is there whenever they want one). On
+    an iPhone with the app, the same link opens the app instead
+    (`applinks`, `/api/auth/link`). It arrived at their own address or
     number, as a reset code would. Once a password is set the link only
     claims the month again: it is never a standing way in.
     """
@@ -8748,6 +8822,9 @@ WAITLIST_OPEN_PATHS = frozenset({
     # A table demo's hand-off (§847): the device taking it has no account
     # yet; the one-use code an admin's start minted is its whole authority.
     "/api/demo/claim",
+    # The let-in link opened in the iPhone app (§916): the device has no
+    # session yet; the code is the link's whole authority, as at /claim.
+    "/api/auth/link",
 })
 #: Pages that are the app, sent to the waitlist instead while it is on. A
 #: shared *episode* (`/s/<id>`) is not here: anyone may listen to one, waitlist

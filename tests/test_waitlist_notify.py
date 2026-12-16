@@ -88,8 +88,10 @@ def test_drain_sends_both_with_the_claim_link_and_no_launch_date(acc, wl, outbox
     assert result == {"sent": 2, "failed": 0, "skipped": 0}
     (to, subject, body), = outbox["mail"]
     assert to == "e@fam.test" and "off the" in subject
-    assert f"https://familiarize.net/claim/{code}" in body
-    assert "the day the full FAM app is published" in body
+    # An account with a password signs in as it joined: the email opens
+    # the app; the link is no way in for it (§916), so it is not offered.
+    assert "/claim/" not in body and "Open FAM:\nhttps://familiarize.net" in body
+    assert "the day the full FAM app is published" in body and "nothing to claim" in body
     (number, text), = outbox["sms"]
     assert number == "+14155550101" and f"/claim/{code}" in text
     assert "from launch day" in text and "STOP" in text
@@ -143,7 +145,8 @@ def test_admin_grant_and_claim_page(world, outbox):
             break
         time.sleep(0.1)
     code = appmod.WAITLIST.notice_view(user)["claim_code"]
-    assert any(f"/claim/{code}" in m[2] for m in outbox["mail"])
+    # Joined with a password: told to sign in as it joined (§916).
+    assert any("Sign in the way you joined" in m[2] for m in outbox["mail"])
     guest = TestClient(appmod.app)
     page = guest.get(f"/claim/{code}")
     assert page.status_code == 200 and "free month is claimed" in page.text
@@ -218,19 +221,20 @@ def test_auth_me_carries_it_and_the_button_claims(world):
     assert TestClient(appmod.app).post("/api/free-month/claim").status_code in (401, 403)
 
 
-def test_both_apps_draw_the_card_with_the_same_words():
+def test_neither_app_asks_anybody_to_claim_the_month_916():
+    """§916: every account has the month (§656), so neither app draws a
+    card to claim it; the web's slot asks free ears after a first episode."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     web = open(os.path.join(root, "static", "index.html"), encoding="utf-8").read()
     ios = open(os.path.join(root, "ios", "FAM", "FAM", "Views", "DailyView.swift"),
                encoding="utf-8").read()
-    api = open(os.path.join(root, "ios", "FAM", "FAM", "API.swift"), encoding="utf-8").read()
-    assert 'id="freeMonthCard"' in web and "/api/free-month/claim" in web
-    assert "FreeMonthCard()" in ios and "api/v1/free-month/claim" in api
-    for words in ("Claim your free month of FAM Plus", "Claim free month",
-                  "A month of FAM Plus is yours",
-                  "It starts the day the full FAM app is published.",
-                  "Nothing to pay, and nothing is billed after."):
-        assert words in web and words in ios, words
+    assert 'id="freeMonthCard"' in web and "/api/free-month/claim" not in web
+    assert "FreeMonthCard" not in ios
+    for words in ("Claim your free month", "Claim free month"):
+        assert words not in web and words not in ios, words
+    card = web[web.index("var TimesCard = (function(){"):][:2400]
+    assert "When do you have a free ear?" in card and "Onboarding.editTimes()" in card
+    assert "TimesCard.heard()" in web and "TimesCard.owe()" in web
 
 
 # --- one text, ever (§597) --------------------------------------------------
@@ -346,9 +350,9 @@ def test_sms_sorts_its_failures(monkeypatch):
 
 
 def test_an_email_only_join_is_told_to_sign_in_with_its_email(acc, wl, outbox):
-    """§619: the waitlist asks no password, so the let-in notice sends them
-    to the app with their email - the password is set there, never through
-    the link - and the text stays one segment."""
+    """§916 (the owner 12.16, after §619): the waitlist asks no password, so
+    the let-in notice's link is their way in - one tap, signed in, no
+    password - and the text stays one segment."""
     acc.sign_up("np", "np@fam.test", "", passwordless=True)
     with acc._conn() as c:
         c.execute("UPDATE accounts SET phone = '+14155550102' WHERE user_id = 'np'")
@@ -357,12 +361,12 @@ def test_an_email_only_join_is_told_to_sign_in_with_its_email(acc, wl, outbox):
     assert view["can_sign_in"] is False
     waitlist_notify.drain(wl, "https://familiarize.net", "https://familiarize.net")
     (_to, _subject, body), = outbox["mail"]
-    assert "Sign in with this email address" in body and "set your password" in body
-    assert "leave the password empty" in body
-    assert "Open this link to sign in" not in body
+    assert "already signed in" in body and "no password needed" in body
+    assert "leave the password empty" not in body and "set your password" not in body
     assert f"/claim/{view['claim_code']}" in body and "Sign in the way you joined" not in body
     (_number, text), = outbox["sms"]
-    assert "Sign in with your email" in text and len(text) <= 160
+    assert "signed in" in text and f"/claim/{view['claim_code']}" in text
+    assert len(text) <= 160
 
 
 def test_a_google_or_apple_account_keeps_sign_in_the_way_you_joined(acc, wl, outbox):

@@ -339,6 +339,9 @@ final class AppModel: ObservableObject {
     /// waits in `heldDemoCode` (§847).
     private var opened = false
     private var heldDemoCode: String?
+    /// The let-in link's code (§916), held the same way until launch has
+    /// asked who this is - else launch's answer could land after it.
+    private var heldSignInCode: String?
     private var demoClaiming = false
     /// A shared episode (`/s/<id>`) opened by somebody not let in yet - signed
     /// out or on the waitlist: the listen page's own screen
@@ -848,6 +851,10 @@ final class AppModel: ObservableObject {
             heldDemoCode = nil
             await claimDemo(code: code)
         }
+        if let code = heldSignInCode {
+            heldSignInCode = nil
+            await signInWithLink(code: code)
+        }
     }
 
     /// `fam://demo?code=…` (§847), the link the admin's demo page shows:
@@ -955,6 +962,30 @@ final class AppModel: ObservableObject {
             return false
         }
         return await askWho(introPlayed: introPlayed)
+    }
+
+    /// The let-in link (`/claim/<code>`, §916): now if the app has opened,
+    /// else once launch is done (`launch`).
+    func openSignInLink(code: String) {
+        if opened {
+            Task { await signInWithLink(code: code) }
+        } else {
+            heldSignInCode = code
+        }
+    }
+
+    /// The let-in link opened the app (§916): signed in with no Log In and
+    /// no password, straight into the first run. Whatever the phone was
+    /// signed in as before is put aside, as a sign-in does.
+    func signInWithLink(code: String) async {
+        do {
+            let who = try await api.signInWithLink(code: code)
+            arrive(who)
+            await afterSignIn(toast: "You're in")
+        } catch {
+            nowPlaying.say((error as? LocalizedError)?.errorDescription
+                           ?? "That link didn't open FAM. Try it again.")
+        }
     }
 
     func signIn(email: String, password: String) async throws {

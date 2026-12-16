@@ -145,6 +145,17 @@ final class FAMAPI: @unchecked Sendable {
 
     /// Sign in with email and password. The token comes back in the body
     /// only because it is asked for (`want_token`), and goes to the Keychain.
+    /// The let-in link (`/claim/<code>`, §916) opened in the app: its code
+    /// becomes this phone's session, for an account that joined with the
+    /// email alone. Any other account is a 409 whose words say how it signs
+    /// in; a code that names nobody a 404.
+    func signInWithLink(code: String) async throws -> Listener {
+        let who = try await send("POST", "api/v1/auth/link",
+                                 body: ["code": code, "want_token": true], as: Listener.self)
+        if let fresh = who.sessionToken { token = fresh }
+        return who
+    }
+
     func signIn(email: String, password: String) async throws -> Listener {
         let who = try await send("POST", "api/v1/auth/login",
                                  body: ["email": email, "password": password, "want_token": true],

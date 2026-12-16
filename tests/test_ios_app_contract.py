@@ -963,7 +963,9 @@ def test_the_join_asks_no_password_and_a_let_in_account_sets_one_first_606():
     assert "let passwordNeeded: Bool?" in _api()
     you = _swift("YourFAM.swift")
     begin = you[you.index("func beginEntry("):you.index("func finishEntry()")]
-    assert begin.index("passwordNeeded == true") < begin.index("api.preferences()")
+    # §916: nothing routes to it any more - the let-in link signs them in,
+    # and a password is Settings'. The screen is kept for an old route.
+    assert "passwordNeeded == true" not in begin
     assert "case .password:\n                    PasswordFirstView()" in _swift("FAMApp.swift")
     door = _swift("Views", "FrontDoor.swift")
     assert "struct PasswordFirstView: View" in door and "WaitlistPasswordCard" not in door
@@ -985,7 +987,28 @@ def test_the_first_password_is_typed_twice_and_the_email_alone_signs_in_619():
     act = auth[auth.index("private func logIn() async"):]
     act = act[:act.index("\n    }\n")]
     assert "password.isEmpty" not in act
-    assert "Just off the waitlist? Leave the password empty" in auth
+    # §916: the email alone no longer signs in; the note points at the link.
+    assert "Leave the password empty" not in auth
+    assert "Just off the waitlist? Open the link in your" in auth
+
+
+def test_the_let_in_link_opens_the_app_signed_in_916():
+    """§916: `/claim/<code>` is a universal link; the app trades its code
+    for a session (`/api/auth/link`) whatever screen it is on, then goes
+    into the first run with no password asked."""
+    links = _swift("AppLinks.swift")
+    assert 'case "claim": return .signIn(value)' in links
+    opened = links[links.index("func openLink(_ url: URL)"):]
+    assert opened.index("if case .signIn(let code) = link") < opened.index("pendingLink = url")
+    assert 'send("POST", "api/v1/auth/link"' in _api()
+    model = _swift("AppModel.swift")
+    signin = model[model.index("func signInWithLink(code: String) async {"):][:500]
+    assert "arrive(who)" in signin and "afterSignIn" in signin
+    # Held until launch has asked who this is, as the demo link is.
+    launch = model[model.index("func launch() async {"):][:500]
+    assert "heldSignInCode" in launch and "openSignInLink(code: code)" in links
+    door = _swift("Views", "Door.swift")
+    assert "case .member: return [.profile, .topics]" in door
 
 
 # --- The tour (§594, §595) ---------------------------------------------------

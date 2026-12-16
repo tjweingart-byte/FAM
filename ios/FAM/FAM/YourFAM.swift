@@ -482,11 +482,9 @@ extension AppModel {
             entry = nil
             return
         }
-        // A password first (§606), before anything the first run asks.
-        if listener?.passwordNeeded == true {
-            entry = .password
-            return
-        }
+        // No password first (§916, reversing §606): the let-in link signs
+        // them in, and Settings' "Set a password" is there whenever they
+        // want one. `.password` stays for nothing but an old route.
         entry = .checking
         guard let prefs = try? await api.preferences() else {
             entry = nil

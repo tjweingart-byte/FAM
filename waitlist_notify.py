@@ -4,13 +4,19 @@ Letting a person in used to change one column and tell Viral Loops; the
 person found out only by trying to sign in. Now `Waitlist.grant` queues a
 notice per channel the account has - `notify_email`, `notify_sms` - in the
 waitlist outbox, and this drains them: an email to the address, a text to
-the phone, each carrying `/claim/<code>`, the link that claims the free
-month.
+the phone, each carrying `/claim/<code>`.
 
-* **The month starts when the real app is published**, never in the beta:
-  claiming stamps the same `free_month_earned_at` five friends earn, and the
-  month runs from the admin-set launch day (`free_month_starts`). The words
-  say so, and say the dates once they are set.
+* **One tap in** (§916, the owner 12.16: the sign-up after being let in was
+  "way too much work"): for an account that joined with the email alone,
+  `/claim/<code>` *is* the way in - opened on the iPhone it opens the app
+  signed in (a universal link, `POST /api/auth/link`), anywhere else the
+  web app signed in. No Log In, no empty password, no password to set
+  first; a password is Settings' "Set a password", whenever they like.
+  An account with a password, Google or Apple signs in the way it joined.
+* **The free month is nothing to claim.** Since §656 every account has it
+  from the admin-set launch day (`free_month_starts`); the words say when
+  it starts, and nothing asks them to do anything for it. The link still
+  stamps `free_month_earned_at` as it always did (`old-clients`).
 * **Never lost:** a send that fails (or a server with no mail or texting set
   up yet) is retried on the outbox's delays and stays counted on /admin.
 * **Nothing about the account but its own name** goes in a message.
@@ -48,26 +54,43 @@ def claim_link(base: str, code: str) -> str:
     return f"{base.rstrip('/')}/claim/{code}"
 
 
+#: The message a sign-in by email sends a let-in account (§916): its link
+#: again, nothing else.
+SIGN_IN_SUBJECT = "Your link to open FAM"
+
+
+def sign_in_body(link: str) -> str:
+    return ("Here's your link to open FAM. Tap it on the device you want to "
+            "use and you're signed in - no password needed:\n\n"
+            f"{link}\n\n"
+            "Want a password too? Set one any time in Settings.\n\n"
+            "If you didn't ask for this, you can ignore it.\n- The FAM team\n")
+
+
 def _when(starts: float) -> str:
     if not starts:
-        return "It starts the day the full FAM app is published."
+        return "It starts by itself the day the full FAM app is published."
     t = time.gmtime(starts)
     day = f"{time.strftime('%B', t)} {t.tm_mday}, {t.tm_year}"
-    return f"It starts on {day}, the day the full FAM app is published."
+    return f"It starts by itself on {day}, the day the full FAM app is published."
+
+
+#: What the month card says under `_when` (§916): there is nothing to do.
+MONTH_NOTHING_TO_DO = ("It's already on your account - nothing to claim, "
+                       "nothing to pay, and nothing is billed after.")
 
 
 def _sign_in_words(can_sign_in: bool) -> str:
-    """Step three, the same on the iPhone and the web: both doors have
-    Log In at the top right, beside Get Started, which would make a second
-    account (§744: the owner's tester tapped the wrong one)."""
+    """The last step, the same on the iPhone and the web. An account that
+    joined with the email alone taps the link and is in (§916); one with a
+    password, Google or Apple signs in the way it joined - Log In at the top
+    right, never Get Started, which would make a second account (§744)."""
     if can_sign_in:
         return ("Open FAM and tap Log In at the top right - not Get "
                 "Started, which is for new accounts. Sign in the way you "
                 "joined.")
-    return ("Open FAM and tap Log In at the top right - not Get Started, "
-            "which is for new accounts. Sign in with this email address "
-            "and leave the password empty; the first thing it asks is to "
-            "set your password.")
+    return ("Tap Open FAM below on your iPhone. It opens FAM with you "
+            "already signed in - no password needed.")
 
 
 def beta_steps(testflight: str, can_sign_in: bool = True) -> str:
@@ -86,29 +109,39 @@ def beta_steps(testflight: str, can_sign_in: bool = True) -> str:
             f"3. {_sign_in_words(can_sign_in)}\n\n")
 
 
+def _open_line(link: str, home: str, can_sign_in: bool) -> str:
+    """Where the last step's tap goes: the sign-in link for an account it
+    signs in (§916), else the web app."""
+    return f"Open FAM:\n{link if not can_sign_in else home}\n\n"
+
+
 def email_body(name: str, link: str, home: str, starts: float,
                can_sign_in: bool = True, testflight: str = "") -> str:
     """The let-in email's plain text, for a mail app that does not draw
     `email_html`. An account that joined with the email alone has no
-    password (§606); it signs in with that email and the app's first
-    screen sets one (§619) - the email is a notice, never a step."""
+    password (§606): the link signs it in, on the iPhone or anywhere else
+    (§916) - one tap, and the app is open."""
     hello = f"Hi {name}!" if name else "Hi!"
     beta = beta_steps(testflight, can_sign_in)
+    opening = _open_line(link, home, can_sign_in)
     if beta:
-        web = ("Not on an iPhone? FAM works in your browser too: open "
-               f"{home} and tap Log In.\n\n")
+        web = ("Not on an iPhone? FAM works in your browser too: "
+               + ("open the same link on your computer and you're signed "
+                  "in.\n\n" if not can_sign_in
+                  else f"open {home} and tap Log In.\n\n"))
     else:
-        web = ("Open FAM in your browser:\n"
-               f"{home}\n"
-               f"{_sign_in_words(can_sign_in)}\n\n")
+        # No iPhone beta to name (§720): the link and what it does.
+        opening = (("Tap the link below and FAM opens with you already "
+                    "signed in - no password needed.\n\n" if not can_sign_in
+                    else _sign_in_words(can_sign_in) + "\n\n") + opening)
+        web = ""
     return (f"{hello}\n\n"
             "Great news: you're off the waitlist. FAM is open to you now, "
             "and we can't wait for you to hear it.\n\n"
-            f"{beta}{web}"
+            f"{beta}{opening}{web if beta else ''}"
             "YOUR FREE MONTH OF FAM PLUS\n"
             "As one of the first in, you get a month of FAM Plus free. "
-            f"Claim it here:\n{link}\n"
-            f"{_when(starts)} Nothing to pay, and nothing is billed after.\n\n"
+            f"{_when(starts)} {MONTH_NOTHING_TO_DO}\n\n"
             "Welcome to FAM.\n- The FAM team\n")
 
 
@@ -223,21 +256,25 @@ def email_html(name: str, link: str, home: str, starts: float,
     """The let-in email as people see it (§744, the owner 12.3: "more
     enthusiastic and have more clear directions on how to download
     TestFlight and the app"): what changed, then the three steps, each with
-    a picture of what to tap and one button, then the free month. Without
-    `TESTFLIGHT_URL` it names no iPhone app (§720) and sends them to the
-    web app instead."""
+    one button, then the free month - said, never a button (§916). The last
+    step's Open FAM is the sign-in link for an account that joined with the
+    email alone. Without `TESTFLIGHT_URL` it names no iPhone app (§720)."""
     hello = f"Hi {escape(name)}!" if name else "Hi!"
     # `home` is the web app itself (`app._notice_bases`: `.../app`).
     app_url = home
     if can_sign_in:
+        # A password, Google or Apple: signed in the way they joined (§744).
         sign_in = ("Tap <b>Log In</b> at the top right &mdash; not Get Started, "
                    "which is for new accounts &mdash; and sign in the way you "
                    "joined.")
+        last = ("Open FAM and log in", sign_in, _picture_log_in(),
+                _button(app_url, "Open FAM"))
     else:
-        sign_in = ("Tap <b>Log In</b> at the top right &mdash; not Get Started, "
-                   "which is for new accounts. Sign in with this email address "
-                   "and <b>leave the password empty</b>; the first thing it asks "
-                   "is to set your password.")
+        # The email alone (§916): the link signs them in, one tap.
+        last = ("Open FAM",
+                "Tap the button on your iPhone. FAM opens with you "
+                "<b>already signed in</b> &mdash; no password needed.",
+                "", _button(link, "Open FAM"))
     if testflight:
         lede = ("Getting FAM on your iPhone takes about two minutes. FAM is in "
                 "beta, so it comes through <b>TestFlight</b>, Apple&rsquo;s free "
@@ -251,15 +288,23 @@ def email_html(name: str, link: str, home: str, starts: float,
                     "On the <b>same iPhone</b>, tap the button below. TestFlight "
                     "opens: tap <b>Accept</b>, then <b>Install</b>.",
                     _picture_join(), _button(testflight, "Join the FAM beta"))
-            + _step(3, "Open FAM and log in", sign_in, _picture_log_in()))
-        web = (f'Not on an iPhone? FAM works in your browser too: '
-               f'<a href="{escape(app_url)}" style="color:{_DEEP};">'
-               f'{escape(app_url)}</a> &mdash; tap Log In.')
+            + _step(3, *last))
+        if can_sign_in:
+            web = (f'Not on an iPhone? FAM works in your browser too: '
+                   f'<a href="{escape(app_url)}" style="color:{_DEEP};">'
+                   f'{escape(app_url)}</a> &mdash; tap Log In.')
+        else:
+            web = ("Not on an iPhone? FAM works in your browser too: tap "
+                   "Open FAM on your computer and you&rsquo;re signed in.")
     else:
         lede = "Here&rsquo;s how to get in:"
-        steps = _step(1, "Open FAM and log in", sign_in, _picture_log_in(),
-                      _button(app_url, "Open FAM"))
+        if not can_sign_in:
+            last = ("Open FAM", "Tap the button. FAM opens with you "
+                    "<b>already signed in</b> &mdash; no password needed.",
+                    "", last[3])
+        steps = _step(1, *last)
         web = ""
+    # Nothing to claim (§916): every account has the month (§656).
     month = (f'<tr><td style="padding:6px 0 14px;"><table role="presentation" '
              f'cellpadding="0" cellspacing="0" border="0" width="100%" style="'
              f'background:{_INK};border-radius:18px;"><tr><td style="padding:22px;">'
@@ -269,8 +314,8 @@ def email_html(name: str, link: str, home: str, starts: float,
              f'font-size:21px;font-weight:700;color:#F4EFE4;margin-top:6px;">'
              f'A free month of FAM Plus</div><div style="font-family:{_FONT};'
              f'font-size:14px;line-height:1.5;color:#ABA3C4;margin-top:6px;">'
-             f'{escape(_when(starts))} Nothing to pay, and nothing is billed after.'
-             f'</div>{_button(link, "Claim my free month")}</td></tr></table></td></tr>')
+             f'{escape(_when(starts))} {escape(MONTH_NOTHING_TO_DO)}'
+             f'</div></td></tr></table></td></tr>')
     foot = (f'<tr><td style="padding:8px 4px 0;font-family:{_FONT};font-size:13px;'
             f'line-height:1.5;color:{_MUTED};">{web}{"<br><br>" if web else ""}'
             f'Welcome to FAM.<br>&mdash; The FAM team</td></tr>')
@@ -297,15 +342,17 @@ def email_html(name: str, link: str, home: str, starts: float,
 
 
 def sms_body(link: str, starts: float, can_sign_in: bool = True) -> str:
-    """One SMS segment (160 GSM characters) with today's link length."""
+    """One SMS segment (160 GSM characters) with today's link length. For
+    an account that joined with the email alone the link signs it in
+    (§916); the free month is said, never claimed."""
     t = time.gmtime(starts)
     when = "from launch day" if not starts else \
         f"from {time.strftime('%b', t)} {t.tm_mday}"
     if not can_sign_in:
-        return (f"FAM: you're in! Sign in with your email. Free month "
-                f"of Plus ({when}): {link} Reply STOP to opt out.")
-    return (f"FAM: you're off the waitlist! Claim a free month of Plus "
-            f"({when}): {link} Reply STOP to opt out.")
+        return (f"FAM: you're in! Tap to open FAM, signed in: {link} "
+                f"Free month of Plus {when}. Reply STOP to opt out.")
+    return (f"FAM: you're off the waitlist! Open FAM: {link} "
+            f"Free month of Plus {when}. Reply STOP to opt out.")
 
 
 def _why(sender, otherwise: str) -> str:
