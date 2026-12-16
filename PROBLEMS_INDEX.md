@@ -912,3 +912,4 @@ and `limit` = Lines.
 | 55104 | 51 | 919. The score check, S1.2: three patterns stop matching what they are not (2026-12-16) |
 | 55155 | 54 | 920. The score check, S1.3: it asks whose sentence it is (2026-12-16) |
 | 55209 | 69 | 921. The score check, S2: reporting owns every other game (2026-12-16) |
+| 55278 | 19 | 922. The score check: a period with no scoreboard stays held (2026-12-16) |

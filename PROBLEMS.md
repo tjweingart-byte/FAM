@@ -55274,3 +55274,22 @@ their capitalised names, so "Man City" in a script does not meet
 the fourth quarter this year" is still mended to "...this year" with no
 scoreboard: "this year" is not history to the guard, and making it so would
 let "their fourth win this season, 24-17" past the score check.
+
+## 922. The score check: a period with no scoreboard stays held (2026-12-16)
+
+**The owner, 12.16**, asked whether a period said with no scoreboard should
+stay held unless reporting says the game is over (§920's deviation from
+`docs/SCORE_CHECK_PLAN.md` S1.3, which would hold only a period said as
+now): **"Keep it held."**
+
+So the rule stands as built in §920 and §921: with no scoreboard, or in a
+sentence about another game, a period is removed (or cut from its sentence)
+unless a dated source of a search grade reports that game as decided
+(S2.2); a period said as now, who is ahead and "under way" are removed
+whatever the reporting says. §883's and §903's pinned tests keep it. The
+plan's F1 row "Sinner dropped the second set before closing it out" is not
+expected to be spoken with no scoreboard and no reporting; it is spoken
+when reporting says the match is over (`test_s22_...`).
+
+No code changed but a comment in `score_guard.why_not` naming this
+decision, and the plan's S1.3 is read with it.

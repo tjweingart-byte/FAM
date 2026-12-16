@@ -273,6 +273,9 @@ pairs, periods, leader and winner. Every other sentence goes to S2.
 With no scoreboard at all there is no "its own game": every sentence goes
 to S2, and the live-state rules (period now, who leads now, under way)
 still remove as today.
+> **Decided 12.16 (PROBLEMS.md §922):** a period with no scoreboard is
+> still held, said as now or not, unless reporting says the game is over
+> (S2.2). "Keep it held."
 *Tests:* the three scripts of F4: the recap keeps "tied for the best
 record" and "the 3-2 Dolphins" (subject to S2); the news script keeps its
 MVP, injury and standings lines.

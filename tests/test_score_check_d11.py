@@ -212,8 +212,8 @@ def _f1_cases():
     for board in ("none", "final"):
         for sentence in F1:
             # A period with no scoreboard and no reporting that the match
-            # is over: held, as §883 pins (PROBLEMS.md §920; the plan would
-            # free it). S2.2 frees it when reporting says it finished.
+            # is over: held, as §883 pins and the owner kept, 12.16 (PROBLEMS.md
+            # §922). S2.2 frees it when reporting says it finished.
             if board == "none" and sentence.startswith("Sinner"):
                 continue
             else:
