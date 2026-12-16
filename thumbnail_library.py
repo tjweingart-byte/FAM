@@ -352,7 +352,7 @@ def item_blob(store, item_id: str) -> Optional[tuple[bytes, str]]:
 def image_url(item: dict) -> str:
     """Where the admin pages fetch a library picture. The sha is the
     version: a library picture's bytes never change."""
-    return (f"/api/admin/thumbnails/library/{item['id']}/image"
+    return (f"/api/admin/thumbnail-library/{item['id']}/image"
             f"?v={item['sha256'][:12]}")
 
 
@@ -776,7 +776,9 @@ def node_state(store, tree, node_id: str) -> dict:
 
     if not exists(tree, node_id):
         raise LibraryError("This category no longer exists.", 404)
-    sync(store, tree, [node_id])
+    # Every row, not only this one: "also used by" counts the others. Once
+    # filed, a row costs one comparison.
+    sync(store, tree)
     path = path_of(tree, node_id)
     snap = _snapshot(store, node_id)
     current = _current_id(snap)

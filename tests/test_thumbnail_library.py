@@ -244,3 +244,196 @@ def test_a_replaced_picture_stays_in_the_bucket_while_the_library_holds_it(tree,
     nba = image_store.pointer_name(th.store().blob("nba")[0])
     _put("nba", _img("WEBP", color=(0, 250, 0)))
     assert nba not in bucket.objects
+
+
+# ---------------------------------------------------------------- endpoints
+
+@pytest.fixture
+def client(monkeypatch):
+    import app as appmod
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(appmod, "ADMIN_TOKEN", "secret")
+    monkeypatch.setattr(appmod, "_rate_limit", lambda request: None)
+    return TestClient(appmod.app)
+
+
+ADMIN = {"X-Admin-Token": "secret"}
+
+
+def _data_url(data, mime="image/png"):
+    import base64
+
+    return f"data:{mime};base64," + base64.b64encode(data).decode()
+
+
+def _upload(client, node, data=None, mime="image/png", filename="stadium_night.png",
+            headers=ADMIN):
+    return client.post("/api/admin/categories/thumbnail/upload",
+                       json={"node": node, "filename": filename,
+                             "image": _data_url(data or _img(), mime)},
+                       headers=headers)
+
+
+def test_every_endpoint_refuses_a_non_admin(tree, client):
+    _put("golf")
+    assert client.get("/api/admin/categories/thumbnail?node=golf").status_code == 404
+    assert _upload(client, "golf", headers={}).status_code == 404
+    assert client.put("/api/admin/categories/thumbnail",
+                      json={"node": "golf", "thumbnailId": "x"}).status_code == 404
+    assert client.get("/api/admin/thumbnail-library").status_code == 404
+    assert client.get("/api/admin/thumbnail-library/abc/image").status_code == 404
+    assert th.store().blob("golf") is not None
+
+
+def test_the_popup_state_of_a_category_with_a_picture(tree, client):
+    _put("college football")
+    _put("nfl", th.store().blob("college football")[0])      # shares it
+    r = client.get("/api/admin/categories/thumbnail?node=college football", headers=ADMIN)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert [p["label"] for p in body["path"]] == ["Sport", "american football", "college football"]
+    assert body["thumbnail"]["width"] == 480 and body["inherited"] is None
+    assert [o["id"] for o in body["also_used_by"]] == ["nfl"]
+    assert body["spec"]["min_width"] == 480
+    got = client.get(body["thumbnail"]["url"], headers=ADMIN)
+    assert got.status_code == 200, (body["thumbnail"]["url"], got.text)
+
+
+def test_a_category_without_its_own_picture_says_whose_it_borrows(tree, client):
+    _put("american football")
+    body = client.get("/api/admin/categories/thumbnail?node=nfl", headers=ADMIN).json()
+    assert body["thumbnail"] is None
+    assert body["inherited"]["id"] == "american football"
+    gone = client.get("/api/admin/categories/thumbnail?node=no such thing", headers=ADMIN)
+    assert gone.status_code == 404 and "no longer exists" in gone.json()["error"]
+
+
+def test_a_facet_has_a_popup_of_its_own(tree, client):
+    _put("sports")
+    body = client.get("/api/admin/categories/thumbnail?node=sports", headers=ADMIN).json()
+    assert body["is_facet"] and body["label"] == "Sport" and body["thumbnail"]
+
+
+def test_a_valid_upload_replaces_the_picture_at_once(tree, client):
+    _put("golf")
+    old_url = th.url_for("golf", th.store().approved()["golf"][0])
+    r = _upload(client, "golf", _img(size=(960, 720), color=(10, 200, 10)))
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["reused"] is False and body["previous_thumbnail_id"]
+    cat = body["category"]
+    assert cat["thumbnail"]["id"] == body["thumbnail_id"]
+    assert cat["thumbnail"]["title"] == "Stadium night"
+    assert cat["thumbnail"]["live_url"] != old_url
+    served = client.get(cat["thumbnail"]["live_url"])
+    assert served.status_code == 200 and lib.sniff(served.content) == "WebP"
+    # The replaced picture is still in the library, unused, and choosable.
+    old = [i for i in lib.library(th.store()) if i["id"] == body["previous_thumbnail_id"]]
+    assert old and old[0]["used_by"] == []
+
+
+@pytest.mark.parametrize("data,mime,code", [
+    (_img("GIF"), "image/png", "wrong_type"),          # a GIF called a PNG
+    (_img(size=(1000, 1000)), "image/png", "wrong_aspect"),
+    (_img(size=(320, 240)), "image/png", "too_small"),
+    (b"not a picture", "image/png", "unreadable"),
+])
+def test_each_bad_file_is_refused_with_its_reason_and_changes_nothing(tree, client, data, mime, code):
+    _put("golf")
+    before = (th.store().blob("golf"), th.store().approved()["golf"])
+    r = _upload(client, "golf", data, mime)
+    assert r.status_code == 422
+    assert r.json()["code"] == code and r.json()["error"] == lib.check(data)["message"]
+    assert (th.store().blob("golf"), th.store().approved()["golf"]) == before
+    assert lib.history(th.store(), "golf") == []
+
+
+def test_too_large_a_file_is_refused_by_the_server(tree, client):
+    _put("golf")
+    big = b"\x89PNG\r\n\x1a\n" + os.urandom(lib.SPEC["max_bytes"] + 100)
+    r = _upload(client, "golf", big)
+    assert r.status_code == 422 and r.json()["code"] == "too_large"
+
+
+def test_a_file_already_in_the_library_is_reused(tree, client):
+    _put("golf")
+    _put("nba")
+    first = _upload(client, "golf", _img(color=(5, 6, 7))).json()
+    again = _upload(client, "nba", _img(color=(5, 6, 7))).json()
+    assert again["reused"] is True and again["thumbnail_id"] == first["thumbnail_id"]
+    item = [i for i in lib.library(th.store()) if i["id"] == first["thumbnail_id"]][0]
+    assert sorted(item["used_by"]) == ["golf", "nba"]
+
+
+def test_undo_puts_the_picture_back(tree, client):
+    _put("golf")
+    before = th.store().image("golf")
+    up = _upload(client, "golf").json()
+    r = client.put("/api/admin/categories/thumbnail",
+                   json={"node": "golf", "undo": up["history_id"]}, headers=ADMIN)
+    assert r.status_code == 200, r.text
+    assert th.store().image("golf") == before
+    assert r.json()["category"]["thumbnail"]["id"] == up["previous_thumbnail_id"]
+    methods = [h["method"] for h in lib.history(th.store(), "golf")]
+    assert methods == ["undo", "upload"]
+
+
+def test_undo_back_to_no_picture(tree, client):
+    up = _upload(client, "golf").json()
+    assert up["previous_thumbnail_id"] is None
+    r = client.put("/api/admin/categories/thumbnail",
+                   json={"node": "golf", "undo": up["history_id"]}, headers=ADMIN)
+    assert r.status_code == 200
+    assert th.store().get("golf") is None and "golf" not in th.store().approved()
+    assert r.json()["category"]["thumbnail"] is None
+
+
+def test_undo_refuses_once_someone_changed_it_since(tree, client):
+    first = _upload(client, "golf", _img(color=(1, 1, 1))).json()
+    _upload(client, "golf", _img(color=(2, 2, 2)))
+    r = client.put("/api/admin/categories/thumbnail",
+                   json={"node": "golf", "undo": first["history_id"]}, headers=ADMIN)
+    assert r.status_code == 409
+
+
+def test_choosing_from_the_library_assigns_without_touching_the_others(tree, client):
+    _put("golf")
+    _put("nba")
+    lib.sync(th.store(), tree)
+    golf_id = th.store()._conn().execute(
+        "SELECT library_id FROM thumbnails WHERE node_id='golf'").fetchone()[0]
+    nba_before = th.store().image("nba")
+    r = client.put("/api/admin/categories/thumbnail",
+                   json={"node": "tennis", "thumbnailId": golf_id}, headers=ADMIN)
+    assert r.status_code == 200, r.text
+    assert th.store().image("tennis") == th.store().image("golf")
+    assert th.store().image("nba") == nba_before
+    assert [h["method"] for h in lib.history(th.store(), "tennis")] == ["picked"]
+    # Uploading for golf afterwards leaves tennis on the old picture.
+    _upload(client, "golf")
+    assert th.store().image("tennis") != th.store().image("golf")
+    missing = client.put("/api/admin/categories/thumbnail",
+                         json={"node": "golf", "thumbnailId": "ffff"}, headers=ADMIN)
+    assert missing.status_code == 404
+
+
+def test_the_library_lists_everything_with_history_for_a_category(tree, client):
+    _put("golf")
+    _upload(client, "golf")
+    body = client.get("/api/admin/thumbnail-library?for=golf", headers=ADMIN).json()
+    assert len(body["items"]) == 2 and body["spec"] == lib.SPEC
+    assert [h["method"] for h in body["history"]] == ["upload"]
+    item = body["items"][0]
+    for key in ("id", "title", "preview_url", "url", "width", "height", "mime",
+                "hue", "saturation", "lightness", "created_at",
+                "origin_category_id", "used_by"):
+        assert key in item
+
+
+def test_the_thumbnails_page_still_uploads_its_own_way(tree, client):
+    _put("golf")
+    r = client.post("/api/admin/thumbnails/upload",
+                    json={"node": "golf", "mode": "add",
+                          "image": _data_url(_img(size=(800, 800)))}, headers=ADMIN)
+    assert r.status_code == 200 and r.json()["node"] == "golf#2"
