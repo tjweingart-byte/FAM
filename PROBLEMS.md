@@ -55556,3 +55556,53 @@ carry no live block and are unchanged.
 test finds any finished game of the team, so "how are the Bills doing"
 with last week's recap in the packet is told the result may be given - as
 that day's, named, which is true; still no current state.
+
+## 928. The score check, S5: the first paid run, before and after (2026-12-16)
+
+The owner's "Run S5 paid check". `tools/length_eval.py --topics
+tools/length_eval_sports.txt` through `writing.yml`, twice at once: on Main
+(run 49876161789, before D11) and on this branch (run 49876166024, after).
+Eight sports topics, each written legacy and content-driven: 16 scripts a
+run. Writer spend $0.076 and $0.074 (research not counted). The two runs
+write different scripts, so the counts compare rough, not sentence for
+sentence; `length_eval` now records the check's decisions per episode.
+
+| | removed | altered |
+|---|---|---|
+| before (Main, from the job log's warnings) | 17 | 4 |
+| after (this branch) | 7 | 3 |
+
+Before, read: nearly every removal was the Premier League title race and
+league tables held as "who is ahead" on a final board ("Arsenal's lead is
+real...", "the table is level on matches", "Madrid lead with 18 points"),
+plus results with no scoreboard ("North Texas beat Buffalo forty-four to
+thirty-five").
+
+After, read, every one:
+
+- *Should have been said (7 removals):* "Their lead is the only thing
+  about this table that looks settled" (a table, not a game); "The Celtics
+  won by thirty-one on Monday, so tonight is a second meeting in four days"
+  (twice: Monday's result held as tonight's because the sentence says
+  tonight); "the College Football Playoff's first round is now set" and
+  "...first round opens Friday night" (a playoff round, not a game's
+  period); "Boise State at Texas at three-thirty" (a kickoff read as a
+  3-30 score); "Liverpool lost at home to Porto after surrendering a lead,
+  and dropped to seventh, a point behind Dortmund" (a finished game's
+  story and a table).
+- *Altered, and left whole sentences (3):* the NBA Cup final's 94-84 cut
+  from "The Boston Celtics won the NBA Cup last Friday" (true, from a game
+  before the board's - S1.3 owns by team, not by game); "in a half" cut
+  twice from the Cowboys' offside record at Seattle.
+- *Right to remove:* none found in this run; F3's planted claims are
+  pinned by tests, not by a writer.
+
+So the check removes fewer than half as many sentences, and what it still
+removes falls into five patterns: a table's "lead" with no league named,
+"tonight" outranking a dated past day in a result sentence, a playoff
+"round", a spoken clock after "at", and a lost lead in a finished game's
+story. Not fixed here; the plan's S5 bar (95% of "should have been said"
+spoken) is not met on this run.
+
+Not the score check: the NFL script called Myles Garrett and Aaron Donald
+the Rams' pass rushers - a writer fact error.

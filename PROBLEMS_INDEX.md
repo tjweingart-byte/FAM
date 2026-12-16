@@ -918,3 +918,4 @@ and `limit` = Lines.
 | 55446 | 19 | 925. The score check: a period with no scoreboard stays held (2026-12-16) |
 | 55465 | 51 | 926. The score check, S3: the scoreboard's own game, however it is said (2026-12-16) |
 | 55516 | 44 | 927. The score check, S4: what the writer is told with no scoreboard (2026-12-16) |
+| 55560 | 50 | 928. The score check, S5: the first paid run, before and after (2026-12-16) |
