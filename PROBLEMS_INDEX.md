@@ -920,3 +920,4 @@ and `limit` = Lines.
 | 55516 | 44 | 927. The score check, S4: what the writer is told with no scoreboard (2026-12-16) |
 | 55560 | 50 | 928. The score check, S5: the first paid run, before and after (2026-12-16) |
 | 55610 | 33 | 929. The score check: the five patterns S5's paid run found (2026-12-16) |
+| 55643 | 48 | 930. The score check: S5's second paid run, two bugs and five patterns (2026-12-16) |

@@ -55639,3 +55639,51 @@ that does not carry Liverpool is still held for its score when nothing
 reports it - S2's rule. A second paid run would say whether the bar (95% of
 "should have been said" spoken) is met; it is not run without the owner's
 yes.
+
+## 930. The score check: S5's second paid run, two bugs and five patterns (2026-12-16)
+
+The owner's "Run second paid check", then "Fix the two bugs and the five
+patterns". Run 49885236610 on dd31890: the same eight sports topics, 16
+scripts, writer $0.078. The report counted 9 removed, 1 altered. None of
+§929's five came back; every removal, read, was a true sentence.
+
+**Two bugs, both fixed:**
+
+- *A broken sentence was spoken.* "Cleveland fell to 10-16 in that same
+  game, while the Spurs sit at 22-5" was mended to "Cleveland fell to in
+  that same game, ...": the seam check refused a cut leaving "to" only
+  before punctuation or the end. Now a cut that leaves a word waiting for
+  its object (to, at, in, of, by, from, is, made, fell to, improved...) is
+  refused whatever follows (`_NEEDS_OBJECT`); an article is not one ("a
+  24-17 win" is "a win").
+- *S3.2 read a record as a win* (this branch's own, §926). "That loss
+  leaves the Eagles at four wins and nine losses" was removed twice as
+  "says the losing side won". A number before "wins" is a count
+  (`_counted`), in the winner check and in the tonight check.
+
+**Five patterns, fixed:**
+
+- *A season's lead:* the noun "lead" in a sentence about what is to come
+  over a stretch of the season ("it will test how far that lead really
+  goes" after "next game ... Week 16"; "five games in sixteen days ... where
+  the lead could be tested") (`_WILL`, `_A_STRETCH`).
+- *A lead beside a result:* a score that is a result ("City's three-three
+  draw") no longer stops the lead-as-a-thing rule; any other score does
+  (`_a_live_score`).
+- *Standings:* "In the East, Boston leads at eighteen and eight, with Miami
+  second" - "lead(s) at" a record in a table's sentence (`_A_TABLE` widened).
+- *A record read as tonight's result:* "arriving on a seven-game winning
+  streak at eighteen wins and eight losses" (the counted "wins" above).
+- *Under way, not of a game:* "Bowl season got under way on Tuesday" (a
+  season, `_NOT_A_GAME_STARTS`; or got/was under way on a day already
+  past) and "who is still on the roster" ("still on" a game only, not "the
+  roster", "track", "the board").
+
+Still held, pinned: "Buffalo will try to protect the lead", "The Bills lead
+at 14-7", "...in the East tonight", "Arsenal's lead is 2-1 and they will
+hold it...", "The game is still on", "The second half got under way", "The
+game got under way on Tuesday night and is still going", "The Eagles won
+on Sunday" on a board the Eagles lost.
+
+Not met yet: S5's bar is measured by a run, and the next paid run is the
+owner's call.

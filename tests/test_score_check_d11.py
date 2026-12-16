@@ -823,3 +823,82 @@ def test_s5_the_paid_runs_true_sentences_are_spoken(live, sentence):
 ])
 def test_s5_a_live_state_is_still_held(live, sentence):
     assert _s5_guard(live).why_not(sentence)
+
+
+# --- S5's second paid run (§930) --------------------------------------------
+
+_EAGLES = _s5_board(lf.FINAL, "Washington Commanders beat Philadelphia Eagles 27 to 20.",
+                    "nfl:game:5", "Philadelphia Eagles at Washington Commanders")
+_NFL = _s5_board(lf.FINAL, "The NFL's latest results, from its scoreboard.",
+                 "nfl:league", "NFL")
+_NBA = _s5_board(lf.FINAL, "The NBA's latest results, from its scoreboard.",
+                 "nba:league", "NBA")
+_BOWL = _s5_board(lf.FINAL, "Tulsa beat Kennesaw State 29 to 23.", "ncaaf:game:3",
+                  "Kennesaw State at Tulsa")
+
+
+def test_s5_a_cut_never_leaves_a_word_waiting_for_its_object():
+    # Spoken in the run as "Cleveland fell to in that same game".
+    assert score_guard.without_claims(
+        "Cleveland fell to 10-16 in that same game, while the Spurs sit at 22-5.",
+        keep={frozenset((22, 5))}) == ""
+    # An article is not one: the result's size goes, the sentence stays.
+    assert score_guard.without_claims(
+        "Buffalo took a 24-17 win at home.") == "Buffalo took a win at home."
+
+
+@pytest.mark.parametrize("live,sentence", [
+    (_EAGLES, "That loss leaves the Eagles at four wins and nine losses, with the "
+              "playoffs all but out of reach."),
+    (_NFL, "The 49ers' next game is against the Chiefs and Patrick Mahomes in Week "
+           "16, and it will test how far that lead really goes."),
+    (_NONE, "They have five games in sixteen days over the Christmas period, and "
+            "that stretch is where the lead could be tested most."),
+    (_NBA, "In the East, Boston leads at eighteen and eight, with Miami second at "
+           "seventeen and eight."),
+    (_CELTICS, "The Boston Celtics host the Washington Wizards tonight at seven, "
+               "arriving on a seven-game winning streak at eighteen wins and eight "
+               "losses."),
+    (_BOWL, "Bowl season got under way on Tuesday, and the first game to finish "
+            "went to Tulsa, which beat Kennesaw State twenty-nine to twenty-three "
+            "in the Salute to Veterans Bowl."),
+    (_NFL, "It is about who is still on the roster, and who is not."),
+])
+def test_s5_second_runs_true_sentences_are_spoken(live, sentence):
+    assert _s5_guard(live).why_not(sentence) == ""
+
+
+@pytest.mark.parametrize("sentence", [
+    "City's three-three draw with Chelsea is the reason Arsenal's lead stands at "
+    "six points rather than less.",
+    "In the East, the Boston Celtics lead at 18-8, with the Miami Heat second at 17-8.",
+])
+def test_s5_a_tables_lead_beside_a_result_or_a_record_is_not_who_is_ahead(sentence):
+    # Their scores are judged as any is (S2); the lead is not a live state.
+    assert not score_guard._standing_in(sentence)
+
+
+@pytest.mark.parametrize("sentence", [
+    "Buffalo will try to protect the lead.",
+    "The Bills lead at 14-7.",
+    "The Bills lead at 14-7 in the East tonight.",
+    "Arsenal's lead is 2-1 and they will hold it for the rest of the season.",
+])
+def test_s5_second_run_a_lead_in_a_game_is_still_who_is_ahead(sentence):
+    assert score_guard._standing_in(sentence)
+
+
+@pytest.mark.parametrize("sentence", [
+    "The game is still on.",
+    "The game is under way.",
+    "The second half got under way.",
+    "The game got under way on Tuesday night and is still going.",
+])
+def test_s5_a_game_under_way_is_still_held(sentence):
+    assert _s5_guard(_NONE).why_not(sentence)
+
+
+def test_s5_a_record_is_not_the_winner_but_the_loser_winning_still_is():
+    g = _s5_guard(_EAGLES)
+    assert g.why_not("The Eagles won on Sunday.")
+    assert g.why_not("It was a Philadelphia win.")

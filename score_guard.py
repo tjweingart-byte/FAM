@@ -262,7 +262,10 @@ _NOW = re.compile(
     r"at the moment|as we speak|as of now|so far tonight|still in|still|"
     r"under ?way|in progress|ongoing|now)\b", re.I)
 _UNDER_WAY = re.compile(
-    r"\b(?:under ?way|in progress|still (?:going|playing|on)|being played|"
+    r"\b(?:under ?way|in progress|still (?:going|playing)|being played|"
+    # "still on" a game, not "still on the roster" (§930).
+    r"still on\b(?!\s+(?:the|a|an|his|her|their|its|track|course|"
+    r"schedule|board|books|roster|table))|"
     r"is live|are live|live right now)\b", re.I)
 
 #: Words that put a sentence in another season or an earlier game, where a
@@ -315,7 +318,31 @@ _A_LEAD_SAID = re.compile(r"(?:\b(?:their|its|his|her|the|a|an|this|that|"
 #: A sentence about a table, not a game.
 _A_TABLE = re.compile(r"\b(?:table|standings|title race|points? (?:clear|"
                       r"behind|ahead)|games? (?:back|behind|clear)|top seed|"
-                      r"first place)\b", re.I)
+                      r"first place|in the (?:east|west|eastern|western|afc|nfc|"
+                      r"al|nl|conference|division)|(?:second|third|fourth|"
+                      r"fifth) (?:at|in|place)|stands at|six points|"
+                      r"(?:\w+) points? (?:clear|ahead|behind))\b", re.I)
+#: Said of what is to come, over a stretch of the season (§930).
+_WILL = re.compile(r"\b(?:will|would|could|might|may|can|should|is going to|"
+                   r"are going to)\b", re.I)
+_A_STRETCH = re.compile(r"\b(?:next (?:game|week|month|few)|week \d+|"
+                        r"(?:games|weeks|days|months) (?:in|left|remaining|to play)|"
+                        r"stretch|run of games|schedule|rest of the season|"
+                        r"remaining|run-in|run in|christmas|new year|"
+                        r"the season)\b", re.I)
+#: A score that is a result beside the lead (§930): "City's three-three draw
+#: with Chelsea is the reason Arsenal's lead stands at six points".
+_RESULT_NOUN_AFTER = re.compile(r"^\s*(?:draw|tie|win|loss|victory|defeat|rout|"
+                                r"result|final)\b", re.I)
+
+
+def _a_live_score(text: str) -> bool:
+    """Whether `text` carries a score that is not a result's."""
+    return any(not (_RESULT_NOUN_AFTER.match(text[b:])
+                    or _RESULT_BEFORE.search(text[:a]))
+               for _pair, a, b in scores_at(text))
+
+
 #: A lead given up, in a story already told.
 _GAVE_UP = re.compile(r"\b(?:surrender(?:ed|ing)|blew|blown|blowing|threw away|"
                       r"throwing away|gave up|giving up|squander(?:ed|ing)|"
@@ -336,6 +363,34 @@ _CLAUSES = re.compile(r"[,;:—–]|\b(?:so|and|but|while|then|which|before|"
                       r"after|when)\b", re.I)
 
 
+#: What starts that is not a game (§930): "Bowl season got under way".
+_NOT_A_GAME_STARTS = re.compile(
+    r"\b(?:season|postseason|playoffs|tournament|free agency|training camp|"
+    r"camp|draft|campaign|transfer window|window|spring training|"
+    r"preseason|offseason|festival|construction|work|talks|negotiations|"
+    r"investigation|process|search|sale)\s+(?:has\s+|had\s+|have\s+|is\s+|"
+    r"are\s+|was\s+|were\s+)?(?:got|gets|get|gotten|been|now|well|already)?"
+    r"\s*$", re.I)
+
+
+def _under_way(text: str) -> bool:
+    """Whether `text` says a game is under way now (§930): not a season or
+    a process that got under way ("Bowl season got under way on Tuesday"),
+    and not a start on a day already past."""
+    for m in _UNDER_WAY.finditer(text):
+        before = text[max(0, m.start() - 40):m.start()]
+        if _NOT_A_GAME_STARTS.search(before):
+            continue
+        clause = next((c for c in _CLAUSES.split(text[m.start():]) if c), "")
+        if re.search(r"\b(?:got|was|were|had)\s*$", before, re.I) and \
+                _PAST_DAY.search(text[m.start():m.start() + len(clause) + 1]) \
+                and not (_NOW.search(clause.replace(m.group(0), ""))
+                         or _TONIGHT.search(clause)):
+            continue
+        return True
+    return False
+
+
 def _result_tonight(text: str) -> bool:
     """Whether a result is said as tonight's (S5, §928): a result word and a
     word of tonight in one clause, or a result in a clause that names no
@@ -344,7 +399,10 @@ def _result_tonight(text: str) -> bool:
     if not _TONIGHT.search(text):
         return False
     for clause in _CLAUSES.split(text):
-        if not _RESULT.search(clause):
+        # "eighteen wins", "a seven-game winning streak" are a record.
+        if not any(not (m.group(0).lower() in ("wins", "victory")
+                        and _counted(clause, m.start()))
+                   for m in _RESULT.finditer(clause)):
             continue
         if _TONIGHT.search(clause) or not _PAST_DAY.search(clause):
             return True
@@ -367,14 +425,25 @@ def _standing_in(text: str) -> bool:
             continue
         if word.startswith("lead") and _LEADS_A_SEASON.match(after):
             continue
+        # A table's record (§930): "In the East, Boston leads at eighteen and
+        # eight, with Miami second" - never said as now or of a part.
+        if (word.startswith("lead") and re.match(
+                rf"\s+at\s+(?:{_NUM})\s*(?:and|-|–)\s*(?:{_NUM})\b", after, re.I)
+                and _A_TABLE.search(text) and not (
+                    _NOW.search(text) or _TONIGHT.search(text) or _period_matches(text))):
+            continue
         if word == "lead" and _A_LEAD_SAID.search(text[:m.start()]):
             # A lead as a thing (S5, §928): a table's ("their lead ... this
             # table", "a point behind Dortmund") or one a finished game's
             # story gave up ("lost at home after surrendering a lead") - never
             # one said as now, never beside a score or a part of a game.
             plain = not (_NOW.search(text) or _TONIGHT.search(text)
-                         or scores_in(text) or _period_matches(text))
-            if plain and (_A_TABLE.search(text) or (
+                         or _a_live_score(text) or _period_matches(text))
+            # Or one a stretch of the season will test (§930): "it will
+            # test how far that lead really goes", "five games in sixteen
+            # days ... where the lead could be tested".
+            ahead = _WILL.search(text) and _A_STRETCH.search(text)
+            if plain and (_A_TABLE.search(text) or ahead or (
                     _GAVE_UP.search(text[max(0, m.start() - 30):m.start()])
                     and re.search(r"\b(?:lost|won|beat|drew|fell)\b", text, re.I))):
                 continue
@@ -810,6 +879,15 @@ _DANGLING = re.compile(
     r"is|are|was|were|be|been|am|made|make|makes|come|comes|came|managed|"
     r"put|puts|leaves|left)\s*$", re.I)
 _SEAM_END = re.compile(r"^\s*(?:[,.;:!?…)]|$|(?:and|but|or)\b)", re.I)
+#: A word that needs what was cut, whatever follows the cut (S5's second
+#: run, §930): "Cleveland fell to 10-16 in that same game" was spoken as
+#: "Cleveland fell to in that same game". An article is not one: "a 24-17
+#: win" is "a win".
+_NEEDS_OBJECT = re.compile(
+    r"\b(?:it|at|to|in|into|of|by|for|from|with|than|is|are|was|were|be|"
+    r"been|am|made|make|makes|come|comes|came|managed|put|puts|leaves|left|"
+    r"sit|sits|stand|stands|improved|improves|moved|moves|dropped|drops)\s*$",
+    re.I)
 
 
 def _score_place(text: str, start: int, end: int) -> Optional[int]:
@@ -903,6 +981,8 @@ def without_claims(sentence: str, keep=()) -> str:
         # The seam: what is left before the cut, then what follows it.
         if _DANGLING.search(text[:start]) and _SEAM_END.match(text[end:]):
             return ""    # "that made it.", "The Chiefs are and hold"
+        if _NEEDS_OBJECT.search(text[:start]):
+            return ""    # "fell to in that same game"
         at = max(at, end)
     out.append(text[at:])
     fixed = "".join(out)
@@ -1045,6 +1125,17 @@ def _governs_a_game(after: str, verb: str) -> bool:
 _CLAUSE = re.compile(r"[;:]|,\s+(?:but|while|and|as|after|before|when)\b"
                      r"|\b(?:but|while|whereas|after|before|although|though)\b",
                      re.I)
+
+
+#: A number before "wins", "losses", "victories": a record or a count, not a
+#: result (S5's second run, §930) - "the Eagles at four wins and nine
+#: losses" was read as the Eagles winning.
+_COUNT_BEFORE = re.compile(rf"(?:\b(?:{_NUM})|\d)(?:\s*-\s*|\s+)(?:[\w-]+\s+)?$", re.I)
+
+
+def _counted(text: str, start: int) -> bool:
+    """Whether the word at `start` is a counted noun: "four wins"."""
+    return bool(_COUNT_BEFORE.search(text[:start]))
 
 
 def _scored(sentences) -> list:
@@ -1404,6 +1495,8 @@ class ScoreGuard:
             if m.group(0).lower() in ("won", "wins") and not _governs_a_game(
                     text[m.end():], m.group(0)):
                 continue
+            if m.group(0).lower() == "wins" and _counted(text, m.start()):
+                continue
             if self._subject(text, names, m.start()) == 1:
                 return won
         for m in _WIN_NOUN.finditer(text):
@@ -1500,7 +1593,7 @@ class ScoreGuard:
                     if unit == "overtime" and ("overtime", 0) not in current:
                         return "names overtime the scoreboard does not"
 
-        if _UNDER_WAY.search(text) and status != live_facts.IN_PROGRESS \
+        if _under_way(text) and status != live_facts.IN_PROGRESS \
                 and not history:
             return f"says the game is under way; the scoreboard says {status}"
 
