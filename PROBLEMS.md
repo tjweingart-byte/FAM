@@ -55464,3 +55464,75 @@ word for word against the server's, best matches and its tie-breaks).
 **Not verified here:** against the real bucket and real painted pictures,
 and how long the iPhone app takes to show a changed picture (its URL
 changes at once; any client-side cache of the tile payload is the delay).
+
+## 924. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16)
+
+Written as §923; Main took §923 (category thumbnails) the same day, so
+it is §924 here.
+
+**Asked.** The owner, 12.16: "Start phase 3" of `beta-invite-onboarding-spec.md`,
+after phase 2 (§922) merged. Phase 3 catches people who stall: one reminder
+email a day after being let in, to anyone who has not opened the app, and
+each invite's furthest step on the waitlist admin. The launch switch was
+already dropped (phase 1 ships the App Store button); the five
+over-the-shoulder sessions are the owner's.
+
+**What changed.**
+
+- **The reminder** (`app._queue_reminders`, `_reminder_owed`;
+  `waitlist.NOTIFY_REMINDER`; `waitlist_notify.reminder_body` /
+  `reminder_html`). The notice drain's five-minute loop first queues a
+  reminder for every account that:
+  - was let in between one and seven days ago;
+  - was sent the let-in email (an outbox `notify_email` row finished with no
+    error), so never an admin let in at sign-up, and never ahead of a
+    let-in email that mail is still retrying;
+  - has no first-run stamp (no iPhone app open, no listen);
+  - has not signed in or been seen since the grant (`last_login`,
+    `people.last_seen`);
+  - is neither suspended nor a demo.
+
+  The same drain sends it. **Once per account, ever:** the outbox row is the
+  record. Before sending, the drain asks `_reminder_owed` again. One that is
+  no longer owed, or whose account is no longer let in, is kept as
+  `skipped: ...` (`Waitlist.mark_skipped`), so the admin can tell it from
+  one that went, and it does not count as refused.
+  Email only: the let-in text is the one text (§597). It carries the same
+  steps as the let-in email and the free-month link as one line. Nothing
+  about the account but its own name.
+- **Why the seven-day window and the "seen" check.** Accounts let in before
+  phase 2 have no first-run row, however far they got. Without these, the
+  first deploy would have emailed everyone ever let in, including people
+  already using FAM. A visit or sign-in since the grant is the evidence
+  available for them.
+- **The invite funnel** (`GET /api/admin/waitlist/funnel`, the Invite funnel
+  card on `/admin/waitlist`). Each let-in account shows its steps:
+  - invite opened, claimed and install tapped, from the visit it claimed;
+  - let in;
+  - app opened, listen started and listen finished;
+  - its furthest step and its reminder's state.
+
+  Unclaimed invite visits appear behind a checkbox. The headline is the
+  share of let-in accounts reaching a first listen, and the median hours,
+  over accounts let in since `FirstRun.since()`. That is a new
+  `first_run_meta` row, written once: the earliest stamp already on record,
+  else the boot time. Older accounts show their app steps as "unknown" and
+  form the **baseline**, from their first play in `events`
+  (`EventStore.first_of`).
+- **Found on the way, a phase 2 leftover.** The let-in email still said
+  "tap Log In at the top right" for the iPhone, and phase 2 took that button
+  away. The iPhone steps (App Store and TestFlight) now say Continue with
+  Apple or Log in with email, with a drawing of that screen
+  (`_picture_app_door`). The web's step and picture are unchanged, because
+  the web door still has Log In there.
+
+**Tests.** `tests/test_invite_phase3.py` (10): one reminder, once; each kind of
+account that is not reminded; none before the let-in email has gone; the
+re-check before sending; one for an account no longer in is skipped; the wording;
+the let-in email's iPhone step; the funnel's rows, headline and baseline;
+admin only; `since` written once. `tests/test_let_in_email_744.py` now
+expects the app's first screen on the iPhone steps.
+
+**Open.** The reminder only sends where mail is configured (production).
+Staging sends nothing. Phase 0's recorded run, baseline, invite message and
+help contact, and phase 3's five sessions, are the owner's.
