@@ -147,7 +147,7 @@ def parse_event(event: dict, home: str, away: str) -> dict:
             return "away"
         return ""
     out: dict = {}
-    # **The game's main line, not the first one listed** (§916): Polymarket
+    # **The game's main line, not the first one listed** (§917): Polymarket
     # lists a ladder of spreads (each side at -1.5, -2.5, -3.5) and of
     # totals (O/U 2.5 ... 9.5) for one game, and the first in its list was
     # taken - an NHL card read "O/U 4.5" with the Over at 94%. The line a

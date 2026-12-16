@@ -4398,7 +4398,8 @@ def main() -> int:
         def sharing_to_a_person_asks_first():
             """Tapping a face used to send at once and close the sheet, so
             nobody knew whether it had gone (§142). Now the face lights up,
-            "Share with @handle" and Cancel appear, and only Share sends."""
+            "Share with @handle" and Cancel appear, and only Share sends.
+            Since 12.15 several faces can be chosen and Share goes to each."""
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
             page.evaluate("showScreen('player')")
@@ -4430,9 +4431,18 @@ def main() -> int:
             page.wait_for_timeout(200)
             assert page.eval_on_selector_all(".share-contact.selected", "e => e.length") == 0
             assert page.eval_on_selector("#shareConfirm", "e => e.hidden")
-            # And Share sends, then closes.
-            page.click("#shareContacts .share-contact")
-            page.wait_for_timeout(200)
+            # Several at once (12.15): a second face joins the first, the
+            # button names both, and one Share sends to each, then closes.
+            faces = page.query_selector_all("#shareContacts .share-contact")
+            faces[0].click()
+            page.wait_for_timeout(150)
+            if len(faces) > 1:
+                faces[1].click()
+                page.wait_for_timeout(200)
+                assert page.eval_on_selector_all(".share-contact.selected", "e => e.length") == 2, \
+                    "a second face replaced the first instead of joining it"
+                label = page.eval_on_selector("#shareConfirmBtn", "e => e.textContent")
+                assert label.startswith("Share with @") and " and " in label, label
             page.click("#shareConfirmBtn")
             page.wait_for_timeout(700)
             assert not page.query_selector("#shareOverlay.active"), \

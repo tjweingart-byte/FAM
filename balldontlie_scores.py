@@ -1718,18 +1718,18 @@ def _keep_readings(league: League, rows: list, catalogue: dict, source: str,
 
 
 #: Each swept league's team catalogue as its last sweep read it, for the
-#: odds pass between sweeps (§916): it names the sides of a held row.
+#: odds pass between sweeps (§917): it names the sides of a held row.
 ODDS_CATALOGUE: dict = {}
-#: How far ahead of its start a held game's prices are kept fresh (§916).
+#: How far ahead of its start a held game's prices are kept fresh (§917).
 ODDS_AHEAD_SECONDS = 24 * 3600.0
-#: The odds pass running between sweeps, if one is (§916).
+#: The odds pass running between sweeps, if one is (§917).
 ODDS_PASS: Optional[asyncio.Task] = None
 
 
 def odds_due(now: float) -> dict:
     """`{league: rows}` - the held day cards' games not yet started, starting
     within `ODDS_AHEAD_SECONDS`, whose prices are missing or older than
-    `game_odds.ODDS_SECONDS` (§916).
+    `game_odds.ODDS_SECONDS` (§917).
 
     **Prices are kept fresh until the start, not only while a sweep runs.**
     A league's day card is read once, just after UTC midnight, and again
@@ -1769,7 +1769,7 @@ def odds_due(now: float) -> dict:
 
 def start_odds_pass(now: float) -> bool:
     """The odds pass for `odds_due` games, in a task of its own, on the
-    sports sweep's tick (§916). Never two at once; never raises. True when
+    sports sweep's tick (§917). Never two at once; never raises. True when
     one was started."""
     global ODDS_PASS
     try:
@@ -2018,7 +2018,7 @@ def make_signals():
             return days
 
         def idle(self, now: float) -> str:
-            # Today's pregame prices, kept fresh between reads (§916): asked
+            # Today's pregame prices, kept fresh between reads (§917): asked
             # on this tick whether or not the scores are.
             start_odds_pass(now)
             if not any(sweepable(k) for k in SWEPT):

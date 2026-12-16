@@ -54922,7 +54922,45 @@ card's moneylines and middle line, and that pregame, live and final cards
 are one size on the strip and on Explore with larger text. The upload is the
 owner's (Xcode, Product > Archive).
 
-## 916. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16)
+## 916. Share to several people at once (2026-12-15)
+
+**Asked.** A listener, relayed by the owner with a screenshot of the
+iPhone's "Share this FAM" sheet: "you can't share with multiple people
+simultaneously" - "You should be able to share with multiple people at the
+same time".
+
+**Why it was one.** §142 made a tap select instead of send, and §644 put
+the confirm in the sheet's bottom row; both kept a single choice, so a
+second face *moved* the ring rather than joining it. Sending to three
+friends meant opening the sheet three times.
+
+**Now.** Every tap adds a face to the choice or takes it back out, across
+Groups and Friends; the bottom row says "Share with @maya", "Share with
+@maya and @tj", or "Share with @maya and 2 others" (the first and a count:
+every name would not fit the button). One Share posts one message per
+person or group - the same `POST /api/messages` as before, nothing new on
+the server. All sent: the snack names them and the sheet closes. Some
+refused: the toast says who it went to and who it did not, with the
+server's reason, and only the refused faces stay chosen, so Share again
+resends just those. Cancel takes the whole choice back. Same in the mix
+(playlist) sheet, which shares the faces.
+
+- Web: `sendToContact`, `drawShareChoice`, `confirmShareContact`,
+  `shareNames` in `static/index.html` - `shareChosen` is a list; sends go
+  out together.
+- iPhone: `SharePick` replaces `ShareChoice`; `SendInsideFAM` and
+  `ShareSheet` hold a list; `SocialModel.sendShare` returns the reason
+  instead of toasting, and `sendShares` sends one after another and says
+  how the whole choice went.
+
+Tests: `tests/test_share_many_916.py` (6, the web's functions run in node);
+the smoke step `sharing_to_a_person_asks_first` now picks two faces.
+
+**Not verified here:** the Swift was written without Xcode; the next iOS
+build's compile is the first check. On a phone, look at the ring on two
+faces at once and the button's label with three chosen.
+
+## 917. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16)
 
 The owner, 12.16.26, over a TestFlight screenshot of Explore's Sports rail
 (Maple Leafs at Wild, "17:00", no prices): "Need the betting lines on sports
@@ -54963,7 +55001,7 @@ with the Over at 94%. Now each ladder keeps the rung priced nearest even -
 the line a book would quote: the named side's price for a spread, the
 Over's for a total. Leafs-Wild: TOR +153, MIN −153, MIN −1.5 · O/U 7.5.
 
-Tests: `tests/test_game_odds_916.py`.
+Tests: `tests/test_game_odds_917.py`.
 
 **Not verified here:** a real sweep against BALLDONTLIE (no key here), and
 the card on a phone. Look at Explore's Sports rail in the afternoon (US

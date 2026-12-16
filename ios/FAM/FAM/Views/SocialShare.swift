@@ -1,40 +1,59 @@
 import SwiftUI
 import UIKit
 
+/// One face chosen in the share sheet: who it goes to, the name the toast
+/// says ("Maya", a group's name) and the one the button says ("@maya").
+struct SharePick: Equatable {
+    let to: String
+    let label: String
+    let handle: String
+
+    /// One, two, or the first and how many more (`shareNames`): a label
+    /// naming everyone would not fit the button.
+    static func names(_ names: [String]) -> String {
+        switch names.count {
+        case 0: return ""
+        case 1: return names[0]
+        case 2: return names[0] + " and " + names[1]
+        default: return names[0] + " and \(names.count - 1) others"
+        }
+    }
+
+    /// "Share with @maya and @tj" (`drawShareChoice`).
+    static func button(_ picks: [SharePick]) -> String {
+        picks.isEmpty ? "" : "Share with " + names(picks.map(\.handle))
+    }
+}
+
 /// Sending inside FAM (`#shareOverlay`, shots 45-48): GROUPS (only when you
 /// are in one) and FRIENDS (mutual follows only, §520), each with a
 /// round search that filters the faces drawn; a tap selects, a second tap
-/// or Cancel unselects, and "Share with @handle" sends - one tap, one
-/// message. What is sent is the caller's (`send`): an episode with the id
-/// of the one heard (§288 - the web's sheet drops it), or a mix's link.
-/// Who a share is about to go to, when the sheet's own bottom row confirms
-/// it (round three, §643 `share-pick` C).
-struct ShareChoice: Equatable {
-    let to: String
-    let label: String
-    let button: String
-}
-
+/// unselects, and any number can be chosen at once (12.15, at the owner's
+/// direction); "Share with @maya and @tj" sends one message to each, and
+/// Cancel takes the whole choice back. What is sent is the caller's
+/// (`send`): an episode with the id of the one heard (§288 - the web's
+/// sheet drops it), or a mix's link.
 struct SendInsideFAM: View {
     @EnvironmentObject private var social: SocialModel
-    /// Sends to an id; the label is what the toast says. True when sent.
-    let send: (_ to: String, _ label: String) async -> Bool
+    /// Sends to an id: nil when sent, else why not. Says nothing itself;
+    /// `SocialModel.sendShares` says how the whole choice went.
+    let send: (_ to: String) async -> String?
     let sent: () -> Void
-    /// Given, the pick is confirmed in the host's bottom row (Cancel turns
+    /// Given, the choice is confirmed in the host's bottom row (Cancel turns
     /// into "Cancel | Share with @x" in the same cell, nothing above it
-    /// moving) instead of a bar of its own here.
-    var choice: Binding<ShareChoice?>? = nil
+    /// moving) instead of a bar of its own here (round three, §643
+    /// `share-pick` C).
+    var choice: Binding<[SharePick]>? = nil
+    /// The host's send in flight: the choice cannot change while it is.
+    var sending: Bool = false
 
-    private struct Pick: Equatable {
-        let to: String
-        let label: String
-        let button: String
-    }
-
-    @State private var picked: Pick?
-    @State private var sending = false
+    @State private var ownPicks: [SharePick] = []
+    @State private var ownSending = false
     @State private var groupSearch: String?
     @State private var friendSearch: String?
+
+    private var picked: [SharePick] { choice?.wrappedValue ?? ownPicks }
+    private var busy: Bool { sending || ownSending }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -45,10 +64,7 @@ struct SendInsideFAM: View {
             section("Friends", search: $friendSearch, prompt: "Search your friends")
                 .padding(.top, social.groups.isEmpty ? 0 : 18)
             friendFaces
-            if picked != nil && choice == nil { confirmBar }
-        }
-        .onChange(of: choice?.wrappedValue) { _, now in
-            if now == nil { picked = nil }
+            if !ownPicks.isEmpty && choice == nil { confirmBar }
         }
         // Both asked afresh on every open (`loadShareContacts`); what was
         // drawn last time stays while they answer.
@@ -106,9 +122,10 @@ struct SendInsideFAM: View {
                     let name = (g.name ?? "").isEmpty ? "Group" : (g.name ?? "")
                     // "Sent to <group name|the group>" (`confirmShareContact`).
                     let said = (g.name ?? "").isEmpty ? "the group" : name
-                    let pick = Pick(to: g.with, label: said, button: "Share with " + name)
+                    let pick = SharePick(to: g.with, label: said, handle: name)
                     Button { toggle(pick) } label: {
-                        PickFace(name: name, handle: "", avatar: g.avatar ?? "", on: picked == pick, label: name)
+                        PickFace(name: name, handle: "", avatar: g.avatar ?? "",
+                                 on: picked.contains { $0.to == pick.to }, label: name)
                     }
                     .buttonStyle(.press)
                 }
@@ -131,9 +148,11 @@ struct SendInsideFAM: View {
                 ForEach(people) { p in
                     let first = socialFirstName(p.name ?? "", handle: p.handle ?? "")
                     let handle = p.handle ?? ""
-                    let pick = Pick(to: p.userId, label: first,
-                                    button: "Share with " + (handle.isEmpty ? first : "@" + handle))
-                    Button { toggle(pick) } label: { PickFace(person: p, on: picked == pick) }
+                    let pick = SharePick(to: p.userId, label: first,
+                                         handle: handle.isEmpty ? first : "@" + handle)
+                    Button { toggle(pick) } label: {
+                        PickFace(person: p, on: picked.contains { $0.to == pick.to })
+                    }
                         .buttonStyle(.press)
                 }
             }
@@ -158,32 +177,39 @@ struct SendInsideFAM: View {
             .padding(.vertical, 4)
     }
 
-    private func toggle(_ pick: Pick) {
-        guard !sending else { return }
-        picked = picked == pick ? nil : pick
-        choice?.wrappedValue = picked.map { ShareChoice(to: $0.to, label: $0.label, button: $0.button) }
+    /// Adds the face to the choice, or takes it back out.
+    private func toggle(_ pick: SharePick) {
+        guard !busy else { return }
+        var now = picked
+        if let at = now.firstIndex(where: { $0.to == pick.to }) {
+            now.remove(at: at)
+        } else {
+            now.append(pick)
+        }
+        if let choice { choice.wrappedValue = now } else { ownPicks = now }
     }
 
     /// Cancel · Share with @handle; "Sending…" while it goes.
     private var confirmBar: some View {
         HStack(spacing: 8) {
-            ModalButton(label: "Cancel") { picked = nil }
-            ModalButton(label: sending ? "Sending\u{2026}" : (picked?.button ?? ""), primary: true, wide: true,
-                        enabled: !sending) { go() }
+            ModalButton(label: "Cancel") { if !ownSending { ownPicks = [] } }
+            ModalButton(label: ownSending ? "Sending\u{2026}" : SharePick.button(ownPicks),
+                        primary: true, wide: true, enabled: !ownSending) { go() }
         }
         .padding(.top, 14)
     }
 
+    /// One message to each face chosen; any refused stay chosen.
     private func go() {
-        guard let pick = picked, !sending else { return }
-        sending = true
+        let picks = ownPicks
+        guard !picks.isEmpty, !ownSending else { return }
+        ownSending = true
+        let send = self.send
         Task {
-            let ok = await send(pick.to, pick.label)
-            sending = false
-            if ok {
-                picked = nil
-                sent()
-            }
+            let failed = await social.sendShares(picks) { await send($0.to) }
+            ownSending = false
+            ownPicks = failed
+            if failed.isEmpty { sent() }
         }
     }
 }

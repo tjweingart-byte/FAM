@@ -33518,7 +33518,7 @@
     var groupSection = document.getElementById("shareGroupsSection");
     shareContacts = [];
     // A sheet opens with nobody chosen, whoever was chosen last time.
-    shareChosen = -1;
+    shareChosen = [];
     var seq = ++shareSheetSeq;
     var bar = document.getElementById("shareConfirm");
     if(bar) bar.hidden = true;
@@ -33939,9 +33939,11 @@
      are what synthesise the audio, from one cached script, against their own
      allowances. See messages.py. */
   // Selecting, not sending (§142): the tap lights the face up and offers
-  // "Share with @handle" and Cancel. Tapping the same face again, or Cancel,
-  // takes the choice back; tapping another face moves it.
-  var shareChosen = -1;
+  // "Share with @handle" and Cancel. Several faces can be chosen at once
+  // (12.15, at the owner's direction - an episode went to one friend at a
+  // time): each tap adds or takes back that face, and one Share sends a
+  // message to every one of them. Cancel takes the whole choice back.
+  var shareChosen = [];
   //: A send in flight. While it is, the choice cannot change and Share cannot
   //: be pressed again - otherwise un-choosing and re-choosing a face re-armed
   //: the button and the same episode could go twice.
@@ -33953,69 +33955,117 @@
   function sendToContact(i){
     var person = shareContacts[i];
     if(!person || shareSending) return;
-    shareChosen = shareChosen === i ? -1 : i;
+    var at = shareChosen.indexOf(i);
+    if(at === -1) shareChosen.push(i); else shareChosen.splice(at, 1);
     drawShareChoice();
   }
 
-  // The ring grows in on the face (CSS), and the sheet's bottom row turns
-  // into "Cancel | Share with @maya" in its own cell, the two crossing over
-  // 150 ms (share-pick: C, §644) - so nothing above it moves. Choosing
-  // someone else crosses the label the same way.
+  function shareChosenPeople(){
+    return shareChosen.map(function(i){ return shareContacts[i]; }).filter(Boolean);
+  }
+  // "@maya", a group by its name.
+  function shareHandle(person){
+    return person.group ? (person.name || "the group")
+      : person.handle ? "@" + person.handle : (person.name || "them");
+  }
+  // "Maya", for the line that says it went.
+  function shareFirstName(person){
+    return person.group ? (person.name || "the group")
+      : (person.name || person.handle || "").split(" ")[0];
+  }
+  // One, two, or the first and how many more - a label that names everyone
+  // would not fit the button.
+  function shareNames(people, name){
+    if(!people.length) return "";
+    if(people.length === 1) return name(people[0]);
+    if(people.length === 2) return name(people[0]) + " and " + name(people[1]);
+    var rest = people.length - 1;
+    return name(people[0]) + " and " + rest + " others";
+  }
+
+  // The ring grows in on each chosen face (CSS), and the sheet's bottom row
+  // turns into "Cancel | Share with @maya" in its own cell, the two crossing
+  // over 150 ms (share-pick: C, §644) - so nothing above it moves. Choosing
+  // another face crosses the label the same way.
   function drawShareChoice(){
     document.querySelectorAll("#shareContacts .share-contact, #shareGroups .share-contact").forEach(function(el){
-      el.classList.toggle("selected", +el.getAttribute("data-contact") === shareChosen);
+      el.classList.toggle("selected", shareChosen.indexOf(+el.getAttribute("data-contact")) !== -1);
     });
     var bar = document.getElementById("shareConfirm");
     var idle = document.getElementById("shareIdle");
-    var person = shareContacts[shareChosen];
+    var people = shareChosenPeople();
+    var any = people.length > 0;
     if(!bar) return;
     var btn = document.getElementById("shareConfirmBtn");
     var wasFace = !bar.hidden ? bar : idle && !idle.hidden ? idle : null;
     var wasLabel = btn ? btn.textContent : "";
     var oldCopy = wasFace && Motion.on() ? wasFace.cloneNode(true) : null;
-    bar.hidden = !person;
-    if(idle) idle.hidden = !!person;
-    if(person){
+    bar.hidden = !any;
+    if(idle) idle.hidden = any;
+    if(any){
       btn.disabled = shareSending;
-      btn.textContent = "Share with " + (person.group ? (person.name || "the group")
-                                         : person.handle ? "@" + person.handle
-                                         : (person.name || "them"));
+      btn.textContent = "Share with " + shareNames(people, shareHandle);
     }
-    var nowFace = person ? bar : idle;
-    if(oldCopy && (nowFace !== wasFace || (person && btn.textContent !== wasLabel))){
+    var nowFace = any ? bar : idle;
+    if(oldCopy && (nowFace !== wasFace || (any && btn.textContent !== wasLabel))){
       Motion.crossFade(document.getElementById("shareBottom"), oldCopy, nowFace);
     }
   }
 
   function cancelShareContact(){
     if(shareSending) return;
-    shareChosen = -1;
+    shareChosen = [];
     drawShareChoice();
   }
 
+  // One message per chosen person or group, all sent together. The sheet
+  // closes only when every one has gone; if some fail, those stay chosen,
+  // the ones that went are let go, and the toast says which is which - so
+  // Share again resends only what failed.
   function confirmShareContact(){
-    var person = shareContacts[shareChosen];
-    if(!person) return;
+    var chosen = shareChosen.slice();
+    var people = shareChosenPeople();
+    if(!people.length) return;
     var btn = document.getElementById("shareConfirmBtn");
-    if(shareSending) return;   // one tap, one message
+    if(shareSending) return;   // one tap, one message each
     shareSending = true;
     if(btn){ btn.disabled = true; btn.textContent = "Sending\u2026"; }
     var seq = shareSheetSeq;
-    var done = function(ok, message){
+    var send = shareSubject.kind === "mix" ? sendMixToContact : sendEpisodeToContact;
+    var results = [];
+    var left = chosen.length;
+    chosen.forEach(function(i, n){
+      var person = shareContacts[i];
+      if(!person){ results[n] = { ok: true, i: i, skip: true }; if(!--left) finish(); return; }
+      send(person, function(ok, message){
+        results[n] = { ok: ok, i: i, person: person, message: message };
+        if(!--left) finish();
+      });
+    });
+    function finish(){
       shareSending = false;
-      if(ok) snack(String(message).replace(/\s*\u2713$/, "")); else toast(message);
+      var sent = results.filter(function(r){ return r.ok && !r.skip; });
+      var failed = results.filter(function(r){ return !r.ok; });
+      if(!failed.length){
+        if(sent.length) snack("Sent to " + shareNames(sent.map(function(r){ return r.person; }), shareFirstName));
+      } else if(!sent.length){
+        toast(failed[0].message);
+      } else {
+        toast("Sent to " + shareNames(sent.map(function(r){ return r.person; }), shareFirstName)
+              + " \u2014 not to " + shareNames(failed.map(function(r){ return r.person; }), shareFirstName)
+              + ": " + failed[0].message);
+      }
       // The sheet was closed, or closed and opened again for something
       // else, while this was sending: leave that sheet alone.
       if(seq !== shareSheetSeq) return;
-      if(ok){
-        shareChosen = -1;
+      if(!failed.length){
+        shareChosen = [];
         closeShareModal();
       } else {
+        shareChosen = failed.map(function(r){ return r.i; });
         drawShareChoice();
       }
-    };
-    if(shareSubject.kind === "mix"){ sendMixToContact(person, done); return; }
-    sendEpisodeToContact(person, done);
+    }
   }
 
   function sendEpisodeToContact(person, done){
