@@ -55028,9 +55028,12 @@ SPLIT_MAPPING 49 -> 0, MISMATCH 17 -> 0, PARTIAL 2 -> 1 (Wearables & VR keeps th
 people, places still inherit by design), MISSING_LOGO 356 unchanged.
 
 **Not done, for the owner:** company and person logos (no pipeline: Apple,
-Google, Microsoft, Nvidia share Big Tech's glyph in the tray); Dance's
-mirror ball at chip size (ILLEGIBLE); MLS and motorsport team logos. Listed
-in docs/icon-audit.md.
+Google, Microsoft, Nvidia share Big Tech's glyph in the tray); MLS and
+motorsport team logos. Listed in docs/icon-audit.md.
+
+**Decided by the owner (2026-12-16): "Keep the mirror ball."** Dance keeps
+`disco` in the catalogue and the seed tree; with the region lenses, every
+ILLEGIBLE row is now accepted.
 
 **Decided by the owner (2026-12-16): "Accept the region lenses as they
 are."** Africa, Americas, Asia, Europe, Australia & Pacific and Middle East

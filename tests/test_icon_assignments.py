@@ -159,6 +159,12 @@ def test_the_door_reads_the_catalogue_icons_from_the_server(fixed):
     assert "catalogueIcons = t.icons ?? [:]" in door
 
 
+def test_dance_keeps_the_mirror_ball():
+    """The owner, 2026-12-16: "Keep the mirror ball." (Lucide has no dancer.)"""
+    assert topics.CATALOGUE_BY_ID["dance"].icon == "disco"
+    assert si.icon_for("Dance") == "disco"
+
+
 def test_typed_topic_pictures_are_drawings():
     import mixes
 
