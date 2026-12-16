@@ -990,8 +990,7 @@ _EPL = _s5_board(lf.FINAL, "The Premier League's latest results, from its scoreb
                  "epl:league", "Premier League")
 _DALLAS = _s5_board(lf.SCHEDULED, "Dallas Cowboys and Los Angeles Chargers have not "
                     "started yet.", "nfl:game:4", "Los Angeles Chargers at Dallas Cowboys")
-_BILLS = _s5_board(lf.IN_PROGRESS, "Buffalo Bills 14, Miami Dolphins 7, in the second "
-                   "quarter.", "nfl:game:7", "Miami Dolphins at Buffalo Bills")
+_BILLS = _s5_board(lf.IN_PROGRESS, "Buffalo Bills lead Miami Dolphins 14 to 7.", "nfl:game:7", "Miami Dolphins at Buffalo Bills")
 _SPURS_EV = (_s5_src(1, "Victor Wembanyama scored 46 points as the San Antonio Spurs "
                         "beat the Los Angeles Clippers 111-106 in overtime on Sunday. "
                         "The Spurs outscored Los Angeles 53-35 in the second half "
@@ -1087,3 +1086,62 @@ def test_s5_one_report_carries_any_final_named_or_not():
         assert g.why_not("The Warriors beat the Lakers 120 to 110.") == ""
         assert g.why_not("The Warriors beat the Lakers 121 to 110.")
         assert g.why_not("The Warriors lead the Lakers 80 to 78 right now.")
+
+
+# S5's fifth paid run (§934): five true sentences held; the live state
+# still the scoreboard's.
+
+_UCL_EV = (_s5_src(1, "Real Madrid became the first club into the last 16 with a 4-2 "
+                      "win at Arsenal.")
+           + _s5_src(2, "Porto beat Liverpool 2-1, with substitute Borja Sainz scoring "
+                        "in the 89th minute after Pepe's equaliser."))
+_DALLAS_EV = _s5_src(1, "Schottenheimer will keep Mike Pettine as defensive play-caller; "
+                        "under Pettine the Cowboys are 1-2 and allowing 35 points per game.")
+_CELTICS_EV = _s5_src(1, "The Wizards lost 96 to 90 to Charlotte on 12 December.")
+
+
+@pytest.mark.parametrize("live,evidence,sentence", [
+    (_UCL, _UCL_EV, "Arsenal pulled one back, Madrid restored the lead, and Arsenal "
+                    "pulled one back again."),
+    (_UCL, _UCL_EV, "Liverpool had the lead at home against Porto through Florian Wirtz."),
+    (_NONE, _UCL_EV, "Liverpool had the lead at home against Porto through Florian Wirtz."),
+    (_NONE, _UCL_EV, "Jude Bellingham settled it just before half-time."),
+    (_CELTICS, _CELTICS_EV, "Washington has lost seventeen of its twenty-six games, and "
+                            "tonight it faces the one team that has already beaten it "
+                            "twice this season."),
+    (_DALLAS, _DALLAS_EV, "Under Pettine, Dallas is 1-2 and has allowed 35 points a game, "
+                          "and he has said he will not go back to Parker."),
+])
+def test_s5_fifth_runs_true_sentences_are_spoken(live, evidence, sentence):
+    g = _s5_round_up("What's new in the Champions League", live=live, evidence=evidence)
+    if "Bellingham" in sentence:
+        g.mend("Real Madrid beat Arsenal four to two at the Emirates.")
+    assert g.why_not(sentence) == ""
+
+
+def test_s5_a_score_win_at_its_opponent_is_a_finished_game():
+    r = score_guard.Reporting(_UCL_EV)
+    assert r.over_any([frozenset({"arsenal"})])
+    # The bare noun is no result: "a win at Arsenal would put them through".
+    assert not score_guard.Reporting(_s5_src(1, "A win at Arsenal would put Real Madrid "
+                                                "through.")).over_any([frozenset({"arsenal"})])
+
+
+@pytest.mark.parametrize("live,evidence,sentence", [
+    # A lead said as now, or on a game not decided, is the scoreboard's.
+    (_UCL, _UCL_EV, "Liverpool have the lead at home against Porto."),
+    (_UCL, _UCL_EV, "Liverpool had the lead at home against Porto right now."),
+    (_UCL, _UCL_EV, "Liverpool had the lead at halftime against Porto."),
+    (_NONE, "", "Liverpool had the lead at home against Porto through Florian Wirtz."),
+    (_BILLS, _s5_src(1, "Buffalo beat Miami 24-17 last season."),
+     "Miami have the lead against Buffalo."),
+    (_CELTICS, _CELTICS_EV, "Boston has the lead over Washington."),
+    # A perfect tense said of tonight is still tonight's result.
+    (_CELTICS, _CELTICS_EV, "Boston has won tonight, and Washington has lost again."),
+    # A record under a coach is only the reporting's, and never as now.
+    (_DALLAS, _DALLAS_EV, "Under Pettine, Dallas is 3-0 and has allowed 35 points a game."),
+    (_DALLAS, _DALLAS_EV, "Under Pettine, Dallas is 1-2 right now in the second quarter."),
+])
+def test_s5_fifth_run_a_live_state_is_still_the_scoreboards(live, evidence, sentence):
+    g = _s5_round_up("What's new this week", live=live, evidence=evidence)
+    assert g.why_not(sentence)

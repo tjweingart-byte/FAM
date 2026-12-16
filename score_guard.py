@@ -291,7 +291,8 @@ _RESULT = re.compile(
     r"outlasted|lost|loses|fell to|fall to|victory|final score|final whistle|"
     r"finished|ended|went on to win)\b", re.I)
 #: "have won four straight" is a streak, not tonight's result.
-_PERFECT = re.compile(r"\b(?:have|has|had)\s+(?:won|lost|beaten)\b", re.I)
+_PERFECT = re.compile(r"\b(?:have|has|had)\s+(?:(?:already|now|just|since|"
+                      r"never|not|only)\s+)?(?:won|lost|beaten)\b", re.I)
 _LEAD = re.compile(
     r"\b(?:lead|leads|leading|are ahead|is ahead|are up|is up|in front)\b", re.I)
 #: A claim about where a game stands *now*: who is ahead, or level. Not
@@ -337,6 +338,15 @@ _A_STRETCH = re.compile(r"\b(?:next (?:game|week|month|few)|week \d+|"
                         r"remaining|run-in|run in|christmas|new year|"
                         r"the season)\b", re.I)
 #: "the first real test of that lead" (§932): a lead a coming game will test.
+#: A lead told in the past tense (§934): "Madrid restored the lead",
+#: "Liverpool had the lead at home against Porto through Florian Wirtz",
+#: "Arsenal led at the break" - history of a game, said only when a dated
+#: report gives that game as decided and nothing in it is said as now.
+_LEAD_PAST = re.compile(
+    r"\b(?:had|took|restored|regained|retook|held|built|extended|stretched|"
+    r"doubled|surrendered|threw away|blew|squandered|gave up|lost)\s+"
+    r"(?:(?:a|the|an|their|its|his|her)\s+)?(?:[\w-]+-(?:goal|point|run)\s+)?"
+    r"(?:lead|advantage)\b|\b(?:led|had led)\b", re.I)
 _LEAD_TESTED = re.compile(r"\btests?\s+(?:of\s+)?(?:that|the|this|their|its|"
                           r"his|her)\s+lead\b", re.I)
 #: A score that is a result beside the lead (§930): "City's three-three draw
@@ -416,6 +426,11 @@ def _result_tonight(text: str) -> bool:
         if not any(not (m.group(0).lower() in ("wins", "victory")
                         and _counted(clause, m.start()))
                    for m in _RESULT.finditer(clause)):
+            continue
+        # "Washington has lost seventeen of its twenty-six games, and tonight
+        # it faces..." (§934): a perfect tense is a record, not tonight's
+        # result, unless its own clause says tonight.
+        if _PERFECT.search(clause) and not _TONIGHT.search(clause):
             continue
         if _TONIGHT.search(clause) or not _PAST_DAY.search(clause):
             return True
@@ -613,7 +628,11 @@ _BLOCK = re.compile(r"^SOURCE \d+\s*$", re.M)
 #: here: "the first half ended 61-55" is two reports of a game under way.
 _FINAL_WORDS = re.compile(
     r"\b(?:beat|beats|defeated|defeats|topped|edged|held off|outlasted|won|"
-    r"final score|went on to win|rout(?:ed)? of|win over|victory over)\b", re.I)
+    r"final score|went on to win|rout(?:ed)? of|win over|victory over)\b"
+    # A score's win or loss with its opponent (§934: "with a 4-2 win at
+    # Arsenal"), never the bare noun ("a win at Arsenal would...").
+    r"|\b\d+\s*-\s*\d+\s+(?:win|victory|loss|defeat)\s+(?:at|over|against|to|in)\b",
+    re.I)
 
 
 def wire_finals(evidence: str) -> set:
@@ -853,9 +872,17 @@ _RECORD_AFTER = re.compile(
     r"\w+ seed\b|(?:,\s*)?(?:good for|with)\b)", re.I)
 
 
+#: A record under a coach (§934): "Under Pettine, Dallas is 1-2 and has
+#: allowed 35 points a game" - the sentence opens on whose stretch it is.
+_UNDER_A_COACH = re.compile(r"^(?:Under|Since)\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)*"
+                            r"(?:\s+took over)?,")
+_IS_RECORD = re.compile(r"\b(?:is|are|was|were|sits?|stands?|stood)\s*$", re.I)
+
+
 def _record_at(text: str, start: int, end: int) -> bool:
     """Whether the pair at `text[start:end]` is said as a season's record."""
-    return bool(_RECORD_BEFORE.search(text[:start]) or _RECORD_AFTER.match(text[end:]))
+    return bool(_RECORD_BEFORE.search(text[:start]) or _RECORD_AFTER.match(text[end:])
+                or (_UNDER_A_COACH.match(text) and _IS_RECORD.search(text[:start])))
 
 
 def _meets(group, teams) -> bool:
@@ -1630,12 +1657,33 @@ class ScoreGuard:
                 return lost
         return ""
 
+    def _lead_told(self, text: str) -> bool:
+        """Whether a lead in `text` is a decided game's history (§934): told
+        in the past tense, with nothing said as now, tonight, a live score or
+        a period, about a game a dated report gives as decided - never a
+        one-game scoreboard's own sides, whose game the board alone tells
+        (§880's flow), and never on a board that is not final."""
+        if not _LEAD_PAST.search(text):
+            return False
+        if (_NOW.search(text) or _TONIGHT.search(text) or _a_live_score(text)
+                or _period_matches(text) or _UNDER_WAY.search(text)):
+            return False
+        if self.status in (live_facts.SCHEDULED, live_facts.IN_PROGRESS) and \
+                self.sides is None:
+            return False
+        if self.sides and any(re.search(rf"\b(?:{side})\b", text, re.I)
+                              for side in self.sides):
+            return False
+        return self._reported_over(text)
+
     def why_not(self, sentence: str) -> str:
         """Why this sentence may not be spoken, or "" when it may."""
         if not self.active or not sentence.strip():
             return ""
         text = " ".join(sentence.split())
         standing = _standing_in(text)
+        if standing and self._lead_told(text):
+            standing = False
         now = bool(_NOW.search(text) or _TONIGHT.search(text) or standing)
         past = bool(_PAST.search(text) or _years_other_than_now(text))
         history = past and not now

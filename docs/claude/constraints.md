@@ -643,6 +643,8 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §934, D11 S5):** a perfect-tense result ("has lost seventeen of its twenty-six") is a record, not tonight's, unless its own clause says tonight; "Under X, Dallas is 1-2" is a record; "a 4-2 win at Arsenal" reports a finished game; a lead told in the past tense ("Madrid restored the lead") about a game a dated report gives as decided is history - never as now, never on a board not final, never a one-game board's own sides.
+
 > **Current (PROBLEMS.md §933, the owner 12.16: "It shouldn't need agreeing final reports"):** with no scoreboard, one dated source of an accepted grade stating a result vouches for it, the asked team's own final included - §880's and §924's two wire reports, and §932's narrowing of them, are superseded. Only the score a report gives; a scoreboard that answered overrules every report; the game's state is never taken from articles. A sentence naming no team is about the last that named one (§932, confirmed).
 
 > **Current (PROBLEMS.md §932, D11 S5):** §880's two wire reports hold only for the team the question names; a round-up's game takes one dated report of an accepted grade. A sentence naming no team is about the last that named one (a player adds, never replaces). Overtime finals are finished; a period's cut takes its adverb and its share ("just", ", fifteen of them", "alone"). The live state stays the scoreboard's.

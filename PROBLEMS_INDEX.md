@@ -924,3 +924,4 @@ and `limit` = Lines.
 | 55691 | 41 | 931. The score check: S5's third paid run, records and four patterns (2026-12-16) |
 | 55732 | 58 | 932. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16) |
 | 55790 | 27 | 933. The score check: one report is enough, the asked team's final too (2026-12-16) |
+| 55817 | 46 | 934. The score check: S5's fifth paid run, five true sentences (2026-12-16) |

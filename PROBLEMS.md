@@ -55813,3 +55813,49 @@ that was named before it".
    it). Confirmed, unchanged.
 
 Appendix A unchanged (33 / 23 / 22 / 23).
+
+## 934. The score check: S5's fifth paid run, five true sentences (2026-12-16)
+
+The owner's "Run fifth paid check", then "Make the proper changes". Run
+49919302845 on 4ce8dc6: the same eight sports topics, 16 scripts. The
+report counted 6 removed, 2 altered (legacy 4 and 2, content 2 and 0),
+down from 11 and 5. No broken sentence; none of §929-§933's patterns came
+back. Three of the eight are the owner's "Keep it held" (§925): a quarter
+or half of a past game cut on a board not yet started ("Paul George scored
+fifteen of his twenty-two points [in the fourth quarter]", Tatum's halves,
+"His third quarter alone brought twenty points"). The other five were true
+sentences the run's own brief states:
+
+- *A perfect tense beside "tonight":* "Washington has lost seventeen of
+  its twenty-six games, and tonight it faces the one team that has already
+  beaten it twice" read as tonight's result. `_result_tonight` now skips a
+  clause whose result is perfect ("has lost", "has already beaten") unless
+  that clause says tonight; `_PERFECT` takes an adverb between.
+- *A record under a coach:* "Under Pettine, Dallas is 1-2 and has allowed
+  35 points a game" (`_UNDER_A_COACH`: a sentence that opens "Under X," or
+  "Since X took over," and says the pair with is/are/sits/stands is a
+  record, judged by the reporting as §931's records are).
+- *A score's win at its opponent:* "with a 4-2 win at Arsenal" was no
+  result word, so Real Madrid-Arsenal was never a finished game and
+  "Jude Bellingham settled it just before half-time" was held (and its
+  mend, four words, is under `MENDED_LEAST`). `_FINAL_WORDS` takes a score
+  followed by win/victory/loss/defeat at/over/against/to/in - never the
+  bare noun ("a win at Arsenal would...").
+- *A lead told in the past tense:* "Madrid restored the lead" and
+  "Liverpool had the lead at home against Porto through Florian Wirtz".
+  `_lead_told`: a lead in the past tense (`_LEAD_PAST`), nothing said as
+  now, tonight, a live score, a period or under way, about a game a dated
+  report gives as decided, is history. Never on a board that is not final,
+  never a one-game scoreboard's own sides (its board tells that game,
+  §880's flow).
+
+Still held, pinned: "Liverpool have the lead", "...had the lead ... right
+now", "...had the lead at halftime", the same past lead with no report,
+"Miami have the lead against Buffalo" on a board Buffalo leads, "Boston has
+won tonight", and "Under Pettine, Dallas is 3-0" that nothing states. A
+test fixture (`_BILLS`, §932) wrote its board's line in a form the guard
+does not read ("Buffalo Bills 14, Miami Dolphins 7"); it now reads as the
+scoreboard writes it ("Buffalo Bills lead Miami Dolphins 14 to 7").
+`test_the_guard_vouches_for_a_league_result_and_nothing_else` failed once
+in a suite run and passed alone and in two further runs: an ordering
+flake, not this change. Appendix A unchanged (33 / 23 / 22 / 23).
