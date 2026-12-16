@@ -55675,6 +55675,165 @@ minute) is the fallback. On the worker: `python tools/script_audit.py --days
 14 --characters voiced_characters.txt` where the data is, then `python
 verify_voice.py --tokenizer voiced_characters.txt` on the GPU worker.
 
+## 926. The category icon audit: every category named, no placeholder in the tree (2026-12-16)
+
+Numbered §917 on its branch; Main took §917-§925 meanwhile, so it is §926 here,
+and the logos that followed it are §927 (their tests `_927`).
+
+**The owner's report** (`FAM-icon-audit-plan.md`, a screenshot of "Pick
+what you care about"): Technology drew the news card, Business & Finance
+and Stocks & Economy drew one chart, Health & Fitness a stethoscope, and
+the picked tray read ball, card, logo, logo, basketball, grid, card, grid,
+grid, grid.
+
+**Why.** Seven mappings chose icons and disagreed. The door (onboarding)
+ignored the catalogue's own `icon` and read a catalogue label with its own
+word list (`WORD_ICONS`, `Door.swift`'s `wordIcons`): "Technology" matched
+nothing and fell to the card; "finance" matched the chart. Big Tech was
+named the grid (`apps`) and every company under it inherited it.
+`mixes._ICON_FOR_TAG` and `topics.TOPIC_BANK` named drawings that do not
+exist ("sports", "business", "tech", "music", "food", "world"), which
+`catIcon` draws as the card. 364 sibling duplicates, 38 placeholders.
+
+**Phases 1-3** (b761ec2): the inventory of every selectable category
+(`docs/icon-audit.md`, `docs/icon-audit.csv`, 2,070 rows), flags, a
+proposal for each, contact sheets (`docs/icon-audit/before/`), built by
+`tools/icon_audit.py` from the seed and from production's tree (seed,
+migration §827, additions §834) in throwaway databases.
+
+**Phase 4, on the owner's "Approve proposals":**
+
+- `subject_icons.NAMED` is the single source: every heading and subtopic
+  of both trees and every catalogue label, ~830 names; the selection rules
+  (the plan's section 6) are a comment above it. Children of
+  `HOLDS_NAMED_THINGS` headings (leagues' teams, Big Tech's companies, a
+  region's countries) are the only inheritors: logo first, then their
+  heading.
+- `topics.INTEREST_CATALOGUE`'s icon column equals `subject_icons` (a
+  test), every one distinct.
+- `/api/follow/tree` carries `icons` for the catalogue labels; the web's
+  `logoOf` and iOS's `DoorModel` (`catalogueIcons`, `FollowTree.icons`)
+  read them after the tree's own. The word list is left for typed topics.
+- `mixes._ICON_FOR_TAG` names each facet's tab drawing; the topic bank's
+  undrawable names are drawable; `_icon_for_tags` falls to the globe.
+  `topics_chosen` gives a followed tree subject its drawing, not the card.
+- 126 Lucide glyphs vendored beside `CAT_ICONS` (ISC, same notice, same
+  1.6 stroke, inner SVG only; `package`'s polyline as a path); 15 the
+  audit proposed were drawings FAM already had under its own name and use
+  that name. `tools/ios_icons.py` and the tests now read names with
+  digits (`music-2`, `disc-3`), which they silently skipped.
+- Style unchanged: no CSS, size, stroke, colour, gradient or container
+  touched.
+- Two seed-only proposals changed when the guard found sibling clashes the
+  audit had missed: Foreign Policy compass (was to share the globe with
+  United Nations), Parliament building (was to share people with Political
+  Parties); and two whose proposed Lucide name was a glyph FAM already had
+  under its parent's name: Weather Storms cloud-rain, Founding Revolution
+  file-signature.
+
+**Guard:** `tests/test_icon_assignments.py` builds both trees as the
+endpoint dresses them and fails on a category with no name of its own, a
+fixed node on the grid or the card, sibling glyph clashes outside
+`ALLOWED_TWINS` (Presidential/National Election, Medicare/Medicaid in the
+seed; NBA/WNBA, which wear league marks first), a catalogue icon that is
+not `subject_icons`', or a door client that stops reading `icons`. About 40
+seconds (the migration), once per module.
+
+**Counts** (`tools/icon_audit.py`; after: `--after`, `docs/icon-audit-after.csv`,
+`docs/icon-audit/after/`): FALLBACK 38 -> 0, FALLBACK-LOOKALIKE 10 -> 0,
+SPLIT_MAPPING 49 -> 0, MISMATCH 17 -> 0, PARTIAL 2 -> 1 (Wearables & VR keeps the goggles, listed), DUPLICATE 364 -> 4
+(the two allowed seed pairs), subjects INHERITED -> 0 (teams, companies,
+people, places still inherit by design), MISSING_LOGO 356 unchanged.
+
+**Not done, for the owner:** company and person logos (no pipeline: Apple,
+Google, Microsoft, Nvidia share Big Tech's glyph in the tray); MLS and
+motorsport team logos. Listed in docs/icon-audit.md.
+
+**Decided by the owner (2026-12-16): "Keep the mirror ball."** Dance keeps
+`disco` in the catalogue and the seed tree; with the region lenses, every
+ILLEGIBLE row is now accepted.
+
+**Decided by the owner (2026-12-16): "Accept the region lenses as they
+are."** Africa, Americas, Asia, Europe, Australia & Pacific and Middle East
+keep their map lenses, and the places under them wear their region's; the
+ILLEGIBLE flag on those rows is accepted, not open.
+`test_the_regions_draw_their_own_map` pins the lenses.
+
+**Decided by the owner (2026-12-16): "Keep the faith glyphs as they are."**
+Islam a crescent moon, Judaism a five-point star, Hinduism a flame,
+Buddhism a flower, Christianity a cross, Religion the praying hands; no
+longer low confidence. `test_no_faith_wears_anothers_building` pins them.
+
+## 927. Logos in the topic picker: MLS, motorsport and companies (2026-12-16)
+
+The owner, after §926's audit and COMPANY_LOGOS.md: "Go with those
+choices" - MLS and motorsport first, through TheSportsDB; company logos in
+the topic picker only, never on episode pictures; people keep their genre
+glyph; companies from Wikimedia Commons through Wikidata, not a paid API.
+
+**MLS, F1, IndyCar, NASCAR.** Four more leagues in `episode_logos.LEAGUES`
+(4346, 4370, 4373, 4393, read from TheSportsDB's live API on 2026-12-16).
+Their sides come from `followable_teams.PICKER_SEEDED`; motorsport's
+entry names are long ("Mercedes-AMG PETRONAS Formula One Team"), so
+`ALSO_CALLED` names each, and `ALSO_CALLED_IN` keeps Team Penske's IndyCar
+and NASCAR rows apart. Live match that day: MLS 30/30, F1 11/11, NASCAR
+14/14, IndyCar 10/11 (Prema Racing is not in TheSportsDB's list; it waits
+on /admin as any miss). These four are `PICKER_ONLY`: their names are kept
+in a separate index that `for_team` reads under its own league and that
+episodes never read, because "Ferrari", "Mercedes", "Audi" and "Williams"
+are carmakers and surnames before they are teams.
+`tests/test_picker_logos_927.py`.
+
+**Companies.** `company_logos.py`, the same `LogoStore` under the group
+`companies`:
+- Which item a company is: the committed `data/company_qids.csv`, drafted
+  by `tools/company_qids.py` from each company's English Wikipedia article
+  (`Special:ItemByTitle`), never searched at serve time. A row is
+  `proposed`, `no-logo` (an item with no P154), `check` (no article found;
+  a person fills it) or `none` (a topic under a company heading:
+  Ransomware, Esports).
+- The file: P154 (preferred, else the newest current statement) rendered by
+  Commons at 512 px (`Special:FilePath`), stored, never hotlinked. Its
+  licence (Commons' `LicenseShortName`) and the item's label are shown on
+  /admin/episode-logos, so the approver sees what they approve. Every file
+  is pending; only live is drawn.
+- Weekly, one Wikidata request per 10 ids (a whole item, every statement,
+  can be a megabyte) and one Commons request per 50 files, a 30-second
+  timeout (no listener waits), a download only when the file changed;
+  counted under `wikidata` in `provider_usage` (Commons' host added
+  there). A run whose Wikidata read failed is recorded for /admin but is
+  not the week's: it is tried again within six hours. Staging fetches
+  nothing: `spend_guard` forces `WIKIPEDIA=0`, and `configured()` checks
+  both. A company run never counts as the teams' weekly run. Run with
+  "All" on the review page reads the companies too.
+- Drawn: `episode_logos.dress_follow_tree` gives a company entry its logo
+  only under the heading its table row names (a "Target" elsewhere is not
+  Target Corporation), and `logo_ground: dark` for a pale mark. Both
+  clients already read `logo` and `logo_ground` on any row: no client
+  change. `for_episode` never reads the group.
+- `tests/test_company_logos_927.py`, stubbed network, and the guard:
+  every company the audit lists has a row in the table.
+
+**Not verifiable here:** this container's address is rate-limited by
+Wikidata's API (429) and cannot reach Commons' image host, so no company
+file has been downloaded; the first production run (or Run on
+/admin/episode-logos, Companies) is the first. The table's ids were read
+from the live item pages here and are for a person to check.
+
+## 928. CI's Postgres jobs failed before a test ran: Docker Hub's pull limit (2026-12-16)
+
+On PR #551 and on Main the same evening, all three `postgres` jobs failed
+in under 25 seconds: starting the `postgres:16` service, Docker Hub
+answered "429 Too Many Requests" for the token (anonymous pulls are
+limited per address, and GitHub's runners share addresses), three times,
+and the job stopped. No test ran; nothing in the code was at fault.
+
+The image is now pulled through Google's mirror of Docker Hub,
+`mirror.gcr.io/library/postgres:16` (the same official image; it served
+the manifest without a login when checked here, where AWS's mirror of
+it, `public.ecr.aws`, answered 429 once). `.github/workflows/ci.yml`
+says why beside the line.
+
 ## 929. Episode quality, phase 3: the close is kept, in code (2026-12-16)
 
 **The problem** (`docs/EPISODE_QUALITY_PLAN.md`, Phase 3). A search or Go

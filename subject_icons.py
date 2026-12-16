@@ -48,6 +48,22 @@ puzzle flower calendar wand tent mask bulb ghost coffee tag gift feather
 vote users school church tornado stethoscope microscope
 pray castle
 sparkles utensils luggage percent plug radiation satellite
+activity award axe badge badge-check ban banknote battery-charging
+battery-low bed beef beer bell biohazard bird bomb
+book-open-text bot-message-square brain-circuit briefcase-business brush bug cake calculator
+candlestick-chart car-front cctv chart-bar circle-dashed circle-dot clapperboard clipboard
+clipboard-check clipboard-list cloud-rain cog coins compass concierge-bell croissant
+cross crosshair disc-3 door-closed drone drum egg fence
+ferris-wheel file-lock file-signature fishing-rod flag-triangle-right footprints frown gauge
+git-branch guitar-electric hamburger hand-coins hand-fist hand-helping helicopter history
+house house-plus image joystick key languages layers lock-keyhole
+map mic-vocal milk monitor monitor-smartphone motorbike mountain-snow music-2
+music-3 music-4 navigation network newspaper package pen-line pen-tool
+person-standing piano piggy-bank pill-bottle podcast presentation printer pyramid
+rabbit rainbow salad satellite-dish scissors server shield-alert shield-check
+shield-plus ship-cargo shopping-cart skull snowflake sofa spray-can tent-tree
+theater ticket tractor trending-down tv-minimal-play user user-minus user-round
+user-search user-star video watch wifi wine
 """.split())
 
 #: The tab's own drawing: what a node with nothing nearer wears.
@@ -65,140 +81,159 @@ def norm(label: str) -> str:
 #: Every heading of both vocabularies - the seed tree (`category_seed`) and
 #: the owner's handoff tree (`docs/fam-categories-handoff/`) - and the
 #: subtopics a pattern would draw wrongly or not at all. Keyed by `norm`.
+#:
+#: This is the one place a category's drawing is chosen (the onboarding
+#: catalogue's `topics.INTEREST_CATALOGUE` icons, the door's tree icons and
+#: both clients read it). Every category and subtopic of the fixed tree is
+#: named here; `tests/test_icon_assignments.py` fails otherwise. How a
+#: drawing is chosen (docs/icon-audit.md, the audit plan's section 6):
+#:   1. Recognition: someone guesses the category from the glyph alone, at
+#:      chip size, with no label.
+#:   2. The literal object over a metaphor (a chip for Technology).
+#:   3. "X & Y": a glyph that covers both, or the more recognisable half,
+#:      never one that suggests only the lesser half.
+#:   4. Siblings differ: two headings on one tab, or two subtopics under one
+#:      heading, never share a glyph (the test's commented allowlist aside).
+#:   5. Sports: each sport its own equipment; leagues and teams wear their
+#:      logo, and under a missing logo the sport's glyph, never the grid.
+#:   6. Fallback: this name -> the entity's logo -> its parent's drawing.
+#:      `news` (the card) and `apps` (the grid) are never a fixed node's.
+#: Style is frozen: only which glyph a name points to changes, never how a
+#: glyph is drawn; new glyphs come from Lucide, beside `CAT_ICONS`.
 NAMED = {
     # ---- News & politics, World
-    "top stories": "news", "news": "news",
-    "us politics": "flag", "trump the white house": "flag", "white house": "flag",
-    "congress": "landmark", "parliament": "landmark", "government shutdown": "landmark",
+    "top stories": "newspaper", "news": "news",
+    "us politics": "flag", "trump the white house": "house", "white house": "house",
+    "congress": "landmark", "parliament": "building", "government shutdown": "lock-keyhole",
     "supreme court the courts": "gavel", "supreme court": "gavel",
     "elections": "vote", "elections and politics": "vote", "national elections": "vote",
-    "presidential election": "vote", "local elections": "vote", "polling": "vote",
-    "political parties": "users", "state politics": "landmark",
+    "presidential election": "vote", "local elections": "vote", "polling": "chart-bar",
+    "political parties": "users", "state politics": "map",
     "issues": "megaphone", "protests": "megaphone",
-    "immigration": "passport", "asylum seekers": "passport", "border security": "passport",
-    "deportations": "passport", "refugees": "passport",
+    "immigration": "passport", "asylum seekers": "hand", "border security": "fence",
+    "deportations": "plane", "refugees": "tent",
     "abortion": "pulse", "abortion policy": "pulse",
     "guns": "target", "gun control": "target", "gun violence": "target",
-    "civil rights liberties": "hand", "civil rights": "hand", "human rights": "hand",
-    "free speech": "megaphone", "lgbtq rights": "hand", "womens rights": "hand",
-    "housing homelessness": "home", "homelessness": "home", "urban housing": "home",
+    "civil rights liberties": "hand", "civil rights": "scales", "human rights": "hand",
+    "free speech": "megaphone", "lgbtq rights": "rainbow", "womens rights": "venus",
+    "housing homelessness": "home", "homelessness": "care", "urban housing": "home",
     "welfare benefits": "care", "welfare programs": "care",
     "infrastructure transit": "bridge", "infrastructure": "bridge",
     "roads and bridges": "bridge", "water systems": "drop", "public transport": "bridge",
-    "crime justice": "siren", "crime and justice": "siren", "trials sentencing": "gavel",
-    "criminal trials": "gavel", "policing prisons": "siren", "policing": "siren",
-    "prisons": "siren", "fraud organized crime": "fingerprint", "fraud": "fingerprint",
-    "organized crime": "fingerprint", "cybercrime": "lock", "sexual abuse": "hand",
-    "true crime": "fingerprint",
-    "education": "school", "education policy": "school", "k 12 schools": "pencil",
-    "local schools": "pencil", "school board": "pencil", "school safety": "pencil",
-    "standardized testing": "pencil", "teachers": "pencil", "higher education": "cap",
-    "weather disasters": "storm", "natural disasters": "storm", "weather storms": "storm",
+    "crime justice": "siren", "crime and justice": "siren", "trials sentencing": "scales",
+    "criminal trials": "gavel", "policing prisons": "badge", "policing": "badge",
+    "prisons": "door-closed", "fraud organized crime": "fingerprint", "fraud": "fingerprint",
+    "organized crime": "skull", "cybercrime": "lock", "sexual abuse": "hand",
+    "true crime": "search",
+    "education": "school", "education policy": "gavel", "k 12 schools": "pencil",
+    "local schools": "school", "school board": "users", "school safety": "shield-check",
+    "standardized testing": "clipboard-check", "teachers": "pencil", "higher education": "cap",
+    "weather disasters": "storm", "natural disasters": "storm", "weather storms": "cloud-rain",
     "disaster relief": "care", "floods": "drop", "wildfires": "flame",
     "earthquakes volcanoes": "mountain", "extreme weather": "tornado",
     "local news": "pin", "local events": "calendar", "power outage": "plug",
     "town council": "landmark", "zoning": "building",
     "world": "globe", "wars conflicts": "swords", "geopolitical conflict": "swords",
     "diplomacy foreign policy": "handshake", "diplomacy": "handshake",
-    "foreign policy": "handshake", "united nations": "globe",
+    "foreign policy": "compass", "united nations": "globe",
     "international organizations": "globe", "international law": "gavel",
     "war crimes": "scales", "military defense": "medal", "military": "medal",
-    "defense spending": "medal", "nato": "shield", "nuclear weapons": "radiation",
+    "defense spending": "coins", "nato": "shield", "nuclear weapons": "radiation",
     "security terrorism": "shield", "terrorism": "shield",
     "global development human rights": "care", "global development": "sprout",
-    "foreign aid": "care", "global poverty": "care", "humanitarian aid": "care",
+    "foreign aid": "hand-coins", "global poverty": "hand-helping", "humanitarian aid": "care",
     "europe": "europe", "middle east": "mideast", "asia": "asia", "americas": "americas",
     "latin america": "americas", "africa": "africa", "australia pacific": "oceania",
     "ukraine war": "swords", "ukraine": "swords", "israel gaza": "mideast",
     "china taiwan": "asia", "taiwan": "asia",
-    "climate policy": "thermo", "climate agreements": "thermo", "carbon emissions": "thermo",
+    "climate policy": "thermo", "climate agreements": "handshake", "carbon emissions": "thermo",
     "energy security": "bolt", "oil supply": "fuel", "power grid": "plug",
     "food supply": "wheat", "social policy": "users", "drug policy": "pill",
-    "trade policy": "ship", "sanctions": "ship", "tariffs": "ship",
+    "trade policy": "ship", "sanctions": "ban", "tariffs": "percent",
     "urban policy": "building",
     # ---- Business
     "corporate news": "building", "earnings reports": "chart",
     "leadership governance": "users", "mergers acquisitions": "handshake",
-    "layoffs restructuring": "briefcase", "startups venture capital": "rocket",
-    "startups": "rocket", "venture capital": "rocket", "founder stories": "rocket",
+    "layoffs restructuring": "user-minus", "startups venture capital": "rocket",
+    "startups": "rocket", "venture capital": "hand-coins", "founder stories": "bulb",
     "small business": "shop", "local business": "pin", "work labor": "briefcase",
     "labour market": "briefcase", "unions strikes": "megaphone", "labor strikes": "megaphone",
-    "labor unions": "megaphone", "minimum wage": "coin", "remote work": "laptop",
+    "labor unions": "users", "minimum wage": "coins", "remote work": "laptop",
     "workplace trends": "laptop", "consumer protection recalls": "alert",
     "car recalls": "alert", "nonprofits philanthropy": "care", "nonprofit sector": "care",
-    "charity fundraising": "care", "philanthropy": "care", "industries": "factory",
-    "advertising marketing": "megaphone", "advertising": "megaphone", "marketing": "megaphone",
-    "agriculture food supply": "wheat", "agriculture": "wheat", "farming": "wheat",
-    "farm subsidies": "wheat", "airlines aviation": "plane", "airlines": "plane",
-    "autos": "car", "automotive industry": "car", "electric vehicles": "plug",
-    "self driving cars": "car", "defense industry": "shield", "defense contractors": "shield",
+    "charity fundraising": "gift", "philanthropy": "care", "industries": "factory",
+    "advertising marketing": "megaphone", "advertising": "megaphone", "marketing": "presentation",
+    "agriculture food supply": "wheat", "agriculture": "wheat", "farming": "tractor",
+    "farm subsidies": "coins", "airlines aviation": "plane", "airlines": "plane",
+    "autos": "car", "automotive industry": "car", "electric vehicles": "battery-charging",
+    "self driving cars": "navigation", "defense industry": "shield", "defense contractors": "crosshair",
     "energy": "bolt", "energy business": "bolt", "oil gas": "fuel", "oil companies": "fuel",
     "renewable energy": "sun", "nuclear energy": "radiation",
     "power grid utilities": "plug", "electricity grids": "plug",
     "food restaurant industry": "utensils", "food industry": "utensils",
-    "fast food": "utensils", "restaurant chains": "utensils",
-    "insurance": "umbrella", "insurance industry": "umbrella", "manufacturing": "factory",
-    "factory jobs": "factory", "media journalism": "news", "news media": "news",
-    "journalism": "news", "local newspapers": "news", "press freedom": "megaphone",
+    "fast food": "hamburger", "restaurant chains": "shop",
+    "insurance": "umbrella", "insurance industry": "umbrella", "manufacturing": "cog",
+    "factory jobs": "factory", "media journalism": "newspaper", "news media": "newspaper",
+    "journalism": "pen-line", "local newspapers": "newspaper", "press freedom": "megaphone",
     "mining critical minerals": "pickaxe", "pharma biotech": "pill",
-    "pharmaceutical industry": "pill", "drug pricing": "pill",
-    "retail e commerce": "bag", "retail business": "bag", "ecommerce": "bag",
+    "pharmaceutical industry": "pill", "drug pricing": "tag",
+    "retail e commerce": "bag", "retail business": "bag", "ecommerce": "shopping-cart",
     "luxury goods": "gem", "shipping supply chains": "ship", "logistics": "truck",
     "shipping industry": "ship", "trucking": "truck", "commercial real estate": "building",
     "office space": "building", "corporate governance": "users", "corporate scandals": "alert",
-    "executive pay": "coin", "shareholder activism": "users", "corporate strategy": "target",
-    "corporate layoffs": "briefcase", "pricing strategy": "tag",
+    "executive pay": "coins", "shareholder activism": "megaphone", "corporate strategy": "target",
+    "corporate layoffs": "user-minus", "pricing strategy": "tag",
     "streaming business": "tv", "tourism industry": "luggage", "cruise industry": "ship",
-    "hotels": "luggage", "space industry": "rocket", "health industry": "hospital",
+    "hotels": "bed", "space industry": "rocket", "health industry": "hospital",
     # ---- Money
-    "markets": "chart", "stock market": "chart", "global markets currencies": "coin",
-    "currency markets": "coin", "bonds credit": "receipt", "bond market": "receipt",
-    "commodities": "gem", "commodity prices": "gem", "gold price": "gem", "oil price": "fuel",
-    "food prices": "wheat", "crypto": "bitcoin", "digital currency": "bitcoin",
+    "markets": "chart", "stock market": "candlestick-chart", "global markets currencies": "banknote",
+    "currency markets": "banknote", "bonds credit": "receipt", "bond market": "receipt",
+    "commodities": "package", "commodity prices": "package", "gold price": "gem", "oil price": "fuel",
+    "food prices": "wheat", "crypto": "bitcoin", "digital currency": "coins",
     "prediction markets": "dice", "investing": "pie", "index funds": "pie",
-    "ipos": "chart", "earnings season": "chart", "market volatility": "chart",
-    "economy": "trend", "economic growth": "trend", "recession": "trend",
-    "inflation prices": "percent", "inflation": "percent", "jobs wages": "briefcase",
-    "jobs report": "briefcase", "unemployment": "briefcase",
+    "ipos": "bell", "earnings season": "calendar", "market volatility": "activity",
+    "economy": "trend", "economic growth": "trend", "recession": "trending-down",
+    "inflation prices": "percent", "inflation": "tag", "jobs wages": "briefcase",
+    "jobs report": "clipboard-list", "unemployment": "briefcase",
     "the fed interest rates": "landmark", "federal reserve": "landmark",
     "central banks": "landmark", "interest rates": "percent",
     "federal budget debt": "receipt", "national debt": "receipt",
     "trade tariffs": "ship", "banking fintech": "card", "banking": "card",
-    "bank failures": "card", "credit cards": "card", "digital banking": "card",
-    "personal finance": "wallet", "budgeting": "wallet", "retirement social security": "wallet",
-    "retirement saving": "wallet", "credit debt": "card", "credit scores": "card",
-    "household debt": "card", "student loans": "cap",
-    "real estate housing": "home", "housing market": "home", "house prices": "home",
-    "mortgage rates": "home", "rental market": "home",
+    "bank failures": "alert", "credit cards": "card", "digital banking": "phone",
+    "personal finance": "wallet", "budgeting": "calculator", "retirement social security": "piggy-bank",
+    "retirement saving": "piggy-bank", "credit debt": "card", "credit scores": "gauge",
+    "household debt": "receipt", "student loans": "cap",
+    "real estate housing": "home", "housing market": "home", "house prices": "house-plus",
+    "mortgage rates": "percent", "rental market": "key",
     "taxes": "receipt", "taxation": "receipt", "wealth inequality": "scales",
-    "billionaires": "gem", "consumer spending": "bag",
+    "billionaires": "crown", "consumer spending": "bag",
     # ---- Tech
     "tech": "chip", "artificial intelligence": "sparkles", "ai models chatbots": "chat",
-    "chatbots": "chat", "language models": "sparkles", "ai data centers": "apps",
-    "data centers": "apps", "ai companies": "sparkles", "machine learning": "sparkles",
-    "deepfakes": "eye", "image generation": "sparkles", "tech regulation": "gavel",
-    "autonomous vehicles": "car",
-    "big tech": "apps", "tech antitrust": "gavel", "tech earnings": "chart",
-    "semiconductors": "chip", "chip export controls": "chip", "chip manufacturing": "chip",
-    "semiconductor manufacturing": "chip", "cybersecurity": "lock",
-    "privacy surveillance": "eye", "data privacy": "eye", "surveillance technology": "eye",
+    "chatbots": "chat", "language models": "bot-message-square", "ai data centers": "server",
+    "data centers": "server", "ai companies": "building", "machine learning": "brain-circuit",
+    "deepfakes": "eye", "image generation": "image", "tech regulation": "gavel",
+    "autonomous vehicles": "navigation",
+    "big tech": "monitor-smartphone", "tech antitrust": "gavel", "tech earnings": "chart",
+    "semiconductors": "chip", "chip export controls": "ship-cargo", "chip manufacturing": "factory",
+    "semiconductor manufacturing": "factory", "cybersecurity": "lock",
+    "privacy surveillance": "eye", "data privacy": "eye", "surveillance technology": "cctv",
     "gadgets": "phone", "consumer hardware": "phone", "smartphones": "phone",
     "computers": "laptop", "laptops": "laptop", "smart home": "home",
-    "wearables vr": "goggles", "wearables": "goggles", "virtual reality": "goggles",
+    "wearables vr": "goggles", "wearables": "watch", "virtual reality": "goggles",
     "software": "code", "software business": "code", "cloud computing": "cloud",
-    "programming developer tools": "code", "programming": "code", "open source": "code",
-    "social media": "chat", "social platforms": "chat", "content moderation": "chat",
-    "creator economy": "chat", "tech policy regulation": "gavel",
-    "robotics automation": "robot", "robotics": "robot", "drones": "robot",
+    "programming developer tools": "code", "programming": "code", "open source": "git-branch",
+    "social media": "chat", "social platforms": "chat", "content moderation": "shield-check",
+    "creator economy": "video", "tech policy regulation": "gavel",
+    "robotics automation": "robot", "robotics": "robot", "drones": "drone",
     "quantum computing": "atom", "telecom internet": "signal", "telecommunications": "signal",
-    "broadband": "signal", "mobile networks": "signal", "satellite internet": "satellite",
-    "search engines": "search", "biotechnology": "dna", "gene editing": "dna",
-    "space technology": "rocket", "reusable rockets": "rocket",
+    "broadband": "wifi", "mobile networks": "signal", "satellite internet": "satellite",
+    "search engines": "search", "biotechnology": "dna", "gene editing": "scissors",
+    "space technology": "satellite", "reusable rockets": "rocket",
     # ---- Science
     "science": "atom", "space": "orbit", "space science": "orbit",
-    "missions launches": "rocket", "major missions": "rocket", "space agencies": "rocket",
+    "missions launches": "rocket", "major missions": "flag", "space agencies": "satellite-dish",
     "astronomy": "telescope", "telescopes": "telescope", "biology": "dna",
-    "genetics evolution": "dna", "genetics": "dna", "evolutionary biology": "dna",
+    "genetics evolution": "dna", "genetics": "dna", "evolutionary biology": "bird",
     "neuroscience": "brain", "animals wildlife": "paw", "wildlife": "paw",
     "climate environment": "leaf", "climate change": "thermo", "climate science": "thermo",
     "environment conservation": "leaf", "environmental protection": "leaf",
@@ -206,31 +241,31 @@ NAMED = {
     "ocean science": "wave", "marine life": "wave", "physics": "atom",
     "chemistry materials": "flask", "materials science": "flask", "mathematics": "sigma",
     "dinosaurs fossils": "bone", "paleontology": "bone", "dinosaurs": "bone",
-    "psychology": "brain", "archaeology": "shovel", "ancient egypt": "shovel",
+    "psychology": "brain", "archaeology": "shovel", "ancient egypt": "pyramid",
     "nobel prizes": "medal", "research funding": "microscope", "research labs": "microscope",
     "medical research": "microscope",
     # ---- Health
     "health": "pulse", "conditions diseases": "stethoscope", "medicine": "stethoscope",
     "heart health": "heart", "cancer": "ribbon", "cancer research": "ribbon",
     "dementia brain health": "brain", "diabetes obesity": "drop",
-    "infectious diseases vaccines": "syringe", "infectious disease": "syringe",
+    "infectious diseases vaccines": "syringe", "infectious disease": "bug",
     "vaccines": "syringe", "autoimmune conditions": "shield",
-    "mental health": "brain", "anxiety depression stress": "brain",
-    "adhd focus": "brain", "addiction recovery": "sprout", "addiction": "sprout",
+    "mental health": "brain", "anxiety depression stress": "cloud-rain",
+    "adhd focus": "bolt", "addiction recovery": "sprout", "addiction": "sprout",
     "wellness": "heart", "nutrition diet": "apple", "nutrition": "apple",
     "fitness exercise": "dumbbell", "exercise science": "dumbbell", "sleep": "moon",
     "sleep quality": "moon", "aging longevity": "hourglass", "ageing": "hourglass",
-    "longevity research": "hourglass", "womens health": "venus", "mens health": "mars",
-    "childrens health": "baby", "child health": "baby", "pediatrics": "baby",
-    "healthcare policy": "hospital", "healthcare system": "hospital",
-    "medicare medicaid": "hospital", "medicare": "hospital", "medicaid": "hospital",
+    "longevity research": "microscope", "womens health": "venus", "mens health": "mars",
+    "childrens health": "baby", "child health": "baby", "pediatrics": "stethoscope",
+    "healthcare policy": "landmark", "healthcare system": "hospital",
+    "medicare medicaid": "hospital", "medicare": "passport", "medicaid": "passport",
     "health insurance costs": "umbrella", "health insurance": "umbrella",
     "health insurers": "umbrella", "public health": "users",
-    "medical research treatments": "microscope", "clinical trials": "microscope",
-    "prescription drugs": "pill", "drug approvals": "pill", "weight loss drugs": "pill",
+    "medical research treatments": "microscope", "clinical trials": "flask",
+    "prescription drugs": "pill", "drug approvals": "badge-check", "weight loss drugs": "syringe",
     "disability": "access", "accessibility": "access", "habit formation": "repeat",
     "hospitals health systems": "hospital", "hospitals": "hospital",
-    "pharmacies pbms": "pill", "medical devices": "stethoscope", "digital health": "phone",
+    "pharmacies pbms": "pill", "medical devices": "activity", "digital health": "phone",
     # ---- Sports
     "sports": "trophy", "nfl": "football", "nba": "basketball", "wnba": "basketball",
     "mlb": "baseball", "nhl": "hockey", "college sports": "cap", "soccer": "ball",
@@ -241,37 +276,159 @@ NAMED = {
     "sports betting": "dice", "fantasy sports": "trophy", "sports business": "briefcase",
     "american football": "football", "athletic training": "dumbbell",
     "baseball": "baseball", "basketball": "basketball", "high school sports": "whistle",
-    "ice hockey": "hockey", "salary cap": "coin", "sports media": "mic",
+    "ice hockey": "hockey", "salary cap": "coins", "sports media": "mic",
     "swimming": "swim", "team ownership": "briefcase", "trade deadline": "swap",
-    "volleyball": "volleyball", "world record": "timer", "conferences": "cap",
+    "volleyball": "volleyball", "world record": "timer", "conferences": "network",
     # ---- Entertainment, Lifestyle, Arts & culture
     "entertainment": "film", "movies": "film", "film": "film", "tv streaming": "tv",
-    "television": "tv", "streaming shows": "tv", "music": "note", "music industry": "note",
-    "pop k pop": "mic", "rock metal": "guitar", "country": "guitar", "country music": "guitar",
-    "hip hop": "mic", "classical jazz": "note", "celebrities": "star", "celebrity": "star",
+    "television": "tv", "streaming shows": "tv-minimal-play", "music": "note", "music industry": "note",
+    "pop k pop": "mic-vocal", "rock metal": "guitar-electric", "country": "guitar", "country music": "guitar",
+    "hip hop": "mic", "classical jazz": "piano", "celebrities": "star", "celebrity": "star",
     "royals": "crown", "royal family": "crown", "video games": "gamepad",
-    "anime comics": "anime", "comedy": "smile", "podcasts": "headphones",
+    "anime comics": "anime", "comedy": "smile", "podcasts": "podcast",
     "pop culture trends": "hash", "internet trends": "hash", "awards shows": "trophy",
     "awards season": "trophy",
-    "lifestyle": "heart", "food drink": "utensils", "food culture": "utensils",
-    "cooking recipes": "chef", "cooking": "chef", "restaurants dining": "utensils",
+    "lifestyle": "heart", "food drink": "chef", "food culture": "utensils",
+    "cooking recipes": "book", "cooking": "chef", "restaurants dining": "utensils",
     "wine beer coffee": "coffee", "travel": "luggage", "national parks": "mountain",
-    "hotels cruises": "luggage", "home garden": "flower", "home and garden": "flower",
-    "gardening": "flower", "home improvement design": "home", "family parenting": "family",
+    "hotels cruises": "bed", "home garden": "flower", "home and garden": "flower",
+    "gardening": "sprout", "home improvement design": "home", "family parenting": "family",
     "family life": "family", "parenting": "family", "relationships": "hearts",
     "fashion beauty": "shirt", "fashion": "shirt", "pets": "paw",
     "hobbies games": "puzzle", "hobbies": "puzzle", "outdoors": "tent",
     "outdoor recreation": "tent", "cars driving": "car", "shopping deals": "tag",
     "holidays traditions": "gift",
-    "arts culture": "palette", "art design": "palette", "art world": "palette",
+    "arts culture": "palette", "art design": "pen-tool", "art world": "palette",
     "books": "book", "theater dance": "mask", "performing arts": "mask",
-    "history": "scroll", "american history": "scroll",
+    "history": "scroll", "american history": "flag",
     "world wars military history": "medal", "military history": "medal",
     "ancient history archaeology": "shovel", "ancient history": "shovel",
     "religion": "pray", "philosophy": "bulb", "myths mysteries": "wand",
     "mythology": "castle", "magic": "wand", "indigenous cultures": "feather",
-    "unexplained mysteries": "ghost", "paranormal": "ghost", "languages": "chat",
+    "unexplained mysteries": "ghost", "paranormal": "ghost", "languages": "languages",
+    # Every other heading and subtopic of both trees and the onboarding
+    # catalogue, given its own drawing by the category audit (docs/icon-audit.md).
+    "adhd": "bolt", "african history": "africa", "air travel": "luggage",
+    "alcohol": "wine", "animal behavior": "paw", "animation": "clapperboard",
+    "anime": "anime", "antibiotics": "pill-bottle", "anxiety": "frown",
+    "architecture": "building", "art": "palette", "asian history": "asia",
+    "asteroids": "circle-dot", "aviation safety": "shield-check", "baking": "croissant",
+    "ballet": "footprints", "beauty": "beauty", "beauty industry": "beauty",
+    "biotech": "dna", "bird flu": "bird", "bird migration": "bird",
+    "black holes": "circle-dashed", "board games": "dice", "box office": "ticket",
+    "boxing": "boxing", "broadway": "theater", "buddhism": "flower",
+    "budget travel": "tag", "bundesliga": "ball", "burnout": "battery-low",
+    "business finance": "briefcase", "camping": "tent", "carbon removal": "leaf",
+    "career": "briefcase-business", "cars": "car-front", "catholic church": "church",
+    "catholic church the pope": "church", "celebrity comeback": "trend",
+    "celebrity scandals": "alert", "celebs": "star", "champions league": "ball",
+    "chess": "crown", "childcare": "baby", "childrens books": "baby",
+    "christianity": "cross", "chronic disease": "stethoscope", "circus": "tent-tree",
+    "civil rights movement": "hand", "civil war": "swords", "classical music": "piano",
+    "coffee": "coffee", "cognitive biases": "bulb", "cold war": "radiation",
+    "collecting": "gem", "college basketball": "basketball",
+    "college football": "football", "comics": "anime", "concerts": "ticket",
+    "conspiracy theories": "eye", "covid": "biohazard", "craft beer": "beer",
+    "crime": "siren", "crossword puzzles": "puzzle", "cryptocurrency": "bitcoin",
+    "dance": "disco", "dating apps": "phone", "dating relationships": "hearts",
+    "dating weddings": "gem", "deforestation": "axe", "dementia": "brain",
+    "dental health": "smile", "depression": "cloud-rain", "design": "design",
+    "diabetes": "drop", "digital art": "brush", "documentaries": "camera",
+    "draft prospects": "user-search", "earthquakes": "activity",
+    "eating disorders": "apple", "electronic music": "disc-3",
+    "emergency rooms": "siren", "endangered species": "rabbit",
+    "endurance training": "timer", "esports": "joystick", "ethics": "scales",
+    "euroleague": "basketball", "european history": "europe",
+    "european leagues": "europe", "european union": "europe", "exoplanets": "globe",
+    "exploration explorers": "compass", "fantasy novels": "wand", "fertility": "egg",
+    "figure skating": "snowflake", "film festivals": "award",
+    "film franchises": "layers", "fine dining": "concierge-bell",
+    "fishing": "fishing-rod", "flights": "plane", "flu season": "thermo",
+    "focus and attention": "target", "folklore": "book", "food safety": "chef",
+    "food scene": "flame", "football managers": "clipboard", "formula 1": "car",
+    "formula one": "car", "founding revolution": "file-signature", "friendship": "users",
+    "fusion power": "bolt", "g7": "users", "gambling addiction": "dice",
+    "gaming": "gamepad", "geology": "pickaxe", "graphic design": "design",
+    "health fitness": "pulse", "health policy": "gavel", "heart disease": "heart",
+    "heat waves": "sun", "hiking": "mountain", "hinduism": "flame",
+    "history of science technology": "atom", "hollywood": "star",
+    "home improvement": "home", "horror films": "ghost", "human behavior": "users",
+    "human origins": "bone", "imf": "landmark", "independent film": "video",
+    "indian premier league": "cricket", "indycar": "car", "influencers": "user-star",
+    "injury recovery": "pulse", "insects": "bug", "interior design": "sofa",
+    "international football": "globe", "iran conflict": "mideast", "islam": "moon",
+    "j pop": "music-4", "jazz": "piano", "jazz music": "music-3", "judaism": "star",
+    "k pop": "music-2", "kentucky derby": "horse", "la liga": "ball",
+    "late night television": "moon", "latin": "drum",
+    "latin american history": "americas", "linguistics": "chat",
+    "literary fiction": "book-open-text", "live touring": "ticket",
+    "local restaurants": "pin", "loneliness": "user", "major championship": "golf",
+    "major league soccer": "ball", "marathons": "shoe", "march madness": "basketball",
+    "marriage": "gem", "marriage family": "family", "mars missions": "rocket",
+    "measles": "shield-plus", "medieval history": "castle", "memes": "meme",
+    "memory research": "history", "menopause": "thermo", "microbiome": "microscope",
+    "mixed martial arts": "hand-fist", "mls": "ball", "mma ufc": "hand-fist",
+    "mma wrestling": "hand-fist", "moon missions": "moon", "motorcycles": "motorbike",
+    "movies tv": "film", "museums": "image", "museums exhibitions": "image",
+    "music streaming": "headphones", "nascar": "car", "nature outdoors": "tree",
+    "ncaa": "cap", "news politics": "landmark", "novels": "book", "nursing": "syringe",
+    "obesity": "scales", "opera": "mic-vocal", "opioids": "pill", "pandemics": "globe",
+    "paralympics": "access", "particle physics": "atom", "pet care": "bone",
+    "pga tour": "golf", "photography": "camera", "plastic pollution": "milk",
+    "player contracts": "file-signature", "playoff basketball": "trophy",
+    "poetry": "feather", "politics": "landmark", "pollution": "factory",
+    "pop": "mic-vocal", "pop music": "mic-vocal", "pregnancy": "baby",
+    "premier league": "ball", "presidents": "landmark", "pro wrestling": "user-round",
+    "professional wrestling": "user-round", "protein intake": "beef",
+    "psychedelic therapy": "pill", "publishing": "printer", "quantum physics": "wave",
+    "quarterback play": "target", "racing motorsports": "flag-triangle-right",
+    "real estate": "home", "reality television": "camera", "recipes": "book",
+    "recycling": "repeat", "renaissance early modern": "palette", "restaurants": "shop",
+    "rock": "guitar-electric", "rock climbing": "mountain-snow",
+    "rock music": "guitar-electric", "science fiction": "rocket",
+    "screen time": "phone", "shopping": "bag", "short video": "video",
+    "sitcoms": "smile", "six nations": "flag", "skiing": "mountain-snow",
+    "skiing snowboarding": "mountain-snow", "skincare": "drop", "sleep research": "bed",
+    "snow sports": "snow", "snowboarding": "snow", "software development": "code",
+    "solar system": "sun", "spanish football": "europe", "sports broadcasting": "mic",
+    "sports franchise": "briefcase", "sports stadiums": "building",
+    "stadium funding": "coins", "stanley cup": "hockey", "stocks economy": "chart",
+    "street art": "spray-can", "streetwear": "shirt", "strength training": "dumbbell",
+    "summer olympics": "sun", "super bowl": "trophy", "superhero films": "shield",
+    "technology": "chip", "test cricket": "cricket", "testosterone": "mars",
+    "theatre": "mask", "theme parks": "ferris-wheel", "therapy": "chat",
+    "tour de france": "bike", "transfer window": "swap", "travel destinations": "map",
+    "tropical storms": "storm", "ufc": "boxing", "ufos": "orbit",
+    "ultra processed food": "chef", "vaping": "cloud", "vietnam war": "helicopter",
+    "virology": "bug", "vix": "activity", "volcanoes": "flame", "weddings": "cake",
+    "weight loss": "salad", "wine": "wine", "winter olympics": "snow",
+    "winter storms": "snow", "womens football": "ball", "womens soccer": "ball",
+    "world cup": "trophy", "world cup international": "globe",
+    "world cup qualifiers": "ticket", "world series": "baseball", "world war": "swords",
+    "world war i": "bomb", "world war ii": "plane", "yoga": "person-standing",
+    # Named because a pattern or the heading above drew them wrongly.
+    "dow jones": "chart", "nasdaq": "chart", "russell 2000": "chart",
+    "s p 500": "chart", "data breaches": "shield-alert", "hacking": "bug",
+    "ransomware": "file-lock", "game consoles": "monitor", "indie games": "puzzle",
 }
+
+#: Headings whose children are named things - teams, companies, places,
+#: tournaments, the codes of one sport - rather than subjects. Those
+#: children wear their logo where one is approved and their heading's
+#: drawing under a missing one (rule 6 above), so they need no name here and
+#: may share a glyph; every other child of every heading is in `NAMED`.
+#: A team inside a league (`under`, `league`) is such a child wherever it is
+#: listed. Kept by tests/test_icon_assignments.py.
+HOLDS_NAMED_THINGS = frozenset({
+    # Sports: a league's sides, a sport's tournaments and codes.
+    "college sports", "mlb", "nba", "nfl", "nhl", "wnba", "rugby", "tennis",
+    # World: the countries under a region's map.
+    "americas", "asia", "europe", "middle east",
+    # Tech, Markets, Science: the companies and labs of an industry.
+    "big tech", "cybersecurity", "quantum computing", "semiconductors", "social media",
+    "telecom internet", "banking fintech", "investing", "research labs",
+})
+
 
 #: Word patterns over a name, first match wins, whole words only. A sport's
 #: patterns are also all a Sports-tab name is read by.
@@ -389,10 +546,13 @@ def icon_for(label: str, parents: Iterable[str] = (), world: str = "") -> str:
     return WORLDS.get(world, "news")
 
 
-def dress_follow_tree(tree: dict) -> dict:
+def dress_follow_tree(tree: dict, catalogue: Iterable[str] = ()) -> dict:
     """`/api/follow/tree` with `icon` on every subtopic and every entry under
     one. An entry under a league (`under`) reads its league first, then its
-    subtopic. A new dict: the tree is memoised and shared."""
+    subtopic. `catalogue` names the onboarding interests the door lists
+    beside the tree ("Popular on FAM"): their drawings go in `icons`, keyed
+    by the lower-cased label, so neither client guesses one from the words.
+    A new dict: the tree is memoised and shared."""
     if not tree:
         return tree
     worlds = []
@@ -416,4 +576,5 @@ def dress_follow_tree(tree: dict) -> dict:
                 more.append({**m, "icon": glyph})
             subs.append({**sub, "icon": own, "more": more})
         worlds.append({**world, "subtopics": subs})
-    return {**tree, "worlds": worlds}
+    icons = {str(label).lower(): icon_for(label) for label in catalogue}
+    return {**tree, "worlds": worlds, "icons": icons}

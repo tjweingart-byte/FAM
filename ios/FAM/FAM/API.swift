@@ -5093,6 +5093,9 @@ struct MyInvitePage: Decodable {
 /// `/api/follow/tree` (`topics.follow_tree`).
 struct FollowTree: Decodable {
     let worlds: [FollowWorld]?
+    /// The onboarding interests' drawings by lower-cased label (the category
+    /// audit, `subject_icons.dress_follow_tree`); absent from older servers.
+    var icons: [String: String]? = nil
     /// College Sports (§920): one circle for every school, each school's
     /// own sports under it. Absent from an older server, and then the
     /// college league circles are drawn as before.
