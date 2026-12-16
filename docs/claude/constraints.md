@@ -643,6 +643,8 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §932, D11 S5):** §880's two wire reports hold only for the team the question names; a round-up's game takes one dated report of an accepted grade. A sentence naming no team is about the last that named one (a player adds, never replaces). Overtime finals are finished; a period's cut takes its adverb and its share ("just", ", fifteen of them", "alone"). The live state stays the scoreboard's.
+
 > **Current (PROBLEMS.md §931, D11 S5):** a season record said as one ("went 12-1", "finished 6-6 this season", "a 6-6 record") is judged by the reporting whoever's sentence it is - for the major-league team named, or, naming none, any dated source; a result naming no team on a board not final is another game's; "still on injured reserve" and a run "still going" are not a game under way.
 > **Current (PROBLEMS.md §930, D11 S5):** a mend never leaves a word waiting for its object ("fell to in that same game" is refused); "four wins" is a record, never a win or tonight's result; a season's lead (said of a stretch to come), a table's "leads at 18-8" and a lead beside a result are not who is ahead; a season that "got under way" and "still on the roster" are not a game under way.
 > **Current (PROBLEMS.md §929, D11 S5):** a lead said as a thing in a table's sentence or a finished game's story is not who is ahead, unless the sentence says now, carries a score or names a part; a result in a clause naming an earlier day is that day's, not tonight's; a bracket's "first round" is not a period; "at three-thirty" is a clock.

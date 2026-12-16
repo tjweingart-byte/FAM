@@ -55728,3 +55728,61 @@ held", §925), and an ACC title game's 34-31 cut from a sentence about Wake
 Forest (S1.3 owns by team, not by game). The mend that cut "in the fourth
 quarter" from "fifteen rebounds, eight of them in the fourth quarter" left
 "eight of them," - a sentence, but one that says less.
+
+## 932. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16)
+
+The owner's "Run fourth paid check", then "Fix all as recommended". Run
+49903146569 on 3043ea7: the same eight sports topics, 16 scripts, writer
+$0.077. The report counted 11 removed, 5 altered (legacy arm 9 and 4,
+content arm 2 and 1). Read, one alteration was broken and every removal
+was a true sentence.
+
+- *The broken one:* "Jude Bellingham made it four just." - the cut took
+  "before halftime" and left its adverb. A period's cut now takes "just",
+  "right", "shortly", "soon", "moments", "seconds", "minutes", "well" with
+  it (`_PERIOD_LEAD`): "Jude Bellingham made it four."
+- *A share left hanging:* "fifteen of them in the fourth quarter" left
+  "fifteen of them,", and "seven times in the first half alone" left
+  "alone". The cut now takes ", N of them" before the period and " alone"
+  after it (`_A_SHARE`): "Paul George scored twenty-two, and Derrick White
+  added nineteen."
+- *Spoken years read as a score:* "the twenty twenty-one to twenty
+  twenty-two season" was 21-20. `scores_at` skips a spoken year.
+- *A lead to be tested is not who is ahead:* "The first real test of that
+  lead is Manchester United coming to Arsenal" (`_LEAD_TESTED`).
+- *A bracket, not a game:* "They sit out the first round and wait for the
+  winners of two games", "Nothing else has been played yet" (`_BRACKET`:
+  sits/sat out, winners of, played yet, is set, matchups).
+- *An overtime final was not finished:* "beat the Clippers 111-106 in
+  overtime" put the game in a period, so `Reporting.finished` never had it
+  and "The comeback came in the second half" was held. Overtime and extra
+  time no longer make a report's game unfinished.
+- *A player's game:* "Raya saved Mbappé's shot" named no team. A sentence
+  naming no major-league team asks whether any name in it is in a decided
+  report (`Reporting.over_any`).
+
+The owner's two decisions, as recommended:
+
+1. *§880's two wire reports only for the team asked about.* Spurs 111-106
+   and 53-35 were held because a question naming no team ("What's going on
+   in the NBA this week") fell under the two-report rule meant for the
+   listener's own game. Now the rule applies when the question names the
+   team (`self.subject`); a round-up's game is vouched by one dated report
+   of an accepted grade. `test_one_report_is_not_enough` now asks about
+   Golden State; `test_one_report_carries_a_game_nobody_asked_for` pins the
+   round-up.
+2. *A sentence naming no team is about the last one that did.* "The
+   comeback came in the second half" after "the Spurs ... beat the
+   Clippers" (`_context`, kept by `mend` and `allow` in script order). A
+   sentence naming a team replaces it; one naming only a player ("Carter
+   Bryant hit a late three") adds to it, so the next sentence keeps its
+   game.
+
+Still held, pinned: "The Bills lead 21 to 3 right now", "It's halftime,
+and Buffalo is ahead", "Miami leads at the half, 17 to 14", "Buffalo will
+lead at the half", "Boston is up by eight in the fourth quarter" and "The
+game is under way" on a game not started, a final scoreboard over one
+report (Spurs 108-106 against a report's 111-106), and the named team's
+final on one report. Right by the rules and left: "Mbappé restored the
+two-goal lead", a past lead inside a finished game with no report of its
+period. Appendix A unchanged (33 / 23 / 22 / 23).

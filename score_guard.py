@@ -163,6 +163,13 @@ def scores_at(text: str) -> list:
         near = text[max(0, match.start() - 40):match.end() + 25]
         if max(a, b) <= 4 and re.search(r"\bseries\b", near, re.I):
             continue
+        # A year said aloud (§932): "the twenty twenty-one to twenty
+        # twenty-two season" is no 21-20 score.
+        if (re.search(r"\b(?:twenty|nineteen|two thousand(?: and)?)$", before)
+                or re.match(rf"^\s+(?:{_WORD_NUM})\b(?!\s*(?:-|–|to)\b)",
+                            text[match.end():], re.I)
+                and re.match(r"^(?:twenty|nineteen)$", match.group(3).strip(), re.I)):
+            continue
         # A clock said aloud (S5, §928): "Boise State at Texas at
         # three-thirty" is a kickoff, not a 3-30 score.
         if (a <= 12 and b in (0, 15, 30, 45) and match.group(2).strip() in ("-", "")
@@ -329,6 +336,9 @@ _A_STRETCH = re.compile(r"\b(?:next (?:game|week|month|few)|week \d+|"
                         r"stretch|run of games|schedule|rest of the season|"
                         r"remaining|run-in|run in|christmas|new year|"
                         r"the season)\b", re.I)
+#: "the first real test of that lead" (§932): a lead a coming game will test.
+_LEAD_TESTED = re.compile(r"\btests?\s+(?:of\s+)?(?:that|the|this|their|its|"
+                          r"his|her)\s+lead\b", re.I)
 #: A score that is a result beside the lead (§930): "City's three-three draw
 #: with Chelsea is the reason Arsenal's lead stands at six points".
 _RESULT_NOUN_AFTER = re.compile(r"^\s*(?:draw|tie|win|loss|victory|defeat|rout|"
@@ -446,7 +456,8 @@ def _standing_in(text: str) -> bool:
             # Or one a stretch of the season will test (§930): "it will
             # test how far that lead really goes", "five games in sixteen
             # days ... where the lead could be tested".
-            ahead = _WILL.search(text) and _A_STRETCH.search(text)
+            ahead = (_WILL.search(text) and _A_STRETCH.search(text)) or \
+                _LEAD_TESTED.search(text)
             if plain and (_A_TABLE.search(text) or ahead or (
                     _GAVE_UP.search(text[max(0, m.start() - 30):m.start()])
                     and re.search(r"\b(?:lost|won|beat|drew|fell|went down|"
@@ -480,7 +491,8 @@ _NOT_A_PERIOD_AFTER = re.compile(
 #: the playoffs, not a part of a game - "the College Football Playoff's
 #: first round is now set". A golf round stays a period.
 _BRACKET = re.compile(r"\b(?:playoffs?|postseason|bracket|byes?|seeds?|seeded|"
-                      r"knockout|draft|round of \d+)\b", re.I)
+                      r"knockout|draft|round of \d+|sits? out|sat out|winners? of|"
+                      r"played yet|is set|matchups?)\b", re.I)
 
 
 def _period_matches(text: str) -> list:
@@ -767,8 +779,11 @@ class Reporting:
                 # A game reported as decided (S2.2): a result word, no
                 # period named, nothing said as now - §880's test for a
                 # final, without its two sources (SD2).
+                # Won in overtime is still won (§932).
+                extra = [p for p in _periods_in(sentence)
+                         if p[0] not in ("overtime", "extra time")]
                 if (named and _FINAL_WORDS.search(sentence)
-                        and not _periods_in(sentence) and not _NOW.search(sentence)):
+                        and not extra and not _NOW.search(sentence)):
                     self.finished.append(_all_teams(named))
 
     def vouches(self, pair, teams) -> bool:
@@ -783,6 +798,12 @@ class Reporting:
         pair = frozenset(pair)
         return any(p == pair and all(_meets(g, t) for g in groups)
                    for p, t in self.records)
+
+    def over_any(self, groups) -> bool:
+        """Whether a dated source reports a game of any one of `groups` as
+        decided: a sentence that names its players ("Raya saved Mbappé's
+        shot") names whichever of them a report does (§932)."""
+        return any(_meets(g, f) for g in groups if g for f in self.finished)
 
     def over(self, groups) -> bool:
         """Whether a dated source reports a game of every side in `groups`
@@ -850,7 +871,10 @@ def _meets(group, teams) -> bool:
 _SCORE_LEAD = re.compile(r"(?:,?\s*\bby(?:\s+a\s+score\s+of)?|,?\s*\bat)\s*$", re.I)
 #: Words that lead into a period and go with it: "early in the", "at".
 _PERIOD_LEAD = re.compile(
-    r"(?:,?\s*(?:\b(?:early|late|midway|deep)\s+)?(?:\b(?:in|into|during|at|"
+    # "just before", "right after", "shortly before" (§932: "made it four
+    # just before halftime" was cut to "made it four just.").
+    r"(?:,?\s*(?:\b(?:early|late|midway|deep|just|right|shortly|soon|moments|"
+    r"seconds|minutes|well)\s+)?(?:\b(?:in|into|during|at|"
     r"through|midway through|by|before|after|until|to start|to open|to end|"
     r"at the start of|at the end of|at the half of|going into)\s+)?"
     r"(?:\bthe\s+)?)$", re.I)
@@ -958,6 +982,11 @@ def _pair_at(match: "re.Match") -> Optional[frozenset]:
     return None if a is None or b is None else frozenset((a, b))
 
 
+#: ", fifteen of them" before a period phrase (§932).
+_A_SHARE = re.compile(rf",\s*(?:{_NUM}|all|most|half|many)\s+of\s+(?:them|those|"
+                      r"his|her|their|its)(?:\s+[\w-]+)?\s*$", re.I)
+
+
 def without_claims(sentence: str, keep=()) -> str:
     """`sentence` with every unvouched score and every period phrase taken
     out, with the words that lead into them ("by", "early in the"), or ""
@@ -1001,7 +1030,18 @@ def without_claims(sentence: str, keep=()) -> str:
         start = lead.start() if lead and lead.group(0).strip() else m.start()
         if _TIME_LEFT.search(text[:start]):
             return ""    # time left in that period, not in the game
-        spans.append((start, m.end()))
+        end = m.end()
+        # A share of a total said for the period goes with it (§932):
+        # "scored twenty-two, fifteen of them in the fourth quarter" is not
+        # "scored twenty-two, fifteen of them".
+        share = _A_SHARE.search(text[:start])
+        if share:
+            start = share.start()
+        # "in the first half alone" is not "seven times alone".
+        alone = re.match(r"\s+alone\b", text[end:], re.I)
+        if alone:
+            end += alone.end()
+        spans.append((start, end))
     if not spans:
         return ""
     spans.sort()
@@ -1281,6 +1321,11 @@ class ScoreGuard:
         self._evidence = (str(getattr(plan, "evidence", "") or "")
                           if self.active else "")
         self._reporting: Optional[Reporting] = None
+        #: The teams named by the last sentence that named any (§932, the
+        #: owner's "Fix all as recommended"): a sentence that names none is
+        #: about them - "The comeback came in the second half" after one
+        #: about the Spurs. Set as each sentence is decided, in order.
+        self._context: list = []
         asked = " ".join(str(x or "") for x in (
             getattr(plan, "query", ""), getattr(brief, "subject", "")))
         self.subject = frozenset(t for m in _ROSTER_RE.finditer(asked.title())
@@ -1402,7 +1447,9 @@ class ScoreGuard:
             roster = [t for _a, _b, t in named
                       if any(" " in x and x[:1].isupper() for x in t)]
             return self.reporting.vouches_record(pair, roster)
-        teams = _pair_teams(text, start, end, named) or self.subject
+        teams = (_pair_teams(text, start, end, named)
+                 or (_all_teams(self._context) if not named else frozenset())
+                 or self.subject)
         if owned and named and self.sides and not is_result_score(text, start, end):
             # A record said of another team in the board's sentence: "Buffalo
             # hosts the 3-2 Dolphins" - the 3-2 is the Dolphins', S2.1's.
@@ -1430,8 +1477,11 @@ class ScoreGuard:
             # reports (`wire_finals`, the owner 12.12): SD1's one source is
             # for another game or team. Its own: the question's teams, or
             # any game when the question names none.
+            # A question that names no team has no own game (the owner,
+            # 12.16, §932): every result in it is another game's, and SD1's
+            # one source stands for it.
             if (not self.sides and is_result_score(text, start, end)
-                    and (not self.subject or teams & self.subject)):
+                    and self.subject and teams & self.subject):
                 return False
             return self.reporting.vouches(pair, teams)
         if self.status != live_facts.FINAL:
@@ -1448,8 +1498,19 @@ class ScoreGuard:
         named = teams_named(text)
         roster = [t for _a, _b, t in named if any(" " in x and x[:1].isupper()
                                                   for x in t)]
-        groups = roster or [t for _a, _b, t in named] or [self.subject]
-        return self.reporting.over(groups)
+        if roster:
+            return self.reporting.over(roster)
+        # Names that are no major-league team - a club, a player (§932):
+        # any of them a report gives as decided; else the game the sentence
+        # before named (`_context`, §932: "The comeback came in the second
+        # half" after a sentence about the Spurs); else the question's.
+        names = [t for _a, _b, t in named]
+        if names and self.reporting.over_any(names):
+            return True
+        context = [t for _a, _b, t in self._context]
+        if context and self.reporting.over_any(context):
+            return True
+        return bool(self.subject) and self.reporting.over([self.subject])
 
     def vouched_pairs(self, text: str) -> set:
         """Every pair in `text` something vouches for: the scoreboard, two
@@ -1743,6 +1804,16 @@ class ScoreGuard:
                         "sport's word, put right: %r", fixed.strip()[:160])
         return fixed
 
+    def _remember(self, sentence: str) -> None:
+        """Keep what the sentence named, for the next that names nothing."""
+        named = teams_named(" ".join(str(sentence or "").split()))
+        if any(any(" " in x and x[:1].isupper() for x in t) for _a, _b, t in named):
+            self._context = named
+        elif named:
+            # A player alone ("In overtime, Carter Bryant hit a late three")
+            # adds to the game in hand; it does not replace it.
+            self._context = list(self._context) + list(named)
+
     def mend(self, sentence: str) -> str:
         """The sentence as it may be spoken: itself when nothing in it needs
         the scoreboard, the sentence with only the unvouched score or period
@@ -1757,6 +1828,7 @@ class ScoreGuard:
         said as tonight's, who is ahead and "under way" are claims of their
         own and still remove the sentence."""
         why = self.why_not(sentence)
+        self._remember(sentence)
         if not why:
             self.spoken += 1
             return sentence
@@ -1777,6 +1849,7 @@ class ScoreGuard:
 
     def allow(self, sentence: str) -> bool:
         why = self.why_not(sentence)
+        self._remember(sentence)
         if not why:
             self.spoken += 1
             return True

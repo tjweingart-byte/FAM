@@ -976,3 +976,109 @@ def test_s5_third_runs_true_sentences_are_spoken(live, sentence):
 def test_s5_a_lead_thrown_away_in_a_loss_is_not_who_is_ahead():
     assert not score_guard._standing_in(
         "Liverpool went down at home to Porto, two to one, after throwing away a lead.")
+
+
+# S5's fourth paid run (§932): its one broken sentence, six patterns and the
+# owner's two decisions, "Fix all as recommended".
+
+_EPL = _s5_board(lf.FINAL, "The Premier League's latest results, from its scoreboard.",
+                 "epl:league", "Premier League")
+_DALLAS = _s5_board(lf.SCHEDULED, "Dallas Cowboys and Los Angeles Chargers have not "
+                    "started yet.", "nfl:game:4", "Los Angeles Chargers at Dallas Cowboys")
+_BILLS = _s5_board(lf.IN_PROGRESS, "Buffalo Bills 14, Miami Dolphins 7, in the second "
+                   "quarter.", "nfl:game:7", "Miami Dolphins at Buffalo Bills")
+_SPURS_EV = (_s5_src(1, "Victor Wembanyama scored 46 points as the San Antonio Spurs "
+                        "beat the Los Angeles Clippers 111-106 in overtime on Sunday. "
+                        "The Spurs outscored Los Angeles 53-35 in the second half "
+                        "after trailing by 24.")
+             + _s5_src(2, "Real Madrid beat Arsenal 4-2 at the Bernabeu. Mbappé "
+                          "scored twice for Real Madrid."))
+
+
+def _s5_round_up(query="What's going on in the NBA this week", live=_NONE,
+                 evidence=_SPURS_EV):
+    return score_guard.ScoreGuard(NS(brief=NS(live_domain="sports", subject=""),
+                                     live=live, evidence=evidence, query=query))
+
+
+@pytest.mark.parametrize("live,sentence,spoken", [
+    (_NONE, "Jude Bellingham made it four just before halftime.",
+     "Jude Bellingham made it four."),
+    (_CELTICS, "Paul George scored twenty-two, fifteen of them in the fourth quarter, "
+               "and Derrick White added nineteen.",
+     "Paul George scored twenty-two, and Derrick White added nineteen."),
+    (_DALLAS, "Dallas was flagged for offside seven times in the first half alone, "
+              "a NFL record, and finished with eight accepted penalties.",
+     "Dallas was flagged for offside seven times, a NFL record, and finished with "
+     "eight accepted penalties."),
+])
+def test_s5_fourth_run_a_period_cut_takes_its_adverb_and_its_share(live, sentence, spoken):
+    assert _s5_guard(live).mend(sentence) == spoken
+
+
+@pytest.mark.parametrize("live,sentence", [
+    (_NONE, "Opta's data says this is the toughest Premier League since the twenty "
+            "twenty-one to twenty twenty-two season, measured by average power ranking."),
+    (_EPL, "The first real test of that lead is Manchester United coming to Arsenal "
+           "on the twentieth."),
+    (_NONE, "They sit out the first round and wait for the winners of two games."),
+    (_NONE, "Nothing else has been played yet in the first round."),
+])
+def test_s5_fourth_runs_true_sentences_are_spoken(live, sentence):
+    assert _s5_guard(live).why_not(sentence) == ""
+
+
+def test_s5_an_overtime_final_is_a_finished_game():
+    g = _s5_round_up()
+    for sentence in [
+        "Victor Wembanyama scored forty-six points on Sunday, and the San Antonio "
+        "Spurs, who had been down as many as twenty-four, beat the Los Angeles "
+        "Clippers 111 to 106.",
+        # Decision 2: a sentence naming no team is about the last one named.
+        "The comeback came in the second half.",
+        "San Antonio outscored Los Angeles 53 to 35 after the break to force overtime.",
+        "In overtime, Carter Bryant hit a late three-pointer, and that was the game.",
+        "They trailed by as many as 24 points before winning in overtime on Sunday.",
+    ]:
+        assert g.mend(sentence) == sentence, sentence
+
+
+def test_s5_a_players_finished_game_is_found_by_the_report():
+    g = _s5_round_up("What's happening in the Champions League")
+    assert g.mend("Real Madrid beat Arsenal four to two at the Bernabeu.") \
+        == "Real Madrid beat Arsenal four to two at the Bernabeu."
+    sentence = ("In the second half Raya saved Mbappé's shot that would have "
+                "completed a hat-trick, and the Gunners never got level.")
+    assert g.mend(sentence) == sentence
+
+
+@pytest.mark.parametrize("live,sentence", [
+    (_BILLS, "The Bills lead 21 to 3 right now."),
+    (_BILLS, "It's halftime, and Buffalo is ahead."),
+    (_BILLS, "Miami leads at the half, 17 to 14."),
+    (_BILLS, "Buffalo will lead at the half, 21 to 7."),
+    (_CELTICS, "Boston is up by eight in the fourth quarter."),
+    (_CELTICS, "The game is under way."),
+    (_EPL, "Arsenal lead two-nil at halftime right now."),
+])
+def test_s5_fourth_run_a_live_state_is_still_the_scoreboards(live, sentence):
+    assert _s5_guard(live).why_not(sentence)
+
+
+def test_s5_a_scoreboard_still_overrules_one_report():
+    board = _s5_board(lf.FINAL, "San Antonio Spurs 108, Los Angeles Clippers 106, final.",
+                      "nba:game:5", "Los Angeles Clippers at San Antonio Spurs")
+    assert "not on the scoreboard" in _s5_round_up(live=board).why_not(
+        "The Spurs beat the Clippers 111 to 106.")
+
+
+def test_s5_a_named_teams_final_still_needs_two_wire_reports():
+    g = _s5_round_up("How did the Golden State Warriors do",
+                     evidence=_s5_src(1, "The Golden State Warriors beat the Lakers "
+                                         "120-110."))
+    assert g.why_not("The Warriors beat the Lakers 120 to 110.")
+    # Round-up: the same report carries it (Decision 1).
+    g = _s5_round_up("What happened in the NBA last night",
+                     evidence=_s5_src(1, "The Golden State Warriors beat the Lakers "
+                                         "120-110."))
+    assert g.why_not("The Warriors beat the Lakers 120 to 110.") == ""
