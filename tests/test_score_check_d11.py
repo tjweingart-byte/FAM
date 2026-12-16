@@ -768,3 +768,58 @@ def test_s4_3_the_writer_is_told_what_will_be_held_in_one_line():
             "for; any other is removed before it is spoken.")
     assert line in lf.LiveLookup("sports", lf.TIMEOUT).as_prompt_block()
     assert line not in lf.LiveLookup("markets", lf.TIMEOUT).as_prompt_block()
+
+
+# --- S5's paid run (§928): five patterns that held true sentences -----------
+
+def _s5_board(status, first, eid, label):
+    facts = lf.LiveFacts(domain="sports", source="balldontlie",
+                         as_of=datetime.now(timezone.utc), facts=[first],
+                         status=status,
+                         entity=lf.Entity(domain="sports", provider="balldontlie",
+                                          id=eid, label=label))
+    return lf.LiveLookup(domain="sports", outcome=lf.FACTS, facts=facts)
+
+
+def _s5_guard(live):
+    return score_guard.ScoreGuard(NS(brief=NS(live_domain="sports", subject=""),
+                                     live=live, evidence="", query=""))
+
+
+_CELTICS = _s5_board(lf.SCHEDULED, "Boston Celtics and Washington Wizards have not "
+                     "started yet.", "nba:game:9", "Washington Wizards at Boston Celtics")
+_UCL = _s5_board(lf.FINAL, "The UEFA Champions League's latest results, from its "
+                 "scoreboard.", "ucl:league", "UEFA Champions League")
+_NONE = lf.LiveLookup(domain="sports", outcome=lf.NO_ENTITY)
+
+
+@pytest.mark.parametrize("live,sentence", [
+    (_NONE, "Their lead is the only thing about this table that looks settled."),
+    (_CELTICS, "The Celtics won by thirty-one on Monday, so tonight is a second "
+               "meeting in four days."),
+    (_NONE, "Those results open a postseason that runs into January, and the "
+            "College Football Playoff's first round is now set."),
+    (_NONE, "The College Football Playoff's first round opens Friday night, when "
+            "Indiana plays at BYU."),
+    (_NONE, "Saturday's three games are Iowa at Tennessee at noon, Boise State at "
+            "Texas at three-thirty, and Texas Tech at Miami at seven-thirty."),
+    (_UCL, "Liverpool lost at home to Porto after surrendering a lead, and dropped "
+           "to seventh, a point behind Dortmund."),
+])
+def test_s5_the_paid_runs_true_sentences_are_spoken(live, sentence):
+    assert _s5_guard(live).why_not(sentence) == ""
+
+
+@pytest.mark.parametrize("live,sentence", [
+    (_NONE, "Their lead is seven right now."),                     # now
+    (_NONE, "Arsenal's lead is two goals at the break."),          # a game's
+    (_NONE, "Boston's lead in the table is 14 to 10 tonight."),    # tonight
+    (_NONE, "Buffalo built a lead in the first quarter."),         # a part
+    (_CELTICS, "The Celtics won tonight."),
+    (_CELTICS, "The Celtics won, and tonight they rest."),
+    (_NONE, "She shot a 66 in the third round to move into contention."),
+    (_NONE, "Indiana are in the first round of the game tonight, up 7-3."),
+    (_NONE, "Buffalo won 30-15."),
+])
+def test_s5_a_live_state_is_still_held(live, sentence):
+    assert _s5_guard(live).why_not(sentence)

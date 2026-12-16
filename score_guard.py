@@ -163,6 +163,12 @@ def scores_at(text: str) -> list:
         near = text[max(0, match.start() - 40):match.end() + 25]
         if max(a, b) <= 4 and re.search(r"\bseries\b", near, re.I):
             continue
+        # A clock said aloud (S5, §928): "Boise State at Texas at
+        # three-thirty" is a kickoff, not a 3-30 score.
+        if (a <= 12 and b in (0, 15, 30, 45) and match.group(2).strip() in ("-", "")
+                and re.search(r"\b(?:at|from|until|till|before|after|around|"
+                              r"about|by)$", before)):
+            continue
         # A set inside a tennis sentence: "won 6-4, 7-6" is a match's sets.
         if max(a, b) in (6, 7) and _TENNIS.search(text):
             continue
@@ -303,6 +309,48 @@ _LEADS_A_SEASON = re.compile(
     r"conference|division|country|nation|tour)\s+in\b", re.I)
 
 
+#: "lead" said as a noun: after a possessive or a determiner.
+_A_LEAD_SAID = re.compile(r"(?:\b(?:their|its|his|her|the|a|an|this|that|"
+                          r"whose)|['’]s?)\s+(?:[\w-]+\s+)?$", re.I)
+#: A sentence about a table, not a game.
+_A_TABLE = re.compile(r"\b(?:table|standings|title race|points? (?:clear|"
+                      r"behind|ahead)|games? (?:back|behind|clear)|top seed|"
+                      r"first place)\b", re.I)
+#: A lead given up, in a story already told.
+_GAVE_UP = re.compile(r"\b(?:surrender(?:ed|ing)|blew|blown|blowing|threw away|"
+                      r"throwing away|gave up|giving up|squander(?:ed|ing)|"
+                      r"coughed up|let slip|frittered away)\s*$|"
+                      r"\b(?:surrender(?:ed|ing)|blew|blowing|threw away|"
+                      r"throwing away|gave up|giving up|squander(?:ed|ing)|"
+                      r"coughed up|let slip)\s+(?:a|an|the|their|its)\s+"
+                      r"(?:[\w-]+\s+)?$", re.I)
+
+
+#: A day already past, said beside a result: the result is that day's.
+_PAST_DAY = re.compile(
+    r"\b(?:yesterday|last night|last week|over the weekend|earlier this week|"
+    r"on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|"
+    r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday) night|"
+    r"days? ago|in (?:their|its|the) (?:last|previous) (?:game|meeting))\b", re.I)
+_CLAUSES = re.compile(r"[,;:—–]|\b(?:so|and|but|while|then|which|before|"
+                      r"after|when)\b", re.I)
+
+
+def _result_tonight(text: str) -> bool:
+    """Whether a result is said as tonight's (S5, §928): a result word and a
+    word of tonight in one clause, or a result in a clause that names no
+    earlier day. "The Celtics won by thirty-one on Monday, so tonight is a
+    second meeting" is Monday's result."""
+    if not _TONIGHT.search(text):
+        return False
+    for clause in _CLAUSES.split(text):
+        if not _RESULT.search(clause):
+            continue
+        if _TONIGHT.search(clause) or not _PAST_DAY.search(clause):
+            return True
+    return False
+
+
 def _standing_in(text: str) -> bool:
     """Whether `text` says where a game stands now: who is ahead or level.
     Not "up to fourth", "down to their third-string", "tied for eighth",
@@ -319,6 +367,17 @@ def _standing_in(text: str) -> bool:
             continue
         if word.startswith("lead") and _LEADS_A_SEASON.match(after):
             continue
+        if word == "lead" and _A_LEAD_SAID.search(text[:m.start()]):
+            # A lead as a thing (S5, §928): a table's ("their lead ... this
+            # table", "a point behind Dortmund") or one a finished game's
+            # story gave up ("lost at home after surrendering a lead") - never
+            # one said as now, never beside a score or a part of a game.
+            plain = not (_NOW.search(text) or _TONIGHT.search(text)
+                         or scores_in(text) or _period_matches(text))
+            if plain and (_A_TABLE.search(text) or (
+                    _GAVE_UP.search(text[max(0, m.start() - 30):m.start()])
+                    and re.search(r"\b(?:lost|won|beat|drew|fell)\b", text, re.I))):
+                continue
         if re.search(r"\bseries\b", text[max(0, m.start() - 30):m.end() + 20], re.I):
             continue
         if (re.search(r"\b(?:tied|level)\b", word) and not scores_in(text)
@@ -343,11 +402,21 @@ _NOT_A_PERIOD_AFTER = re.compile(
     re.I)
 
 
+#: A sentence about a bracket (S5, §928): its "first round" is a stage of
+#: the playoffs, not a part of a game - "the College Football Playoff's
+#: first round is now set". A golf round stays a period.
+_BRACKET = re.compile(r"\b(?:playoffs?|postseason|bracket|byes?|seeds?|seeded|"
+                      r"knockout|draft|round of \d+)\b", re.I)
+
+
 def _period_matches(text: str) -> list:
     """`_PERIOD`'s matches that are a game's part: not one followed by "of
     the season", "pick" or "series" (D11, S1.2)."""
+    bracket = _BRACKET.search(text)
     return [m for m in _PERIOD.finditer(text)
-            if not (m.group("ord") and _NOT_A_PERIOD_AFTER.match(text[m.end():]))]
+            if not (m.group("ord") and _NOT_A_PERIOD_AFTER.match(text[m.end():]))
+            and not (bracket and (m.group("unit") or m.group("unit2") or "").lower()
+                     == "round")]
 
 
 def _periods_in(text: str) -> list:
@@ -1438,7 +1507,7 @@ class ScoreGuard:
         lower = text.lower()
         if _RESULT.search(text) and not history and not (
                 _PERFECT.search(text) and not _TONIGHT.search(text)):
-            if status != live_facts.FINAL and _TONIGHT.search(text):
+            if status != live_facts.FINAL and _result_tonight(text):
                 return f"states tonight's result; the scoreboard says {status}"
             # The old reach (forty characters), only where S3.2 cannot run:
             # it held "the Rams won the toss" on a Bills win.

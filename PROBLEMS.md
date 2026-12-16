@@ -55606,3 +55606,36 @@ spoken) is not met on this run.
 
 Not the score check: the NFL script called Myles Garrett and Aaron Donald
 the Rams' pass rushers - a writer fact error.
+
+## 929. The score check: the five patterns S5's paid run found (2026-12-16)
+
+The owner's "Fix the five patterns" (§928). Each of the seven true
+sentences the run removed is now a test, each reproduced first on a board
+like the run's, and each beside a twin that must still be held.
+
+- *A lead as a thing* (`_standing_in`, `_A_LEAD_SAID`, `_A_TABLE`,
+  `_GAVE_UP`): "lead" after a possessive or a determiner is not who is ahead
+  when the sentence is about a table ("Their lead is the only thing about
+  this table that looks settled", "a point behind Dortmund") or tells a
+  finished game that gave one up ("lost at home to Porto after surrendering
+  a lead"). Never when the sentence says now or tonight, carries a score
+  or names a part of a game: "Their lead is seven right now", "Arsenal's
+  lead is two goals at the break" are still held.
+- *A result on a day already past* (`_result_tonight`, `_PAST_DAY`): a
+  result is tonight's only when a word of tonight is in its clause, or its
+  clause names no earlier day. "The Celtics won by thirty-one on Monday, so
+  tonight is a second meeting" is Monday's; "The Celtics won, and tonight
+  they rest" is still held, as before.
+- *A bracket's round* (`_BRACKET`): in a sentence about playoffs, a
+  postseason, seeds, byes, a bracket, a draft or a round of sixteen,
+  "first round" is a stage, not a part of a game. A golf round is still a
+  period.
+- *A clock said aloud* (`scores_at`): after "at", "from", "until",
+  "around" and the like, an hour and a quarter ("three-thirty",
+  "seven-fifteen") is a time, not a 3-30 score.
+
+Not changed: "Liverpool lost 2-1 at home to Porto..." on a league board
+that does not carry Liverpool is still held for its score when nothing
+reports it - S2's rule. A second paid run would say whether the bar (95% of
+"should have been said" spoken) is met; it is not run without the owner's
+yes.
