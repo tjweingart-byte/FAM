@@ -45,6 +45,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
@@ -170,6 +171,20 @@ class Entity:
     @property
     def key(self) -> str:
         return f"{self.provider}:{self.domain}:{self.id}"
+
+
+def _say_number(n: int) -> str:
+    """A score as the voice says it: 24 -> "twenty-four" (D11, S3.3)."""
+    ones = ("zero one two three four five six seven eight nine ten eleven "
+            "twelve thirteen fourteen fifteen sixteen seventeen eighteen "
+            "nineteen").split()
+    tens = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+    if n < 20:
+        return ones[n]
+    if n < 100:
+        return tens[n // 10] + ("-" + ones[n % 10] if n % 10 else "")
+    rest = n % 100
+    return ones[n // 100] + " hundred" + (" " + _say_number(rest) if rest else "")
 
 
 @dataclass
@@ -421,6 +436,7 @@ class LiveFacts:
                     "part is said only as an article written after the game "
                     "states it, and never against these lines. Call the "
                     "game's parts by the word given here.")
+                standing += self._result_words()
 
         return f"""
 This came from {self.source}, which reports the state directly rather than an
@@ -434,6 +450,29 @@ article about it. {freshness}{kind}
 {lines}
 </live_facts>
 """
+
+    def _result_words(self) -> str:
+        """The result as a line to say as written, and every score the
+        scoreboard vouches for (D11, S3.3): the one fact that must be exact
+        is handed over, not left to be rephrased. A final only."""
+        if self.status != FINAL or not self.facts:
+            return ""
+        m = re.match(r"(.+?) beat (.+?) (\d+) to (\d+)\.$", str(self.facts[0]))
+        if not m:
+            return ""
+        a, b = int(m.group(3)), int(m.group(4))
+        said = (f"{m.group(1)} beat {m.group(2)} "
+                f"{_say_number(a)} to {_say_number(b)}")
+        pairs = []
+        for fact in self.facts:
+            for x, y in re.findall(r"\b(\d{1,3}) to (\d{1,3})\b", str(fact)):
+                if f"{x}-{y}" not in pairs:
+                    pairs.append(f"{x}-{y}")
+        return (f"\n\nSay the result in these words: {said}. The only "
+                f"scores of this game you may give are these: "
+                f"{', '.join(pairs)} - each as written here, the first number "
+                f"the side named first; never one side's points with another "
+                f"side's.")
 
     def as_dict(self) -> dict:
         return {"domain": self.domain, "source": self.source,

@@ -227,7 +227,6 @@ def test_f1_is_left_alone(sentence, board):
 
 # --- S3: the promise, for the scoreboard's own game ------------------------
 
-@pytest.mark.xfail(strict=True, reason="S3.1/S3.2 (not built yet)")
 @pytest.mark.parametrize("wrong", [w for w, _ in F3])
 def test_f3_a_wrong_claim_about_the_scoreboards_game_is_held(wrong):
     assert _guard("final").why_not(wrong)
@@ -619,3 +618,84 @@ def test_s22_a_preview_says_nothing_is_over():
     preview = _src(1, "The Yankees host the Red Sox on Tuesday night.")
     assert _g("none", preview).why_not(
         "The Yankees scored twice in the top of the ninth.")
+
+
+# --- S3: what S3.1 and S3.2 must not hold ----------------------------------
+
+@pytest.mark.parametrize("wrong", [w for w, _ in F3])
+def test_f3_a_wrong_claim_is_removed_whole_not_mended(wrong):
+    # A side's number cannot be cut out and leave a true sentence.
+    assert _mend(wrong, "final") == ""
+
+
+@pytest.mark.parametrize("sentence", [
+    "The Rams won the toss and deferred.",
+    "Buffalo lost the turnover battle but won the game.",
+    "LeBron scored 30 points and Davis added 20 as the Bills beat the Rams.",
+    "The Rams, who lost to Buffalo, now head to Seattle.",
+    "Matthew Stafford threw for 280 yards and two touchdowns, but the Rams lost.",
+    "Buffalo has now won five straight.",
+    "Buffalo won its fifth straight game.",
+    "The Rams needed a win.",
+    "Buffalo beat the blitz all night.",
+    "Josh Allen ran for 2 scores and Buffalo won 24 to 17.",
+    "The Bills improved to 10 and 3 with the win.",
+    "Buffalo moved to 9 and 4, Los Angeles fell to 6 and 7.",
+    "The Rams were beaten by Buffalo.",
+    "The Bills defeated the Rams on Sunday night.",
+    "James Cook ran 21 times for 110 yards.",
+    "Buffalo won by seven.",
+    "The Rams scored 17 and Buffalo 24.",
+    "Buffalo's defense, ranked No. 3, allowed 17.",
+    "Buffalo's win over the Rams was their fifth straight.",
+])
+def test_s3_true_sentences_about_the_final_are_spoken(sentence):
+    assert _guard("final").why_not(sentence) == ""
+
+
+@pytest.mark.parametrize("sentence", [
+    "The Rams defeated the Bills on Sunday night.",
+    "The Rams outlasted Buffalo in overtime.",
+    "Buffalo were beaten by the Rams.",
+    "It was a Rams win.",
+    "Buffalo's loss leaves them at 9 and 4.",
+    "The Rams scored 24 and Buffalo 17.",
+    "Buffalo prevailed, but only after the Rams survived a late scare and won it.",
+])
+def test_s3_the_wrong_winner_or_score_is_held_wherever_it_is_said(sentence):
+    assert _guard("final").why_not(sentence)
+
+
+def test_s3_a_live_board_checks_each_sides_number():
+    g = _guard("live")
+    assert g.why_not("Buffalo has 14 and the Rams 7.") == ""
+    assert g.why_not("The Rams scored 17 and Buffalo 24.")
+
+
+def test_s3_another_games_numbers_are_not_this_boards():
+    # The Chiefs are not on the board: S1.3 says whose sentence it is.
+    assert _guard("final").why_not(
+        "The Chiefs scored 31 and the Raiders managed 10 in the late game.") == \
+        _guard("none").why_not(
+        "The Chiefs scored 31 and the Raiders managed 10 in the late game.")
+
+
+# --- S3.3: the writer is handed the sentence -------------------------------
+
+def test_s3_3_a_final_hands_the_writer_the_result_and_its_pairs():
+    block = BOARDS["final"].facts.as_prompt_block()
+    assert ("Say the result in these words: Buffalo Bills beat Los Angeles "
+            "Rams twenty-four to seventeen.") in block
+    assert "you may give are these: 24-17 " in block
+
+
+def test_s3_3_only_a_final_is_handed_a_result():
+    for board in ("live", "scheduled"):
+        assert "Say the result" not in BOARDS[board].facts.as_prompt_block()
+
+
+def test_s3_3_a_basketball_score_is_said_whole():
+    assert lf._say_number(117) == "one hundred seventeen"
+    assert lf._say_number(100) == "one hundred"
+    assert lf._say_number(40) == "forty"
+    assert lf._say_number(0) == "zero"

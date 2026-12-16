@@ -869,6 +869,104 @@ def _sides_of(facts) -> Optional[list]:
     return sides or None
 
 
+# --------------------------------------------------------------------------
+# The scoreboard's own game, however it is said (D11, S3)
+# --------------------------------------------------------------------------
+#: One number said alone: a side's score written as "Rams 27, Bills 20",
+#: "scored 31 points and Buffalo managed 10", "thirty-one, ten" (S3.1).
+_SINGLE = re.compile(rf"(?<![\w.:#$/-])({_NUM})(?![\w%]|[.:]\d|\s*(?:-|–|—)\s*\w)", re.I)
+#: Only a number that ends a clause, or is a side's points, goals or runs,
+#: is a score said alone: never "5 straight", "3 touchdowns", "300 yards".
+_SINGLE_ENDS = re.compile(
+    r"^\s*(?:(?:points?|pts\b|goals?|runs?)\b)?\s*(?:[,.;:!?…)]|—|–|$|"
+    r"\b(?:and|but|while|as|with|in (?:the|a|their|its) (?:win|loss|victory|defeat)\b))",
+    re.I)
+#: Before a number that is not a score: a margin, a rank, a week, a pick,
+#: a count of something named before it.
+_NOT_A_SINGLE_BEFORE = re.compile(
+    rf"(?:\b(?:by|no\.?|number|week|game|games|round|pick|picks|jersey|top|"
+    rf"bottom|of|than|over|under|within|aged?|chapter|day|hole|lap|stage|seed|"
+    rf"seeded|ranked|rank|times|out|last|first|{_MONTHS})|#|\$)\s*$", re.I)
+#: A sentence that says how the game ended: with one side named, its numbers
+#: are the result (S3.1).
+_ENDED = re.compile(
+    r"\b(?:final|finished|ended|ends|end|won|wins|beat|beats|lost|loses|"
+    r"fell|defeated|victory|win|loss|defeat|managed|put up|held to|scored|"
+    r"outscored|result)\b", re.I)
+
+#: A record said as "10 and 3": never two scores (S3.1).
+_RECORD = re.compile(
+    rf"\b(?:improved?|improves|moved?|moves|fell|falls|dropped|drops|evened|"
+    rf"evens|are|is|now|sits?|stands?|at|record of|went|go|goes)\s+(?:to\s+)?"
+    rf"(?:{_NUM})\s*(?:and|-|–)\s*(?:{_NUM})\b", re.I)
+#: A win or a loss said of the side before it (S3.2). A verb: the side
+#: named before it, in the same clause, is its subject. A noun: only the
+#: side said right before it ("Buffalo's win", "a Rams loss").
+_WIN_VERB = re.compile(
+    r"\b(?:won|wins|survived|prevailed|went on to win)\b"
+    r"|\b(?:came|walked|got|escaped) away with (?:the|a|an) (?:[\w-]+\s+)?"
+    r"(?:win|victory)\b"
+    r"|\btook (?:the|a|an) (?:[\w-]+\s+)?(?:win|victory|decision)\b", re.I)
+_WIN_NOUN = re.compile(r"\b(?:win|victory|triumph)\b", re.I)
+#: A win said with its loser after it: the object decides.
+_BEAT_SAID = re.compile(
+    r"\b(?:beat|beats|defeated|defeats|topped|edged|held off|outlasted|"
+    r"got past|routed|blanked|knocked off|downed|rallied past)\b", re.I)
+_LOSS_VERB = re.compile(
+    r"\b(?:lost|loses)\b|\b(?:fell|falls) to\b|\bwent down\b"
+    r"|\bdropped (?:the|a|an) (?:[\w-]+\s+)?(?:game|contest|matchup|decision)\b"
+    r"|\b(?:were|was|got) (?:beaten|defeated|edged|routed|blanked|topped)\b",
+    re.I)
+_LOSS_NOUN = re.compile(r"\b(?:loss|defeat)\b(?!\s+(?:of|column))", re.I)
+#: What "won"/"lost" govern when it is not this game: "won the toss", "lost
+#: the ball", "won five straight", "fell to 3-4", "lost his helmet".
+_GAME_LIKE = re.compile(r"^(?:game|matchup|contest|match|showdown|rematch|"
+                        r"meeting|road game|home game|opener|finale|it)\b", re.I)
+_DETERMINER = re.compile(r"^\s+(?:the|a|an|its|their|his|her|another|"
+                         r"every|each)\s+([\w-]+(?:\s+[\w-]+)?)", re.I)
+_A_STREAK = re.compile(
+    rf"^\s+(?:\d+|{_WORD_NUM})(?:\s*(?:-|–|to)\s*(?:\d+|{_WORD_NUM}))?"
+    r"(?:\s+(?:straight|in a row|of|games|times|consecutive|matches|"
+    r"starts|points?|yards?)\b|\s*$|[,.;]?\s*(?:on the season|this season|"
+    r"overall))", re.I)
+
+
+def _governs_a_game(after: str, verb: str) -> bool:
+    """Whether "won"/"lost"/"fell to" is said of a game, from what follows
+    it: not "the toss", "the turnover battle", "five straight", "to 3-4"."""
+    if _A_STREAK.match(after):
+        return False
+    m = _DETERMINER.match(after)
+    if m and not _GAME_LIKE.match(m.group(1)):
+        return False
+    if verb.lower().startswith(("fell", "falls")) and re.match(
+            r"^\s+(?:the\s+)?(?:ground|turf|floor|bottom|last|third|fourth|"
+            r"second|fifth|\d)", after, re.I):
+        return False
+    return True
+
+
+#: A clause boundary a subject is not read across.
+_CLAUSE = re.compile(r"[;:]|,\s+(?:but|while|and|as|after|before|when)\b"
+                     r"|\b(?:but|while|whereas|after|before|although|though)\b",
+                     re.I)
+
+
+def _scored(sentences) -> list:
+    """Each side's score from the scoreboard's first sentence, as
+    `(words, score)` - its `_team_words` and its number - or [] (S3.1)."""
+    for sentence in list(sentences)[:1]:
+        m = re.match(r"(.+?) (?:beat|lead) (.+?) (\d+) to (\d+)\.$", sentence)
+        if m:
+            return [(_team_words(m.group(1), m.group(2)), int(m.group(3))),
+                    (_team_words(m.group(2), m.group(1)), int(m.group(4)))]
+        m = re.match(r"(.+?) and (.+?) are level at (\d+) ", sentence)
+        if m:
+            return [(_team_words(m.group(1), m.group(2)), int(m.group(3))),
+                    (_team_words(m.group(2), m.group(1)), int(m.group(3)))]
+    return []
+
+
 #: What a decision is about, from `why_not`'s own words (D11, S0.1): the
 #: class `tools/score_check_report.py` counts by. First match wins.
 REASON_CLASSES = (
@@ -1010,6 +1108,13 @@ class ScoreGuard:
         self.reworded: list = []
         self.leader = self.trailer = ""
         self.winner = self.loser = ""
+        #: Each side's own score on the board (S3.1), as `(words, score)`,
+        #: the first named first - the winner on a final; and the same
+        #: sides as roster teams.
+        self.scored = _scored(sentences) if self.one_game else []
+        self.scored_teams = [frozenset(
+            t for w in words.split("|") for t in _ROSTER_NAMES.get(w.title(), ()))
+            for words, _n in self.scored]
         #: Whether the scoreboard says the sides are level.
         self.level = any(" are level at " in s for s in sentences[:1])
         for sentence in sentences[:1]:
@@ -1110,6 +1215,120 @@ class ScoreGuard:
             frozenset(pair) for pair, a, b in scores_at(text)
             if self.reported(text, pair, a, b, owned)}
 
+    # ------------------------------------------------------------------
+    def _named(self, text: str) -> list:
+        """Every name said in `text`, in order, as `(start, end, side)`:
+        side is the index in `self.scored`, or None for any other name
+        (a player, a city that is no side) (S3)."""
+        out = []
+        for m in _PROPER.finditer(text):
+            words = m.group(0).split()
+            start = m.start()
+            while words and words[0] in _NOT_A_NAME:
+                start += len(words[0]) + 1
+                words = words[1:]
+            if not words:
+                continue
+            said = " ".join(words)
+            side = None
+            for i, (alts, _n) in enumerate(self.scored):
+                if alts and re.search(rf"\b(?:{alts})\b", said, re.I):
+                    side = i
+                    break
+            if side is None:
+                for i, teams in enumerate(self.scored_teams):
+                    if any(t & teams for _a, _b, t in teams_named(said)):
+                        side = i
+                        break
+            out.append((start, m.end(), side))
+        return out
+
+    def _subject(self, text: str, names: list, at: int, adjacent: bool = False):
+        """The side a verb or noun at `at` is said of: the name before it in
+        the same clause, or None. With `adjacent`, only one said right
+        before it ("Buffalo's win", "a Rams loss")."""
+        before = [n for n in names if n[1] <= at]
+        if not before:
+            return None
+        start, end, side = before[-1]
+        between = text[end:at]
+        if adjacent:
+            return side if re.fullmatch(r"(?:'s|’s|'|’)?\s*", between) else None
+        if _CLAUSE.search(between) or len(between) > 60:
+            return None
+        return side
+
+    def _said_alone(self, text: str) -> str:
+        """S3.1: the board's own score said as single numbers - "Rams 27,
+        Bills 20", "scored 31 points and Buffalo managed 10", "It ended
+        thirty-one, ten" - checked against each side's own number."""
+        names = self._named(text)
+        taken = [(a, b) for _p, a, b in scores_at(text)]
+        taken += [m.span() for m in _RECORD.finditer(text)]
+        counted = []
+        for m in _SINGLE.finditer(text):
+            if any(a <= m.start() < b for a, b in taken):
+                continue
+            n = _value(m.group(1))
+            if n is None or n > 200:
+                continue
+            if not _SINGLE_ENDS.match(text[m.end():]) or \
+                    _NOT_A_SINGLE_BEFORE.search(text[:m.start()]):
+                continue
+            before = [x for x in names if x[1] <= m.start()]
+            side = before[-1][2] if before else None
+            if before and side is None:
+                continue  # a player's or another name's number
+            counted.append((n, side))
+        if len(counted) < 2:
+            return ""
+        sides = {x[2] for x in names if x[2] is not None}
+        if len(sides) < 2 and not _ENDED.search(text):
+            return ""
+        for n, side in counted:
+            if side is not None and n != self.scored[side][1]:
+                return (f"score {n} is said of a side the scoreboard gives "
+                        f"{self.scored[side][1]}")
+        values = [n for n, _side in counted]
+        if not any(frozenset((a, b)) in self.allowed
+                   for i, a in enumerate(values) for b in values[i + 1:]):
+            return (f"score {values[0]}-{values[1]} is not on the scoreboard "
+                    "(said as two numbers)")
+        return ""
+
+    def _wrong_winner(self, text: str) -> str:
+        """S3.2: on a final, the loser said as the subject of a win, or the
+        winner of a loss, however it is worded and wherever in the
+        sentence."""
+        names = self._named(text)
+        if not any(x[2] is not None for x in names):
+            return ""
+        won = "says the losing side won; the scoreboard says they lost"
+        lost = "says the winning side lost; the scoreboard says they won"
+        for m in _WIN_VERB.finditer(text):
+            if m.group(0).lower() in ("won", "wins") and not _governs_a_game(
+                    text[m.end():], m.group(0)):
+                continue
+            if self._subject(text, names, m.start()) == 1:
+                return won
+        for m in _WIN_NOUN.finditer(text):
+            if self._subject(text, names, m.start(), adjacent=True) == 1:
+                return won
+        for m in _BEAT_SAID.finditer(text):
+            after = [x for x in names if x[0] >= m.end()
+                     and x[0] - m.end() <= 12]
+            if after and after[0][2] == 0:
+                return won
+        for m in _LOSS_VERB.finditer(text):
+            if not _governs_a_game(text[m.end():], m.group(0)):
+                continue
+            if self._subject(text, names, m.start()) == 0:
+                return lost
+        for m in _LOSS_NOUN.finditer(text):
+            if self._subject(text, names, m.start(), adjacent=True) == 0:
+                return lost
+        return ""
+
     def why_not(self, sentence: str) -> str:
         """Why this sentence may not be spoken, or "" when it may."""
         if not self.active or not sentence.strip():
@@ -1134,6 +1353,15 @@ class ScoreGuard:
                 continue
             return (f"score {pair[0]}-{pair[1]} is not on the scoreboard"
                     + ("" if self.allowed else " (there is no scoreboard)"))
+
+        # The board's own score, said as single numbers (S3.1). Never a
+        # part's score ("Buffalo scored 10 in the second quarter").
+        if (owned and self.scored and not history
+                and status in (live_facts.FINAL, live_facts.IN_PROGRESS)
+                and not _periods_in(text) and not _IN_GAME.search(text)):
+            why = self._said_alone(text)
+            if why:
+                return why
 
         if self.term and owned:
             limit = _TERM_WORDS[self.term][2]
@@ -1186,14 +1414,23 @@ class ScoreGuard:
                 _PERFECT.search(text) and not _TONIGHT.search(text)):
             if status != live_facts.FINAL and _TONIGHT.search(text):
                 return f"states tonight's result; the scoreboard says {status}"
-            if status == live_facts.FINAL and self.loser and re.search(
+            # The old reach (forty characters), only where S3.2 cannot run:
+            # it held "the Rams won the toss" on a Bills win.
+            if status == live_facts.FINAL and self.loser and not self.scored and re.search(
                     rf"\b(?:{self.loser})\b[^.?!]{{0,40}}\b(?:won|beat|"
                     rf"defeated|topped|edged|held off|outlasted)\b", lower):
                 return "says the losing side won; the scoreboard says they lost"
-            if status == live_facts.FINAL and self.winner and re.search(
+            if status == live_facts.FINAL and self.winner and not self.scored and re.search(
                     rf"\b(?:{self.winner})\b[^.?!]{{0,30}}\b(?:lost|fell)\b",
                     lower):
                 return "says the winning side lost; the scoreboard says they won"
+
+        # Who won, however it is said (S3.2).
+        if (owned and status == live_facts.FINAL and not history
+                and self.winner and len(self.scored) == 2):
+            why = self._wrong_winner(text)
+            if why:
+                return why
 
         if standing and not history:
             # Who is ahead is a live state: only a game under way has one,

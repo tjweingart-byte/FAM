@@ -55461,3 +55461,54 @@ when reporting says the match is over (`test_s22_...`).
 
 No code changed but a comment in `score_guard.why_not` naming this
 decision, and the plan's S1.3 is read with it.
+
+## 926. The score check, S3: the scoreboard's own game, however it is said (2026-12-16)
+
+`docs/SCORE_CHECK_PLAN.md` phase S3, the owner's "Start S3". F3 (the
+packet's five wrong claims about the scoreboard's own game) were all
+spoken; they are now all held, and their right-way-round twins all spoken
+(`tests/test_score_check_d11.py`, the xfail marks removed).
+
+**Built** (`score_guard`):
+
+- *S3.1, every way a score is written* (`ScoreGuard._said_alone`, `_scored`,
+  `_SINGLE`). Only in a sentence the board owns (S1.3), on a final or a game
+  under way, never history, a part ("in the second quarter") or a score
+  inside the game (`_IN_GAME`). Each number said alone - ending a clause, or
+  a side's points, goals or runs; never after "by", "No.", "week", a month,
+  never a record ("improved to 10 and 3", `_RECORD`), never above 200 - is
+  given to the name said nearest before it. A player's number is nobody's:
+  "LeBron scored 30 and Davis added 20" is not the Lakers' score. With two
+  such numbers and both sides named (or one, with a result word): a side's
+  number that is not the board's own for that side holds the sentence ("The
+  final was Rams 27, Bills 20" on a 24-17 Bills win - the right pair the
+  wrong way round), and so do two numbers that are no pair the board holds
+  ("It ended thirty-one, ten"). The plan's rule is the second; the first is
+  what catches the orientation, which the pair alone cannot.
+- *S3.2, the winner, however it is said* (`_wrong_winner`). On a final: the
+  side named before a win verb in the same clause ("won", "prevailed",
+  "came away with the win", "took the victory"), or right before a win noun
+  ("a Rams win"), must be the winner; the object of "beat", "outlasted",
+  "held off" must be the loser; the subject of "lost", "fell to", "were
+  beaten", or a loss noun, must be the loser. Anywhere in the sentence, not
+  within forty characters. "Won"/"lost" govern a game only: not "won the
+  toss", "lost the turnover battle", "won five straight", "fell to 3-4".
+  Where S3.2 can run (a one-game board), the old forty-character reach no
+  longer does: it held "The Rams won the toss and deferred" on a Bills win.
+- *S3.3, hand the writer the sentence* (`live_facts.LiveFacts._result_words`).
+  A final's live block ends "Say the result in these words: Buffalo Bills
+  beat Los Angeles Rams twenty-four to seventeen" and lists every pair the
+  board states ("24-17", the end of each part where the feed gives them),
+  first number the side named first. Board names as written: "the Arsenal"
+  would be wrong.
+- *S3.4* not built (SD3).
+
+**Not done here.** Nothing was run against a writer or BALLDONTLIE; the
+false holds S3.1 will make on true sentences carrying two unrelated numbers
+are what S0.3's labelled set and S5 count. A part's score with no evidence
+("Buffalo led 14 to 7 at the half" on a final, nothing reporting it) is
+still held - S2.3's rule, unchanged.
+
+**Housekeeping.** Main took §918-§920 while this branch was open; the score
+check's sections are §921-§925 (were §918-§922), renumbered with every
+citation of them in this branch's files.

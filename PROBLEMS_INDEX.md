@@ -916,3 +916,4 @@ and `limit` = Lines.
 | 55323 | 54 | 923. The score check, S1.3: it asks whose sentence it is (2026-12-16) |
 | 55377 | 69 | 924. The score check, S2: reporting owns every other game (2026-12-16) |
 | 55446 | 19 | 925. The score check: a period with no scoreboard stays held (2026-12-16) |
+| 55465 | 51 | 926. The score check, S3: the scoreboard's own game, however it is said (2026-12-16) |

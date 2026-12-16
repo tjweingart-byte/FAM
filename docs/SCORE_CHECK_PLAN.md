@@ -339,6 +339,10 @@ quality plan's own findings are that marker formats drift at effort `low`.
 *Tests:* F3's five sentences are all held; their right-way-round twins
 are all spoken.
 
+> **Built 12.16 (PROBLEMS.md §926):** S3.1-S3.3. S3.1 also holds a side's
+> number that is not its own on the board, which catches the right pair
+> the wrong way round; S3.4 not built.
+
 ### Phase S4 - What the writer is told (prompt change; fixtures on purpose)
 
 **S4.1 The no-scoreboard block stops asking for a banned sentence.**
