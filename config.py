@@ -2709,6 +2709,14 @@ class Settings:
     structured_scripts: bool = field(
         default_factory=lambda: os.environ.get("STRUCTURED_SCRIPTS", "1")
         not in ("0", "false", "False"))
+    # Structured scripts in tagged sections, not JSON (PROBLEMS.md §930,
+    # decision D12): `tags` asks a myFAM or DailyFAM writer for <lede>,
+    # <nut>, <body> of <p>s and <close>, nothing escaped; `json` is the
+    # prompt and reader as they were. `json` until the examples are
+    # rewritten in tags (P4.2), so the format and examples change together.
+    structured_format: str = field(
+        default_factory=lambda: os.environ.get("STRUCTURED_FORMAT", "json").strip().lower()
+        or "json")
     # The close is kept, in code (PROBLEMS.md §929, rule:close-is-kept): a
     # prose script (search, Go Deeper) that runs past its words has its body
     # cut from the bottom and its last sentence or two still said, instead of

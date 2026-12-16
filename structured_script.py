@@ -182,6 +182,11 @@ def prose_record(text: str, kind: str = "search", trimmed_words: int = 0) -> dic
             if L.count_words(x) > s.max_sentence_words)
         out["repeats"] = len(repeats_in(parts["lede"] + parts["nut_graf"],
                                         parts["body"] + parts["close"]))
+        import episode_contract
+
+        # The contract's codes, counted as on every surface (§930).
+        out["contract"] = episode_contract.codes(
+            episode_contract.check(episode_contract.from_prose(text), kind))
         return out
     except Exception:  # noqa: BLE001 - a measure never costs an episode
         return {"mode": "prose"}
@@ -231,6 +236,9 @@ def _ended(text: str) -> str:
 
 class StructuredStream:
     """JSON from the writer in, speakable text out (module docstring)."""
+
+    #: What the writer was asked to answer in (§930): "json" or "tags".
+    format = "json"
 
     def __init__(self, structure: "L.Structure") -> None:
         self.s = structure
@@ -611,6 +619,12 @@ class StructuredStream:
             s.dropped for s in self.sections.values())
         out["long_sentences"] = len(self.long_sentences())
         out["repeats"] = len(self.repeats())
+        if self.mode != "prose":
+            import episode_contract
+
+            # The contract's codes, counted as on every surface (§930).
+            out["contract"] = episode_contract.codes(
+                episode_contract.check(self.contract_script(), self.s.kind))
         out["lede_lost"] = self.lede_lost
         out["close_lost"] = self.close_lost
         if self.unknown:
@@ -658,52 +672,26 @@ class StructuredStream:
     def violations(self) -> list:
         """What a revision is asked to fix, with the numbers: each a
         sentence the writer can act on. Empty for a script that held every
-        limit. Prose has one: it was not built in sections."""
+        limit. Prose has one: it was not built in sections. The checks are
+        `episode_contract`'s (§930), the same on every surface."""
         if self.mode == "prose":
             return ["It was not written as the JSON object asked for."]
-        found = []
-        names = {"lede": "The lede", "nut_graf": "The nut graf", "close": "The close"}
-        for name in _STREAMED:
-            limit = self.s.section(name)
-            raw = self.sections[name].raw
-            count = len(split_sentences(raw))
-            words = L.count_words(raw)
-            if count < limit.min_sentences or count > limit.max_sentences:
-                found.append(f"{names[name]} is {count} sentence"
-                             f"{'' if count == 1 else 's'}; it must be "
-                             f"{limit.min_sentences} to {limit.max_sentences}.")
-            if words > self.s.section_word_limit(name):
-                found.append(f"{names[name]} is {words} words; the most is "
-                             f"{limit.max_words}.")
-        body_words = sum(L.count_words(p) for p in self.paragraphs)
-        frame = sum(L.count_words(self.sections[n].raw) for n in ("lede", "nut_graf"))
-        room = self.s.body_room(frame)
-        if body_words > room:
-            found.append(f"The body is {body_words} words; the most it can be "
-                         f"beside this lede and nut graf is {room}.")
-        low, high = self.s.paragraph_sentences
-        for n, paragraph in enumerate(self.paragraphs, 1):
-            count = len(split_sentences(paragraph))
-            if paragraph and count > high:
-                found.append(f"Body paragraph {n} is {count} sentences; the most "
-                             f"is {high}.")
-        if self.lede_lost:
-            found.append("The lede was not spoken: a fact check removed it, "
-                         "because it gave a score or figure the live data does "
-                         "not confirm. Write a lede that says what happened "
-                         "without that score or figure.")
-        if self.close_lost:
-            found.append("The close was not spoken: it was missing, past its "
-                         "limits, or a fact check removed it. Write a close of "
-                         "one or two sentences that gives no score or figure "
-                         "the material does not state.")
-        for sentence in self.repeats()[:4]:
-            found.append(f'This sentence retells what was already said; cut it '
-                         f'or say something new: "{sentence[:120]}"')
-        for sentence in self.long_sentences()[:4]:
-            found.append(f'This sentence is {L.count_words(sentence)} words; none '
-                         f'may pass {self.s.max_sentence_words}: "{sentence[:120]}"')
-        return found
+        import episode_contract
+
+        return [v.message for v in episode_contract.check(self.contract_script(),
+                                                          self.s.kind)]
+
+    def contract_script(self):
+        """This script as `episode_contract` reads it: the sentences as
+        written, by part (§930)."""
+        import episode_contract
+
+        return episode_contract.Script(
+            lede=split_sentences(self.sections["lede"].raw),
+            nut_graf=split_sentences(self.sections["nut_graf"].raw),
+            body=[split_sentences(p) for p in self.paragraphs],
+            close=split_sentences(self.sections["close"].raw),
+            lede_lost=self.lede_lost, close_lost=self.close_lost)
 
     def as_json(self) -> dict:
         """The script as the writer wrote it, every sentence included, for a
@@ -728,12 +716,264 @@ def revise_instruction(stream: StructuredStream) -> str:
             "every sentence the fixes do not touch, word for word.")
 
 
+#: The tags a tagged script is written in (§930, P4.8), each read through
+#: `ALIASES`; `p` is a body paragraph.
+_TAG = re.compile(r"^</?([a-z_]+)>$", re.I)
+_TAG_START = re.compile(r"^</?[a-z_]*$", re.I)
+#: The closing lines that end a tagged script, even with a section left open.
+_CLOSING_LINE = re.compile(r"<<(?:TITLE|SUMMARY|CATEGORY|NEXT|THREADS)\b")
+_TAG_MOST = 24
+
+
+class TaggedStream(StructuredStream):
+    """A structured script written in tagged sections, not JSON (§930, P4.8,
+    decision D12): `<angle>`, `<lede>`, `<nut>`, `<points>`, `<body>` of
+    `<p>`s, `<close>`, then the closing lines. Nothing inside a section is
+    escaped, so a quotation mark is text. It feeds the same section objects
+    as `StructuredStream` - the sentence limits, the word cap, `body_room`,
+    the record and the one revision are that code - and reads as the text
+    streams: the lede sentence by sentence, each `<p>` when it closes.
+
+    Forgiving by design: an opening tag closes a section left open; a tag
+    name is read through `ALIASES`; `<angle>` and `<points>` are never
+    spoken; an unknown tag's text is not spoken and its name is recorded;
+    text outside every tag is not spoken; a `<` that opens no tag is text. A
+    writer that answers in JSON anyway is read as JSON, one that answers in
+    prose is spoken as prose."""
+
+    format = "tags"
+
+    def __init__(self, structure: "L.Structure") -> None:
+        super().__init__(structure)
+        self.section_name = ""        # the open section, canonical
+        self.tag = ""                 # a "<..." being read
+        self.text = ""                # the open angle/points/unknown/p text
+        self.in_p = False
+        self.loose = ""               # body text outside every <p>
+
+    def _char(self, ch: str) -> str:
+        if self.mode in ("json", "prose") or (self.mode == "post" and self.format == "json"):
+            return super()._char(ch)
+        if self.mode == "post":
+            return ch                 # the closing lines, for the reader
+        if self.tag or ch == "<":
+            return self._tag_char(ch)
+        if self.mode == "pre":
+            return self._pre_tags(ch)
+        return self._text(ch)
+
+    # -- before the first tag ------------------------------------------------
+    def _pre_tags(self, ch: str) -> str:
+        if ch == "{" and not _MARKER.sub("", self.pre).strip():
+            # A writer that answered in JSON anyway: read as JSON.
+            self.format = "json"
+            return super()._pre(ch)
+        self.pre += ch
+        stripped = _FENCE.sub("", _MARKER.sub("", self.pre))
+        if "<<" in stripped:
+            stripped = stripped[: stripped.index("<<")]
+        if len(re.sub(r"\s", "", stripped)) > _PROSE_AFTER and (
+                _SENTENCE_DONE.search(stripped) or len(stripped) > _PREAMBLE_MOST):
+            self.mode = "prose"
+            log.info("the writer answered in prose, not tags; spoken as prose")
+            text, self.pre = self.pre, ""
+            return text
+        return ""
+
+    # -- tags -------------------------------------------------------------------
+    def _tag_char(self, ch: str) -> str:
+        self.tag += ch
+        tag = self.tag
+        if tag == "<<" or tag.startswith("<<"):
+            return self._marker()
+        if tag == "<":
+            return ""
+        if ch == ">":
+            self.tag = ""
+            match = _TAG.match(tag)
+            if match:
+                return self._open_or_close(match.group(1).lower(), tag.startswith("</"))
+            return self._as_text(tag)
+        if _TAG_START.match(tag) and len(tag) < _TAG_MOST:
+            return ""
+        self.tag = ""
+        return self._as_text(tag)
+
+    def _marker(self) -> str:
+        """A `<<` line: before the first tag (SAY lines) it goes on to the
+        reader; a closing line ends the script, closing what is open; any
+        other inside a section is the section's text, as in JSON."""
+        tag = self.tag
+        if not tag.endswith(">>") and len(tag) < 400:
+            if self.mode != "pre" and len(tag) >= 7 and tag[2:3].isupper() \
+                    and _CLOSING_LINE.match(tag + " "):
+                self.tag = ""
+                out = self._close_open()
+                self.mode = "post"
+                return out + "\n" + tag
+            return ""
+        self.tag = ""
+        if self.mode == "pre":
+            self.pre += tag
+            return tag + "\n"
+        if _CLOSING_LINE.match(tag):
+            out = self._close_open()
+            self.mode = "post"
+            return out + "\n" + tag
+        return self._text_run(tag)
+
+    def _as_text(self, text: str) -> str:
+        if self.mode == "pre":
+            out = ""
+            for ch in text:
+                out += self._pre_tags(ch)
+            return out
+        return self._text_run(text)
+
+    def _open_or_close(self, name: str, closing: bool) -> str:
+        if self.mode == "pre":
+            self.stray += _FENCE.sub("", _MARKER.sub("", self.pre)).strip()
+            self.pre = ""
+            self.mode = "tags"
+        name = "p" if name in ("p", "paragraph") else canonical_key(name)
+        if name == "p":
+            out = self._end_p() if self.in_p else ""
+            if not closing:
+                if self.section_name != _BODY:
+                    out += self._close_open()
+                    self.section_name = _BODY
+                self.in_p = True
+            return out
+        if closing:
+            if name == self.section_name:
+                out = self._close_open()
+                if name == "close":
+                    self.mode = "post"
+                return out
+            return ""                 # a stray closing tag: nothing to close
+        out = self._close_open()
+        self.section_name = name
+        if name not in _KNOWN and not _OWN_KEY.search(name) and name not in self.unknown:
+            self.unknown.append(name)
+        return out
+
+    def _close_open(self) -> str:
+        """Close whatever section is open (an opening tag, a closing tag or
+        the closing lines): its last sentence ended, its text filed."""
+        name, self.section_name = self.section_name, ""
+        out = ""
+        if name in _STREAMED:
+            section = self.sections[name]
+            out = self._flush(section, final=True, ended=True)
+            section.closed = True
+        elif name == _BODY:
+            out = self._end_p() if self.in_p else ""
+            loose, self.loose = self.loose, ""
+            for part in re.split(r"\n\s*\n", loose):
+                if part.strip():
+                    out += self._paragraph(part)   # never lost
+        elif name == "angle":
+            self.angle = " ".join(self.text.split())
+        elif name == "body_points":
+            self.points = [" ".join(x.split()) for x in re.split(r"[;\n]", self.text)
+                           if x.strip()]
+        self.text = ""
+        return out
+
+    def _end_p(self) -> str:
+        self.in_p = False
+        text, self.text = self.text, ""
+        return self._paragraph(text)
+
+    # -- text -------------------------------------------------------------------
+    def _text(self, ch: str) -> str:
+        return self._text_run(ch)
+
+    def _text_run(self, text: str) -> str:
+        name = self.section_name
+        if name in _STREAMED:
+            section = self.sections[name]
+            section.raw += text
+            section.pending += text
+            return self._flush(section, final=False)
+        if name == _BODY:
+            if self.in_p:
+                self.text += text
+            else:
+                self.loose += text
+            return ""
+        if name:
+            self.text += text         # angle, points or an unknown tag
+            return ""
+        if not text.isspace():
+            self.stray += text        # outside every tag: never spoken
+        return ""
+
+    def finish(self) -> str:
+        if self.format == "json" or self.mode in ("prose", "json"):
+            return super().finish()
+        if self.mode == "pre":
+            self.mode = "prose"
+            text, self.pre = self.pre + self.tag, ""
+            self.tag = ""
+            return text
+        out = ""
+        if self.tag and self.mode != "post":
+            tag, self.tag = self.tag, ""
+            out += self._text_run(tag)
+        if self.section_name in _STREAMED:
+            # Cut off inside a section: the tail goes on unended, for the
+            # reader's own `finish(cut_off=...)` to judge.
+            section = self.sections[self.section_name]
+            out += self._flush(section, final=True)
+            self.section_name = ""
+        elif self.section_name:
+            out += self._close_open()
+        return out
+
+    def record(self) -> dict:
+        out = super().record()
+        if out.get("mode") in ("json", "tags", "pre") and self.format == "tags":
+            out["mode"] = "tags"
+        return out
+
+    def violations(self) -> list:
+        if self.mode == "prose":
+            return ["It was not written in the tagged sections asked for."]
+        return super().violations()
+
+    def as_text(self) -> str:
+        """The script as the writer wrote it, in its tags, for the revision."""
+        body = "\n".join(f"<p>{p}</p>" for p in self.paragraphs if p)
+        return (f"<angle>{self.angle}</angle>\n"
+                f"<lede>{' '.join(self.sections['lede'].raw.split())}</lede>\n"
+                f"<nut>{' '.join(self.sections['nut_graf'].raw.split())}</nut>\n"
+                f"<points>{'; '.join(self.points)}</points>\n"
+                f"<body>\n{body}\n</body>\n"
+                f"<close>{' '.join(self.sections['close'].raw.split())}</close>")
+
+
+def tagged(cfg_format: str = "") -> bool:
+    """Whether structured writers answer in tagged sections (§930,
+    `STRUCTURED_FORMAT=tags`) rather than JSON. Never raises."""
+    try:
+        from config import settings
+
+        return str(cfg_format or getattr(settings, "structured_format", "json")
+                   ).strip().lower() == "tags"
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def new_stream(plan) -> Optional[StructuredStream]:
     """A stream for a structured plan, or None for every other plan."""
     if not getattr(plan, "structured", False):
         return None
     try:
-        return StructuredStream(L.structure(getattr(plan, "length_kind", "") or ""))
+        structure = L.structure(getattr(plan, "length_kind", "") or "")
+        if tagged():
+            return TaggedStream(structure)
+        return StructuredStream(structure)
     except Exception:  # noqa: BLE001 - a broken config is plain text
         log.warning("could not start the structured reader; plain text",
                     exc_info=True)

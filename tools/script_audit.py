@@ -161,6 +161,12 @@ def audit_script(sentences: list) -> dict:
     long = [s for s in sentences if episode_length.count_words(s) > LONG_SENTENCE]
     out["long_sentences"] = len(long)
     out["timeline"] = timeline(sentences)
+    # The one contract (§930), counted as on every other surface. A kept
+    # script has no paragraph map, so only its sentence-level checks.
+    import episode_contract
+
+    out["contract"] = episode_contract.codes(episode_contract.check(
+        episode_contract.from_sentences(sentences)))
     return out
 
 
@@ -198,6 +204,8 @@ def summarise(rows: list, worst: int = 20) -> dict:
             "fragment_end": count(lambda r: r["audit"]["fragment_end"]),
             "voice_residue": count(lambda r: r["audit"]["voice_residue"]),
             "notices": dict(notices),
+            "contract": dict(sum((Counter(r["audit"].get("contract") or {})
+                                  for r in group), Counter())),
         }
         if name in PROSE:
             entry["long_sentences"] = sum(r["audit"]["long_sentences"] for r in group)
@@ -328,6 +336,8 @@ def render(report: dict) -> str:
         if "long_sentences" in t:
             lines.append(f"    sentences over {LONG_SENTENCE} words: {t['long_sentences']} of "
                          f"{t['sentences']}; timelines: {t['timeline']}")
+        if t.get("contract"):
+            lines.append(f"    the contract's checks (§930): {t['contract']}")
         if t["notices"]:
             lines.append(f"    notices for the same question: {t['notices']}")
         for w in t["worst"]:

@@ -1137,6 +1137,22 @@ immediately. That was news-writing — the inverted pyramid — and it is the
 opposite of story structure. The opening should be concrete and open a question,
 not state the conclusion.
 
+> **Current (PROBLEMS.md §930, decision D3a):** reversed. Every episode is
+> the four-part frame of `rule:structured-scripts` - the lede says what
+> happened, in particulars; the nut graf says why it matters now; then the
+> body; then the close. A lede that hides what happened for suspense is a
+> delay. "Do not state your conclusion" argued with that frame on every
+> episode and is gone from the prompt. One contract (`episode_contract.py`,
+> `rule:one-contract`) checks the frame, the ending and the voice's text for
+> every writer and every format.
+
+<!-- rule:one-contract -->
+**One contract for every script** (§930): `episode_contract.check` is the
+only place a finished script's shape is judged - lede, nut graf, close
+present; the close not a question, recap or tease; no sentence over the
+kind's limit; nothing the voice cannot say. The JSON reader, the tagged
+reader, the prose writer and the audits call it; none keeps its own copy.
+
 ## The problem that matters most right now
 
 <!-- rule:writing-is-the-problem -->
