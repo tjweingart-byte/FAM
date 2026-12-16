@@ -430,13 +430,65 @@ def voice_speed(voice: str, cfg: Optional[dict] = None,
     numbers waiting for the owner's ear instead."""
     cfg = cfg or config()
     table = cfg.get("voice_speed_proposed" if proposed else "voice_speed") or {}
-    slug = str(voice or "").strip()
-    slug = (slug.split(":", 1)[1] if ":" in slug else slug).lower()
     try:
-        speed = float(table.get(slug, 1.0))
+        speed = float(table.get(_voice_slug(voice), 1.0))
     except (TypeError, ValueError):
         return 1.0
     return speed if speed > 0 else 1.0
+
+
+def _voice_slug(voice: str) -> str:
+    slug = str(voice or "").strip()
+    return (slug.split(":", 1)[1] if ":" in slug else slug).lower()
+
+
+def voice_rate(voice: str, cfg: Optional[dict] = None) -> float:
+    """Words a minute bank voice `voice` says as it is played (§929): its
+    measured rate (`voice_wpm_by_voice`, empty until P2.6 measures each
+    voice) else `voice_wpm`, times its `voice_speed`. Never raises."""
+    try:
+        cfg = cfg or config()
+        table = cfg.get("voice_wpm_by_voice") or {}
+        wpm = float(table.get(_voice_slug(voice)) or cfg["voice_wpm"] or 150.0)
+        return wpm * voice_speed(voice, cfg)
+    except Exception:  # noqa: BLE001
+        return 150.0
+
+
+def voice_rate_known(voice: str, cfg: Optional[dict] = None) -> bool:
+    """Whether `voice_wpm_by_voice` holds a measured rate for `voice`."""
+    try:
+        cfg = cfg or config()
+        return bool((cfg.get("voice_wpm_by_voice") or {}).get(_voice_slug(voice)))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def keep_close(sizes: list, room: int, close_sentences: int = 2) -> list:
+    """Which of a script's sentences (`sizes`, their words) are said in
+    `room` words, the close kept (§929, rule:close-is-kept): all of them if
+    they fit; otherwise the last one or two - as many as fit - and before
+    them the body from the top while it fits. A close that cannot fit at all
+    is dropped, and the last body sentence said ends it. The writer's order,
+    as indices. Pure."""
+    sizes = [max(0, int(n)) for n in sizes]
+    room = max(0, int(room))
+    if sum(sizes) <= room:
+        return list(range(len(sizes)))
+    close_n = 0
+    for n in range(min(max(1, close_sentences), len(sizes)), 0, -1):
+        if sum(sizes[-n:]) <= room:
+            close_n = n
+            break
+    head = len(sizes) - close_n
+    left = room - sum(sizes[head:])
+    kept = []
+    for i in range(head):
+        if sizes[i] > left:
+            break
+        kept.append(i)
+        left -= sizes[i]
+    return kept + list(range(head, len(sizes)))
 
 
 def estimated_seconds(words: int, cfg: Optional[dict] = None) -> int:

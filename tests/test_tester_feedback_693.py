@@ -65,6 +65,13 @@ def test_an_episode_cut_at_its_length_is_a_notice(monkeypatch):
     pipeline._note_cut_at_length(stats, ["It held."], ["Then it cut."])
     assert seen and seen[0][1] == "stopped at its length before the script's end"
     assert "It held." in seen[0][2] and "Then it cut." in seen[0][2]
+    # With the close kept in the reader (§929, on by default) a cut by the
+    # clock is a fault; with it off, the ceiling's notice as it was.
+    assert seen[0][4] == pipeline_errors.ERROR
+    monkeypatch.setattr(pipeline, "settings",
+                        dataclasses.replace(pipeline.settings, close_reserve=False))
+    seen.clear()
+    pipeline._note_cut_at_length(stats, ["It held."], ["Then it cut."])
     assert seen[0][4] == pipeline_errors.NOTICE
     stats.truncated = True                      # once an episode
     pipeline._note_cut_at_length(stats, ["It held."], ["Then it cut."])

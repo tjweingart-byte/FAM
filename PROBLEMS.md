@@ -55833,3 +55833,100 @@ The image is now pulled through Google's mirror of Docker Hub,
 the manifest without a login when checked here, where AWS's mirror of
 it, `public.ecr.aws`, answered 429 once). `.github/workflows/ci.yml`
 says why beside the line.
+
+## 929. Episode quality, phase 3: the close is kept, in code (2026-12-16)
+
+**The problem** (`docs/EPISODE_QUALITY_PLAN.md`, Phase 3). A search or Go
+Deeper script that ran past its words was cut by the clock at a sentence
+boundary (`fit_to_budget`, §903's `_note_cut_at_length` notice): the listener
+heard the opening and the middle and never the ending the writer meant. The
+writer was told "the time is a ceiling: the voice stops at it", which is true
+and no help - it cannot count its own words. A browse episode's structured
+reader has kept its close since §882; prose had nothing.
+
+**P3.1 - the reader holds the end.** `_ScriptReader` now has a budget and a
+reserve (`_close_reserve`): the plan's `word_budget` (what the clock allows at
+the planned rate, and the number the prompt names) and the close's allowance,
+`structure("search").close.max_words` (35, at most a third of the budget).
+Every sentence still meets every guard as it is read. Past `budget - reserve`
+words, a sentence that passed them is *held*, not spoken; the opening never is.
+At `finish` the held sentences go through `episode_length.keep_close`: all of
+them if they fit; otherwise the last one or two (as many as fit) and, before
+them, the body from the top while it fits - so the close is the last thing
+heard and what goes is the bottom of the middle. A close too long to fit is
+dropped and the last body sentence said ends it. `trimmed_words` goes on the
+episode's length record and a NOTICE ("the body was cut to keep the close")
+on /admin's errors.
+
+- The word valve (`over_budget`) now stops *reading* only at twice the budget;
+  it never decides what is said. `read_words` (spoken + held) is what a
+  continuation's room is counted from.
+- Off for a structured script (its own reader keeps its close), a
+  content-driven plan (its checks and one repair, `settle_length`, own its
+  length) and the continuation reader (its room is counted by its caller).
+- The tandem (§456) is one reader across the hand-over, so a second call that
+  runs long keeps its own close. The batch path reads with the same reader.
+- With the reserve on the clock should never cut; `_note_cut_at_length` is an
+  ERROR now, a fault rather than the design. `CLOSE_RESERVE=0` restores the
+  ceiling and the notice exactly.
+
+**P3.1b - a kept script in a slower voice.** A kept search plays in its kept
+voice unless one is picked; a script written for a quick voice and played in
+a slow one ran out of clock. `pipeline._kept_close`, before the first chunk of
+a replay (a tap's cache hit and the voicing ahead): when the script's words
+run past what the playing voice says in the plan's time, the same
+`keep_close`, the opening always kept. The kept row is not rewritten (the
+voicing-ahead still compares the row against the script it read).
+`stats.trimmed_words` records it; browse rows are left to `_kept_length`. The
+voice's rate is `episode_length.voice_rate`: `voice_wpm_by_voice` (new, empty -
+P2.6 fills it once each voice is measured) else `voice_wpm`, times
+`voice_speed`. It acts only for a voice whose rate is measured
+(`voice_rate_known`): the full check showed a guessed rate trimming replays
+the clock would have fit (three cache-hit tests), so until P2.6 measures the
+voices a replay is left to the clock as before.
+
+**P3.3 - the prose frame, measured.** `structured_script.prose_record` reads a
+prose script's paragraphs (blank lines) as lede, nut graf, body and close and
+records, on `measures.length.structure`: sentences and words per part,
+`over_limit` (sentences past a part's maximum, and sentences over the word
+limit), `long_sentences`, `repeats` (`StructuredStream.repeats`' measure, now
+`repeats_in`, shared) and `trimmed_words`; `framed` says whether it had all
+four parts. Report only. The LENGTH log line carries `trimmed_words`,
+`repeats` and `framed`.
+
+**P3.2 - the writer is told what the code does** (prompt change;
+`tests/fixtures/legacy_prompts.json` regenerated on purpose). In
+`selected_structure` "The time is a ceiling: the voice stops at it" becomes
+"Put a blank line between the parts. Past N words the body is cut from the
+bottom; the close is always spoken, so it must lean only on the lede and the
+nut graf." For episodes of 1 to 2 minutes the "resolving early is rare ... look
+again at the evidence" paragraph becomes the browse wording, "About N words is
+normal, not a minimum" (decision D3b). Off, both are as they were.
+`test_implementations_286` now pins the old paragraph at 3 minutes and the new
+one at 2.
+
+**Where the plan and the code disagreed:** the plan reserves the close against
+"the playing voice's rate"; there is no per-voice rate yet (P2.6 waits on the
+owner's ear), so the reader's budget is the plan's `word_budget`, and
+`voice_rate` reads an empty `voice_wpm_by_voice` until it is measured.
+
+**Found by the full check:** the valve's flag fell back to false once the
+held sentences were released, so a writer FAM stopped read as one that ran
+out of room (`test_pipeline_health_271`); `read_total` counts every word read
+and keeps it. `test_endings_921`'s stream-valve test also pins the old valve.
+
+**Changed tests:** `test_endings_921`'s valve test and
+`test_first_sentence_twice`'s budget test now pin the old valve with
+`CLOSE_RESERVE=0` (the valve no longer decides what is said);
+`test_tester_feedback_693` pins ERROR with the reserve, NOTICE without.
+
+Tests: `tests/test_close_reserve_929.py` - a script at its budget said whole;
+at 140% the middle goes and the close is last; a close that cannot fit is
+dropped; the opening never held; guards see every sentence; the valve; off;
+the tandem across the hand-over; the batch path; a 300-word kept script at 131
+words a minute ends on its own last sentence and at 206 is said whole; the
+prose frame; the prompt.
+
+**Phase 3's success test** needs paid runs: `tools/length_eval.py` extended to
+search and Go Deeper at 1, 1.5 and 3 minutes, through `writing.yml`, on the
+owner's yes.

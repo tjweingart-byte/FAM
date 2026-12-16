@@ -919,3 +919,4 @@ and `limit` = Lines.
 | 55678 | 89 | 926. The category icon audit: every category named, no placeholder in the tree (2026-12-16) |
 | 55767 | 56 | 927. Logos in the topic picker: MLS, motorsport and companies (2026-12-16) |
 | 55823 | 14 | 928. CI's Postgres jobs failed before a test ran: Docker Hub's pull limit (2026-12-16) |
+| 55837 | 97 | 929. Episode quality, phase 3: the close is kept, in code (2026-12-16) |

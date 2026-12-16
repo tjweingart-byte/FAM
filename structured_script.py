@@ -127,6 +127,66 @@ def _sentence_end(text: str):
     return find_sentence_end(text)
 
 
+def repeats_in(frame: list, later: list) -> list:
+    """Sentences of `later` that retell `frame` or an earlier one of `later`
+    (§882; reused for prose, §929)."""
+    seen = set()
+    for text in frame:
+        for sentence in split_sentences(text):
+            seen |= content_words(sentence)
+    found = []
+    for text in later:
+        for sentence in split_sentences(text):
+            mine = content_words(sentence)
+            if (len(mine) >= REPEAT_LEAST
+                    and len(mine & seen) >= REPEAT_SHARE * len(mine)):
+                found.append(sentence)
+            seen |= mine
+    return found
+
+
+def prose_record(text: str, kind: str = "search", trimmed_words: int = 0) -> dict:
+    """The frame of a prose script, measured as a structured one is (§929,
+    P3.3): its paragraphs (blank lines) read as lede, nut graf, body and
+    close - the first, the second, the last and what is between - with the
+    sentences in each, the sentences over their limits, the repeats and the
+    words left out to keep the close. A script with fewer than four
+    paragraphs records what it has; `framed` says whether it had all four.
+    Report only. Never raises."""
+    try:
+        s = L.structure(kind)
+        text = re.sub(r"<<[A-Z_]+:.*?>>", "", str(text or ""), flags=re.S)
+        paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+        out: dict = {"mode": "prose", "paragraphs": len(paras),
+                     "framed": len(paras) >= 4,
+                     "trimmed_words": int(trimmed_words or 0)}
+        if not paras:
+            return out
+        framed = len(paras) >= 4
+        parts = {"lede": paras[:1], "nut_graf": paras[1:2] if framed else [],
+                 "body": paras[2:-1] if framed else paras[1:-1],
+                 "close": paras[-1:] if len(paras) > 1 else []}
+        over = 0
+        for name, texts in parts.items():
+            sentences = [x for t in texts for x in split_sentences(t)]
+            out[name] = {"sentences": len(sentences),
+                         "words": sum(L.count_words(t) for t in texts)}
+            section = getattr(s, name, None)
+            if section is not None and texts and len(sentences) > section.max_sentences:
+                over += len(sentences) - section.max_sentences
+            over += sum(1 for x in sentences if L.count_words(x) > s.max_sentence_words)
+        out["body"]["paragraphs"] = len(parts["body"])
+        out["over_limit"] = over
+        out["long_sentences"] = sum(
+            1 for p in paras for x in split_sentences(p)
+            if L.count_words(x) > s.max_sentence_words)
+        out["repeats"] = len(repeats_in(parts["lede"] + parts["nut_graf"],
+                                        parts["body"] + parts["close"]))
+        return out
+    except Exception:  # noqa: BLE001 - a measure never costs an episode
+        return {"mode": "prose"}
+
+
 def split_sentences(text: str) -> list:
     """`text` cut where `_ScriptReader` would cut it - the same splitter, so
     a count here is the count the listener hears. The tail is a sentence."""
@@ -586,19 +646,8 @@ class StructuredStream:
     def repeats(self) -> list:
         """Body and close sentences that retell what was already said - the
         lede, the nut graf or an earlier paragraph (§882)."""
-        seen = set()
-        for name in ("lede", "nut_graf"):
-            for sentence in split_sentences(self.sections[name].raw):
-                seen |= content_words(sentence)
-        found = []
-        for text in list(self.paragraphs) + [self.sections["close"].raw]:
-            for sentence in split_sentences(text):
-                mine = content_words(sentence)
-                if (len(mine) >= REPEAT_LEAST
-                        and len(mine & seen) >= REPEAT_SHARE * len(mine)):
-                    found.append(sentence)
-                seen |= mine
-        return found
+        return repeats_in([self.sections[n].raw for n in ("lede", "nut_graf")],
+                          list(self.paragraphs) + [self.sections["close"].raw])
 
     def long_sentences(self) -> list:
         limit = self.s.max_sentence_words
