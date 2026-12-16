@@ -1,4 +1,4 @@
-"""§923 (episode quality plan, P2.1): the gaps in section 4.3, closed.
+"""§924 (episode quality plan, P2.1): the gaps in section 4.3, closed.
 
 Each row of the plan's table "Written / Handed to the voice", reproduced on
 the commit before this one, with what the voice is given now. The rows the

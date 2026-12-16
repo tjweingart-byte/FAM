@@ -168,7 +168,7 @@ def stretch(pcm: bytes, sample_rate: int, speed: float) -> bytes:
 
 
 #: However a voice's speed and the levelling combine, a chunk is never
-#: played slower or faster than this (§923, P2.5).
+#: played slower or faster than this (§924, P2.5).
 VOICE_SPEED_RANGE = (0.75, 1.35)
 
 
@@ -207,7 +207,7 @@ class PaceLeveller:
         """The chunk at the episode's pace; as it came when off, too short to
         measure, close enough already, or on any failure.
 
-        `voice_speed` (§923, P2.5) is the voice's own playback speed: it is
+        `voice_speed` (§924, P2.5) is the voice's own playback speed: it is
         multiplied into the levelling correction and the product stretched
         once, clamped to `VOICE_SPEED_RANGE` - one pass, never two. The
         levelling still compares the chunk's rate as voiced, so the episode's

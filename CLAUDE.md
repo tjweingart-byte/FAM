@@ -178,7 +178,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
   Feeling 0.7/0.35 §854; sung tails §856, §879. [voice-expression]
-  Text: words only §923. [voice-text-is-words]
+  Text: words only §924. [voice-text-is-words]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]

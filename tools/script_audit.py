@@ -33,7 +33,7 @@ listed so they can be retired on /admin, or here:
     python tools/script_audit.py --days 7 --retire --yes    # retires (§903's Retire)
     python tools/script_audit.py --days 14 --characters voiced_characters.txt
 
-`--characters FILE` (§923, P2.4) writes every distinct character the voice
+`--characters FILE` (§924, P2.4) writes every distinct character the voice
 was handed in the window, one a line with its code point and count, for
 `verify_voice.py --tokenizer FILE` on the worker to ask the model's
 tokenizer which it does not know.
@@ -61,7 +61,7 @@ from paths import data_path  # noqa: E402
 
 # Appended, never put first: tools/ holds its own trending_bank.py and
 # voice_bank.py, which would otherwise shadow the app's for whatever imports
-# them after this (a test process, §923).
+# them after this (a test process, §924).
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.append(str(Path(__file__).resolve().parent))
 import length_report  # noqa: E402
@@ -280,7 +280,7 @@ def collect(scripts_db: str, errors_db: str, days: float) -> list:
 
 def voiced_characters(scripts_db: str, days: float) -> Counter:
     """Every character the voice was handed, over the kept scripts written
-    in the last `days`, by count (§923, P2.4). Read-only."""
+    in the last `days`, by count (§924, P2.4). Read-only."""
     found: Counter = Counter()
     if not Path(scripts_db).exists() and not settings_has_database():
         return found

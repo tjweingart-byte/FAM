@@ -1,4 +1,4 @@
-"""§923 (episode quality plan, P2.2, `rule:voice-text-is-words`): after
+"""§924 (episode quality plan, P2.2, `rule:voice-text-is-words`): after
 `speakable(respell())`, anything that is not words is reported once an
 episode, and the chunk is voiced as it was."""
 import time
@@ -65,7 +65,7 @@ def test_a_stray_hyphen_or_symbol_is():
 def test_an_explanation_exists():
     found = [e for stage, pattern, e in pipeline_errors.EXPLAIN
              if stage == "voice" and pattern == r"^voice text residue"]
-    assert found and "§923" in found[0]["what"]
+    assert found and "§924" in found[0]["what"]
 
 
 def test_admin_lists_tokens_by_episodes(monkeypatch, tmp_path):
