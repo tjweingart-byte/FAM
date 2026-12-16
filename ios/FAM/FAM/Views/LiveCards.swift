@@ -423,6 +423,54 @@ enum LiveCardKind {
     static let star: CGFloat = 44
 }
 
+/// **Every game card names its league** (`leagueTag` / `LEAGUE_TAGS` in
+/// index.html; the owner 12.16.26: "For the college games, add a way to
+/// distinguish which sport", "NCAAW, NCAAM, NCAAF is what they should say",
+/// then "For pro games, please also list the abbreviation for the league.
+/// This should be on every sports tile"). Keyed on the label the card
+/// carries (`topics.LEAGUE_LABELS`); a label not listed is shown as it comes.
+enum LeagueTag {
+    private static let tags: [String: (short: String, long: String)] = [
+        "CFB": ("NCAAF", "College football"), "NCAAF": ("NCAAF", "College football"),
+        "NCAAB": ("NCAAM", "Men\u{2019}s college basketball"),
+        "NCAAM": ("NCAAM", "Men\u{2019}s college basketball"),
+        "NCAAW": ("NCAAW", "Women\u{2019}s college basketball"),
+        "NFL": ("NFL", "National Football League"), "NBA": ("NBA", "National Basketball Association"),
+        "WNBA": ("WNBA", "Women\u{2019}s National Basketball Association"),
+        "MLB": ("MLB", "Major League Baseball"), "NHL": ("NHL", "National Hockey League"),
+        "EPL": ("EPL", "Premier League"), "PREMIER LEAGUE": ("EPL", "Premier League"),
+        "UCL": ("UCL", "Champions League"), "CHAMPIONS LEAGUE": ("UCL", "Champions League"),
+        "LA LIGA": ("La Liga", "La Liga"), "BUNDESLIGA": ("Bundesliga", "Bundesliga"),
+    ]
+
+    static func of(_ league: String) -> (short: String, long: String)? {
+        let said = league.trimmingCharacters(in: .whitespaces)
+        if said.isEmpty { return nil }
+        return tags[said.uppercased()] ?? (said, said)
+    }
+}
+
+/// `.sc-sport`: a game card's league on its top border, right side (the
+/// reason, `.lr-why`, keeps the left), over the page's own colour, so the
+/// card keeps its one height. Nothing for a tile with no league.
+struct LeagueTagLabel: View {
+    let league: String
+
+    var body: some View {
+        if let tag = LeagueTag.of(league) {
+            Text(tag.short)
+                .monoLabel(8.5, color: FAMColor.copper, tracking: 8.5 * 0.1)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 5)
+                .background(FAMColor.background)
+                .padding(.trailing, 11)
+                .offset(y: -6)
+                .accessibilityLabel(tag.long)
+        }
+    }
+}
+
 /// `.team-game`'s box: `kind`'s width (grown with the phone's text size),
 /// 58 tall at least (a floor), padding 6 10 6 12, radius 14, on the
 /// surface with a hairline. `bare` is the box inside an Explore card,
@@ -659,7 +707,7 @@ struct ExploreLiveRails: View {
                  filter: true) {
                 ForEach(Array(sports.enumerated()), id: \.offset) { i, item in
                     card(item.body.id, popular: item.popular, why: item.why,
-                         follow: item.follow, key: "s\(i)", kind: .game,
+                         follow: item.follow, key: "s\(i)", kind: .game, league: item.body.league,
                          play: { asking = LiveAsk(tile: item.body, subject: LiveCardText.subject(game: item.body)) }) {
                         ScoreCardFace(game: item.body)
                     }
@@ -872,7 +920,8 @@ struct ExploreLiveRails: View {
     /// which of its two teams opens a row under itself for as long as the
     /// question is up.
     private func card<Face: View>(_ id: String, popular: Bool, why: String, follow: [String],
-                                  key: String, kind: LiveCardKind, play: @escaping () -> Void,
+                                  key: String, kind: LiveCardKind, league: String = "",
+                                  play: @escaping () -> Void,
                                   @ViewBuilder face: () -> Face) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14)
         let inner = face()
@@ -928,6 +977,10 @@ struct ExploreLiveRails: View {
                     .padding(.leading, 11)
                     .offset(y: -6)
             }
+        }
+        // The game's league on the top border's right (`.sc-sport`).
+        .overlay(alignment: .topTrailing) {
+            if kind == .game { LeagueTagLabel(league: league) }
         }
         .animation(reduceMotion ? nil : Motion.easeOut(0.18), value: done)
         .animation(reduceMotion ? nil : Motion.easeOut(0.18), value: picking)

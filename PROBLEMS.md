@@ -56828,3 +56828,40 @@ Antonio (the roster); `mend` is quadratic in the scores in one sentence
 (13 s for 2,000, none in a real script). Tests:
 `test_review_*` in `tests/test_score_check_d11.py`. The fifth run's five
 sentences still pass; Appendix A unchanged (33 / 23 / 22 / 23).
+
+## 947. A college game did not say which sport it was (2026-12-16)
+
+The owner, with a screenshot of Duke vs UCLA's matchup page: "For the
+college games, add a way to distinguish which sport (NCAAB vs NCAAF vs
+NCAAW etc)". A school plays all three, and the game card drew no league at
+all; the matchup page's only hint was "NCAAW" in faint letters in its bar.
+
+**Fix (`static/index.html`):** `collegeSport(league)` maps the card's label
+(`topics.LEAGUE_LABELS`: CFB/NCAAF, NCAAB/NCAAM, NCAAW) to a short and a long
+name. A college game card wears the short one as a label on its top border, right side - the reason
+label (`.lr-why`) keeps the left - so the card keeps its one height (§913,
+§918); the team strip's rail gained the room above that the live rows
+already had. The matchup page spells it out in a pill across the top of the
+header. Professional leagues' cards are unchanged: the teams say the sport.
+
+**Then the wording**, the owner: "NCAAW, NCAAM, NCAAF is what they should
+say". Card label, header pill and the page's bar all read NCAAF / NCAAM /
+NCAAW (CFB and NCAAB, the cards' own labels, are mapped); the long name
+("Women's college basketball") stays only as the hover title.
+
+**Then every game**, the owner: "For pro games, please also list the
+abbreviation for the league. This should be on every sports tile".
+`collegeSport` became `leagueTag`: every game card with a league wears it on
+its top border (NFL, NBA, WNBA, MLB, NHL, EPL, UCL, La Liga, Bundesliga, and
+NCAAF / NCAAM / NCAAW), and the matchup page's header pill shows the same.
+This puts the league back on the card's face, which an earlier pass had
+taken off; it costs no height. A label not in `LEAGUE_TAGS` is shown as the
+card carries it.
+
+**Then the iPhone.** The owner's screenshot was the native app
+(`MatchupView`'s chevron-down), which draws its own cards and never loads
+`static/index.html`. `LeagueTag` / `LeagueTagLabel` in
+`ios/FAM/FAM/Views/LiveCards.swift` are the same table and label, on
+`TeamStrip`'s cards and Explore's Sports rail, and `MatchupView` gained the
+header pill. Written without a compiler here; the iOS workflow builds it.
+It reaches phones only with a new iOS build.

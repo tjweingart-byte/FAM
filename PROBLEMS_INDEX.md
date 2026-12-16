@@ -937,3 +937,4 @@ and `limit` = Lines.
 | 56709 | 27 | 944. The score check: one report is enough, the asked team's final too (2026-12-16) |
 | 56736 | 46 | 945. The score check: S5's fifth paid run, five true sentences (2026-12-16) |
 | 56782 | 50 | 946. The score check: the branch review, six openings closed (2026-12-16) |
+| 56832 | 37 | 947. A college game did not say which sport it was (2026-12-16) |
