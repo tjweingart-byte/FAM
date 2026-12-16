@@ -4,15 +4,15 @@ Dec 15, 2026 · @Ian
 
 ## Summary
 
-The ideal FAM invite takes five moves from link to listening: tap the link, claim the spot, install, open, listen. One FAM page guides the whole way, and nothing is typed.
+The ideal FAM invite takes five moves from link to listening: tap the link, claim a place in line, install once let in, open, listen. One FAM page guides the whole way, and nothing is typed. A friend's invite puts somebody in line; it never lets them in (owner, Dec 16).
 
 Three rules shape the flow:
 
 - **One page guides the whole way.** Every invite opens a FAM page that says who invited you, plays a sample brief, and shows the next button.
-- **Identity once, up front.** "Claim my spot" with Apple on that page creates the account and attaches the invite. The app recognises the person on first open.
+- **Identity once, up front.** "Claim my spot" with Apple on that page creates the account in the waitlist line with the invite attached. The app recognises the person on first open.
 - **Audio before setup.** A brief plays as soon as the app opens. Topics and alerts come after.
 
-Today's path takes about eight steps across three other apps, loses the invite at install, and asks for an account before any audio. Apple's two installs stay while FAM is in TestFlight, and become one App Store button at launch.
+Today's path (audited Dec 16) takes about twelve steps in five places, sends the tester back to their email twice, opens the app on a page whose biggest button makes a second account, and asks for a typed password and a profile before any audio. Apple's two installs stay while FAM is in TestFlight, and become one App Store button at launch.
 
 The plan assumes iPhone testers joining through TestFlight. The current-flow section was rewritten from the code in the phase 0 audit (Dec 16), which found that today's testers are let in from the waitlist by an admin and already have an account before they install; see its conflicts list before phase 1.
 
@@ -21,15 +21,15 @@ The plan assumes iPhone testers joining through TestFlight. The current-flow sec
 A tester goes from the link to audio in five moves, and every screen has one obvious button.
 
 1. **Tap the invite link.** A FAM page opens with "\[Inviter\] saved you a spot", one line on what FAM is, and a play button on a sample brief.
-2. **Claim my spot.** One button, Continue with Apple, and one confirmation. The account now exists with the invite attached. An emailed code is the alternative.
-3. **Install.** The page becomes two numbered buttons, "1. Get TestFlight" and "2. Install FAM", with the line "Come back here after step 1". At launch this is one App Store button.
+2. **Claim my spot.** One button, Continue with Apple, and one confirmation. The account now exists in the waitlist line, with the inviter recorded and the two already friends. An emailed code is the alternative. The page then shows their place in line.
+3. **Install, once let in.** An admin grant or an ambassador code lets them in, as today. The let-in email links back to this same page rather than to a raw TestFlight link, and the page now shows two numbered buttons, "1. Get TestFlight" and "2. Install FAM", with the line "Come back here after step 1". At launch this is one App Store button.
 4. **Open FAM.** Apple's sign-in appears at once and takes one confirmation. The first screen shows the inviter, already connected as a friend.
 5. **Listen.** A ready-made brief plays straight away: the inviter's latest listen, or the day's top story. The topic picker, "When do you have a free ear?" and the alerts prompt follow the first listen.
 
 Two cases sit outside the main path:
 
-- **Stalled after claiming.** One reminder goes out a day later, to the address from step 2.
-- **Arrived without claiming.** Someone who reaches the app another way, such as a forwarded TestFlight link, signs in and sees one screen: enter an invite code or join the waitlist.
+- **Stalled after being let in.** One reminder goes out a day after access is granted, to the address from step 2, if the app has not been opened. Waiting in line is not a stall.
+- **Arrived without claiming.** Someone who reaches the app another way, such as a forwarded TestFlight link, signs in and lands in the line, as today: the waitlist screen, where an invite code records the inviter and an ambassador code lets them in.
 
 |  | Today (assumed) | Ideal |
 | --- | --- | --- |
@@ -42,17 +42,18 @@ Two cases sit outside the main path:
 
 ## Decisions and why
 
-Seven decisions define the flow, and each carries its reason so that a later change is deliberate.
+Eight decisions define the flow, and each carries its reason so that a later change is deliberate.
 
 | Decision | Why |
 | --- | --- |
+| A friend's invite puts somebody in line, never lets them in (owner, Dec 16) | Who gets in stays the waitlist's decision (`waitlist-gate`): an admin grant or an ambassador code. The invite still records the inviter, makes the two friends and moves the inviter up the line. |
 | Every invite is a FAM link, never a bare TestFlight link | FAM controls the first screen, and the same link keeps working when the install moves to the App Store. |
-| The account is created on the page, before install | An install wipes whatever the link carried. An account made first is the one carry-over that needs no typing and no guessing, and it gives an address for the reminder. |
+| The account is created on the page, before install | It joins the line there. An install wipes whatever the link carried. An account made first is the one carry-over that needs no typing and no guessing, and it gives an address for the reminder. |
 | Sign-in is Apple first, emailed code second, no passwords | Every TestFlight tester already has an Apple Account. Apple issues the same user ID to a team's apps and websites, so the page and the app see one person ([Apple developer forums](https://developer.apple.com/forums/thread/762023)). |
 | The page plays a sample brief | Hearing FAM is the reason to finish two installs. |
 | The first brief in the app is ready-made | There is nothing to wait for and nothing to generate. The inviter's latest listen makes the first minute social. |
 | Topics, listening time and alerts come after the first listen | Each is an easier decision once the person knows what a brief is. |
-| One fallback: an invite code screen | It covers anyone who skips the page, and it is the gate that stops a forwarded TestFlight link from bypassing the waitlist. |
+| One fallback: the waitlist screen's invite code box | It covers anyone who skips the page. The gate that stops a forwarded TestFlight link from bypassing the waitlist is the waitlist itself: any new account is `waitlisted` while `WAITLIST=1`. |
 
 Two of these differ from FAM's current onboarding direction and need sign-off: the first listen comes before the topic picker, and the alerts prompt comes after the first listen. "Account before first listen" still holds; the account moves earlier, onto the page.
 
@@ -123,9 +124,9 @@ On a phone without FAM installed, the universal link opens the web page. There i
 
 ### Where this spec conflicts with the code or a settled rule
 
-These need the owner's call before phase 1. None has been chosen here.
+These need the owner's call before phase 1. Only the first has been decided.
 
-1. **Who lets a tester in.** The ideal flow has a friend's "Claim my spot" lead straight to install. Under `waitlist-gate`, only an admin grant or an ambassador code lets someone in. Does a claimed friend invite admit the person, or put them in line?
+1. **Who lets a tester in.** *Decided (owner, Dec 16): a friend's invite puts people in line, not lets them in.* The ideal flow and phase 1 are updated: the claim joins the line, and the install panel appears once the account is let in.
 2. **Sign-in without passwords.** Every let-in tester is asked to type a password today (`PasswordFirstView`, §606). The `two-doors` rule keeps Apple and Google off the web because nothing was behind them. Web Sign in with Apple needs a Services ID added to `APPLE_CLIENT_IDS`, which already allows "any web client id". And what happens to accounts that already have passwords?
 3. **Steps before the first audio.** "One welcome screen before audio" conflicts with the `two-doors` rule that nobody reaches dailyFAM without a name (Who are you? has no Skip). It also conflicts with the date-of-birth activation step, the Terms card and the AI-consent card that can come before a play (`app-review-safety`).
 4. **The inviter's latest listen.** `private-mode` shows a private listener's plays to nobody. The first brief can be the inviter's latest listen only when they are not in private mode, so the day's top story is the fallback.
@@ -183,13 +184,14 @@ The page replaces the bare TestFlight link and stays in place after launch.
 - [ ] Invite record: code, inviter, claimed account, furthest step, timestamps.
 - [ ] Invite link route that opens the page with the inviter's name and photo.
 - [ ] Sample brief player.
-- [ ] "Claim my spot": Sign in with Apple on the web, with an emailed code as the alternative. It creates the account and attaches the invite.
-- [ ] Install panel: two numbered buttons, remembered progress and the "come back here" line (beta only). One config value switches it to a single App Store button.
+- [ ] "Claim my spot": Sign in with Apple on the web, with an emailed code as the alternative. It creates a waitlisted account with the invite attached (`WAITLIST.join`), then shows the place in line.
+- [ ] Install panel, shown only to a let-in account: two numbered buttons, remembered progress and the "come back here" line (beta only). One config value switches it to a single App Store button.
+- [ ] The let-in email's "Join the FAM beta" step links to this page instead of the raw `TESTFLIGHT_URL`.
 - [ ] Other devices: "Open in Safari" inside in-app browsers, a QR code on desktop, and "iPhone only for now" with the waitlist on Android.
 - [ ] Large type, large buttons, one action on screen at a time.
 - [ ] Events: opened, claimed, install tapped.
 
-Done when a first-time tester gets from the link to TestFlight's Accept screen alone, and the claimed account exists.
+Done when a first-time tester gets from the link into the line alone, with the inviter attached, and, once let in, from the let-in email to TestFlight's Accept screen alone.
 
 ### Phase 2: First open in the app
 
@@ -208,7 +210,7 @@ Done when a claimed tester hears audio after one confirmation, with nothing type
 
 This phase catches the people who still stall and moves the same flow to the App Store.
 
-- [ ] One reminder email, a day after claiming, to anyone who has not opened the app.
+- [ ] One reminder email, a day after being let in, to anyone who has not opened the app.
 - [ ] Furthest step per invite, shown in the waitlist admin.
 - [ ] Launch switch: flip the config value to the App Store button.
 - [ ] Five over-the-shoulder sessions with people aged 45 to 65, compared with the baseline.
@@ -217,12 +219,13 @@ Done when the switch moves every invite link to the App Store with no other chan
 
 ## Measurement
 
-The headline measure is the share of opened invites that reach a first listen, with the median time between the two. Targets are set once phase 0 gives a baseline.
+The headline measure is the share of let-in accounts that reach a first listen, with the median time between the two; opened invites to claims is measured separately, since time in line is the waitlist's choice, not friction. Targets are set once phase 0 gives a baseline.
 
 | Event | Fires when | Logged by |
 | --- | --- | --- |
 | `invite_opened` | The page loads, with device and browser type | Web |
-| `invite_claimed` | The account exists with the invite attached | Backend |
+| `invite_claimed` | The account exists in the line with the invite attached | Backend |
+| `access_granted` | An admin grant or ambassador code lets the account in (`access_granted_at`, already stored) | Backend |
 | `install_tapped` | The install button is tapped (step 2 during the beta) | Web |
 | `app_first_open` | The claimed account signs in inside FAM | App |
 | `first_listen_started` | The first brief begins | App |
@@ -240,6 +243,7 @@ Proposed in phase 0, task 2. Nothing is built.
 | --- | --- | --- |
 | `invite_opened` | The invite page posts `POST /api/invite/{code}/open` from its own script, the way `/s/` pages post `/api/share/{id}/open`, so crawlers are not counted. | None for a friend's link. For the let-in email: `notify_email` rows sent in `waitlist_outbox`. |
 | `invite_claimed` | Backend, in the claim handler, where the account and invite are joined. That is where `_waitlist_after_signup` and `_invite_after_signup` run now. | `accounts.created` with `referred_by` set. For the let-in path: `access_granted_at`. `free_month_earned_at` shows who tapped the email's claim link. |
+| `access_granted` | Already stored: `accounts.access_granted_at`, set by `Waitlist.grant` and the ambassador code. The invite record copies it. | Present today. |
 | `install_tapped` | The invite page posts `POST /api/invite/{code}/step` when "Install FAM" is tapped. | App Store Connect's public-link views and installs. |
 | `app_first_open` | Backend, stamped once per account by `/api/client/launch` (`app.py:9298`). The iPhone app already calls it with a token on every launch; today it is kept only in memory. | None that persists. |
 | `first_listen_started` | Already logged: the first `play` row for the account in `events`, written as the stream starts (`app.py` around 18324). The funnel copies its time onto the invite record. | The first `play` per account. Private-mode plays are not recorded, and stamping a time is not showing a play. This needs sign-off. |
@@ -255,7 +259,7 @@ Six things could undo the flow, and each has a check in the plan.
 | --- | --- |
 | Sign in with Apple on the web misbehaves outside Safari. Developers report embedded browsers falling back to a typed Apple login form ([Apple developer forums](https://developer.apple.com/forums/thread/740376)). | The page sends in-app browsers to Safari before the claim button appears. Phase 1 tests the claim in Safari, Instagram and Gmail on a real phone. |
 | The page and the app see two different people. | Apple gives one user ID per developer team across apps and websites. The web sign-in and the app stay in the same team, verified with a test account before anything is built on it. |
-| The TestFlight public link is forwarded to people with no invite. | The app gates on a claimed invite or a code, and the public link carries a tester cap. |
+| The TestFlight public link is forwarded to people with no invite. | Every new account is waitlisted while `WAITLIST=1`, whatever invite it has, and the public link carries a tester cap. |
 | A TestFlight build stops working 90 days after upload ([Apple](https://testflight.apple.com/)). | A fresh build goes up before the 90-day mark while the beta runs. |
 | Beta-only work is thrown away at launch. | Three items are beta only: the TestFlight text, the two-step panel and the tester cap. Everything else carries over. |
 | The ready-made first brief misses the person's interests. | The topic picker follows straight after, and first-listen completion is tracked. |
@@ -302,7 +306,8 @@ Seven answers settle the plan, and the phase 0 audit can supply the technical on
 - [x] How do people sign up today, and does the app know who invited them? *Audit:* email alone on the waitlist, password set on first open; yes, `referred_by` and the friendship exist before install.
 - [ ] How close is the App Store launch? Under two weeks means skipping the beta-only items.
 - [ ] Sign-off on two changes to the onboarding direction: first listen before the topic picker, and alerts after the first listen.
-- [ ] The six conflicts listed under Current flow, the first above all: does a friend's claimed invite let a tester in, or put them in line?
+- [x] Does a friend's claimed invite let a tester in, or put them in line? *Owner, Dec 16:* it puts them in line.
+- [ ] Conflicts 2 to 6 listed under Current flow.
 - [x] Is there a FAM website and codebase where the invite page can live, such as the waitlist page? *Audit:* yes - `static/waitlist.html` at `/` already reads a referral code and plays samples; `/app?invite=` is flow 06.
 - [x] Can a brief be played publicly on a web page, and can a new tester be shown the inviter's latest listen? *Audit:* kept samples (`/api/welcome`) and shared episodes already play for anyone; the inviter's latest listen only when they are not in private mode (conflict 4).
 
