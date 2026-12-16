@@ -74,11 +74,24 @@ def _follow_tree() -> dict:
             import followable_teams
             import subject_icons
 
-            return dress_follow_tree(subject_icons.dress_follow_tree(json.loads(json.dumps(
+            tree = dress_follow_tree(subject_icons.dress_follow_tree(json.loads(json.dumps(
                 followable_teams.dress_follow_tree(topics_mod.follow_tree())))))
+            # College Sports (§917), as `/api/follow/tree` adds it, with
+            # whatever school logos the preview embeds.
+            return {**tree, "college": _college_block()}
         finally:
             topics_mod._CATEGORIES = was
             topics_mod.reset_topic_tags()
+
+
+def _college_block() -> dict:
+    """`college_sports.follow_block` with the preview's embedded logos."""
+    import college_sports
+    import episode_logos
+
+    by = {l["key"]: l["url"] for l in preview_logos()
+          if l.get("league") in ("ncaaf", "ncaab", "ncaaw") and not l.get("mark")}
+    return college_sports.follow_block(lambda name: by.get(episode_logos._key(name), ""))  # noqa: SLF001
 
 
 #: The follow endpoints both preview builds answer in the page (§696). The
