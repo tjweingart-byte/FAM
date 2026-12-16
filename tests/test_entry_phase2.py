@@ -122,6 +122,15 @@ def test_app_first_open_is_stamped_from_the_iphone_app_only(world):
     assert world.FIRST_RUN.get(user)["opened_at"] == first
 
 
+def test_deleting_an_account_takes_its_first_run(world):
+    _member(world, "a@fam.test", "A", "aaa")
+    user = _signed_in("a@fam.test", headers=IOS).get("/api/auth/me").json()["user_id"]
+    assert world.FIRST_RUN.get(user) is not None
+    removed = world.erase_listener(user)
+    assert removed["first_run"] == 1
+    assert world.FIRST_RUN.get(user) is None
+
+
 def test_a_complete_event_stamps_the_first_listen_completed(world):
     _member(world, "a@fam.test", "A", "aaa")
     c = _signed_in("a@fam.test", headers=IOS)

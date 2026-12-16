@@ -2432,10 +2432,14 @@ def erase_listener(user_id: str) -> dict:
         removed["waitlist"] = -1
     try:
         removed["invite_visits"] = INVITES.forget(user_id)
-        removed["first_run"] = FIRST_RUN.forget(user_id)
     except Exception:
         log.exception("could not erase invite visits for %r", user_id)
         removed["invite_visits"] = -1
+    try:
+        removed["first_run"] = FIRST_RUN.forget(user_id)
+    except Exception:
+        log.exception("could not erase the first run for %r", user_id)
+        removed["first_run"] = -1
     # How far they got through each episode (§309). The episodes' quality
     # rows stay: they are about the writing, not the listener.
     try:
@@ -3284,9 +3288,15 @@ async def auth_me(request: Request) -> dict:
     # `app_first_open` (the spec's phase 2): the first time an account is
     # seen signed in inside the iPhone app, which asks this on every open
     # and after every sign-in.
-    if listener.is_authenticated and _from_app(request):
+    # The stamp is a store write, so it goes with the reads (§761).
+    opened = bool(listener.is_authenticated and _from_app(request))
+    return await run_in_threadpool(_auth_me_opened, listener, opened)
+
+
+def _auth_me_opened(listener, opened: bool) -> dict:
+    if opened:
         _first_run(listener.user_id, "opened")
-    return await run_in_threadpool(_auth_me_body, listener)
+    return _auth_me_body(listener)
 
 
 def _from_app(request: Request) -> bool:
