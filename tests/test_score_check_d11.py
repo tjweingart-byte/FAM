@@ -699,3 +699,72 @@ def test_s3_3_a_basketball_score_is_said_whole():
     assert lf._say_number(100) == "one hundred"
     assert lf._say_number(40) == "forty"
     assert lf._say_number(0) == "zero"
+
+
+# --- S4: what the writer is told with no scoreboard ------------------------
+
+_DECIDED = _src(1, "Kansas City beat Denver 27-20 on Sunday to stay on top of "
+                   "the division.")
+
+
+def _no_board_plan(query, subject="", evidence=_DECIDED, outcome=lf.NOT_CONFIGURED):
+    import dataclasses
+    import episode_intelligence as ei
+    from script_generator import plan_episode
+    brief = ei.Brief(query=query, search_query=query, subject=subject,
+                     intent="recap", live_domain="sports")
+    return dataclasses.replace(plan_episode(query, 3), brief=brief,
+                               evidence=evidence,
+                               live=lf.LiveLookup("sports", outcome))
+
+
+@pytest.mark.parametrize("outcome", [o for o in lf.OUTCOMES if o != lf.FACTS])
+def test_s4_1_the_block_never_asks_for_a_sentence_about_what_fam_has(outcome):
+    for finished in (False, True):
+        block = " ".join(lf.LiveLookup("sports", outcome).as_prompt_block(
+            finished=finished).split())
+        assert "not something we have" not in block
+        assert "say plainly" not in block
+        assert "leave the rest out" in block or "may be told" in block
+
+
+def test_s4_2_a_decided_game_may_be_told_as_that_days_result():
+    plan = _no_board_plan("how did the chiefs do against denver")
+    assert score_guard.reported_finished(plan)
+    from script_generator import build_prompt
+    prompt = " ".join(build_prompt(plan).split())
+    assert "its result may be told from that reporting" in prompt
+    assert "Do not state a result" not in prompt
+    # A current state never.
+    assert "No current state from an article, either." in prompt
+
+
+@pytest.mark.parametrize("query,evidence", [
+    ("chiefs game tonight", _DECIDED),                  # said as now
+    ("chiefs score right now", _DECIDED),
+    ("how did the chiefs do against denver", ""),       # nothing reported
+    ("how did the chiefs do against denver",            # undated
+     _DECIDED.replace("Published: 2026-12-14", "Published: unknown")),
+    ("how did the chiefs do against denver",            # in progress
+     _src(1, "Kansas City lead Denver 17-10 in the third quarter.")),
+    ("how did the bills do",  _DECIDED),                # another team's game
+])
+def test_s4_2_anything_else_keeps_the_strict_block(query, evidence):
+    plan = _no_board_plan(query, evidence=evidence)
+    assert not score_guard.reported_finished(plan)
+    block = plan.live.as_prompt_block(finished=score_guard.reported_finished(plan))
+    assert "Do not state a result" in " ".join(block.split())
+
+
+def test_s4_2_a_scoreboard_that_answered_owns_the_game():
+    plan = _no_board_plan("how did the chiefs do against denver")
+    import dataclasses
+    plan = dataclasses.replace(plan, live=BOARDS["final"])
+    assert not score_guard.reported_finished(plan)
+
+
+def test_s4_3_the_writer_is_told_what_will_be_held_in_one_line():
+    line = ("A score is said only for a team the reporting below gives it "
+            "for; any other is removed before it is spoken.")
+    assert line in lf.LiveLookup("sports", lf.TIMEOUT).as_prompt_block()
+    assert line not in lf.LiveLookup("markets", lf.TIMEOUT).as_prompt_block()

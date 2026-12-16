@@ -637,6 +637,32 @@ class Reporting:
                                     for f in self.finished)
 
 
+def reported_finished(plan) -> bool:
+    """Whether, with no scoreboard, the dated reporting states the game asked
+    about as decided (D11, S4.2), and the question says nothing of tonight or
+    now: the writer may then tell its result, as that day's. The same test
+    the check applies to a period (`Reporting.over`, S2.2), so the writer is
+    told what the check will let through. Sports only; never with a
+    scoreboard that answered, which owns the game."""
+    live = getattr(plan, "live", None)
+    brief = getattr(plan, "brief", None)
+    if live is None or str(getattr(live, "domain", "")) != "sports" \
+            or getattr(live, "outcome", "") == live_facts.FACTS:
+        return False
+    query = str(getattr(plan, "query", "") or "")
+    subject = str(getattr(brief, "subject", "") or "")
+    if (_NOW.search(query) or _TONIGHT.search(query)
+            or re.search(r"\b(?:live|so far|score now|winning)\b", query, re.I)):
+        return False
+    asked = f"{query} {subject}"
+    groups = [frozenset(_ROSTER_NAMES[m.group(0)])
+              for m in _ROSTER_RE.finditer(asked.title())]
+    if not groups:
+        groups = [t for _a, _b, t in teams_named(subject)]
+    evidence = str(getattr(plan, "evidence", "") or "")
+    return bool(groups) and bool(evidence) and Reporting(evidence).over(groups)
+
+
 def _meets(group, teams) -> bool:
     """Whether one mention's teams are among `teams`: the same roster team,
     or a name said in part ("Sinner" of "Jannik Sinner")."""

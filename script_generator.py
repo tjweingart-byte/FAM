@@ -2679,7 +2679,11 @@ for the script.
     live = ""
     if plan.live is not None:
         try:
-            live = plan.live.as_prompt_block()
+            # A game the dated reporting states as decided may be told as
+            # that day's result (D11, S4.2), decided in code from the
+            # evidence - the same test the score check applies.
+            live = plan.live.as_prompt_block(
+                finished=score_guard.reported_finished(plan))
         except Exception:  # noqa: BLE001 - a bad fact source must not stop an episode
             log.warning("a live-facts block could not be rendered; continuing "
                         "without it", exc_info=True)

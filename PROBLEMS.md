@@ -55512,3 +55512,47 @@ still held - S2.3's rule, unchanged.
 **Housekeeping.** Main took §918-§920 while this branch was open; the score
 check's sections are §921-§925 (were §918-§922), renumbered with every
 citation of them in this branch's files.
+
+## 927. The score check, S4: what the writer is told with no scoreboard (2026-12-16)
+
+`docs/SCORE_CHECK_PLAN.md` phase S4, the owner's "Start S4". F5: the block
+the writer sees when the feed has nothing (`LiveLookup.as_prompt_block`)
+told it to "say plainly that the current state is not something we have" -
+the house rule "never say what you do not have" broken on instruction, and
+`MaterialGuard` then removed the sentence it asked for - and forbade any
+result in the past tense even for a game three dated reports call
+finished (§882's 26-second Premier League episode).
+
+**Built:**
+
+- *S4.1.* That instruction is gone, in every domain: "Write what is
+  established below and leave the rest out, with no word about what FAM
+  has or lacks, or about where any of it came from." "Not knowing is not
+  the same as nothing having happened" stays (true, and pinned).
+- *S4.2.* Two blocks, chosen in code (`score_guard.reported_finished`,
+  called by `build_prompt`): with no scoreboard, a sports question that
+  says nothing of tonight, now or live, about a game a dated source of a
+  reporting grade states as decided (`Reporting.over`, S2.2's own test, so
+  the writer is told what the check lets through) gets "its result may be
+  told from that reporting, as the result of the day it was played", the
+  day named and the score only as a report gives it for its side.
+  Everything else keeps the strict wording. A current state is never
+  allowed in either. The plan said "from the dates"; the brief carries no
+  game date when there is no scoreboard, so the dates are the evidence's
+  own: only a dated source counts. A scoreboard that answered owns its game
+  and never reaches this block.
+- *S4.3.* Sports blocks end in one line: "A score is said only for a team
+  the reporting below gives it for; any other is removed before it is
+  spoken."
+
+**Cost.** `reported_finished` reads the evidence once before the writer's
+first token (about 36 ms for a 55 KB packet, §924); the guard reads it again
+lazily. Search's pinned prompts (`tests/fixtures/legacy_prompts.json`)
+carry no live block and are unchanged.
+
+**Not done here.** A prompt change is unheard until a writer runs it:
+`write.py` or `tools/ei_eval.py --only in-progress --script` through
+`writing.yml`, on the owner's yes (S5). The older game risk: the reporting
+test finds any finished game of the team, so "how are the Bills doing"
+with last week's recap in the packet is told the result may be given - as
+that day's, named, which is true; still no current state.

@@ -637,11 +637,18 @@ class LiveLookup:
                 "facts": self.facts.as_dict() if self.facts else None,
                 "attempts": list(self.attempts)}
 
-    def as_prompt_block(self, now: Optional[datetime] = None) -> str:
+    def as_prompt_block(self, now: Optional[datetime] = None,
+                        finished: bool = False) -> str:
         """What the writer is told about the live state, in every case.
 
         Never empty. An absence the writer is not told about is an absence the
         writer fills in, which is the whole of §88.
+
+        `finished` (D11, S4.2): with no scoreboard, a sports game the dated
+        reporting below states as decided, asked about with no word of
+        tonight or now (`score_guard.reported_finished`, decided in code from
+        the evidence, never by a model). Its result may then be told, as that
+        day's; a current state never may.
         """
         if self.outcome == FACTS and self.facts is not None:
             return self.facts.as_prompt_block(now)
@@ -669,27 +676,47 @@ class LiveLookup:
                 "passed off as current."),
         }.get(self.outcome, "No live state was established.")
 
-        return f"""
-This question turns on a live {self.domain} state - a score, a standing, a
-price, a count, something that changes while you write. {why}
+        # **The block never asks for a sentence the house rules forbid**
+        # (D11, S4.1, F5): it said "say plainly that the current state is
+        # not something we have", which is "never say what you do not
+        # have" broken on instruction, and `MaterialGuard` removed what it
+        # asked for. Now: write what is established, leave the rest out.
+        if finished and self.domain == "sports":
+            body = """ The dated reporting below states this game as
+decided, so **its result may be told from that reporting**, as the result of
+the day it was played: say the day ("on Saturday"), and give the score only
+as a report below gives it, for the side it gives it for. If reports differ,
+say only the better-supported one.
 
-So everything below is articles *about* the world rather than the world, and
-articles are written after the fact and indexed after that. The newest thing
-you have been given is older than the thing being asked about, and may have
-been written before any of it happened.
+"""
+        else:
+            body = """ The newest thing you have been given is older than
+the thing being asked about, and may have been written before any of it
+happened.
 
 **Not knowing is not the same as nothing having happened.** You do not know
 whether this has started, is under way, or has finished. Do not state a
 result, do not describe it in the past tense, and do not tell the listener
 that nothing has been reported - what is missing here is our view of it, not
-the event. Say what is genuinely established below, say plainly that the
-current state is not something we have, and carry on.
+the event. Write what is established below and leave the rest out, with no
+word about what FAM has or lacks, or about where any of it came from.
 
-**No current state from an article, either.** Do not say what the score is,
+"""
+        # What will be held, in one line (S4.3).
+        held = ("\nA score is said only for a team the reporting below gives "
+                "it for; any other is removed before it is spoken."
+                if self.domain == "sports" else "")
+
+        return f"""
+This question turns on a live {self.domain} state - a score, a standing, a
+price, a count, something that changes while you write. {why}
+
+So everything below is articles *about* the world rather than the world, and
+articles are written after the fact and indexed after that.{body}**No current state from an article, either.** Do not say what the score is,
 who is ahead, what quarter, half, period, inning or minute it is, or that it
 is under way - even when an article below says so. An article that says "in
 the first quarter" says when it was written, not where things stand now. A
-sentence that states any of these is removed before it is spoken.
+sentence that states any of these is removed before it is spoken.{held}
 """
 
 

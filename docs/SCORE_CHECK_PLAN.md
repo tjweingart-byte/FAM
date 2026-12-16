@@ -360,6 +360,10 @@ may.
 **S4.3 The writer is told what will be held**, in one line: scores are
 said only for teams the scoreboard or the reporting gives them for.
 
+> **Built 12.16 (PROBLEMS.md §927):** S4.1-S4.3. S4.2's "dates" are the
+> evidence's own (a dated source states the game decided); the brief has no
+> game date without a scoreboard.
+
 ### Phase S5 - Know it worked
 
 - On `tests/fixtures/score_sentences.json`: no altered sentence that is
