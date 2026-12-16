@@ -1154,7 +1154,7 @@ class ScoreGuard:
             # S1.3): nothing says that game is over, so it is held, as §883
             # pins ("The Yankees scored twice in the top of the ninth"). The
             # plan would hold only a period said as now; the owner, 12.16,
-            # "Keep it held" (PROBLEMS.md §922).
+            # "Keep it held" (PROBLEMS.md §925).
             # A game the reporting says is over (S2.2, SD2): its periods are
             # its story, never where it stands - so not one said as now.
             if not owned and not now and self._reported_over(text):

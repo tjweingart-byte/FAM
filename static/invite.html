@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The invite page (beta-invite-onboarding-spec.md, phase 1). The server
+     puts the head and window.FAM_INVITE in (`app._render_invite`): a
+     messaging app's link preview runs no script. -->
+<!--FAM_INVITE_HEAD-->
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Geist:wght@400..700&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  /* Light, as the web is (`typefaces`), and large: the people FAM most
+     wants to reach are 45 to 65, so type starts at 19px, every button is
+     at least 60px tall, and one action is on screen at a time. Heights are
+     floors, never fixed, so larger phone text never breaks it. */
+  :root{
+    --ink:#18151F; --paper:#F4EFE4; --card:#FFFFFF; --copper:#E0B563;
+    --deep:#A87520; --muted:#5E5770; --line:rgba(24,21,31,0.12);
+    --coral:#C4472E;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:'Geist', system-ui, sans-serif; font-size:19px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .stage{ max-width:520px; margin:0 auto; min-height:100vh; padding:24px 22px 48px; }
+  .brand{ color:var(--deep); display:flex; align-items:flex-end; gap:5px; height:28px; }
+  .brand .wm-glyph{ display:block; height:100%; }
+  .brand .wm-glyph svg{ display:block; width:100%; height:100%; overflow:visible; }
+  .brand .wm-glyph.f{ aspect-ratio:12.9 / 16.9; }
+  .brand .wm-glyph.a{ aspect-ratio:16.9 / 16.9; }
+  .brand .wm-glyph.m{ aspect-ratio:14.9 / 16.9; }
+  .who{ display:flex; align-items:center; gap:14px; margin:34px 0 0; }
+  .who img{ width:64px; height:64px; border-radius:50%; object-fit:cover; flex:0 0 64px; }
+  h1{
+    font-family:'Bricolage Grotesque', sans-serif; font-weight:600;
+    font-size:34px; line-height:1.15; margin:0;
+  }
+  .lede{ margin:14px 0 0; color:var(--muted); }
+  .card{
+    background:var(--card); border-radius:22px; padding:20px; margin:26px 0 0;
+    box-shadow:0 1px 0 var(--line);
+  }
+  .label{
+    font-family:'Geist Mono', monospace; font-size:13px; letter-spacing:0.12em;
+    text-transform:uppercase; color:var(--deep); margin:0 0 10px;
+  }
+  .sample{ display:flex; align-items:center; gap:16px; }
+  .play{
+    width:64px; min-height:64px; flex:0 0 64px; border-radius:50%; border:0;
+    background:var(--ink); color:var(--paper); font-size:24px; cursor:pointer;
+  }
+  .sample-title{ font-weight:600; font-size:19px; }
+  .sample-note{ color:var(--muted); font-size:16px; }
+  .btn{
+    display:block; width:100%; min-height:60px; border-radius:16px; border:0;
+    padding:16px 18px; margin:0 0 12px; text-align:center; cursor:pointer;
+    font-family:'Geist', sans-serif; font-size:19px; font-weight:600;
+    text-decoration:none; background:var(--copper); color:var(--ink);
+  }
+  .btn.dark{ background:var(--ink); color:var(--paper); }
+  .btn.quiet{ background:none; border:2px solid var(--line); color:var(--ink); font-weight:500; }
+  .btn[disabled]{ opacity:0.5; cursor:default; }
+  .field{ display:block; margin:0 0 12px; }
+  .field span{ display:block; font-size:16px; color:var(--muted); margin:0 0 6px; }
+  .field input{
+    width:100%; min-height:60px; border-radius:14px; border:2px solid var(--line);
+    padding:14px 16px; font:inherit; background:var(--paper); color:var(--ink);
+  }
+  .tick{ display:flex; gap:12px; align-items:flex-start; font-size:16px; margin:0 0 14px; }
+  .tick input{ width:26px; height:26px; flex:0 0 26px; margin:2px 0 0; }
+  .tick a{ color:var(--deep); }
+  .or{ text-align:center; color:var(--muted); font-size:16px; margin:6px 0 14px; }
+  .say{ min-height:24px; margin:6px 0 0; font-size:17px; color:var(--muted); }
+  .say.bad{ color:var(--coral); }
+  .big{ font-family:'Bricolage Grotesque', sans-serif; font-size:28px; font-weight:600; margin:0 0 8px; }
+  .qr{ display:flex; justify-content:center; margin:6px 0 14px; }
+  .qr svg, .qr img{ width:220px; height:220px; }
+  .steps{ margin:0 0 14px; padding-left:24px; }
+  .link-box{ word-break:break-all; font-size:16px; color:var(--muted); margin:0 0 14px; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="brand" aria-label="FAM">    <span class="wm-glyph f" aria-hidden="true"><svg viewBox="4.55 4.55 12.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/></svg></span><span class="wm-glyph a" aria-hidden="true"><svg viewBox="3.55 4.55 16.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg></span><span class="wm-glyph m" aria-hidden="true"><svg viewBox="4.55 4.55 14.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V6l6 9 6-9v14"/></svg></span></div>
+
+  <div class="who">
+    <img id="face" alt="" hidden>
+    <h1 id="title">You're invited to FAM</h1>
+  </div>
+  <p class="lede">FAM turns what you care about into short audio stories, so you can keep up with the conversation.</p>
+
+  <section class="card" id="sampleCard" hidden>
+    <p class="label">Hear what FAM sounds like</p>
+    <div class="sample">
+      <button class="play" id="samplePlay" type="button" aria-label="Play a sample">&#9654;</button>
+      <div>
+        <div class="sample-title" id="sampleTitle"></div>
+        <div class="sample-note" id="sampleNote"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- One panel at a time; `show()` picks it. -->
+  <section class="card" id="panelSafari" hidden>
+    <p class="big">Open this in Safari</p>
+    <p id="safariWhy">Signing in works best in Safari. Tap the button below, or tap the three dots and choose Open in Safari.</p>
+    <a class="btn dark" id="safariBtn" href="#">Open in Safari</a>
+    <button class="btn quiet" id="copyBtn" type="button">Copy the link</button>
+    <p class="say" id="copySay"></p>
+  </section>
+
+  <section class="card" id="panelDesktop" hidden>
+    <p class="big">Open this on your iPhone</p>
+    <p>Point your iPhone's camera at this code, then tap the link that appears.</p>
+    <div class="qr" id="qr"></div>
+    <button class="btn quiet" id="hereBtn" type="button">Continue on this computer</button>
+  </section>
+
+  <section class="card" id="panelClaim" hidden>
+    <p class="big">Claim your spot</p>
+    <p id="claimWhy">It takes a moment, and nothing to download yet.</p>
+    <div id="appleBox" hidden>
+      <button class="btn dark" id="appleBtn" type="button">&#63743; Continue with Apple</button>
+      <p class="or">or use your email</p>
+    </div>
+    <form id="emailForm" novalidate>
+      <label class="field"><span>Your email</span>
+        <input id="email" type="email" autocomplete="email" inputmode="email" required></label>
+      <label class="field" id="passwordField" hidden><span>Choose a password (at least 8 characters)</span>
+        <input id="password" type="password" autocomplete="new-password" minlength="8"></label>
+      <label class="tick" id="termsField" hidden><input id="terms" type="checkbox">
+        <span>I agree to FAM's <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+      <button class="btn" id="claimBtn" type="submit">Claim my spot</button>
+    </form>
+    <p class="say" id="claimSay"></p>
+  </section>
+
+  <section class="card" id="panelWaiting" hidden>
+    <p class="big" id="waitTitle">You're in line</p>
+    <p id="waitWords">We'll email you the moment you're in. Then come back here to get FAM.</p>
+  </section>
+
+  <section class="card" id="panelIn" hidden>
+    <p class="big">You're in</p>
+    <p id="inWords"></p>
+    <a class="btn" id="getBtn" href="#" hidden>Get FAM</a>
+    <a class="btn quiet" id="webBtn" href="#" hidden>Open FAM in your browser</a>
+    <div class="qr" id="inQr" hidden></div>
+  </section>
+</main>
+
+<!--FAM_INVITE_DATA-->
+<script>
+  // Every /api/ call this page makes names it (`X-FAM-Client`), as the
+  // shared-episode page does (`web/share`), so /api/health can count it.
+  (function () {
+    var raw = window.fetch;
+    if (!raw) return;
+    window.fetch = function (input, init) {
+      try {
+        var url = typeof input === "string" ? input : (input && input.url) || "";
+        if (/^\/api\//.test(url) || url.indexOf(location.origin + "/api/") === 0) {
+          init = init || {};
+          var headers = new Headers(init.headers || {});
+          if (!headers.has("X-FAM-Client")) headers.set("X-FAM-Client", "web/invite");
+          init.headers = headers;
+        }
+      } catch (e) {}
+      return raw.call(this, input, init);
+    };
+  })();
+</script>
+<script src="/fam-audio.js"></script>
+<script>
+(function () {
+  "use strict";
+  var data = window.FAM_INVITE || {};
+  var device = data.device || {};
+  var $ = function (id) { return document.getElementById(id); };
+  var state = data.state || "";
+  var stayHere = false;
+
+  function say(el, text, bad) {
+    el.textContent = text || "";
+    el.className = bad ? "say bad" : "say";
+  }
+
+  function post(url, body) {
+    return fetch(url, {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (json) {
+        if (!res.ok) {
+          var err = new Error((json && json.detail) || "That didn't work. Please try again.");
+          err.status = res.status;
+          throw err;
+        }
+        return json;
+      });
+    });
+  }
+
+  // --- who invited them --------------------------------------------------
+  if (data.inviter && data.inviter.name) {
+    $("title").textContent = data.inviter.name + " saved you a spot";
+    if (data.inviter.avatar) { $("face").src = data.inviter.avatar; $("face").hidden = false; }
+  }
+
+  // --- the visit (`invites.py`) ------------------------------------------
+  // Reported by this script, never by the serve, so a link preview's
+  // crawler is not counted. One visit per code per tab: a reload is not a
+  // second open.
+  var visit = "";
+  var visitKey = "fam.invite.visit." + (data.code || "");
+  if (data.code) {
+    try { visit = sessionStorage.getItem(visitKey) || ""; } catch (e) {}
+    if (!visit) {
+      post("/api/invite/" + encodeURIComponent(data.code) + "/open").then(function (r) {
+        visit = r.visit || "";
+        try { sessionStorage.setItem(visitKey, visit); } catch (e) {}
+      }).catch(function () { /* a count is not worth a visible failure */ });
+    }
+  }
+
+  // --- the sample brief --------------------------------------------------
+  // The front door's own samples (`/api/welcome`): kept audio only, played
+  // as a replay, so a tap here plays at once and writes nothing. None kept,
+  // no card - never a play button over nothing.
+  var sample = null, playing = false, started = false;
+  fetch("/api/welcome", { credentials: "same-origin" })
+    .then(function (r) { return r.ok ? r.json() : { episodes: [] }; })
+    .then(function (j) {
+      sample = (j.episodes || [])[0] || null;
+      if (!sample) return;
+      $("sampleTitle").textContent = sample.title || sample.query;
+      $("sampleNote").textContent = "A " + (sample.minutes || 1.5) + " minute story";
+      $("sampleCard").hidden = false;
+    }).catch(function () {});
+  function setIcon() {
+    $("samplePlay").innerHTML = playing ? "&#10073;&#10073;" : "&#9654;";
+    $("samplePlay").setAttribute("aria-label", playing ? "Pause" : "Play a sample");
+  }
+  $("samplePlay").addEventListener("click", function () {
+    if (!sample || !window.FamAudio) return;
+    if (!started) {
+      started = true; playing = true; setIcon();
+      window.FamAudio.play(sample.query, sample.minutes || 1.5, {
+        onEnd: function () { playing = false; started = false; setIcon(); },
+        onError: function () {
+          playing = false; started = false; setIcon();
+          $("sampleNote").textContent = "That sample could not play just now.";
+        }
+      }, "", null, { cachedOnly: true });
+      return;
+    }
+    if (playing) { window.FamAudio.pause(); playing = false; }
+    else { window.FamAudio.resume(); playing = true; }
+    setIcon();
+  });
+
+  // --- which panel -------------------------------------------------------
+  var panels = ["panelSafari", "panelDesktop", "panelClaim", "panelWaiting", "panelIn"];
+  function show(id) {
+    panels.forEach(function (p) { $(p).hidden = p !== id; });
+  }
+  var phone = device.device === "iphone" || device.device === "ipad";
+
+  function render() {
+    if (state === "waiting") {
+      $("waitTitle").textContent = data.place ? "You're number " + data.place + " in line" : "You're in line";
+      show("panelWaiting");
+      return;
+    }
+    if (state === "in") { renderIn(); show("panelIn"); return; }
+    // Not claimed yet.
+    if (device.in_app && !stayHere) { renderSafari(); show("panelSafari"); return; }
+    if (device.device === "desktop" && data.qr && !stayHere) {
+      $("qr").innerHTML = '<img alt="QR code for this page" src="' + data.qr + '">'; show("panelDesktop"); return;
+    }
+    renderClaim(); show("panelClaim");
+  }
+
+  function renderSafari() {
+    var url = data.url || location.href;
+    if (phone) {
+      $("safariBtn").href = url.replace(/^https:\/\//, "x-safari-https://");
+    } else {
+      $("safariWhy").textContent = "Signing in works best in your phone's own browser. Tap the three dots and choose Open in browser.";
+      $("safariBtn").hidden = true;
+    }
+  }
+  $("copyBtn").addEventListener("click", function () {
+    var url = data.url || location.href;
+    var done = function () { say($("copySay"), "Copied. Paste it into Safari."); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function () { say($("copySay"), url); });
+    } else { say($("copySay"), url); }
+  });
+  $("hereBtn").addEventListener("click", function () { stayHere = true; render(); });
+
+  function renderIn() {
+    var store = data.app_store || "";
+    if (phone && store) {
+      $("inWords").textContent = "Get FAM from the App Store, then open it and log in.";
+      $("getBtn").href = store; $("getBtn").hidden = false;
+    } else if (phone) {
+      $("inWords").textContent = "FAM works in your browser too. Open it and log in.";
+    } else if (device.device === "android") {
+      $("inWords").textContent = "FAM is on iPhone for now. You can use it in your browser instead.";
+    } else {
+      $("inWords").textContent = store
+        ? "Get FAM on your iPhone: point its camera at this code. Or use FAM in this browser."
+        : "Open FAM in your browser and log in.";
+      if (store && data.qr) { $("inQr").innerHTML = '<img alt="QR code for this page" src="' + data.qr + '">'; $("inQr").hidden = false; }
+    }
+    if (data.web_app && !(phone && store)) { $("webBtn").href = data.web_app; $("webBtn").hidden = false; }
+  }
+  $("getBtn").addEventListener("click", function () {
+    if (visit) post("/api/invite/visit/" + encodeURIComponent(visit) + "/install").catch(function () {});
+  });
+
+  // --- claiming ----------------------------------------------------------
+  // While the waitlist runs a claim joins the line with the email alone
+  // (the owner 12.16: a friend's invite puts people in line); the password
+  // is set once let in, as today. With the waitlist off it is the app's own
+  // sign-up: email, password, Terms.
+  function renderClaim() {
+    $("appleBox").hidden = !data.apple;
+    $("passwordField").hidden = !!data.waitlist;
+    $("termsField").hidden = !!data.waitlist;
+    $("claimWhy").textContent = data.waitlist
+      ? "Join the line now. We'll email you when you're in."
+      : "Make your account, then get the app.";
+  }
+
+  function afterClaim() {
+    return fetch("/api/invite/state/me", { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (s) {
+        state = s.state || "waiting";
+        data.place = s.place;
+        render();
+      });
+  }
+
+  $("emailForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var email = $("email").value.trim();
+    if (!email || email.indexOf("@") < 1) { say($("claimSay"), "Please type your email address.", true); return; }
+    var body = { email: email, referral_code: data.code || "", invite_visit: visit };
+    var url = "/api/waitlist/join";
+    if (!data.waitlist) {
+      var pw = $("password").value;
+      if (pw.length < 8) { say($("claimSay"), "Use at least 8 characters for your password.", true); return; }
+      if (!$("terms").checked) { say($("claimSay"), "Please tick the box to agree to the Terms.", true); return; }
+      url = "/api/auth/signup";
+      body.password = pw; body.accept_terms = true;
+    }
+    $("claimBtn").disabled = true;
+    say($("claimSay"), "Claiming your spot…");
+    post(url, body).then(afterClaim).catch(function (err) {
+      $("claimBtn").disabled = false;
+      say($("claimSay"), err.message, true);
+    });
+  });
+
+  // Sign in with Apple, only when the server says it can verify it
+  // (`app._apple_web`); otherwise no button is drawn at all.
+  if (data.apple) {
+    var s = document.createElement("script");
+    s.src = "https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js";
+    s.async = true;
+    document.head.appendChild(s);
+  }
+  function randomNonce() {
+    var a = new Uint8Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+  }
+  $("appleBtn").addEventListener("click", function () {
+    if (!window.AppleID) { say($("claimSay"), "Apple's sign-in is still loading. Try again in a moment.", true); return; }
+    var nonce = randomNonce();
+    window.AppleID.auth.init({
+      clientId: data.apple.client_id, scope: "name email",
+      redirectURI: data.apple.redirect_uri, nonce: nonce, usePopup: true
+    });
+    say($("claimSay"), "");
+    window.AppleID.auth.signIn().then(function (res) {
+      var token = res && res.authorization && res.authorization.id_token;
+      if (!token) throw new Error("Apple didn't send a sign-in. Please try again.");
+      say($("claimSay"), "Claiming your spot…");
+      return post("/api/auth/provider", {
+        provider: "apple", id_token: token, nonce: nonce,
+        referral_code: data.code || "", invite_visit: visit
+      });
+    }).then(afterClaim).catch(function (err) {
+      // Closing Apple's window is not an error worth a red line.
+      if (err && err.error === "popup_closed_by_user") return;
+      say($("claimSay"), (err && err.message) || "Signing in with Apple didn't work. Please use your email.", true);
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

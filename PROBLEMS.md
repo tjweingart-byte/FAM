@@ -55009,7 +55009,175 @@ time) on a day with evening games: every not-started card should carry
 both moneylines and a middle line within one sports tick (15 min) of a
 deploy.
 
-## 918. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16)
+## 918. Teams and stocks: games and prices one height (2026-12-16)
+
+The owner, 12.16.26, with a screenshot of DailyFAM's "Your teams and
+stocks" strip: "Don't stack them two high, but made the games thinner and
+the stocks taller so they match on dailyFAM." (The caption drawn on the
+screenshot asked for the prices two high; the message overrides it.)
+
+Measured in the browser before: a game card 64 tall (§913's 48 row, 7 + 7
+padding), a price card 54 by its own content, stretched by the row to 64
+with its two lines floating in the middle. Now both are 58, a floor
+(`large-text`):
+
+- **A game, thinner (64 -> 58).** Padding 7 -> 6; `.sc-row` 48 -> 44, by
+  one pixel off each line: the logo 22 -> 20 (30 -> 28 on an unpriced
+  card), the names, moneylines and spread line 13 -> 12, "POLYMARKET" 13 ->
+  11, the big line 22 -> 20 (28 -> 26). Nothing is taken off the card.
+- **A price, taller (54 -> 58).** The price 15 -> 18 and the move 11 -> 12,
+  and the two rows spread to the card's edges (`justify-content:
+  space-between`; on the phone a `Spacer` with the face filling the box),
+  so the extra height is figures, not an empty band.
+
+Explore's live rails draw the same `.team-game` cards and change with them.
+The phone mirrors the web (`LiveCardBox` 52 -> 58, `ScoreCardFace`,
+`QuoteCardFace`). Tests: `tests/test_strip_one_height_918.py`; the floors
+pinned by §734, §767, §913 and build 14's tests moved with it.
+
+**Not verified here:** the iOS build (no Xcode here) and the strip on a
+phone; the web was measured in Chromium at 390 wide (games and prices all
+58, wrapped or in one row).
+
+## 919. The invite page: a friend's invite claims a place in line (2026-12-16)
+
+**Asked.** The owner's beta invite onboarding spec
+(`beta-invite-onboarding-spec.md`), phase 1, after the phase 0 audit and
+these decisions, all the owner's on 12.16: a friend's invite puts people in
+line, never lets them in; keep passwords; Sign in with Apple on the web
+invite page; launch is under two weeks away, so one App Store button and no
+TestFlight-only work.
+
+**Now.** An invite link is `/invite/<code>` (`app._invite_link`, gate on or
+off), a page of its own (`static/invite.html`, light, 19px type, 60px
+buttons, one action at a time):
+
+- "<Name> saved you a spot", one line on FAM, and a sample: the front
+  door's own `/api/welcome` episode, played as a replay of kept audio.
+- **Claim my spot.** While the waitlist runs: the email alone, through
+  `/api/waitlist/join` with the invite as `referral_code` - the account is
+  `waitlisted`, the inviter recorded and the two friends, as any referral.
+  Gate off: the app's own sign-up (email, password, Terms) through
+  `/api/auth/signup`. **Continue with Apple** through `/api/auth/provider`,
+  drawn only when `APPLE_WEB_SERVICES_ID` is set, listed in
+  `APPLE_CLIENT_IDS` and verifiable (`app._apple_web`); the `two-doors` rule
+  is narrowed to allow it there.
+- Then the page says where they stand (`/api/invite/state/me`): "You're
+  number N in line", or, once let in, **Get FAM** (`APP_STORE_URL`) on an
+  iPhone; Android and computers get the web app, a computer a QR code too.
+- Opened inside Instagram, Facebook, TikTok and the like (`invites.classify`
+  on the user agent), it asks for Safari first (`x-safari-https://`, and
+  Copy the link). On a computer it shows a QR code of itself first
+  (`segno`), with "Continue on this computer".
+- `/invite?c=<let-in code>` is the same page in its let-in state, and the
+  let-in email's install step goes there instead of TestFlight **once
+  `APP_STORE_URL` is set** (`waitlist_notify.install_link`, two steps:
+  Get FAM, Open FAM and log in). Unset, the email is unchanged. The code
+  only decides whether to show the button; it signs nobody in.
+
+**The funnel's first three events** live in `invite_visits`
+(`invites.py`), on the accounts store's connection like the waitlist's
+tables: one row per visit, opened by the page's own script
+(`POST /api/invite/<code>/open`, never the serve, so link-preview crawlers
+are not counted), claimed by the join or sign-in that carries the page's
+`invite_visit`, and `install_tapped` (`POST /api/invite/visit/<id>/install`).
+Device and browser are recorded with the open. Account deletion clears the
+people and keeps the counts (`InviteVisits.forget`). `/api/invite/` is
+open past the gate; `/api/invite` (an account's own link) is not.
+
+**Fixed on the way** (both found by the phase 0 audit): `/api/auth/provider`
+now also runs `_invite_after_signup`, so an Apple or Google account made
+from an invite with the gate off keeps its inviter; and `"invite"` is in
+`social.FOLLOW_VIA`, so an invite's two follows are recorded as one instead
+of `""`.
+
+Tests: `tests/test_invite_page_phase1.py` (16). The five page states were
+screenshotted at 390px and 1280px with the server stubbed: claim, in line,
+let in, Instagram, computer.
+
+**Not verified here:** Sign in with Apple on the web against Apple itself
+(needs the Services ID and its return URL, `https://<host>/invite`,
+registered in the Apple Developer account); `x-safari-https://` from inside
+Instagram on a real iPhone; the sample's audio on a real deployment. The
+web Apple sign-in sends no authorization code, so deleting such an account
+cannot revoke Apple's link to it, as it can for the app's.
+
+**A trade, on purpose:** `/invite/*` is not a universal link, so an iPhone
+that already has FAM opens the page in Safari rather than the app's own
+invite door (`InviterPage`, still reached by `/app?invite=`). The page is
+for people who do not have FAM yet; the app would also not read a code from
+that path. Old links (`/app?invite=`, `/waitlist?referralCode=`) are
+unchanged. `tests/test_onboarding_735.py`'s two link-shape tests now expect
+the page.
+
+## 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16)
+
+**Asked.** The owner uploaded a plan (`docs/college-sports/PLAN.md`, kept
+with its two screenshots) and an audit of 152 schools' 2026-27 sports
+(`college_sports.json`): replace the College Football and College
+Basketball circles with one **College Sports** circle; schools under
+conference headings; a school's (+) opens its own sports inline and follows
+nothing by itself; a count badge or check on the row and one tray chip per
+school; search by school, nickname, and school + sport; never a blank logo;
+a follow is (school, sport) with topic text like "Alabama softball"; old
+follows migrated. Step 0 asked for conflicts first. Three were raised and
+the owner said "Go with recommendations":
+
+1. **Every Division I school stays** (§901 made all 366 followable). The
+   audit's 152 carry their full sport lists; the other 214 offer football,
+   men's and women's basketball where `college_conferences` lists them.
+2. **Old follows migrate, nothing is lost**: a school's old full name
+   ("Alabama Crimson Tide") becomes its football and men's basketball where
+   it plays them; the old league names (College Football, NCAAF, ...) become
+   the national follows of the same name. Idempotent, run at boot
+   (`app._migrate_college_follows`); a school with neither sport is kept as
+   it was and logged.
+3. **No bundled logos.** A circle is the school's initials until a logo is
+   in hand; the iPhone keeps logos on disk (`LogoStore`: one fetch per URL,
+   one retry, a 404 never asked again, prefetched six at a time).
+
+**Now.**
+- `college_sports.py` reads the JSON and the directory: `schools()`,
+  `topic`/`parse`, `migrate_topics`/`migrate_store`, `follow_block` (the
+  `college` block in `/api/follow/tree`; the old league circles stay in the
+  tree for installed clients and `college.replaces` names them for new ones
+  to hide), `scored_side` (the score strip keeps a school's games) and
+  `headline_names` (the watcher reads "LSU baseball" as "LSU Tigers
+  baseball" and "Louisiana State baseball" too).
+- `topics.chosen_subjects` files a school sport under college football,
+  basketball or sports; `followed_teams` maps it to the scored side.
+- Web (`Onboarding` in `static/index.html`) and iPhone (`Door.swift`,
+  `TeamLogos.swift`): the circle, headings in `picker_group_order`, rows
+  that open in place, All sports, badge and check, one chip per school that
+  scrolls back to its row, search hits for schools, nicknames and school +
+  sport ("alabama softball" opens Alabama).
+- All 14 sports are enabled: briefs are built from search and headlines,
+  not from a scores provider, so a school sport needs nothing a league does.
+
+Tests: `tests/test_college_sports_920.py` (data, the plan's §7 dropdown
+cases, a school without a logo entry fails, topics, migration, watcher
+names, iOS pins), `test_follow_696` (the tree carries the block); smoke
+check `college_sports_picker_920`.
+
+**Review before merging (2026-12-16).** Four fixes:
+- A migrated follow ("Alabama football") is also matched by the school's
+  other names, and football and men's basketball by the side alone, read
+  last (`FamiliarWords`, `college_sports.said_as`/`side_said`). Without
+  this, stories saying "Alabama Crimson Tide" stopped counting for
+  Made for you.
+- `parse` reads a topic as `topics` splits it ("men s basketball").
+- A searched school opens once per typed term (web and iPhone), so its row
+  can be closed; "duke basketball" finds Duke.
+- The boot migration re-reads each listener's follows before it writes, so
+  a follow made while it runs is kept.
+
+**Not verified here:** the Swift was written without Xcode. No paid brief
+was run for a school sport (no key here). The score strip matches by the
+school's name, so following any of a school's sports keeps all its scored
+games (football and basketball) on the strip. Logos for schools whose
+badge is not yet approved in `/admin` show initials.
+
+## 921. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16)
 
 **Seen.** `/admin`, the week to 12.15: "the score check removed a sentence"
 on 52 episodes in 7 days, as often as the clock cut an episode short. The
@@ -55101,7 +55269,7 @@ more short episodes until S1.2 stops misreading them; `rule:cutoff-guards`'s
 continuation and keep floor are what catch that. S0.3, the labelled set,
 waits on the owner's paste; S2 on SD1, SD2 and SD5.
 
-## 919. The score check, S1.2: three patterns stop matching what they are not (2026-12-16)
+## 922. The score check, S1.2: three patterns stop matching what they are not (2026-12-16)
 
 **Why.** D11's F1 (`docs/SCORE_CHECK_PLAN.md`): ordinary sports sentences
 were read as a score, a period or who is ahead. With a correct final on the
@@ -55152,7 +55320,7 @@ held when said as "9-4". A tennis episode's set scores are not held at all
 now, by the plan: BALLDONTLIE's tennis scoreboard, if one is on the plan,
 does not vouch for them either.
 
-## 920. The score check, S1.3: it asks whose sentence it is (2026-12-16)
+## 923. The score check, S1.3: it asks whose sentence it is (2026-12-16)
 
 **Why.** D11's F4 (`docs/SCORE_CHECK_PLAN.md`): one game's scoreboard
 judged every sentence of the episode. A final board made any period
@@ -55206,7 +55374,7 @@ passed; one failure, `tests/test_stock_store_902.py::
 test_a_redeploy_starts_with_its_charts`, fails the same on `Main` at
 7a97bf1 run today - a clock-dependent test outside this work, left alone.
 
-## 921. The score check, S2: reporting owns every other game (2026-12-16)
+## 924. The score check, S2: reporting owns every other game (2026-12-16)
 
 **Decisions** (the owner, 12.16, on `docs/SCORE_CHECK_PLAN.md` section 6,
 "Yes all three"): SD1 - one dated source naming the team vouches for a
@@ -55251,7 +55419,7 @@ give are allowed when reporting states them and the game is final.
 - *S2.2.* A period said of a game the board does not own - or with no board
   - is no longer held when a dated source reports that game as decided (a
   result word, no period, nothing said as now) for every side the sentence
-  names. That is where §920's held periods ("The Yankees scored twice in the
+  names. That is where §923's held periods ("The Yankees scored twice in the
   top of the ninth", "Sinner dropped the second set") are now told. A live
   state is never taken from reporting: a period said as now, who is ahead,
   "under way" are held as before. A preview says nothing is over.
@@ -55275,14 +55443,14 @@ the fourth quarter this year" is still mended to "...this year" with no
 scoreboard: "this year" is not history to the guard, and making it so would
 let "their fourth win this season, 24-17" past the score check.
 
-## 922. The score check: a period with no scoreboard stays held (2026-12-16)
+## 925. The score check: a period with no scoreboard stays held (2026-12-16)
 
 **The owner, 12.16**, asked whether a period said with no scoreboard should
-stay held unless reporting says the game is over (§920's deviation from
+stay held unless reporting says the game is over (§923's deviation from
 `docs/SCORE_CHECK_PLAN.md` S1.3, which would hold only a period said as
 now): **"Keep it held."**
 
-So the rule stands as built in §920 and §921: with no scoreboard, or in a
+So the rule stands as built in §923 and §924: with no scoreboard, or in a
 sentence about another game, a period is removed (or cut from its sentence)
 unless a dated source of a search grade reports that game as decided
 (S2.2); a period said as now, who is ahead and "under way" are removed

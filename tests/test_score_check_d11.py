@@ -213,7 +213,7 @@ def _f1_cases():
         for sentence in F1:
             # A period with no scoreboard and no reporting that the match
             # is over: held, as §883 pins and the owner kept, 12.16 (PROBLEMS.md
-            # §922). S2.2 frees it when reporting says it finished.
+            # §925). S2.2 frees it when reporting says it finished.
             if board == "none" and sentence.startswith("Sinner"):
                 continue
             else:

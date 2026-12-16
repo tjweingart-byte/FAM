@@ -908,8 +908,11 @@ and `limit` = Lines.
 | 54882 | 43 | 915. iOS build 28: the audit of Main since build 27 (2026-12-15) |
 | 54925 | 38 | 916. Share to several people at once (2026-12-15) |
 | 54963 | 49 | 917. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16) |
-| 55012 | 92 | 918. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16) |
-| 55104 | 51 | 919. The score check, S1.2: three patterns stop matching what they are not (2026-12-16) |
-| 55155 | 54 | 920. The score check, S1.3: it asks whose sentence it is (2026-12-16) |
-| 55209 | 69 | 921. The score check, S2: reporting owns every other game (2026-12-16) |
-| 55278 | 19 | 922. The score check: a period with no scoreboard stays held (2026-12-16) |
+| 55012 | 30 | 918. Teams and stocks: games and prices one height (2026-12-16) |
+| 55042 | 71 | 919. The invite page: a friend's invite claims a place in line (2026-12-16) |
+| 55113 | 67 | 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16) |
+| 55180 | 92 | 921. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16) |
+| 55272 | 51 | 922. The score check, S1.2: three patterns stop matching what they are not (2026-12-16) |
+| 55323 | 54 | 923. The score check, S1.3: it asks whose sentence it is (2026-12-16) |
+| 55377 | 69 | 924. The score check, S2: reporting owns every other game (2026-12-16) |
+| 55446 | 19 | 925. The score check: a period with no scoreboard stays held (2026-12-16) |

@@ -3696,6 +3696,31 @@
   .ob-cell .ob-check::after{ content:""; position:absolute; inset:-10px; }
   .ob-cell .ob-check .plus{ width:10px; height:10px; }
   .ob-cell .ob-check .tick{ width:12px; height:12px; }
+  /* College Sports (§920): a school's circle holds its initials, and its
+     logo covers them once it has loaded - a fixed box, never an empty
+     disc. Its (+) is +, a count, or a check; its sports open below it. */
+  .ob-ico.ob-cs-ico{ position:relative; border-radius:50%; background:#F4EFE4; color:#2F2C3A; overflow:hidden; }
+  .ob-cs-ico > i{ font:700 10.5px 'Geist Mono', monospace; font-style:normal; letter-spacing:.02em; }
+  .ob-cs-ico > img{ position:absolute; inset:15%; width:70%; height:70%; object-fit:contain; opacity:0;
+    transition:opacity 120ms ease; }
+  .ob-cs-ico.ob-cs-in > img{ opacity:1; }
+  .ob-cs-ico.ob-cs-in > i{ visibility:hidden; }
+  .ob-slot.ob-cs-slot{ border-radius:50%; padding:0; cursor:pointer; }
+  .ob-slot.ob-cs-slot .ob-ico{ width:100%; height:100%; }
+  .ob-cs-row .ob-row-t b{ font-weight:500; color:var(--text-muted); }
+  .ob-row.ob-cs-row:not(.ob-cell):not(.ob-team):not([data-state="none"]) .ob-row-t b{ font-weight:600; color:var(--text); }
+  .ob-cs-badge{ flex:none; display:flex; }
+  .ob-cs-badge.on .ob-check{ background:var(--copper); border-color:var(--copper); }
+  .ob-cs-badge.on .ob-check .plus{ opacity:0; }
+  .ob-cs-badge.on .ob-check .tick path{ stroke-dashoffset:0; }
+  .ob-cs-badge.n{ width:28px; height:28px; border-radius:50%; background:var(--copper); color:#18151F;
+    align-items:center; justify-content:center; font:700 12.5px 'Geist', sans-serif; }
+  .ob-cs-row[aria-expanded="true"]{ border-bottom-color:transparent; }
+  .ob-cs-drop{ padding:0 0 6px 46px; border-bottom:1px solid var(--border); }
+  .ob-row.ob-cs-sport{ min-height:44px; padding:6px 0; }
+  .ob-row.ob-cs-sport:last-child{ border-bottom:0; }
+  .ob-row.ob-cs-sport .ob-row-t b{ font-size:13.5px; }
+  .ob-cs-all .ob-row-t b{ color:var(--copper) !important; }
   .ob-back{ display:inline-flex; align-items:center; gap:4px; background:none; border:0; padding:12px 0 4px;
     color:var(--text-muted); font:600 12.5px 'Geist', sans-serif; cursor:pointer; min-height:40px; }
   .ob-rowline{ display:flex; align-items:stretch; border-bottom:1px solid var(--border); }
@@ -4026,16 +4051,20 @@
      game is two rows (88 -> 60 tall, 240 wide for the whole of a team's
      name), and a company's name joins its symbol's row (81 -> 53, 172
      wide). Heights are floors (large text). */
-  .team-game{ flex:0 0 auto; width:188px; min-height:52px; padding:7px 10px 7px 12px; border-radius:14px;
+  /* One height for games and prices (§918, the owner 12.16.26: "made the
+     games thinner and the stocks taller so they match on dailyFAM"): 58
+     both, a game's lines closer (64 -> 58), a price's figures larger and
+     its two rows spread to fill the card (54 -> 58) - no empty band. */
+  .team-game{ flex:0 0 auto; width:188px; min-height:58px; padding:6px 10px 6px 12px; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
     justify-content:center; gap:3px; }
   /* A game's card is option 4 of six (§913, the owner 12.14.26: "much
-     thinner"): 64 tall whatever its state, Polymarket's lines included,
+     thinner"): one height whatever its state (58 since §918), Polymarket's lines included,
      and 240 wide - room for "BOS −6.5 · O/U 224.5" between the moneylines -
      so a game starting never narrows it; long names widen it. */
-  .team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:7px 12px; }
-  .team-game.is-quote{ width:172px; gap:2px; }
+  .team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:6px 12px; }
+  .team-game.is-quote{ width:172px; gap:4px; justify-content:space-between; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
   .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
@@ -4043,31 +4072,31 @@
      side, the big line (start time, then score) over the small one (day,
      then the clock, then Final). Both lines always drawn, so a game is one
      height before, during and after; heights are floors (large text). */
-  .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; }
+  .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; }
   /* Lines on one grid: a name beside the day or clock, a moneyline beside
      the spread and total, so each row reads across the card. */
   .sc-side{ flex:0 0 auto; min-width:34px; display:flex; flex-direction:column; align-items:center; }
-  .sc-side .sc-badge{ width:22px; height:22px; }
-  .sc-ab{ font-family:'Geist Mono', monospace; font-size:10px; line-height:13px; color:var(--text-muted);
+  .sc-side .sc-badge{ width:20px; height:20px; }
+  .sc-ab{ font-family:'Geist Mono', monospace; font-size:10px; line-height:12px; color:var(--text-muted);
     white-space:nowrap; }
-  .sc-ml{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
+  .sc-ml{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:12px;
     color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums; }
   .sc-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:center; }
-  .sc-line{ font-family:'Geist Mono', monospace; font-size:10px; line-height:13px; color:var(--text-muted);
+  .sc-line{ font-family:'Geist Mono', monospace; font-size:10px; line-height:12px; color:var(--text-muted);
     white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:13px; letter-spacing:.08em;
+  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:11px; letter-spacing:.08em;
     text-transform:uppercase; color:var(--text-faint); white-space:nowrap; }
-  .sc-nums{ font-family:'Geist Mono', monospace; font-size:18px; font-weight:600; line-height:22px;
+  .sc-nums{ font-family:'Geist Mono', monospace; font-size:18px; font-weight:600; line-height:20px;
     font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--text); }
   .sc-nums i{ font-style:normal; margin:0 2px; color:var(--text-muted); }
   .sc-clock{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
     color:var(--text-muted); white-space:nowrap; }
   .sc-clock.is-live{ color:var(--coral); }
   /* A card without prices - live, final, or a game nobody priced - fills
-     the same 48 with larger logos and score, centred (§913). */
-  .sc-row.is-big .sc-side .sc-badge{ width:30px; height:30px; font-size:10px; }
+     the same 44 with larger logos and score, centred (§913, §918). */
+  .sc-row.is-big .sc-side .sc-badge{ width:28px; height:28px; font-size:10px; }
   .sc-row.is-big .sc-ab{ margin-top:2px; }
-  .sc-row.is-big .sc-nums{ font-size:22px; line-height:28px; }
+  .sc-row.is-big .sc-nums{ font-size:22px; line-height:26px; }
   .sc-row.is-big .sc-clock{ font-size:11px; line-height:14px; }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
@@ -4089,7 +4118,8 @@
   .qt-name{ flex:0 1 auto; min-width:0; font-size:12.5px; font-weight:600; line-height:1.25; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .qt-price{ display:flex; align-items:baseline; gap:8px; }
   .qt-price b{ font-family:'Geist Mono', monospace; font-size:16px; font-weight:600; }
-  .team-game .qt-price b{ font-size:15px; }
+  .team-game .qt-price b{ font-size:18px; }
+  .team-game .qt-move{ font-size:12px; }
   .qt-up{ color:#2e9e5b; } .qt-down{ color:#d0453b; }
   .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; }
   /* Explore's live rails (§726): Sports above Markets, the same cards as
@@ -35989,7 +36019,7 @@
     // next run on this device (a log-out, another account).
     function resetRun(){
       picks = []; moments = {}; pushAsk = ""; invite = null; invitedFlown = false;
-      tab = "foryou"; searchTerm = ""; expanded = {}; league = {}; emailMode = "signup";
+      tab = "foryou"; searchTerm = ""; expanded = {}; league = {}; emailMode = "signup"; collegeOpen = ""; csAutoFor = "";
       trayRects = []; profileDone = false; accountDone = false; submitting = false;
       var tray = $("obTray"); if(tray){ tray.hidden = true; tray.innerHTML = ""; }
     }
@@ -36721,14 +36751,34 @@
 
     // ================= the tray (G7) =================
     var SLOTS = 5;
+    // A tray slot's key: one per school for College Sports (§920, PLAN
+    // 3.4: five Alabama sports are one Alabama chip), else one per pick.
+    function slotKey(label){
+      var cs = csParse(label);
+      return cs ? "cs-" + (cs.id || CS_NATIONAL) : keyOf(label);
+    }
+    function csSlotHTML(k){
+      var id = k.slice(3), s = csMemo.byId[id];
+      if(!s) return '<span class="ob-slot filled ob-cs-slot" data-k="' + k + '" role="button" tabindex="0" title="' + CS_LABEL + '"'
+        + ' onclick="Onboarding.trayTap(this.dataset.k)">' + catIcon(iconFor("College Football", "sports")) + '</span>';
+      return '<span class="ob-slot filled ob-cs-slot" data-k="' + k + '" role="button" tabindex="0" title="' + escapeHtml(s.display_name) + '"'
+        + ' aria-label="' + escapeHtml(s.display_name) + ', show its sports" onclick="Onboarding.trayTap(this.dataset.k)">'
+        + csIco(s) + '</span>';
+    }
     function trayHTML(){
+      var drawn = {};
       var html = picks.map(function(p){
+        var k = slotKey(p.label);
+        if(drawn[k]) return "";
+        drawn[k] = true;
+        if(k.indexOf("cs-") === 0) return csSlotHTML(k);
         var logo = p.logo || logoOf(p.label);
         return '<span class="ob-slot filled' + (logo ? " ob-logo" : "") + '" data-k="' + keyOf(p.label) + '" title="' + escapeHtml(p.label) + '">' + catIcon(p.icon)
           + (logo ? '<img src="' + escapeHtml(teamLogoSrc(logo)) + '" alt="" decoding="async"'
                     + ' onerror="this.parentNode.classList.remove(\'ob-logo\');this.remove()">' : "") + '</span>';
       }).join("");
-      for(var i = 0; i < Math.max(1, SLOTS - picks.length); i++) html += '<span class="ob-slot empty"></span>';
+      var used = Object.keys(drawn).length;
+      for(var i = 0; i < Math.max(1, SLOTS - used); i++) html += '<span class="ob-slot empty"></span>';
       return html;
     }
     function drawTray(){ $("obTray").innerHTML = trayHTML(); }
@@ -36789,13 +36839,20 @@
     }
     function pick(label, kicker, world, fromEl){
       var tray = $("obTray"), first = !picks.length && tray.hidden;
+      var k = slotKey(label), had = picks.some(function(p){ return slotKey(p.label) === k; });
       picks.push(entry(label, kicker, world));
       haptic();
       drawTray();
       if(tray.hidden){
         tray.hidden = false;
       }
-      var slot = tray.querySelector('.ob-slot.filled[data-k="' + keyOf(label) + '"]');
+      var slot = tray.querySelector('.ob-slot.filled[data-k="' + k + '"]');
+      // A school already in the tray: its chip nods, nothing flies.
+      if(had){
+        if(slot && !reduced()) A(slot, [{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], T.icon);
+        paintDock(true);
+        return;
+      }
       // Measured before the tray's own rise, so the icon lands where the
       // slot will be.
       fly(fromEl, slot, 0);
@@ -36803,11 +36860,13 @@
       paintDock(true);
     }
     function unpick(label){
-      var key = keyOf(label), tray = $("obTray");
+      var key = keyOf(label), tray = $("obTray"), slot = slotKey(label);
       var before = {};
       tray.querySelectorAll(".ob-slot.filled").forEach(function(s){ before[s.dataset.k] = box(s).x; });
       picks = picks.filter(function(p){ return keyOf(p.label) !== key; });
-      var gone = tray.querySelector('.ob-slot.filled[data-k="' + key + '"]');
+      // A school's chip stays while any of its sports is still picked.
+      var kept = picks.some(function(p){ return slotKey(p.label) === slot; });
+      var gone = kept ? null : tray.querySelector('.ob-slot.filled[data-k="' + slot + '"]');
       var redraw = function(){
         drawTray();
         tray.querySelectorAll(".ob-slot.filled").forEach(function(s){
@@ -37009,6 +37068,14 @@
         });
       });
       var az = function(a, b){ return a.label.toLowerCase().localeCompare(b.label.toLowerCase()); };
+      // College Sports stands in for the college league circles (§920).
+      if(college()){
+        leagues = leagues.filter(function(m){ return !csReplaced(m.label); });
+        leagues.push({ label: CS_LABEL });
+        // The tree's own "College Sports" subject would be a second circle
+        // of the same name: this one is it now.
+        sports = sports.filter(function(m){ return m.label.toLowerCase() !== CS_LABEL.toLowerCase(); });
+      }
       return { leagues: leagues.sort(az), sports: sports.sort(az) };
     }
     // A pale league mark keeps the dark circle; a dark one sits on the
@@ -37020,14 +37087,25 @@
     // A league always opens, to its teams with its own row on top (the
     // owner's 12.13.26 packet II: "you click it and it shows the teams").
     function cellHTML(w, label){
+      if(label === CS_LABEL && college()) return csCellHTML(w);
       var on = picked(label), opens = kidsOf(w, label).length > 0 || isLeague(w, label);
       return '<button type="button" class="ob-row ob-cell' + (groundOf(label) === "dark" ? " ob-on-dark" : "") + '" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(w.label)
         + '" data-world="' + escapeHtml(w.id) + '" data-opens="' + (opens ? "1" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"'
         + ' aria-label="' + escapeHtml(label) + (opens ? ", opens what is under it" : "") + '" onclick="Onboarding.cell(this)">'
         + icoHTML(label, w.id) + '<b class="ob-cell-n">' + escapeHtml(label) + '</b>' + (opens ? "" : checkHTML()) + '</button>';
     }
+    // The College Sports circle: the college football mark, and how many
+    // of its schools' sports are followed shows as a ring.
+    function csCellHTML(w){
+      var any = picks.some(function(p){ return !!csParse(p.label); });
+      return '<button type="button" class="ob-row ob-cell" data-label="' + CS_LABEL + '" data-kicker="' + escapeHtml(w.label)
+        + '" data-world="' + escapeHtml(w.id) + '" data-opens="1" aria-pressed="' + (any ? "true" : "false") + '"'
+        + ' aria-label="' + CS_LABEL + ', opens every school" onclick="Onboarding.cell(this)">'
+        + icoHTML("College Football", w.id) + '<b class="ob-cell-n">' + CS_LABEL + '</b></button>';
+    }
     function sportsHTML(w){
       var open = league[w.id] || "";
+      if(open === CS_LABEL && college()) return collegeHTML(w);
       if(open) return openedHTML(w, open);
       var c = sportsCircles(w), html = "";
       if(c.leagues.length) html += sec("Leagues") + '<div class="ob-circles">' + c.leagues.map(function(m){ return cellHTML(w, m.label); }).join("") + '</div>';
@@ -37059,6 +37137,202 @@
       // A sport followed before §841 keeps its row, only so it can be let go.
       return back + (isLeague(w, label) || picked(label) ? rowHTML(label, w.label, w.id, "", false, o) : "") + under;
     }
+    // ---- College Sports (§920, docs/college-sports/PLAN.md) ----
+    // One circle for every school in place of the college league circles;
+    // a school opens in place to the sports it plays, and each is its own
+    // follow, saved as "Alabama softball" (`college_sports.topic`: the
+    // school, a space, the sport's word). Opening a school follows nothing.
+    // The server's `college` block drives all of it; without one (an older
+    // server) the league circles stay as they were.
+    var CS_LABEL = "College Sports", CS_NATIONAL = "__national";
+    var collegeOpen = "", csAutoFor = "";
+    var csMemo = { tree: null };
+    function cfold(s){
+      return String(s || "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9&]+/g, " ").trim();
+    }
+    function college(){
+      var c = FOLLOW_TREE && FOLLOW_TREE.college;
+      if(!c || !c.groups || !c.groups.length) return null;
+      if(csMemo.tree !== FOLLOW_TREE){
+        var byId = {}, byTopic = {}, oldNames = {}, hidden = {};
+        (c.replaces_labels || []).forEach(function(l){ hidden[cfold(l)] = true; });
+        c.sports.forEach(function(s){ byTopic[cfold(s.national)] = { id: "", sport: s.key }; });
+        c.groups.forEach(function(g){
+          g.schools.forEach(function(s){
+            s.group = g.label;
+            byId[s.id] = s;
+            oldNames[cfold(s.display_name)] = true;
+            s.sports.forEach(function(k){ byTopic[cfold(csTopic(s, k, c))] = { id: s.id, sport: k }; });
+          });
+        });
+        csMemo = { tree: FOLLOW_TREE, byId: byId, byTopic: byTopic, oldNames: oldNames, hidden: hidden };
+      }
+      return c;
+    }
+    function csSport(key, c){ return ((c || college()).sports || []).filter(function(s){ return s.key === key; })[0]; }
+    function csTopic(school, key, c){
+      var s = csSport(key, c);
+      return s ? school.school + " " + s.word : "";
+    }
+    // What a picked label is: {id, sport} (id "" for a national follow).
+    function csParse(label){ return college() ? csMemo.byTopic[cfold(label)] || null : null; }
+    // A label the College Sports screen stands in for: an old league circle
+    // or a school as the old circles listed it ("Alabama Crimson Tide").
+    function csReplaced(label){
+      if(!college()) return false;
+      var k = cfold(label);
+      return !!(csMemo.hidden[k] || csMemo.oldNames[k]);
+    }
+    // Hidden from search: a school as the old circles listed it, and an old
+    // circle's name that is not itself a national follow.
+    function csOld(label){
+      if(!college()) return false;
+      var k = cfold(label);
+      return !!(csMemo.oldNames[k] || (csMemo.hidden[k] && !csMemo.byTopic[k]));
+    }
+    // The topics a row's dropdown offers, in the data file's order.
+    function csTopics(id){
+      var c = college();
+      if(id === CS_NATIONAL) return c.sports.map(function(s){ return { topic: s.national, label: s.label }; });
+      var s = csMemo.byId[id];
+      return s ? s.sports.map(function(k){ return { topic: csTopic(s, k, c), label: csSport(k, c).label }; }) : [];
+    }
+    function csCount(id){
+      return csTopics(id).filter(function(t){ return picked(t.topic); }).length;
+    }
+    // A school's circle: its initials always, its logo over them when it
+    // arrives - a fixed box, so nothing moves, and never an empty disc.
+    function csIco(s){
+      var logo = s && s.logo;
+      return '<span class="ob-ico ob-logo ob-cs-ico" aria-hidden="true"><i>' + escapeHtml(s ? s.initials : "") + '</i>'
+        + (logo ? '<img src="' + escapeHtml(teamLogoSrc(logo)) + '" alt="" decoding="async"'
+                  + ' onload="this.parentNode.classList.add(\'ob-cs-in\')" onerror="this.remove()">' : "") + '</span>';
+    }
+    // The (+) on a school's row: + with nothing followed, the count with
+    // some, a check with all.
+    function csBadge(id){
+      var n = csCount(id), all = csTopics(id).length;
+      if(!n) return '<span class="ob-cs-badge">' + checkHTML() + '</span>';
+      if(n >= all) return '<span class="ob-cs-badge on">' + checkHTML() + '</span>';
+      return '<span class="ob-cs-badge n"><b>' + n + '</b></span>';
+    }
+    function csState(id){ var n = csCount(id); return !n ? "none" : n >= csTopics(id).length ? "all" : "some"; }
+    function csRowHTML(id, w){
+      var c = college(), national = id === CS_NATIONAL, s = national ? null : csMemo.byId[id];
+      var open = collegeOpen === id, name = national ? CS_LABEL : s.display_name;
+      var n = csCount(id);
+      var ico = national ? icoHTML("College Football", w.id) : csIco(s);
+      var html = '<button type="button" class="ob-row ob-cs-row" data-school="' + escapeHtml(id) + '"'
+        + ' aria-expanded="' + (open ? "true" : "false") + '" data-state="' + csState(id) + '"'
+        + ' aria-label="' + escapeHtml(name) + (n ? ", " + n + " followed" : "") + ', ' + (open ? "close" : "open") + ' its sports"'
+        + ' onclick="Onboarding.college(this.dataset.school)">' + ico
+        + '<span class="ob-row-t"><b>' + escapeHtml(name) + '</b></span>' + csBadge(id) + '</button>';
+      if(!open) return html;
+      var items = csTopics(id);
+      var all = items.length && items.every(function(t){ return picked(t.topic); });
+      html += '<div class="ob-cs-drop" data-school="' + escapeHtml(id) + '">'
+        + '<button type="button" class="ob-row ob-cs-sport ob-cs-all" data-school="' + escapeHtml(id) + '"'
+        + ' aria-pressed="' + (all ? "true" : "false") + '" onclick="Onboarding.collegeAll(this.dataset.school)">'
+        + '<span class="ob-row-t"><b>All sports</b></span>' + checkHTML() + '</button>'
+        + items.map(function(t){
+            return '<button type="button" class="ob-row ob-cs-sport" data-label="' + escapeHtml(t.topic) + '"'
+              + ' data-kicker="' + escapeHtml(national ? CS_LABEL : s.display_name) + '" data-world="' + escapeHtml(w.id) + '"'
+              + ' data-school="' + escapeHtml(id) + '" aria-pressed="' + (picked(t.topic) ? "true" : "false") + '"'
+              + ' onclick="Onboarding.toggle(this)"><span class="ob-row-t"><b>' + escapeHtml(national ? t.label + " — national" : t.label)
+              + '</b></span>' + checkHTML() + '</button>';
+          }).join("") + '</div>';
+      return html;
+    }
+    function collegeHTML(w){
+      var c = college();
+      var back = '<button type="button" class="ob-back" data-world="' + escapeHtml(w.id) + '"'
+        + ' onclick="Onboarding.league(this.dataset.world, \'\')">‹ All sports</button>';
+      return back + csRowHTML(CS_NATIONAL, w) + c.groups.map(function(g){
+        return sec(g.label) + g.schools.map(function(s){ return csRowHTML(s.id, w); }).join("");
+      }).join("");
+    }
+    // Redraw one row's state where it is drawn (the badge, the All row).
+    function csPaint(id){
+      document.querySelectorAll('#obList .ob-cs-row[data-school="' + CSS.escape(id) + '"]').forEach(function(r){
+        r.dataset.state = csState(id);
+        var b = r.querySelector(".ob-cs-badge"), tmp = document.createElement("span");
+        tmp.innerHTML = csBadge(id);
+        if(b) b.replaceWith(tmp.firstChild);
+      });
+      var items = csTopics(id), all = items.length && items.every(function(t){ return picked(t.topic); });
+      document.querySelectorAll('#obList .ob-cs-all[data-school="' + CSS.escape(id) + '"]').forEach(function(r){
+        r.setAttribute("aria-pressed", all ? "true" : "false");
+      });
+    }
+    // A school's row: opens its sports below it, closing the one open.
+    function openCollege(id){
+      haptic();
+      collegeOpen = collegeOpen === id ? "" : id;
+      redrawList(false);
+      var drop = document.querySelector('#obList .ob-cs-drop[data-school="' + CSS.escape(id) + '"]');
+      if(drop && !reduced()) A(drop, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], 180);
+    }
+    // All sports: every one of the row's sports, or none when all are.
+    function collegeAll(id){
+      var items = csTopics(id), all = items.every(function(t){ return picked(t.topic); });
+      items.forEach(function(t){
+        if(all === picked(t.topic)){
+          var row = document.querySelector('#obList .ob-cs-sport[data-label="' + CSS.escape(t.topic) + '"]');
+          if(row) toggle(row);
+          else if(all) unpick(t.topic);
+          else pick(t.topic, id === CS_NATIONAL ? CS_LABEL : csMemo.byId[id].display_name, "sports", null);
+        }
+      });
+      csPaint(id);
+    }
+    // A school's chip in the tray: back to its row, open.
+    function trayTap(k){
+      var m = /^cs-(.+)$/.exec(k || "");
+      if(!m || !college()) return;
+      if(tab !== "sports") setTab("sports");
+      searchTerm = ""; var f = $("obFind"); if(f) f.value = "";
+      league.sports = CS_LABEL;
+      collegeOpen = m[1];
+      redrawList(false);
+      var row = document.querySelector('#obList .ob-cs-row[data-school="' + CSS.escape(m[1]) + '"]');
+      if(row) row.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" });
+    }
+    // Search (PLAN 3.2): a school by its name or nickname; a sport's name
+    // in the words ("alabama softball") opens that school's sports.
+    function csSearch(term){
+      var c = college();
+      if(!c) return "";
+      var q = cfold(term), sport = null;
+      c.sports.slice().sort(function(a, b){ return b.word.length - a.word.length; }).some(function(s){
+        // Men's basketball is "duke basketball" as often as not.
+        var words = [cfold(s.word), cfold(s.label), cfold(s.short)].concat(s.key === "mbb" ? ["basketball"] : []);
+        return words.some(function(wd){
+          if(wd && (q === wd || q.slice(-wd.length - 1) === " " + wd)){ sport = s; q = q.slice(0, q.length - wd.length).trim(); return true; }
+          return false;
+        });
+      });
+      if(!q) return "";
+      var hits = [];
+      c.groups.forEach(function(g){
+        g.schools.forEach(function(s){
+          var rank = -1;
+          (s.names || []).forEach(function(n){
+            if(n === q) rank = Math.max(rank, 2);
+            else if(n.indexOf(q) === 0) rank = Math.max(rank, 1);
+            else if((" " + n).indexOf(" " + q) > 0) rank = Math.max(rank, 0);
+          });
+          if(rank >= 0 && (!sport || s.sports.indexOf(sport.key) !== -1)) hits.push({ s: s, rank: rank });
+        });
+      });
+      hits.sort(function(a, b){ return b.rank - a.rank; });
+      hits = hits.slice(0, 8);
+      if(!hits.length) return "";
+      // Opened once per typed search, so its row can still be closed and
+      // another hit opened while the words stay in the box.
+      if(sport && hits[0].rank >= 1 && csAutoFor !== term){ collegeOpen = hits[0].s.id; csAutoFor = term; }
+      var w = { id: "sports" };
+      return sec(CS_LABEL) + hits.map(function(h){ return csRowHTML(h.s.id, w); }).join("");
+    }
     function isLeague(w, label){
       var want = String(label || "").toLowerCase(), found = false;
       (w.subtopics || []).forEach(function(sub){
@@ -37077,13 +37351,15 @@
     }
     function searchHTML(){
       var term = searchTerm.toLowerCase();
-      var all = followLabels();
+      // The schools themselves come from College Sports (§920), not as the
+      // old league circles listed them.
+      var all = followLabels().filter(function(m){ return !csOld(m.label); });
       var found = all.filter(function(m){ return m.label.toLowerCase().indexOf(term) === 0; })
         .concat(all.filter(function(m){ return m.label.toLowerCase().indexOf(term) > 0; })).slice(0, 30);
       var exact = found.some(function(m){ return m.label.toLowerCase() === term; });
       var html = found.map(function(m){ var p = placeOf(m.label); return rowHTML(m.label, m.under, p.world); }).join("");
       if(!exact) html = rowHTML(searchTerm, "Follow what you typed", "") + html;
-      return html;
+      return csSearch(searchTerm) + html;
     }
     function redrawList(fade){
       var list = $("obList");
@@ -37102,7 +37378,7 @@
       else unpick(label);
       // The same subject wherever it is drawn on the page.
       document.querySelectorAll('#obList .ob-row').forEach(function(r){
-        if(r.dataset.label.toLowerCase() !== label.toLowerCase()) return;
+        if(String(r.dataset.label || "").toLowerCase() !== label.toLowerCase()) return;
         r.setAttribute("aria-pressed", on ? "true" : "false");
         var path = r.querySelector(".tick path");
         if(on){
@@ -37114,6 +37390,8 @@
         }
         else A(path, [{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }], T.colour);
       });
+      var cs = csParse(label);
+      if(cs) csPaint(cs.id || CS_NATIONAL);
     }
     function keepAll(){
       if(!invite) return;
@@ -37739,7 +38017,8 @@
 
     return { boot: boot, door: door, startMember: startMember, primary: primary, secondary: secondary,
              back: back, skip: skip, toggle: toggle, keepAll: keepAll, tab: setTab, find: find,
-             followTyped: followTyped, expand: expand, league: setLeague, cell: cell, editTopics: editTopics, moment: moment, time: time, setTime: setTime,
+             followTyped: followTyped, expand: expand, league: setLeague, cell: cell, editTopics: editTopics,
+             college: openCollege, collegeAll: collegeAll, trayTap: trayTap, moment: moment, time: time, setTime: setTime,
              closeSheet: closeSheet, useInvite: useInvite, emailMode: setEmailMode,
              hostingProfile: hostingProfile, afterProfile: afterProfile,
              clearError: function(){ error(""); }, logIn: logIn, showStep: showStep,
