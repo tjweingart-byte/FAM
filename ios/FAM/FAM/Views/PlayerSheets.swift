@@ -872,8 +872,9 @@ struct ShareSheet: View {
     /// The rows' own height, so the card is as tall as they are and
     /// scrolls past 500 pt (one copy of the rows: a picked friend is kept).
     @State private var rowsHeight: CGFloat = 0
-    /// A face picked above: the bottom row is its Share (`share-pick` C).
-    @State private var choice: ShareChoice?
+    /// The faces picked above, any number: the bottom row is their Share
+    /// (`share-pick` C).
+    @State private var choice: [SharePick] = []
     @State private var choiceSending = false
     /// What a tile's or a story's ⋯ shares; nil for the episode playing.
     let subject: ShareSubject?
@@ -913,17 +914,17 @@ struct ShareSheet: View {
             // 150 ms; nothing above it moves.
             ZStack {
                 ModalButton(label: "Cancel", wide: true) { dismiss() }
-                    .opacity(choice == nil ? 1 : 0)
-                    .allowsHitTesting(choice == nil)
-                    .accessibilityHidden(choice != nil)
+                    .opacity(choice.isEmpty ? 1 : 0)
+                    .allowsHitTesting(choice.isEmpty)
+                    .accessibilityHidden(!choice.isEmpty)
                 HStack(spacing: 8) {
-                    ModalButton(label: "Cancel") { choice = nil }
-                    ModalButton(label: choiceSending ? "Sending\u{2026}" : (choice?.button ?? ""),
+                    ModalButton(label: "Cancel") { if !choiceSending { choice = [] } }
+                    ModalButton(label: choiceSending ? "Sending\u{2026}" : SharePick.button(choice),
                                 primary: true, wide: true, enabled: !choiceSending) { shareChoice() }
                 }
-                .opacity(choice == nil ? 0 : 1)
-                .allowsHitTesting(choice != nil)
-                .accessibilityHidden(choice == nil)
+                .opacity(choice.isEmpty ? 0 : 1)
+                .allowsHitTesting(!choice.isEmpty)
+                .accessibilityHidden(choice.isEmpty)
             }
             .animation(Motion.anim(Motion.easeOut(0.15)), value: choice)
             .padding(.top, 16)
@@ -941,8 +942,8 @@ struct ShareSheet: View {
 
     private var shareRows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SendInsideFAM(send: { to, label in await sendInside(to: to, label: label) },
-                          sent: { dismiss() }, choice: $choice)
+            SendInsideFAM(send: { to in await sendInside(to: to) },
+                          sent: { dismiss() }, choice: $choice, sending: choiceSending)
             Text("Anywhere else").monoLabel(9.5, tracking: 0.76)
                 .padding(.top, 20)
                 .padding(.bottom, 4)
@@ -962,17 +963,17 @@ struct ShareSheet: View {
         }
     }
 
-    /// The bottom row's Share: sent, the sheet goes; refused, it stays.
+    /// The bottom row's Share: one message to each face chosen. All sent,
+    /// the sheet goes; any refused stay chosen, and the sheet stays.
     private func shareChoice() {
-        guard let pick = choice, !choiceSending else { return }
+        let picks = choice
+        guard !picks.isEmpty, !choiceSending else { return }
         choiceSending = true
         Task {
-            let ok = await sendInside(to: pick.to, label: pick.label)
+            let failed = await model.social.sendShares(picks) { await sendInside(to: $0.to) }
             choiceSending = false
-            if ok {
-                choice = nil
-                dismiss()
-            }
+            choice = failed
+            if failed.isEmpty { dismiss() }
         }
     }
 
@@ -991,12 +992,10 @@ struct ShareSheet: View {
 
     /// By its question and length, and - for the episode playing - the id
     /// of the one heard.
-    private func sendInside(to: String, label: String) async -> Bool {
-        guard let ep = current else {
-            model.nowPlaying.say("Play something first")
-            return false
-        }
-        return await model.social.sendShare(to: to, label: label, query: ep.key.query,
+    /// nil when sent, else why not (`SocialModel.sendShares` says it).
+    private func sendInside(to: String) async -> String? {
+        guard let ep = current else { return "Play something first" }
+        return await model.social.sendShare(to: to, query: ep.key.query,
                                             minutes: ep.key.minutes, title: ep.title,
                                             episode: ep.episode)
     }

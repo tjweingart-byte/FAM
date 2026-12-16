@@ -896,21 +896,44 @@ final class SocialModel: ObservableObject {
 
     // MARK: - Sending inside FAM (the share sheet's people and groups)
 
-    /// One tap, one message: an episode - with the id of the one heard,
-    /// so they hear it too (§288; the web's share sheet drops it) - or a
-    /// mix's link as words. "Sent to <First|group name>".
-    func sendShare(to: String, label: String, text: String = "", query: String = "", minutes: Double = 0,
-                   title: String = "", episode: String = "") async -> Bool {
+    /// One message to one person or group: an episode - with the id of the
+    /// one heard, so they hear it too (§288; the web's share sheet drops
+    /// it) - or a mix's link as words. Says nothing: nil when it went, else
+    /// the server's reason. `sendShares` says how the whole choice went.
+    func sendShare(to: String, text: String = "", query: String = "", minutes: Double = 0,
+                   title: String = "", episode: String = "") async -> String? {
         do {
             _ = try await api.sendMessage(to: to, text: text, query: query, minutes: minutes,
                                           title: title, episode: episode)
-            // The web's snack drops the tick its toast text carries.
-            say("Sent to \(label)")
-            return true
+            return nil
         } catch {
-            say(SocialModel.sentence(error, else: "Could not send that"))
-            return false
+            return SocialModel.sentence(error, else: "Could not send that")
         }
+    }
+
+    /// Everyone chosen in the share sheet at once (12.15, at the owner's
+    /// direction - `confirmShareContact`): one message each;
+    /// "Sent to Maya and TJ", or which went and which did not and why.
+    /// Returns those that failed, which stay chosen so Share resends only
+    /// them.
+    func sendShares(_ picks: [SharePick],
+                    each: @escaping (SharePick) async -> String?) async -> [SharePick] {
+        // One after another, in the order chosen: a handful of short posts.
+        var results: [(SharePick, String?)] = []
+        for pick in picks { results.append((pick, await each(pick))) }
+        let sent = results.filter { $0.1 == nil }.map(\.0)
+        let failed = results.filter { $0.1 != nil }
+        let why = failed.first?.1 ?? ""
+        if failed.isEmpty {
+            // The web's snack drops the tick its toast text carries.
+            say("Sent to " + SharePick.names(sent.map(\.label)))
+        } else if sent.isEmpty {
+            say(why)
+        } else {
+            say("Sent to " + SharePick.names(sent.map(\.label)) + " \u{2014} not to "
+                + SharePick.names(failed.map(\.0.label)) + ": " + why)
+        }
+        return failed.map(\.0)
     }
 }
 
