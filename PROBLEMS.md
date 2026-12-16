@@ -55786,3 +55786,30 @@ report (Spurs 108-106 against a report's 111-106), and the named team's
 final on one report. Right by the rules and left: "Mbappé restored the
 two-goal lead", a past lead inside a finished game with no report of its
 period. Appendix A unchanged (33 / 23 / 22 / 23).
+
+## 933. The score check: one report is enough, the asked team's final too (2026-12-16)
+
+The owner, on §932's two decisions: "It shouldn't need agreeing final
+reports" and "yes, a sentence that names no team is about the last team
+that was named before it".
+
+1. *No agreeing reports.* §880 (the owner 12.12) let a final stand, with
+   no scoreboard, only when two wire reports agreed; S2 (§924) kept that
+   for the question's own game, and §932 narrowed it to a team the
+   question names. Now it is gone for every game: one dated source of an
+   accepted grade stating the result vouches for it (`Reporting.vouches`),
+   the asked team's own final included. `wire_finals` stays - two agreeing
+   reports still clear the bar - but nothing waits for a second. What
+   does not change: only the score a report gives ("142 to 117", never
+   "140 to 117"); a scoreboard that answered still overrules every report
+   (Spurs 108-106 over a report's 111-106); and the game's state - period,
+   who is ahead now, under way, tonight's result - is never taken from
+   articles. Tests: `test_one_report_is_enough_for_the_asked_teams_final`
+   (§880's file), `test_s21_the_nights_own_final_with_no_scoreboard_takes_one_report`
+   and `test_s5_one_report_carries_any_final_named_or_not` replace the
+   tests that pinned two.
+2. *A sentence naming no team* is about the last one that did - built in
+   §932 as recommended (`_context`; a player adds to it, never replaces
+   it). Confirmed, unchanged.
+
+Appendix A unchanged (33 / 23 / 22 / 23).

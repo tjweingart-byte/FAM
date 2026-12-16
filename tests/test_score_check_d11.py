@@ -569,12 +569,17 @@ def test_s21_another_games_result_takes_one_dated_source():
     assert g.mend(said) == said
 
 
-def test_s21_the_nights_own_final_with_no_scoreboard_still_takes_two_wire_reports():
-    # §880 stands for the question's own game: SD1 is for another game.
+def test_s21_the_nights_own_final_with_no_scoreboard_takes_one_report():
+    # The owner, 12.16 (§933): no agreeing reports needed, the question's
+    # own game included. A scoreboard that answered still overrules.
     one = _src(1, "Buffalo beat Los Angeles 24-17 on Sunday.",
                grade=research.TIER_LABELS["primary"])
     g = _g("none", one, query="how did the Bills do against the Rams")
-    assert g.why_not("The Bills beat the Rams 24-17 on Sunday.")
+    assert g.why_not("The Bills beat the Rams 24-17 on Sunday.") == ""
+    assert g.why_not("The Bills beat the Rams 27-17 on Sunday.")
+    assert g.why_not("The Bills lead the Rams 24-17 right now.")
+    assert _g("final", one, query="how did the Bills do against the Rams").why_not(
+        "The Bills beat the Rams 27-17 on Sunday.")
     two = one + _src(2, "The Bills beat the Rams 24-17 at home.",
                      grade=research.TIER_LABELS["primary"])
     assert _g("none", two, query="bills rams").why_not(
@@ -1072,13 +1077,13 @@ def test_s5_a_scoreboard_still_overrules_one_report():
         "The Spurs beat the Clippers 111 to 106.")
 
 
-def test_s5_a_named_teams_final_still_needs_two_wire_reports():
-    g = _s5_round_up("How did the Golden State Warriors do",
-                     evidence=_s5_src(1, "The Golden State Warriors beat the Lakers "
-                                         "120-110."))
-    assert g.why_not("The Warriors beat the Lakers 120 to 110.")
-    # Round-up: the same report carries it (Decision 1).
-    g = _s5_round_up("What happened in the NBA last night",
-                     evidence=_s5_src(1, "The Golden State Warriors beat the Lakers "
-                                         "120-110."))
-    assert g.why_not("The Warriors beat the Lakers 120 to 110.") == ""
+def test_s5_one_report_carries_any_final_named_or_not():
+    # §932 kept two reports for the team asked about; the owner, 12.16
+    # (§933): no agreeing reports needed, for any game.
+    ev = _s5_src(1, "The Golden State Warriors beat the Lakers 120-110.")
+    for query in ("How did the Golden State Warriors do",
+                  "What happened in the NBA last night"):
+        g = _s5_round_up(query, evidence=ev)
+        assert g.why_not("The Warriors beat the Lakers 120 to 110.") == ""
+        assert g.why_not("The Warriors beat the Lakers 121 to 110.")
+        assert g.why_not("The Warriors lead the Lakers 80 to 78 right now.")

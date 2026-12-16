@@ -426,13 +426,17 @@ def test_two_wire_reports_let_the_final_stand():
     assert "not on the scoreboard" in g.why_not("Golden State led 80 to 78 late.")
 
 
-def test_one_report_is_not_enough():
-    # Asked about Golden State: their own game's final needs two wire
-    # reports (§932 keeps §880's rule for the team the listener named).
+def test_one_report_is_enough_for_the_asked_teams_final():
+    # The owner, 12.16 (§933): no agreeing reports needed. One wire report
+    # stating the final vouches for it, the asked team's own game included.
     g = no_scoreboard(_source(1, "Lendeborg scores 25", AP),
                       query="How did the Golden State Warriors do?")
     assert g.wire_finals == set()
-    assert g.why_not("Golden State beat Denver 142 to 117.") != ""
+    assert g.why_not("Golden State beat Denver 142 to 117.") == ""
+    # Only the score it gives; the game's state never comes from it.
+    assert "not on the scoreboard" in g.why_not("Golden State beat Denver 140 to 117.")
+    assert g.why_not("It's the fourth quarter right now.") != ""
+    assert "tonight's result" in g.why_not("Golden State beat Denver 142 to 117 tonight.")
 
 
 def test_one_report_carries_a_game_nobody_asked_for():

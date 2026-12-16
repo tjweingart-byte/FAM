@@ -1473,16 +1473,10 @@ class ScoreGuard:
             if not named:
                 return self.reporting.vouches_record(pair, [])
         if not owned:
-            # With no scoreboard, the night's own final keeps §880's two wire
-            # reports (`wire_finals`, the owner 12.12): SD1's one source is
-            # for another game or team. Its own: the question's teams, or
-            # any game when the question names none.
-            # A question that names no team has no own game (the owner,
-            # 12.16, §932): every result in it is another game's, and SD1's
-            # one source stands for it.
-            if (not self.sides and is_result_score(text, start, end)
-                    and self.subject and teams & self.subject):
-                return False
+            # With no scoreboard, one dated source of an accepted grade that
+            # states the result vouches for it, the asked team's own final
+            # included (the owner, 12.16, §933: no agreeing reports needed).
+            # A scoreboard that answered still overrules any report.
             return self.reporting.vouches(pair, teams)
         if self.status != live_facts.FINAL:
             return False
