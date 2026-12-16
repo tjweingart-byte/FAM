@@ -119,8 +119,10 @@ myFAM and dailyFAM are **personalised**, driven by a per-user model that updates
 as they interact with the app.
 
 <!-- rule:two-doors -->
+> **Current (PROBLEMS.md §922, the owner 12.16, beta-invite-onboarding-spec.md phase 2), on the iPhone:** the promise page's first button is **Continue with Apple**, with **Log in with email** under it (the password stays, the owner 12.16); Get Started and I Have an Invite are links beneath them, no longer the biggest button (§744's second account). **Free ears are no step of any flow** (fresh: topics, account, Who are you?; invite: account, Who are you?, topics; member: Who are you?, topics): after the topics comes a **welcome screen** (`EntryStep.welcome`, `FirstBriefView`) with the inviter, a friend already (`/api/entry/welcome` connects a pair the claim left unjoined, never one either side has unfollowed), and **one play button** for the first brief - the inviter's latest kept listen, or the day's top story when they are in private mode or have none (the owner 12.16) - which waits for the tap (§686). Owed Terms and date-of-birth cards come before it. "When do you have a free ear?" follows the **first episode heard** (85%), once the player is closed (`FreeEarsSheet`), and the tour after it. An account in line with no inviter is offered an **invite code screen** once (`InviteCodeScreen`, `/api/waitlist/invite`), the waitlist as the other choice. The web's door is unchanged by this note: its free ears and alerts are still steps before the account.
 > **Current (PROBLEMS.md §919, the owner 12.16, beta-invite-onboarding-spec.md phase 1):** **Sign in with Apple is offered on the web, on the invite page only** (`/invite/<code>`, `static/invite.html`), narrowing "no Apple or Google on the web" below: the owner chose "Add Apple on web". It is drawn only when the website's Services ID is set (`APPLE_WEB_SERVICES_ID`), is one of `APPLE_CLIENT_IDS`, and the verifier can run (`app._apple_web`) - never a button that fails when pressed. Google stays off the web, and the app's own door (`/app`) is unchanged. An invite link is now that page (`app._invite_link`), gate on or off: claiming there puts the person in line while the waitlist runs (a friend's invite never lets anyone in, the owner 12.16) and is the app's own sign-up once it is off; `/app?invite=` and `/waitlist?referralCode=` links already sent still work.
 > **Current (PROBLEMS.md §896, docs/picker-icons.md):** in the topics picker every subject wears a drawing of its own, **chosen by the server** (`subject_icons.py`; `/api/follow/tree` carries `icon` on each entry): its own name (every heading of both vocabularies named by hand), whole-word patterns (on Sports a sport's words only - a team's nickname is not its subject), else its parent's (a company its industry, a country its continent's map), else its tab's. A test walks both trees. Drawings are one set (Lucide, ISC, and FAM's own at the same 1.6 stroke; regions a lens on Natural Earth's map); each tab tints its boxes (> **Current (§897):** no box and no tint - a drawing is grey until picked and drawn in the FAM gradient, copper to rose to violet, once picked; no dot; a team's logo and the Sports circles keep their colours in both states); rows on a tab carry no tab label; where some rows open, the rest keep the arrow's room so the + stands in one column (the arrow only where there is something under it); the + is a ring, copper with a tick when picked, and pops unless motion is reduced. Both clients.
+> **Current (PROBLEMS.md §926, docs/icon-audit.md):** the category audit. `subject_icons.NAMED` is the one place a category's drawing is chosen, and every category and subtopic of both fixed trees (seed and production) and the onboarding catalogue is named there; only the children of `HOLDS_NAMED_THINGS` headings (teams, companies, places) inherit, after their logo. The catalogue's `icon` equals it (a test) and `/api/follow/tree` carries it as `icons`, so the door no longer guesses a catalogue label from its word list (Technology was the news card). The grid (`apps`) is no category's; the card (`news`) only News's. Siblings differ but for a commented allowlist. Selection rules sit at `NAMED`; the guard is `tests/test_icon_assignments.py`. 126 more Lucide glyphs vendored, same stroke.
 **Two doors (§735, the owner's Round 2 deck and its motion spec).** The app
 signed out opens on flow 01, a fresh download: an opening (the wordmark,
 "Serving you curiosity"), the promise (Get Started, I Have an Invite, Log In),
@@ -1134,6 +1136,22 @@ Note this **replaced an earlier rule** that said to open with the answer
 immediately. That was news-writing — the inverted pyramid — and it is the
 opposite of story structure. The opening should be concrete and open a question,
 not state the conclusion.
+
+> **Current (PROBLEMS.md §930, decision D3a):** reversed. Every episode is
+> the four-part frame of `rule:structured-scripts` - the lede says what
+> happened, in particulars; the nut graf says why it matters now; then the
+> body; then the close. A lede that hides what happened for suspense is a
+> delay. "Do not state your conclusion" argued with that frame on every
+> episode and is gone from the prompt. One contract (`episode_contract.py`,
+> `rule:one-contract`) checks the frame, the ending and the voice's text for
+> every writer and every format.
+
+<!-- rule:one-contract -->
+**One contract for every script** (§930): `episode_contract.check` is the
+only place a finished script's shape is judged - lede, nut graf, close
+present; the close not a question, recap or tease; no sentence over the
+kind's limit; nothing the voice cannot say. The JSON reader, the tagged
+reader, the prose writer and the audits call it; none keeps its own copy.
 
 ## The problem that matters most right now
 

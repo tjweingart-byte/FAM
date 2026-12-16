@@ -425,12 +425,6 @@ class Settings:
     writer_warm: bool = field(
         default_factory=lambda: os.environ.get("WRITER_WARM", "1")
         not in ("0", "false", "False", ""))
-    # Padding a short script back to length reintroduces the filler the opener
-    # was removed for. Off by default: a briefing that ends when it runs out of
-    # substance is better than one stretched to fill the slider.
-    allow_topups: bool = field(
-        default_factory=lambda: os.environ.get("ALLOW_TOPUPS", "0") not in ("0", "false", "False")
-    )
     # always | auto | never. **The default is now `always`** - every episode is
     # researched before it is written.
     #
@@ -2715,6 +2709,21 @@ class Settings:
     structured_scripts: bool = field(
         default_factory=lambda: os.environ.get("STRUCTURED_SCRIPTS", "1")
         not in ("0", "false", "False"))
+    # Structured scripts in tagged sections, not JSON (PROBLEMS.md §930,
+    # decision D12): `tags` asks a myFAM or DailyFAM writer for <lede>,
+    # <nut>, <body> of <p>s and <close>, nothing escaped; `json` is the
+    # prompt and reader as they were. `json` until the examples are
+    # rewritten in tags (P4.2), so the format and examples change together.
+    structured_format: str = field(
+        default_factory=lambda: os.environ.get("STRUCTURED_FORMAT", "json").strip().lower()
+        or "json")
+    # The close is kept, in code (PROBLEMS.md §929, rule:close-is-kept): a
+    # prose script (search, Go Deeper) that runs past its words has its body
+    # cut from the bottom and its last sentence or two still said, instead of
+    # stopping wherever the clock runs out. `0` restores the old reader.
+    close_reserve: bool = field(
+        default_factory=lambda: os.environ.get("CLOSE_RESERVE", "1")
+        not in ("0", "false", "False"))
     # An episode that came out short or lost its close is continued at the
     # tap, once, from what was said and the same material (PROBLEMS.md
     # §903): the writer's own request with the heard script after it, read
@@ -2760,6 +2769,10 @@ class Settings:
     supervisor_repair_timeout_seconds: float = _env_float(
         "SUPERVISOR_REPAIR_TIMEOUT_SECONDS", 2.0)
     supervisor_max_repairs: int = _env_int("SUPERVISOR_MAX_REPAIRS", 4)
+    # The rewrite's token ceiling (§921): high enough that it is never spent
+    # before the sentence ends - at 300 a reply could stop mid-word and be
+    # spoken. A reply that ends on its ceiling is left out all the same.
+    supervisor_repair_max_tokens: int = _env_int("SUPERVISOR_REPAIR_MAX_TOKENS", 1000)
     # His nightly review's one call per sentence, and how many sentences a
     # night (§440): half his flags, half a sample of what he passed.
     supervisor_judge_timeout_seconds: float = _env_float(

@@ -74,8 +74,10 @@ def _follow_tree() -> dict:
             import followable_teams
             import subject_icons
 
+            # The catalogue's drawings ride along (`icons`, §926), as there.
             tree = dress_follow_tree(subject_icons.dress_follow_tree(json.loads(json.dumps(
-                followable_teams.dress_follow_tree(topics_mod.follow_tree())))))
+                followable_teams.dress_follow_tree(topics_mod.follow_tree()))),
+                catalogue=[i.label for i in topics_mod.INTEREST_CATALOGUE]))
             # College Sports (§920), as `/api/follow/tree` adds it, with
             # whatever school logos the preview embeds.
             return {**tree, "college": _college_block()}

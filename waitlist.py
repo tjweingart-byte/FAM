@@ -69,7 +69,11 @@ FREE_MONTH_SECONDS = 30 * 86400
 VENDOR_ACTIONS = ("register", "flag")
 NOTIFY_EMAIL = "notify_email"
 NOTIFY_SMS = "notify_sms"
-NOTIFY_ACTIONS = (NOTIFY_EMAIL, NOTIFY_SMS)
+#: The one reminder a day after the let-in email, to an account that has
+#: not opened the app (beta-invite-onboarding-spec.md, phase 3). Queued by
+#: `app._queue_reminders`, sent by the same drain, once per account ever.
+NOTIFY_REMINDER = "notify_reminder"
+NOTIFY_ACTIONS = (NOTIFY_EMAIL, NOTIFY_SMS, NOTIFY_REMINDER)
 
 #: Length of the code in a free-month claim link (`/claim/<code>`).
 CLAIM_CODE_LENGTH = 22
@@ -702,6 +706,33 @@ class Waitlist:
             "UPDATE waitlist_outbox SET done_at = ?, attempts = attempts + 1,"
             " last_error = ? WHERE id = ?",
             (at or time.time(), "refused: " + str(error)[:490], item_id))
+
+    def mark_skipped(self, item_id: int, why: str, at: float = 0.0) -> None:
+        """Finished without a send, for a reason that is not an error (a
+        reminder whose account opened the app meanwhile): kept as
+        "skipped: ...", so the admin can tell it from one that went."""
+        self._conn().execute(
+            "UPDATE waitlist_outbox SET done_at = ?, last_error = ? WHERE id = ?",
+            (at or time.time(), "skipped: " + str(why)[:480], item_id))
+
+    def reminders(self) -> dict[str, dict]:
+        """{user_id: {"state", "at"}} for every reminder queued (phase 3):
+        "sent", "skipped" (no longer owed when its turn came), "refused",
+        or "waiting" (due, or retrying after a failure)."""
+        out: dict[str, dict] = {}
+        for user_id, created, done_at, error in self._conn().execute(
+                "SELECT user_id, created, done_at, last_error FROM waitlist_outbox"
+                " WHERE action = ? ORDER BY id", (NOTIFY_REMINDER,)).fetchall():
+            if not done_at:
+                state, at = "waiting", created
+            elif (error or "").startswith("skipped: "):
+                state, at = "skipped", done_at
+            elif (error or "").startswith("refused: "):
+                state, at = "refused", done_at
+            else:
+                state, at = "sent", done_at
+            out[user_id] = {"state": state, "at": float(at or 0)}
+        return out
 
     def reopen_refused(self, action: str, containing: str,
                        at: float = 0.0) -> int:

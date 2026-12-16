@@ -55177,7 +55177,840 @@ school's name, so following any of a school's sports keeps all its scored
 games (football and basketball) on the strip. Logos for schools whose
 badge is not yet approved in `/admin` show initials.
 
-## 921. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16)
+## 921. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16)
+
+The owner's 12.15.26 packet (`docs/EPISODE_QUALITY_PLAN.md`, committed with
+this section): two screens of "Where the Indoor Christmas Tree Began" - a
+caption reading "SAY: Sélestat = say-lay-STAH" that the voice also spoke, and
+an episode that ended at exactly 1:30 on "Historians don't agree on who first
+dec" - and production's `/admin` counts. The plan's section 9 asked for P0.1
+and Phase 1, with P1.1's rewrite fix and P1.7 first, then a stop for the
+production runs. The plan numbers this section §917; Main took §917 for the
+betting lines the same evening, so it is §921 here (Main also took §918-§920 meanwhile), and the plan's file
+names (`test_endings_917.py`, `test_script_audit_917.py`) are `_921`.
+
+**P1.1 - half a sentence is never spoken.** Two paths put a fragment in front
+of the voice.
+- *The word valve* (`_ScriptReader.finish`): once the valve fired, the buffer
+  always held the start of the next sentence (the splitter cuts a sentence
+  only once the next has begun), and `finish()` spoke it. Now a tail without
+  terminal punctuation is dropped when the call was cut off **or** stopped at
+  its valve - one line, which covers the stream, the tandem's `finish` and a
+  batched message. A writer that ended on its own without a full stop is now
+  given one (it used to be spoken bare). The valve's stop is recorded with
+  its question: "stopped at its word valve", "N of about B words" (notice).
+- *The one-sentence rewrite* (`ScriptGenerator._repair`) asked for 300 tokens
+  with no effort set and never read how the call ended; a reply cut at its
+  ceiling stopped mid-word and was spoken. Production's own notice for the
+  reported episode ("last said: Historians don't ...", followed by more
+  script) rules the valve out for it and points here. Now: effort as the
+  writer's, `SUPERVISOR_REPAIR_MAX_TOKENS` (1000), and a reply that ended on
+  `max_tokens` or does not end a sentence is left out ("the rewrite was cut
+  off"), never spoken. The continuation's reader goes through the same
+  `finish`.
+
+**P1.7 - a quotation mark never costs a structured episode.** Reproduced
+with the four rows of the plan's 1b: a `"` the writer did not escape ended
+its JSON string, so a quoted word was deleted and the sentence broken, and
+one stray mark ended the episode and handed `],. :.` to the voice. Now a `"`
+inside a value string ends it only when what follows is structure (`}`,
+`]`, `:`, or a `,` before `"`, `{` or `[`); otherwise it is a quotation
+mark, kept in its sentence. A top-level key of punctuation alone is no
+longer recorded as a section: it is an error, "the reader lost its place in
+the script's JSON", with the last 120 characters read. The writer's own keys
+(`*_check`, `*_note`, `*_count`, `_*`) are ignored quietly. An object that
+never closed still gives up its closing lines, so its title and NEXT line
+are not lost with it. Known limit, pinned as a test: `"no", "never"` inside
+one sentence still reads as two strings. P4.8 (tagged sections, no JSON) is
+the real fix; this one stays for the rollback and for every kept script.
+
+**P1.2 - a pronunciation line is taken out in whatever form it was
+written.** Only `<<SAY: Name = respelling>>` was recognised. Bare, bold and
+single-bracket forms were spoken ("S A Y: ..."), and three half-closed forms
+deleted the rest of the episode. `pronunciation.SAY_LINE` and `SAY_INLINE`
+(the plan's Appendix B, adapted) sit beside `SAY_MARKER`; parsing and
+stripping use all three, learn the pair when `clean` accepts it, and remove
+the text either way. "SAY" is matched in capitals only, so "They say: ..."
+and "SAY NO TO DRUGS" are left alone. While streaming, a match that reaches
+the end of what has arrived waits to be whole. `clean_for_speech` now
+collapses newlines too, so a caption never carries a line break.
+
+**P1.3 - a stray `<<` costs one line, never the episode.** `_feed_text` held
+everything from the first `<<` to the end of the answer, and
+`clean_for_speech` then deleted it. Now `_hold_markers` holds a `<<` only
+while what follows could still be a marker's name, and from a closing
+marker (`TITLE`, `SUMMARY`, `CATEGORY`, `NEXT`, `THREADS`) on as before. A
+`<<` line that is no marker, or a SAY marker that reached its line's end
+unclosed, is taken out once the line ends and recorded ("a malformed marker
+was removed", notice); the text after it is spoken.
+
+**P1.4 - one gate in front of the voice.** `speakable_sentence` at the place
+every sentence leaves the generator (`stream_prepared`'s two loops and
+`sentences_from_message`): a sentence ends in terminal punctuation, holds
+two words of letters and no marker or SAY remnant. A remnant is mended when
+five words remain; anything else is kept from the voice. Every act is an
+error row with the text: every case is audible, so not report-first. It
+found one thing at once: the refusal line ("... the request was declined")
+had no full stop; it has one now.
+
+**P1.6 - the top-up is deleted** (decision D4): `ScriptGenerator.top_up`,
+the loop in `PodcastPipeline._stream_pcm`, `ALLOW_TOPUPS`, `TOPUP_THRESHOLD`,
+`MAX_TOPUPS`, the demo's copy and its docs lines. It had no reader, no
+guards and no evidence, and spoke an unfinished tail: the setting
+`[no-filler]` says cannot exist. `GenerationStats.topups` stays, always 0,
+for any report that reads it. Its tests are gone; the ones that asserted
+it was off now assert it does not exist.
+
+**P0.3 - three notices tell the truth.** "Script well under its length"
+judges a structured script against its kind's floor (`limits_for(kind).
+floor_words`, 112 words), not 70% of the planner's budget its prompt never
+shows ("176 of about 310 words" was two length systems disagreeing). Search
+and Go Deeper keep the old rule. `tools/length_report.py` has `--since
+YYYY-MM-DD` (every share before and after, by when the script was written)
+and counts voicings per kept script, so a cut can be told from a re-voicing.
+
+**P0.1 - `tools/script_audit.py`**, read-only: every kept script in the
+window by origin, for marker residue, a fragment last sentence, what the
+voice is handed (`speakable(respell())`) beyond letters and four marks,
+sentences over 25 words and a timeline flag, plus the /admin notices for the
+same question and `length_report`'s own join. The twenty worst keys per
+origin. P1.5's `--retire` lists the rows with residue or a fragment and
+changes nothing without `--yes`.
+
+Tests: `tests/test_endings_921.py`, `tests/test_script_audit_921.py`, and
+new cases in `tests/test_structured_script.py` (the four 1b rows),
+`tests/test_pronunciation_voice_edit_view_more_165.py` (nine SAY forms at
+three slice sizes, the inline and first-line forms, prose left alone, a stray
+marker, a closing block, a split marker) and `tests/test_length_report.py`.
+The new tests were run against the old code first: every test of a defect
+failed there (77); the nine that passed there are the regression cases -
+the canonical `<<SAY:>>` form, prose left alone, a closing block, a split
+marker.
+
+**Not verified here:** anything in production. How often each defect
+happened is what `script_audit` is for, and it has not been run there. That
+the rewrite was what cut the reported sentence (Mclovin's `repaired` list
+for that episode would say). Nothing was listened to. The tool's paragraph
+counts (first, second and last paragraph) are not built: kept scripts store
+sentences, not paragraphs. Phases 2-6 are not started.
+
+## 922. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16)
+
+Written as §920; Main took §920 (College Sports) and §921 (episode quality)
+the same day, so it is §922 here.
+
+**Asked.** The owner, 12.16: "Start phase 2" of `beta-invite-onboarding-spec.md`,
+after phase 1 (§919) merged. Phase 2 is the first open in the iPhone app:
+recognise the person, then play audio before asking for anything more. The
+order was decided in phase 0: profile first, topics before the listen, owed
+Terms and date-of-birth cards before audio, the brief waits for a tap, the
+inviter's latest listen unless they are in private mode (then the day's top
+story), and listening time and alerts after the listen.
+
+**What changed.**
+
+- **The promise page** (`Door.swift` `PromisePage`): Continue with Apple
+  (`ProviderButtons(... continues: true)`, Apple only) is the first button,
+  Log in with email under it. Get Started and I Have an Invite are links
+  beneath, side by side or stacked under larger text. The header's Log In
+  went with the duplicate. Get Started was the biggest button, and a let-in
+  tester pressed it and made a second account (§744).
+- **Free ears are no step** of any door flow: fresh is topics, account, Who
+  are you?; invite is account, Who are you?, topics; member is Who are you?,
+  topics. `DoorModel.arrive` saves the topics and moves the run to
+  `EntryStep.welcome` (`toWelcome`). A log-in that finishes a run already
+  finished elsewhere still goes straight in (`arrive(welcome: false)`).
+- **The welcome screen** (`Views/FirstListen.swift` `FirstBriefView`) reads
+  `POST /api/entry/welcome`: the inviter, the friendship, and the first
+  brief. It has one button: Play, or Start listening when there is nothing
+  to play. Play ends the first run (the tour is owed) and plays the brief by
+  its kept id on the full player. Nothing plays by itself (§686). The
+  date-of-birth card is now allowed over the welcome step
+  (`checkActivation`, the `entry` didSet), and the Terms layer is over
+  everything, as before.
+- **The server's welcome** (`app._entry_welcome`):
+  - The inviter is `WAITLIST.inviter_of`, unless suspended, blocked or gone.
+  - `_connect_inviter` follows both ways, `via="invite"`, only when neither
+    side follows the other. A claim already does this, so the call covers a
+    sign-up whose bookkeeping failed. Somebody who has since unfollowed is
+    never refollowed.
+  - The brief is the inviter's newest history row that is still kept, and
+    never:
+    - while they are in private mode (`_listening_shown`);
+    - their own search, unless `searches_public` (§282, the player's faces'
+      rule);
+    - an attachment's;
+    - an episode a reviewer took down.
+  - Otherwise the day's top story: the first kept episode on Trending
+    (`_explore_rail_entries`, those with kept audio first), else today's
+    most played (`_welcome_episodes`).
+- **Free ears after the first listen.** `NowPlaying.onHeard` fires at 85%,
+  FAM's finished. The phone's `fam.freeEars` goes from "owed" (set at the
+  welcome screen) to "due". `offerFreeEars` shows `FreeEarsSheet` (the
+  door's own moments step, `alone: true`, with Done and Not now) once the
+  app is on its tabs and the full player is closed. The tour waits while
+  the free ears are due or showing. A sign-out forgets the state.
+- **The invite code screen** (`InviteCodeScreen`, in front of
+  `WaitlistStatusPage`): offered once per account on the phone, to an
+  account in line whose `/api/waitlist/me` says `invited: false`.
+  `POST /api/waitlist/invite`:
+  - takes the code or a whole link;
+  - runs `_waitlist_after_signup`: the inviter is set once, the two become
+    friends and the inviter moves up;
+  - never lets anybody in;
+  - returns 404 for a code that names nobody, 409 when the account is
+    already in or already has an inviter, and 429 past the code's hourly
+    cap.
+- **The funnel, per account** (`invites.FirstRun`, table `first_run` beside
+  the accounts): `opened` is stamped by `/api/auth/me` from the iPhone app;
+  `listen_started` with the play row, by stream or by link; and
+  `listen_completed` with the first `complete` event. It is not on
+  `invite_visits`, because most beta testers were let in without an invite
+  page. It is not in `events`, because those are taste signals. The row is
+  deleted with the account.
+- **A correction to the spec's phase 0 table.** It said private-mode plays
+  are not recorded. They are recorded; private mode only hides them. Only a
+  private search's play is not recorded. The stamp follows the play row, so
+  the sign-off it asked for records nothing new.
+
+Tests: `tests/test_entry_phase2.py` (17: the store, the stamps, the welcome's
+choices and privacy, the code screen, and the Swift read as source).
+`test_build15_ios.py` and `test_follow_ios_700.py` now expect the new flows
+and `arrive`'s new signature. Rule `two-doors` has a Current note.
+
+**Not verified here.** The Swift was written without a compiler. The next
+iOS build's compile is the first check, and no screen has been seen on a
+phone. Apple signs an invite-page account into the app only if the website's
+Services ID is grouped with the app's App ID (the same Apple user ID across
+both). Untested: Apple, the date-of-birth card over the welcome screen, and
+the free ears sheet appearing after a real first listen. Phase 3 (the
+reminder email and the admin's furthest step) is not started.
+
+## 923. A category's thumbnail, changed from the Categories page: a popup, a strict upload, and a browser of every thumbnail (2026-12-16)
+
+Brady's plan (`category-thumbnails-plan.md`, 16 Dec): the Categories page
+was read-only; each category's thumbnail should be changeable from it. The
+discovery notes are `docs/category-thumbnails-discovery.md`.
+
+**The library sits beside the rows, it does not replace them** (agreed with
+the owner before Phase 1). A category's picture is still its own row in
+`thumbnails` keyed by the node id, and every reader (tiles, the player,
+`/api/thumb/`, extras, renames) reads it exactly as before. Beside it,
+`thumbnail_library.py` keeps:
+
+- `thumbnail_library`: one row per distinct picture (sha256 of its stored
+  bytes) with size, dominant colour (hex + HSL), title, origin category,
+  source and date. `thumbnails.library_id` says which one a row wears.
+- `category_thumbnail_history`: every change from the page, with a snapshot
+  of the row it replaced. Undo writes the snapshot back (or deletes the row
+  when there was none), and only while the change is still what the row
+  shows (409 otherwise).
+- **Assigning writes the library picture into the category's row** with a
+  version at least a whole second past the last (the URL carries seconds),
+  so the app sees a new URL at once. Nothing is deleted: the bucket names a
+  picture by its bytes, and `ThumbnailStore._release` now keeps any object
+  the library names. `move_pictures_to_bucket` moves the library's inline
+  pictures too.
+- `sync` is the backfill: every live picture filed once, shallowest
+  category first (so it becomes the origin), duplicates merged, run again
+  it changes nothing. It runs before the library or a popup is read, and as
+  `python tools/thumbnails.py library`, which prints the counts.
+
+**The upload gate is strict** (`thumbnail_library.SPEC`, `check`): JPEG, PNG
+or WebP decided by the first bytes (a GIF called .png is a GIF), never
+SVG or GIF or an animated picture, 4:3 within 1%, at least 480x360 (the
+stored size), at most 12 MB (`MAX_UPLOAD_BYTES`). Larger is scaled down to
+480 wide keeping its own shape - never cropped, stretched or scaled up -
+and re-encoded as WebP, which drops metadata. Every refusal has its own
+sentence built from the spec. The spec, sentences included, is sent to the
+browser, which runs the same checks first (`admin_ui/thumb_logic.js`); the
+server is the gate. A file already in the library is reused, and the popup
+says so. The existing `/admin/thumbnails` upload (§813) is unchanged: it
+still centre-crops, and Brady may want it on the strict gate too.
+
+**The popup.** A category's name, or a facet's heading (facets have
+pictures of their own), opens a `<dialog>`; the chevron still only opens the
+branch (the name's click is cancelled before `<summary>` toggles). It shows
+the picture at its own shape, its size and type, its date, "Also used by N
+other categories" (a tooltip says they keep it), the picture it borrows when
+it has none ("Inherited from ..."), extra pictures read-only, and a repaint
+waiting for review. **Upload a thumbnail** and **Choose from existing
+thumbnails**. An allowed file replaces the picture at once with Undo for ten
+seconds. `?category=` in the address reopens it.
+
+**The browser is a page inside /admin (`#thumbs`), not a separate URL.**
+`/admin` ends the admin session on every load (deliberate), so a page of
+its own would have meant signing in again on the way back. It opens on Best
+matches for the category (Section 10's weights in `thumb_logic.js`, each
+tile with its reason), then every thumbnail: a "Search within" rail of the
+eight facets and their level-1 children only (a deeper category's pictures
+roll up), counts with zeros dimmed, a search over titles and the names of
+every category wearing or first given a picture, and A to Z (natural), Color
+(12 hue bands of 30 degrees light to dark, then neutrals below saturation
+15), Newest/Oldest (undated last) and Random (a seeded order that survives
+search and scope; only Shuffle again changes it). Choosing asks first, then
+returns to the popup with Undo. Scope, search and sort are in the address;
+the sort is remembered. Tiles are drawn 120 at a time as the grid scrolls:
+with 1,072 pictures a keystroke redraws in under 50 ms (it was 210 ms
+drawing every tile).
+
+Tests: `test_thumbnail_library.py` (the gate's every allow and deny,
+processing, colour, the backfill twice, the bucket keeping a replaced
+picture, every endpoint admin-only, upload, reuse, undo to a picture and to
+none, a stale undo refused, choosing leaves others alone, the old upload
+page still works) and `test_thumbnail_browser_js.py` (node: rail roll-up,
+search by wearer's name, every sort, the shuffle, the browser's sentences
+word for word against the server's, best matches and its tie-breaks).
+**Not verified here:** against the real bucket and real painted pictures,
+and how long the iPhone app takes to show a changed picture (its URL
+changes at once; any client-side cache of the tile payload is the delay).
+
+## 924. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16)
+
+Written as §923; Main took §923 (category thumbnails) the same day, so
+it is §924 here.
+
+**Asked.** The owner, 12.16: "Start phase 3" of `beta-invite-onboarding-spec.md`,
+after phase 2 (§922) merged. Phase 3 catches people who stall: one reminder
+email a day after being let in, to anyone who has not opened the app, and
+each invite's furthest step on the waitlist admin. The launch switch was
+already dropped (phase 1 ships the App Store button); the five
+over-the-shoulder sessions are the owner's.
+
+**What changed.**
+
+- **The reminder** (`app._queue_reminders`, `_reminder_owed`;
+  `waitlist.NOTIFY_REMINDER`; `waitlist_notify.reminder_body` /
+  `reminder_html`). The notice drain's five-minute loop first queues a
+  reminder for every account that:
+  - was let in between one and seven days ago;
+  - was sent the let-in email (an outbox `notify_email` row finished with no
+    error), so never an admin let in at sign-up, and never ahead of a
+    let-in email that mail is still retrying;
+  - has no first-run stamp (no iPhone app open, no listen);
+  - has not signed in or been seen since the grant (`last_login`,
+    `people.last_seen`);
+  - is neither suspended nor a demo.
+
+  The same drain sends it. **Once per account, ever:** the outbox row is the
+  record. Before sending, the drain asks `_reminder_owed` again. One that is
+  no longer owed, or whose account is no longer let in, is kept as
+  `skipped: ...` (`Waitlist.mark_skipped`), so the admin can tell it from
+  one that went, and it does not count as refused.
+  Email only: the let-in text is the one text (§597). It carries the same
+  steps as the let-in email and the free-month link as one line. Nothing
+  about the account but its own name.
+- **Why the seven-day window and the "seen" check.** Accounts let in before
+  phase 2 have no first-run row, however far they got. Without these, the
+  first deploy would have emailed everyone ever let in, including people
+  already using FAM. A visit or sign-in since the grant is the evidence
+  available for them.
+- **The invite funnel** (`GET /api/admin/waitlist/funnel`, the Invite funnel
+  card on `/admin/waitlist`). Each let-in account shows its steps:
+  - invite opened, claimed and install tapped, from the visit it claimed;
+  - let in;
+  - app opened, listen started and listen finished;
+  - its furthest step and its reminder's state.
+
+  Unclaimed invite visits appear behind a checkbox. The headline is the
+  share of let-in accounts reaching a first listen, and the median hours,
+  over accounts let in since `FirstRun.since()`. That is a new
+  `first_run_meta` row, written once: the earliest stamp already on record,
+  else the boot time. Older accounts show their app steps as "unknown" and
+  form the **baseline**, from their first play in `events`
+  (`EventStore.first_of`).
+- **Found on the way, a phase 2 leftover.** The let-in email still said
+  "tap Log In at the top right" for the iPhone, and phase 2 took that button
+  away. The iPhone steps (App Store and TestFlight) now say Continue with
+  Apple or Log in with email, with a drawing of that screen
+  (`_picture_app_door`). The web's step and picture are unchanged, because
+  the web door still has Log In there.
+
+**Tests.** `tests/test_invite_phase3.py` (10): one reminder, once; each kind of
+account that is not reminded; none before the let-in email has gone; the
+re-check before sending; one for an account no longer in is skipped; the wording;
+the let-in email's iPhone step; the funnel's rows, headline and baseline;
+admin only; `since` written once. `tests/test_let_in_email_744.py` now
+expects the app's first screen on the iPhone steps.
+
+**Open.** The reminder only sends where mail is configured (production).
+Staging sends nothing. Phase 0's recorded run, baseline, invite message and
+help contact, and phase 3's five sessions, are the owner's.
+
+## 925. Episode quality, phase 2: the text handed to the voice is words (2026-12-16)
+
+Phase 2 of the owner's 12.15.26 plan (`docs/EPISODE_QUALITY_PLAN.md`; its
+file names say `_917`, which is §921 and §925 here - Main took §917-§920 and §922-§924).
+Everything here runs on the app server: no worker rebuild, no cache key, and
+kept audio keeps its old reading until it is voiced again. The voice's
+generation settings are not touched anywhere.
+
+**P2.1 - the gaps in the plan's section 4.3.** Each row was reproduced on the
+commit before this one; one differs from the plan, and the code wins:
+`48,712.35` did not come out "forty-eight,seven hundred..." but "forty-eight
+thousand seven hundred twelve.35" - `_DECIMAL` refused a number followed by
+a full stop (`(?![\d.])`), so "It rose 3.5." was broken too. Now, in
+`spoken_text.py`, each with its pattern and its own comment:
+- a grouped decimal is one number; a full stop after a decimal ends the
+  sentence;
+- `Jan.` ... `Dec.`, `Sept.` before a digit are the month's name;
+- `Mt.`, `Gov.`, `Sen.`, `Rep.`, `Gen.`, `Prof.` before a capital; `St.` is
+  Saint before a name and Street after a capitalised word that itself
+  follows a lowercase word or comma (so "In St. Paul" stays a saint);
+  `Jr.`/`Sr.` after a name; the full stop is kept when it also ended the
+  sentence (end of text, or before a word that opens sentences: "Main St.
+  Then he left"), never before a name ("the Wall St. Journal");
+- units after a number: km/h, kph, mph, km, cm, mm, kg, lb(s), ft, ms, pts,
+  bps, °F, °C, ° spaced or glued; m, g, in, s, x only glued, s only after a
+  decimal (so "his 30s" and "the 1990s" stay decades); glued m is a million
+  before a counted plural or "people" ("5m people"), except "hurdles";
+  `4x100m` is "four by one hundred meters"; one is singular;
+- €, £ and ¥ read as $ is, with bn, m, k and scale words, and pence/cents
+  as the dollar's;
+- a range of percentages or figures joined by a hyphen or dash, with "to"
+  (`4.25%-4.50%`, `10-15 percent`, `3.5-4.2`); whole-number pairs stay with
+  `_PAIR` and `_RECORD`, which tell a score from a record;
+- `6'2"` is "six foot two";
+- `=` between words or figures is "equals";
+- a short word in capitals for emphasis (`NOT`, `ALL`, `NEW`) is the word.
+  The plan says "a dictionary word that is not a listed initialism"; at two
+  and three letters the dictionary holds "us", "it", "who" and "sec", so it
+  is a list (`SAID_FOR_EMPHASIS`) - the reason `_said_as_word` never asks the
+  dictionary below four letters.
+- Found on the way: "in his 30s" read "thirty s"; it is "thirties".
+One existing expectation changed on purpose: "1.5x" is "one point five
+times" and "3.5mm" is "millimeters" (`tests/test_spoken_text.py`). Known
+limits: a unit before a noun is plural ("a ninety degrees turn", "the four
+hundred meters hurdles"); `+` is left for the residue report.
+
+**P2.2 - the voice-text check** (`rule:voice-text-is-words`, new). After
+`speakable(respell())` in `_speak_chunk` and `_speak_one`,
+`spoken_text.residue` names any token holding something other than letters,
+apostrophes, in-word hyphens, spaces and `. , ? !`, and
+`pipeline._note_voice_residue` records one NOTICE, "voice text residue",
+per episode, with the tokens and the question. The chunk is voiced as it is.
+Where the plan and the code disagree: the plan allows quotes and brackets
+only; colons, semicolons and ellipses are allowed too, because Chatterbox's
+own `punc_norm` makes them pauses and they are in most episodes - reporting
+them would bury the digits and symbols the check exists to find. /admin's
+Voice bank page has **Symbols the voice was handed** (`/api/admin/voice-residue`,
+`pipeline_errors.residue_tokens`): each token by how many episodes reported
+it in two weeks, beside the words the voice may not know. The notice has
+its explanation in `pipeline_errors.EXPLAIN`. `tools/script_audit.py` keeps
+its own, stricter test of kept sentences (§921), which also flags quotes.
+
+**P2.3 - words are counted as they are said.** `episode_length.count_words`
+counts `speakable(text)` (markers stripped first, as before), so budgets,
+the valve, the time fit and calibration all see "48,712.35" as eight words,
+not one. Plain prose skips `speakable` (`_NEEDS_SAYING`: a digit, a symbol,
+two capitals, a dotted abbreviation) and the said form is cached
+(`lru_cache`, 4096), about 2 ms for a 450-word script. No expectation in
+`tests/test_episode_length.py` changed. Re-run `tools/length_calibrate.py`
+after this ships: measured WPM rises a little, because the same audio now
+holds more counted words.
+
+**P2.4 - ask the tokenizer.** `tools/script_audit.py --characters FILE` writes
+every character the voice was handed in the window (code point, character,
+count); `python verify_voice.py --tokenizer [FILE]`, on the worker, asks the
+production model's tokenizer which of them it reads as its unknown token
+(the built-in sample of accented Latin letters and marks without a file).
+It reports and changes nothing; folding accents is decided on its answer.
+Nothing here can run it (no model).
+
+**P2.5 - two voices' speed, built and off.** `episode_length_config.json`
+gains `voice_speed` (empty: off) and `voice_speed_proposed`
+(`{"ellie-scottish": 1.22, "sinco-aussie": 0.87}`). `PaceLeveller.level`
+takes the voice's speed, multiplies it into its own correction and stretches
+once (WSOLA, pitch unchanged, `[speed-pitch]`), clamped to 0.75-1.35
+(`pace_level.VOICE_SPEED_RANGE`); with levelling off the voice's speed still
+applies; `pipeline._voice_speed` asks for the speaking voice (the house voice
+when none is named). The plan's section 9: "Before P2.5 ships, give me the
+two voices at both speeds to hear" - so /admin's Voice bank page has **Voice
+speed (not on yet)**: the same three sentences (a score, a name, a turn) in
+each proposed voice at 1.0 and at its speed, made as an episode is
+(`expression_trial.take(speed=...)`, `/api/admin/voice/speed`) and kept
+nowhere. It goes live when the numbers are copied into `voice_speed`.
+
+**P2.6 - not built.** The median voice landing on 1:30 (`voice_wpm` 168.6,
+`target_wpm` reading it, `voice_wpm_by_voice`, `said_ratio` per voice) is
+computed from the rates *after* P2.5. Raising the writer's target to 168.6
+while ellie still reads at 131 would hand her scripts she cannot finish in
+the time, so it waits for P2.5 to be heard and switched on.
+
+**Also:** `tools/script_audit.py` put `tools/` first on `sys.path`, as did
+`tests/test_script_audit_921.py` and `tests/test_length_report.py`; `tools/`
+holds its own `trending_bank.py` and `voice_bank.py`, so a test run that
+imported either afterwards got the tool's module (`trending_bank` has no
+`reset`). Those three now append instead. Several older tests still insert
+`tools/` first; they pass in the full run because the app's modules are
+imported before them.
+
+**The review before the PR** found two misses in the street rule and fixed
+them: "at 123 Main St." (a house number before the name) and "Main St. is
+closed" (a street opening the text) both kept "St."; at the start of a text a
+lowercase word after "St." makes it a street and a capital makes it a saint,
+so "In St. Paul" stays a saint. With `voice_speed` empty, `_voice_speed`
+now answers 1.0 before asking which voice is speaking.
+
+**Main's own test.** `tests/test_off_the_loop_761.py` failed on Main after
+§922 (its pin named `/api/auth/me`'s old threadpool call); Main fixed it in
+§924, and Main's version is kept.
+Also in the review: `count_words`' docstring said "nine" words for
+`48,712.35`; it is eight. Two rows of `test_spoken_text_925.py` were in the
+wrong block ("5m people" is new; "the US ... WHO ... AI" was already right);
+run against Main's code, every gap row fails and every already-right row
+passes.
+
+**CLAUDE.md** had 2 bytes of its 40,000 left; the new rule's line was paid for
+by tightening the Voice paragraph's wording (`<<SAY:>>` lines, no longer the
+canonical form spelled out, since §921 takes every form).
+
+Tests: `tests/test_spoken_text_925.py` (every 4.3 row, the rows already right,
+and counting), `tests/test_voice_residue_925.py`,
+`tests/test_tokenizer_check_925.py`, `tests/test_voice_speed_925.py`.
+
+**For the owner:** listen on /admin, Voice bank, Voice speed: ellie at 1.0 and
+1.22, sinco at 1.0 and 0.87. If ellie smears at 1.22, 1.15 (about 151 a
+minute) is the fallback. On the worker: `python tools/script_audit.py --days
+14 --characters voiced_characters.txt` where the data is, then `python
+verify_voice.py --tokenizer voiced_characters.txt` on the GPU worker.
+
+## 926. The category icon audit: every category named, no placeholder in the tree (2026-12-16)
+
+Numbered §917 on its branch; Main took §917-§925 meanwhile, so it is §926 here,
+and the logos that followed it are §927 (their tests `_927`).
+
+**The owner's report** (`FAM-icon-audit-plan.md`, a screenshot of "Pick
+what you care about"): Technology drew the news card, Business & Finance
+and Stocks & Economy drew one chart, Health & Fitness a stethoscope, and
+the picked tray read ball, card, logo, logo, basketball, grid, card, grid,
+grid, grid.
+
+**Why.** Seven mappings chose icons and disagreed. The door (onboarding)
+ignored the catalogue's own `icon` and read a catalogue label with its own
+word list (`WORD_ICONS`, `Door.swift`'s `wordIcons`): "Technology" matched
+nothing and fell to the card; "finance" matched the chart. Big Tech was
+named the grid (`apps`) and every company under it inherited it.
+`mixes._ICON_FOR_TAG` and `topics.TOPIC_BANK` named drawings that do not
+exist ("sports", "business", "tech", "music", "food", "world"), which
+`catIcon` draws as the card. 364 sibling duplicates, 38 placeholders.
+
+**Phases 1-3** (b761ec2): the inventory of every selectable category
+(`docs/icon-audit.md`, `docs/icon-audit.csv`, 2,070 rows), flags, a
+proposal for each, contact sheets (`docs/icon-audit/before/`), built by
+`tools/icon_audit.py` from the seed and from production's tree (seed,
+migration §827, additions §834) in throwaway databases.
+
+**Phase 4, on the owner's "Approve proposals":**
+
+- `subject_icons.NAMED` is the single source: every heading and subtopic
+  of both trees and every catalogue label, ~830 names; the selection rules
+  (the plan's section 6) are a comment above it. Children of
+  `HOLDS_NAMED_THINGS` headings (leagues' teams, Big Tech's companies, a
+  region's countries) are the only inheritors: logo first, then their
+  heading.
+- `topics.INTEREST_CATALOGUE`'s icon column equals `subject_icons` (a
+  test), every one distinct.
+- `/api/follow/tree` carries `icons` for the catalogue labels; the web's
+  `logoOf` and iOS's `DoorModel` (`catalogueIcons`, `FollowTree.icons`)
+  read them after the tree's own. The word list is left for typed topics.
+- `mixes._ICON_FOR_TAG` names each facet's tab drawing; the topic bank's
+  undrawable names are drawable; `_icon_for_tags` falls to the globe.
+  `topics_chosen` gives a followed tree subject its drawing, not the card.
+- 126 Lucide glyphs vendored beside `CAT_ICONS` (ISC, same notice, same
+  1.6 stroke, inner SVG only; `package`'s polyline as a path); 15 the
+  audit proposed were drawings FAM already had under its own name and use
+  that name. `tools/ios_icons.py` and the tests now read names with
+  digits (`music-2`, `disc-3`), which they silently skipped.
+- Style unchanged: no CSS, size, stroke, colour, gradient or container
+  touched.
+- Two seed-only proposals changed when the guard found sibling clashes the
+  audit had missed: Foreign Policy compass (was to share the globe with
+  United Nations), Parliament building (was to share people with Political
+  Parties); and two whose proposed Lucide name was a glyph FAM already had
+  under its parent's name: Weather Storms cloud-rain, Founding Revolution
+  file-signature.
+
+**Guard:** `tests/test_icon_assignments.py` builds both trees as the
+endpoint dresses them and fails on a category with no name of its own, a
+fixed node on the grid or the card, sibling glyph clashes outside
+`ALLOWED_TWINS` (Presidential/National Election, Medicare/Medicaid in the
+seed; NBA/WNBA, which wear league marks first), a catalogue icon that is
+not `subject_icons`', or a door client that stops reading `icons`. About 40
+seconds (the migration), once per module.
+
+**Counts** (`tools/icon_audit.py`; after: `--after`, `docs/icon-audit-after.csv`,
+`docs/icon-audit/after/`): FALLBACK 38 -> 0, FALLBACK-LOOKALIKE 10 -> 0,
+SPLIT_MAPPING 49 -> 0, MISMATCH 17 -> 0, PARTIAL 2 -> 1 (Wearables & VR keeps the goggles, listed), DUPLICATE 364 -> 4
+(the two allowed seed pairs), subjects INHERITED -> 0 (teams, companies,
+people, places still inherit by design), MISSING_LOGO 356 unchanged.
+
+**Not done, for the owner:** company and person logos (no pipeline: Apple,
+Google, Microsoft, Nvidia share Big Tech's glyph in the tray); MLS and
+motorsport team logos. Listed in docs/icon-audit.md.
+
+**Decided by the owner (2026-12-16): "Keep the mirror ball."** Dance keeps
+`disco` in the catalogue and the seed tree; with the region lenses, every
+ILLEGIBLE row is now accepted.
+
+**Decided by the owner (2026-12-16): "Accept the region lenses as they
+are."** Africa, Americas, Asia, Europe, Australia & Pacific and Middle East
+keep their map lenses, and the places under them wear their region's; the
+ILLEGIBLE flag on those rows is accepted, not open.
+`test_the_regions_draw_their_own_map` pins the lenses.
+
+**Decided by the owner (2026-12-16): "Keep the faith glyphs as they are."**
+Islam a crescent moon, Judaism a five-point star, Hinduism a flame,
+Buddhism a flower, Christianity a cross, Religion the praying hands; no
+longer low confidence. `test_no_faith_wears_anothers_building` pins them.
+
+## 927. Logos in the topic picker: MLS, motorsport and companies (2026-12-16)
+
+The owner, after §926's audit and COMPANY_LOGOS.md: "Go with those
+choices" - MLS and motorsport first, through TheSportsDB; company logos in
+the topic picker only, never on episode pictures; people keep their genre
+glyph; companies from Wikimedia Commons through Wikidata, not a paid API.
+
+**MLS, F1, IndyCar, NASCAR.** Four more leagues in `episode_logos.LEAGUES`
+(4346, 4370, 4373, 4393, read from TheSportsDB's live API on 2026-12-16).
+Their sides come from `followable_teams.PICKER_SEEDED`; motorsport's
+entry names are long ("Mercedes-AMG PETRONAS Formula One Team"), so
+`ALSO_CALLED` names each, and `ALSO_CALLED_IN` keeps Team Penske's IndyCar
+and NASCAR rows apart. Live match that day: MLS 30/30, F1 11/11, NASCAR
+14/14, IndyCar 10/11 (Prema Racing is not in TheSportsDB's list; it waits
+on /admin as any miss). These four are `PICKER_ONLY`: their names are kept
+in a separate index that `for_team` reads under its own league and that
+episodes never read, because "Ferrari", "Mercedes", "Audi" and "Williams"
+are carmakers and surnames before they are teams.
+`tests/test_picker_logos_927.py`.
+
+**Companies.** `company_logos.py`, the same `LogoStore` under the group
+`companies`:
+- Which item a company is: the committed `data/company_qids.csv`, drafted
+  by `tools/company_qids.py` from each company's English Wikipedia article
+  (`Special:ItemByTitle`), never searched at serve time. A row is
+  `proposed`, `no-logo` (an item with no P154), `check` (no article found;
+  a person fills it) or `none` (a topic under a company heading:
+  Ransomware, Esports).
+- The file: P154 (preferred, else the newest current statement) rendered by
+  Commons at 512 px (`Special:FilePath`), stored, never hotlinked. Its
+  licence (Commons' `LicenseShortName`) and the item's label are shown on
+  /admin/episode-logos, so the approver sees what they approve. Every file
+  is pending; only live is drawn.
+- Weekly, one Wikidata request per 10 ids (a whole item, every statement,
+  can be a megabyte) and one Commons request per 50 files, a 30-second
+  timeout (no listener waits), a download only when the file changed;
+  counted under `wikidata` in `provider_usage` (Commons' host added
+  there). A run whose Wikidata read failed is recorded for /admin but is
+  not the week's: it is tried again within six hours. Staging fetches
+  nothing: `spend_guard` forces `WIKIPEDIA=0`, and `configured()` checks
+  both. A company run never counts as the teams' weekly run. Run with
+  "All" on the review page reads the companies too.
+- Drawn: `episode_logos.dress_follow_tree` gives a company entry its logo
+  only under the heading its table row names (a "Target" elsewhere is not
+  Target Corporation), and `logo_ground: dark` for a pale mark. Both
+  clients already read `logo` and `logo_ground` on any row: no client
+  change. `for_episode` never reads the group.
+- `tests/test_company_logos_927.py`, stubbed network, and the guard:
+  every company the audit lists has a row in the table.
+
+**Not verifiable here:** this container's address is rate-limited by
+Wikidata's API (429) and cannot reach Commons' image host, so no company
+file has been downloaded; the first production run (or Run on
+/admin/episode-logos, Companies) is the first. The table's ids were read
+from the live item pages here and are for a person to check.
+
+## 928. CI's Postgres jobs failed before a test ran: Docker Hub's pull limit (2026-12-16)
+
+On PR #551 and on Main the same evening, all three `postgres` jobs failed
+in under 25 seconds: starting the `postgres:16` service, Docker Hub
+answered "429 Too Many Requests" for the token (anonymous pulls are
+limited per address, and GitHub's runners share addresses), three times,
+and the job stopped. No test ran; nothing in the code was at fault.
+
+The image is now pulled through Google's mirror of Docker Hub,
+`mirror.gcr.io/library/postgres:16` (the same official image; it served
+the manifest without a login when checked here, where AWS's mirror of
+it, `public.ecr.aws`, answered 429 once). `.github/workflows/ci.yml`
+says why beside the line.
+
+## 929. Episode quality, phase 3: the close is kept, in code (2026-12-16)
+
+**The problem** (`docs/EPISODE_QUALITY_PLAN.md`, Phase 3). A search or Go
+Deeper script that ran past its words was cut by the clock at a sentence
+boundary (`fit_to_budget`, §903's `_note_cut_at_length` notice): the listener
+heard the opening and the middle and never the ending the writer meant. The
+writer was told "the time is a ceiling: the voice stops at it", which is true
+and no help - it cannot count its own words. A browse episode's structured
+reader has kept its close since §882; prose had nothing.
+
+**P3.1 - the reader holds the end.** `_ScriptReader` now has a budget and a
+reserve (`_close_reserve`): the plan's `word_budget` (what the clock allows at
+the planned rate, and the number the prompt names) and the close's allowance,
+`structure("search").close.max_words` (35, at most a third of the budget).
+Every sentence still meets every guard as it is read. Past `budget - reserve`
+words, a sentence that passed them is *held*, not spoken; the opening never is.
+At `finish` the held sentences go through `episode_length.keep_close`: all of
+them if they fit; otherwise the last one or two (as many as fit) and, before
+them, the body from the top while it fits - so the close is the last thing
+heard and what goes is the bottom of the middle. A close too long to fit is
+dropped and the last body sentence said ends it. `trimmed_words` goes on the
+episode's length record and a NOTICE ("the body was cut to keep the close")
+on /admin's errors.
+
+- The word valve (`over_budget`) now stops *reading* only at twice the budget;
+  it never decides what is said. `read_words` (spoken + held) is what a
+  continuation's room is counted from.
+- Off for a structured script (its own reader keeps its close), a
+  content-driven plan (its checks and one repair, `settle_length`, own its
+  length) and the continuation reader (its room is counted by its caller).
+- The tandem (§456) is one reader across the hand-over, so a second call that
+  runs long keeps its own close. The batch path reads with the same reader.
+- With the reserve on the clock should never cut; `_note_cut_at_length` is an
+  ERROR now, a fault rather than the design. `CLOSE_RESERVE=0` restores the
+  ceiling and the notice exactly.
+
+**P3.1b - a kept script in a slower voice.** A kept search plays in its kept
+voice unless one is picked; a script written for a quick voice and played in
+a slow one ran out of clock. `pipeline._kept_close`, before the first chunk of
+a replay (a tap's cache hit and the voicing ahead): when the script's words
+run past what the playing voice says in the plan's time, the same
+`keep_close`, the opening always kept. The kept row is not rewritten (the
+voicing-ahead still compares the row against the script it read).
+`stats.trimmed_words` records it; browse rows are left to `_kept_length`. The
+voice's rate is `episode_length.voice_rate`: `voice_wpm_by_voice` (new, empty -
+P2.6 fills it once each voice is measured) else `voice_wpm`, times
+`voice_speed`. It acts only for a voice whose rate is measured
+(`voice_rate_known`): the full check showed a guessed rate trimming replays
+the clock would have fit (three cache-hit tests), so until P2.6 measures the
+voices a replay is left to the clock as before.
+
+**P3.3 - the prose frame, measured.** `structured_script.prose_record` reads a
+prose script's paragraphs (blank lines) as lede, nut graf, body and close and
+records, on `measures.length.structure`: sentences and words per part,
+`over_limit` (sentences past a part's maximum, and sentences over the word
+limit), `long_sentences`, `repeats` (`StructuredStream.repeats`' measure, now
+`repeats_in`, shared) and `trimmed_words`; `framed` says whether it had all
+four parts. Report only. The LENGTH log line carries `trimmed_words`,
+`repeats` and `framed`.
+
+**P3.2 - the writer is told what the code does** (prompt change;
+`tests/fixtures/legacy_prompts.json` regenerated on purpose). In
+`selected_structure` "The time is a ceiling: the voice stops at it" becomes
+"Put a blank line between the parts. Past N words the body is cut from the
+bottom; the close is always spoken, so it must lean only on the lede and the
+nut graf." For episodes of 1 to 2 minutes the "resolving early is rare ... look
+again at the evidence" paragraph becomes the browse wording, "About N words is
+normal, not a minimum" (decision D3b). Off, both are as they were.
+`test_implementations_286` now pins the old paragraph at 3 minutes and the new
+one at 2.
+
+**Where the plan and the code disagreed:** the plan reserves the close against
+"the playing voice's rate"; there is no per-voice rate yet (P2.6 waits on the
+owner's ear), so the reader's budget is the plan's `word_budget`, and
+`voice_rate` reads an empty `voice_wpm_by_voice` until it is measured.
+
+**Found by the full check:** the valve's flag fell back to false once the
+held sentences were released, so a writer FAM stopped read as one that ran
+out of room (`test_pipeline_health_271`); `read_total` counts every word read
+and keeps it. `test_endings_921`'s stream-valve test also pins the old valve.
+
+**Changed tests:** `test_endings_921`'s valve test and
+`test_first_sentence_twice`'s budget test now pin the old valve with
+`CLOSE_RESERVE=0` (the valve no longer decides what is said);
+`test_tester_feedback_693` pins ERROR with the reserve, NOTICE without.
+
+Tests: `tests/test_close_reserve_929.py` - a script at its budget said whole;
+at 140% the middle goes and the close is last; a close that cannot fit is
+dropped; the opening never held; guards see every sentence; the valve; off;
+the tandem across the hand-over; the batch path; a 300-word kept script at 131
+words a minute ends on its own last sentence and at 206 is said whole; the
+prose frame; the prompt.
+
+**Phase 3's success test** needs paid runs: `tools/length_eval.py` extended to
+search and Go Deeper at 1, 1.5 and 3 minutes, through `writing.yml`, on the
+owner's yes.
+
+## 930. Episode quality, phase 4: one contract (2026-12-16)
+
+`docs/EPISODE_QUALITY_PLAN.md` phase 4. Every writer (the JSON reader, the
+new tagged reader, prose) was judged by its own checks, and the prompts said
+the same rules three ways. Now one contract judges every script and each
+rule is written once.
+
+**P4.3, one contract** (`episode_contract.py`, `rule:one-contract`):
+`Script` (lede, nut graf, body paragraphs, close) built `from_sentences` or
+`from_prose`; `check(script, kind)` never raises and returns `Violation`s
+with codes (`CODES`): the frame checks moved word for word from
+`StructuredStream.violations`, plus the ending (`unterminated_end`,
+`close_question`, `recap`), sentences over `structure(kind)`'s
+`max_sentence_words`, repeats, and voice-text residue
+(`spoken_text.residue`). `StructuredStream.violations()` delegates to it;
+`record()` and `prose_record` carry the `contract` codes;
+`tools/script_audit.py` and `tools/length_eval.py` report them ("contract
+clean" is an acceptance row).
+
+**P4.1, the doctrine** (decisions D2, D3a): the close, attribution and
+numbers rules are each one constant in `script_generator.py`
+(`CLOSE_WHAT`/`CLOSE_DEFINITION`/`the_close(kind)`, `ATTRIBUTION`,
+`NUMBERS_RULE`) that every prompt renders - system, content, structured,
+roundup, continuation. Numbers are now in digits, as a newspaper prints
+them; the voice says them (§925 made that safe). "Do not state your
+conclusion" is **reversed on purpose**: the opening is the lede (what
+happened, in particulars) then the nut graf (why it matters now); the old
+rule argued with the four-part frame every episode is held to. The three
+ending bullets are one ("Never tease, forecast or recap", the banned phrases
+still named). `SYSTEM_PROMPT` is 7,733 characters, under the 7,800 guard.
+`rule:no-inverted-pyramid` has a Current note.
+
+**P4.4, small contracts**: the roundup's and the continuation's sentence
+limit and close come from `structure(kind)`, not prose copies.
+
+**P4.5, SAY**: a structured plan's pronunciation block asks for every `<<SAY:>>`
+line before the JSON object (or before `<angle>`), whichever sentence first
+says the name.
+
+**P4.7, the planner fits the frame**: for a structured kind (not the
+roundup) `episode_length.decide` holds beats until their words fit
+`structure(kind).body_max_words`, and the budget is its `target_words`.
+
+**P4.8, tagged sections** (`TaggedStream`, `STRUCTURED_FORMAT`): the writer
+can answer in `<angle>`, `<lede>`, `<nut>`, `<points>`, `<body><p>..</p></body>`
+and `<close>` instead of a JSON object, read by the same contract.
+Forgiving: case-insensitive tags, aliases via `canonical_key`, a `{` before
+any tag hands over to the JSON reader, a closing `<<TITLE:>>` line ends an
+open section, unknown tags are not spoken, loose body text becomes
+paragraphs, a cut-off section's tail is handed on. **Off**:
+`STRUCTURED_FORMAT=json` is the default until P4.2's examples teach the tags.
+
+**Where the plan and the code disagreed:** the plan's contract would refuse a
+script; the reader cannot unsay what was voiced, so the contract records and
+the one revision ahead of the tap (`_structured_revision`) is asked to fix
+it - which now also covers `close_question`, `recap`, `unterminated_end` and
+residue.
+
+**What waits:**
+- **P4.2** (the examples rewritten to the frame, `test_examples_obey_917`,
+  `VOICE_SHAPE` on, `STRUCTURED_FORMAT=tags` as default) waits for the
+  episodes the owner marks good and bad. Until then `examples/` may still
+  teach numbers in words; the prompt rule wins where they meet.
+- **P4.6** (the latency of tags against JSON) needs a paid
+  `tools/latency_probe.py` run through `writing.yml`, on the owner's yes.
+
+**Changed tests, on purpose:** `test_pipeline`'s
+`test_the_opening_must_not_state_the_conclusion` became
+`test_the_opening_is_the_lede_and_the_nut_graf` (D3a);
+`test_voice_shape_790` and `test_length_planner` read the shared constants;
+`tests/fixtures/legacy_prompts.json` regenerated. The double check found
+`CONTENT_HOW` still saying "close in the two sentences" after the two-sentence
+close became the one definition; it now says "write the close and stop".
+
+Tests: `tests/test_episode_contract_930.py`, `test_small_contracts_930.py`,
+`test_tagged_script_930.py` (twins of the JSON cases, the forgiving cases,
+the default stays JSON, the tags prompt and revision), and two P4.7 tests in
+`test_episode_length.py`.
+
+## 931. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16)
 
 **Seen.** `/admin`, the week to 12.15: "the score check removed a sentence"
 on 52 episodes in 7 days, as often as the clock cut an episode short. The
@@ -55269,7 +56102,7 @@ more short episodes until S1.2 stops misreading them; `rule:cutoff-guards`'s
 continuation and keep floor are what catch that. S0.3, the labelled set,
 waits on the owner's paste; S2 on SD1, SD2 and SD5.
 
-## 922. The score check, S1.2: three patterns stop matching what they are not (2026-12-16)
+## 932. The score check, S1.2: three patterns stop matching what they are not (2026-12-16)
 
 **Why.** D11's F1 (`docs/SCORE_CHECK_PLAN.md`): ordinary sports sentences
 were read as a score, a period or who is ahead. With a correct final on the
@@ -55320,7 +56153,7 @@ held when said as "9-4". A tennis episode's set scores are not held at all
 now, by the plan: BALLDONTLIE's tennis scoreboard, if one is on the plan,
 does not vouch for them either.
 
-## 923. The score check, S1.3: it asks whose sentence it is (2026-12-16)
+## 933. The score check, S1.3: it asks whose sentence it is (2026-12-16)
 
 **Why.** D11's F4 (`docs/SCORE_CHECK_PLAN.md`): one game's scoreboard
 judged every sentence of the episode. A final board made any period
@@ -55374,7 +56207,7 @@ passed; one failure, `tests/test_stock_store_902.py::
 test_a_redeploy_starts_with_its_charts`, fails the same on `Main` at
 7a97bf1 run today - a clock-dependent test outside this work, left alone.
 
-## 924. The score check, S2: reporting owns every other game (2026-12-16)
+## 934. The score check, S2: reporting owns every other game (2026-12-16)
 
 **Decisions** (the owner, 12.16, on `docs/SCORE_CHECK_PLAN.md` section 6,
 "Yes all three"): SD1 - one dated source naming the team vouches for a
@@ -55419,7 +56252,7 @@ give are allowed when reporting states them and the game is final.
 - *S2.2.* A period said of a game the board does not own - or with no board
   - is no longer held when a dated source reports that game as decided (a
   result word, no period, nothing said as now) for every side the sentence
-  names. That is where §923's held periods ("The Yankees scored twice in the
+  names. That is where §933's held periods ("The Yankees scored twice in the
   top of the ninth", "Sinner dropped the second set") are now told. A live
   state is never taken from reporting: a period said as now, who is ahead,
   "under way" are held as before. A preview says nothing is over.
@@ -55443,14 +56276,14 @@ the fourth quarter this year" is still mended to "...this year" with no
 scoreboard: "this year" is not history to the guard, and making it so would
 let "their fourth win this season, 24-17" past the score check.
 
-## 925. The score check: a period with no scoreboard stays held (2026-12-16)
+## 935. The score check: a period with no scoreboard stays held (2026-12-16)
 
 **The owner, 12.16**, asked whether a period said with no scoreboard should
-stay held unless reporting says the game is over (§923's deviation from
+stay held unless reporting says the game is over (§933's deviation from
 `docs/SCORE_CHECK_PLAN.md` S1.3, which would hold only a period said as
 now): **"Keep it held."**
 
-So the rule stands as built in §923 and §924: with no scoreboard, or in a
+So the rule stands as built in §933 and §934: with no scoreboard, or in a
 sentence about another game, a period is removed (or cut from its sentence)
 unless a dated source of a search grade reports that game as decided
 (S2.2); a period said as now, who is ahead and "under way" are removed
@@ -55462,7 +56295,7 @@ when reporting says the match is over (`test_s22_...`).
 No code changed but a comment in `score_guard.why_not` naming this
 decision, and the plan's S1.3 is read with it.
 
-## 926. The score check, S3: the scoreboard's own game, however it is said (2026-12-16)
+## 936. The score check, S3: the scoreboard's own game, however it is said (2026-12-16)
 
 `docs/SCORE_CHECK_PLAN.md` phase S3, the owner's "Start S3". F3 (the
 packet's five wrong claims about the scoreboard's own game) were all
@@ -55510,10 +56343,10 @@ are what S0.3's labelled set and S5 count. A part's score with no evidence
 still held - S2.3's rule, unchanged.
 
 **Housekeeping.** Main took §918-§920 while this branch was open; the score
-check's sections are §921-§925 (were §918-§922), renumbered with every
+check's sections are §931-§935 (were §918-§932), renumbered with every
 citation of them in this branch's files.
 
-## 927. The score check, S4: what the writer is told with no scoreboard (2026-12-16)
+## 937. The score check, S4: what the writer is told with no scoreboard (2026-12-16)
 
 `docs/SCORE_CHECK_PLAN.md` phase S4, the owner's "Start S4". F5: the block
 the writer sees when the feed has nothing (`LiveLookup.as_prompt_block`)
@@ -55546,7 +56379,7 @@ finished (§882's 26-second Premier League episode).
   spoken."
 
 **Cost.** `reported_finished` reads the evidence once before the writer's
-first token (about 36 ms for a 55 KB packet, §924); the guard reads it again
+first token (about 36 ms for a 55 KB packet, §934); the guard reads it again
 lazily. Search's pinned prompts (`tests/fixtures/legacy_prompts.json`)
 carry no live block and are unchanged.
 
@@ -55557,7 +56390,7 @@ test finds any finished game of the team, so "how are the Bills doing"
 with last week's recap in the packet is told the result may be given - as
 that day's, named, which is true; still no current state.
 
-## 928. The score check, S5: the first paid run, before and after (2026-12-16)
+## 938. The score check, S5: the first paid run, before and after (2026-12-16)
 
 The owner's "Run S5 paid check". `tools/length_eval.py --topics
 tools/length_eval_sports.txt` through `writing.yml`, twice at once: on Main
@@ -55607,9 +56440,9 @@ spoken) is not met on this run.
 Not the score check: the NFL script called Myles Garrett and Aaron Donald
 the Rams' pass rushers - a writer fact error.
 
-## 929. The score check: the five patterns S5's paid run found (2026-12-16)
+## 939. The score check: the five patterns S5's paid run found (2026-12-16)
 
-The owner's "Fix the five patterns" (§928). Each of the seven true
+The owner's "Fix the five patterns" (§938). Each of the seven true
 sentences the run removed is now a test, each reproduced first on a board
 like the run's, and each beside a twin that must still be held.
 
@@ -55640,12 +56473,12 @@ reports it - S2's rule. A second paid run would say whether the bar (95% of
 "should have been said" spoken) is met; it is not run without the owner's
 yes.
 
-## 930. The score check: S5's second paid run, two bugs and five patterns (2026-12-16)
+## 940. The score check: S5's second paid run, two bugs and five patterns (2026-12-16)
 
 The owner's "Run second paid check", then "Fix the two bugs and the five
 patterns". Run 49885236610 on dd31890: the same eight sports topics, 16
 scripts, writer $0.078. The report counted 9 removed, 1 altered. None of
-§929's five came back; every removal, read, was a true sentence.
+§939's five came back; every removal, read, was a true sentence.
 
 **Two bugs, both fixed:**
 
@@ -55656,7 +56489,7 @@ scripts, writer $0.078. The report counted 9 removed, 1 altered. None of
   its object (to, at, in, of, by, from, is, made, fell to, improved...) is
   refused whatever follows (`_NEEDS_OBJECT`); an article is not one ("a
   24-17 win" is "a win").
-- *S3.2 read a record as a win* (this branch's own, §926). "That loss
+- *S3.2 read a record as a win* (this branch's own, §936). "That loss
   leaves the Eagles at four wins and nine losses" was removed twice as
   "says the losing side won". A number before "wins" is a count
   (`_counted`), in the winner check and in the tonight check.
@@ -55688,11 +56521,11 @@ on Sunday" on a board the Eagles lost.
 Not met yet: S5's bar is measured by a run, and the next paid run is the
 owner's call.
 
-## 931. The score check: S5's third paid run, records and four patterns (2026-12-16)
+## 941. The score check: S5's third paid run, records and four patterns (2026-12-16)
 
 The owner's "Run third paid check". Run 49897020134 on afc8d9c: the same
 eight sports topics, 16 scripts, writer $0.068. The report counted 9
-removed, 4 altered. No broken sentence; none of §929's or §930's patterns
+removed, 4 altered. No broken sentence; none of §939's or §940's patterns
 came back. Read, every removal was a true sentence; the run's own beats
 (written from its evidence) state each record that was held.
 
@@ -55724,12 +56557,12 @@ came back. Read, every removal was a true sentence; the run's own beats
 
 Right by the rules and left: "in any half" and "in the fourth quarter" cut
 from a past game's line on a board that is not final (the owner's "Keep it
-held", §925), and an ACC title game's 34-31 cut from a sentence about Wake
+held", §935), and an ACC title game's 34-31 cut from a sentence about Wake
 Forest (S1.3 owns by team, not by game). The mend that cut "in the fourth
 quarter" from "fifteen rebounds, eight of them in the fourth quarter" left
 "eight of them," - a sentence, but one that says less.
 
-## 932. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16)
+## 942. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16)
 
 The owner's "Run fourth paid check", then "Fix all as recommended". Run
 49903146569 on 3043ea7: the same eight sports topics, 16 scripts, writer
@@ -55787,15 +56620,15 @@ final on one report. Right by the rules and left: "Mbappé restored the
 two-goal lead", a past lead inside a finished game with no report of its
 period. Appendix A unchanged (33 / 23 / 22 / 23).
 
-## 933. The score check: one report is enough, the asked team's final too (2026-12-16)
+## 943. The score check: one report is enough, the asked team's final too (2026-12-16)
 
-The owner, on §932's two decisions: "It shouldn't need agreeing final
+The owner, on §942's two decisions: "It shouldn't need agreeing final
 reports" and "yes, a sentence that names no team is about the last team
 that was named before it".
 
 1. *No agreeing reports.* §880 (the owner 12.12) let a final stand, with
-   no scoreboard, only when two wire reports agreed; S2 (§924) kept that
-   for the question's own game, and §932 narrowed it to a team the
+   no scoreboard, only when two wire reports agreed; S2 (§934) kept that
+   for the question's own game, and §942 narrowed it to a team the
    question names. Now it is gone for every game: one dated source of an
    accepted grade stating the result vouches for it (`Reporting.vouches`),
    the asked team's own final included. `wire_finals` stays - two agreeing
@@ -55809,18 +56642,18 @@ that was named before it".
    and `test_s5_one_report_carries_any_final_named_or_not` replace the
    tests that pinned two.
 2. *A sentence naming no team* is about the last one that did - built in
-   §932 as recommended (`_context`; a player adds to it, never replaces
+   §942 as recommended (`_context`; a player adds to it, never replaces
    it). Confirmed, unchanged.
 
 Appendix A unchanged (33 / 23 / 22 / 23).
 
-## 934. The score check: S5's fifth paid run, five true sentences (2026-12-16)
+## 944. The score check: S5's fifth paid run, five true sentences (2026-12-16)
 
 The owner's "Run fifth paid check", then "Make the proper changes". Run
 49919302845 on 4ce8dc6: the same eight sports topics, 16 scripts. The
 report counted 6 removed, 2 altered (legacy 4 and 2, content 2 and 0),
-down from 11 and 5. No broken sentence; none of §929-§933's patterns came
-back. Three of the eight are the owner's "Keep it held" (§925): a quarter
+down from 11 and 5. No broken sentence; none of §939-§943's patterns came
+back. Three of the eight are the owner's "Keep it held" (§935): a quarter
 or half of a past game cut on a board not yet started ("Paul George scored
 fifteen of his twenty-two points [in the fourth quarter]", Tatum's halves,
 "His third quarter alone brought twenty points"). The other five were true
@@ -55834,7 +56667,7 @@ sentences the run's own brief states:
 - *A record under a coach:* "Under Pettine, Dallas is 1-2 and has allowed
   35 points a game" (`_UNDER_A_COACH`: a sentence that opens "Under X," or
   "Since X took over," and says the pair with is/are/sits/stands is a
-  record, judged by the reporting as §931's records are).
+  record, judged by the reporting as §941's records are).
 - *A score's win at its opponent:* "with a 4-2 win at Arsenal" was no
   result word, so Real Madrid-Arsenal was never a finished game and
   "Jude Bellingham settled it just before half-time" was held (and its
@@ -55853,7 +56686,7 @@ Still held, pinned: "Liverpool have the lead", "...had the lead ... right
 now", "...had the lead at halftime", the same past lead with no report,
 "Miami have the lead against Buffalo" on a board Buffalo leads, "Boston has
 won tonight", and "Under Pettine, Dallas is 3-0" that nothing states. A
-test fixture (`_BILLS`, §932) wrote its board's line in a form the guard
+test fixture (`_BILLS`, §942) wrote its board's line in a form the guard
 does not read ("Buffalo Bills 14, Miami Dolphins 7"); it now reads as the
 scoreboard writes it ("Buffalo Bills lead Miami Dolphins 14 to 7").
 `test_the_guard_vouches_for_a_league_result_and_nothing_else` failed once

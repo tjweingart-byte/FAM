@@ -911,17 +911,27 @@ and `limit` = Lines.
 | 55012 | 30 | 918. Teams and stocks: games and prices one height (2026-12-16) |
 | 55042 | 71 | 919. The invite page: a friend's invite claims a place in line (2026-12-16) |
 | 55113 | 67 | 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16) |
-| 55180 | 92 | 921. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16) |
-| 55272 | 51 | 922. The score check, S1.2: three patterns stop matching what they are not (2026-12-16) |
-| 55323 | 54 | 923. The score check, S1.3: it asks whose sentence it is (2026-12-16) |
-| 55377 | 69 | 924. The score check, S2: reporting owns every other game (2026-12-16) |
-| 55446 | 19 | 925. The score check: a period with no scoreboard stays held (2026-12-16) |
-| 55465 | 51 | 926. The score check, S3: the scoreboard's own game, however it is said (2026-12-16) |
-| 55516 | 44 | 927. The score check, S4: what the writer is told with no scoreboard (2026-12-16) |
-| 55560 | 50 | 928. The score check, S5: the first paid run, before and after (2026-12-16) |
-| 55610 | 33 | 929. The score check: the five patterns S5's paid run found (2026-12-16) |
-| 55643 | 48 | 930. The score check: S5's second paid run, two bugs and five patterns (2026-12-16) |
-| 55691 | 41 | 931. The score check: S5's third paid run, records and four patterns (2026-12-16) |
-| 55732 | 58 | 932. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16) |
-| 55790 | 27 | 933. The score check: one report is enough, the asked team's final too (2026-12-16) |
-| 55817 | 46 | 934. The score check: S5's fifth paid run, five true sentences (2026-12-16) |
+| 55180 | 117 | 921. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16) |
+| 55297 | 92 | 922. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16) |
+| 55389 | 79 | 923. A category's thumbnail, changed from the Categories page: a popup, a strict upload, and a browser of every thumbnail (2026-12-16) |
+| 55468 | 72 | 924. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16) |
+| 55540 | 138 | 925. Episode quality, phase 2: the text handed to the voice is words (2026-12-16) |
+| 55678 | 89 | 926. The category icon audit: every category named, no placeholder in the tree (2026-12-16) |
+| 55767 | 56 | 927. Logos in the topic picker: MLS, motorsport and companies (2026-12-16) |
+| 55823 | 14 | 928. CI's Postgres jobs failed before a test ran: Docker Hub's pull limit (2026-12-16) |
+| 55837 | 97 | 929. Episode quality, phase 3: the close is kept, in code (2026-12-16) |
+| 55934 | 79 | 930. Episode quality, phase 4: one contract (2026-12-16) |
+| 56013 | 92 | 931. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16) |
+| 56105 | 51 | 932. The score check, S1.2: three patterns stop matching what they are not (2026-12-16) |
+| 56156 | 54 | 933. The score check, S1.3: it asks whose sentence it is (2026-12-16) |
+| 56210 | 69 | 934. The score check, S2: reporting owns every other game (2026-12-16) |
+| 56279 | 19 | 935. The score check: a period with no scoreboard stays held (2026-12-16) |
+| 56298 | 51 | 936. The score check, S3: the scoreboard's own game, however it is said (2026-12-16) |
+| 56349 | 44 | 937. The score check, S4: what the writer is told with no scoreboard (2026-12-16) |
+| 56393 | 50 | 938. The score check, S5: the first paid run, before and after (2026-12-16) |
+| 56443 | 33 | 939. The score check: the five patterns S5's paid run found (2026-12-16) |
+| 56476 | 48 | 940. The score check: S5's second paid run, two bugs and five patterns (2026-12-16) |
+| 56524 | 41 | 941. The score check: S5's third paid run, records and four patterns (2026-12-16) |
+| 56565 | 58 | 942. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16) |
+| 56623 | 27 | 943. The score check: one report is enough, the asked team's final too (2026-12-16) |
+| 56650 | 46 | 944. The score check: S5's fifth paid run, five true sentences (2026-12-16) |

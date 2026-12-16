@@ -16,7 +16,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   `tests/test_claude_md.py` checks IDs and budget; history goes in
   `PROBLEMS.md`.
 - **History:** `PROBLEMS_INDEX.md` lists each PROBLEMS.md section and line
-  (`tools/problems_index.py`; a test fails if stale). Read by offset.
+  (`tools/problems_index.py`; tested). Read by offset.
 - "CLAUDE.md" cited elsewhere means this core plus `docs/claude/`.
 
 | Topic file | Holds |
@@ -80,7 +80,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   episodes; myFAM's header button (a bookshelf, §203) opens the A-Z of others'
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
   the episode's topic to a mix. [interface-181]
-- **Two doors** (§735,§919); tour once [two-doors] [tour]
+- **Two doors** §735,919,922; tour once [two-doors] [tour]
 - Game card opens matchup page §865; price card, stock page §892 [matchup-page]
 
 - **The player is Spotify's layout**: back « §690, picture (4:3, §192;
@@ -147,13 +147,13 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Nothing grows the tree alone** (§826): one resolver, candidates,
   agent screens, owner sees only what is addable (§829); no new
   pictures. [tree-candidates] [tree-reviewed] [candidate-queue]
-- Openings are concrete and open a question, never inverted-pyramid. [no-inverted-pyramid]
+- Lede says what happened, nut graf, body, close; one check §930 [no-inverted-pyramid] [one-contract]
 
 ## The writing problem (`product.md`)
 
 - **The scripts are not good enough; the writing is the product.** The ending
   rewrite and the §108 opening changes are unheard - listen for them first. [writing-is-the-problem]
-- `python write.py "<query>" --minutes 3` is the writing loop. [write-py-loop]
+- `python write.py "<query>" --minutes 3`: the writing loop. [write-py-loop]
 - Quality came from inputs, not the prompt: EI decides the query, the
   packet dates and grades sources, `DEPTH_BANDS` says what minutes are for. [inputs-not-prompt]
 - **Two packets**: archive recall in the search results,
@@ -171,13 +171,14 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Voice**: Chatterbox is the only voice: it speaks, or a
   placeholder **tone** plays and everything says so. No hosted voices. Nobody has heard an episode in it; that listening test
   is next (`RUNPOD_PRODUCTION.md`, `verify_voice.py`). Hard names are
-  respelled for the voice: EI's brief, the writer's `<<SAY: Name =
-  respelling>>` lines, Wikipedia (§289, over both) and a seed of famous names (Iran, §663) feed a lexicon (rulebook: the `pronunciation` skill); an
-  admin fix is never overridden; only the voice's text changes -
-  captions, cache and titles keep the spelling. Chunks are seeded from
+  respelled: EI's brief, the writer's `<<SAY:>>` lines,
+  Wikipedia (§289, over both) and seeded famous names (Iran, §663) feed a lexicon (rules: `pronunciation` skill); an
+  admin fix is never overridden; only the voice's text changes;
+  captions, cache, titles keep spelling. Chunks are seeded from
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
   Feeling 0.7/0.35 §854; sung tails §856, §879. [voice-expression]
+  Text: words only §925. [voice-text-is-words]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]
@@ -248,7 +249,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   `not_interested` (-1.5) keeps that tile off every rail, Trending and the
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
 - **Pick up where you left off**: episodes under **60% heard** (the real
-  length once the player has it, else the minutes) and finished episodes'
+  length once known, else the minutes) and finished episodes'
   Go Deeper prompts, from the **last 24 hours** only; <4 honest; titles only. [pick-up-rail]
 - Unreturned follow = friend request (§747); friend = mutual, derived,
   the only door; cards show friends' faces. [op-follow-graph] [friends-listened]
@@ -292,7 +293,7 @@ Audio and the opening
   is, production voice, whole episodes; a week for all, then saved, shared or
   vibed moves to `kept/` (IA), the rest is deleted. `OfflineShelf` keeps
   finished episodes on the device, `sw.js` the shell. [no-audio-files]
-- **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time [duration-ceiling] [structured-scripts] [selected-length-holds]
+- **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time, close kept §929 [duration-ceiling] [structured-scripts] [selected-length-holds] [close-is-kept]
 - **Ending early fails** §903: a lost close errs, short is never kept, a
   score is cut not its sentence, broken streams abort, a tap continues [cutoff-guards]
 - **Two transport gestures, both stay**: draggable bar (clamped to what is
@@ -552,8 +553,8 @@ Every change ends the same way, without being asked [ship-loop]:
 
 - Previews show layout and flow, never writing or latency. [preview-fixtures]
 - **The algorithm documents itself**: `tools/algorithm_docs.py` writes the
-  PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; a test fails
-  if stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
+  PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; tested;
+  `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
 - `./demo.sh` shows the product; `tools/seed_demo.py` fills history. [demo-sh]
 - Feature branches->`staging` -> batched PR into
   `Main` (`fam`, deployed by hand §762); both from `render.yaml`, share nothing. [staging-flow]

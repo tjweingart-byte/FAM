@@ -228,6 +228,9 @@ final class TourModel: ObservableObject {
     private func blocked() -> Bool {
         guard let app else { return true }
         if app.stage != .ready || app.entry != nil || hosts <= 0 { return true }
+        // The free ears are asked first, once the first listen is heard
+        // (phase 2): the tour comes after them.
+        if app.freeEarsDue || app.askFreeEars { return true }
         if app.splash { return true }
         // The FAM intro over the tabs (1.82 s; none with Reduce Motion).
         if !reduced && Date().timeIntervalSince(app.introAt) < 1.9 { return true }

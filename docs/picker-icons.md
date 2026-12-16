@@ -86,26 +86,26 @@ line; the code is the source.
 | Tab | Subject | Drawing | Under it |
 |---|---|---|---|
 | sports | Trade Deadline | `swap` |  |
-| sports | Salary Cap | `coin` |  |
+| sports | Salary Cap | `coins` |  |
 | sports | World Record | `timer` |  |
-| sports | American Football | `football` | football: College Football, Super Bowl, Quarterback Play, NFL, Cincinnati Bengals, Pittsburgh Steelers +22 |
-| sports | Basketball | `basketball` | basketball: Playoff Basketball, Draft Prospects, NBA, WNBA, Euroleague, Atlanta Hawks +23 |
-| sports | Soccer | `ball` | ball: Transfer Window, Champions League, World Cup, Premier League, Bundesliga, Major League Soccer +5 |
+| sports | American Football | `football` | football: College Football, NFL, Cincinnati Bengals, Pittsburgh Steelers, Baltimore Ravens, Cleveland Browns +20; trophy: Super Bowl; target: Quarterback Play |
+| sports | Basketball | `basketball` | trophy: Playoff Basketball; user-search: Draft Prospects; basketball: NBA, WNBA, Euroleague, Atlanta Hawks, Boston Celtics, Brooklyn Nets +21 |
+| sports | Soccer | `ball` | swap: Transfer Window; ball: Champions League, Premier League, Bundesliga, Major League Soccer, Womens Football; trophy: World Cup; europe: Spanish Football; globe: International Football; clipboard: Football Managers; ticket: World Cup Qualifiers |
 | sports | Baseball | `baseball` | baseball: MLB, World Series, Arizona Diamondbacks, Atlanta Braves, Baltimore Orioles, Boston Red Sox +19 |
 | sports | Ice Hockey | `hockey` | hockey: NHL, Stanley Cup, Anaheim Ducks, Boston Bruins, Buffalo Sabres, Chicago Blackhawks +17 |
 | sports | Golf | `golf` | golf: Major Championship |
 | sports | Tennis | `tennis` | tennis: Australian Open, French Open |
 | sports | Motorsport | `car` | car: Formula One, NASCAR, IndyCar |
-| sports | Combat Sports | `boxing` | boxing: Boxing, Mixed Martial Arts, UFC, Professional Wrestling |
-| sports | Olympic Sport | `rings` | rings: Summer Olympics, Winter Olympics, Paralympics |
+| sports | Combat Sports | `boxing` | boxing: Boxing, UFC; hand-fist: Mixed Martial Arts; user-round: Professional Wrestling |
+| sports | Olympic Sport | `rings` | sun: Summer Olympics; snow: Winter Olympics; access: Paralympics |
 | sports | Athletic Training | `dumbbell` | pulse: Injury Recovery |
-| sports | Team Ownership | `briefcase` | briefcase: Stadium Funding, Sports Stadiums, Player Contracts, Sports Franchise |
+| sports | Team Ownership | `briefcase` | coins: Stadium Funding; building: Sports Stadiums; file-signature: Player Contracts; briefcase: Sports Franchise |
 | sports | High School Sports | `whistle` |  |
 | sports | Cricket | `cricket` | cricket: Test Cricket, Indian Premier League |
-| sports | Rugby | `rugby` | rugby: Rugby Union, Rugby League, Six Nations |
+| sports | Rugby | `rugby` | rugby: Rugby Union, Rugby League; flag: Six Nations |
 | sports | Cycling | `bike` | bike: Tour de France |
 | sports | Track And Field | `shoe` | shoe: Marathons |
-| sports | Winter Sports | `snow` | snow: Skiing, Figure Skating, Snowboarding |
+| sports | Winter Sports | `snow` | mountain-snow: Skiing; snowflake: Figure Skating; snow: Snowboarding |
 | sports | Swimming | `swim` |  |
 | sports | Horse Racing | `horse` | horse: Kentucky Derby |
 | sports | College Sports | `cap` | basketball: College Basketball, March Madness; cap: NCAA |
@@ -113,128 +113,128 @@ line; the code is the source.
 | sports | Sports Media | `mic` | mic: Sports Broadcasting |
 | sports | Pickleball | `paddle` |  |
 | sports | Volleyball | `volleyball` |  |
-| tech | Artificial Intelligence | `sparkles` | sparkles: Language Models, Machine Learning, Image Generation; car: Autonomous Vehicles; gavel: Tech Regulation; chat: Chatbots; eye: Deepfakes; apps: Data Centers |
-| tech | Semiconductors | `chip` | chip: Semiconductor Manufacturing, Chip Manufacturing, Chip Export Controls |
-| tech | Consumer Hardware | `phone` | phone: Smartphones; goggles: Wearables, Virtual Reality; laptop: Laptops; home: Smart Home |
-| tech | Software Business | `code` | cloud: Cloud Computing; lock: Cybersecurity, Ransomware, Data Breaches, Hacking; code: Open Source, Programming |
-| tech | Social Platforms | `chat` | chat: Content Moderation, Creator Economy |
-| tech | Crypto | `bitcoin` | bitcoin: Digital Currency |
-| tech | Space Technology | `rocket` | rocket: Reusable Rockets; satellite: Satellite Internet |
+| tech | Artificial Intelligence | `sparkles` | bot-message-square: Language Models; brain-circuit: Machine Learning; navigation: Autonomous Vehicles; gavel: Tech Regulation; chat: Chatbots; eye: Deepfakes; server: Data Centers; image: Image Generation |
+| tech | Semiconductors | `chip` | factory: Semiconductor Manufacturing, Chip Manufacturing; ship-cargo: Chip Export Controls |
+| tech | Consumer Hardware | `phone` | phone: Smartphones; watch: Wearables; laptop: Laptops; goggles: Virtual Reality; home: Smart Home |
+| tech | Software Business | `code` | cloud: Cloud Computing; lock: Cybersecurity; git-branch: Open Source; code: Programming; file-lock: Ransomware; shield-alert: Data Breaches; bug: Hacking |
+| tech | Social Platforms | `chat` | shield-check: Content Moderation; video: Creator Economy |
+| tech | Crypto | `bitcoin` | coins: Digital Currency |
+| tech | Space Technology | `satellite` | rocket: Reusable Rockets; satellite: Satellite Internet |
 | tech | Quantum Computing | `atom` |  |
-| tech | Robotics | `robot` | robot: Drones |
-| tech | Big Tech | `apps` | gavel: Tech Antitrust; chart: Tech Earnings |
-| tech | Data Privacy | `eye` | eye: Surveillance Technology |
-| tech | Biotechnology | `dna` | dna: Gene Editing |
-| tech | Telecommunications | `signal` | signal: Mobile Networks, Broadband |
+| tech | Robotics | `robot` | drone: Drones |
+| tech | Big Tech | `monitor-smartphone` | gavel: Tech Antitrust; chart: Tech Earnings |
+| tech | Data Privacy | `eye` | cctv: Surveillance Technology |
+| tech | Biotechnology | `dna` | scissors: Gene Editing |
+| tech | Telecommunications | `signal` | signal: Mobile Networks; wifi: Broadband |
 | tech | Search Engines | `search` |  |
-| money | Central Banks | `landmark` | landmark: Federal Reserve; percent: Interest Rates, Inflation |
-| money | Markets | `chart` | chart: Stock Market, Market Volatility, Earnings Season, IPOs; receipt: Bond Market; pie: Index Funds |
-| money | Housing Market | `home` | home: House Prices, Mortgage Rates, Rental Market |
-| money | Commodity Prices | `gem` | fuel: Oil Price; gem: Gold Price; wheat: Food Prices |
-| money | Personal Finance | `wallet` | wallet: Retirement Saving, Budgeting; card: Household Debt, Credit Scores; pie: Investing; cap: Student Loans |
+| money | Central Banks | `landmark` | landmark: Federal Reserve; percent: Interest Rates; tag: Inflation |
+| money | Markets | `chart` | candlestick-chart: Stock Market; receipt: Bond Market; activity: Market Volatility; pie: Index Funds; calendar: Earnings Season; bell: IPOs |
+| money | Housing Market | `home` | house-plus: House Prices; percent: Mortgage Rates; key: Rental Market |
+| money | Commodity Prices | `package` | fuel: Oil Price; gem: Gold Price; wheat: Food Prices |
+| money | Personal Finance | `wallet` | piggy-bank: Retirement Saving; receipt: Household Debt; calculator: Budgeting; pie: Investing; cap: Student Loans; gauge: Credit Scores |
 | money | Taxation | `receipt` |  |
-| money | Currency Markets | `coin` |  |
-| money | Economy | `trend` | trend: Recession, Economic Growth; briefcase: Jobs Report, Unemployment; bag: Consumer Spending; receipt: National Debt |
-| money | Banking | `card` | card: Bank Failures, Digital Banking, Credit Cards |
-| money | Wealth Inequality | `scales` | gem: Billionaires |
-| business | Startups | `rocket` | rocket: Venture Capital, Founder Stories |
-| business | Corporate Strategy | `target` | handshake: Mergers Acquisitions; tag: Pricing Strategy; briefcase: Corporate Layoffs |
-| business | Retail Business | `bag` | bag: Ecommerce; gem: Luxury Goods |
+| money | Currency Markets | `banknote` |  |
+| money | Economy | `trend` | trending-down: Recession; clipboard-list: Jobs Report; briefcase: Unemployment; bag: Consumer Spending; receipt: National Debt; trend: Economic Growth |
+| money | Banking | `card` | alert: Bank Failures; phone: Digital Banking; card: Credit Cards |
+| money | Wealth Inequality | `scales` | crown: Billionaires |
+| business | Startups | `rocket` | hand-coins: Venture Capital; bulb: Founder Stories |
+| business | Corporate Strategy | `target` | handshake: Mergers Acquisitions; tag: Pricing Strategy; user-minus: Corporate Layoffs |
+| business | Retail Business | `bag` | shopping-cart: Ecommerce; gem: Luxury Goods |
 | business | Energy Business | `bolt` | fuel: Oil Companies; sun: Renewable Energy; plug: Electricity Grids |
-| business | Airlines | `plane` | luggage: Air Travel; plane: Flights, Aviation Safety |
-| business | Automotive Industry | `car` | plug: Electric Vehicles; alert: Car Recalls |
-| business | Advertising | `megaphone` | megaphone: Marketing |
-| business | Labour Market | `briefcase` | laptop: Remote Work; megaphone: Labor Unions, Labor Strikes; coin: Minimum Wage |
+| business | Airlines | `plane` | luggage: Air Travel; plane: Flights; shield-check: Aviation Safety |
+| business | Automotive Industry | `car` | battery-charging: Electric Vehicles; alert: Car Recalls |
+| business | Advertising | `megaphone` | presentation: Marketing |
+| business | Labour Market | `briefcase` | laptop: Remote Work; users: Labor Unions; coins: Minimum Wage; megaphone: Labor Strikes |
 | business | Streaming Business | `tv` |  |
 | business | Local Business | `pin` |  |
-| business | Corporate Governance | `users` | coin: Executive Pay; alert: Corporate Scandals; users: Shareholder Activism |
-| business | Pharmaceutical Industry | `pill` | pill: Drug Pricing |
-| business | Manufacturing | `factory` | factory: Factory Jobs |
+| business | Corporate Governance | `users` | coins: Executive Pay; alert: Corporate Scandals; megaphone: Shareholder Activism |
+| business | Pharmaceutical Industry | `pill` | tag: Drug Pricing |
+| business | Manufacturing | `cog` | factory: Factory Jobs |
 | business | Logistics | `truck` | ship: Shipping Industry; truck: Trucking |
-| business | Agriculture | `wheat` | wheat: Farming, Farm Subsidies |
+| business | Agriculture | `wheat` | tractor: Farming; coins: Farm Subsidies |
 | business | Commercial Real Estate | `building` | building: Office Space |
-| business | Tourism Industry | `luggage` | luggage: Hotels; ship: Cruise Industry |
+| business | Tourism Industry | `luggage` | bed: Hotels; ship: Cruise Industry |
 | business | Insurance Industry | `umbrella` |  |
-| business | Defense Industry | `shield` | shield: Defense Contractors |
-| business | Food Industry | `utensils` | utensils: Fast Food, Restaurant Chains |
+| business | Defense Industry | `shield` | crosshair: Defense Contractors |
+| business | Food Industry | `utensils` | hamburger: Fast Food; shop: Restaurant Chains |
 | business | Small Business | `shop` |  |
-| business | Nonprofit Sector | `care` | care: Philanthropy, Charity Fundraising |
-| culture | Film | `film` | film: Hollywood, Box Office, Film Franchises, Documentaries, Animation, Horror Films +3; trophy: Awards Season |
-| culture | Television | `tv` | tv: Streaming Shows, Reality Television, Sitcoms, Late Night Television, Anime |
-| culture | Music Industry | `note` | note: Pop Music, Live Touring, Rock Music, Classical Music, Jazz Music, K-pop +1; mic: Hip Hop; guitar: Country Music |
-| culture | Celebrity | `star` | star: Celebrity Comeback, Celebrity Scandals; crown: Royal Family |
-| culture | Books | `book` | book: Publishing, Novels, Poetry, Comics, Children's books, Science Fiction +2 |
-| culture | Food Culture | `utensils` | utensils: Restaurants, Fine Dining, Local Restaurants; chef: Food Scene, Cooking, Baking, Recipes; coffee: Wine, Coffee, Craft Beer |
+| business | Nonprofit Sector | `care` | care: Philanthropy; gift: Charity Fundraising |
+| culture | Film | `film` | star: Hollywood; ticket: Box Office; trophy: Awards Season; layers: Film Franchises; camera: Documentaries; clapperboard: Animation; ghost: Horror Films; shield: Superhero Films; award: Film Festivals; video: Independent Film |
+| culture | Television | `tv` | tv-minimal-play: Streaming Shows; camera: Reality Television; smile: Sitcoms; moon: Late Night Television; anime: Anime |
+| culture | Music Industry | `note` | mic-vocal: Pop Music; ticket: Live Touring; mic: Hip Hop; guitar: Country Music; guitar-electric: Rock Music; piano: Classical Music; music-3: Jazz Music; music-2: K-pop; headphones: Music Streaming |
+| culture | Celebrity | `star` | trend: Celebrity Comeback; alert: Celebrity Scandals; crown: Royal Family |
+| culture | Books | `book` | printer: Publishing; book: Novels; feather: Poetry; anime: Comics; baby: Children's books; rocket: Science Fiction; wand: Fantasy Novels; book-open-text: Literary Fiction |
+| culture | Food Culture | `utensils` | shop: Restaurants; concierge-bell: Fine Dining; flame: Food Scene; pin: Local Restaurants; chef: Cooking; wine: Wine; coffee: Coffee; beer: Craft Beer; croissant: Baking; book: Recipes |
 | culture | Local Events | `calendar` |  |
-| culture | Fashion | `shirt` | shirt: Streetwear; beauty: Beauty Industry, Skincare |
-| culture | Video Games | `gamepad` | gamepad: Esports, Indie Games, Game Consoles |
-| culture | Internet Trends | `hash` | hash: Short Video, Memes, Influencers, Conspiracy Theories |
-| culture | Art World | `palette` | palette: Museums, Architecture, Street Art, Graphic Design; camera: Photography |
+| culture | Fashion | `shirt` | shirt: Streetwear; beauty: Beauty Industry; drop: Skincare |
+| culture | Video Games | `gamepad` | joystick: Esports; puzzle: Indie Games; monitor: Game Consoles |
+| culture | Internet Trends | `hash` | video: Short Video; meme: Memes; user-star: Influencers; eye: Conspiracy Theories |
+| culture | Art World | `palette` | image: Museums; camera: Photography; building: Architecture; spray-can: Street Art; design: Graphic Design |
 | culture | Magic | `wand` |  |
-| culture | Performing Arts | `mask` | mask: Theatre, Dance, Opera, Circus, Broadway, Ballet; smile: Comedy |
-| culture | History | `scroll` | shovel: Ancient History; medal: Military History; swords: World War; scroll: American History |
-| culture | Religion | `pray` | church: Christianity, Catholic Church; pray: Islam, Judaism, Buddhism, Hinduism |
-| culture | Philosophy | `bulb` | bulb: Ethics |
-| culture | Mythology | `castle` | castle: Folklore |
-| culture | True Crime | `fingerprint` |  |
-| culture | Podcasts | `headphones` |  |
-| culture | News Media | `news` | news: Journalism, Local Newspapers; megaphone: Press Freedom |
-| culture | Relationships | `hearts` | hearts: Dating Apps, Marriage, Weddings, Friendship |
-| culture | Family Life | `family` | family: Parenting, Childcare, Screen Time |
-| culture | Home And Garden | `flower` | flower: Gardening; palette: Interior Design; home: Home Improvement |
-| culture | Pets | `paw` | paw: Pet Care |
-| culture | Travel | `luggage` | luggage: Travel Destinations, Budget Travel, Theme Parks |
-| culture | Hobbies | `puzzle` | gamepad: Board Games; puzzle: Chess, Crossword Puzzles, Collecting |
-| culture | Outdoor Recreation | `tent` | tent: Hiking, Camping, Fishing, Rock Climbing |
-| culture | Unexplained Mysteries | `ghost` | ghost: UFOs, Paranormal |
-| culture | Languages | `chat` | chat: Linguistics |
-| health | Nutrition | `apple` | apple: Weight Loss, Protein Intake; chef: Ultra Processed Food |
-| health | Mental Health | `brain` | brain: Anxiety, Burnout, Focus And Attention, Depression, ADHD, Therapy +3 |
-| health | Sleep Quality | `moon` | moon: Sleep Research |
-| health | Exercise Science | `dumbbell` | dumbbell: Strength Training, Endurance Training, Yoga |
-| health | Medicine | `stethoscope` | syringe: Vaccines, Infectious Disease, Pandemics, Flu Season, Covid, Measles +1; ribbon: Cancer Research; users: Public Health; hospital: Hospitals, Emergency Rooms; stethoscope: Chronic Disease, Dental Health, Diabetes, Heart Disease, Dementia, Obesity; chef: Food Safety |
-| health | Ageing | `hourglass` | hourglass: Longevity Research |
+| culture | Performing Arts | `mask` | mask: Theatre; smile: Comedy; disco: Dance; mic-vocal: Opera; tent-tree: Circus; theater: Broadway; footprints: Ballet |
+| culture | History | `scroll` | shovel: Ancient History; medal: Military History; swords: World War; flag: American History |
+| culture | Religion | `pray` | cross: Christianity; moon: Islam; star: Judaism; flower: Buddhism; flame: Hinduism; church: Catholic Church |
+| culture | Philosophy | `bulb` | scales: Ethics |
+| culture | Mythology | `castle` | book: Folklore |
+| culture | True Crime | `search` |  |
+| culture | Podcasts | `podcast` |  |
+| culture | News Media | `newspaper` | pen-line: Journalism; megaphone: Press Freedom; newspaper: Local Newspapers |
+| culture | Relationships | `hearts` | phone: Dating Apps; gem: Marriage; cake: Weddings; users: Friendship |
+| culture | Family Life | `family` | family: Parenting; baby: Childcare; phone: Screen Time |
+| culture | Home And Garden | `flower` | sprout: Gardening; sofa: Interior Design; home: Home Improvement |
+| culture | Pets | `paw` | bone: Pet Care |
+| culture | Travel | `luggage` | map: Travel Destinations; tag: Budget Travel; ferris-wheel: Theme Parks |
+| culture | Hobbies | `puzzle` | dice: Board Games; crown: Chess; puzzle: Crossword Puzzles; gem: Collecting |
+| culture | Outdoor Recreation | `tent` | mountain: Hiking; tent: Camping; fishing-rod: Fishing; mountain-snow: Rock Climbing |
+| culture | Unexplained Mysteries | `ghost` | orbit: UFOs; ghost: Paranormal |
+| culture | Languages | `languages` | chat: Linguistics |
+| health | Nutrition | `apple` | salad: Weight Loss; beef: Protein Intake; chef: Ultra Processed Food |
+| health | Mental Health | `brain` | frown: Anxiety; battery-low: Burnout; target: Focus And Attention; cloud-rain: Depression; bolt: ADHD; chat: Therapy; user: Loneliness; apple: Eating Disorders; pill: Psychedelic Therapy |
+| health | Sleep Quality | `moon` | bed: Sleep Research |
+| health | Exercise Science | `dumbbell` | dumbbell: Strength Training; timer: Endurance Training; person-standing: Yoga |
+| health | Medicine | `stethoscope` | syringe: Vaccines; ribbon: Cancer Research; users: Public Health; hospital: Hospitals; bug: Infectious Disease; stethoscope: Chronic Disease; smile: Dental Health; chef: Food Safety; siren: Emergency Rooms; globe: Pandemics; thermo: Flu Season; biohazard: Covid; shield-plus: Measles; bird: Bird Flu; drop: Diabetes; heart: Heart Disease; brain: Dementia; scales: Obesity |
+| health | Ageing | `hourglass` | microscope: Longevity Research |
 | health | Habit Formation | `repeat` |  |
-| health | Women's health | `venus` | venus: Menopause, Pregnancy, Fertility |
+| health | Women's health | `venus` | thermo: Menopause; baby: Pregnancy; egg: Fertility |
 | health | Men's health | `mars` | mars: Testosterone |
-| health | Child Health | `baby` | baby: Pediatrics |
-| health | Medical Research | `microscope` | microscope: Clinical Trials |
-| health | Healthcare System | `hospital` | umbrella: Health Insurance; stethoscope: Health Policy; hospital: Medicare, Medicaid, Nursing |
-| health | Prescription Drugs | `pill` | pill: Weight Loss Drugs, Antibiotics, Drug Approvals |
-| health | Addiction | `sprout` | sprout: Opioids, Alcohol, Vaping, Gambling Addiction |
+| health | Child Health | `baby` | stethoscope: Pediatrics |
+| health | Medical Research | `microscope` | flask: Clinical Trials |
+| health | Healthcare System | `hospital` | umbrella: Health Insurance; gavel: Health Policy; passport: Medicare, Medicaid; syringe: Nursing |
+| health | Prescription Drugs | `pill` | syringe: Weight Loss Drugs; pill-bottle: Antibiotics; badge-check: Drug Approvals |
+| health | Addiction | `sprout` | pill: Opioids; wine: Alcohol; cloud: Vaping; dice: Gambling Addiction |
 | health | Disability | `access` | access: Accessibility |
-| science | Space Science | `orbit` | orbit: Mars Missions, Black Holes, Moon Missions, Asteroids, Exoplanets; telescope: Telescopes; sun: Solar System |
-| science | Climate Science | `thermo` | tornado: Extreme Weather, Heat Waves; thermo: Carbon Removal, Climate Change; leaf: Deforestation; storm: Tropical Storms, Winter Storms |
-| science | Biology | `dna` | dna: Genetics, Microbiome, Virology, Evolutionary Biology, Human Origins; brain: Neuroscience |
-| science | Physics | `atom` | atom: Particle Physics, Quantum Physics; bolt: Fusion Power |
-| science | Earth Science | `mountain` | mountain: Earthquakes, Volcanoes, Geology; wave: Ocean Science |
+| science | Space Science | `orbit` | rocket: Mars Missions; telescope: Telescopes; circle-dashed: Black Holes; moon: Moon Missions; circle-dot: Asteroids; globe: Exoplanets; sun: Solar System |
+| science | Climate Science | `thermo` | tornado: Extreme Weather; leaf: Carbon Removal; thermo: Climate Change; axe: Deforestation; storm: Tropical Storms; sun: Heat Waves; snow: Winter Storms |
+| science | Biology | `dna` | dna: Genetics; brain: Neuroscience; microscope: Microbiome; bug: Virology; bird: Evolutionary Biology; bone: Human Origins |
+| science | Physics | `atom` | atom: Particle Physics; bolt: Fusion Power; wave: Quantum Physics |
+| science | Earth Science | `mountain` | activity: Earthquakes; wave: Ocean Science; flame: Volcanoes; pickaxe: Geology |
 | science | Materials Science | `flask` |  |
-| science | Archaeology | `shovel` | shovel: Ancient Egypt |
-| science | Psychology | `brain` | brain: Human Behavior, Cognitive Biases, Memory Research |
-| science | Wildlife | `paw` | paw: Endangered Species, Animal Behavior, Insects, Bird Migration; wave: Marine Life |
+| science | Archaeology | `shovel` | pyramid: Ancient Egypt |
+| science | Psychology | `brain` | users: Human Behavior; bulb: Cognitive Biases; history: Memory Research |
+| science | Wildlife | `paw` | rabbit: Endangered Species; paw: Animal Behavior; wave: Marine Life; bug: Insects; bird: Bird Migration |
 | science | Paleontology | `bone` | bone: Dinosaurs |
-| science | Environmental Protection | `leaf` | leaf: Conservation, Pollution, Recycling, Plastic Pollution |
+| science | Environmental Protection | `leaf` | leaf: Conservation; factory: Pollution; repeat: Recycling; milk: Plastic Pollution |
 | science | Mathematics | `sigma` |  |
 | science | Nobel Prizes | `medal` |  |
 | science | Research Funding | `microscope` |  |
 | world | Geopolitical Conflict | `swords` | mideast: Middle East, Israel, Gaza, Iran, Lebanon, Tel Aviv +1; swords: Ukraine; asia: Taiwan |
-| world | Elections And Politics | `vote` | vote: Presidential Election, Polling, National Elections; users: Political Parties; landmark: Congress, Government Shutdown, State Politics, Parliament; flag: White House; gavel: Supreme Court |
-| world | Trade Policy | `ship` | ship: Tariffs, Sanctions |
-| world | Immigration | `passport` | passport: Border Security, Asylum Seekers, Deportations |
+| world | Elections And Politics | `vote` | vote: Presidential Election, National Elections; chart-bar: Polling; users: Political Parties; landmark: Congress; house: White House; gavel: Supreme Court; lock-keyhole: Government Shutdown; map: State Politics; building: Parliament |
+| world | Trade Policy | `ship` | percent: Tariffs; ban: Sanctions |
+| world | Immigration | `passport` | fence: Border Security; hand: Asylum Seekers; plane: Deportations |
 | world | Energy Security | `bolt` | fuel: Oil Supply; plug: Power Grid |
-| world | Urban Policy | `building` | home: Urban Housing, Homelessness; bridge: Public Transport |
+| world | Urban Policy | `building` | home: Urban Housing; bridge: Public Transport; care: Homelessness |
 | world | Food Supply | `wheat` |  |
-| world | Local News | `pin` | landmark: Town Council; pencil: Local Schools, School Board; vote: Local Elections; building: Zoning; plug: Power Outage |
+| world | Local News | `pin` | landmark: Town Council; school: Local Schools; users: School Board; vote: Local Elections; building: Zoning; plug: Power Outage |
 | world | International Law | `gavel` | scales: War Crimes |
-| world | Global Development | `sprout` | care: Global Poverty, Foreign Aid, Humanitarian Aid |
-| world | Crime And Justice | `siren` | siren: Policing, Prisons; target: Gun Violence; fingerprint: Organized Crime, Fraud; hand: Sexual Abuse; lock: Cybercrime; gavel: Criminal Trials |
-| world | Education | `school` | school: Education Policy; cap: Higher Education; pencil: Teachers, School Safety, Standardized Testing |
-| world | Human Rights | `hand` | passport: Refugees; hand: Civil Rights, LGBTQ rights, Women's rights; megaphone: Free Speech |
-| world | Military | `medal` | shield: NATO; radiation: Nuclear Weapons; medal: Defense Spending |
+| world | Global Development | `sprout` | hand-helping: Global Poverty; hand-coins: Foreign Aid; care: Humanitarian Aid |
+| world | Crime And Justice | `siren` | badge: Policing; target: Gun Violence; door-closed: Prisons; skull: Organized Crime; hand: Sexual Abuse; fingerprint: Fraud; lock: Cybercrime; gavel: Criminal Trials |
+| world | Education | `school` | gavel: Education Policy; cap: Higher Education; pencil: Teachers; shield-check: School Safety; clipboard-check: Standardized Testing |
+| world | Human Rights | `hand` | tent: Refugees; scales: Civil Rights; megaphone: Free Speech; rainbow: LGBTQ rights; venus: Women's rights |
+| world | Military | `medal` | shield: NATO; radiation: Nuclear Weapons; coins: Defense Spending |
 | world | Terrorism | `shield` |  |
-| world | Diplomacy | `handshake` | handshake: Foreign Policy; globe: United Nations |
+| world | Diplomacy | `handshake` | compass: Foreign Policy; globe: United Nations |
 | world | Social Policy | `users` | pulse: Abortion Policy; target: Gun Control; care: Welfare Programs; pill: Drug Policy |
-| world | Climate Policy | `thermo` | thermo: Climate Agreements, Carbon Emissions |
+| world | Climate Policy | `thermo` | handshake: Climate Agreements; thermo: Carbon Emissions |
 | world | Natural Disasters | `storm` | flame: Wildfires; drop: Floods; care: Disaster Relief |
 | world | Infrastructure | `bridge` | bridge: Roads And Bridges; drop: Water Systems |
 | world | Protests | `megaphone` |  |
@@ -243,12 +243,12 @@ line; the code is the source.
 
 | Tab | Subject | Drawing | Under it |
 |---|---|---|---|
-| world | Top stories | `news` |  |
-| world | US politics | `flag` | flag: Trump & the White House; landmark: Congress, State politics; gavel: Supreme Court & the courts; vote: Elections; users: Political parties |
+| world | Top stories | `newspaper` |  |
+| world | US politics | `flag` | house: Trump & the White House; landmark: Congress; gavel: Supreme Court & the courts; vote: Elections; users: Political parties; map: State politics |
 | world | Issues | `megaphone` | passport: Immigration; pulse: Abortion; target: Guns; hand: Civil rights & liberties; home: Housing & homelessness; care: Welfare & benefits; bridge: Infrastructure & transit |
-| world | Crime & justice | `siren` | gavel: Trials & sentencing; siren: Policing & prisons; fingerprint: Fraud & organized crime, True crime |
+| world | Crime & justice | `siren` | scales: Trials & sentencing; badge: Policing & prisons; fingerprint: Fraud & organized crime; search: True crime |
 | world | Education | `school` | pencil: K-12 schools; cap: Higher education |
-| world | Weather & disasters | `storm` | storm: Weather & storms; flame: Wildfires; mountain: Earthquakes & volcanoes |
+| world | Weather & disasters | `storm` | cloud-rain: Weather & storms; flame: Wildfires; mountain: Earthquakes & volcanoes |
 | world | Local news | `pin` | pin: California, Florida, Illinois, New York, Texas, Washington State +1 |
 | world | Wars & conflicts | `swords` |  |
 | world | Diplomacy & foreign policy | `handshake` |  |
@@ -261,23 +261,23 @@ line; the code is the source.
 | world | Americas | `americas` | americas: Canada, Latin America, Brazil, Mexico |
 | world | Africa | `africa` |  |
 | world | Australia & Pacific | `oceania` |  |
-| business | Corporate news | `building` | users: Leadership & governance; handshake: Mergers & acquisitions; briefcase: Layoffs & restructuring; chart: Earnings Reports |
-| business | Startups & venture capital | `rocket` | chart: IPOs |
+| business | Corporate news | `building` | users: Leadership & governance; handshake: Mergers & acquisitions; user-minus: Layoffs & restructuring; chart: Earnings Reports |
+| business | Startups & venture capital | `rocket` | bell: IPOs |
 | business | Small business | `shop` |  |
 | business | Work & labor | `briefcase` | megaphone: Unions & strikes; laptop: Workplace trends |
 | business | Consumer protection & recalls | `alert` |  |
 | business | Nonprofits & philanthropy | `care` |  |
-| business | Industries | `factory` | megaphone: Advertising & marketing, Dentsu, Havas, Omnicom, Publicis, WPP; wheat: Agriculture & food supply, ADM, Bunge, Cargill, John Deere, Tyson Foods; plane: Airlines & aviation, Airbus, American Airlines, Boeing, Delta Air Lines, United Airlines; car: Autos, Self-driving cars, Ford, General Motors, Hyundai, Toyota +5; shield: Defense industry, Anduril, BAE Systems, General Dynamics, Lockheed Martin, Northrop Grumman +1; bolt: Energy, Constellation Energy, Dominion Energy, Duke Energy, NextEra Energy; utensils: Food & restaurant industry, Chipotle, McDonald's, Restaurant Brands International, Starbucks, Yum! Brands; umbrella: Insurance, Allstate, GEICO, Liberty Mutual, Progressive Insurance, State Farm; factory: Manufacturing, 3M, Caterpillar, GE Aerospace, Honeywell, Siemens; news: Media & journalism, Comcast, Disney, Paramount Skydance, The New York Times, Warner Bros Discovery; pickaxe: Mining & critical minerals, BHP, Freeport-McMoRan, Glencore, MP Materials, Rio Tinto; pill: Pharma & biotech, Eli Lilly, Johnson & Johnson, Merck, Novo Nordisk, Pfizer; bag: Retail & e-commerce, Costco, Shein, Target, Walmart; ship: Shipping & supply chains, DHL, FedEx, Maersk, MSC, UPS; rocket: Space Industry, Axiom Space, Blue Origin, Firefly Aerospace, Rocket Lab, SpaceX; plug: Electric vehicles, Power grid & utilities, BYD, Geely, Lucid, Rivian +3; fuel: Oil & gas, BP, Chevron, ExxonMobil, Saudi Aramco, Shell; sun: Renewable energy, Enphase, First Solar, Ørsted, Sunrun, Vestas; radiation: Nuclear energy, Cameco, NuScale, Oklo, Westinghouse; home: Home Depot; sparkles: Pony.ai |
-| money | Markets | `chart` | chart: Stock market, Dow Jones, Nasdaq, Russell 2000, S&P 500, VIX; coin: Global markets & currencies; receipt: Bonds & credit; gem: Commodities; bitcoin: Crypto; dice: Prediction markets |
+| business | Industries | `factory` | megaphone: Advertising & marketing, Dentsu, Havas, Omnicom, Publicis, WPP; wheat: Agriculture & food supply, ADM, Bunge, Cargill, John Deere, Tyson Foods; plane: Airlines & aviation, Airbus, American Airlines, Boeing, Delta Air Lines, United Airlines; car: Autos, Ford, General Motors, Hyundai, Toyota, Volkswagen; shield: Defense industry, Anduril, BAE Systems, General Dynamics, Lockheed Martin, Northrop Grumman +1; bolt: Energy, Constellation Energy, Dominion Energy, Duke Energy, NextEra Energy; utensils: Food & restaurant industry, Chipotle, McDonald's, Restaurant Brands International, Starbucks, Yum! Brands; umbrella: Insurance, Allstate, GEICO, Liberty Mutual, Progressive Insurance, State Farm; cog: Manufacturing, 3M, Caterpillar, GE Aerospace, Honeywell, Siemens; newspaper: Media & journalism, Comcast, Disney, Paramount Skydance, The New York Times, Warner Bros Discovery; pickaxe: Mining & critical minerals, BHP, Freeport-McMoRan, Glencore, MP Materials, Rio Tinto; pill: Pharma & biotech, Eli Lilly, Johnson & Johnson, Merck, Novo Nordisk, Pfizer; bag: Retail & e-commerce, Costco, Shein, Target, Walmart; ship: Shipping & supply chains, DHL, FedEx, Maersk, MSC, UPS; rocket: Space Industry, Axiom Space, Blue Origin, Firefly Aerospace, Rocket Lab, SpaceX; battery-charging: Electric vehicles, BYD, Geely, Lucid, Rivian, Xiaomi; navigation: Self-driving cars, Baidu Apollo Go, Waymo, WeRide, Zoox; fuel: Oil & gas, BP, Chevron, ExxonMobil, Saudi Aramco, Shell; sun: Renewable energy, Enphase, First Solar, Ørsted, Sunrun, Vestas; radiation: Nuclear energy, Cameco, NuScale, Oklo, Westinghouse; plug: Power grid & utilities, PG&E, Southern Company; home: Home Depot; sparkles: Pony.ai |
+| money | Markets | `chart` | candlestick-chart: Stock market; banknote: Global markets & currencies; receipt: Bonds & credit; package: Commodities; bitcoin: Crypto; dice: Prediction markets; chart: Dow Jones, Nasdaq, Russell 2000, S&P 500; activity: VIX |
 | money | Investing | `pie` | pie: BlackRock, Charles Schwab, Fidelity Investments, State Street, Vanguard |
 | money | Economy | `trend` | percent: Inflation & prices; briefcase: Jobs & wages; landmark: The Fed & interest rates; receipt: Federal budget & debt; ship: Trade & tariffs |
 | money | Banking & fintech | `card` | card: Bank of America, Citigroup, Goldman Sachs, JPMorgan Chase, Wells Fargo |
-| money | Personal finance | `wallet` | wallet: Retirement & Social Security; card: Credit & debt |
-| money | Real estate & housing | `home` | home: Housing market, Mortgage rates; building: Commercial real estate |
+| money | Personal finance | `wallet` | piggy-bank: Retirement & Social Security; card: Credit & debt |
+| money | Real estate & housing | `home` | home: Housing market; percent: Mortgage rates; building: Commercial real estate |
 | money | Taxes | `receipt` |  |
 | money | Wealth & inequality | `scales` |  |
-| tech | Artificial intelligence | `sparkles` | chat: AI models & chatbots; apps: AI data centers; sparkles: AI Companies, Anthropic, DeepSeek, Google DeepMind, Mistral AI, OpenAI |
-| tech | Big Tech | `apps` | apps: Apple, Google, Microsoft, Meta, Amazon, Nvidia +1 |
+| tech | Artificial intelligence | `sparkles` | chat: AI models & chatbots; server: AI data centers; building: AI Companies, Anthropic, DeepSeek, Google DeepMind, OpenAI; sparkles: Mistral AI |
+| tech | Big Tech | `monitor-smartphone` | monitor-smartphone: Apple, Google, Microsoft, Meta, Amazon, Nvidia +1 |
 | tech | Semiconductors | `chip` | chip: AMD, ASML, Broadcom, Intel, TSMC |
 | tech | Cybersecurity | `lock` | lock: Cloudflare, CrowdStrike, Fortinet, Palo Alto Networks, Zscaler |
 | tech | Privacy & surveillance | `eye` |  |
@@ -288,7 +288,7 @@ line; the code is the source.
 | tech | Robotics & automation | `robot` |  |
 | tech | Quantum computing | `atom` | atom: D-Wave, IBM, IonQ, Quantinuum, Rigetti |
 | tech | Telecom & internet | `signal` | signal: AT&T, Charter Spectrum, Starlink, T-Mobile, Verizon |
-| science | Space | `orbit` | rocket: Missions & launches, Space Agencies, Major Missions, CNSA, ESA, ISRO +7; telescope: Astronomy |
+| science | Space | `orbit` | rocket: Missions & launches, NASA, International Space Station, James Webb Space Telescope, Roman Space Telescope; telescope: Astronomy; satellite-dish: Space Agencies, CNSA, ESA, ISRO, JAXA; flag: Major Missions, Artemis, Mars Exploration |
 | science | Biology | `dna` | dna: Genetics & evolution; brain: Neuroscience |
 | science | Animals & wildlife | `paw` |  |
 | science | Climate & environment | `leaf` | thermo: Climate change; leaf: Environment & conservation |
@@ -299,26 +299,26 @@ line; the code is the source.
 | science | Dinosaurs & fossils | `bone` |  |
 | science | Psychology | `brain` |  |
 | health | Conditions & diseases | `stethoscope` | heart: Heart health; ribbon: Cancer; brain: Dementia & brain health; drop: Diabetes & obesity; syringe: Infectious diseases & vaccines; shield: Autoimmune conditions |
-| health | Mental health | `brain` | brain: Anxiety, depression & stress, ADHD & focus; sprout: Addiction & recovery |
+| health | Mental health | `brain` | cloud-rain: Anxiety, depression & stress; bolt: ADHD & focus; sprout: Addiction & recovery |
 | health | Wellness | `heart` | apple: Nutrition & diet; dumbbell: Fitness & exercise, Equinox, Garmin, Peloton, Planet Fitness, Strava; moon: Sleep; hourglass: Aging & longevity |
 | health | Women's health | `venus` |  |
 | health | Men's health | `mars` |  |
 | health | Children's health | `baby` |  |
-| health | Healthcare & policy | `hospital` | hospital: Medicare & Medicaid; umbrella: Health insurance & costs; users: Public health |
+| health | Healthcare & policy | `landmark` | hospital: Medicare & Medicaid; umbrella: Health insurance & costs; users: Public health |
 | health | Medical research & treatments | `microscope` |  |
 | sports | NFL | `football` | football: Arizona Cardinals, Atlanta Falcons, Baltimore Ravens, Buffalo Bills, Carolina Panthers, Chicago Bears +26 |
 | sports | NBA | `basketball` | basketball: Atlanta Hawks, Boston Celtics, Brooklyn Nets, Charlotte Hornets, Chicago Bulls, Cleveland Cavaliers +24 |
 | sports | WNBA | `basketball` | basketball: Atlanta Dream, Chicago Sky, Connecticut Sun, Dallas Wings, Golden State Valkyries, Indiana Fever +9 |
 | sports | MLB | `baseball` | baseball: Arizona Diamondbacks, Athletics, Atlanta Braves, Baltimore Orioles, Boston Red Sox, Chicago Cubs +24 |
 | sports | NHL | `hockey` | hockey: Anaheim Ducks, Boston Bruins, Buffalo Sabres, Calgary Flames, Carolina Hurricanes, Chicago Blackhawks +26 |
-| sports | College sports | `cap` | football: College football; basketball: College basketball; cap: UCLA Bruins, Cal Golden Bears, Conferences, ACC, Big 12, Big East +2 |
-| sports | Soccer | `ball` | ball: Premier League, Champions League, MLS, European leagues, World Cup & international, Women's soccer +18 |
+| sports | College sports | `cap` | football: College football; basketball: College basketball; cap: UCLA Bruins, Cal Golden Bears; network: Conferences, ACC, Big 12, Big East, Big Ten, SEC |
+| sports | Soccer | `ball` | ball: Premier League, Champions League, MLS, Women's soccer, Arsenal, Chelsea +16; europe: European leagues; globe: World Cup & international |
 | sports | Golf | `golf` | golf: PGA Tour |
 | sports | Tennis | `tennis` |  |
 | sports | Motorsport | `car` | car: Formula 1, NASCAR, IndyCar, Alpine, Aston Martin, Audi +8 |
-| sports | Combat sports | `boxing` | boxing: Boxing, MMA & UFC, Pro wrestling |
+| sports | Combat sports | `boxing` | boxing: Boxing; hand-fist: MMA & UFC; user-round: Pro wrestling |
 | sports | Olympics | `rings` |  |
-| sports | Winter sports | `snow` | snow: Skiing & snowboarding, Figure skating |
+| sports | Winter sports | `snow` | mountain-snow: Skiing & snowboarding; snowflake: Figure skating |
 | sports | Track & field | `shoe` |  |
 | sports | Cricket | `cricket` |  |
 | sports | Rugby | `rugby` |  |
@@ -330,20 +330,20 @@ line; the code is the source.
 | sports | Sports business | `briefcase` |  |
 | culture | Movies | `film` |  |
 | culture | TV & streaming | `tv` | tv: Disney+, HBO Max, Netflix, Prime Video, YouTube |
-| culture | Music | `note` | mic: Pop & K-pop, Hip-hop, Ariana Grande, Bruno Mars, Justin Bieber, Taylor Swift +6; guitar: Rock & metal, Country, Foo Fighters, Linkin Park, Metallica, Chris Stapleton +4; note: Classical & jazz, Latin, Bad Bunny, Feid, Karol G, Peso Pluma +1 |
+| culture | Music | `note` | mic-vocal: Pop & K-pop, Ariana Grande, Bruno Mars, Justin Bieber, Taylor Swift, The Weeknd; guitar-electric: Rock & metal, Foo Fighters, Linkin Park, Metallica; guitar: Country, Chris Stapleton, Ella Langley, Luke Combs, Morgan Wallen, Zach Bryan; mic: Hip-hop, Drake, Future (rapper), Kendrick Lamar, Travis Scott, Tyler the Creator; piano: Classical & jazz; drum: Latin, Bad Bunny, Feid, Karol G, Peso Pluma, Shakira |
 | culture | Celebrities | `star` | star: Jenna Ortega, Kim Kardashian, Sydney Sweeney, Timothée Chalamet, Zendaya |
 | culture | Royals | `crown` |  |
 | culture | Video games | `gamepad` | gamepad: Epic Games, Nintendo, PlayStation, Roblox, Xbox |
 | culture | Anime & comics | `anime` |  |
 | culture | Comedy | `smile` | smile: Kevin Hart, Matt Rife, Nate Bargatze, Sebastian Maniscalco, Shane Gillis |
-| culture | Podcasts | `headphones` |  |
+| culture | Podcasts | `podcast` |  |
 | culture | Pop culture & trends | `hash` |  |
 | culture | Awards shows | `trophy` |  |
-| culture | Food & drink | `utensils` | chef: Cooking & recipes; utensils: Restaurants & dining; coffee: Wine, beer & coffee |
-| culture | Travel | `luggage` | mountain: National parks; luggage: Hotels & cruises, Theme Parks |
-| culture | Home & garden | `flower` | flower: Gardening; home: Home improvement & design |
+| culture | Food & drink | `chef` | book: Cooking & recipes; utensils: Restaurants & dining; coffee: Wine, beer & coffee |
+| culture | Travel | `luggage` | mountain: National parks; bed: Hotels & cruises; ferris-wheel: Theme Parks |
+| culture | Home & garden | `flower` | sprout: Gardening; home: Home improvement & design |
 | culture | Family & parenting | `family` |  |
-| culture | Relationships | `hearts` | hearts: Dating Weddings |
+| culture | Relationships | `hearts` | gem: Dating Weddings |
 | culture | Fashion & beauty | `shirt` |  |
 | culture | Pets | `paw` |  |
 | culture | Hobbies & games | `puzzle` |  |
@@ -351,11 +351,11 @@ line; the code is the source.
 | culture | Cars & driving | `car` |  |
 | culture | Shopping & deals | `tag` |  |
 | culture | Holidays & traditions | `gift` |  |
-| culture | Art & design | `palette` | palette: Architecture |
+| culture | Art & design | `pen-tool` | building: Architecture |
 | culture | Books | `book` |  |
 | culture | Theater & dance | `mask` |  |
-| culture | History | `scroll` | scroll: American history, African History, Asian History, European History, Exploration Explorers, History of Science Technology +6; medal: World wars & military history; shovel: Ancient history & archaeology; swords: Civil War, Cold War, Vietnam War, World War I, World War II |
-| culture | Religion | `pray` | church: Christianity, Catholic Church & the Pope; pray: Islam, Judaism, Hinduism, Buddhism |
+| culture | History | `scroll` | flag: American history; medal: World wars & military history; shovel: Ancient history & archaeology; africa: African History; asia: Asian History; europe: European History; compass: Exploration Explorers; atom: History of Science Technology; americas: Latin American History; castle: Medieval History; palette: Renaissance Early Modern; hand: Civil Rights Movement; swords: Civil War; file-signature: Founding Revolution; landmark: Presidents; radiation: Cold War; helicopter: Vietnam War; bomb: World War I; plane: World War II |
+| culture | Religion | `pray` | cross: Christianity; church: Catholic Church & the Pope; moon: Islam; star: Judaism; flame: Hinduism; flower: Buddhism |
 | culture | Philosophy | `bulb` |  |
 | culture | Myths & mysteries | `wand` |  |
 | culture | Indigenous cultures | `feather` |  |

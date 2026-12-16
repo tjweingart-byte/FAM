@@ -273,7 +273,7 @@ pairs, periods, leader and winner. Every other sentence goes to S2.
 With no scoreboard at all there is no "its own game": every sentence goes
 to S2, and the live-state rules (period now, who leads now, under way)
 still remove as today.
-> **Decided 12.16 (PROBLEMS.md §925):** a period with no scoreboard is
+> **Decided 12.16 (PROBLEMS.md §935):** a period with no scoreboard is
 > still held, said as now or not, unless reporting says the game is over
 > (S2.2). "Keep it held."
 *Tests:* the three scripts of F4: the recap keeps "tied for the best
@@ -339,7 +339,7 @@ quality plan's own findings are that marker formats drift at effort `low`.
 *Tests:* F3's five sentences are all held; their right-way-round twins
 are all spoken.
 
-> **Built 12.16 (PROBLEMS.md §926):** S3.1-S3.3. S3.1 also holds a side's
+> **Built 12.16 (PROBLEMS.md §936):** S3.1-S3.3. S3.1 also holds a side's
 > number that is not its own on the board, which catches the right pair
 > the wrong way round; S3.4 not built.
 
@@ -360,7 +360,7 @@ may.
 **S4.3 The writer is told what will be held**, in one line: scores are
 said only for teams the scoreboard or the reporting gives them for.
 
-> **Built 12.16 (PROBLEMS.md §927):** S4.1-S4.3. S4.2's "dates" are the
+> **Built 12.16 (PROBLEMS.md §937):** S4.1-S4.3. S4.2's "dates" are the
 > evidence's own (a dated source states the game decided); the brief has no
 > game date without a scoreboard.
 

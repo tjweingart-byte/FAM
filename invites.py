@@ -184,6 +184,21 @@ class InviteVisits:
             "UPDATE invite_visits SET inviter = '' WHERE inviter = ?", (user_id,))
         return int(n or 0)
 
+    def recent(self, limit: int = 500) -> list[dict]:
+        """The newest visits, each with its furthest step: the waitlist
+        admin's rows for invites nobody has claimed yet (phase 3)."""
+        keys = ("visit", "code", "inviter", "user_id", "device", "browser",
+                "opened_at", "claimed_at", "install_tapped_at")
+        rows = self._conn().execute(
+            f"SELECT {', '.join(keys)} FROM invite_visits"
+            " ORDER BY opened_at DESC LIMIT ?", (int(limit),)).fetchall()
+        out = []
+        for row in rows:
+            item = dict(zip(keys, row))
+            item["furthest"] = furthest(item)
+            out.append(item)
+        return out
+
     def counts(self) -> dict:
         """How many visits reached each step - the funnel's top, for /admin
         and the spec's baseline."""
@@ -202,3 +217,171 @@ def furthest(row: dict) -> str:
         if float(row.get(f"{step}_at") or 0) > 0:
             best = step
     return best
+
+
+# ---------------------------------------------------------------------------
+# The first run in the app (beta-invite-onboarding-spec.md, phase 2)
+# ---------------------------------------------------------------------------
+
+#: The app's steps the funnel records per account, in order: the account
+#: first seen signed in inside the iPhone app (`app_first_open`), its first
+#: play starting (`first_listen_started`), and its first episode heard to
+#: the end - 85%, FAM's meaning of finished (`op-friend-profile`) - as
+#: `first_listen_completed`.
+FIRST_RUN_STEPS = ("opened", "listen_started", "listen_completed")
+
+
+class FirstRun:
+    """The `first_run` table: one row per account, one timestamp per step,
+    each set once and never moved.
+
+    **Per account, not per visit.** The headline measure is let-in accounts
+    reaching a first listen, and most beta testers were let in by an admin
+    without ever opening an invite page, so these cannot live on
+    `invite_visits`. Kept out of `events` on purpose: those rows are taste
+    signals the ranker reads (phase 0's measurement proposal). A timestamp
+    names no episode, so nothing here shows anybody what was heard; only
+    /admin reads it. Beside the accounts, as `InviteVisits` is.
+    """
+
+    def __init__(self, accounts) -> None:
+        self.accounts = accounts
+        #: Accounts already known to be stamped for a step, so the app's
+        #: every `/api/auth/me` costs no write once its row is set.
+        self._known: set = set()
+        with self._conn() as conn:
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS first_run (
+                       user_id              TEXT PRIMARY KEY,
+                       opened_at            REAL NOT NULL DEFAULT 0,
+                       listen_started_at    REAL NOT NULL DEFAULT 0,
+                       listen_completed_at  REAL NOT NULL DEFAULT 0
+                   )"""
+            )
+            # When this deployment began stamping (`since`), written once.
+            conn.execute("CREATE TABLE IF NOT EXISTS first_run_meta ("
+                         " name TEXT PRIMARY KEY, value REAL NOT NULL)")
+        self._mark_since()
+
+    def _mark_since(self) -> None:
+        """Write `since` once: the earliest stamp already on record (a
+        deployment that began stamping before this was added), else now."""
+        conn = self._conn()
+        if conn.execute("SELECT 1 FROM first_run_meta WHERE name = 'since'").fetchone():
+            return
+        row = conn.execute(
+            "SELECT MIN(t) FROM (SELECT MIN(NULLIF(opened_at, 0)) AS t FROM first_run"
+            " UNION ALL SELECT MIN(NULLIF(listen_started_at, 0)) FROM first_run"
+            " UNION ALL SELECT MIN(NULLIF(listen_completed_at, 0)) FROM first_run) s"
+        ).fetchone()
+        at = float(row[0]) if row and row[0] else time.time()
+        conn.execute("INSERT INTO first_run_meta (name, value) VALUES ('since', ?)"
+                     " ON CONFLICT(name) DO NOTHING", (at,))
+
+    def _conn(self):
+        return self.accounts._conn()
+
+    def stamp(self, user_id: str, step: str, at: float = 0.0) -> bool:
+        """Set `step`'s time for this account if it is not set yet. Returns
+        whether this call set it."""
+        if step not in FIRST_RUN_STEPS or not user_id:
+            return False
+        if (user_id, step) in self._known:
+            return False
+        column = f"{step}_at"
+        conn = self._conn()
+        conn.execute("INSERT INTO first_run (user_id) VALUES (?)"
+                     " ON CONFLICT(user_id) DO NOTHING", (user_id,))
+        cur = conn.execute(
+            f"UPDATE first_run SET {column} = ? WHERE user_id = ?"
+            f" AND {column} = 0", (at or time.time(), user_id))
+        self._known.add((user_id, step))
+        return bool(getattr(cur, "rowcount", 0))
+
+    def get(self, user_id: str) -> Optional[dict]:
+        row = self._conn().execute(
+            "SELECT opened_at, listen_started_at, listen_completed_at"
+            " FROM first_run WHERE user_id = ?", (user_id,)).fetchone()
+        if row is None:
+            return None
+        return dict(zip((f"{s}_at" for s in FIRST_RUN_STEPS), row))
+
+    def forget(self, user_id: str) -> int:
+        """Account deletion: the row goes with the account."""
+        self._known = {k for k in self._known if k[0] != user_id}
+        return int(self._conn().execute(
+            "DELETE FROM first_run WHERE user_id = ?", (user_id,)).rowcount or 0)
+
+    def since(self) -> float:
+        """When this deployment began stamping first runs. Accounts let in
+        before it have no row however far they got, so the headline counts
+        only those let in after it, and the admin's baseline reads the older
+        ones from `events`."""
+        row = self._conn().execute(
+            "SELECT value FROM first_run_meta WHERE name = 'since'").fetchone()
+        return float(row[0]) if row else time.time()
+
+    def unopened_let_in(self, now: float, after: float, within: float,
+                        told: str, reminded: str) -> list[str]:
+        """Accounts let in between `within` and `after` seconds ago whose
+        let-in email went (an outbox row of action `told`, finished with no
+        error - never one still failing or refused), have not been
+        reminded (`reminded`), and have neither opened the iPhone app nor
+        started a listen anywhere. The reminder's candidates (phase 3); the
+        caller still screens out the suspended, the demo accounts and anybody
+        seen since they were let in."""
+        rows = self._conn().execute(
+            "SELECT a.user_id FROM accounts a"
+            " LEFT JOIN first_run f ON f.user_id = a.user_id"
+            " WHERE a.status = 'active' AND a.email != ''"
+            " AND a.access_granted_at > 0"
+            " AND a.access_granted_at <= ? AND a.access_granted_at >= ?"
+            " AND COALESCE(f.opened_at, 0) = 0"
+            " AND COALESCE(f.listen_started_at, 0) = 0"
+            " AND EXISTS (SELECT 1 FROM waitlist_outbox o"
+            "   WHERE o.user_id = a.user_id AND o.action = ?"
+            "   AND o.done_at > 0 AND o.last_error = '')"
+            " AND NOT EXISTS (SELECT 1 FROM waitlist_outbox o"
+            "   WHERE o.user_id = a.user_id AND o.action = ?)"
+            " ORDER BY a.access_granted_at",
+            (now - after, now - within, told, reminded)).fetchall()
+        return [r[0] for r in rows]
+
+    def standing(self, user_id: str) -> Optional[dict]:
+        """What the reminder asks of one account just before it is sent:
+        its status, when it was let in and last signed in, and its first
+        run's stamps. None when the account is gone."""
+        row = self._conn().execute(
+            "SELECT a.status, a.access_granted_at, a.last_login,"
+            " COALESCE(f.opened_at, 0), COALESCE(f.listen_started_at, 0)"
+            " FROM accounts a LEFT JOIN first_run f ON f.user_id = a.user_id"
+            " WHERE a.user_id = ?", (user_id,)).fetchone()
+        if row is None:
+            return None
+        return {"status": row[0], "let_in_at": float(row[1] or 0),
+                "last_login": float(row[2] or 0), "opened_at": float(row[3] or 0),
+                "listen_started_at": float(row[4] or 0)}
+
+    def let_in(self, limit: int = 0) -> list[dict]:
+        """Every account let in, newest first, with its first run's stamps
+        (0 where none): the waitlist admin's funnel rows (phase 3)."""
+        sql = ("SELECT a.user_id, a.email, a.display_name, a.access_granted_at,"
+               " a.referred_by, COALESCE(f.opened_at, 0),"
+               " COALESCE(f.listen_started_at, 0),"
+               " COALESCE(f.listen_completed_at, 0)"
+               " FROM accounts a LEFT JOIN first_run f ON f.user_id = a.user_id"
+               " WHERE a.access_granted_at > 0 ORDER BY a.access_granted_at DESC")
+        if limit:
+            sql += f" LIMIT {int(limit)}"
+        keys = ("user_id", "email", "name", "let_in_at", "inviter", "opened_at",
+                "listen_started_at", "listen_completed_at")
+        return [dict(zip(keys, r)) for r in self._conn().execute(sql).fetchall()]
+
+    def counts(self) -> dict:
+        """How many accounts reached each step."""
+        row = self._conn().execute(
+            "SELECT SUM(CASE WHEN opened_at > 0 THEN 1 ELSE 0 END),"
+            " SUM(CASE WHEN listen_started_at > 0 THEN 1 ELSE 0 END),"
+            " SUM(CASE WHEN listen_completed_at > 0 THEN 1 ELSE 0 END)"
+            " FROM first_run").fetchone()
+        return {step: int(row[i] or 0) for i, step in enumerate(FIRST_RUN_STEPS)}

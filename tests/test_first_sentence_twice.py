@@ -21,8 +21,8 @@ No key and no voice engine: the writer is a stub stream, the voice a tone.
 """
 from __future__ import annotations
 
-import asyncio
 import dataclasses
+import asyncio
 import os
 import sys
 import types
@@ -158,9 +158,11 @@ def test_the_guard_is_narrow():
     assert guard.allow(X)
 
 
-def test_a_script_of_one_sentence_over_and_over_still_reaches_its_budget():
+def test_a_script_of_one_sentence_over_and_over_still_reaches_its_budget(monkeypatch):
     """The budget valve counts what is spoken (§273's test streams one
-    sentence 120 times): the guard drops the head's repeats and no more."""
+    sentence 120 times): the guard drops the head's repeats and no more.
+    The valve as it was; with the close kept it counts what was read (§929)."""
+    monkeypatch.setattr(sg, "settings", dataclasses.replace(sg.settings, close_reserve=False))
     plan = plan_episode("q", 1)
     reader = sg._ScriptReader(plan, ScriptNotes())
     # A word after the last one: an ending waits for what follows it (§693).

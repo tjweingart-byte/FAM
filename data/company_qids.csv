@@ -1,0 +1,212 @@
+key,label,heading,name,qid,wikidata_label,description,logo_file,status,note
+anthropic,Anthropic,AI Companies,Anthropic,Q116758847,Anthropic,American artificial intelligence corporation,Anthropic logo.svg,proposed,from the article 'Anthropic'
+deepseek,Deepseek,AI Companies,DeepSeek,Q131577453,DeepSeek,Chinese artificial intelligence company,DeepSeek logo.svg,proposed,from the article 'DeepSeek'
+google deepmind,Google Deepmind,AI Companies,Google DeepMind,Q15733006,Google DeepMind,artificial intelligence company owned by Google,DeepMind new logo.svg,proposed,from the article 'Google DeepMind'
+mistral ai,Mistral AI,AI Companies,Mistral AI,Q119718658,Mistral AI,French AI company,Mistral AI logo (2025–).svg,proposed,from the article 'Mistral AI'
+openai,Openai,AI Companies,OpenAI,Q21708200,OpenAI,American artificial intelligence research organization,OpenAI logo 2025 (wordmark).svg,proposed,from the article 'OpenAI'
+amazon,Amazon,Big Tech,Amazon,Q3884,Amazon,American multinational technology company,Amazon 2024.svg,proposed,from the article 'Amazon (company)'
+apple,Apple,Big Tech,Apple,Q312,Apple Inc.,"American multinational technology company based in Cupertino, California",Apple logo white.svg,proposed,from the article 'Apple Inc.'
+google,Google,Big Tech,Google,Q95,Google,"American multinational technology company, a subsidiary of Alphabet Inc.",Google 2026 logo.svg,proposed,from the article 'Google'
+meta,Meta,Big Tech,Meta,Q380,Meta Platforms,American technology company,Meta Platforms Inc. logo.svg,proposed,from the article 'Meta Platforms'
+microsoft,Microsoft,Big Tech,Microsoft,Q2283,Microsoft,American multinational technology corporation,Microsoft logo (2012).svg,proposed,from the article 'Microsoft'
+nvidia,Nvidia,Big Tech,Nvidia,Q182477,Nvidia,American multinational technology company,NVIDIA logo.svg,proposed,from the article 'Nvidia'
+tesla,Tesla,Big Tech,Tesla,Q478214,Tesla,American automotive and clean energy company,Tesla Motors.svg,proposed,"from the article 'Tesla, Inc.'"
+cloudflare,Cloudflare,Cybersecurity,Cloudflare,Q4778915,Cloudflare,American internet infrastructure and website security company,Cloudflare Logo.svg,proposed,from the article 'Cloudflare'
+crowdstrike,Crowdstrike,Cybersecurity,CrowdStrike,Q24890758,CrowdStrike,American cybersecurity technology company,CrowdStrike logo.svg,proposed,from the article 'CrowdStrike'
+fortinet,Fortinet,Cybersecurity,Fortinet,Q2749364,Fortinet,network security corporation,Fortinet logo.svg,proposed,from the article 'Fortinet'
+palo alto networks,Palo Alto Networks,Cybersecurity,Palo Alto Networks,Q7128508,Palo Alto Networks,American multinational cybersecurity company,PaloAltoNetworks 2020 Logo.svg,proposed,from the article 'Palo Alto Networks'
+zscaler,Zscaler,Cybersecurity,Zscaler,Q8074786,Zscaler,American Cybersecurity Company,,no-logo,from the article 'Zscaler'; Wikidata names no logo (P154)
+d wave,D Wave,Quantum Computing,D-Wave,Q5203294,D-Wave Systems,Canadian Quantum Computing Company,D-Wave Systems logo.svg,proposed,from the article 'D-Wave Systems'
+ibm,Ibm,Quantum Computing,IBM,Q37156,IBM,American multinational technology company,IBM logo.svg,proposed,from the article 'IBM'
+ionq,Ionq,Quantum Computing,IonQ,Q47462183,IONQ,"quantum computing company based in College Park, MD, USA",IonQ corp logo.svg,proposed,from the article 'IonQ'
+quantinuum,Quantinuum,Quantum Computing,Quantinuum,Q65072145,Quantinuum (UK),computing company founded in 2014,,no-logo,from the article 'Quantinuum'; Wikidata names no logo (P154)
+rigetti,Rigetti,Quantum Computing,Rigetti,Q38819634,Rigetti Computing,American cloud quantum computing company,Rigetti Computing.png,proposed,from the article 'Rigetti Computing'
+amd,Amd,Semiconductors,AMD,Q128896,AMD,American multinational semiconductor company,AMD Logo.svg,proposed,from the article 'AMD'
+asml,Asml,Semiconductors,ASML,Q297879,ASML Holding,Dutch company and supplier of photolithography systems,ASML Holding N.V. logo.svg,proposed,from the article 'ASML Holding'
+broadcom,Broadcom,Semiconductors,Broadcom,Q790060,Broadcom,American semiconductor company,Broadcom logo (2016-present).svg,proposed,from the article 'Broadcom'
+intel,Intel,Semiconductors,Intel,Q248,Intel,American multinational technology company,Intel logo 2023.svg,proposed,from the article 'Intel'
+tsmc,Tsmc,Semiconductors,TSMC,Q713418,TSMC,semiconductor foundry company headquartered in Taiwan,TSMC wordmark.svg,proposed,from the article 'TSMC'
+discord,Discord,Social Media,Discord,Q22907849,Discord,instant messaging and VoIP software,Discord colour textlogo (2021).svg,proposed,from the article 'Discord'
+reddit,Reddit,Social Media,Reddit,Q1136,Reddit,American social news aggregation website and discussion portal,Reddit wordmark.svg,proposed,from the article 'Reddit'
+snapchat,Snapchat,Social Media,Snapchat,Q333618,Snapchat,American photo messaging application,,no-logo,from the article 'Snapchat'; Wikidata names no logo (P154)
+tiktok,Tiktok,Social Media,TikTok,Q48938223,TikTok,video-focused social media platform,Tiktok logo text.svg,proposed,from the article 'TikTok'
+x twitter,X Twitter,Social Media,X (Twitter),Q15718485,Twitter,name of American social networking service between 2006–2023,Logo of Twitter.svg,proposed,from the article 'Twitter'; check: Twitter's item; X Corp. may be wanted
+at t,At T,Telecom Internet,AT&T,Q35476,AT&T,American multinational conglomerate,AT&T logo 2016.svg,proposed,from the article 'AT&T'
+charter spectrum,Charter Spectrum,Telecom Internet,Charter Spectrum,Q2961234,Charter Communications,American cable services provider,Charter Communications Logo.svg,proposed,from the article 'Charter Communications'
+starlink,Starlink,Telecom Internet,Starlink,Q19867977,,satellite constellation; space-based internet communication system,Starlink Logo 2024.svg,proposed,from the article 'Starlink'
+t mobile,T Mobile,Telecom Internet,T-Mobile,Q3511885,T-Mobile US,American telecommunications company,T-Mobile US Logo 2022 RGB Magenta on Transparent.svg,proposed,from the article 'T-Mobile US'
+verizon,Verizon,Telecom Internet,Verizon,Q467752,Verizon,American broadband and telecommunications company,Verizon 2024.svg,proposed,from the article 'Verizon'
+bank of america,Bank Of America,Banking Fintech,Bank Of America,Q487907,Bank of America,,Bank of America logo.svg,proposed,from the article 'Bank of America'
+citigroup,Citigroup,Banking Fintech,Citigroup,Q219508,Citigroup,,Citi logo March 2023.svg,proposed,from the article 'Citigroup'
+goldman sachs,Goldman Sachs,Banking Fintech,Goldman Sachs,Q193326,Goldman Sachs,,Goldman Sachs logo.svg,proposed,from the article 'Goldman Sachs'
+jpmorgan chase,Jpmorgan Chase,Banking Fintech,JPMorgan Chase,Q192314,JPMorgan Chase,,Logo of JPMorganChase 2024.svg,proposed,from the article 'JPMorgan Chase'
+wells fargo,Wells Fargo,Banking Fintech,Wells Fargo,Q744149,Wells Fargo,,Wells Fargo Logo (2020).svg,proposed,from the article 'Wells Fargo'
+blackrock,Blackrock,Investing,BlackRock,Q219635,BlackRock,,BlackRock wordmark.svg,proposed,from the article 'BlackRock'
+charles schwab,Charles Schwab,Investing,Charles Schwab,Q1066028,Charles Schwab Corporation,,Charles Schwab Corporation logo.svg,proposed,from the article 'Charles Schwab Corporation'
+fidelity investments,Fidelity Investments,Investing,Fidelity Investments,Q1411292,Fidelity Investments,,,no-logo,from the article 'Fidelity Investments'; Wikidata names no logo (P154)
+state street,State Street,Investing,State Street,Q2037125,State Street Corporation,,State-street-logo-final.svg,proposed,from the article 'State Street Corporation'
+vanguard,Vanguard,Investing,Vanguard,Q849363,The Vanguard Group,,Vanguard.svg,proposed,from the article 'The Vanguard Group'
+disney plus,Disney Plus,TV Streaming,Disney+,Q54958752,Disney+,,Disney+ 2024.svg,proposed,from the article 'Disney+'
+epic games,Epic Games,Video Games,Epic Games,Q739711,,,Epic Games logo.svg,proposed,from the article 'Epic Games'
+hbo max,Hbo Max,TV Streaming,HBO Max,Q65359104,,,HBO Max (2025).svg,proposed,from the article 'HBO Max'
+netflix,Netflix,TV Streaming,Netflix,Q907311,Netflix,,Netflix 2015 logo.svg,proposed,from the article 'Netflix'
+nintendo,Nintendo,Video Games,Nintendo,Q8093,Nintendo,,Nintendo.svg,proposed,from the article 'Nintendo'
+playstation,Playstation,Video Games,PlayStation,Q1323662,,,PlayStation logo and wordmark.svg,proposed,from the article 'PlayStation'
+prime video,Prime Video,TV Streaming,Prime Video,Q4740856,Amazon Prime Video,,Prime Video logo (2024).svg,proposed,from the article 'Amazon Prime Video'
+roblox,Roblox,Video Games,Roblox,Q692989,Roblox,,Roblox Logo 2022.svg,proposed,from the article 'Roblox'
+xbox,Xbox,Video Games,Xbox,Q15281614,,,XBOX logo (2026).png,proposed,from the article 'Xbox'
+youtube,Youtube,TV Streaming,YouTube,Q866,,,YouTube 2024.svg,proposed,from the article 'YouTube'
+3m,3m,Manufacturing,3M,Q159433,,,,no-logo,from the article '3M'; Wikidata names no logo (P154); check: the item's English label was not read
+adm,Adm,Agriculture Food Supply,ADM,Q632694,Archer Daniels Midland,,Archer Daniels Midland logo.svg,proposed,from the article 'Archer Daniels Midland'
+airbus,Airbus,Airlines Aviation,Airbus,Q2311,Airbus,,Airbus Logo 2017.svg,proposed,from the article 'Airbus'
+allstate,Allstate,Insurance,Allstate,Q2645636,Allstate,,Allstate wordmark.svg,proposed,from the article 'Allstate'
+american airlines,American Airlines,Airlines Aviation,American Airlines,Q32396,American Airlines,,AA Symbol.svg,proposed,from the article 'American Airlines'
+anduril,Anduril,Defense Industry,Anduril,Q61918830,,,Anduril Industries Logo.svg,proposed,from the article 'Anduril Industries'
+axiom space,Axiom Space,Space Industry,Axiom Space,Q48815838,Axiom Space,,AxiomSpaceLogo.svg,proposed,from the article 'Axiom Space'
+bae systems,Bae Systems,Defense Industry,BAE Systems,Q739416,BAE Systems,,BAE Systems logo.svg,proposed,from the article 'BAE Systems'
+bhp,Bhp,Mining Critical Minerals,BHP,Q625713,BHP Group,,BHP 2017 logo.svg,proposed,from the article 'BHP'
+blue origin,Blue Origin,Space Industry,Blue Origin,Q885836,Blue Origin,,Blue Origin new logo.svg,proposed,from the article 'Blue Origin'
+boeing,Boeing,Airlines Aviation,Boeing,Q66,Boeing,,Boeing full logo.svg,proposed,from the article 'Boeing'
+bunge,Bunge,Agriculture Food Supply,Bunge,Q1009458,Bunge Limited,,Bunge Limited Logo.svg,proposed,from the article 'Bunge Global'
+cargill,Cargill,Agriculture Food Supply,Cargill,Q1036056,Cargill,,CargillLogo.svg,proposed,from the article 'Cargill'
+caterpillar,Caterpillar,Manufacturing,Caterpillar,Q459965,Caterpillar Inc.,,Caterpillar logo.svg,proposed,from the article 'Caterpillar Inc.'
+chipotle,Chipotle,Food Restaurant Industry,Chipotle,Q465751,Chipotle Mexican Grill,,,no-logo,from the article 'Chipotle Mexican Grill'; Wikidata names no logo (P154)
+comcast,Comcast,Media Journalism,Comcast,Q1113804,Comcast,,Comcast.svg,proposed,from the article 'Comcast'
+costco,Costco,Retail E Commerce,Costco,Q715583,Costco,,Costco Wholesale logo 2010-10-26.svg,proposed,from the article 'Costco'
+delta air lines,Delta Air Lines,Airlines Aviation,Delta Air Lines,Q188920,Delta Air Lines,,Delta logo.svg,proposed,from the article 'Delta Air Lines'
+dentsu,Dentsu,Advertising Marketing,Dentsu,Q1189945,Dentsu,,Dentsu logo.svg,proposed,from the article 'Dentsu'
+dhl,Dhl,Shipping Supply Chains,DHL,Q489815,DHL,,DHL Logo.svg,proposed,from the article 'DHL'
+disney,Disney,Media Journalism,Disney,Q7414,The Walt Disney Company,,The Walt Disney Company Logo.svg,proposed,from the article 'The Walt Disney Company'
+eli lilly,Eli Lilly,Pharma Biotech,Eli Lilly,Q632240,Eli Lilly and Company,,Eli Lilly and Company.svg,proposed,from the article 'Eli Lilly and Company'
+fedex,Fedex,Shipping Supply Chains,FedEx,Q459477,FedEx,,FedEx Corporation - 2016 Logo.svg,proposed,from the article 'FedEx'
+firefly aerospace,Firefly Aerospace,Space Industry,Firefly Aerospace,Q17492679,Firefly Aerospace,,,no-logo,from the article 'Firefly Aerospace'; Wikidata names no logo (P154)
+ford,Ford,Autos,Ford,Q44294,Ford Motor Company,,Ford logo flat.svg,proposed,from the article 'Ford Motor Company'
+freeport mcmoran,Freeport Mcmoran,Mining Critical Minerals,Freeport-McMoRan,Q1453620,Freeport-McMoRan,,Freeport McMoRan.png,proposed,from the article 'Freeport-McMoRan'
+ge aerospace,Ge Aerospace,Manufacturing,GE Aerospace,Q1485061,GE Aerospace,,GE Aerospace logo.svg,proposed,from the article 'GE Aerospace'
+geico,Geico,Insurance,Geico,Q1498689,GEICO,,Geico logo.svg,proposed,from the article 'GEICO'
+general dynamics,General Dynamics,Defense Industry,General Dynamics,Q502940,General Dynamics,,General-Dynamics-Logo.svg,proposed,from the article 'General Dynamics'
+general motors,General Motors,Autos,General Motors,Q81965,General Motors,,General motors logo with wordmark.svg,proposed,from the article 'General Motors'
+glencore,Glencore,Mining Critical Minerals,Glencore,Q169339,Glencore,,Glencore logo.svg,proposed,from the article 'Glencore'
+havas,Havas,Advertising Marketing,Havas,Q516033,Havas,,Havas Logo 2023.svg,proposed,from the article 'Havas'
+home depot,Home Depot,Retail E Commerce,Home Depot,Q864407,The Home Depot,,The Home Depot logo.svg,proposed,from the article 'The Home Depot'
+honeywell,Honeywell,Manufacturing,Honeywell,Q898208,Honeywell,,Logo honeywell.svg,proposed,from the article 'Honeywell'
+hyundai,Hyundai,Autos,Hyundai,Q55931,Hyundai Motor Company,,Hyundai Motor Company logo.svg,proposed,from the article 'Hyundai Motor Company'
+john deere,John Deere,Agriculture Food Supply,John Deere,Q496302,Deere & Company,,John Deere text only.png,proposed,from the article 'John Deere'
+johnson johnson,Johnson Johnson,Pharma Biotech,Johnson & Johnson,Q333718,Johnson & Johnson,,JNJ Logo New.svg,proposed,from the article 'Johnson & Johnson'
+liberty mutual,Liberty Mutual,Insurance,Liberty Mutual,Q1516450,Liberty Mutual Insurance,,Liberty Mutual logo.svg,proposed,from the article 'Liberty Mutual'
+lockheed martin,Lockheed Martin,Defense Industry,Lockheed Martin,Q7240,Lockheed Martin,,Lockheed Martin logo (2011–2022).svg,proposed,from the article 'Lockheed Martin'; check: the file is the 2011-2022 mark
+maersk,Maersk,Shipping Supply Chains,Maersk,Q18224,Maersk,,Maersk Group Logo.svg,proposed,from the article 'Maersk'
+mcdonalds,Mcdonalds,Food Restaurant Industry,McDonald's,Q38076,McDonald's,,McDonald's with slogan 2020.svg,proposed,"from the article ""McDonald's"""
+merck,Merck,Pharma Biotech,Merck,Q247489,Merck & Co.,,Merck Logo.svg,proposed,from the article 'Merck & Co.'
+mp materials,Mp Materials,Mining Critical Minerals,MP Materials,Q105563992,MP Materials,,,no-logo,from the article 'MP Materials'; Wikidata names no logo (P154)
+msc,Msc,Shipping Supply Chains,MSC,Q869570,Mediterranean Shipping Company,,Mediterranean Shipping Company logo.svg,proposed,from the article 'Mediterranean Shipping Company'
+northrop grumman,Northrop Grumman,Defense Industry,Northrop Grumman,Q329953,Northrop Grumman Corporation,,Northrop Grumman logo blue-on-clear 2020.svg,proposed,from the article 'Northrop Grumman'
+novo nordisk,Novo Nordisk,Pharma Biotech,Novo Nordisk,Q818846,Novo,,,no-logo,from the article 'Novo Nordisk'; Wikidata names no logo (P154); check: the item's label reads 'Novo'; confirm it is Novo Nordisk
+omnicom,Omnicom,Advertising Marketing,Omnicom,Q1519267,Omnicom Group,,Omnicom.svg,proposed,from the article 'Omnicom Group'
+paramount skydance,Paramount Skydance,Media Journalism,Paramount Skydance,Q135485147,Paramount Skydance,,Paramount Skydance Logo.svg,proposed,from the article 'Paramount Skydance'
+pfizer,Pfizer,Pharma Biotech,Pfizer,Q206921,Pfizer,,Pfizer (2021).svg,proposed,from the article 'Pfizer'
+progressive insurance,Progressive Insurance,Insurance,Progressive Insurance,Q7248721,Progressive Corporation,,Logo of the Progressive Corporation.svg,proposed,from the article 'Progressive Corporation'
+publicis,Publicis,Advertising Marketing,Publicis,Q1537378,Publicis,,,no-logo,from the article 'Publicis'; Wikidata names no logo (P154)
+restaurant brands international,Restaurant Brands International,Food Restaurant Industry,Restaurant Brands International,Q18619470,Restaurant Brands International,,Restaurant Brands International logo.svg,proposed,from the article 'Restaurant Brands International'
+rio tinto,Rio Tinto,Mining Critical Minerals,Rio Tinto,Q821293,Rio Tinto Group,Anglo-Australian multinational mining company,Rio Tinto.svg,proposed,from the article 'Rio Tinto (corporation)'
+rocket lab,Rocket Lab,Space Industry,Rocket Lab,Q116319,Rocket Lab,,Rocket Lab logo.svg,proposed,from the article 'Rocket Lab'
+rtx,Rtx,Defense Industry,RTX,Q89368734,RTX,,RTX Raytheon Technologies logo.svg,proposed,from the article 'RTX Corporation'
+shein,Shein,Retail E Commerce,Shein,Q107377209,Shein,,Shein Logo 2017.svg,proposed,from the article 'Shein'
+siemens,Siemens,Manufacturing,Siemens,Q81230,Siemens,,Siemens AG logo.svg,proposed,from the article 'Siemens'
+spacex,Spacex,Space Industry,SpaceX,Q193701,SpaceX,,SpaceX logo black.svg,proposed,from the article 'SpaceX'
+starbucks,Starbucks,Food Restaurant Industry,Starbucks,Q37158,Starbucks,,Starbucks coffee wordmark.png,proposed,from the article 'Starbucks'
+state farm,State Farm,Insurance,State Farm,Q2007336,State Farm Insurance,,State Farm logo.svg,proposed,from the article 'State Farm'
+target,Target,Retail E Commerce,Target,Q1046951,Target Corporation,,Target logo.svg,proposed,from the article 'Target Corporation'
+the new york times,The New York Times,Media Journalism,The New York Times,Q2529982,The New York Times Company,,The New York Times Company Logo.svg,proposed,from the article 'The New York Times Company'
+toyota,Toyota,Autos,Toyota,Q53268,Toyota,,Toyota.svg,proposed,from the article 'Toyota'
+tyson foods,Tyson Foods,Agriculture Food Supply,Tyson Foods,Q1325987,Tyson Foods,,Tyson Foods corporate logo (2024).svg,proposed,from the article 'Tyson Foods'
+united airlines,United Airlines,Airlines Aviation,United Airlines,Q174769,United Airlines,,United Airlines wordmark.svg,proposed,from the article 'United Airlines'
+ups,Ups,Shipping Supply Chains,UPS,Q155026,United Parcel Service,,United Parcel Service logo 2014.svg,proposed,from the article 'United Parcel Service'
+volkswagen,Volkswagen,Autos,Volkswagen,Q246,Volkswagen,,Volkswagen logo 2019.svg,proposed,from the article 'Volkswagen'
+walmart,Walmart,Retail E Commerce,Walmart,Q483551,,,Walmart logo (2025).svg,proposed,from the article 'Walmart'
+warner bros discovery,Warner Bros Discovery,Media Journalism,Warner Bros. Discovery,Q107074885,Warner Bros. Discovery,,Warner Bros. Discovery.svg,proposed,from the article 'Warner Bros. Discovery'
+wpp,Wpp,Advertising Marketing,WPP,Q1318049,WPP plc,,WPP 2020 logo.svg,proposed,from the article 'WPP plc'
+yum brands,Yum Brands,Food Restaurant Industry,Yum! Brands,Q668737,Yum! Brands,,Yum! Brands logo.svg,proposed,from the article 'Yum! Brands'
+baidu apollo go,Baidu Apollo Go,Self Driving Cars,Baidu Apollo Go,Q135645517,Baidu robotaxi,,,no-logo,"from the article 'Apollo Go'; Wikidata names no logo (P154); check: the item is 'Baidu robotaxi', with no logo"
+bp,Bp,Oil Gas,BP,Q152057,BP,,Bp textlogo.svg,proposed,from the article 'BP'
+byd,Byd,Electric Vehicles,BYD,Q27423,BYD Auto,,BYD Auto 2022 logo.svg,proposed,from the article 'BYD Auto'
+cameco,Cameco,Nuclear Energy,Cameco,Q1028449,Cameco,,Cameco Logo.svg,proposed,from the article 'Cameco'
+chevron,Chevron,Oil Gas,Chevron,Q319642,Chevron Corporation,,Chevron Logo.svg,proposed,from the article 'Chevron Corporation'
+constellation energy,Constellation Energy,Nuclear Energy,Constellation Energy,Q259195,Constellation Energy,,,no-logo,from the article 'Constellation Energy'; Wikidata names no logo (P154)
+dominion energy,Dominion Energy,Power Grid Utilities,Dominion Energy,Q677464,Dominion Energy,,Dominion Energy logo.svg,proposed,from the article 'Dominion Energy'
+duke energy,Duke Energy,Power Grid Utilities,Duke Energy,Q1264404,Duke Energy,,Duke Energy logo.svg,proposed,from the article 'Duke Energy'
+enphase,Enphase,Renewable Energy,Enphase,Q17012234,Enphase Energy,,Enphase logo.svg,proposed,from the article 'Enphase Energy'
+exxonmobil,Exxonmobil,Oil Gas,ExxonMobil,Q156238,ExxonMobil,,Exxon Mobil Logo.svg,proposed,from the article 'ExxonMobil'
+first solar,First Solar,Renewable Energy,First Solar,Q1138888,First Solar,,,no-logo,from the article 'First Solar'; Wikidata names no logo (P154)
+geely,Geely,Electric Vehicles,Geely,Q739000,Geely,,Geely Logo 2022.svg,proposed,from the article 'Geely'
+lucid,Lucid,Electric Vehicles,Lucid,Q28027517,Lucid Motors,,Lucid Motors logo.svg,proposed,from the article 'Lucid Group'
+nextera energy,Nextera Energy,Power Grid Utilities,Nextera Energy,Q967868,NextEra Energy,,NextEra Energy logo (1).svg,proposed,from the article 'NextEra Energy'
+nuscale,Nuscale,Nuclear Energy,NuScale,Q7067710,NuScale,,,no-logo,from the article 'NuScale Power'; Wikidata names no logo (P154)
+oklo,Oklo,Nuclear Energy,Oklo,Q110706493,Oklo,,Oklo Inc logo.png,proposed,from the article 'Oklo Inc.'
+orsted,Orsted,Renewable Energy,Ørsted,Q1241260,Ørsted,,Ørsted logo.svg,proposed,from the article 'Ørsted (company)'
+pg e,Pg E,Power Grid Utilities,PG&E,Q1815011,Pacific Gas and Electric Company,,Pacific Gas and Electric Company logo.svg,proposed,from the article 'Pacific Gas and Electric Company'
+pony ai,Pony AI,Self Driving Cars,Pony.ai,Q65056153,Pony.ai,,Ponyai.png,proposed,from the article 'Pony.ai'
+rivian,Rivian,Electric Vehicles,Rivian,Q7338847,Rivian Automotive,,Rivian logo and wordmark.svg,proposed,from the article 'Rivian'
+saudi aramco,Saudi Aramco,Oil Gas,Saudi Aramco,Q679322,Saudi Aramco,,Saudi aramco logo.svg,proposed,from the article 'Saudi Aramco'
+shell,Shell,Oil Gas,Shell,Q154950,Shell,,Shell wordmark 2019.svg,proposed,from the article 'Shell plc'
+southern company,Southern Company,Power Grid Utilities,Southern Company,Q2304693,Southern Company,,Southern Company newer logo.svg,proposed,from the article 'Southern Company'
+sunrun,Sunrun,Renewable Energy,Sunrun,Q7638158,Sunrun,,,no-logo,from the article 'Sunrun'; Wikidata names no logo (P154)
+vestas,Vestas,Renewable Energy,Vestas,Q868259,Vestas,,Vestas.svg,proposed,from the article 'Vestas'
+waymo,Waymo,Self Driving Cars,Waymo,Q15330,,,Waymo logo.svg,proposed,from the article 'Waymo'
+weride,Weride,Self Driving Cars,WeRide,Q112892633,WeRide,,,no-logo,from the article 'WeRide'; Wikidata names no logo (P154)
+westinghouse,Westinghouse,Nuclear Energy,Westinghouse,Q1133735,Westinghouse Electric Company,,Westinghouse logo and wordmark.svg,proposed,from the article 'Westinghouse Electric Company'
+xiaomi,Xiaomi,Electric Vehicles,Xiaomi,Q1636958,Xiaomi,,Xiaomi logo (2021-).svg,proposed,from the article 'Xiaomi'
+zoox,Zoox,Self Driving Cars,Zoox,Q65121026,Zoox,,Zoox logo.svg,proposed,from the article 'Zoox (company)'
+abbott,Abbott,Medical Devices,Abbott,Q306764,Abbott Laboratories,,Abbott Laboratories 2025 logo.svg,proposed,from the article 'Abbott Laboratories'
+advocate health,Advocate Health,Hospitals Health Systems,Advocate Health,Q97292145,Advocate Health,,,no-logo,from the article 'Advocate Health'; Wikidata names no logo (P154)
+aetna,Aetna,Health Insurers,Aetna,Q26049,Aetna,,1 Heart Aetna logo sm rgb violet.svg,proposed,from the article 'Aetna'
+ascension,Ascension,Hospitals Health Systems,Ascension,Q96372437,Ascension,,,no-logo,from the article 'Ascension (healthcare system)'; Wikidata names no logo (P154)
+boston scientific,Boston Scientific,Medical Devices,Boston Scientific,Q894585,Boston Scientific,,Boston Scientific Logo.svg,proposed,from the article 'Boston Scientific'
+centene,Centene,Health Insurers,Centene,Q5059102,Centene Corporation,,Centene Corporation Logo.svg,proposed,from the article 'Centene Corporation'
+cigna,Cigna,Health Insurers,Cigna,Q642271,The Cigna Group,,,no-logo,from the article 'Cigna'; Wikidata names no logo (P154)
+commonspirit health,Commonspirit Health,Hospitals Health Systems,CommonSpirit Health,Q85753582,CommonSpirit Health,,,no-logo,from the article 'CommonSpirit Health'; Wikidata names no logo (P154)
+cvs pharmacy,Cvs Pharmacy,Pharmacies Pbms,CVS Pharmacy,Q2078880,CVS Pharmacy,,CVS Health heart.png,proposed,from the article 'CVS Pharmacy'
+elevance health,Elevance Health,Health Insurers,Elevance Health,Q677488,"Elevance Health, Inc.",,Elevance Health Logo 2022.svg,proposed,from the article 'Elevance Health'
+express scripts,Express Scripts,Pharmacies Pbms,Express Scripts,Q768231,Express Scripts,,,no-logo,from the article 'Express Scripts'; Wikidata names no logo (P154)
+goodrx,Goodrx,Pharmacies Pbms,GoodRx,Q30640316,GoodRx,,GoodRx logo horizontal.svg,proposed,from the article 'GoodRx'
+hca healthcare,Hca Healthcare,Hospitals Health Systems,HCA Healthcare,Q1630431,HCA Healthcare,,2019 HCA logo.svg,proposed,from the article 'HCA Healthcare'
+headspace,Headspace,Digital Health,Headspace,Q16927669,Headspace,,Headspace text logo.png,proposed,from the article 'Headspace (company)'
+hims hers,Hims Hers,Digital Health,Hims & Hers,Q64363662,Hims & Hers Health,,,no-logo,from the article 'Hims & Hers Health'; Wikidata names no logo (P154)
+intuitive surgical,Intuitive Surgical,Medical Devices,Intuitive Surgical,Q2743863,Intuitive Surgical,,Intuitive Surgical logo.svg,proposed,from the article 'Intuitive Surgical'
+kaiser permanente,Kaiser Permanente,Hospitals Health Systems,Kaiser Permanente,Q1721601,Kaiser Permanente,,KP logo.svg,proposed,from the article 'Kaiser Permanente'
+medtronic,Medtronic,Medical Devices,Medtronic,Q642189,Medtronic plc,,Medtronic logo.svg,proposed,from the article 'Medtronic'
+optum rx,Optum Rx,Pharmacies Pbms,Optum Rx,Q30284383,Optum,,Optum logo 2021.svg,proposed,from the article 'Optum'
+oura,Oura,Digital Health,Oura,Q65241898,Oura Health,,,no-logo,from the article 'Oura Health'; Wikidata names no logo (P154)
+stryker,Stryker,Medical Devices,Stryker,Q2357515,Stryker Corporation,,Stryker logo.svg,proposed,from the article 'Stryker Corporation'
+teladoc,Teladoc,Digital Health,Teladoc,Q20715093,Teladoc,,Teladoc Logo.svg,proposed,from the article 'Teladoc Health'
+unitedhealthcare,Unitedhealthcare,Health Insurers,UnitedHealthcare,Q2103926,UnitedHealth Group,,UnitedHealth Group logo.svg,proposed,"from the article 'UnitedHealthcare'; check: the article leads to UnitedHealth Group, the parent; UnitedHealthcare may have its own item"
+walgreens,Walgreens,Pharmacies Pbms,Walgreens,Q1591889,Walgreens,,Walgreens 2020 primary logo.svg,proposed,from the article 'Walgreens'
+whoop,Whoop,Digital Health,Whoop,Q108907426,WHOOP,,,no-logo,from the article 'Whoop (company)'; Wikidata names no logo (P154)
+equinox,Equinox,Fitness Exercise,Equinox,Q5384535,Equinox Fitness,,Equinox Fitness logo.png,proposed,from the article 'Equinox Group'
+garmin,Garmin,Fitness Exercise,Garmin,Q658789,Garmin Group,,Garmin logo 2006.svg,proposed,from the article 'Garmin'
+peloton,Peloton,Fitness Exercise,Peloton,Q56276186,Peloton,,Peloton (Unternehmen) logo.svg,proposed,from the article 'Peloton Interactive'
+planet fitness,Planet Fitness,Fitness Exercise,Planet Fitness,Q7201095,Planet Fitness,US multinational fitness center chain,,no-logo,from the article 'Planet Fitness'; Wikidata names no logo (P154)
+strava,Strava,Fitness Exercise,Strava,Q13884156,Strava,fitness tracking app for iOS and Android,Strava Logo.svg,proposed,from the article 'Strava'
+broad institute,Broad Institute,Research Labs,Broad Institute,Q4971893,Broad Institute,biomedical and genomic research center,,no-logo,from the article 'Broad Institute'; Wikidata names no logo (P154)
+cern,Cern,Research Labs,CERN,Q42944,CERN,international organization which operates the world's largest particle physics laboratory,CERN logo badge.svg,proposed,from the article 'CERN'
+fermilab,Fermilab,Research Labs,Fermilab,Q337641,Fermilab,"high-energy particle physics laboratory in Illinois, U.S.",,no-logo,from the article 'Fermilab'; Wikidata names no logo (P154)
+lawrence livermore national laboratory,Lawrence Livermore National Laboratory,Research Labs,Lawrence Livermore National Laboratory,Q519826,Lawrence Livermore National Laboratory,"federal research institute in Livermore, California, United States",Lawrence Livermore National Laboratory logo.svg,proposed,from the article 'Lawrence Livermore National Laboratory'
+max planck society,Max Planck Society,Research Labs,Max Planck Society,Q158085,Max Planck Society,association of German research institutes,,no-logo,from the article 'Max Planck Society'; Wikidata names no logo (P154)
+cnsa,Cnsa,Space Agencies,CNSA,Q320644,China National Space Administration,national space agency of the People's Republic of China,Insignia of CNSA.svg,proposed,from the article 'China National Space Administration'
+esa,Esa,Space Agencies,ESA,Q42262,European Space Agency,European organisation dedicated to space exploration,European Space Agency logo.svg,proposed,from the article 'European Space Agency'
+isro,Isro,Space Agencies,ISRO,Q229058,Indian Space Research Organisation,Indian national space and aeronautics agency,Indian Space Research Organisation Logo.svg,proposed,from the article 'Indian Space Research Organisation'
+jaxa,Jaxa,Space Agencies,JAXA,Q179103,Japan Aerospace Exploration Agency,Japan's national air and space agency,Jaxa logo.svg,proposed,from the article 'JAXA'
+nasa,Nasa,Space Agencies,NASA,Q23548,National Aeronautics and Space Administration,American space and aeronautics agency,NASA logo.svg,proposed,from the article 'NASA'
+tech antitrust,Tech Antitrust,Big Tech,Tech Antitrust,,,,,none,"a topic, not a company"
+tech earnings,Tech Earnings,Big Tech,Tech Earnings,,,,,none,"a topic, not a company"
+chip export controls,Chip Export Controls,Semiconductors,Chip Export Controls,,,,,none,"a topic, not a company"
+chip manufacturing,Chip Manufacturing,Semiconductors,Chip Manufacturing,,,,,none,"a topic, not a company"
+semiconductor manufacturing,Semiconductor Manufacturing,Semiconductors,Semiconductor Manufacturing,,,,,none,"a topic, not a company"
+data breaches,Data Breaches,Cybersecurity,Data Breaches,,,,,none,"a topic, not a company"
+hacking,Hacking,Cybersecurity,Hacking,,,,,none,"a topic, not a company"
+ransomware,Ransomware,Cybersecurity,Ransomware,,,,,none,"a topic, not a company"
+esports,Esports,Video Games,Esports,,,,,none,"a topic, not a company"
+game consoles,Game Consoles,Video Games,Game Consoles,,,,,none,"a topic, not a company"
+indie games,Indie Games,Video Games,Indie Games,,,,,none,"a topic, not a company"
+defense contractors,Defense Contractors,Defense Industry,Defense Contractors,,,,,none,"a topic, not a company"
+factory jobs,Factory Jobs,Manufacturing,Factory Jobs,,,,,none,"a topic, not a company"

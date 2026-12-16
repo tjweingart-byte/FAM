@@ -213,7 +213,7 @@ def _f1_cases():
         for sentence in F1:
             # A period with no scoreboard and no reporting that the match
             # is over: held, as §883 pins and the owner kept, 12.16 (PROBLEMS.md
-            # §925). S2.2 frees it when reporting says it finished.
+            # §935). S2.2 frees it when reporting says it finished.
             if board == "none" and sentence.startswith("Sinner"):
                 continue
             else:
@@ -570,7 +570,7 @@ def test_s21_another_games_result_takes_one_dated_source():
 
 
 def test_s21_the_nights_own_final_with_no_scoreboard_takes_one_report():
-    # The owner, 12.16 (§933): no agreeing reports needed, the question's
+    # The owner, 12.16 (§943): no agreeing reports needed, the question's
     # own game included. A scoreboard that answered still overrules.
     one = _src(1, "Buffalo beat Los Angeles 24-17 on Sunday.",
                grade=research.TIER_LABELS["primary"])
@@ -775,7 +775,7 @@ def test_s4_3_the_writer_is_told_what_will_be_held_in_one_line():
     assert line not in lf.LiveLookup("markets", lf.TIMEOUT).as_prompt_block()
 
 
-# --- S5's paid run (§928): five patterns that held true sentences -----------
+# --- S5's paid run (§938): five patterns that held true sentences -----------
 
 def _s5_board(status, first, eid, label):
     facts = lf.LiveFacts(domain="sports", source="balldontlie",
@@ -830,7 +830,7 @@ def test_s5_a_live_state_is_still_held(live, sentence):
     assert _s5_guard(live).why_not(sentence)
 
 
-# --- S5's second paid run (§930) --------------------------------------------
+# --- S5's second paid run (§940) --------------------------------------------
 
 _EAGLES = _s5_board(lf.FINAL, "Washington Commanders beat Philadelphia Eagles 27 to 20.",
                     "nfl:game:5", "Philadelphia Eagles at Washington Commanders")
@@ -909,7 +909,7 @@ def test_s5_a_record_is_not_the_winner_but_the_loser_winning_still_is():
     assert g.why_not("It was a Philadelphia win.")
 
 
-# --- S5's third paid run (§931) ---------------------------------------------
+# --- S5's third paid run (§941) ---------------------------------------------
 
 def _s5_src(n, text):
     return (f"SOURCE {n}\nTitle: R{n}\nPublished: 2026-12-14 (two days ago)\n"
@@ -983,7 +983,7 @@ def test_s5_a_lead_thrown_away_in_a_loss_is_not_who_is_ahead():
         "Liverpool went down at home to Porto, two to one, after throwing away a lead.")
 
 
-# S5's fourth paid run (§932): its one broken sentence, six patterns and the
+# S5's fourth paid run (§942): its one broken sentence, six patterns and the
 # owner's two decisions, "Fix all as recommended".
 
 _EPL = _s5_board(lf.FINAL, "The Premier League's latest results, from its scoreboard.",
@@ -1077,8 +1077,8 @@ def test_s5_a_scoreboard_still_overrules_one_report():
 
 
 def test_s5_one_report_carries_any_final_named_or_not():
-    # §932 kept two reports for the team asked about; the owner, 12.16
-    # (§933): no agreeing reports needed, for any game.
+    # §942 kept two reports for the team asked about; the owner, 12.16
+    # (§943): no agreeing reports needed, for any game.
     ev = _s5_src(1, "The Golden State Warriors beat the Lakers 120-110.")
     for query in ("How did the Golden State Warriors do",
                   "What happened in the NBA last night"):
@@ -1088,7 +1088,7 @@ def test_s5_one_report_carries_any_final_named_or_not():
         assert g.why_not("The Warriors lead the Lakers 80 to 78 right now.")
 
 
-# S5's fifth paid run (§934): five true sentences held; the live state
+# S5's fifth paid run (§944): five true sentences held; the live state
 # still the scoreboard's.
 
 _UCL_EV = (_s5_src(1, "Real Madrid became the first club into the last 16 with a 4-2 "

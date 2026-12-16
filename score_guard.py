@@ -163,14 +163,14 @@ def scores_at(text: str) -> list:
         near = text[max(0, match.start() - 40):match.end() + 25]
         if max(a, b) <= 4 and re.search(r"\bseries\b", near, re.I):
             continue
-        # A year said aloud (§932): "the twenty twenty-one to twenty
+        # A year said aloud (§942): "the twenty twenty-one to twenty
         # twenty-two season" is no 21-20 score.
         if (re.search(r"\b(?:twenty|nineteen|two thousand(?: and)?)$", before)
                 or re.match(rf"^\s+(?:{_WORD_NUM})\b(?!\s*(?:-|–|to)\b)",
                             text[match.end():], re.I)
                 and re.match(r"^(?:twenty|nineteen)$", match.group(3).strip(), re.I)):
             continue
-        # A clock said aloud (S5, §928): "Boise State at Texas at
+        # A clock said aloud (S5, §938): "Boise State at Texas at
         # three-thirty" is a kickoff, not a 3-30 score.
         if (a <= 12 and b in (0, 15, 30, 45) and match.group(2).strip() in ("-", "")
                 and re.search(r"\b(?:at|from|until|till|before|after|around|"
@@ -270,7 +270,7 @@ _NOW = re.compile(
     r"under ?way|in progress|ongoing|now)\b", re.I)
 _UNDER_WAY = re.compile(
     r"\b(?:under ?way|in progress|still (?:going|playing)|being played|"
-    # "still on" a game, not "still on the roster" (§930).
+    # "still on" a game, not "still on the roster" (§940).
     r"still on\b(?=\s*(?:[,.;:!?…]|$|tonight|for tonight|as scheduled))|"
     r"is live|are live|live right now)\b", re.I)
 
@@ -329,7 +329,7 @@ _A_TABLE = re.compile(r"\b(?:table|standings|title race|points? (?:clear|"
                       r"al|nl|conference|division)|(?:second|third|fourth|"
                       r"fifth) (?:at|in|place)|stands at|six points|"
                       r"(?:\w+) points? (?:clear|ahead|behind))\b", re.I)
-#: Said of what is to come, over a stretch of the season (§930).
+#: Said of what is to come, over a stretch of the season (§940).
 _WILL = re.compile(r"\b(?:will|would|could|might|may|can|should|is going to|"
                    r"are going to)\b", re.I)
 _A_STRETCH = re.compile(r"\b(?:next (?:game|week|month|few)|week \d+|"
@@ -337,8 +337,8 @@ _A_STRETCH = re.compile(r"\b(?:next (?:game|week|month|few)|week \d+|"
                         r"stretch|run of games|schedule|rest of the season|"
                         r"remaining|run-in|run in|christmas|new year|"
                         r"the season)\b", re.I)
-#: "the first real test of that lead" (§932): a lead a coming game will test.
-#: A lead told in the past tense (§934): "Madrid restored the lead",
+#: "the first real test of that lead" (§942): a lead a coming game will test.
+#: A lead told in the past tense (§944): "Madrid restored the lead",
 #: "Liverpool had the lead at home against Porto through Florian Wirtz",
 #: "Arsenal led at the break" - history of a game, said only when a dated
 #: report gives that game as decided and nothing in it is said as now.
@@ -349,7 +349,7 @@ _LEAD_PAST = re.compile(
     r"(?:lead|advantage)\b|\b(?:led|had led)\b", re.I)
 _LEAD_TESTED = re.compile(r"\btests?\s+(?:of\s+)?(?:that|the|this|their|its|"
                           r"his|her)\s+lead\b", re.I)
-#: A score that is a result beside the lead (§930): "City's three-three draw
+#: A score that is a result beside the lead (§940): "City's three-three draw
 #: with Chelsea is the reason Arsenal's lead stands at six points".
 _RESULT_NOUN_AFTER = re.compile(r"^\s*(?:draw|tie|win|loss|victory|defeat|rout|"
                                 r"result|final)\b", re.I)
@@ -385,7 +385,7 @@ _CLAUSES = re.compile(r"[,;:—–]|\b(?:so|and|but|while|then|which|before|"
                       r"after|when)\b", re.I)
 
 
-#: What starts that is not a game (§930): "Bowl season got under way".
+#: What starts that is not a game (§940): "Bowl season got under way".
 _NOT_A_GAME_STARTS = re.compile(
     r"\b(?:season|postseason|playoffs|tournament|free agency|training camp|"
     r"camp|draft|campaign|transfer window|window|spring training|"
@@ -397,7 +397,7 @@ _NOT_A_GAME_STARTS = re.compile(
 
 
 def _under_way(text: str) -> bool:
-    """Whether `text` says a game is under way now (§930): not a season or
+    """Whether `text` says a game is under way now (§940): not a season or
     a process that got under way ("Bowl season got under way on Tuesday"),
     and not a start on a day already past."""
     for m in _UNDER_WAY.finditer(text):
@@ -415,7 +415,7 @@ def _under_way(text: str) -> bool:
 
 
 def _result_tonight(text: str) -> bool:
-    """Whether a result is said as tonight's (S5, §928): a result word and a
+    """Whether a result is said as tonight's (S5, §938): a result word and a
     word of tonight in one clause, or a result in a clause that names no
     earlier day. "The Celtics won by thirty-one on Monday, so tonight is a
     second meeting" is Monday's result."""
@@ -428,7 +428,7 @@ def _result_tonight(text: str) -> bool:
                    for m in _RESULT.finditer(clause)):
             continue
         # "Washington has lost seventeen of its twenty-six games, and tonight
-        # it faces..." (§934): a perfect tense is a record, not tonight's
+        # it faces..." (§944): a perfect tense is a record, not tonight's
         # result, unless its own clause says tonight.
         if _PERFECT.search(clause) and not _TONIGHT.search(clause):
             continue
@@ -453,7 +453,7 @@ def _standing_in(text: str) -> bool:
             continue
         if word.startswith("lead") and _LEADS_A_SEASON.match(after):
             continue
-        # A table's record (§930): "In the East, Boston leads at eighteen and
+        # A table's record (§940): "In the East, Boston leads at eighteen and
         # eight, with Miami second" - never said as now or of a part.
         if (word.startswith("lead") and re.match(
                 rf"\s+at\s+(?:{_NUM})\s*(?:wins?\s+)?(?:and|-|–)\s*(?:{_NUM})\b",
@@ -462,13 +462,13 @@ def _standing_in(text: str) -> bool:
                     _NOW.search(text) or _TONIGHT.search(text) or _period_matches(text))):
             continue
         if word == "lead" and _A_LEAD_SAID.search(text[:m.start()]):
-            # A lead as a thing (S5, §928): a table's ("their lead ... this
+            # A lead as a thing (S5, §938): a table's ("their lead ... this
             # table", "a point behind Dortmund") or one a finished game's
             # story gave up ("lost at home after surrendering a lead") - never
             # one said as now, never beside a score or a part of a game.
             plain = not (_NOW.search(text) or _TONIGHT.search(text)
                          or _a_live_score(text) or _period_matches(text))
-            # Or one a stretch of the season will test (§930): "it will
+            # Or one a stretch of the season will test (§940): "it will
             # test how far that lead really goes", "five games in sixteen
             # days ... where the lead could be tested".
             ahead = (_WILL.search(text) and _A_STRETCH.search(text)) or \
@@ -502,7 +502,7 @@ _NOT_A_PERIOD_AFTER = re.compile(
     re.I)
 
 
-#: A sentence about a bracket (S5, §928): its "first round" is a stage of
+#: A sentence about a bracket (S5, §938): its "first round" is a stage of
 #: the playoffs, not a part of a game - "the College Football Playoff's
 #: first round is now set". A golf round stays a period.
 _BRACKET = re.compile(r"\b(?:playoffs?|postseason|bracket|byes?|seeds?|seeded|"
@@ -629,7 +629,7 @@ _BLOCK = re.compile(r"^SOURCE \d+\s*$", re.M)
 _FINAL_WORDS = re.compile(
     r"\b(?:beat|beats|defeated|defeats|topped|edged|held off|outlasted|won|"
     r"final score|went on to win|rout(?:ed)? of|win over|victory over)\b"
-    # A score's win or loss with its opponent (§934: "with a 4-2 win at
+    # A score's win or loss with its opponent (§944: "with a 4-2 win at
     # Arsenal"), never the bare noun ("a win at Arsenal would...").
     r"|\b\d+\s*-\s*\d+\s+(?:win|victory|loss|defeat)\s+(?:at|over|against|to|in)\b",
     re.I)
@@ -775,7 +775,7 @@ class Reporting:
         #: `teams` of each game a dated source reports as decided.
         self.finished: list = []
         #: `(pair, teams)` of every pair a dated source states, with every
-        #: side its sentence names: a season record's (§931).
+        #: side its sentence names: a season record's (§941).
         self.records: list = []
         if not evidence:
             return
@@ -798,7 +798,7 @@ class Reporting:
                 # A game reported as decided (S2.2): a result word, no
                 # period named, nothing said as now - §880's test for a
                 # final, without its two sources (SD2).
-                # Won in overtime is still won (§932).
+                # Won in overtime is still won (§942).
                 extra = [p for p in _periods_in(sentence)
                          if p[0] not in ("overtime", "extra time")]
                 if (named and _FINAL_WORDS.search(sentence)
@@ -812,7 +812,7 @@ class Reporting:
 
     def vouches_record(self, pair, groups) -> bool:
         """Whether a dated source states `pair` as a record of a team in
-        every one of `groups`, or, with no group, at all (§931): "He had gone
+        every one of `groups`, or, with no group, at all (§941): "He had gone
         21-5" names nobody a check could hold it to."""
         pair = frozenset(pair)
         return any(p == pair and all(_meets(g, t) for g in groups)
@@ -821,7 +821,7 @@ class Reporting:
     def over_any(self, groups) -> bool:
         """Whether a dated source reports a game of any one of `groups` as
         decided: a sentence that names its players ("Raya saved Mbappé's
-        shot") names whichever of them a report does (§932)."""
+        shot") names whichever of them a report does (§942)."""
         return any(_meets(g, f) for g in groups if g for f in self.finished)
 
     def over(self, groups) -> bool:
@@ -858,7 +858,7 @@ def reported_finished(plan) -> bool:
     return bool(groups) and bool(evidence) and Reporting(evidence).over(groups)
 
 
-#: A season's record, not a game's score (§931): "went 12-1", "finished
+#: A season's record, not a game's score (§941): "went 12-1", "finished
 #: 6-6 this season", "a 6-6 record", "are now 12-1 and the No. 4 seed".
 _RECORD_BEFORE = re.compile(
     r"\b(?:went|gone|go|goes|going|finished|finish|finishes|record of|"
@@ -872,7 +872,7 @@ _RECORD_AFTER = re.compile(
     r"\w+ seed\b|(?:,\s*)?(?:good for|with)\b)", re.I)
 
 
-#: A record under a coach (§934): "Under Pettine, Dallas is 1-2 and has
+#: A record under a coach (§944): "Under Pettine, Dallas is 1-2 and has
 #: allowed 35 points a game" - the sentence opens on whose stretch it is.
 _UNDER_A_COACH = re.compile(r"^(?:Under|Since)\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)*"
                             r"(?:\s+took over)?,")
@@ -898,7 +898,7 @@ def _meets(group, teams) -> bool:
 _SCORE_LEAD = re.compile(r"(?:,?\s*\bby(?:\s+a\s+score\s+of)?|,?\s*\bat)\s*$", re.I)
 #: Words that lead into a period and go with it: "early in the", "at".
 _PERIOD_LEAD = re.compile(
-    # "just before", "right after", "shortly before" (§932: "made it four
+    # "just before", "right after", "shortly before" (§942: "made it four
     # just before halftime" was cut to "made it four just.").
     r"(?:,?\s*(?:\b(?:early|late|midway|deep|just|right|shortly|soon|moments|"
     r"seconds|minutes|well)\s+)?(?:\b(?:in|into|during|at|"
@@ -967,7 +967,7 @@ _DANGLING = re.compile(
     r"put|puts|leaves|left)\s*$", re.I)
 _SEAM_END = re.compile(r"^\s*(?:[,.;:!?…)]|$|(?:and|but|or)\b)", re.I)
 #: A word that needs what was cut, whatever follows the cut (S5's second
-#: run, §930): "Cleveland fell to 10-16 in that same game" was spoken as
+#: run, §940): "Cleveland fell to 10-16 in that same game" was spoken as
 #: "Cleveland fell to in that same game". An article is not one: "a 24-17
 #: win" is "a win".
 _NEEDS_OBJECT = re.compile(
@@ -1009,7 +1009,7 @@ def _pair_at(match: "re.Match") -> Optional[frozenset]:
     return None if a is None or b is None else frozenset((a, b))
 
 
-#: ", fifteen of them" before a period phrase (§932).
+#: ", fifteen of them" before a period phrase (§942).
 _A_SHARE = re.compile(rf",\s*(?:{_NUM}|all|most|half|many)\s+of\s+(?:them|those|"
                       r"his|her|their|its)(?:\s+[\w-]+)?\s*$", re.I)
 
@@ -1058,7 +1058,7 @@ def without_claims(sentence: str, keep=()) -> str:
         if _TIME_LEFT.search(text[:start]):
             return ""    # time left in that period, not in the game
         end = m.end()
-        # A share of a total said for the period goes with it (§932):
+        # A share of a total said for the period goes with it (§942):
         # "scored twenty-two, fifteen of them in the fourth quarter" is not
         # "scored twenty-two, fifteen of them".
         share = _A_SHARE.search(text[:start])
@@ -1231,7 +1231,7 @@ _CLAUSE = re.compile(r"[;:]|,\s+(?:but|while|and|as|after|before|when)\b"
 
 
 #: A number before "wins", "losses", "victories": a record or a count, not a
-#: result (S5's second run, §930) - "the Eagles at four wins and nine
+#: result (S5's second run, §940) - "the Eagles at four wins and nine
 #: losses" was read as the Eagles winning.
 _COUNT_BEFORE = re.compile(rf"(?:\b(?:{_NUM})|\d)(?:\s*-\s*|\s+)(?:[\w-]+\s+)?$", re.I)
 
@@ -1348,7 +1348,7 @@ class ScoreGuard:
         self._evidence = (str(getattr(plan, "evidence", "") or "")
                           if self.active else "")
         self._reporting: Optional[Reporting] = None
-        #: The teams named by the last sentence that named any (§932, the
+        #: The teams named by the last sentence that named any (§942, the
         #: owner's "Fix all as recommended"): a sentence that names none is
         #: about them - "The comeback came in the second half" after one
         #: about the Spurs. Set as each sentence is decided, in order.
@@ -1466,7 +1466,7 @@ class ScoreGuard:
         the scoreboard says is final ("led 10-7 at the half"), never its
         result, which is the scoreboard's alone."""
         named = teams_named(text)
-        # A season's record (§931), whoever's sentence it is: the board
+        # A season's record (§941), whoever's sentence it is: the board
         # vouches for its own (`allowed`); else a dated source stating it for
         # the major-league team the sentence names, or, naming none, at all.
         if (_record_at(text, start, end) and not _IN_GAME.search(text)
@@ -1486,7 +1486,7 @@ class ScoreGuard:
                     re.search(rf"\b(?:{w})\b", said, re.I) for w in self.sides)):
                 owned = False
         # A result on a board that is not final cannot be its own game's
-        # (§931): "He had one season, a 6-6 record, and a 45-0 loss to close
+        # (§941): "He had one season, a 6-6 record, and a 45-0 loss to close
         # it" on a scheduled board, naming no team, is another game's, and
         # any dated source stating it vouches for it.
         if (owned and self.status in (live_facts.SCHEDULED, live_facts.IN_PROGRESS)
@@ -1502,7 +1502,7 @@ class ScoreGuard:
         if not owned:
             # With no scoreboard, one dated source of an accepted grade that
             # states the result vouches for it, the asked team's own final
-            # included (the owner, 12.16, §933: no agreeing reports needed).
+            # included (the owner, 12.16, §943: no agreeing reports needed).
             # A scoreboard that answered still overrules any report.
             return self.reporting.vouches(pair, teams)
         if self.status != live_facts.FINAL:
@@ -1521,9 +1521,9 @@ class ScoreGuard:
                                                   for x in t)]
         if roster:
             return self.reporting.over(roster)
-        # Names that are no major-league team - a club, a player (§932):
+        # Names that are no major-league team - a club, a player (§942):
         # any of them a report gives as decided; else the game the sentence
-        # before named (`_context`, §932: "The comeback came in the second
+        # before named (`_context`, §942: "The comeback came in the second
         # half" after a sentence about the Spurs); else the question's.
         names = [t for _a, _b, t in named]
         if names and self.reporting.over_any(names):
@@ -1658,7 +1658,7 @@ class ScoreGuard:
         return ""
 
     def _lead_told(self, text: str) -> bool:
-        """Whether a lead in `text` is a decided game's history (§934): told
+        """Whether a lead in `text` is a decided game's history (§944): told
         in the past tense, with nothing said as now, tonight, a live score or
         a period, about a game a dated report gives as decided - never a
         one-game scoreboard's own sides, whose game the board alone tells
@@ -1731,7 +1731,7 @@ class ScoreGuard:
             # S1.3): nothing says that game is over, so it is held, as §883
             # pins ("The Yankees scored twice in the top of the ninth"). The
             # plan would hold only a period said as now; the owner, 12.16,
-            # "Keep it held" (PROBLEMS.md §925).
+            # "Keep it held" (PROBLEMS.md §935).
             # A game the reporting says is over (S2.2, SD2): its periods are
             # its story, never where it stands - so not one said as now.
             if not owned and not now and self._reported_over(text):

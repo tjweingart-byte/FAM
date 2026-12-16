@@ -172,8 +172,10 @@ def _transport(method: str, url: str, *, params: Optional[dict] = None,
 
 def _send(method: str, url: str, *, params: Optional[dict] = None,
           body: Any = None, headers: Optional[dict] = None,
-          before=None) -> tuple:
-    """A counted, identified, rate-respecting request: (status, json)."""
+          before=None, timeout: Optional[float] = None) -> tuple:
+    """A counted, identified, rate-respecting request: (status, json).
+    `timeout` defaults to the reference look's; the weekly company logos
+    (§927) read whole items in the background and wait longer."""
     import places
     import provider_usage
 
@@ -196,7 +198,8 @@ def _send(method: str, url: str, *, params: Optional[dict] = None,
         try:
             status, reply_headers, parsed = _transport(
                 method, url, params=params, body=body, headers=sent,
-                timeout=float(getattr(settings, "wikipedia_timeout_seconds", 2.0)))
+                timeout=float(timeout if timeout is not None
+                              else getattr(settings, "wikipedia_timeout_seconds", 2.0)))
         except Exception as exc:
             provider_usage.record(provider, ok=False, why=type(exc).__name__)
             with _BACKOFF_LOCK:

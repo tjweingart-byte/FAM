@@ -878,9 +878,9 @@ class Interest:
     id: str
     label: str
     #: A key into the interface's own small icon set. Named rather than drawn
-    #: here: this module knows nothing about SVG, and several interests share
-    #: one glyph on purpose (every music genre is a note, as the design has
-    #: it).
+    #: here: this module knows nothing about SVG. Chosen in one place,
+    #: `subject_icons.NAMED`, and kept equal to it by
+    #: tests/test_icon_assignments.py; no two interests share a glyph.
     icon: str
     #: What choosing it means to the ranker. The facet first, then any subtag
     #: the interest genuinely carries.
@@ -917,79 +917,79 @@ class Interest:
 #: stale. It is in the designs, so it is in the list.
 INTEREST_CATALOGUE: tuple[Interest, ...] = (
     # id, label, icon, tags (facet first, then any subtag it carries)
-    Interest("soccer",        "Soccer",                  "ball",      ("sports",)),
-    Interest("stocks",        "Stocks & Economy",        "chart",     ("money", "macro")),
-    Interest("politics",      "Politics",                "ballot",    ("world",)),
-    Interest("iran",          "Iran Conflict",           "news",      ("world", "geopolitics")),
-    Interest("sports",        "Sports",                  "tennis",    ("sports",)),
-    Interest("business",      "Business & Finance",      "briefcase", ("business",)),
-    Interest("science",       "Science",                 "atom",      ("science",)),
-    Interest("technology",    "Technology",              "chip",      ("tech",)),
-    Interest("art",           "Art",                     "palette",   ("culture",)),
-    Interest("movies-tv",     "Movies & TV",             "film",      ("culture", "film-tv")),
-    Interest("ai",            "Artificial Intelligence", "sparkle",   ("tech", "ai")),
-    Interest("gaming",        "Gaming",                  "gamepad",   ("culture", "internet-culture")),
-    Interest("crypto",        "Cryptocurrency",          "coin",      ("money",)),
-    Interest("nfl",           "NFL",                     "shield",    ("sports",)),
-    Interest("anime",         "Anime",                   "anime",     ("culture", "film-tv")),
-    Interest("travel",        "Travel",                  "plane",     ("culture",)),
-    Interest("food-drink",    "Food & Drink",            "chef",      ("culture", "food")),
-    Interest("baseball",      "Baseball",                "baseball",  ("sports",)),
-    Interest("basketball",    "Basketball",              "basketball",("sports",)),
-    Interest("beauty",        "Beauty",                  "beauty",    ("culture",)),
-    Interest("boxing",        "Boxing",                  "glove",     ("sports",)),
-    Interest("career",        "Career",                  "cap",       ("business",)),
-    Interest("cars",          "Cars",                    "car",       ("tech",)),
-    Interest("pets",          "Pets",                    "paw",       ("culture",)),
-    Interest("celebs",        "Celebs",                  "star",      ("culture",)),
-    Interest("music",         "Music",                   "note",      ("culture", "music")),
-    Interest("country-music", "Country Music",           "note",      ("culture", "music")),
-    Interest("news",          "News",                    "news",      ("world",)),
-    Interest("dance",         "Dance",                   "disco",     ("culture",)),
-    Interest("dating",        "Dating & Relationships",  "hearts",    ("health", "mind")),
-    Interest("design",        "Design",                  "design",    ("culture",)),
-    Interest("education",     "Education",               "cap",       ("science",)),
-    Interest("electronic",    "Electronic Music",        "note",      ("culture", "music")),
-    Interest("startups",      "Startups",                "briefcase", ("business", "founders")),
-    Interest("esports",       "Esports",                 "gamepad",   ("culture", "internet-culture")),
-    Interest("family",        "Marriage & Family",       "people",    ("health", "mind")),
-    Interest("fashion",       "Fashion",                 "shirt",     ("culture",)),
-    Interest("pop",           "Pop",                     "note",      ("culture", "music")),
-    Interest("golf",          "Golf",                    "golf",      ("sports",)),
-    Interest("kpop",          "K-pop",                   "note",      ("culture", "music")),
-    Interest("memes",         "Memes",                   "meme",      ("culture", "internet-culture")),
-    Interest("health",        "Health & Fitness",        "pulse",     ("health", "fitness")),
-    Interest("mma",           "MMA & Wrestling",         "glove",     ("sports",)),
-    Interest("motorsport",    "Racing & Motorsports",    "car",       ("sports",)),
-    Interest("motorcycles",   "Motorcycles",             "bike",      ("sports",)),
-    Interest("nature",        "Nature & Outdoors",       "tree",      ("science",)),
-    Interest("hockey",        "Ice Hockey",              "hockey",    ("sports",)),
-    Interest("olympics",      "Olympics",                "tennis",    ("sports",)),
-    Interest("personal-fin",  "Personal Finance",        "doc",       ("money",)),
-    Interest("photography",   "Photography",             "camera",    ("culture",)),
-    Interest("podcasts",      "Podcasts",                "mic",       ("culture", "media-business")),
-    Interest("real-estate",   "Real Estate",             "thumb",     ("money", "housing")),
-    Interest("robotics",      "Robotics",                "chip",      ("tech",)),
-    Interest("rock",          "Rock",                    "note",      ("culture", "music")),
-    Interest("rugby",         "Rugby",                   "rugby",     ("sports",)),
-    Interest("shopping",      "Shopping",                "bag",       ("money", "consumer-prices")),
-    Interest("snow-sports",   "Snow Sports",             "snow",      ("sports",)),
-    Interest("software",      "Software Development",    "laptop",    ("tech", "platforms")),
-    Interest("space",         "Space",                   "rocket",    ("science", "space")),
-    Interest("tennis",        "Tennis",                  "tennis",    ("sports",)),
-    Interest("home-garden",   "Home & Garden",           "home",      ("money", "housing")),
-    Interest("cricket",       "Cricket",                 "cricket",   ("sports",)),
-    Interest("formula1",      "Formula 1",               "car",       ("sports",)),
-    Interest("cycling",       "Cycling",                 "bike",      ("sports", "fitness")),
-    Interest("jpop",          "J-pop",                   "note",      ("culture", "music")),
-    Interest("concerts",      "Concerts",                "note",      ("culture", "music")),
-    Interest("hiphop",        "Hip Hop",                 "note",      ("culture", "music")),
-    Interest("jazz",          "Jazz",                    "note",      ("culture", "music")),
-    Interest("crime",         "Crime",                   "news",      ("world",)),
-    Interest("elections",     "Elections",               "ballot",    ("world", "elections")),
-    Interest("biotech",       "Biotech",                 "atom",      ("science", "body-science")),
-    Interest("mental-health", "Mental Health",           "pulse",     ("health", "mind")),
-    Interest("digital-art",   "Digital Art",             "palette",   ("culture",)),
+    Interest("soccer",        "Soccer",                  "ball",                ("sports",)),
+    Interest("stocks",        "Stocks & Economy",        "chart",               ("money", "macro")),
+    Interest("politics",      "Politics",                "landmark",            ("world",)),
+    Interest("iran",          "Iran Conflict",           "mideast",             ("world", "geopolitics")),
+    Interest("sports",        "Sports",                  "trophy",              ("sports",)),
+    Interest("business",      "Business & Finance",      "briefcase",           ("business",)),
+    Interest("science",       "Science",                 "atom",                ("science",)),
+    Interest("technology",    "Technology",              "chip",                ("tech",)),
+    Interest("art",           "Art",                     "palette",             ("culture",)),
+    Interest("movies-tv",     "Movies & TV",             "film",                ("culture", "film-tv")),
+    Interest("ai",            "Artificial Intelligence", "sparkles",            ("tech", "ai")),
+    Interest("gaming",        "Gaming",                  "gamepad",             ("culture", "internet-culture")),
+    Interest("crypto",        "Cryptocurrency",          "bitcoin",             ("money",)),
+    Interest("nfl",           "NFL",                     "football",            ("sports",)),
+    Interest("anime",         "Anime",                   "anime",               ("culture", "film-tv")),
+    Interest("travel",        "Travel",                  "luggage",             ("culture",)),
+    Interest("food-drink",    "Food & Drink",            "chef",                ("culture", "food")),
+    Interest("baseball",      "Baseball",                "baseball",            ("sports",)),
+    Interest("basketball",    "Basketball",              "basketball",          ("sports",)),
+    Interest("beauty",        "Beauty",                  "beauty",              ("culture",)),
+    Interest("boxing",        "Boxing",                  "boxing",              ("sports",)),
+    Interest("career",        "Career",                  "briefcase-business",  ("business",)),
+    Interest("cars",          "Cars",                    "car-front",           ("tech",)),
+    Interest("pets",          "Pets",                    "paw",                 ("culture",)),
+    Interest("celebs",        "Celebs",                  "star",                ("culture",)),
+    Interest("music",         "Music",                   "note",                ("culture", "music")),
+    Interest("country-music", "Country Music",           "guitar",              ("culture", "music")),
+    Interest("news",          "News",                    "news",                ("world",)),
+    Interest("dance",         "Dance",                   "disco",               ("culture",)),
+    Interest("dating",        "Dating & Relationships",  "hearts",              ("health", "mind")),
+    Interest("design",        "Design",                  "design",              ("culture",)),
+    Interest("education",     "Education",               "school",              ("science",)),
+    Interest("electronic",    "Electronic Music",        "disc-3",              ("culture", "music")),
+    Interest("startups",      "Startups",                "rocket",              ("business", "founders")),
+    Interest("esports",       "Esports",                 "joystick",            ("culture", "internet-culture")),
+    Interest("family",        "Marriage & Family",       "family",              ("health", "mind")),
+    Interest("fashion",       "Fashion",                 "shirt",               ("culture",)),
+    Interest("pop",           "Pop",                     "mic-vocal",           ("culture", "music")),
+    Interest("golf",          "Golf",                    "golf",                ("sports",)),
+    Interest("kpop",          "K-pop",                   "music-2",             ("culture", "music")),
+    Interest("memes",         "Memes",                   "meme",                ("culture", "internet-culture")),
+    Interest("health",        "Health & Fitness",        "pulse",               ("health", "fitness")),
+    Interest("mma",           "MMA & Wrestling",         "hand-fist",           ("sports",)),
+    Interest("motorsport",    "Racing & Motorsports",    "flag-triangle-right", ("sports",)),
+    Interest("motorcycles",   "Motorcycles",             "motorbike",           ("sports",)),
+    Interest("nature",        "Nature & Outdoors",       "tree",                ("science",)),
+    Interest("hockey",        "Ice Hockey",              "hockey",              ("sports",)),
+    Interest("olympics",      "Olympics",                "rings",               ("sports",)),
+    Interest("personal-fin",  "Personal Finance",        "wallet",              ("money",)),
+    Interest("photography",   "Photography",             "camera",              ("culture",)),
+    Interest("podcasts",      "Podcasts",                "podcast",             ("culture", "media-business")),
+    Interest("real-estate",   "Real Estate",             "home",                ("money", "housing")),
+    Interest("robotics",      "Robotics",                "robot",               ("tech",)),
+    Interest("rock",          "Rock",                    "guitar-electric",     ("culture", "music")),
+    Interest("rugby",         "Rugby",                   "rugby",               ("sports",)),
+    Interest("shopping",      "Shopping",                "bag",                 ("money", "consumer-prices")),
+    Interest("snow-sports",   "Snow Sports",             "snow",                ("sports",)),
+    Interest("software",      "Software Development",    "code",                ("tech", "platforms")),
+    Interest("space",         "Space",                   "orbit",               ("science", "space")),
+    Interest("tennis",        "Tennis",                  "tennis",              ("sports",)),
+    Interest("home-garden",   "Home & Garden",           "flower",              ("money", "housing")),
+    Interest("cricket",       "Cricket",                 "cricket",             ("sports",)),
+    Interest("formula1",      "Formula 1",               "car",                 ("sports",)),
+    Interest("cycling",       "Cycling",                 "bike",                ("sports", "fitness")),
+    Interest("jpop",          "J-pop",                   "music-4",             ("culture", "music")),
+    Interest("concerts",      "Concerts",                "ticket",              ("culture", "music")),
+    Interest("hiphop",        "Hip Hop",                 "mic",                 ("culture", "music")),
+    Interest("jazz",          "Jazz",                    "piano",               ("culture", "music")),
+    Interest("crime",         "Crime",                   "siren",               ("world",)),
+    Interest("elections",     "Elections",               "vote",                ("world", "elections")),
+    Interest("biotech",       "Biotech",                 "dna",                 ("science", "body-science")),
+    Interest("mental-health", "Mental Health",           "brain",               ("health", "mind")),
+    Interest("digital-art",   "Digital Art",             "brush",               ("culture",)),
 )
 
 CATALOGUE_BY_ID: dict[str, Interest] = {i.id: i for i in INTEREST_CATALOGUE}
@@ -2070,13 +2070,13 @@ def facets_only(tags: Iterable[str]) -> list[str]:
 TOPIC_BANK: tuple[Topic, ...] = (
     Topic("nil-arms-race", "The New College Football Arms Race",
           "Somebody is paying. It isn't who you think.",
-          "how NIL money changed college football recruiting", ("sports", "money", "sports-business"), "sports"),
+          "how NIL money changed college football recruiting", ("sports", "money", "sports-business"), "trophy"),
     Topic("operator-ceos", "Why Founders Are Taking Back Control",
           "The grown-ups were meant to fix it. They didn't.",
-          "why boards are keeping founders as CEO", ("business", "founders"), "business"),
+          "why boards are keeping founders as CEO", ("business", "founders"), "briefcase"),
     Topic("ai-agents", "Why Everyone Is Talking About AI Agents",
           "Everyone says it. Almost nobody defines it.",
-          "what AI agents are and why they matter now", ("tech", "ai"), "tech"),
+          "what AI agents are and why they matter now", ("tech", "ai"), "chip"),
     Topic("hollywood-comebacks", "Inside the Best Hollywood Comebacks",
           "Nobody comes back by accident. It's engineered.",
           "how Hollywood comeback stories actually happen", ("culture", "film-tv"), "camera"),
@@ -2089,7 +2089,7 @@ TOPIC_BANK: tuple[Topic, ...] = (
     Topic("fed-next-move", "The Fed's Next Move, Explained",
           "Twelve people, one decision, everybody's mortgage.",
           "what the Federal Reserve is likely to do about interest rates",
-          ("money", "macro"), "business"),
+          ("money", "macro"), "briefcase"),
     Topic("space-race", "Inside the New Space Race",
           "Getting to orbit stopped being the hard part.",
           "how reusable rockets changed the economics of spaceflight",
@@ -2097,23 +2097,23 @@ TOPIC_BANK: tuple[Topic, ...] = (
     Topic("song-breaks-internet", "How One Song Breaks the Internet",
           "Hits aren't found any more. They're triggered.",
           "how a song becomes a hit through playlists and short video",
-          ("culture", "tech", "music", "platforms"), "music"),
+          ("culture", "tech", "music", "platforms"), "note"),
     Topic("restaurant-scene", "The Restaurants Everyone's Talking About",
           "The food is rarely why the line is that long.",
-          "why some restaurants become impossible to book", ("culture", "food"), "food"),
+          "why some restaurants become impossible to book", ("culture", "food"), "chef"),
     Topic("the-trade", "The Trade That Changed Everything",
           "One phone call, and a decade went differently.",
-          "how a single trade reshapes a sports franchise", ("sports", "sports-drama"), "sports"),
+          "how a single trade reshapes a sports franchise", ("sports", "sports-drama"), "trophy"),
     Topic("sleep-science", "What We Actually Know About Sleep",
           "Eight hours is advice, not a finding.",
           "what sleep research actually establishes", ("health", "science", "sleep", "body-science"), "leaf"),
     Topic("chip-supply", "Who Actually Makes the World's Chips",
           "One island makes them. Everyone else waits.",
           "why semiconductor manufacturing is concentrated in so few places",
-          ("tech", "world", "chips", "geopolitics"), "tech"),
+          ("tech", "world", "chips", "geopolitics"), "chip"),
     Topic("hormuz", "The Two-Mile Lane That Moves the Oil Price",
           "One narrow lane, and the oil market flinches.",
-          "why the Strait of Hormuz moves the oil price", ("world", "money", "geopolitics", "commodities"), "business"),
+          "why the Strait of Hormuz moves the oil price", ("world", "money", "geopolitics", "commodities"), "briefcase"),
     Topic("morning-mindset", "What to Do With the First Ten Minutes",
           "What you do first is not a small decision.",
           "a good mindset for when I wake up in the morning", ("health", "habits", "mind"), "leaf"),
@@ -2122,7 +2122,7 @@ TOPIC_BANK: tuple[Topic, ...] = (
           "finding the motivation for my startup", ("health", "business", "mind", "founders"), "leaf"),
     Topic("housing-market", "Why Houses Cost What They Cost",
           "Four people blame four different things.",
-          "what actually drives house prices", ("money", "housing"), "business"),
+          "what actually drives house prices", ("money", "housing"), "briefcase"),
     Topic("longevity-claims", "Sorting the Longevity Claims",
           "Some of it works. Most of it is for sale.",
           "which longevity interventions have real evidence", ("health", "science", "longevity", "body-science"), "leaf"),
@@ -2132,32 +2132,32 @@ TOPIC_BANK: tuple[Topic, ...] = (
           ("culture", "business", "film-tv", "media-business"), "camera"),
     Topic("election-mechanics", "How a Close Election Is Actually Called",
           "Nobody counts every vote before it's called.",
-          "how news organisations decide to call an election", ("world", "elections"), "business"),
+          "how news organisations decide to call an election", ("world", "elections"), "briefcase"),
     Topic("energy-grid", "What the Grid Does When the Wind Drops",
           "Somebody balances the grid every single second.",
           "how electricity grids handle intermittent renewable power",
           ("science", "money", "energy", "commodities"), "rocket"),
     Topic("attention-economy", "The Fight for Fifteen Seconds",
           "Fifteen seconds rewrote TV, music and the news.",
-          "how short-form video changed the media business", ("tech", "culture", "platforms", "internet-culture"), "music"),
+          "how short-form video changed the media business", ("tech", "culture", "platforms", "internet-culture"), "note"),
     Topic("transfer-window", "How a Transfer Window Actually Works",
           "The deal was done weeks before you heard it.",
-          "how football transfer deals actually get done", ("sports", "money", "sports-business"), "sports"),
+          "how football transfer deals actually get done", ("sports", "money", "sports-business"), "trophy"),
     Topic("stadium-money", "Who Really Pays for a Stadium",
           "The team owns it. You probably paid for it.",
-          "who actually pays for new sports stadiums", ("sports", "money", "world", "sports-business", "cities"), "business"),
+          "who actually pays for new sports stadiums", ("sports", "money", "world", "sports-business", "cities"), "briefcase"),
     Topic("anxiety-loop", "Why Worry Feels Productive",
           "Worrying feels like working. It is not.",
           "why worrying feels useful when it is not", ("health", "mind"), "leaf"),
     Topic("pricing-psychology", "Why Everything Ends in Ninety-Nine",
           "One penny, and it reads as a different number.",
-          "what the evidence says about psychological pricing", ("business", "money", "strategy", "consumer-prices"), "business"),
+          "what the evidence says about psychological pricing", ("business", "money", "strategy", "consumer-prices"), "briefcase"),
     Topic("food-supply", "How Food Gets to a City",
           "A city holds days of food, not weeks.",
-          "how a city's food supply chain actually works", ("world", "business", "supply-chain", "cities"), "food"),
+          "how a city's food supply chain actually works", ("world", "business", "supply-chain", "cities"), "chef"),
     Topic("training-load", "How Athletes Are Actually Trained Now",
           "The hard part is deciding when to stop.",
-          "how modern athletic training load is managed", ("sports", "health", "sports-performance", "fitness"), "sports"),
+          "how modern athletic training load is managed", ("sports", "health", "sports-performance", "fitness"), "trophy"),
 )
 
 BANK_BY_ID = {t.id: t for t in TOPIC_BANK}
@@ -3659,6 +3659,26 @@ class EventStore:
             log.exception("could not read plays")
             return []
         return [(r[0], r[1]) for r in rows]
+
+    def first_of(self, kind: str, user_ids: Iterable[str]) -> dict[str, float]:
+        """{user_id: the time of their first `kind` event} for these
+        accounts, those with none left out. The waitlist admin's baseline
+        (beta-invite-onboarding-spec.md, phase 3): the first play of
+        accounts let in before the first run was stamped (`invites.FirstRun`)."""
+        ids = [u for u in dict.fromkeys(user_ids) if u]
+        out: dict[str, float] = {}
+        try:
+            for i in range(0, len(ids), 500):
+                chunk = ids[i:i + 500]
+                marks = ",".join("?" * len(chunk))
+                for uid, at in self._conn().execute(
+                        f"SELECT user_id, MIN(at) FROM events WHERE kind = ?"
+                        f" AND user_id IN ({marks}) GROUP BY user_id",
+                        (kind, *chunk)).fetchall():
+                    out[uid] = float(at)
+        except Exception:
+            log.exception("could not read first %s events", kind)
+        return out
 
     def impression_outcomes(self, since: float = 0.0,
                             now: Optional[float] = None) -> list[dict]:
@@ -9369,12 +9389,13 @@ def tags_for_id(topic_id: str, text: str = "") -> tuple[str, ...]:
 
 
 def _icon_for_tags(tags) -> str:
-    """Reuse the bank's icon vocabulary rather than inventing one."""
+    """Reuse the bank's icon vocabulary rather than inventing one; the globe,
+    the News tab's drawing (`subject_icons.WORLDS`), when no tag matches."""
     for tag in tags:
         for topic in TOPIC_BANK:
             if tag in topic.tags:
                 return topic.icon
-    return "world"
+    return "globe"
 
 
 def summary(store: EventStore, user_id: str, now: Optional[float] = None,
