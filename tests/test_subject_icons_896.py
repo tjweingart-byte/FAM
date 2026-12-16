@@ -76,6 +76,7 @@ def test_headings_on_one_tab_are_told_apart():
 
 
 def test_the_regions_draw_their_own_map():
+    # The owner, 2026-12-16: "Accept the region lenses as they are."
     for label, glyph in (("Europe", "europe"), ("Africa", "africa"), ("Asia", "asia"),
                          ("Americas", "americas"), ("Middle East", "mideast"),
                          ("Australia & Pacific", "oceania"), ("Australia Pacific", "oceania")):
