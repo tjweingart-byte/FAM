@@ -202,3 +202,87 @@ def furthest(row: dict) -> str:
         if float(row.get(f"{step}_at") or 0) > 0:
             best = step
     return best
+
+
+# ---------------------------------------------------------------------------
+# The first run in the app (beta-invite-onboarding-spec.md, phase 2)
+# ---------------------------------------------------------------------------
+
+#: The app's steps the funnel records per account, in order: the account
+#: first seen signed in inside the iPhone app (`app_first_open`), its first
+#: play starting (`first_listen_started`), and its first episode heard to
+#: the end - 85%, FAM's meaning of finished (`op-friend-profile`) - as
+#: `first_listen_completed`.
+FIRST_RUN_STEPS = ("opened", "listen_started", "listen_completed")
+
+
+class FirstRun:
+    """The `first_run` table: one row per account, one timestamp per step,
+    each set once and never moved.
+
+    **Per account, not per visit.** The headline measure is let-in accounts
+    reaching a first listen, and most beta testers were let in by an admin
+    without ever opening an invite page, so these cannot live on
+    `invite_visits`. Kept out of `events` on purpose: those rows are taste
+    signals the ranker reads (phase 0's measurement proposal). A timestamp
+    names no episode, so nothing here shows anybody what was heard; only
+    /admin reads it. Beside the accounts, as `InviteVisits` is.
+    """
+
+    def __init__(self, accounts) -> None:
+        self.accounts = accounts
+        #: Accounts already known to be stamped for a step, so the app's
+        #: every `/api/auth/me` costs no write once its row is set.
+        self._known: set = set()
+        with self._conn() as conn:
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS first_run (
+                       user_id              TEXT PRIMARY KEY,
+                       opened_at            REAL NOT NULL DEFAULT 0,
+                       listen_started_at    REAL NOT NULL DEFAULT 0,
+                       listen_completed_at  REAL NOT NULL DEFAULT 0
+                   )"""
+            )
+
+    def _conn(self):
+        return self.accounts._conn()
+
+    def stamp(self, user_id: str, step: str, at: float = 0.0) -> bool:
+        """Set `step`'s time for this account if it is not set yet. Returns
+        whether this call set it."""
+        if step not in FIRST_RUN_STEPS or not user_id:
+            return False
+        if (user_id, step) in self._known:
+            return False
+        column = f"{step}_at"
+        conn = self._conn()
+        conn.execute("INSERT INTO first_run (user_id) VALUES (?)"
+                     " ON CONFLICT(user_id) DO NOTHING", (user_id,))
+        cur = conn.execute(
+            f"UPDATE first_run SET {column} = ? WHERE user_id = ?"
+            f" AND {column} = 0", (at or time.time(), user_id))
+        self._known.add((user_id, step))
+        return bool(getattr(cur, "rowcount", 0))
+
+    def get(self, user_id: str) -> Optional[dict]:
+        row = self._conn().execute(
+            "SELECT opened_at, listen_started_at, listen_completed_at"
+            " FROM first_run WHERE user_id = ?", (user_id,)).fetchone()
+        if row is None:
+            return None
+        return dict(zip((f"{s}_at" for s in FIRST_RUN_STEPS), row))
+
+    def forget(self, user_id: str) -> int:
+        """Account deletion: the row goes with the account."""
+        self._known = {k for k in self._known if k[0] != user_id}
+        return int(self._conn().execute(
+            "DELETE FROM first_run WHERE user_id = ?", (user_id,)).rowcount or 0)
+
+    def counts(self) -> dict:
+        """How many accounts reached each step."""
+        row = self._conn().execute(
+            "SELECT SUM(CASE WHEN opened_at > 0 THEN 1 ELSE 0 END),"
+            " SUM(CASE WHEN listen_started_at > 0 THEN 1 ELSE 0 END),"
+            " SUM(CASE WHEN listen_completed_at > 0 THEN 1 ELSE 0 END)"
+            " FROM first_run").fetchone()
+        return {step: int(row[i] or 0) for i, step in enumerate(FIRST_RUN_STEPS)}
