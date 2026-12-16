@@ -56096,7 +56096,740 @@ section and the text is unchanged; the pause heard and counted on both
 speaking paths; none before the first word or at 0.12; the numbers; the
 admin card) and `tests/test_chunk_sizes_931.py`.
 
-## 932. A college game did not say which sport it was (2026-12-16)
+## 932. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16)
+
+**Seen.** `/admin`, the week to 12.15: "the score check removed a sentence"
+on 52 episodes in 7 days, as often as the clock cut an episode short. The
+owner's audit (`docs/SCORE_CHECK_PLAN.md`, decision D11) ran `ScoreGuard` on
+`Main` at 79ec30c against ordinary sports sentences and found six faults
+(F1-F6): it removes or damages sentences that say nothing about the
+scoreboard's game; its §903 repair speaks sentences that are not sentences
+("The Chiefs are and hold the top seed", "The Knicks,, host the Hawks,, on
+Friday", "...that made it."); it lets a wrong score through when it is not
+written as two numbers joined by a hyphen or "to"; one game's scoreboard
+judges every sentence; the no-scoreboard block asks for a sentence the house
+rules forbid; and nobody can see what it does, because the notice keeps the
+first removed sentence and nothing keeps an altered one.
+
+Appendix A was run again here first: all twenty-six rows, the six F2 mends
+and the five F3 wrong claims came out exactly as the packet says.
+
+**Built, in the plan's order.**
+
+*Appendix A as tests first* (`tests/test_score_check_d11.py`). 24 assertions
+failed on this commit before anything changed. The rows a later phase fixes
+are `xfail(strict=True)` - F1's thirteen (S1.2, except the three Appendix A
+already marks "ok" with a final board) and F3's five wrong claims (S3) - so
+each flips loudly when its phase lands. The F3 right-way-round twins are
+plain tests now, so S3 cannot over-fire on them. F4's three scripts are not
+in the packet in full; they become tests with S1.3.
+
+*S1.1, a repair is whole or not made* (`score_guard.without_claims`):
+- `keep=`: `mend` passes the scoreboard's pairs, and only unvouched ones are
+  cut. "The Bills, 4-1, host the Rams, 3-2, on Sunday." keeps the Bills'
+  record.
+- A score is cut only where a sentence is left (`_score_place`): after a
+  result word and up to six words it governs ("won 2-1", "beat the Green Bay
+  Packers forty to thirty-seven"), as a result's size ("a 120-119 win"), as
+  a label before a team ("the 3-2 Dolphins"), or set off by commas after a
+  team ("the Knicks, 18-7, host", "over Czechia, four to three."), both
+  commas going. After "are", "made it", "come in" or "at" the sentence is
+  removed.
+- A period phrase is not cut when the next words belong to it (`of`, pick,
+  series, draft...): "in the first half of the season" is removed, not
+  spoken as "struggled badly of the season".
+- The seam is checked: the word before a cut may not end a clause or stand
+  before "and" when it needs a word after it ("made it.", "are and"); a
+  doubled comma refuses the repair.
+
+*One slip found by the tests:* "They were tied at 14-14 before Allen found
+Shakir" was mended to "They were tied before Allen found Shakir", a
+level-game claim the second check then passed (`_STANDING` knows "are tied"
+and "tied at", not "were tied"). A score after "at" is no longer cut.
+
+*S0.1, every decision kept.* `ScoreGuard.decisions` records each sentence
+removed or altered as `{reason, why, sentence, outcome, became, board,
+status, league}` (`reason_class` maps `why_not`'s words to score / period /
+who is ahead / level / result / under way / led long / part word; `board` is
+the lookup's outcome or "none"; `league` the entity id's prefix). It reaches
+`ScriptNotes.score_check` and the quality row as `measures["score_check"]`
+(inside `measures`, not a new column: no migration, and the row's JSON is
+what every report already reads). The `/admin` notice is now one per
+episode with counts - "score check removed 3 sentences", detail "removed 3,
+altered 2. First: ..." - and an episode the check only altered raises
+"score check altered N sentences", which it never did. The explanation on
+`/admin` says both, and that the check misreads ordinary sentences.
+
+*S0.2, `tools/score_check_report.py`*, read-only: fourteen days by reason
+class, scoreboard (facts / none / failed / no entity, `BOARD_GROUPS`),
+league, surface (the row's origin) and outcome; sentences per episode; the
+fifty most recent with what they became. `--json`. Rows from before this
+change carry no record. `--notices` prints every past score-check notice in
+the window from the errors store (question and first removed sentence) -
+`/admin` shows a kind's newest eight, the store keeps all of them - for S0.3.
+
+**After, Appendix A** (none / final / scheduled): no alteration is a broken
+sentence. Removed where it was mended before: "two to three games", "the
+6-8 forward", "are 9-4", "made it 21-10", "come in 4-1", "first half of the
+season", "second round of the draft". Mended cleanly: "The Knicks host the
+Hawks on Friday." Unchanged: everything F1 lists as misread (S1.2).
+
+**Tests.** `tests/test_score_check_d11.py`; §903's and §914's pinned mends
+unchanged; `tests/test_admin_page_289.py` pins the new explanation title.
+Every test file that names the guard, the notes or the quality store: 2,661
+passed, 28 xfailed.
+
+**Not verified.** Nothing here was run against a writer, BALLDONTLIE or
+production. Two cuts are whole but narrow the meaning, and are left for
+S1.2/S1.3: "eleven touchdown passes in the fourth quarter this year" becomes
+"...this year", and "score more in the second half than any team" becomes
+"score more than any team". Removing more sentences whole (the F2 rows) means
+more short episodes until S1.2 stops misreading them; `rule:cutoff-guards`'s
+continuation and keep floor are what catch that. S0.3, the labelled set,
+waits on the owner's paste; S2 on SD1, SD2 and SD5.
+
+## 933. The score check, S1.2: three patterns stop matching what they are not (2026-12-16)
+
+**Why.** D11's F1 (`docs/SCORE_CHECK_PLAN.md`): ordinary sports sentences
+were read as a score, a period or who is ahead. With a correct final on the
+plan, 15 of Appendix A's 26 sentences that claim nothing about the game were
+removed or altered; with no scoreboard, 22.
+
+**The owner, 12.16**, on the plan's decisions: SD1, SD2 and SD5 as
+recommended (one dated source naming the team vouches for its score; a
+finished game's result may be told from reporting published after it;
+scores inside a final game may be told from reporting). Those are S2's;
+recorded here as given.
+
+**Built** (`score_guard.py`):
+- *Not a score* (`scores_in`): a pair before a counted noun (games, points,
+  starts, snaps, carries, possessions, picks, spots, places, strokes,
+  seasons, wins, losses - "a three to four point favorite" with them; not
+  "win", which is a result's score, §903); before a position ("the 6-8
+  forward", "a 6-5 tight end"); a pair of four or under within reach of
+  "series"; a 6 or a 7 in a tennis sentence (`_TENNIS`).
+- *Not a period* (`_period_matches`, used by `_periods_in` and the mend): an
+  ordinal and a unit followed by "of the season / year / draft / playoffs /
+  tournament..." or by pick, series, draft, exit (`_NOT_A_PERIOD_AFTER`).
+- *Not who is ahead* (`_standing_in`, replacing `_STANDING.search` in
+  `why_not`): "lead(s)" before a race, standings, championship, voting,
+  scoring or "the league / team in"; "up to", "down to", "tied for", "in
+  front of"; a standing within reach of "series"; "tied" or "level" with no
+  score, no game word and no side it is tied "with", "against" or "at".
+  §259's pinned test held that last one: "The Bills are tied with the Rams"
+  is a game, and the plan's wording ("tied with no score and no game")
+  would have freed it.
+
+**After, Appendix A** (left alone, of 26): no scoreboard 18 (was 4), final
+22 (was 11), scheduled 18 (was 4). F1's thirteen are spoken with no
+scoreboard and with one, except "Sinner dropped the second set" with none,
+which is a period and S1.3's (still `xfail`). What remains is other teams'
+records and results (S2) and periods said with no scoreboard (S1.3).
+
+**Tests.** `tests/test_score_check_d11.py`: F1 no longer `xfail`; real
+claims still held with no scoreboard ("The Bills lead 21-14 right now",
+"Toronto beat Boston 6-4", "The game is tied at the half", "Buffalo is up
+by a touchdown in the third quarter"); `scores_in` on the new shapes. Every
+test file naming the guard: 539 passed.
+
+**Not verified.** The lists come from about forty sentences and will miss
+some (the plan says so). "wins" and "losses" after a pair free "a 9-4 wins
+total"-type phrasings a writer might use for a record; a record is still
+held when said as "9-4". A tennis episode's set scores are not held at all
+now, by the plan: BALLDONTLIE's tennis scoreboard, if one is on the plan,
+does not vouch for them either.
+
+## 934. The score check, S1.3: it asks whose sentence it is (2026-12-16)
+
+**Why.** D11's F4 (`docs/SCORE_CHECK_PLAN.md`): one game's scoreboard
+judged every sentence of the episode. A final board made any period
+"history" for every team, so "The Chiefs scored twice in the fourth quarter"
+was spoken on a Bills episode with nothing to vouch the Chiefs' game was
+over; and a live Bills board in its second quarter let "The Chiefs are in
+the second quarter now" through.
+
+**Built** (`ScoreGuard.owns`, `_sides_of`, `_NICKNAMES`). A sentence is the
+scoreboard's when it names a side on it (`_team_words`, both sides: from a
+game entity's label "Away at Home", else the board's own "X beat / lead Y"
+and "X and Y are level / drew / have not started" lines); or, naming no
+other team, says tonight / this game or sits on a board of one game. Another
+team is known from `live_route.ROSTER` (the NFL, NBA, MLB and NHL) by
+nickname, so a player's name ("Josh Allen") never takes a sentence off its
+game; naming another team outranks "right now" ("the Chiefs lead the
+Raiders right now" is not the Bills' game). A race or a card, whose sides
+the guard cannot read, owns every sentence, as before. With no scoreboard,
+no sentence is owned.
+
+A sentence the board does not own is judged as with no scoreboard: its
+scores against what vouches for them (the board's pairs, two wire finals,
+the player report - S2 adds the evidence), its period, lead or "under way"
+never; the winner and loser, the league's word for a part and §880's "led
+for much of the night" only ever about the board's own game. Each decision
+records `owned`.
+
+**A deviation from the plan, for the owner.** The plan says: with no
+scoreboard, "the live-state rules (period now, who leads now, under way)
+still remove as today" - so a period said in the past ("Sinner dropped the
+second set before closing it out") would be spoken. Three pinned tests say
+otherwise: §883's "The Yankees scored twice in the top of the ninth" and
+§903's "Buffalo took over in the fourth quarter" and "The fourth quarter
+belonged to Josh Allen", all with no scoreboard. A period of a game nothing
+says is over is §259's own failure, and the branch's opening prompt says
+not to loosen a live-state rule, so it is kept: with no scoreboard, a
+period is still held. S2.2 (SD2, a finished game told from reporting
+published after it) is where such a period can stand. The F1 test leaves
+"Sinner ... second set" with no scoreboard out, with this reason.
+
+**Tests.** `tests/test_score_check_d11.py`: ownership on a game board, a
+league board and none; another game's live state held on a live board;
+another game's period held on a final one while this game's stays spoken;
+the board's own live state still judged by it; F4's recap and news lines.
+Every test file naming the guard: 570 passed.
+
+**Not verified.** College, soccer and other clubs are not in the roster, so
+"Arsenal won 2-1" on a Bills board counts as the Bills' game and is held to
+the Bills' board (as before S1.3). The full suite on S1.2's commit: 10,538
+passed; one failure, `tests/test_stock_store_902.py::
+test_a_redeploy_starts_with_its_charts`, fails the same on `Main` at
+7a97bf1 run today - a clock-dependent test outside this work, left alone.
+
+## 935. The score check, S2: reporting owns every other game (2026-12-16)
+
+**Decisions** (the owner, 12.16, on `docs/SCORE_CHECK_PLAN.md` section 6,
+"Yes all three"): SD1 - one dated source naming the team vouches for a
+score about another game or team, any grade the packet accepts; SD2 - a
+finished game with no scoreboard may be told from reporting published
+after it; SD5 - scores inside the scoreboard's game that the feed does not
+give are allowed when reporting states them and the game is final.
+
+**Built** (`score_guard.Reporting`, `teams_named`, `is_result_score`,
+`ScoreGuard.reported`, `vouched_pairs`, `_reported_over`):
+
+- *Whose a score is.* `teams_named` finds each side a sentence names: a
+  roster team by full name, nickname or city (a city is every team of it),
+  else a capitalised name as itself ("Arsenal", "Sinner"). A pair is a
+  result's score ("Kansas City beat Denver 27-20": every side named) or a
+  record or label ("the Jets (5-8)", "the 3-2 Dolphins", "the Chiefs are
+  9-4", "the Knicks, 18-7,": the nearest side alone) - so the evidence's
+  Dolphins record never vouches for the Jets.
+- *S2.1.* The evidence is read once, at the first sentence that asks (36 ms
+  for a 55 KB, 20-source packet, measured here; 0.1 ms a sentence after):
+  per source, dated (`Published:` with a date) and graded wire, established
+  or unverified. The encyclopedia and FAM's archive say of themselves
+  "never a current state", so they vouch for nothing. A pair in a sentence
+  the scoreboard does not own stands when one such source states it for
+  the team it is said of - the sentence's, else the question's
+  (`plan.query`, `brief.subject`).
+- *§880 kept where it was decided.* With no scoreboard, a result score of
+  the question's own game (or of any game, when the question names no
+  team) still needs `wire_finals`' two wire reports: the plan says
+  two-source agreement "was decided for the night's own final with no
+  scoreboard, a harder case", and SD1 is for another game or team.
+  `test_one_report_is_not_enough` pinned it, and still does.
+- *A record inside the board's sentence.* "Buffalo hosts the 3-2 Dolphins"
+  on a Bills board: the 3-2 is the Dolphins', so it is judged by S2.1, not
+  by the Bills' scoreboard.
+- *S2.3.* In the board's own sentence, on a board that says final, a pair
+  the feed does not give stands when reporting states it and it is a score
+  inside the game ("led 10-7 at the half", "made it 21-10", a period named)
+  - never one after a result word: the final is the scoreboard's alone, so
+  an earlier meeting's 27-20 never vouches for "the Rams beat the Bills
+  27-20". Never while the game is on.
+- *S2.2.* A period said of a game the board does not own - or with no board
+  - is no longer held when a dated source reports that game as decided (a
+  result word, no period, nothing said as now) for every side the sentence
+  names. That is where §934's held periods ("The Yankees scored twice in the
+  top of the ninth", "Sinner dropped the second set") are now told. A live
+  state is never taken from reporting: a period said as now, who is ahead,
+  "under way" are held as before. A preview says nothing is over.
+- The mend keeps every pair anything vouches for (`vouched_pairs`).
+
+**Tests.** `tests/test_score_check_d11.py`, S2 block: the plan's four (a
+record the evidence states for the Chiefs is said, one it does not is not;
+the Dolphins' record does not vouch for the Jets; an undated source, the
+encyclopedia and the archive vouch for nothing; a preview is not a final)
+and §880's two-source rule for the night's own final, S2.3 on a final and a
+live board, S2.2 with and without reporting, F1's Sinner with reporting.
+Every test file naming the guard: 582 passed.
+
+**Not verified.** Nothing here met a real packet: the sources' sentences
+are split on full stops and newlines, and a highlight that runs two games
+into one sentence will pair them wrongly (the wrong way is "not vouched",
+so the cost is a removal). College and soccer sides are known only by
+their capitalised names, so "Man City" in a script does not meet
+"Manchester City" in a source. "Allen has thrown eleven touchdown passes in
+the fourth quarter this year" is still mended to "...this year" with no
+scoreboard: "this year" is not history to the guard, and making it so would
+let "their fourth win this season, 24-17" past the score check.
+
+## 936. The score check: a period with no scoreboard stays held (2026-12-16)
+
+**The owner, 12.16**, asked whether a period said with no scoreboard should
+stay held unless reporting says the game is over (§934's deviation from
+`docs/SCORE_CHECK_PLAN.md` S1.3, which would hold only a period said as
+now): **"Keep it held."**
+
+So the rule stands as built in §934 and §935: with no scoreboard, or in a
+sentence about another game, a period is removed (or cut from its sentence)
+unless a dated source of a search grade reports that game as decided
+(S2.2); a period said as now, who is ahead and "under way" are removed
+whatever the reporting says. §883's and §903's pinned tests keep it. The
+plan's F1 row "Sinner dropped the second set before closing it out" is not
+expected to be spoken with no scoreboard and no reporting; it is spoken
+when reporting says the match is over (`test_s22_...`).
+
+No code changed but a comment in `score_guard.why_not` naming this
+decision, and the plan's S1.3 is read with it.
+
+## 937. The score check, S3: the scoreboard's own game, however it is said (2026-12-16)
+
+`docs/SCORE_CHECK_PLAN.md` phase S3, the owner's "Start S3". F3 (the
+packet's five wrong claims about the scoreboard's own game) were all
+spoken; they are now all held, and their right-way-round twins all spoken
+(`tests/test_score_check_d11.py`, the xfail marks removed).
+
+**Built** (`score_guard`):
+
+- *S3.1, every way a score is written* (`ScoreGuard._said_alone`, `_scored`,
+  `_SINGLE`). Only in a sentence the board owns (S1.3), on a final or a game
+  under way, never history, a part ("in the second quarter") or a score
+  inside the game (`_IN_GAME`). Each number said alone - ending a clause, or
+  a side's points, goals or runs; never after "by", "No.", "week", a month,
+  never a record ("improved to 10 and 3", `_RECORD`), never above 200 - is
+  given to the name said nearest before it. A player's number is nobody's:
+  "LeBron scored 30 and Davis added 20" is not the Lakers' score. With two
+  such numbers and both sides named (or one, with a result word): a side's
+  number that is not the board's own for that side holds the sentence ("The
+  final was Rams 27, Bills 20" on a 24-17 Bills win - the right pair the
+  wrong way round), and so do two numbers that are no pair the board holds
+  ("It ended thirty-one, ten"). The plan's rule is the second; the first is
+  what catches the orientation, which the pair alone cannot.
+- *S3.2, the winner, however it is said* (`_wrong_winner`). On a final: the
+  side named before a win verb in the same clause ("won", "prevailed",
+  "came away with the win", "took the victory"), or right before a win noun
+  ("a Rams win"), must be the winner; the object of "beat", "outlasted",
+  "held off" must be the loser; the subject of "lost", "fell to", "were
+  beaten", or a loss noun, must be the loser. Anywhere in the sentence, not
+  within forty characters. "Won"/"lost" govern a game only: not "won the
+  toss", "lost the turnover battle", "won five straight", "fell to 3-4".
+  Where S3.2 can run (a one-game board), the old forty-character reach no
+  longer does: it held "The Rams won the toss and deferred" on a Bills win.
+- *S3.3, hand the writer the sentence* (`live_facts.LiveFacts._result_words`).
+  A final's live block ends "Say the result in these words: Buffalo Bills
+  beat Los Angeles Rams twenty-four to seventeen" and lists every pair the
+  board states ("24-17", the end of each part where the feed gives them),
+  first number the side named first. Board names as written: "the Arsenal"
+  would be wrong.
+- *S3.4* not built (SD3).
+
+**Not done here.** Nothing was run against a writer or BALLDONTLIE; the
+false holds S3.1 will make on true sentences carrying two unrelated numbers
+are what S0.3's labelled set and S5 count. A part's score with no evidence
+("Buffalo led 14 to 7 at the half" on a final, nothing reporting it) is
+still held - S2.3's rule, unchanged.
+
+**Housekeeping.** Main took §918-§920 while this branch was open; the score
+check's sections are §932-§936 (were §918-§933), renumbered with every
+citation of them in this branch's files.
+
+## 938. The score check, S4: what the writer is told with no scoreboard (2026-12-16)
+
+`docs/SCORE_CHECK_PLAN.md` phase S4, the owner's "Start S4". F5: the block
+the writer sees when the feed has nothing (`LiveLookup.as_prompt_block`)
+told it to "say plainly that the current state is not something we have" -
+the house rule "never say what you do not have" broken on instruction, and
+`MaterialGuard` then removed the sentence it asked for - and forbade any
+result in the past tense even for a game three dated reports call
+finished (§882's 26-second Premier League episode).
+
+**Built:**
+
+- *S4.1.* That instruction is gone, in every domain: "Write what is
+  established below and leave the rest out, with no word about what FAM
+  has or lacks, or about where any of it came from." "Not knowing is not
+  the same as nothing having happened" stays (true, and pinned).
+- *S4.2.* Two blocks, chosen in code (`score_guard.reported_finished`,
+  called by `build_prompt`): with no scoreboard, a sports question that
+  says nothing of tonight, now or live, about a game a dated source of a
+  reporting grade states as decided (`Reporting.over`, S2.2's own test, so
+  the writer is told what the check lets through) gets "its result may be
+  told from that reporting, as the result of the day it was played", the
+  day named and the score only as a report gives it for its side.
+  Everything else keeps the strict wording. A current state is never
+  allowed in either. The plan said "from the dates"; the brief carries no
+  game date when there is no scoreboard, so the dates are the evidence's
+  own: only a dated source counts. A scoreboard that answered owns its game
+  and never reaches this block.
+- *S4.3.* Sports blocks end in one line: "A score is said only for a team
+  the reporting below gives it for; any other is removed before it is
+  spoken."
+
+**Cost.** `reported_finished` reads the evidence once before the writer's
+first token (about 36 ms for a 55 KB packet, §935); the guard reads it again
+lazily. Search's pinned prompts (`tests/fixtures/legacy_prompts.json`)
+carry no live block and are unchanged.
+
+**Not done here.** A prompt change is unheard until a writer runs it:
+`write.py` or `tools/ei_eval.py --only in-progress --script` through
+`writing.yml`, on the owner's yes (S5). The older game risk: the reporting
+test finds any finished game of the team, so "how are the Bills doing"
+with last week's recap in the packet is told the result may be given - as
+that day's, named, which is true; still no current state.
+
+## 939. The score check, S5: the first paid run, before and after (2026-12-16)
+
+The owner's "Run S5 paid check". `tools/length_eval.py --topics
+tools/length_eval_sports.txt` through `writing.yml`, twice at once: on Main
+(run 49876161789, before D11) and on this branch (run 49876166024, after).
+Eight sports topics, each written legacy and content-driven: 16 scripts a
+run. Writer spend $0.076 and $0.074 (research not counted). The two runs
+write different scripts, so the counts compare rough, not sentence for
+sentence; `length_eval` now records the check's decisions per episode.
+
+| | removed | altered |
+|---|---|---|
+| before (Main, from the job log's warnings) | 17 | 4 |
+| after (this branch) | 7 | 3 |
+
+Before, read: nearly every removal was the Premier League title race and
+league tables held as "who is ahead" on a final board ("Arsenal's lead is
+real...", "the table is level on matches", "Madrid lead with 18 points"),
+plus results with no scoreboard ("North Texas beat Buffalo forty-four to
+thirty-five").
+
+After, read, every one:
+
+- *Should have been said (7 removals):* "Their lead is the only thing
+  about this table that looks settled" (a table, not a game); "The Celtics
+  won by thirty-one on Monday, so tonight is a second meeting in four days"
+  (twice: Monday's result held as tonight's because the sentence says
+  tonight); "the College Football Playoff's first round is now set" and
+  "...first round opens Friday night" (a playoff round, not a game's
+  period); "Boise State at Texas at three-thirty" (a kickoff read as a
+  3-30 score); "Liverpool lost at home to Porto after surrendering a lead,
+  and dropped to seventh, a point behind Dortmund" (a finished game's
+  story and a table).
+- *Altered, and left whole sentences (3):* the NBA Cup final's 94-84 cut
+  from "The Boston Celtics won the NBA Cup last Friday" (true, from a game
+  before the board's - S1.3 owns by team, not by game); "in a half" cut
+  twice from the Cowboys' offside record at Seattle.
+- *Right to remove:* none found in this run; F3's planted claims are
+  pinned by tests, not by a writer.
+
+So the check removes fewer than half as many sentences, and what it still
+removes falls into five patterns: a table's "lead" with no league named,
+"tonight" outranking a dated past day in a result sentence, a playoff
+"round", a spoken clock after "at", and a lost lead in a finished game's
+story. Not fixed here; the plan's S5 bar (95% of "should have been said"
+spoken) is not met on this run.
+
+Not the score check: the NFL script called Myles Garrett and Aaron Donald
+the Rams' pass rushers - a writer fact error.
+
+## 940. The score check: the five patterns S5's paid run found (2026-12-16)
+
+The owner's "Fix the five patterns" (§939). Each of the seven true
+sentences the run removed is now a test, each reproduced first on a board
+like the run's, and each beside a twin that must still be held.
+
+- *A lead as a thing* (`_standing_in`, `_A_LEAD_SAID`, `_A_TABLE`,
+  `_GAVE_UP`): "lead" after a possessive or a determiner is not who is ahead
+  when the sentence is about a table ("Their lead is the only thing about
+  this table that looks settled", "a point behind Dortmund") or tells a
+  finished game that gave one up ("lost at home to Porto after surrendering
+  a lead"). Never when the sentence says now or tonight, carries a score
+  or names a part of a game: "Their lead is seven right now", "Arsenal's
+  lead is two goals at the break" are still held.
+- *A result on a day already past* (`_result_tonight`, `_PAST_DAY`): a
+  result is tonight's only when a word of tonight is in its clause, or its
+  clause names no earlier day. "The Celtics won by thirty-one on Monday, so
+  tonight is a second meeting" is Monday's; "The Celtics won, and tonight
+  they rest" is still held, as before.
+- *A bracket's round* (`_BRACKET`): in a sentence about playoffs, a
+  postseason, seeds, byes, a bracket, a draft or a round of sixteen,
+  "first round" is a stage, not a part of a game. A golf round is still a
+  period.
+- *A clock said aloud* (`scores_at`): after "at", "from", "until",
+  "around" and the like, an hour and a quarter ("three-thirty",
+  "seven-fifteen") is a time, not a 3-30 score.
+
+Not changed: "Liverpool lost 2-1 at home to Porto..." on a league board
+that does not carry Liverpool is still held for its score when nothing
+reports it - S2's rule. A second paid run would say whether the bar (95% of
+"should have been said" spoken) is met; it is not run without the owner's
+yes.
+
+## 941. The score check: S5's second paid run, two bugs and five patterns (2026-12-16)
+
+The owner's "Run second paid check", then "Fix the two bugs and the five
+patterns". Run 49885236610 on dd31890: the same eight sports topics, 16
+scripts, writer $0.078. The report counted 9 removed, 1 altered. None of
+§940's five came back; every removal, read, was a true sentence.
+
+**Two bugs, both fixed:**
+
+- *A broken sentence was spoken.* "Cleveland fell to 10-16 in that same
+  game, while the Spurs sit at 22-5" was mended to "Cleveland fell to in
+  that same game, ...": the seam check refused a cut leaving "to" only
+  before punctuation or the end. Now a cut that leaves a word waiting for
+  its object (to, at, in, of, by, from, is, made, fell to, improved...) is
+  refused whatever follows (`_NEEDS_OBJECT`); an article is not one ("a
+  24-17 win" is "a win").
+- *S3.2 read a record as a win* (this branch's own, §937). "That loss
+  leaves the Eagles at four wins and nine losses" was removed twice as
+  "says the losing side won". A number before "wins" is a count
+  (`_counted`), in the winner check and in the tonight check.
+
+**Five patterns, fixed:**
+
+- *A season's lead:* the noun "lead" in a sentence about what is to come
+  over a stretch of the season ("it will test how far that lead really
+  goes" after "next game ... Week 16"; "five games in sixteen days ... where
+  the lead could be tested") (`_WILL`, `_A_STRETCH`).
+- *A lead beside a result:* a score that is a result ("City's three-three
+  draw") no longer stops the lead-as-a-thing rule; any other score does
+  (`_a_live_score`).
+- *Standings:* "In the East, Boston leads at eighteen and eight, with Miami
+  second" - "lead(s) at" a record in a table's sentence (`_A_TABLE` widened).
+- *A record read as tonight's result:* "arriving on a seven-game winning
+  streak at eighteen wins and eight losses" (the counted "wins" above).
+- *Under way, not of a game:* "Bowl season got under way on Tuesday" (a
+  season, `_NOT_A_GAME_STARTS`; or got/was under way on a day already
+  past) and "who is still on the roster" ("still on" a game only, not "the
+  roster", "track", "the board").
+
+Still held, pinned: "Buffalo will try to protect the lead", "The Bills lead
+at 14-7", "...in the East tonight", "Arsenal's lead is 2-1 and they will
+hold it...", "The game is still on", "The second half got under way", "The
+game got under way on Tuesday night and is still going", "The Eagles won
+on Sunday" on a board the Eagles lost.
+
+Not met yet: S5's bar is measured by a run, and the next paid run is the
+owner's call.
+
+## 942. The score check: S5's third paid run, records and four patterns (2026-12-16)
+
+The owner's "Run third paid check". Run 49897020134 on afc8d9c: the same
+eight sports topics, 16 scripts, writer $0.068. The report counted 9
+removed, 4 altered. No broken sentence; none of §940's or §941's patterns
+came back. Read, every removal was a true sentence; the run's own beats
+(written from its evidence) state each record that was held.
+
+- *A season's record was never the reporting's when the sentence named no
+  major-league team* (the largest: 6 of the log's lines). "He had gone 21-5
+  in two seasons with the Deacons", "This year they went 12-1...", "They
+  are now 12-1 and the No. 4 seed...", "He had one season, a 6-6 record...":
+  a sentence naming no roster team sits on a one-game board as its own
+  (S1.3), and the board's own sentences are vouched by reporting only
+  inside a final game (S2.3). Now a record said as one (`_record_at`:
+  "went", "finished", "improved to" before it; "record", "this season",
+  "in two years", "and the No. 4 seed" after it) is judged by the
+  reporting whoever's sentence it is (`Reporting.vouches_record`): stated
+  by a dated source for the major-league team the sentence names, or,
+  naming none, by any dated source. "They are now 14-7" (no record word)
+  is not a record; "They went 9-3 this season" that nothing states is held.
+- *Another game's result on a board not final:* "...and a 45-0 loss to
+  close it" on a scheduled board, naming no team, is any dated source's.
+  A result naming the board's own sides is still the board's (§880:
+  "Golden State beat Denver 142 to 117" on a game not started is held).
+- *"Still on" and "still going":* "Jalen Hurts is still on injured
+  reserve" and "that run is still going" are not a game under way. "Still
+  on" is a game only when nothing follows ("The game is still on"); a run,
+  streak, career or rivalry still going is not one.
+- *Standings:* "Boston leads at 18 wins and 8 losses, with Miami second".
+- *A lead thrown away in a loss:* "Liverpool went down at home to Porto,
+  two to one, after throwing away a lead" (the score in a result's clause
+  no longer reads as a live one).
+
+Right by the rules and left: "in any half" and "in the fourth quarter" cut
+from a past game's line on a board that is not final (the owner's "Keep it
+held", §936), and an ACC title game's 34-31 cut from a sentence about Wake
+Forest (S1.3 owns by team, not by game). The mend that cut "in the fourth
+quarter" from "fifteen rebounds, eight of them in the fourth quarter" left
+"eight of them," - a sentence, but one that says less.
+
+## 943. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16)
+
+The owner's "Run fourth paid check", then "Fix all as recommended". Run
+49903146569 on 3043ea7: the same eight sports topics, 16 scripts, writer
+$0.077. The report counted 11 removed, 5 altered (legacy arm 9 and 4,
+content arm 2 and 1). Read, one alteration was broken and every removal
+was a true sentence.
+
+- *The broken one:* "Jude Bellingham made it four just." - the cut took
+  "before halftime" and left its adverb. A period's cut now takes "just",
+  "right", "shortly", "soon", "moments", "seconds", "minutes", "well" with
+  it (`_PERIOD_LEAD`): "Jude Bellingham made it four."
+- *A share left hanging:* "fifteen of them in the fourth quarter" left
+  "fifteen of them,", and "seven times in the first half alone" left
+  "alone". The cut now takes ", N of them" before the period and " alone"
+  after it (`_A_SHARE`): "Paul George scored twenty-two, and Derrick White
+  added nineteen."
+- *Spoken years read as a score:* "the twenty twenty-one to twenty
+  twenty-two season" was 21-20. `scores_at` skips a spoken year.
+- *A lead to be tested is not who is ahead:* "The first real test of that
+  lead is Manchester United coming to Arsenal" (`_LEAD_TESTED`).
+- *A bracket, not a game:* "They sit out the first round and wait for the
+  winners of two games", "Nothing else has been played yet" (`_BRACKET`:
+  sits/sat out, winners of, played yet, is set, matchups).
+- *An overtime final was not finished:* "beat the Clippers 111-106 in
+  overtime" put the game in a period, so `Reporting.finished` never had it
+  and "The comeback came in the second half" was held. Overtime and extra
+  time no longer make a report's game unfinished.
+- *A player's game:* "Raya saved Mbappé's shot" named no team. A sentence
+  naming no major-league team asks whether any name in it is in a decided
+  report (`Reporting.over_any`).
+
+The owner's two decisions, as recommended:
+
+1. *§880's two wire reports only for the team asked about.* Spurs 111-106
+   and 53-35 were held because a question naming no team ("What's going on
+   in the NBA this week") fell under the two-report rule meant for the
+   listener's own game. Now the rule applies when the question names the
+   team (`self.subject`); a round-up's game is vouched by one dated report
+   of an accepted grade. `test_one_report_is_not_enough` now asks about
+   Golden State; `test_one_report_carries_a_game_nobody_asked_for` pins the
+   round-up.
+2. *A sentence naming no team is about the last one that did.* "The
+   comeback came in the second half" after "the Spurs ... beat the
+   Clippers" (`_context`, kept by `mend` and `allow` in script order). A
+   sentence naming a team replaces it; one naming only a player ("Carter
+   Bryant hit a late three") adds to it, so the next sentence keeps its
+   game.
+
+Still held, pinned: "The Bills lead 21 to 3 right now", "It's halftime,
+and Buffalo is ahead", "Miami leads at the half, 17 to 14", "Buffalo will
+lead at the half", "Boston is up by eight in the fourth quarter" and "The
+game is under way" on a game not started, a final scoreboard over one
+report (Spurs 108-106 against a report's 111-106), and the named team's
+final on one report. Right by the rules and left: "Mbappé restored the
+two-goal lead", a past lead inside a finished game with no report of its
+period. Appendix A unchanged (33 / 23 / 22 / 23).
+
+## 944. The score check: one report is enough, the asked team's final too (2026-12-16)
+
+The owner, on §943's two decisions: "It shouldn't need agreeing final
+reports" and "yes, a sentence that names no team is about the last team
+that was named before it".
+
+1. *No agreeing reports.* §880 (the owner 12.12) let a final stand, with
+   no scoreboard, only when two wire reports agreed; S2 (§935) kept that
+   for the question's own game, and §943 narrowed it to a team the
+   question names. Now it is gone for every game: one dated source of an
+   accepted grade stating the result vouches for it (`Reporting.vouches`),
+   the asked team's own final included. `wire_finals` stays - two agreeing
+   reports still clear the bar - but nothing waits for a second. What
+   does not change: only the score a report gives ("142 to 117", never
+   "140 to 117"); a scoreboard that answered still overrules every report
+   (Spurs 108-106 over a report's 111-106); and the game's state - period,
+   who is ahead now, under way, tonight's result - is never taken from
+   articles. Tests: `test_one_report_is_enough_for_the_asked_teams_final`
+   (§880's file), `test_s21_the_nights_own_final_with_no_scoreboard_takes_one_report`
+   and `test_s5_one_report_carries_any_final_named_or_not` replace the
+   tests that pinned two.
+2. *A sentence naming no team* is about the last one that did - built in
+   §943 as recommended (`_context`; a player adds to it, never replaces
+   it). Confirmed, unchanged.
+
+Appendix A unchanged (33 / 23 / 22 / 23).
+
+## 945. The score check: S5's fifth paid run, five true sentences (2026-12-16)
+
+The owner's "Run fifth paid check", then "Make the proper changes". Run
+49919302845 on 4ce8dc6: the same eight sports topics, 16 scripts. The
+report counted 6 removed, 2 altered (legacy 4 and 2, content 2 and 0),
+down from 11 and 5. No broken sentence; none of §940-§944's patterns came
+back. Three of the eight are the owner's "Keep it held" (§936): a quarter
+or half of a past game cut on a board not yet started ("Paul George scored
+fifteen of his twenty-two points [in the fourth quarter]", Tatum's halves,
+"His third quarter alone brought twenty points"). The other five were true
+sentences the run's own brief states:
+
+- *A perfect tense beside "tonight":* "Washington has lost seventeen of
+  its twenty-six games, and tonight it faces the one team that has already
+  beaten it twice" read as tonight's result. `_result_tonight` now skips a
+  clause whose result is perfect ("has lost", "has already beaten") unless
+  that clause says tonight; `_PERFECT` takes an adverb between.
+- *A record under a coach:* "Under Pettine, Dallas is 1-2 and has allowed
+  35 points a game" (`_UNDER_A_COACH`: a sentence that opens "Under X," or
+  "Since X took over," and says the pair with is/are/sits/stands is a
+  record, judged by the reporting as §942's records are).
+- *A score's win at its opponent:* "with a 4-2 win at Arsenal" was no
+  result word, so Real Madrid-Arsenal was never a finished game and
+  "Jude Bellingham settled it just before half-time" was held (and its
+  mend, four words, is under `MENDED_LEAST`). `_FINAL_WORDS` takes a score
+  followed by win/victory/loss/defeat at/over/against/to/in - never the
+  bare noun ("a win at Arsenal would...").
+- *A lead told in the past tense:* "Madrid restored the lead" and
+  "Liverpool had the lead at home against Porto through Florian Wirtz".
+  `_lead_told`: a lead in the past tense (`_LEAD_PAST`), nothing said as
+  now, tonight, a live score, a period or under way, about a game a dated
+  report gives as decided, is history. Never on a board that is not final,
+  never a one-game scoreboard's own sides (its board tells that game,
+  §880's flow).
+
+Still held, pinned: "Liverpool have the lead", "...had the lead ... right
+now", "...had the lead at halftime", the same past lead with no report,
+"Miami have the lead against Buffalo" on a board Buffalo leads, "Boston has
+won tonight", and "Under Pettine, Dallas is 3-0" that nothing states. A
+test fixture (`_BILLS`, §943) wrote its board's line in a form the guard
+does not read ("Buffalo Bills 14, Miami Dolphins 7"); it now reads as the
+scoreboard writes it ("Buffalo Bills lead Miami Dolphins 14 to 7").
+`test_the_guard_vouches_for_a_league_result_and_nothing_else` failed once
+in a suite run and passed alone and in two further runs: an ordering
+flake, not this change. Appendix A unchanged (33 / 23 / 22 / 23).
+
+## 946. The score check: the branch review, six openings closed (2026-12-16)
+
+The owner's "double check all changes made in this branch". A reviewer
+that had not written the code read the branch's diff against Main and
+built a sentence and a board for each finding; every one reproduced.
+Main had merged §921-§930 in the meantime, so this branch's sections
+were renumbered §932-§946 in the merge (only lines this branch added).
+
+1. *A live score passed as a record.* "It's 24-17 with two minutes left"
+   on a board where the Rams lead 17-10, with an old 24-17 in the
+   evidence: `_RECORD_AFTER` took a trailing "with" as a record word, and
+   a record is judged by any source. "With" is gone from it.
+2. *A preview made a game decided.* "The Bills have won four straight
+   heading into Sunday's game against the Rams" put Bills-Rams in
+   `Reporting.finished`, so its periods and leads passed and the writer
+   was told its result could be told. A decided game is now never a
+   perfect tense (`_PERFECT`) or a sentence that looks ahead (`_AHEAD`).
+3. *The board's own side by its city.* §945's past lead checked a
+   one-game board's sides by their regex ("rams|bills") and missed
+   "Buffalo": "Buffalo built a ten-point lead" passed on a game the Rams
+   lead. It now also tests `teams_named` against `side_teams`, and no
+   past lead is history on any board that is not final (its docstring
+   said so; the code did not).
+4. *A source's score credited to every team in its sentence.* "Arsenal
+   beat Chelsea 2-1 on Saturday, and Liverpool host Everton on Wednesday"
+   vouched for "Everton beat Liverpool 2-1". Reporting reads a source
+   clause by clause (`_SOURCE_CLAUSE`: ";" and ", and/while/but/as").
+5. *An earlier meeting made tonight's periods history.* Asked "Lakers vs
+   Celtics tonight" with November's result in the evidence, "The Lakers
+   led the Celtics at halftime" passed. On a question about tonight or now
+   (`_asked_now`, `reported_finished`'s own test) no report makes a period
+   or a lead history.
+6. *Any shared capitalised word made two games one.* "In the Premier
+   League" and "Meanwhile" were names, so one decided game vouched for
+   another's second half; and the game in context was borrowed by a
+   sentence that named its own sides. A competition (`_A_COMPETITION`),
+   a linking word and a possessive day are no side; a sentence naming a
+   side a source gives in a game (`Reporting.sides`: beat, host, face,
+   against...) or two sides of its own is that game's, decided or not.
+   Only a sentence naming no side, or a player alone ("Raya saved
+   Mbappé's shot", §943), takes the game in hand; two names replace it.
+
+Left, and said in the PR: "Buffalo led the Rams" on a live game the Rams
+lead passes, as it did on Main (a plain past "led" is no live claim and can
+be true of earlier in the game); "Spurs" in a soccer report resolves to San
+Antonio (the roster); `mend` is quadratic in the scores in one sentence
+(13 s for 2,000, none in a real script). Tests:
+`test_review_*` in `tests/test_score_check_d11.py`. The fifth run's five
+sentences still pass; Appendix A unchanged (33 / 23 / 22 / 23).
+
+## 947. A college game did not say which sport it was (2026-12-16)
 
 The owner, with a screenshot of Duke vs UCLA's matchup page: "For the
 college games, add a way to distinguish which sport (NCAAB vs NCAAF vs

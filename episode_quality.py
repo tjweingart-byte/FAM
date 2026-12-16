@@ -805,6 +805,11 @@ def note(key: str, sourced, query: str, minutes: int, origin: str,
         length = _length_record(notes, sentences)
         if length:
             measures["length"] = length
+        # Every sentence the score check removed or altered (D11, S0.1),
+        # beside the measures: what `tools/score_check_report.py` reads.
+        checked = list(getattr(notes, "score_check", None) or ())
+        if checked:
+            measures["score_check"] = checked
         store().record({
             "key": key, "sourced": sourced, "at": time.time(),
             "query": " ".join(str(query or "").split())[:300],

@@ -725,10 +725,15 @@ EXPLAIN = (
          "If it is most market episodes, the writer's instructions on time "
          "are where it is fixed (PROBLEMS.md §630-§633).")),
     ("writer", r"^score check",
-     _ex("The score check removed a sentence",
-         "The writer said a score that is not on the scoreboard; the guard "
-         "removed it before it was spoken.",
-         "Nothing wrong was said; that sentence was missing.",
+     _ex("The score check removed or altered a sentence",
+         "The writer said a score, a period or who is ahead that the "
+         "scoreboard did not vouch for; the guard removed the sentence, or "
+         "took the claim out of it, before it was spoken. The detail counts "
+         "both ('removed 3, altered 2'); every sentence is on the quality "
+         "row, and `python tools/score_check_report.py` lists them.",
+         "Nothing wrong was said; that sentence was missing or shorter. The "
+         "check also misreads ordinary sentences as scores (PROBLEMS.md, "
+         "D11), so a removal is not always a fault of the writer's.",
          "No live score reached the writer (often BALLDONTLIE's rate limit) "
          "and it reached for one from memory, or the game was not on the "
          "scoreboard yet.",
