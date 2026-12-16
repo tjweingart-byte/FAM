@@ -56001,7 +56001,9 @@ residue.
 `test_the_opening_must_not_state_the_conclusion` became
 `test_the_opening_is_the_lede_and_the_nut_graf` (D3a);
 `test_voice_shape_790` and `test_length_planner` read the shared constants;
-`tests/fixtures/legacy_prompts.json` regenerated.
+`tests/fixtures/legacy_prompts.json` regenerated. The double check found
+`CONTENT_HOW` still saying "close in the two sentences" after the two-sentence
+close became the one definition; it now says "write the close and stop".
 
 Tests: `tests/test_episode_contract_930.py`, `test_small_contracts_930.py`,
 `test_tagged_script_930.py` (twins of the JSON cases, the forgiving cases,

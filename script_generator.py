@@ -2371,7 +2371,7 @@ How to spend the words:
   unless the precision is the point.
 - """ + ATTRIBUTION + """
 - Transitions should connect beats, not announce them.
-- When the last beat has landed, close in the two sentences and stop.
+- When the last beat has landed, write the close and stop.
 
 Never:
 - Repeat something already said. The close says what it adds up to; it never
