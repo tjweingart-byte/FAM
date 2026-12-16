@@ -4145,7 +4145,7 @@ _COLLEGE_SPORTS = {"football": "college football",
                    "hoops": "college basketball"}
 
 
-#: The tree's node for each College Sports sport (§917), nearest first;
+#: The tree's node for each College Sports sport (§918), nearest first;
 #: one the tree does not hold is skipped.
 _COLLEGE_SPORT_NODES = {"football": ("college football",),
                         "mbb": ("college basketball",),
@@ -4153,7 +4153,7 @@ _COLLEGE_SPORT_NODES = {"football": ("college football",),
 
 
 def _college_pick(value: str):
-    """For a school's College Sports follow (§917, `college_sports.parse`:
+    """For a school's College Sports follow (§918, `college_sports.parse`:
     "Alabama softball") the tree nodes it sits beside, else None.
     Its own words are its subject; the node is only its kin, so a softball
     follow never files under football."""
@@ -5098,7 +5098,7 @@ def followed_teams(interests: Iterable[str]) -> tuple:
         if _is_team(s.name):
             name = s.name
         else:
-            # A followed school's sport the scoreboard reads (§917): its
+            # A followed school's sport the scoreboard reads (§918): its
             # games are the school's side's ("Alabama football" -> Alabama).
             side = college_sports.scored_side(s.interest)
             name = " ".join(_WORD.findall(side.lower())) if side else ""

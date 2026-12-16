@@ -205,7 +205,7 @@ def scored_side(text: str) -> str:
 
 
 def headline_names(text: str) -> list:
-    """The other ways a headline names a followed school's sport (§917,
+    """The other ways a headline names a followed school's sport (§918,
     for the watcher): each of the school's names, with and without its
     nickname, then the sport ("lsu tigers baseball", "louisiana state
     baseball"). [] for anything that is not a school's sport."""
@@ -333,7 +333,7 @@ def unmatched_college(topics: Iterable[str]) -> list:
 
 
 def migrate_store(prefs) -> dict:
-    """Run `migrate_topics` over every listener's follows (§917). Safe to
+    """Run `migrate_topics` over every listener's follows (§918). Safe to
     run twice: the second finds nothing to move. Returns counts and the
     unmatched follows, which are logged and kept."""
     report = {"listeners": 0, "moved": 0, "unmatched": []}
@@ -379,7 +379,7 @@ def initials(row: dict) -> str:
 
 
 def follow_block(logo_of=None) -> dict:
-    """What `/api/follow/tree` carries as `college` (§917): the circle, the
+    """What `/api/follow/tree` carries as `college` (§918): the circle, the
     sports (with the national topic of each and the word a school's topic
     ends in), and the schools under their conference headings. A client
     makes a school's topic as `school + " " + word` - `topic` here is the

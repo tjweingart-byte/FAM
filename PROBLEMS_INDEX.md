@@ -907,4 +907,5 @@ and `limit` = Lines.
 | 54746 | 136 | 914. A playlist's "Trending in <subject>" is a pick: popular, but still relevant to the listener (2026-12-14) |
 | 54882 | 43 | 915. iOS build 28: the audit of Main since build 27 (2026-12-15) |
 | 54925 | 38 | 916. Share to several people at once (2026-12-15) |
-| 54963 | 55 | 917. College Sports: one circle, schools by conference, each school's own sports (2026-12-16) |
+| 54963 | 49 | 917. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16) |
+| 55012 | 55 | 918. College Sports: one circle, schools by conference, each school's own sports (2026-12-16) |

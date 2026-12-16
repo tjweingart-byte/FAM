@@ -54960,7 +54960,56 @@ the smoke step `sharing_to_a_person_asks_first` now picks two faces.
 build's compile is the first check. On a phone, look at the ring on two
 faces at once and the button's label with three chosen.
 
-## 917. College Sports: one circle, schools by conference, each school's own sports (2026-12-16)
+## 917. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16)
+
+The owner, 12.16.26, over a TestFlight screenshot of Explore's Sports rail
+(Maple Leafs at Wild, "17:00", no prices): "Need the betting lines on sports
+episodes. We want the money line for each team under their name, then the
+games over/under (point total) and the spread of the game in the middle
+(under the start time of the game)."
+
+The layout was already §913's, on the web and on the phone: each side's
+moneyline under its name, the spread and the total under the start time.
+The card had no prices to draw. Two causes, both on the server.
+
+**1. The prices were gone before anybody looked.** `game_odds.refresh` was
+called only inside the sports sweep's read of a league (`_ask_odds`). A
+league's day card is read once just after UTC midnight and again only while
+one of its games is on (`rule:sweep-on-demand`, §709), and a held price is
+shown for `ODDS_MAX_AGE` (6 h). So from about 06:00 UTC until the night's
+first game - the whole afternoon in America - no pregame card had a line;
+they appeared only once some other game in the league had started.
+
+Now the sports sweep's tick (`Signals.idle`, called every tick whether or
+not the scores are due) starts an **odds pass** (`balldontlie_scores.
+start_odds_pass`) for `odds_due`: the held cards' games not yet started,
+starting within `ODDS_AHEAD_SECONDS` (24 h), whose prices are missing or
+older than `ODDS_SECONDS` (2 h). The rows are the held card's: no
+BALLDONTLIE request. Only Polymarket is asked (keyless), at most once a game
+every two hours and eight a pass, only for a game on the card that has not
+started - something to see - and never by a page. One pass at a time, in its
+own task, so the sweep never waits on it. The team catalogue a sweep read is
+kept (`ODDS_CATALOGUE`) to name a held row's sides. Staging and `GAME_ODDS=0`
+still ask nothing (`game_odds.enabled`).
+
+**2. The first line listed, not the game's line.** Seen for the first time
+from this machine (Polymarket was unreachable when §747 was written;
+`gamma-api.polymarket.com` was allowed for this session), a game event holds
+a ladder: spreads for each side at -1.5, -2.5, -3.5 and totals from O/U 2.5
+to 9.5. `parse_event` took the first of each, so Leafs-Wild read "O/U 4.5"
+with the Over at 94%. Now each ladder keeps the rung priced nearest even -
+the line a book would quote: the named side's price for a spread, the
+Over's for a total. Leafs-Wild: TOR +153, MIN −153, MIN −1.5 · O/U 7.5.
+
+Tests: `tests/test_game_odds_917.py`.
+
+**Not verified here:** a real sweep against BALLDONTLIE (no key here), and
+the card on a phone. Look at Explore's Sports rail in the afternoon (US
+time) on a day with evening games: every not-started card should carry
+both moneylines and a middle line within one sports tick (15 min) of a
+deploy.
+
+## 918. College Sports: one circle, schools by conference, each school's own sports (2026-12-16)
 
 **Asked.** The owner uploaded a plan (`docs/college-sports/PLAN.md`, kept
 with its two screenshots) and an audit of 152 schools' 2026-27 sports
@@ -55004,10 +55053,10 @@ the owner said "Go with recommendations":
 - All 14 sports are enabled: briefs are built from search and headlines,
   not from a scores provider, so a school sport needs nothing a league does.
 
-Tests: `tests/test_college_sports_917.py` (data, the plan's §7 dropdown
+Tests: `tests/test_college_sports_918.py` (data, the plan's §7 dropdown
 cases, a school without a logo entry fails, topics, migration, watcher
 names, iOS pins), `test_follow_696` (the tree carries the block); smoke
-check `college_sports_picker_917`.
+check `college_sports_picker_918`.
 
 **Not verified here:** the Swift was written without Xcode. No paid brief
 was run for a school sport (no key here). The score strip matches by the

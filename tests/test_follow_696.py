@@ -372,7 +372,7 @@ def test_the_preview_shows_a_held_story_about_a_chosen_subject(client):
 
 
 def test_the_tree_carries_college_sports_beside_the_old_circles(client):
-    """§917: one College Sports block for the new clients; the old college
+    """§918: one College Sports block for the new clients; the old college
     league circles stay in `worlds` for the installed ones."""
     college = client.get("/api/follow/tree").json()["college"]
     assert college["label"] == "College Sports"

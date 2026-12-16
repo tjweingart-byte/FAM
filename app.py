@@ -548,7 +548,7 @@ def _seed_categories() -> None:
 
 
 def _migrate_college_follows() -> None:
-    """`college_sports.migrate_store` over every listener (§917). Never
+    """`college_sports.migrate_store` over every listener (§918). Never
     raises: a follow left as it was still plays."""
     try:
         import college_sports
@@ -840,7 +840,7 @@ async def lifespan(_: FastAPI):
     # what it became, or unfiled for Nando - in a thread, never awaited.
     asyncio.get_running_loop().run_in_executor(None, _refile_owner_edits)
     # A school followed from the old college league circles becomes its
-    # football and men's basketball (§917): in a thread, never awaited, and
+    # football and men's basketball (§918): in a thread, never awaited, and
     # a second boot finds nothing to move.
     asyncio.get_running_loop().run_in_executor(None, _migrate_college_follows)
     # The rule-book lock, read and verified at boot (§348) and again before
@@ -12407,7 +12407,7 @@ async def follow_tree(request: Request) -> dict:
 
     tree = subject_icons.dress_follow_tree(team_logos.dress_follow_tree(
         episode_logos.dress_follow_tree(followable_teams.dress_follow_tree(topics_mod.follow_tree()))))
-    # College Sports (§917): one circle for every school, each school's own
+    # College Sports (§918): one circle for every school, each school's own
     # sports under it. Added beside the old college league circles, which
     # stay for the clients already installed (`rule:old-clients`); a client
     # that reads `college` draws it in their place.

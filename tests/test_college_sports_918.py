@@ -1,4 +1,4 @@
-"""College Sports (§917, `docs/college-sports/PLAN.md`): one picker circle,
+"""College Sports (§918, `docs/college-sports/PLAN.md`): one picker circle,
 each school's own sports under it, a follow is (school, sport) saved as
 "Alabama softball", and an old school follow becomes its football and men's
 basketball."""
