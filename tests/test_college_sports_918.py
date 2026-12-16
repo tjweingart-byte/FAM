@@ -5,13 +5,17 @@ basketball."""
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
 import college_conferences
 import college_sports
+import college_sports as cs
 import episode_logos
 import topics
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def sports_of(school_id):
@@ -238,3 +242,46 @@ def test_the_watcher_finds_a_school_sport_by_its_other_names():
     names = watch.code_spec("lsu baseball", "LSU baseball").names
     assert "lsu baseball" in names and "lsu tigers baseball" in names
     assert watch.code_spec("eagles", "Eagles").names == ("eagles",)
+
+
+def _named(title, follows):
+    import topics
+
+    class _T:
+        pass
+
+    t = _T()
+    t.id = t.title = title
+    t.query = ""
+    words = topics.FamiliarWords().naming(topics.followed_names(follows))
+    return topics.followed_name(t, words)
+
+
+def test_a_migrated_follow_still_names_the_schools_stories():
+    """An old "Alabama Crimson Tide" follow matched every story saying the
+    side; after the migration its football and men's basketball must too,
+    or Made for you loses the school (review of §918)."""
+    follows = ["Alabama football", "Alabama men's basketball"]
+    assert _named("Alabama Crimson Tide rout Georgia", follows) == "alabama football"
+    assert _named("Alabama basketball falls to Auburn", follows) == "alabama men s basketball"
+
+
+def test_a_specific_sport_wins_over_the_school_alone():
+    follows = ["Alabama football", "Alabama softball"]
+    assert _named("Alabama Crimson Tide softball sweeps LSU", follows) == "alabama softball"
+    # Softball alone never claims the side's every story.
+    assert _named("Alabama Crimson Tide rout Georgia", ["Alabama softball"]) == ""
+
+
+def test_a_topic_parses_as_the_ranker_spells_it():
+    assert cs.parse("alabama men s basketball") == ("alabama", "mbb")
+    assert cs.parse("Alabama men's basketball") == ("alabama", "mbb")
+
+
+def test_search_reads_basketball_as_mens_basketball_and_opens_once():
+    web = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    assert 's.key === "mbb" ? ["basketball"] : []' in web
+    assert "csAutoFor !== term" in web
+    swift = (ROOT / "ios" / "FAM" / "FAM" / "Views" / "Door.swift").read_text(encoding="utf-8")
+    assert '(s.key == "mbb" ? ["basketball"] : [])' in swift
+    assert "collegeAutoFor != term" in swift

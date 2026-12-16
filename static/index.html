@@ -36014,7 +36014,7 @@
     // next run on this device (a log-out, another account).
     function resetRun(){
       picks = []; moments = {}; pushAsk = ""; invite = null; invitedFlown = false;
-      tab = "foryou"; searchTerm = ""; expanded = {}; league = {}; emailMode = "signup"; collegeOpen = "";
+      tab = "foryou"; searchTerm = ""; expanded = {}; league = {}; emailMode = "signup"; collegeOpen = ""; csAutoFor = "";
       trayRects = []; profileDone = false; accountDone = false; submitting = false;
       var tray = $("obTray"); if(tray){ tray.hidden = true; tray.innerHTML = ""; }
     }
@@ -37140,7 +37140,7 @@
     // The server's `college` block drives all of it; without one (an older
     // server) the league circles stay as they were.
     var CS_LABEL = "College Sports", CS_NATIONAL = "__national";
-    var collegeOpen = "";
+    var collegeOpen = "", csAutoFor = "";
     var csMemo = { tree: null };
     function cfold(s){
       return String(s || "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9&]+/g, " ").trim();
@@ -37299,7 +37299,8 @@
       if(!c) return "";
       var q = cfold(term), sport = null;
       c.sports.slice().sort(function(a, b){ return b.word.length - a.word.length; }).some(function(s){
-        var words = [cfold(s.word), cfold(s.label), cfold(s.short)];
+        // Men's basketball is "duke basketball" as often as not.
+        var words = [cfold(s.word), cfold(s.label), cfold(s.short)].concat(s.key === "mbb" ? ["basketball"] : []);
         return words.some(function(wd){
           if(wd && (q === wd || q.slice(-wd.length - 1) === " " + wd)){ sport = s; q = q.slice(0, q.length - wd.length).trim(); return true; }
           return false;
@@ -37321,7 +37322,9 @@
       hits.sort(function(a, b){ return b.rank - a.rank; });
       hits = hits.slice(0, 8);
       if(!hits.length) return "";
-      if(sport && hits[0].rank >= 1) collegeOpen = hits[0].s.id;
+      // Opened once per typed search, so its row can still be closed and
+      // another hit opened while the words stay in the box.
+      if(sport && hits[0].rank >= 1 && csAutoFor !== term){ collegeOpen = hits[0].s.id; csAutoFor = term; }
       var w = { id: "sports" };
       return sec(CS_LABEL) + hits.map(function(h){ return csRowHTML(h.s.id, w); }).join("");
     }

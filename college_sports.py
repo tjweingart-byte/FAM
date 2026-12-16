@@ -187,10 +187,22 @@ def _topics() -> dict:
     return out
 
 
+def _split(text: str) -> str:
+    """The words as `topics` splits them ("men's" is "men s")."""
+    return " ".join(re.findall(r"[a-z0-9]+", str(text or "").lower()))
+
+
+@functools.lru_cache(maxsize=1)
+def _topics_split() -> dict:
+    return {_split(t): v for t, v in
+            ((topic(r["id"], k) or "", (r["id"], k)) for r in schools() for k in r["sports"]) if t}
+
+
 def parse(text: str) -> Optional[tuple]:
     """`(school id or None, sport key)` for a topic the picker saves, else
-    None. "Alabama softball" -> ("alabama", "softball")."""
-    return _topics().get(_fold(text))
+    None. "Alabama softball" -> ("alabama", "softball"). Read as typed or as
+    `topics` names it ("alabama men s basketball")."""
+    return _topics().get(_fold(text)) or _topics_split().get(_split(text))
 
 
 def scored_side(text: str) -> str:
@@ -214,13 +226,38 @@ def headline_names(text: str) -> list:
         return []
     row = school(found[0])
     word = sport(found[1])["word"]
+    # Men's basketball is "Duke basketball" in a headline as often as not.
+    words = (word, "basketball") if found[1] == "mbb" else (word,)
     out = []
     for name in _cc.names_of(row["directory"]):
         for said in (name, f"{name} {row['nickname']}"):
-            phrase = f"{said} {word}"
-            if _fold(phrase) != _fold(text) and phrase not in out:
-                out.append(phrase)
+            for w in words:
+                phrase = f"{said} {w}"
+                if _fold(phrase) != _fold(text) and phrase not in out:
+                    out.append(phrase)
     return out
+
+
+@functools.lru_cache(maxsize=4096)
+def said_as(text: str) -> tuple:
+    """Every phrase a story about a followed school's sport may say instead
+    of the follow itself, for `topics.FamiliarWords` (§918): the watcher's
+    `headline_names`, and for football and men's basketball - the two
+    sports an old follow of the school meant (`MIGRATE_TO`) - the school's
+    side alone ("alabama crimson tide"), as that old follow was matched.
+    () for anything that is not a school's sport."""
+    return tuple(headline_names(text)) + side_said(text)
+
+
+@functools.lru_cache(maxsize=4096)
+def side_said(text: str) -> tuple:
+    """The school's side alone, for a followed football or men's basketball
+    (`said_as`); the broadest phrase, so a matcher reads it last."""
+    found = parse(text)
+    if not found or not found[0] or found[1] not in MIGRATE_TO:
+        return ()
+    side = _cc.full_name(school(found[0])["directory"])
+    return (side,) if side else ()
 
 
 @functools.lru_cache(maxsize=1)

@@ -1580,9 +1580,16 @@ class FamiliarWords(frozenset):
         # rally past the Suns" is about the Los Angeles Lakers. Only a short
         # name that means nothing but the team (`team_short_names`).
         shorts = _team_shorts_by_full()
+        # A school's sport (§918, "alabama football") is said as the school's
+        # side ("Alabama Crimson Tide") and its other names too.
+        # The side alone is the broadest phrase, read after every other name
+        # so "Alabama Crimson Tide softball" is the softball follow's.
         self.name_words = tuple(
-            (n, tuple(_WORD.findall(said)))
-            for n in self.names for said in (n,) + shorts.get(n, ()))
+            (n, tuple(_WORD.findall(said.lower())))
+            for n in self.names
+            for said in (n,) + shorts.get(n, ()) + _college_said(n)[0]) + tuple(
+            (n, tuple(_WORD.findall(said.lower())))
+            for n in self.names for said in _college_said(n)[1])
         self.named = {}
         return self
 
@@ -4150,6 +4157,19 @@ _COLLEGE_SPORTS = {"football": "college football",
 _COLLEGE_SPORT_NODES = {"football": ("college football",),
                         "mbb": ("college basketball",),
                         "wbb": ("college basketball",)}
+
+
+def _college_said(name: str) -> tuple:
+    """`(other names, side alone)` a followed school's sport is said by
+    (`college_sports.headline_names`, `side_said`); ((), ()) for anything
+    else or on any failure."""
+    try:
+        import college_sports
+
+        return (tuple(college_sports.headline_names(name)),
+                college_sports.side_said(name))
+    except Exception:  # noqa: BLE001 - matched by its own words as before
+        return (), ()
 
 
 def _college_pick(value: str):

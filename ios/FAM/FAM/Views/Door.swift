@@ -1016,6 +1016,8 @@ struct DoorTopicsStep: View {
     /// §918: the one College Sports row open ("" none; `DoorModel.nationalID`
     /// for the top row's national sports).
     @State private var collegeOpen = ""
+    /// The search that last opened a school's row (`collegeSearch`).
+    @State private var collegeAutoFor = ""
     private static let collegeLabel = "College Sports"
 
     /// A world's leagues, most teams first, as the web's `leaguesOf`: a
@@ -1470,7 +1472,8 @@ struct DoorTopicsStep: View {
                 section(Self.collegeLabel)
                 ForEach(hits.schools, id: \.id) { s in collegeRow(s.id, door.tree.first { $0.id == "sports" } ?? FollowWorld(id: "sports", label: "Sports", subtopics: [])) }
                     .onAppear {
-                        if let open = hits.open, collegeOpen != open { collegeOpen = open }
+                        // Once per typed search: the row can still be closed.
+                        if let open = hits.open, collegeAutoFor != term { collegeOpen = open; collegeAutoFor = term }
                     }
             }
         }
@@ -1480,7 +1483,9 @@ struct DoorTopicsStep: View {
         var q = CollegeSports.fold(term)
         var sport: CollegeSport?
         for s in c.sports.sorted(by: { $0.word.count > $1.word.count }) {
-            let words = [s.word, s.label, s.short].map(CollegeSports.fold).filter { !$0.isEmpty }
+            // Men's basketball is "duke basketball" as often as not.
+            let words = ([s.word, s.label, s.short] + (s.key == "mbb" ? ["basketball"] : []))
+                .map(CollegeSports.fold).filter { !$0.isEmpty }
             if let wd = words.first(where: { q == $0 || q.hasSuffix(" " + $0) }) {
                 sport = s
                 q = String(q.dropLast(wd.count)).trimmingCharacters(in: .whitespaces)
