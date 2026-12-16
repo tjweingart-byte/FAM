@@ -912,3 +912,4 @@ and `limit` = Lines.
 | 55042 | 71 | 919. The invite page: a friend's invite claims a place in line (2026-12-16) |
 | 55113 | 67 | 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16) |
 | 55180 | 117 | 921. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16) |
+| 55297 | 92 | 922. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16) |

@@ -25,6 +25,10 @@ enum EntryStep: Equatable {
     /// Let in off the waitlist with the email alone (§606): a password
     /// first, before who you are (`password_needed`).
     case password
+    /// The welcome screen after the topics (the beta invite spec's phase
+    /// 2): the inviter, a friend already, and one play button for the
+    /// first brief. It waits for the tap (the owner 12.16).
+    case welcome
 }
 
 /// What YourFAM knows about the listener: the hub's profile, the

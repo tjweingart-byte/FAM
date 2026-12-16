@@ -55293,3 +55293,95 @@ the rewrite was what cut the reported sentence (Mclovin's `repaired` list
 for that episode would say). Nothing was listened to. The tool's paragraph
 counts (first, second and last paragraph) are not built: kept scripts store
 sentences, not paragraphs. Phases 2-6 are not started.
+
+## 922. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16)
+
+Written as §920; Main took §920 (College Sports) and §921 (episode quality)
+the same day, so it is §922 here.
+
+**Asked.** The owner, 12.16: "Start phase 2" of `beta-invite-onboarding-spec.md`,
+after phase 1 (§919) merged. Phase 2 is the first open in the iPhone app:
+recognise the person, then play audio before asking for anything more. The
+order was decided in phase 0: profile first, topics before the listen, owed
+Terms and date-of-birth cards before audio, the brief waits for a tap, the
+inviter's latest listen unless they are in private mode (then the day's top
+story), and listening time and alerts after the listen.
+
+**What changed.**
+
+- **The promise page** (`Door.swift` `PromisePage`): Continue with Apple
+  (`ProviderButtons(... continues: true)`, Apple only) is the first button,
+  Log in with email under it. Get Started and I Have an Invite are links
+  beneath, side by side or stacked under larger text. The header's Log In
+  went with the duplicate. Get Started was the biggest button, and a let-in
+  tester pressed it and made a second account (§744).
+- **Free ears are no step** of any door flow: fresh is topics, account, Who
+  are you?; invite is account, Who are you?, topics; member is Who are you?,
+  topics. `DoorModel.arrive` saves the topics and moves the run to
+  `EntryStep.welcome` (`toWelcome`). A log-in that finishes a run already
+  finished elsewhere still goes straight in (`arrive(welcome: false)`).
+- **The welcome screen** (`Views/FirstListen.swift` `FirstBriefView`) reads
+  `POST /api/entry/welcome`: the inviter, the friendship, and the first
+  brief. It has one button: Play, or Start listening when there is nothing
+  to play. Play ends the first run (the tour is owed) and plays the brief by
+  its kept id on the full player. Nothing plays by itself (§686). The
+  date-of-birth card is now allowed over the welcome step
+  (`checkActivation`, the `entry` didSet), and the Terms layer is over
+  everything, as before.
+- **The server's welcome** (`app._entry_welcome`):
+  - The inviter is `WAITLIST.inviter_of`, unless suspended, blocked or gone.
+  - `_connect_inviter` follows both ways, `via="invite"`, only when neither
+    side follows the other. A claim already does this, so the call covers a
+    sign-up whose bookkeeping failed. Somebody who has since unfollowed is
+    never refollowed.
+  - The brief is the inviter's newest history row that is still kept, and
+    never:
+    - while they are in private mode (`_listening_shown`);
+    - their own search, unless `searches_public` (§282, the player's faces'
+      rule);
+    - an attachment's;
+    - an episode a reviewer took down.
+  - Otherwise the day's top story: the first kept episode on Trending
+    (`_explore_rail_entries`, those with kept audio first), else today's
+    most played (`_welcome_episodes`).
+- **Free ears after the first listen.** `NowPlaying.onHeard` fires at 85%,
+  FAM's finished. The phone's `fam.freeEars` goes from "owed" (set at the
+  welcome screen) to "due". `offerFreeEars` shows `FreeEarsSheet` (the
+  door's own moments step, `alone: true`, with Done and Not now) once the
+  app is on its tabs and the full player is closed. The tour waits while
+  the free ears are due or showing. A sign-out forgets the state.
+- **The invite code screen** (`InviteCodeScreen`, in front of
+  `WaitlistStatusPage`): offered once per account on the phone, to an
+  account in line whose `/api/waitlist/me` says `invited: false`.
+  `POST /api/waitlist/invite`:
+  - takes the code or a whole link;
+  - runs `_waitlist_after_signup`: the inviter is set once, the two become
+    friends and the inviter moves up;
+  - never lets anybody in;
+  - returns 404 for a code that names nobody, 409 when the account is
+    already in or already has an inviter, and 429 past the code's hourly
+    cap.
+- **The funnel, per account** (`invites.FirstRun`, table `first_run` beside
+  the accounts): `opened` is stamped by `/api/auth/me` from the iPhone app;
+  `listen_started` with the play row, by stream or by link; and
+  `listen_completed` with the first `complete` event. It is not on
+  `invite_visits`, because most beta testers were let in without an invite
+  page. It is not in `events`, because those are taste signals. The row is
+  deleted with the account.
+- **A correction to the spec's phase 0 table.** It said private-mode plays
+  are not recorded. They are recorded; private mode only hides them. Only a
+  private search's play is not recorded. The stamp follows the play row, so
+  the sign-off it asked for records nothing new.
+
+Tests: `tests/test_entry_phase2.py` (17: the store, the stamps, the welcome's
+choices and privacy, the code screen, and the Swift read as source).
+`test_build15_ios.py` and `test_follow_ios_700.py` now expect the new flows
+and `arrive`'s new signature. Rule `two-doors` has a Current note.
+
+**Not verified here.** The Swift was written without a compiler. The next
+iOS build's compile is the first check, and no screen has been seen on a
+phone. Apple signs an invite-page account into the app only if the website's
+Services ID is grouped with the app's App ID (the same Apple user ID across
+both). Untested: Apple, the date-of-birth card over the welcome screen, and
+the free ears sheet appearing after a real first listen. Phase 3 (the
+reminder email and the admin's furthest step) is not started.
