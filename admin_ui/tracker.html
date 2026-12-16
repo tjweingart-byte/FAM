@@ -4057,7 +4057,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     }).join("") : '<p class="sub">' + (v.scan && v.scan.at ? "Every word in recent episodes is in the dictionary or respelled." : "Scan recent episodes to list them.") + '</p>';
     if (sc.running) setTimeout(loadHard, 3000);
   }
-  // Symbols the voice was handed (§924).
+  // Symbols the voice was handed (§925).
   function loadResidue() {
     return api("/api/admin/voice-residue").then(function (v) {
       var rows = v.tokens || [];
@@ -4213,7 +4213,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   // How much feeling: the same words at several of the voice's settings,
   // one take a request so each draws as it arrives. Changes nothing.
   var feelInfo = null, feelRuns = [];
-  // Voice speed (§924): each proposed voice at 1.0 and at its new speed.
+  // Voice speed (§925): each proposed voice at 1.0 and at its new speed.
   function loadSpeed() {
     return api("/api/admin/voice/speed").then(function (d) {
       var rows = d.voices || [];

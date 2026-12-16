@@ -161,7 +161,7 @@ _LETTER_PHONES = {
 #: spelled ("I", "A" at the start of one).
 _NOT_ABBREVIATIONS = frozenset({"I", "A"})
 
-#: §924: two- and three-letter words written in capitals for emphasis ("did
+#: §925: two- and three-letter words written in capitals for emphasis ("did
 #: NOT", "ALL of it"), said as the word. A list, not the dictionary: at this
 #: length the dictionary holds "us", "it", "who" and "sec", so "the US" would
 #: become "the us". A word is added here only if it is never an initialism
@@ -182,7 +182,7 @@ _SPOKEN_ABBREVIATIONS = [
     (re.compile(r"\bMrs\.(?=\s)"), "Missus"),
     (re.compile(r"\bNo\.\s*(?=\d)"), "number "),
     (re.compile(r"\bapprox\.", re.I), "approximately"),
-    # §924: titles before a name. Only before a capital, so "the gen. of"
+    # §925: titles before a name. Only before a capital, so "the gen. of"
     # and a sentence that ends "Rep." are left as written.
     (re.compile(r"\bMt\.(?=\s+[A-Z])"), "Mount"),
     (re.compile(r"\bGov\.(?=\s+[A-Z])"), "Governor"),
@@ -192,7 +192,7 @@ _SPOKEN_ABBREVIATIONS = [
     (re.compile(r"\bProf\.(?=\s+[A-Z])"), "Professor"),
 ]
 
-#: §924: a month abbreviated before a day or a year, "Dec. 12", "Sept. 11",
+#: §925: a month abbreviated before a day or a year, "Dec. 12", "Sept. 11",
 #: "Jan. 2027" - the voice read "Dec." as a word. Only before a digit, so
 #: "Mar." and "Jun." elsewhere are not touched.
 _MONTH_ABBREVIATION = re.compile(
@@ -202,7 +202,7 @@ _MONTH_NAMES = {"Jan": "January", "Feb": "February", "Mar": "March",
                 "Sep": "September", "Sept": "September", "Oct": "October",
                 "Nov": "November", "Dec": "December"}
 
-#: §924: "St." is Saint before a name ("St. Louis") unless a capitalised
+#: §925: "St." is Saint before a name ("St. Louis") unless a capitalised
 #: word stands before it, which makes it a street ("Main St."); "Jr." and
 #: "Sr." after a name. The full stop is kept when it also ended the
 #: sentence: at the end, or before a word that opens sentences ("Main St.
@@ -346,18 +346,18 @@ _SCALE_WORDS = r"(?:thousand|million|billion|trillion)"
 
 _MONEY = re.compile(r"([$€£¥])\s?(" + _NUM + r")(?:\.(\d{1,2}))?(?:\s?(" + _SCALE_WORDS + r"|[kKmMbB]n?)\b)?")
 _FIGURE = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
-#: §924: a range of percentages or figures, "4.25%-4.50%", "10-15 percent",
+#: §925: a range of percentages or figures, "4.25%-4.50%", "10-15 percent",
 #: "3.5-4.2": said with "to". Whole numbers alone are left to `_PAIR` and
 #: `_RECORD`, which know a score from a record.
 _PERCENT_RANGE = re.compile(r"(?<![\d.])(" + _FIGURE + r")\s?%?" + _DASH
                             + r"(" + _FIGURE + r")\s?(?:%|percent\b)")
 _DECIMAL_RANGE = re.compile(r"(?<![\d.])(\d+\.\d+)\s*[-–—]\s*(\d+\.\d+)(?![\d]|\.\d)")
-#: §924: feet and inches, "6'2\"" - a height, "six foot two".
+#: §925: feet and inches, "6'2\"" - a height, "six foot two".
 _FEET_INCHES = re.compile(r"\b(\d)\s?['’′]\s?(\d{1,2})\s?(?:\"|”|″|''|’’)?(?![\d\w])")
-#: §924: "=" between words or figures is "equals"; it reached the voice as a
+#: §925: "=" between words or figures is "equals"; it reached the voice as a
 #: symbol.
 _EQUALS = re.compile(r"(?<=[\w)])\s*=\s*(?=[\w(−-])")
-#: §924: a unit after a number, as words; the number is left for the number
+#: §925: a unit after a number, as words; the number is left for the number
 #: rules. Units that are also ordinary words or endings ("m", "g", "s", "in",
 #: "x") count only glued to the number ("100m", "2.9s", "2in", "3x"); "s"
 #: only after a decimal, so "his 30s" and "the 1990s" stay what they are.
@@ -412,7 +412,7 @@ _SPECIAL = [(re.compile(r"\b401\(k\)", re.I), "four oh one K")]
 _NUMBER_ERS = re.compile(r"\b(\d{1,3})ers\b")
 _PAIR = re.compile(r"\b(\d{1,3})" + _DASH + r"(\d{1,3})\b(?![-–—\d])")
 _YEAR = re.compile(r"\b(1[1-9]\d\d|20\d\d)\b(?!\s*(?:,\d|\.\d))")
-#: A decimal, its whole part grouped or not ("48,712.35", §924: it was read
+#: A decimal, its whole part grouped or not ("48,712.35", §925: it was read
 #: as an integer and then ".35"); a full stop after it ends the sentence and
 #: is not a second decimal point.
 _DECIMAL = re.compile(r"(?<![\d.,])((?:\d{1,3}(?:,\d{3})+|\d+)\.\d+)(?!\d|\.\d)(?=([A-Za-z])?)")
@@ -447,7 +447,7 @@ _YEAR_BEFORE = re.compile(r"\b(?:in|since|from|by|until|till|of|during|before|"
                           r"December)\s*$", re.I)
 
 
-#: Each currency sign's name, singular and plural (§924 added the three
+#: Each currency sign's name, singular and plural (§925 added the three
 #: after the dollar: "€4.5bn" reached the voice as "€four point five bn").
 _CURRENCIES = {"$": ("dollar", "dollars"), "€": ("euro", "euros"),
                "£": ("pound", "pounds"), "¥": ("yen", "yen")}
@@ -642,7 +642,7 @@ def _dashes(text: str) -> str:
     return text
 
 
-#: §924 (`rule:voice-text-is-words`): what the voice may be handed after
+#: §925 (`rule:voice-text-is-words`): what the voice may be handed after
 #: `speakable`. Letters, apostrophes, in-word hyphens, spaces and . , ? !;
 #: quotes and brackets are silent; colons, semicolons and ellipses are turned
 #: into pauses by Chatterbox's own clean-up (`punc_norm`), so they are words'

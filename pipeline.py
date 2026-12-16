@@ -85,7 +85,7 @@ def _note_cut_at_length(stats, spoken, unspoken) -> None:
 
 
 def _note_voice_residue(voiced: str, stats) -> str:
-    """Text that is not words reached the voice (§924,
+    """Text that is not words reached the voice (§925,
     `rule:voice-text-is-words`): a NOTICE with the tokens and the question,
     once an episode. Report only - the chunk is voiced as it is - so the
     next gap in `spoken_text` is found without anyone having to hear it.
@@ -375,7 +375,7 @@ class GenerationStats:
     sample_rate: int = settings.sample_rate
     truncated: bool = False
     #: Whether this episode has reported text that was not words reaching
-    #: the voice (§924): once an episode.
+    #: the voice (§925): once an episode.
     voice_residue_noted: bool = False
     #: The register this episode is read in (§792, `voice_register`): None
     #: until its first chunk decides, then "plain" or "lively" - and "plain"
@@ -1169,7 +1169,7 @@ class PodcastPipeline:
                                          self._voice_speed(stats))
 
     def _voice_speed(self, stats: "GenerationStats") -> float:
-        """The speaking voice's playback speed (§924, P2.5): 1.0 unless
+        """The speaking voice's playback speed (§925, P2.5): 1.0 unless
         `episode_length_config.json`'s `voice_speed` lists it (empty until
         the owner has heard the proposed speeds). Never raises."""
         try:

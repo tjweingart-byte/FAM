@@ -1,4 +1,4 @@
-"""§924 (episode quality plan, P2.4): what characters the voice is handed,
+"""§925 (episode quality plan, P2.4): what characters the voice is handed,
 and a check the owner runs on the worker for which its tokenizer does not
 know. The model is not here, so the check is tested with a fake tokenizer."""
 import sys

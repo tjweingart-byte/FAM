@@ -55465,10 +55465,10 @@ word for word against the server's, best matches and its tie-breaks).
 and how long the iPhone app takes to show a changed picture (its URL
 changes at once; any client-side cache of the tile payload is the delay).
 
-## 924. Episode quality, phase 2: the text handed to the voice is words (2026-12-16)
+## 925. Episode quality, phase 2: the text handed to the voice is words (2026-12-16)
 
 Phase 2 of the owner's 12.15.26 plan (`docs/EPISODE_QUALITY_PLAN.md`; its
-file names say `_917`, which is §921 and §924 here - Main took §917-§920, §922 and §923).
+file names say `_917`, which is §921 and §925 here - Main took §917-§920 and §922-§924).
 Everything here runs on the app server: no worker rebuild, no cache key, and
 kept audio keeps its old reading until it is voiced again. The voice's
 generation settings are not touched anywhere.
@@ -55586,7 +55586,7 @@ first-open stamp into the same call (`_auth_me_opened`, which reads the stores
 through `_auth_me_body`), so the pin failed on Main itself. The pin now names
 the new call and still requires the stores off the loop and the wake on it.
 Also in the review: `count_words`' docstring said "nine" words for
-`48,712.35`; it is eight. Two rows of `test_spoken_text_924.py` were in the
+`48,712.35`; it is eight. Two rows of `test_spoken_text_925.py` were in the
 wrong block ("5m people" is new; "the US ... WHO ... AI" was already right);
 run against Main's code, every gap row fails and every already-right row
 passes.
@@ -55595,9 +55595,9 @@ passes.
 by tightening the Voice paragraph's wording (`<<SAY:>>` lines, no longer the
 canonical form spelled out, since §921 takes every form).
 
-Tests: `tests/test_spoken_text_924.py` (every 4.3 row, the rows already right,
-and counting), `tests/test_voice_residue_924.py`,
-`tests/test_tokenizer_check_924.py`, `tests/test_voice_speed_924.py`.
+Tests: `tests/test_spoken_text_925.py` (every 4.3 row, the rows already right,
+and counting), `tests/test_voice_residue_925.py`,
+`tests/test_tokenizer_check_925.py`, `tests/test_voice_speed_925.py`.
 
 **For the owner:** listen on /admin, Voice bank, Voice speed: ellie at 1.0 and
 1.22, sinco at 1.0 and 0.87. If ellie smears at 1.22, 1.15 (about 151 a

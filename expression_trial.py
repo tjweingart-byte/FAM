@@ -249,7 +249,7 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
                speed: float = 1.0) -> dict:
     """One take: the words, the voice and the two settings, and its audio.
 
-    `speed` (§924, P2.5) plays the take as a voice listed in `voice_speed`
+    `speed` (§925, P2.5) plays the take as a voice listed in `voice_speed`
     would be played: through the pace leveller, one stretch, clamped.
 
     Raises `TrialError` (the request), `voice_check.VoiceCheckUnavailable`
@@ -284,7 +284,7 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
 
 
 #: The same three sentences for every take of /admin's Voice speed card
-#: (§924, P2.5): a figure, a name and a turn, so a stretch that smears
+#: (§925, P2.5): a figure, a name and a turn, so a stretch that smears
 #: consonants or rushes a number is heard.
 SPEED_SENTENCES = (
     "The Eagles won 31 to 17 on Sunday, and Jalen Hurts threw for three "

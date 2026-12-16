@@ -3,7 +3,7 @@
     python verify_voice.py
     python verify_voice.py --save     # also write a .wav to listen to
     python verify_voice.py --fingerprint   # does every chunk sound like the voice?
-    python verify_voice.py --tokenizer [voiced_characters.txt]   # §924
+    python verify_voice.py --tokenizer [voiced_characters.txt]   # §925
 
 Synthesises one sentence with every voice the server would offer and reports
 the duration, sample rate and how fast it ran. Writes nothing except the
@@ -174,7 +174,7 @@ async def fingerprint() -> int:
 
 # ----------------------------------------------------------------- tokenizer
 #
-# §924 (episode quality plan, P2.4): names like "Sélestat" reach the voice as
+# §925 (episode quality plan, P2.4): names like "Sélestat" reach the voice as
 # written, and nobody had asked whether chatterbox's English tokenizer knows
 # "é" or reads it as its unknown token. This asks it, for every character
 # the voice was handed (`tools/script_audit.py --characters FILE`, run where
