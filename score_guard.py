@@ -538,6 +538,25 @@ def _periods_in(text: str) -> list:
     return out
 
 
+def _halves_of(periods: list, term: str) -> list:
+    """The half a quarter or a half-time break is in (§951), so a game the
+    board puts at halftime, or in its 2nd quarter, has not reached "the
+    second half": an episode said "halfway through the second half" over a
+    half-time score, and a half is not a quarter, so nothing caught it. A
+    game at halftime in a quarters league is also at the end of its 2nd
+    quarter. Only what the board's own periods imply; never a new state."""
+    out = []
+    quarters = term == "quarters" or any(u == "quarter" for u, _n in periods)
+    for unit, number in periods:
+        if unit == "quarter" and 1 <= number <= 4:
+            out.append(("half", 1 if number <= 2 else 2))
+        elif unit.replace("-", "").replace(" ", "") == "halftime":
+            out.append(("half", 1))
+            if quarters:
+                out.append(("quarter", 2))
+    return [p for p in dict.fromkeys(out) if p not in periods]
+
+
 def _years_other_than_now(text: str) -> bool:
     """Whether the sentence names a year before this one."""
     this_year = datetime.now(timezone.utc).year
@@ -1434,6 +1453,7 @@ class ScoreGuard:
         #: term line (`balldontlie_scores.TERM_LINE`), or "".
         self.term = next((m.group(1) for m in map(_TERM_FACT.search, sentences)
                           if m), "")
+        self.periods += _halves_of(self.periods, self.term)
         #: The side the scoreboard says led at no break (§880), as
         #: `_team_words` - only when the other led at every one.
         self.never_led = ""

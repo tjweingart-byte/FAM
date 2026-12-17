@@ -284,26 +284,102 @@ def _overtime(period: int, shape: Shape) -> int:
     return period - regulation if regulation and period > regulation else 0
 
 
-def where_said(row: dict, shape: Shape) -> str:
-    """Where a game under way stands, from the provider's own fields only.
-    "" when it does not say - the writer then names no period, which is what
-    ScoreGuard requires without a stated one."""
+#: A clock field or status that says the game is at half time (§951):
+#: BALLDONTLIE's NBA row at the break is `period` 2, `time` "Half", status
+#: "Halftime" - read as a clock it became "the 2nd quarter, Half left", and an
+#: episode put the half-time score "halfway through the second half".
+_HALFTIME = re.compile(r"(?i)^\s*(?:half|half-?time|half time|ht)\s*$")
+#: A clock that has run out, or a status naming the end of a part: the part
+#: is over and the next has not started.
+_RAN_OUT = re.compile(r"^\s*(?:0?0?:00(?:\.0+)?|0?0\.0+|0|end)\s*$", re.I)
+_END_OF = re.compile(r"(?i)\bend of\b")
+
+
+def _clock_field(row: dict) -> str:
+    return str(row.get("time_remaining") or row.get("time")
+               or row.get("display_clock") or "").strip()
+
+
+def at_break(row: dict) -> str:
+    """"halftime" or "end" when the provider's own fields say the game is
+    between parts, else "" (§951). Halftime from the clock field or the
+    status; the end of a part from a run-out clock, an intermission flag or a
+    status saying "End of"."""
     row = row or {}
+    clock = _clock_field(row)
+    status = str(row.get("status") or "").strip()
+    detail = _provider_detail(row)
+    if (_HALFTIME.match(clock) or _HALFTIME.match(status)
+            or _HALFTIME.match(detail)):
+        return "halftime"
+    if (row.get("in_intermission") or _RAN_OUT.match(clock)
+            or (len(status) <= 28 and _END_OF.search(status))
+            or _END_OF.search(detail)):
+        return "end"
+    return ""
+
+
+def game_time(row: dict, shape: Shape) -> str:
+    """The moment of the game a score belongs to, as a phrase that follows
+    "the score" (§951): "at halftime", "at the end of the 3rd quarter", "with
+    5:21 left in the 2nd quarter", "in the 7th inning", "at 14:58 - 1st
+    Half" (the provider's own words). "" when the provider does not say -
+    the writer then names no period, as ScoreGuard requires.
+
+    Only the provider's fields, and only a real time is a clock: a word in
+    the clock field ("Half", "Final") is never said as time left."""
+    row = row or {}
+    brk = at_break(row)
+    if brk == "halftime":
+        return "at halftime"
     detail = _provider_detail(row)
     if detail:
-        return detail
+        return _time_in_words(detail, brk)
     period = _period(row)
     if not (period and shape.period):
-        return _status_said(row)
+        status = _status_said(row)
+        return _time_in_words(status, brk) if status else ""
     said = f"the {_ordinal(period)} {shape.period}"
     extra = _overtime(period, shape)
     if extra:
         said = "overtime" if extra == 1 else f"the {_ordinal(extra)} overtime"
-    if row.get("in_intermission"):
-        return f"the intermission after {said}"
-    clock = str(row.get("time_remaining") or row.get("time")
-                or row.get("display_clock") or "").strip()
-    return f"{said}, {clock} left" if clock and shape.period != "inning" else said
+    if row.get("in_intermission") and shape.period == "period":
+        return f"in the intermission after {said}"
+    if brk == "end":
+        return f"at the end of {said}"
+    clock = _CLOCK.search(_clock_field(row))
+    if clock and shape.period != "inning":
+        return f"with {clock.group()} left in {said}"
+    return f"in {said}"
+
+
+_PART_UNITS = {"qtr": "quarter", "quarter": "quarter", "half": "half",
+               "period": "period", "per": "period", "inning": "inning",
+               "inn": "inning"}
+
+
+def _time_in_words(text: str, brk: str) -> str:
+    """A provider's own words for where a game stands ("14:58 - 1st Half",
+    "End of 2nd Period", "Q3 0:12", "8:41 - 2nd Quarter") as `game_time`'s
+    phrase; its words as given ("at ...") when no part can be read."""
+    part = ""
+    m = re.search(r"(?i)\b(\d+)(?:st|nd|rd|th)\s+(qtr|quarter|half|period|per|inning|inn)\b",
+                  text)
+    q = re.search(r"\bQ([1-4])\b", text)
+    if m:
+        part = f"the {_ordinal(int(m.group(1)))} {_PART_UNITS[m.group(2).lower()]}"
+    elif q:
+        part = f"the {_ordinal(int(q.group(1)))} quarter"
+    elif re.search(r"(?i)\b(?:OT|overtime)\b", text):
+        part = "overtime"
+    if not part:
+        return f"at {text}"
+    if brk == "end":
+        return f"at the end of {part}"
+    clock = _CLOCK.search(text)
+    if clock and "inning" not in part:
+        return f"with {clock.group()} left in {part}"
+    return f"in {part}"
 
 
 def where_shown(row: dict, shape: Shape) -> str:
@@ -312,11 +388,13 @@ def where_shown(row: dict, shape: Shape) -> str:
     displayed the same way as it is in the cal game ... Just say 2nd
     quarter"). The provider's own detail when it gives one ("14:58 - 1st
     Half"), else the same shape built from its period and clock: "5:21 - 2nd
-    Quarter", "2nd Quarter". `where_said` stays the spoken sentence's."""
+    Quarter", "2nd Quarter". `game_time` is the spoken sentence's."""
     row = row or {}
     detail = _provider_detail(row)
     if detail:
         return detail
+    if at_break(row) == "halftime":
+        return "Halftime"
     period = _period(row)
     if not (period and shape.period):
         return _status_said(row)
@@ -324,7 +402,7 @@ def where_shown(row: dict, shape: Shape) -> str:
     extra = _overtime(period, shape)
     if extra:
         said = "OT" if extra == 1 else f"{extra}OT"
-    if row.get("in_intermission"):
+    if at_break(row) == "end":
         return f"End of {said}"
     # Only the clock itself: a provider's "Q2 5:21" would say the quarter
     # twice, and a word in the field ("Half", "Final") is not a time.
@@ -355,9 +433,14 @@ def game_facts(league: League, row: dict, status: str,
         else:
             said.append(f"{first} lead {second} {lead} to {trail}.")
     if status == live_facts.IN_PROGRESS:
-        where = where_said(row, shape)
-        if where:
-            said.append(f"They are in {where}.")
+        # The score and the moment it belongs to, in one sentence (§951):
+        # never a score here and a clock there for the writer to pair up.
+        when = game_time(row, shape)
+        if when and hs is not None and as_ is not None:
+            said.append(f"The score of {max(hs, as_)} to {min(hs, as_)} is the "
+                        f"score {when}, which is where the game stands now.")
+        elif when:
+            said.append(f"The game stands {when}.")
     elif status == live_facts.SCHEDULED:
         when = _when(start_of(row))
         said.append(f"{home} and {away} have not started yet."

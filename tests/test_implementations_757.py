@@ -40,7 +40,8 @@ def test_a_built_clock_reads_as_the_provider_s_own_does():
     # A clock field that names the quarter itself, or is a word, not a time.
     assert _detail("nba", period=2, time="Q2 5:21") == "5:21 - 2nd Quarter"
     assert _detail("nba", period=4, time="38.4") == "38.4 - 4th Quarter"
-    assert _detail("nba", period=2, time="Half") == "2nd Quarter"
+    # The break, not a clock (§951): "Half" in the clock field is halftime.
+    assert _detail("nba", period=2, time="Half") == "Halftime"
     assert _detail("nhl", period=2, in_intermission=True) == "End of 2nd Period"
     assert _detail("mlb", period=7, time="x") == "7th Inning"
 
@@ -52,9 +53,12 @@ def test_no_card_says_the_before_a_period():
 
 
 def test_the_spoken_sentence_is_untouched():
+    # The card's form never reaches the spoken sentence; since §951 that
+    # sentence ties the score to its moment of the game.
     said = bs.game_facts(balldontlie.LEAGUES["nba"], _row(period=2, time="5:21"),
                          live_facts.IN_PROGRESS)
-    assert said[-1] == "They are in the 2nd quarter, 5:21 left."
+    assert said[-1] == ("The score of 69 to 63 is the score with 5:21 left in "
+                        "the 2nd quarter, which is where the game stands now.")
 
 
 def test_a_badge_is_the_first_two_words():
@@ -95,7 +99,8 @@ def test_a_quarter_past_the_fourth_is_overtime():
     assert _detail("ncaab", period=3, time="2:40") == "2:40 - OT"
     said = bs.game_facts(balldontlie.LEAGUES["nfl"], _row(period=5, time="4:00"),
                          live_facts.IN_PROGRESS)
-    assert said[-1] == "They are in overtime, 4:00 left."
+    assert said[-1] == ("The score of 69 to 63 is the score with 4:00 left in "
+                        "overtime, which is where the game stands now.")
 
 
 def test_a_built_clock_beats_a_status_word():

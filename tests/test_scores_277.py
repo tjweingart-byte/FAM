@@ -100,7 +100,8 @@ def test_the_sentences_are_the_scoreboard_s_and_the_guard_reads_them():
                away={"id": 2, "full_name": "New York Knicks"}, hs=88, as_=80)
     said = bs.game_facts(league, row, live_facts.IN_PROGRESS)
     assert said == ["Boston Celtics lead New York Knicks 88 to 80.",
-                    "They are in the 3rd quarter, 5:21 left."]
+                    "The score of 88 to 80 is the score with 5:21 left in the "
+                    "3rd quarter, which is where the game stands now."]
     facts = live_facts.LiveFacts(domain="sports", source="x", as_of=NOW,
                                  facts=said, status=live_facts.IN_PROGRESS)
     plan = SimpleNamespace(brief=SimpleNamespace(live_domain="sports"),
