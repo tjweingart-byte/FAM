@@ -57191,3 +57191,12 @@ account is the link, three ways; the let-in email's two kinds of account),
 `tests/test_let_in_email_744.py` (the web door's Log In only for an account
 that has one), `tests/test_ios_app_contract.py` (the iPhone's one ask is
 the sheet).
+
+**Found by the merge's smoke run.** The branch had never had a full
+`./dev.sh check`: five of `tools/smoke_preview.py`'s checks failed on it
+alone, before any merge. One cause: "Who are you?" no longer asks a phone
+the account already has (the field is hidden), but the first-run check still
+read the sign-up's number back out of that box. It stopped there with its
+account signed in, and the next four (the tour, Search friends, the front
+door, Go Deeper's playlist) met that account's follower popup over the
+page. The check now waits for the hidden phone field instead; all pass.
