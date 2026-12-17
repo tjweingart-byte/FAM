@@ -64,8 +64,9 @@ def test_the_mini_player_counts_against_the_real_length():
 def test_a_demo_hides_what_the_web_hides():
     # §852: the demo is the whole app; only the free-month card is put away.
     daily = _swift("Views/DailyView.swift")
-    assert "if !model.isDemo { FreeMonthCard() }" in daily
-    assert daily.count("isDemo") == 1
+    # §950: the free-month card is gone, so DailyFAM hides nothing.
+    assert "FreeMonthCard" not in daily
+    assert daily.count("isDemo") == 0
     assert "isDemo" not in _swift("Views/SearchView.swift")
     block = INDEX[INDEX.index("body.table-demo"):][:400]
     assert "#freeMonthCard" in block and "#followAsk" not in block

@@ -16,13 +16,14 @@ HOME = "https://familiarize.net/app"
 
 
 def test_the_drawn_email_has_three_steps_each_with_its_button():
+    # An account with a password, Google or Apple: Log In, as it joined.
     page = W.email_html("Sam", CLAIM, HOME, 0, True, TF)
     assert "You&rsquo;re in!" in page and "Hi Sam!" in page
     one, two, three = (page.index(t) for t in
                        ("Get TestFlight</td>", "Join the FAM beta</td>", "Open FAM and log in</td>"))
     assert one < two < three
     # Each button goes where its step says, in the order of the steps.
-    assert page.index(f'href="{W.TESTFLIGHT_APP}"') < page.index(f'href="{TF}"') < page.index(f'href="{CLAIM}"')
+    assert page.index(f'href="{W.TESTFLIGHT_APP}"') < page.index(f'href="{TF}"') < page.index(f'href="{HOME}"')
     # What to tap, drawn - never an image, so nothing is held back or fetched.
     assert "<img" not in page and "url(" not in page
     for tap in (">Get<", ">Accept<", ">Install<"):
@@ -32,8 +33,28 @@ def test_the_drawn_email_has_three_steps_each_with_its_button():
     assert "Continue with Apple</div>" in page and "Log in with email</div>" in page
     assert "Log In &larr; tap here" not in page
     assert "not Get Started" in page
-    # The web app is the way in for anybody not on an iPhone.
-    assert f'href="{HOME}"' in page and "/app/app" not in page
+    assert "/app/app" not in page
+
+
+def test_an_email_only_account_taps_one_button_and_is_in_950():
+    """§950 (the owner 12.16): the last step's button is the let-in link,
+    which opens the app signed in - no Log In, no empty password."""
+    page = W.email_html("Sam", CLAIM, HOME, 0, False, TF)
+    three = page.index("Open FAM</td>")
+    assert page.index(f'href="{TF}"') < three < page.index(f'href="{CLAIM}"')
+    assert "already signed in" in page and "no password needed" in page
+    for gone in ("Log In", "leave the password empty", "Get Started"):
+        assert gone not in page
+
+
+def test_the_free_month_is_said_never_claimed_950():
+    for can in (True, False):
+        page = W.email_html("", CLAIM, HOME, 0, can, TF)
+        text = W.email_body("", CLAIM, HOME, 0, can, TF)
+        for body in (page, text):
+            assert "Claim" not in body and "claim it" not in body.lower()
+            assert "nothing to claim" in body
+        assert ">Claim my free month<" not in page
 
 
 def test_without_testflight_it_names_no_iphone_app():
@@ -42,17 +63,19 @@ def test_without_testflight_it_names_no_iphone_app():
         text = W.email_body("", CLAIM, HOME, 0, can, "")
         for body in (page, text):
             assert "TestFlight" not in body and "iPhone" not in body
-            assert HOME in body and CLAIM in body
-        assert f'href="{HOME}"' in page
-        # The web door still has Log In at the top right.
-        assert "Log In &larr; tap here" in page
+            # The way in: the link for an email-only account, else the app.
+            assert (CLAIM if not can else HOME) in body
+        assert f'href="{CLAIM if not can else HOME}"' in page
+        # The web door still has Log In at the top right (§922 changed the
+        # iPhone's alone).
+        assert ("Log In &larr; tap here" in page) == can
 
 
-def test_no_password_yet_is_told_to_leave_it_empty():
+def test_no_password_yet_is_never_told_to_leave_it_empty():
     page = W.email_html("", CLAIM, HOME, 0, False, TF)
-    assert "leave the password empty" in page and "sign in the way you" not in page
+    assert "leave the password empty" not in page and "sign in the way you" not in page
     page = W.email_html("", CLAIM, HOME, 0, True, TF)
-    assert "sign in the way you" in page and "leave the password empty" not in page
+    assert "sign in the way you" in page
 
 
 def test_a_name_is_escaped():

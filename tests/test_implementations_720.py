@@ -17,8 +17,9 @@ def test_let_in_email_carries_testflight_steps_and_link():
         assert TF in body and waitlist_notify.TESTFLIGHT_APP in body
         assert "1. On your iPhone, install TestFlight" in body
         assert "Tap Accept, then Install" in body
-        # The steps come before the free month, and the claim link stays.
-        assert body.index(TF) < body.index("https://x/claim/c")
+        # The steps come before the way in: the let-in link for an account
+        # it signs in (§950), else the app.
+        assert body.index(TF) < body.index("https://x/claim/c" if not can else "Open FAM:")
 
 
 def test_no_testflight_link_means_no_iphone_words():

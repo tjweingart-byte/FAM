@@ -184,7 +184,7 @@ struct AuthView: View {
             label("Password").padding(.top, 18)
             passwordField
             // `#authLetInNote` (§619).
-            Text("Just off the waitlist? Leave the password empty \u{2014} you\u{2019}ll set one next.")
+            Text("Just off the waitlist? Open the link in your \u{201C}you\u{2019}re in\u{201D} email \u{2014} or type your email here and we\u{2019}ll send it again.")
                 .font(FAMFont.body(12))
                 .foregroundStyle(FAMColor.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -367,7 +367,7 @@ struct AuthView: View {
             // sign-in, with the address carried over, is the way back.
             if words.contains("already registered") {
                 switchMode()
-                note = "That email is already on FAM. Sign in with its password \u{2014} or, if you\u{2019}re just off the waitlist, leave the password empty and you\u{2019}ll set one next."
+                note = "That email is already on FAM. Sign in with its password \u{2014} or, if you\u{2019}re just off the waitlist, open the link in your \u{201C}you\u{2019}re in\u{201D} email."
             }
         }
     }

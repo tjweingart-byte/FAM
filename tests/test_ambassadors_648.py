@@ -161,7 +161,8 @@ def test_the_admin_page_is_served_and_linked():
 def test_settings_sign_up_and_both_profiles_carry_it():
     assert 'settingsRow("FAM Ambassador code"' in INDEX
     assert 'id="identityAmbassadorField" data-first-run' in INDEX
-    assert "saveIdentityAccount(false).then(saveIdentityAmbassador)" in INDEX
+    # §950: the date of birth goes first, then the number, then the code.
+    assert "return saveIdentityAccount(false);\n        }).then(saveIdentityAmbassador)" in INDEX
     assert "(AUTH.ambassador ? ambassadorTag() : '')" in INDEX
     assert "(pub.ambassador ? ambassadorTag() : '')" in INDEX
 

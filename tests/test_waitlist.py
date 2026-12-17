@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import accounts as accounts_mod
 import app as appmod
+import mail
 import messages as messages_mod
 import preferences as prefs_mod
 import social as social_mod
@@ -1413,23 +1414,40 @@ def test_the_let_in_link_never_signs_in_a_waitlisted_or_passworded_account(world
     assert member.get("/api/auth/me").json()["password_needed"] is False
 
 
+def _mail_box(monkeypatch):
+    """Mail that works, and what it was asked to send."""
+    sent = []
+    monkeypatch.setattr(mail, "status", lambda: {"available": True, "reason": ""})
+    monkeypatch.setattr(mail, "send",
+                        lambda to, subject, body, html="": sent.append((to, subject, body)) or True)
+    monkeypatch.setattr(mail, "send_later", lambda to, subject, body: None)
+    appmod._sign_in_link_sent.clear()
+    return sent
+
+
 def test_signing_in_to_a_passwordless_account_says_how_to_get_in(world, monkeypatch):
-    """§606: recognised, not "do not match" - waiting, it is told it signs
-    in with the email once let in. §619: let in, the email alone signs in,
-    and the app's first step is the password (no link, no inbox)."""
+    """§606: recognised, not "do not match". §950 (reversing §619): let in,
+    the email alone signs nobody in - it mails the let-in link again, which
+    is the way in, and says so."""
+    sent = _mail_box(monkeypatch)
     _member, body = _join("nopw@fam.test", password="")
     door = TestClient(appmod.app)
     r = door.post("/api/auth/login", json={"email": "nopw@fam.test", "password": ""})
     assert r.status_code == 401 and "on the waitlist" in r.json()["error"]
-    assert "sign in with your email alone" in r.json()["error"]
+    assert "we'll email you a link" in r.json()["error"] and not sent
     assert door.get("/api/auth/me").json().get("authenticated") is not True
     appmod.WAITLIST.grant([body["user_id"]])
+    code = appmod.WAITLIST.notice_view(body["user_id"])["claim_code"]
     r = door.post("/api/auth/login", json={"email": "nopw@fam.test", "password": ""})
-    assert r.status_code == 200 and r.json()["user_id"] == body["user_id"]
-    assert r.json()["password_needed"] is True
-    me = door.get("/api/auth/me").json()
-    assert me["user_id"] == body["user_id"] and me["password_needed"] is True
-    # Set, the email alone is never a way in again.
+    assert r.status_code == 401 and "We've emailed you a link" in r.json()["error"]
+    assert door.get("/api/auth/me").json().get("authenticated") is not True
+    assert len(sent) == 1 and sent[0][0] == "nopw@fam.test"
+    assert f"/claim/{code}" in sent[0][2]
+    # Asked again at once: no second message (`SIGN_IN_LINK_EVERY`).
+    door.post("/api/auth/login", json={"email": "nopw@fam.test", "password": "x"})
+    assert len(sent) == 1
+    # The link is the way in; once a password is set, the email and it.
+    assert door.get(f"/claim/{code}", follow_redirects=False).status_code == 303
     assert door.post("/api/auth/password/set", json={"new": PASSWORD}).status_code == 200
     stranger = TestClient(appmod.app)
     r = stranger.post("/api/auth/login", json={"email": "nopw@fam.test", "password": ""})
@@ -1442,43 +1460,71 @@ def test_signing_in_to_a_passwordless_account_says_how_to_get_in(world, monkeypa
     assert r.status_code == 401 and "do not match" in r.json()["error"]
 
 
-def test_the_app_opens_on_set_your_password_when_it_is_needed():
-    """§606: `routeFirstScreen` asks for the password before the first run,
-    on a screen with no X and no skip."""
+def test_without_mail_the_sign_in_points_at_the_let_in_email(world, monkeypatch):
+    monkeypatch.setattr(mail, "status", lambda: {"available": False, "reason": "off"})
+    appmod._sign_in_link_sent.clear()
+    _member, _body, _code = _passwordless_let_in("nomail@fam.test")
+    door = TestClient(appmod.app)
+    r = door.post("/api/auth/login", json={"email": "nomail@fam.test", "password": ""})
+    assert r.status_code == 401 and "Open FAM from the link" in r.json()["error"]
+
+
+def test_the_app_no_longer_opens_on_set_your_password_950():
+    """§950 (reversing §606's first screen): nothing routes to "Set your
+    password" - the let-in link signs them in and the first run starts; a
+    password is Settings' "Set a password"."""
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     route = page.split("function routeFirstScreen(){", 1)[1].split("\n  }\n", 1)[0]
-    assert route.index("AUTH.password_needed") < route.index("afterAccount(")
-    screen = page.split('id="screen-password-first"', 1)[1].split("</section>", 1)[0]
-    assert 'id="passwordFirstInput"' in screen and 'autocomplete="new-password"' in screen
-    assert "sheet-close" not in screen and "Skip" not in screen
-    submit = page.split("function submitPasswordFirst(){", 1)[1].split("\n  }\n", 1)[0]
-    assert '"/api/auth/password/set"' in submit and "routeFirstScreen()" in submit
-    assert "Use at least 8 characters for your password." in submit
-    # §619: typed twice, each box with its own eye, the mismatch said first.
-    assert 'id="passwordFirstConfirm"' in screen and screen.count('class="pw-eye"') == 2
-    assert "togglePasswordShown('passwordFirstConfirm', this)" in screen
-    assert submit.index("again.value !== pw") < submit.index("fetch(")
+    assert "openPasswordFirst()" not in route
+    assert page.count("openPasswordFirst();") == 0
+    assert 'settingsRow("Set a password", "", "setFirstPassword()")' in page
 
 
 def test_an_admin_account_never_signs_in_by_email_alone(world, monkeypatch):
-    """§619's email-alone sign-in is never a way into /admin."""
+    """The email alone is never a way into /admin (§619), nor anywhere (§950)."""
+    sent = _mail_box(monkeypatch)
     monkeypatch.setenv("FAM_ADMIN_ACCOUNTS", "boss@fam.test")
     _member, body = _join("boss@fam.test", password="")
     assert appmod.ACCOUNTS.account(body["user_id"])["status"] == "active"
     door = TestClient(appmod.app)
     r = door.post("/api/auth/login", json={"email": "boss@fam.test", "password": ""})
-    assert r.status_code == 401 and "admin account" in r.json()["error"]
+    assert r.status_code == 401
     assert door.get("/api/auth/me").json().get("authenticated") is not True
+    assert [to for to, _s, _b in sent] == ["boss@fam.test"]
 
 
-def test_log_in_sends_the_email_alone_and_opens_set_your_password():
-    """§619: the app's Log in no longer refuses an empty password, and a
-    sign-in that comes back `password_needed` opens the first-password screen."""
+def test_log_in_never_opens_set_your_password_950():
+    """Log in still takes an empty password (it mails the link, §950) and
+    no answer routes to the first-password screen."""
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     form = page.split("function submitAuthForm(){", 1)[1].split("\n  function ", 1)[0]
     assert 'if(!password && authMode === "signup")' in form
-    assert form.index("AUTH.password_needed") < form.index("afterAccount()")
-    assert 'id="authLetInNote"' in page
+    assert "AUTH.password_needed" not in form
+    note = page.split('id="authLetInNote"', 1)[1].split("</p>", 1)[0]
+    assert "Leave the password empty" not in note and "send it again" in note
+
+
+def test_the_let_in_link_signs_the_iphone_app_in_950(world):
+    """`/api/auth/link`: the app's side of the universal link - a session
+    (and a token, asked for) for an email-only account, never for any other."""
+    _member, body, code = _passwordless_let_in("tap@fam.test")
+    phone = TestClient(appmod.app)
+    r = phone.post("/api/auth/link", json={"code": code, "want_token": True})
+    assert r.status_code == 200 and r.json()["user_id"] == body["user_id"]
+    assert r.json()["session_token"] and r.json()["password_needed"] is False
+    assert phone.get("/api/auth/me").json()["user_id"] == body["user_id"]
+    assert TestClient(appmod.app).post(
+        "/api/auth/link", json={"code": "not-a-real-code-at-all"}).status_code == 404
+    assert phone.post("/api/auth/password/set", json={"new": PASSWORD}).status_code == 200
+    again = TestClient(appmod.app)
+    r = again.post("/api/auth/link", json={"code": code})
+    assert r.status_code == 409 and "has a password" in r.json()["error"]
+    assert again.get("/api/auth/me").json().get("authenticated") is not True
+
+
+def test_the_let_in_link_is_a_universal_link_950():
+    body = appmod.apple_app_site_association("TEAM123456", "net.familiarize.fam")
+    assert {"/": "/claim/*"} in body["applinks"]["details"][0]["components"]
 
 
 def test_launch_day_asks_a_waitlisted_account_for_its_password(world, monkeypatch):

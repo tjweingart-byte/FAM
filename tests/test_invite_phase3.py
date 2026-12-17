@@ -118,7 +118,9 @@ def test_the_reminder_shows_the_steps_and_the_apps_first_screen():
     text = waitlist_notify.reminder_body("Ann", "https://fam.test/claim/C1",
                                          "https://fam.test/app", True, "", install)
     for body in (page, text):
-        assert install in body and "https://fam.test/claim/C1" in body
+        assert install in body
+        # The free month is said, never claimed (§950).
+        assert "nothing to claim" in body and "claim it here" not in body
         assert "yesterday" not in body
     assert "&lt;b&gt;Ann" in page and "<b>Ann</b>" not in page
     assert "Continue with Apple</div>" in page and "Log in with email</div>" in page
@@ -131,9 +133,27 @@ def test_the_reminder_shows_the_steps_and_the_apps_first_screen():
 
 def test_the_let_in_email_names_the_apps_first_screen():
     install = waitlist_notify.install_link("https://fam.test", "C1")
-    text = waitlist_notify.email_body("Ann", "L", "https://fam.test/app", 0, False, "", install)
-    assert "tap Log in with email" in text and "leave the password empty" in text
+    text = waitlist_notify.email_body("Ann", "L", "https://fam.test/app", 0, True, "", install)
+    assert "Continue with Apple or Log in with email" in text
     assert "Log In at the top right" not in text.split("Not on an iPhone?")[0]
+    # An account that joined with the email alone is signed in by the link
+    # (§950): the email alone no longer signs in, so nothing says to type it.
+    text = waitlist_notify.email_body("Ann", "L", "https://fam.test/app", 0, False, "", install)
+    assert "already signed in" in text and "Open FAM:\nL" in text
+    assert "leave the password empty" not in text and "Log in with email" not in text
+
+
+def test_the_reminder_for_an_email_only_account_is_the_link_950():
+    install = waitlist_notify.install_link("https://fam.test", "C1")
+    for tf, inst in (("https://tf.test/x", ""), ("", install), ("", "")):
+        page = waitlist_notify.reminder_html("", "https://fam.test/claim/C1",
+                                             "https://fam.test/app", False, tf, inst)
+        text = waitlist_notify.reminder_body("", "https://fam.test/claim/C1",
+                                             "https://fam.test/app", False, tf, inst)
+        assert 'href="https://fam.test/claim/C1"' in page
+        for body in (page, text):
+            assert "already signed in" in body
+            assert "leave the password empty" not in body
 
 
 # --- the admin's funnel ----------------------------------------------------

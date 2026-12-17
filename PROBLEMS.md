@@ -56985,12 +56985,20 @@ against the Swift.
 | §928 CI's Postgres mirror | Nothing: CI |
 | §932-§946 the score check | Nothing: the server |
 | §947 every game card names its league | Built: `LeagueTag` / `LeagueTagLabel` on `TeamStrip` and Explore's Sports rail, `MatchupView`'s header pill |
+| §950 let in: one tap from the email (found unmerged, below) | Built: `AppLink.signIn`, `openSignInLink`/`signInWithLink` (`POST /api/auth/link`), no password first in `beginEntry`, the date of birth on Who are you? (`ProfileEdit.swift`), `FreeMonthCard` deleted, the Log In notes; its times card not kept (§922's sheet asks) |
 
 The new public routes since build 28 are §919's invite page and its calls
 (`/invite/*`, `/api/invite/{code}/open`, `/api/invite/visit/{visit}/install`,
 `/api/invite/state/me`: web only) and §922's two (`/api/entry/welcome`,
 `/api/waitlist/invite`: the phone calls both). The rest are `/admin`.
-Nothing the iPhone lacked was found.
+
+**Found outside `Main`.** No pull request was open, but the remote's
+branches were read too: two held commits `Main` lacks. `claude/fix-auth-me-
+test-...` (#549, closed) only re-pinned a test that `Main` fixed its own way
+(§923's review) - nothing to bring. `claude/festive-shannon-2ebut4`, never
+opened as a pull request, held the owner's one-tap let-in work, iPhone
+included. The owner: "Bring it into build 29". It is merged here as §950,
+with how it met phases 1-3.
 
 **The compile.** `Main`'s `ios/` tree at 4a9b274 is the tree at 0ecc1c7
 (#556) and at #556's branch tip ff068ae, whose iOS run compiled green; the
@@ -57003,17 +57011,22 @@ Basketball follows to the new form ("Alabama football"), which build 28
 draws as ordinary followed topics that still drive Made for you, the strip
 and the watcher; the cards' new fields are ignored. The one thing that does not hold for build 28 is
 §924's let-in email: its iPhone step says "Continue with Apple or Log in
-with email", build 28's first screen still has Log In at the top right. So
-build 29 should be in testers' hands before, or with, the deploy of `Main`.
+with email", build 28's first screen still has Log In at the top right.
+And §950 makes it firmer: once `Main` is deployed, the email alone no longer
+signs a let-in account in (it mails the link), and `/claim/*` becomes a
+universal link - which build 28's `sharedLink` does not know and drops, so
+on a phone with build 28 the link opens the app and does nothing. **Build
+29 must be on testers' phones before `Main` is deployed.**
 
 **The build.** `CURRENT_PROJECT_VERSION` 29. The contract is recut from
 `Main` at 4a9b274 (`tools/cut_release.py --platform ios --version 1.0.0
 --build 29 --source ios/FAM/FAM --force`): it now names `/api/entry/welcome`
 and `/api/waitlist/invite`, and `/api/follow/tree`'s shape holds `college`
-and `icons`; nothing removed. The cut wiped the registry's `notes`; they
+and `icons`; nothing removed. Recut again after §950's merge: it adds
+`/api/auth/link`. The cut wiped the registry's `notes`; they
 were put back and a line added.
 
-Tests: `tests/test_build29_ios.py` (4).
+Tests: `tests/test_build29_ios.py` (5).
 
 **Not verified here:** nothing ran on a phone. Most of this build's Swift
 was written without Xcode and has never been seen on a screen: look first
@@ -57021,4 +57034,160 @@ at the first open (Continue with Apple, the welcome screen with the
 inviter and Play, free ears after the first listen, the code screen),
 College Sports in the picker and its logos, the share sheet picking several
 people, the strip's one height, and the league tag on game cards and the
-matchup page. The upload is the owner's (Xcode, Product > Archive).
+matchup page, and §950's let-in link opening the installed app signed in
+(it needs `APPLE_TEAM_ID` and `IOS_BUNDLE_ID` set on the server). The
+upload is the owner's (Xcode, Product > Archive).
+
+## 950. Let in: one tap from the email, and the dead steps cut (2026-12-16)
+
+**Asked.** The owner: "The signup process on e you get in off the app right
+now is way too much work and very time dependent. This should be idealized.
+Analyze this and give me options." The analysis counted about fifteen steps
+from the grant to DailyFAM on an iPhone and offered five options (cut the
+dead steps; one tap from the email; set up while waiting; let in on arrival;
+the App Store). The owner chose: "cut the dead steps and add the one-tap
+email sign-in."
+
+**What was dead or doubled.**
+* *The free-month claim did nothing.* Since §656 every account has the
+  month from launch day (`accounts._with_free_month`); the email's button,
+  the text's link and both apps' DailyFAM card stamped a field that no
+  longer decided anything.
+* *The place was asked twice* - "Who are you?" and the activation step's
+  "Where you live" - and the activation step was a second screen after
+  DailyFAM for one required answer, the date of birth.
+* *Free ears and alerts* were asked before anybody had heard an episode.
+* *The way in was a trap:* "tap Log In, not Get Started, and leave the
+  password empty", then a password typed twice before anything else - and
+  until it was set anyone who knew a let-in address could sign in as it
+  (§619's stated trade).
+
+**Done - the one tap.**
+* `/claim/<code>` is the way in for an account with no password and no
+  Google or Apple, as §606 made it, and now opens the first run with **no
+  password first**: web `routeFirstScreen`, `submitAuthForm` and the door's
+  account step no longer route on `password_needed`; iOS `beginEntry` no
+  longer opens `.password`. A password is Settings' existing "Set a
+  password".
+* On an iPhone the link is a **universal link** (`applinks` gains
+  `/claim/*`): `AppLink.signIn`, `AppModel.openSignInLink` (held in
+  `heldSignInCode` until `launch` has asked who this is, as the demo link
+  is), `FAMAPI.signInWithLink` -> **`POST /api/auth/link`** (open past the
+  gate; `want_token` for the Keychain), then `afterSignIn` - the first run.
+  The endpoint refuses (409, with how that account signs in) any account
+  the link is no way into, and a code naming nobody (404).
+* **The email alone no longer signs in** (reversing §619). A sign-in by
+  email for such an account mails the link again (`_email_sign_in_link`,
+  `waitlist_notify.sign_in_body`, at most one per `SIGN_IN_LINK_EVERY`
+  seconds per account, in-process) and answers 401 "We've emailed you a
+  link..."; without mail, "Open FAM from the link in your 'you're in'
+  email". Admins are mailed it the same way and still never signed in by
+  the email. Both apps' Log In note and the iPhone's "already on FAM" say
+  to open the link.
+* **The email.** An email-only account's last step is **Open FAM**, the link,
+  "already signed in - no password needed"; the drawn door picture and
+  "leave the password empty" are gone for it. A passworded, Google or Apple
+  account keeps "Open FAM and log in" to the web app (§744). The text: "FAM:
+  you're in! Tap to open FAM, signed in: <link> Free month of Plus from ...";
+  both kinds of text measured at 147-155 characters with a 22-character code.
+
+**Done - the cuts.**
+* The free month is **said, never claimed**: no button in the email ("It's
+  already on your account - nothing to claim"), and no card in either app
+  (web `drawFreeMonthCard`/`claimFreeMonth`, iOS `FreeMonthCard` deleted).
+  `/claim/<code>` still stamps `free_month_earned_at` and `POST
+  /api/free-month/claim` is kept for installed builds (`old-clients`).
+* A let-in member's run (`stepsFor("member")`, iOS `DoorModel.steps`) is
+  **"Who are you?" and topics**. On the web, "Who are you?" asks the **date
+  of birth** while the activation step is owed (`#identityBirthField`, the
+  help line and counting notice from `/api/activation`), posted before the
+  profile (`saveIdentityBirth`); an under-13 date opens the activation
+  sheet's own confirm. The place is the step's one box, so the activation
+  screen is not shown at all; gender is Settings' Your details. The
+  profile step is kept for an account already named while the date is owed.
+  A phone already on the account is not asked again.
+* **Free ears and alerts after the first episode** (web): the run owes them
+  (`TimesCard.owe`), a finished episode (85%, or played to its end) makes
+  them ready, and DailyFAM's first card - `#freeMonthCard`'s slot - asks
+  "When do you have a free ear?"; **Pick times** opens the run's own two
+  pages over DailyFAM (`Onboarding.editTimes`, flow `times`), saved through
+  `/api/push/prefs` as the run saved them; answered or closed, it is gone.
+* The tour already had Skip; nothing changed there.
+
+**Not done.**
+* ~~iOS behind the web~~ - ported the same day (below).
+* The web's `#screen-password-first` and its functions are unreached but
+  kept (deleting CSS has broken the app before, `[css-deletion]`); installed
+  iOS builds still open their own on `password_needed`, which stays.
+* A fresh download's door (§735) is unchanged: topics, free ears, alerts,
+  account, profile.
+
+**Tests:** `tests/test_waitlist.py` (the sign-in mails the link, once a
+while, never signs in; without mail it says where the link is; admins;
+`/api/auth/link` signs in, 404s and 409s; the AASA path; nothing routes to
+the first-password screen), `tests/test_let_in_email_744.py` (one button
+for an email-only account; the month never a button),
+`tests/test_waitlist_notify.py` (the text and email words, one segment,
+no claim card in either app, `TimesCard`), `tests/test_ios_app_contract.py`
+(the universal link, held until launch, the member run),
+`tests/test_build15_ios.py`, `tests/test_build21_ios.py`,
+`tests/test_implementations_720.py`. Swift parsed with tree-sitter; not
+compiled here. Not verified: a real universal link opening a TestFlight
+build (needs `APPLE_TEAM_ID`/`IOS_BUNDLE_ID` set on the server and the
+build installed), and a real mailbox receiving the sign-in link.
+
+**The iPhone port (same day; the owner: "port the date of birth and times
+card to iOS").**
+* *Who are you?* (`IdentityView`, first run) asks the **date of birth**
+  while `activation_needed` (`birthBlock`, the activation card's picker,
+  help line and counting notice), sent before the ambassador code and the
+  profile (`saveBirth`); an under-13 date is an alert ("Yes" / "Change
+  it"), a confirmed one the deletion message and `accountErased`. Skip for
+  now never skips it. `beginEntry` shows Who are you? to an account that is
+  named and placed but still owes the date.
+* *The run ends at topics* for a let-in member: `DoorSignedIn` went from
+  topics to free ears whatever `DoorModel.steps` said, so the first port
+  had cut only the bars; it now arrives (an invite still goes on).
+* *The times card*: `AppModel.timesCardState` under the web's
+  `fam.timesCard` key, per account; owed at the member run's end, ready on
+  a finished episode (`NowPlaying.onFinished`, at 85% and at the end),
+  drawn as DailyFAM's first card (`TimesCard`, where `FreeMonthCard` was);
+  **Pick times** is the free-ears page alone (`DoorMomentsStep(alone:)`,
+  no bars, no tray, Save) saved through `/api/push/prefs`. No alerts page:
+  the iPhone has no notification step (build 15).
+
+**Tests:** `tests/test_ios_app_contract.py` (both, 916). Swift parsed with
+tree-sitter; not compiled here.
+
+**Merged for build 29 (§949, 2026-12-17).** This work sat on its own branch
+(claude/festive-shannon-2ebut4), never opened as a pull request, while the
+beta invite spec's phases 1-3 (§919, §922, §924) landed on `Main` over the
+same screens and the same email. It was numbered §916, which `Main` gave to
+sharing; it is §950 now, everywhere it names itself. The owner, after the
+build 29 audit found it: "Bring it into build 29". Where the two met:
+* *Free ears on the iPhone:* §922's `FreeEarsSheet` asks them after the
+  first listen, for every run; this branch's iPhone `TimesCard` would have
+  asked the same question a second time for a let-in member, so it was not
+  kept (`DoorModel.steps`, `DoorSignedIn`'s topics step and
+  `DoorMomentsStep` are `Main`'s; `oweTimesCard`, `timesCardState`,
+  `onFinished` and `TimesSheet` are gone). The web keeps its `TimesCard`:
+  the web's run had no after-listen ask.
+* *The let-in email:* §924 had made its iPhone step name the app's first
+  screen; here an email-only account's step is the link. Both stand: an
+  account with a password, Google or Apple is told Continue with Apple or
+  Log in with email (`_app_sign_in_words(True)`); one that joined with the
+  email alone taps Open FAM, the link (`_app_last_step`), under the
+  TestFlight steps and under §919's App Store install step alike. Told
+  "Log in with email, leave the password empty" it would have been mailed a
+  link and refused, since this section ended the email alone as a way in.
+* *§924's reminder* says the same as the let-in email, and its free month
+  is "already on your account - nothing to claim", not a claim link.
+* Kept whole: the universal link and `POST /api/auth/link`, no password
+  first (`beginEntry`), the date of birth on Who are you?, `FreeMonthCard`
+  deleted, the Log In notes, the web's member run and times card.
+
+Tests: `tests/test_invite_phase3.py` (the reminder for an email-only
+account is the link, three ways; the let-in email's two kinds of account),
+`tests/test_let_in_email_744.py` (the web door's Log In only for an account
+that has one), `tests/test_ios_app_contract.py` (the iPhone's one ask is
+the sheet).

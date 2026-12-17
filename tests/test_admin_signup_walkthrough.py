@@ -38,11 +38,13 @@ def test_the_steps_run_in_the_order_a_member_meets_them():
     assert "setup" not in ids  # §749: no profile while waiting
     assert ids.index("granted") < ids.index("welcome") < ids.index("invite") < ids.index("login")
     # The two doors (§735): the account is the fresh door's; a member let
-    # in sets a password, then who they are, then the door's own steps.
-    assert ids.index("reset-code") < ids.index("account") < ids.index("password-first")
-    assert ids.index("password-first") < ids.index("profile") < ids.index("topics") < ids.index("moments")
-    assert ids.index("moments") < ids.index("alerts") < ids.index("handoff")
+    # in by the link (§950) - no password first - says who they are, then
+    # topics; free ears and alerts come after the first episode.
+    assert "password-first" not in ids
+    assert ids.index("reset-code") < ids.index("account") < ids.index("profile")
+    assert ids.index("profile") < ids.index("topics") < ids.index("handoff")
     assert ids.index("handoff") < ids.index("activation") < ids.index("tour")
+    assert ids.index("tour") < ids.index("times-card") < ids.index("moments") < ids.index("alerts")
     assert "topics-specific" not in ids
     assert {s.page for s in sw.STEPS} == {"waitlist", "app"}
     for s in sw.STEPS:

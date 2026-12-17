@@ -22,23 +22,6 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var stage: Stage = .opening
     @Published private(set) var listener: Listener?
-    /// The claimed free-month card closed on this phone (§593), under the
-    /// web's own key, as `fam.theme` is.
-    @Published var freeMonthClosed = UserDefaults.standard.bool(forKey: "fam.freeMonthClosed") {
-        didSet { UserDefaults.standard.set(freeMonthClosed, forKey: "fam.freeMonthClosed") }
-    }
-
-    /// The card's Claim button (§593): claimed, or why not - both a toast,
-    /// as the web's `claimFreeMonth` says them.
-    func claimFreeMonth() async {
-        do {
-            let offer = try await api.claimFreeMonth()
-            listener?.freeMonth = offer
-            nowPlaying.say("Free month claimed")
-        } catch {
-            nowPlaying.say((error as? LocalizedError)?.errorDescription ?? "Could not claim it. Try again.")
-        }
-    }
     /// "FAM Ambassador code" (§648), from Settings or the first-run
     /// profile step: nil once it is in, else the server's words for why
     /// not. In, `listener.ambassador` is set at once and the plan is read
@@ -345,6 +328,9 @@ final class AppModel: ObservableObject {
     /// waits in `heldDemoCode` (§847).
     private var opened = false
     private var heldDemoCode: String?
+    /// The let-in link's code (§950), held the same way until launch has
+    /// asked who this is - else launch's answer could land after it.
+    private var heldSignInCode: String?
     private var demoClaiming = false
     /// A shared episode (`/s/<id>`) opened by somebody not let in yet - signed
     /// out or on the waitlist: the listen page's own screen
@@ -857,6 +843,10 @@ final class AppModel: ObservableObject {
             heldDemoCode = nil
             await claimDemo(code: code)
         }
+        if let code = heldSignInCode {
+            heldSignInCode = nil
+            await signInWithLink(code: code)
+        }
     }
 
     /// `fam://demo?code=…` (§847), the link the admin's demo page shows:
@@ -964,6 +954,30 @@ final class AppModel: ObservableObject {
             return false
         }
         return await askWho(introPlayed: introPlayed)
+    }
+
+    /// The let-in link (`/claim/<code>`, §950): now if the app has opened,
+    /// else once launch is done (`launch`).
+    func openSignInLink(code: String) {
+        if opened {
+            Task { await signInWithLink(code: code) }
+        } else {
+            heldSignInCode = code
+        }
+    }
+
+    /// The let-in link opened the app (§950): signed in with no Log In and
+    /// no password, straight into the first run. Whatever the phone was
+    /// signed in as before is put aside, as a sign-in does.
+    func signInWithLink(code: String) async {
+        do {
+            let who = try await api.signInWithLink(code: code)
+            arrive(who)
+            await afterSignIn(toast: "You're in")
+        } catch {
+            nowPlaying.say((error as? LocalizedError)?.errorDescription
+                           ?? "That link didn't open FAM. Try it again.")
+        }
     }
 
     func signIn(email: String, password: String) async throws {

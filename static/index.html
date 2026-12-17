@@ -5996,7 +5996,7 @@
                      (§596), drawn only then. -->
                 <p class="sms-consent" id="authSmsConsent" hidden>By adding your number, you agree FAM may text you once, when you&rsquo;re let off the waitlist, with a link to claim your free month. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
               </div>
-              <p class="entry-note" id="authLetInNote" hidden>Just off the waitlist? Leave the password empty &mdash; you&rsquo;ll set one next.</p>
+              <p class="entry-note" id="authLetInNote" hidden>Just off the waitlist? Open the link in your &ldquo;you&rsquo;re in&rdquo; email &mdash; or type your email here and we&rsquo;ll send it again.</p>
               <p class="auth-error" id="authError" role="alert" hidden></p>
               <button class="entry-btn primary" id="authSubmit" type="submit">Create account</button>
               <p class="entry-note" id="authNote">Password reset isn&rsquo;t set up on this server yet, so keep your password somewhere safe.</p>
@@ -6292,9 +6292,23 @@
               <div class="id-note" id="identityHandleNote">Letters, numbers and
                 underscores. This is what people search for.</div>
             </div>
+            <!-- The date of birth (§950): asked here, on the first run, when
+                 the activation step (§411) is still owed - one screen, not a
+                 second "A few things before you start" after dailyFAM. The
+                 place is the box below, so it is not asked twice; gender is
+                 Settings' (Your details). The help line and the counting
+                 notice are /api/activation's own words. -->
+            <div class="auth-field" id="identityBirthField" hidden>
+              <div class="auth-label">Date of birth</div>
+              <input class="modal-input" id="identityBirth" type="date" style="margin-bottom:0;"
+                     oninput="drawIdentityRequired()" onchange="drawIdentityRequired()">
+              <div class="id-note" id="identityBirthHelp"></div>
+              <div class="id-note" id="identityBirthNotice"></div>
+            </div>
             <!-- The first run offers a phone number too, optional: "Skip
                  for now" waits for the name only. Edit profile does not
-                 show it: the number is the account's, changed in Settings. -->
+                 show it: the number is the account's, changed in Settings.
+                 Nor does a first run whose account already has one (§950). -->
             <div class="auth-field" id="identityPhoneField" data-first-run>
               <div class="auth-label">Phone <span class="auth-opt">optional</span></div>
               <div class="phone-row">
@@ -13153,6 +13167,10 @@
         }
         ACTIVATION = x.d;
         AUTH.activation_needed = false;
+        // Answered from the profile step's under-13 question (§950): the
+        // step's own box is done with, so Continue does not send it again.
+        var bf = document.getElementById("identityBirthField");
+        if(bf && !bf.hidden){ bf.hidden = true; drawIdentityRequired(); }
         document.getElementById("activationOverlay").classList.remove("active");
         if(actEditing){ toast("Saved"); renderSettings(); }
       })
@@ -16277,6 +16295,8 @@
       if(reportedOutcome) return;
       if(heard / whole < FINISHED_SHARE) return;
       reportedOutcome = true;
+      // A first finished episode: the free-ears card is offered (§950).
+      try { TimesCard.heard(); } catch(e){}
       // The thread rides along, exactly as it does on the end-of-episode
       // path, so Go Deeper can offer it back later without another lookup.
       recordFamEvent("complete", episodeTopicId, title, episodeThread,
@@ -16397,6 +16417,7 @@
         reportOutcomeIfHeard = null;
         // Played to its end: heard, however the bar was moved (§837).
         if(episodeTopicId) markTileHeard(episodeTopicId);
+        try { TimesCard.heard(); } catch(e){}
         fetchEpisodeThread();
         fetchEpisodeSources();
         // Finishing is the strongest taste signal there is, and only the
@@ -25203,7 +25224,7 @@
         }
         authUnreachable = false;
         rememberSignedIn(!!d.authenticated);
-        try { drawFreeMonthCard(); } catch(e){}
+        try { TimesCard.draw(); } catch(e){}
         // The Profile tab is decided entirely by this answer, so it is the
         // one screen that has to be redrawn when the answer changes under
         // it. Without this a cold open that lands on Profile before
@@ -25235,59 +25256,43 @@
       });
   }
 
-  // The free month somebody let off the waitlist may claim (§593), from
-  // `/api/auth/me` `free_month`: {claimed, starts, ends}, absent for anyone
-  // else. Unclaimed, the card is the first thing on DailyFAM and its button
-  // claims it (`/api/free-month/claim`, the emailed link's same claim).
-  // Claimed, it says when the month runs and can be closed - closed once,
-  // on this device (`fam.freeMonthClosed`). The month starts the day the
-  // real app is published, never in the beta, and the words say so.
-  function freeMonthWhen(fm){
-    if(!fm || !fm.starts) return "It starts the day the full FAM app is published.";
-    var o = { month:"long", day:"numeric" };
-    return "It runs " + new Date(fm.starts * 1000).toLocaleDateString(undefined, o)
-      + " to " + new Date(fm.ends * 1000).toLocaleDateString(undefined, o) + ".";
-  }
-  function freeMonthClosed(){
-    try { return localStorage.getItem("fam.freeMonthClosed") === "1"; } catch(e){ return false; }
-  }
-  function drawFreeMonthCard(){
-    var el = document.getElementById("freeMonthCard");
-    if(!el) return;
-    var fm = AUTH && AUTH.authenticated ? AUTH.free_month : null;
-    if(!fm || (fm.claimed && freeMonthClosed())){ el.hidden = true; el.innerHTML = ""; return; }
-    el.innerHTML = fm.claimed
-      ? '<button class="fm-x" onclick="closeFreeMonthCard()" aria-label="Close">'
+  // **dailyFAM's first card** (`#freeMonthCard`'s slot). It held the free
+  // month to claim (§593) until §950 (the owner 12.16: let-in sign-up was
+  // "way too much work"): every account has the month from launch day
+  // (§656), so there is nothing to claim and no card for it. The slot now
+  // asks the two things a let-in member's first run no longer does - when
+  // they have a free ear, and alerts - once they have finished an episode:
+  // owed at the end of the run (`owe`), ready after a finished episode
+  // (`heard`), gone once answered or closed (`done`). Kept per account, on
+  // this device.
+  var TimesCard = (function(){
+    var KEY = "fam.timesCard";
+    function who(){ return (AUTH && AUTH.user_id) || ""; }
+    function read(){
+      try { var v = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; return v.who === who() ? v.state : ""; }
+      catch(e){ return ""; }
+    }
+    function write(state){
+      try { localStorage.setItem(KEY, JSON.stringify({ who: who(), state: state })); } catch(e){}
+      draw();
+    }
+    function owe(){ if(who() && !read()) write("owed"); }
+    function heard(){ if(read() === "owed") write("ready"); }
+    function done(){ if(who()) write("done"); }
+    function draw(){
+      var el = document.getElementById("freeMonthCard");
+      if(!el) return;
+      if(!(AUTH && AUTH.authenticated) || read() !== "ready"){ el.hidden = true; el.innerHTML = ""; return; }
+      el.innerHTML = '<button class="fm-x" onclick="TimesCard.done()" aria-label="Close">'
         + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
-        + '<div class="fm-kicker">Free month claimed</div>'
-        + '<div class="fm-title">A month of FAM Plus is yours</div>'
-        + '<p class="fm-body">' + escapeHtml(freeMonthWhen(fm)) + ' Nothing to pay, and nothing is billed after.</p>'
-      : '<div class="fm-kicker">You&rsquo;re off the waitlist</div>'
-        + '<div class="fm-title">Claim your free month of FAM Plus</div>'
-        + '<p class="fm-body">' + escapeHtml(freeMonthWhen(fm)) + ' Nothing to pay, and nothing is billed after.</p>'
-        + '<div class="pf-acts"><button class="pf-btn primary" id="freeMonthClaim" onclick="claimFreeMonth()">Claim free month</button></div>';
-    el.hidden = false;
-  }
-  function claimFreeMonth(){
-    var b = document.getElementById("freeMonthClaim");
-    if(b){ b.disabled = true; b.textContent = "Claiming\u2026"; }
-    fetch("/api/free-month/claim", { method:"POST" })
-      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
-      .then(function(x){
-        if(!x.ok) throw new Error(x.d && (x.d.detail || x.d.error) || "Could not claim it. Try again.");
-        AUTH.free_month = x.d.free_month;
-        drawFreeMonthCard();
-        toast("Free month claimed");
-      })
-      .catch(function(e){
-        if(b){ b.disabled = false; b.textContent = "Claim free month"; }
-        toast(e && e.message ? e.message : "Could not claim it. Try again.");
-      });
-  }
-  function closeFreeMonthCard(){
-    try { localStorage.setItem("fam.freeMonthClosed", "1"); } catch(e){}
-    drawFreeMonthCard();
-  }
+        + '<div class="fm-kicker">Your listening times</div>'
+        + '<div class="fm-title">When do you have a free ear?</div>'
+        + '<p class="fm-body">Tell FAM when you listen, and myFAM is ready by then.</p>'
+        + '<div class="pf-acts"><button class="pf-btn primary" onclick="Onboarding.editTimes()">Pick times</button></div>';
+      el.hidden = false;
+    }
+    return { owe: owe, heard: heard, done: done, draw: draw };
+  })();
 
   // The two buttons every account gate in the app draws, and the one place
   // that decides where they go.
@@ -30848,6 +30853,7 @@
       function(el){ el.hidden = editing; });
     // Already an ambassador (§648): nothing to enter.
     if(AUTH.ambassador) document.getElementById("identityAmbassadorField").hidden = true;
+    drawIdentityBirth(editing);
     document.getElementById("identityEditOnly").hidden = !editing;
     document.getElementById("identityNextBtn").textContent =
       editing ? "Save" : "Next";
@@ -30877,9 +30883,8 @@
       if(AUTH.authenticated){
         fetch("/api/account").then(function(r){ return r.ok ? r.json() : {}; })
           .then(function(a){
-            if(a.phone && !document.getElementById("identityPhone").value){
-              setPhoneFields("identityPhoneCC", "identityPhone", a.phone);
-            }
+            // A number already on the account is not asked again (§950).
+            if(a.phone) document.getElementById("identityPhoneField").hidden = true;
             if(!document.getElementById("identityName").value && a.display_name){
               document.getElementById("identityName").value = a.display_name;
             }
@@ -31037,8 +31042,12 @@
     var body = { name: name, handle: handle };
     // The first run's number first: a refused one stops the save before
     // anything else is written.
+    var halted = false;
     (identityMode === "edit" ? Promise.resolve()
-      : saveIdentityAccount(false).then(saveIdentityAmbassador)).then(function(){
+      : saveIdentityBirth().then(function(go){
+          if(!go){ halted = true; throw new Error(""); }
+          return saveIdentityAccount(false);
+        }).then(saveIdentityAmbassador)).then(function(){
       return fetch("/api/me", {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(body)
@@ -31066,6 +31075,8 @@
       // The first run carries on to the interests, which is the last step.
       afterIdentity();
     }).catch(function(err){
+      // Held for the under-13 question (§950): the sheet is up; nothing to say.
+      if(halted) return;
       // A taken handle is the common one, and it belongs under the field
       // rather than in a toast that is gone before they have read it.
       if(/taken/i.test(err.message)){
@@ -31077,19 +31088,76 @@
     });
   }
 
-  // The first run's required field: a name, before "Skip for now" - or
-  // Next - goes on. The phone number is optional.
+  // The first run's required fields: a name, and a date of birth while it
+  // is owed (§950), before "Skip for now" - or Next - goes on. The phone
+  // number is optional.
   function identityMissing(){
     if(identityMode === "edit") return [];
     var missing = [];
     var name = document.getElementById("identityName");
     if(!name.value.trim()) missing.push(name);
+    if(identityAsksBirth()){
+      var birth = document.getElementById("identityBirth");
+      if(!birth.value) missing.push(birth);
+    }
     return missing;
+  }
+  // **The date of birth on the profile step** (§950): the activation step's
+  // one required answer, asked where the name is, while it is owed.
+  function identityAsksBirth(){
+    var f = document.getElementById("identityBirthField");
+    return !!(f && !f.hidden);
+  }
+  function drawIdentityBirth(editing){
+    var field = document.getElementById("identityBirthField");
+    var owed = !editing && !!(AUTH && AUTH.authenticated && AUTH.activation_needed);
+    field.hidden = !owed;
+    if(!owed) return;
+    var input = document.getElementById("identityBirth");
+    input.max = new Date().toISOString().slice(0, 10);
+    loadActivation().then(function(d){
+      if(!d) return;
+      if(d.birth_date && !input.value) input.value = d.birth_date;
+      document.getElementById("identityBirthHelp").textContent = (d.help || {}).birth_date || "";
+      var notice = (d.counting && d.counting.notice) || {};
+      document.getElementById("identityBirthNotice").innerHTML = escapeHtml(notice.body || "")
+        + (notice.privacy_url ? ' <a href="' + notice.privacy_url
+           + '" target="_blank" rel="noopener">Privacy policy</a>' : "");
+      drawIdentityRequired();
+    });
+  }
+  // Sent before the profile: an under-13 date is asked to be confirmed by
+  // the activation sheet's own confirm (`submitActivation`), never here.
+  // Resolves true when the step may go on.
+  function saveIdentityBirth(){
+    if(!identityAsksBirth()) return Promise.resolve(true);
+    var birth = document.getElementById("identityBirth").value;
+    return fetch("/api/activation", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ birth_date: birth }) })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return { r: r, d: d }; }); })
+      .then(function(x){
+        if(x.r.status === 409 && x.d.confirm){
+          // Under 13: the activation sheet asks, with the date in it.
+          return loadActivation().then(function(){
+            openActivation(false);
+            document.getElementById("actBirth").value = birth;
+            document.getElementById("actConfirmQ").textContent = x.d.confirm;
+            document.getElementById("actForm").hidden = true;
+            document.getElementById("actConfirm").hidden = false;
+            return false;
+          });
+        }
+        if(!x.r.ok) throw new Error(x.d.error || x.d.detail || "Couldn\u2019t save your date of birth.");
+        ACTIVATION = x.d;
+        AUTH.activation_needed = false;
+        activationPending = false;
+        return true;
+      });
   }
   function drawIdentityRequired(){
     var missing = identityMissing();
     document.getElementById("identitySkip").setAttribute("aria-disabled", String(missing.length > 0));
-    ["identityName"].forEach(function(id){
+    ["identityName", "identityBirth"].forEach(function(id){
       var el = document.getElementById(id);
       if(missing.indexOf(el) === -1) el.classList.remove("missing");
     });
@@ -31135,7 +31203,9 @@
   function skipIdentity(){
     if(identityMissing().length){ showIdentityRequired(); return; }
     // "Skip for now" skips the code too: a wrong one never blocks the way on.
-    saveIdentityAccount(true).then(afterIdentity)
+    saveIdentityBirth().then(function(go){
+      if(go) return saveIdentityAccount(true).then(afterIdentity);
+    })
       .catch(function(err){ toast(err.message); });
   }
 
@@ -34914,9 +34984,6 @@
         btn.textContent = label;
         if(!AUTH.authenticated) return;    // the error is under the fields
         document.getElementById("authPassword").value = "";
-        // Let in off the waitlist, signed in by the email alone (§619): the
-        // password comes before anything else, as it does on opening.
-        if(AUTH.password_needed){ authReturn = ""; openPasswordFirst(); return; }
         // Still in line (§743): its place, here in the app.
         if(onWaitlist()){ authReturn = ""; openWaitlistScreen(); return; }
         // Anything chosen before signing up is theirs now, so it is written
@@ -36580,11 +36647,21 @@
     // The profile follows the account; a member whose profile is already
     // set up (a name, a handle and a place, `identitySetUp`) is not asked.
     function stepsFor(kind){
+      // dailyFAM's times card (§950): free ears, and alerts where they can be.
+      if(kind === "times") return alertsPossible() ? ["moments", "alerts"] : ["moments"];
       if(kind !== "member" && waitlistDoor()) return ["account"];
       var s = kind === "invite" ? ["account", "profile", "topics", "moments", "alerts"]
-            : kind === "member" ? ["profile", "topics", "moments", "alerts"]
+            // Let in off the waitlist (§950, the owner 12.16: "way too much
+            // work"): who they are and their topics, nothing else. Free ears
+            // and alerts are asked after their first episode, from a card on
+            // dailyFAM (`TimesCard`, `editTimes`).
+            : kind === "member" ? ["profile", "topics"]
             : ["topics", "moments", "alerts", "account", "profile"];
-      if(kind === "member" && identitySetUp()) s = s.filter(function(x){ return x !== "profile"; });
+      // Set up already, and no date of birth owed (the profile step asks it
+      // now, §950): nothing for the step to ask.
+      if(kind === "member" && identitySetUp() && !(AUTH && AUTH.activation_needed)){
+        s = s.filter(function(x){ return x !== "profile"; });
+      }
       if(!alertsPossible()) s = s.filter(function(x){ return x !== "alerts"; });
       return s;
     }
@@ -36606,17 +36683,8 @@
       });
     }
     // The account step's way in, for somebody already on an account.
-    var resumeAfterPassword = false, memberRead = false;
+    var memberRead = false;
     function startMember(){
-      // Back from setting a first password mid-run: carry on, not over.
-      if(resumeAfterPassword && steps[at] === "account"){
-        resumeAfterPassword = false;
-        showScreen("ob");
-        accountDone = true;
-        accountMade({});
-        return;
-      }
-      resumeAfterPassword = false;
       forgetInvite();
       resetRun();
       flow = "member";
@@ -36659,13 +36727,41 @@
         go(0, 0);
       });
     }
+    // **Free ears and alerts, after the first episode** (§950): the two
+    // steps a let-in member's run no longer asks, opened over dailyFAM from
+    // its card (`TimesCard`) - the same pages, saved the same way, and back
+    // to dailyFAM.
+    function editTimes(){
+      resetRun();
+      flow = "times";
+      at = -1;
+      editReturn = "myfam";
+      return Promise.all([loadPrefChoices(), new Promise(function(done){ pushState ? done() : loadPushState(done); })])
+        .then(function(){
+          picks = ((PREF_CHOICES && PREF_CHOICES.topics_chosen) || []).map(function(t){ return entry(t.label || t.id); });
+          steps = stepsFor("times");
+          showScreen("ob", "sheet-up");
+          go(0, 0);
+        });
+    }
+    function saveTimes(){
+      stopLoop();
+      var m = Object.keys(moments).map(function(k){ return { id: k, at: moments[k] }; });
+      var body = { tz: listenerZone() };
+      if(m.length) body.moments = m;
+      fetch("/api/push/prefs", { method: "POST", headers: { "Content-Type": "application/json" },
+                                 body: JSON.stringify(body) }).catch(function(){});
+      if(pushAsk === "granted") subscribeToPush(Promise.resolve("granted"), function(){});
+      TimesCard.done();
+      leaveEdit(m.length > 0 || pushAsk === "granted");
+    }
     function leaveEdit(saved){
       $("obTray").hidden = true;
       at = -1;
       flow = "fresh";
       showScreen(editReturn || "settings", "sheet-down");
       if(editReturn === "profile") loadProfile();
-      else renderSettings();
+      else if(editReturn === "settings") renderSettings();
       if(saved) toast("Saved");
     }
     // What is saved for a picked label: the id it was stored under when it
@@ -36892,7 +36988,8 @@
       // The tray: on the three picking steps once anything is picked (the
       // account step takes it away as it arrives, `trayOut`).
       var tray = $("obTray"), name = at >= 0 ? steps[at] : "door";
-      var picking = name === "topics" || name === "moments" || name === "alerts";
+      // Not over dailyFAM's times card (§950): there is nothing picked there.
+      var picking = flow !== "times" && (name === "topics" || name === "moments" || name === "alerts");
       var want = picking && (picks.length > 0 || (name === "topics" && !tray.hidden));
       if(want && tray.hidden) trayIn(animate, flow === "invite" && name === "topics" && !invitedFlown);
       else if(!want && !tray.hidden && name !== "account") tray.hidden = true;
@@ -37846,9 +37943,6 @@
           if(!d || !AUTH.authenticated) return;
           accountDone = true;
           var pw = $("obPassword"); if(pw) pw.value = "";
-          // Let in off the waitlist with no password yet (§619): the password
-          // first, then this run carries on where it was (`startMember`).
-          if(AUTH.password_needed){ resumeAfterPassword = true; openPasswordFirst(); return; }
           accountMade(d);
         });
     }
@@ -37950,6 +38044,7 @@
       if(Date.now() - lastAdvance < 300) return;
       if(at <= 0){
         if(flow === "edit"){ leaveEdit(false); return; }
+        if(flow === "times"){ stopLoop(); leaveEdit(false); return; }
         if(flow === "member") return;
         stopLoop();
         $("obTray").hidden = true;
@@ -38096,6 +38191,7 @@
     }
     function arrive(){
       if(flow === "edit"){ saveEdit(); return; }
+      if(flow === "times"){ saveTimes(); return; }
       stopLoop();
       unhostLater();
       document.documentElement.classList.remove("ob-boot");
@@ -38103,6 +38199,9 @@
       if(!trayRects.length) storeTray();
       var rects = trayRects.slice(), invited = flow === "invite";
       save();
+      // A let-in member was not asked their free ears or alerts (§950):
+      // owed, and offered once they have heard an episode.
+      if(flow === "member") TimesCard.owe();
       Tour.owe();
       // Somebody whose profile link brought them here: that profile (§704).
       setTimeout(openLinkedPerson, 900);
@@ -38191,7 +38290,7 @@
       door();
     }
 
-    return { boot: boot, door: door, startMember: startMember, primary: primary, secondary: secondary,
+    return { boot: boot, door: door, startMember: startMember, editTimes: editTimes, primary: primary, secondary: secondary,
              back: back, skip: skip, toggle: toggle, keepAll: keepAll, tab: setTab, find: find,
              followTyped: followTyped, expand: expand, league: setLeague, cell: cell, editTopics: editTopics,
              college: openCollege, collegeAll: collegeAll, trayTap: trayTap, moment: moment, time: time, setTime: setTime,
@@ -39046,9 +39145,9 @@
       Onboarding.door({ quiet: true });
       return;
     }
-    // Let in off the waitlist with the email alone (§606): setting a
-    // password comes before anything else, the first run included.
-    if(AUTH.password_needed){ openPasswordFirst(); return; }
+    // Let in off the waitlist with the email alone, by the let-in link
+    // (§950): no password is asked first - Settings' "Set a password" is
+    // there whenever they want one. `password_needed` routes nothing here.
     // Signed in on a device that never finished the first run - most often
     // somebody let in off the waitlist, whose account was made on /waitlist
     // and whose cookie is already here. The front door would ask them to
