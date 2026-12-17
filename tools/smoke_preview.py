@@ -167,8 +167,10 @@ def main() -> int:
             page.wait_for_timeout(500)
             assert page.is_hidden("#obSkip"), "the profile step can be skipped"
             assert page.query_selector("#obProfileSlot #identityPic"), "no way to add a picture"
-            assert page.input_value("#identityPhone") == "(415) 555-0142", \
-                "the sign-up's phone number was not carried into the profile"
+            # A number already on the account is not asked again (§950):
+            # the sign-up's phone hides the profile's phone box.
+            page.wait_for_function(
+                "document.getElementById('identityPhoneField').hidden", timeout=5000)
             page.fill("#identityName", "Smoke Tester")
             page.fill("#identityHandle", "@Smoke.Tester")
             assert page.input_value("#identityHandle") == "smoketester", \

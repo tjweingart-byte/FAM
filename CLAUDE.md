@@ -440,7 +440,7 @@ Accounts, tiers, sharing
   `gateActions()` - one sign-up screen. [account-gates-kept]
 - **Waitlist** (`WAITLIST.md`): `WAITLIST=1` closes the app to all but
   `active` accounts, server-enforced; new accounts start `waitlisted`;
-  one account, granting flips `status`; join: email, phone optional (§791), Terms/profile once in; email signs in; place counted in FAM; Viral Loops via
+  one account, granting flips `status`; join: email, phone optional (§791), Terms/profile once in; let-in link signs in; place counted in FAM; Viral Loops via
   the outbox, never loses a signup; waitlisted hidden from discovery except
   friends and the status page search; a shared episode (or playlist's) plays for anyone; the landing
   page plays three sign-up samples as replays, own pictures; a `/waitlist` join is
@@ -451,7 +451,7 @@ Accounts, tiers, sharing
 - **Paid by Stripe on the web, Apple IAP on iPhone** (`billing.py`, `apple_iap.py`):
   Student (.edu-verified), Single, FAM plan (4) all `plus`, unlimited; free: 1 search/Go Deeper
   a week, tiles free, half a mix, no own mixes; signed events set plans [web-billing]
-  let in: mail+text a claim link, month at launch; drawn steps §744 [waitlist-notice]
+  let in: mail+text a one-tap sign-in link, no claim §950 [waitlist-notice]
 - An admin-made **ambassador code**: tag, free unlimited, off the waitlist; revocable [ambassadors]
 - Table demo `/admin/demo` §847 [table-demo]
 - A refusal names what the listener was doing (`service_label`), composed

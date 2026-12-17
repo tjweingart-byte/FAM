@@ -486,11 +486,9 @@ extension AppModel {
             entry = nil
             return
         }
-        // A password first (§606), before anything the first run asks.
-        if listener?.passwordNeeded == true {
-            entry = .password
-            return
-        }
+        // No password first (§950, reversing §606): the let-in link signs
+        // them in, and Settings' "Set a password" is there whenever they
+        // want one. `.password` stays for nothing but an old route.
         entry = .checking
         guard let prefs = try? await api.preferences() else {
             entry = nil
@@ -515,7 +513,8 @@ extension AppModel {
         // Already set up: on to the interests (`afterIdentity`). Find
         // your friends is not a sign-up step any more: it is the Friends
         // page, found from the app.
-        entry = (named && hasPlace) ? .interests : .identity
+        // A date of birth still owed is asked on Who are you? (§950).
+        entry = (named && hasPlace && listener?.activationNeeded != true) ? .interests : .identity
     }
 
     /// The first run finished or skipped (`finishEntry`): into DailyFAM.
