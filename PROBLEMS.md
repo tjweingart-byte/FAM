@@ -56955,3 +56955,70 @@ weekly Markdown).
 Tests added: a review play records nothing for an admin and is recorded
 for anyone else; a malformed id is refused; the sheet's player sends
 `review=1`; the names arm counts `--only` and `--skip`.
+
+## 949. iOS build 29: the audit of Main since build 28 (2026-12-16)
+
+**Asked.** The owner, with screenshots of the sessions whose work needs a
+new build (dailyFAM layout §918, multi-person sharing §916, College Sports
+§920, the first open §922, the college league tag §947): "Time to start
+with a new iOS build ... Run a full audit to make sure nothing is left out
+of the build".
+
+**Since build 28** (b454431, §915): #539-#558, §916-§948, nineteen merges.
+No pull request was open, so every session's work is on `Main`. Every merge
+since build 28 that touched `static/index.html` or added a route was read
+against the Swift.
+
+| Change | On the iPhone |
+|---|---|
+| §916 share to several people at once | Built: `SharePick` replaces `ShareChoice` (`SocialShare.swift`, `Social.swift`, `PlayerSheets.swift`, `MixView.swift`) |
+| §917 pregame betting lines kept fresh, the main line | Nothing: the server's prices; build 28 already draws §913's moneylines and middle line |
+| §918 games thinner, prices taller, one strip height (58) | Built: `LiveCardBox` 58, `ScoreCardFace` |
+| §919 the invite page `/invite/<code>` | Nothing: web and server; deliberately not a universal link |
+| §920 College Sports: one circle, schools by conference, each school's sports, logos kept on disk | Built: `Door.swift` (`CollegeSports`, `replacesLabels`), `API.swift` (`/api/follow/tree`'s `college`), `TeamLogos.swift` (`LogoStore`) |
+| §921, §925, §929-§931, §948 episode quality | Nothing: the writer and the voice's text |
+| §922 the first open: Continue with Apple first, the welcome screen, free ears after the first listen, the invite code screen | Built: `FirstListen.swift`, `Door.swift`, `AuthView.swift`, `AppModel.swift`; `/api/entry/welcome`, `/api/waitlist/invite` |
+| §923 category thumbnails from the Categories page | Nothing: admin; a changed picture's URL changes at once |
+| §924 one reminder email, the invite funnel | Nothing in the app - but its let-in email's iPhone step now describes build 29's first screen (below) |
+| §926 every category its own drawing | Built: `SubjectIcons.swift`, `DoorModel.catalogueIcons` reading the tree's `icons` |
+| §927 picker logos for MLS, motorsport, companies | Nothing new: both clients already draw any row's `logo` and `logo_ground` |
+| §928 CI's Postgres mirror | Nothing: CI |
+| §932-§946 the score check | Nothing: the server |
+| §947 every game card names its league | Built: `LeagueTag` / `LeagueTagLabel` on `TeamStrip` and Explore's Sports rail, `MatchupView`'s header pill |
+
+The new public routes since build 28 are §919's invite page and its calls
+(`/invite/*`, `/api/invite/{code}/open`, `/api/invite/visit/{visit}/install`,
+`/api/invite/state/me`: web only) and §922's two (`/api/entry/welcome`,
+`/api/waitlist/invite`: the phone calls both). The rest are `/admin`.
+Nothing the iPhone lacked was found.
+
+**The compile.** `Main`'s `ios/` tree at 4a9b274 is the tree at 0ecc1c7
+(#556) and at #556's branch tip ff068ae, whose iOS run compiled green; the
+runs for 4af39a5 (#551) and 3c86421 (#546) were green too. 0ecc1c7's own
+run on `Main` was still queued when this was written.
+
+**Build 28 on phones** (`rule:old-clients`): §922 only added routes and an
+optional field; §920's boot migration moves College Football and College
+Basketball follows to the new form ("Alabama football"), which build 28
+draws as ordinary followed topics that still drive Made for you, the strip
+and the watcher; the cards' new fields are ignored. The one thing that does not hold for build 28 is
+§924's let-in email: its iPhone step says "Continue with Apple or Log in
+with email", build 28's first screen still has Log In at the top right. So
+build 29 should be in testers' hands before, or with, the deploy of `Main`.
+
+**The build.** `CURRENT_PROJECT_VERSION` 29. The contract is recut from
+`Main` at 4a9b274 (`tools/cut_release.py --platform ios --version 1.0.0
+--build 29 --source ios/FAM/FAM --force`): it now names `/api/entry/welcome`
+and `/api/waitlist/invite`, and `/api/follow/tree`'s shape holds `college`
+and `icons`; nothing removed. The cut wiped the registry's `notes`; they
+were put back and a line added.
+
+Tests: `tests/test_build29_ios.py` (4).
+
+**Not verified here:** nothing ran on a phone. Most of this build's Swift
+was written without Xcode and has never been seen on a screen: look first
+at the first open (Continue with Apple, the welcome screen with the
+inviter and Play, free ears after the first listen, the code screen),
+College Sports in the picker and its logos, the share sheet picking several
+people, the strip's one height, and the league tag on game cards and the
+matchup page. The upload is the owner's (Xcode, Product > Archive).

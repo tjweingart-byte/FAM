@@ -1,6 +1,6 @@
 {
-  "commit": "b454431f4721a238abb706d07503a0d93d2829a7",
-  "cut": "2026-12-15",
+  "commit": "4a9b274b07ab815e5bbcdaf7e3a0fca258f2b231",
+  "cut": "2026-12-16",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -35,6 +35,7 @@
     "/api/demo/exit",
     "/api/echo",
     "/api/entitlements",
+    "/api/entry/welcome",
     "/api/episode/card",
     "/api/episode/topic",
     "/api/event",
@@ -137,6 +138,7 @@
     "/api/voices",
     "/api/voices/choice",
     "/api/waitlist/add",
+    "/api/waitlist/invite",
     "/api/waitlist/join",
     "/api/waitlist/me",
     "/api/waitlist/people",
@@ -344,6 +346,119 @@
       "topic": "string"
     },
     "/api/follow/tree": {
+      "college": {
+        "groups": [
+          {
+            "label": "string",
+            "schools": [
+              {
+                "display_name": "string",
+                "id": "string",
+                "initials": "string",
+                "names": [
+                  "string"
+                ],
+                "nickname": "string",
+                "school": "string",
+                "sports": [
+                  "string"
+                ]
+              }
+            ]
+          }
+        ],
+        "label": "string",
+        "replaces": [
+          "string"
+        ],
+        "replaces_labels": [
+          "string"
+        ],
+        "sports": [
+          {
+            "key": "string",
+            "label": "string",
+            "national": "string",
+            "short": "string",
+            "word": "string"
+          }
+        ]
+      },
+      "icons": {
+        "anime": "string",
+        "art": "string",
+        "artificial intelligence": "string",
+        "baseball": "string",
+        "basketball": "string",
+        "beauty": "string",
+        "biotech": "string",
+        "boxing": "string",
+        "business & finance": "string",
+        "career": "string",
+        "cars": "string",
+        "celebs": "string",
+        "concerts": "string",
+        "country music": "string",
+        "cricket": "string",
+        "crime": "string",
+        "cryptocurrency": "string",
+        "cycling": "string",
+        "dance": "string",
+        "dating & relationships": "string",
+        "design": "string",
+        "digital art": "string",
+        "education": "string",
+        "elections": "string",
+        "electronic music": "string",
+        "esports": "string",
+        "fashion": "string",
+        "food & drink": "string",
+        "formula 1": "string",
+        "gaming": "string",
+        "golf": "string",
+        "health & fitness": "string",
+        "hip hop": "string",
+        "home & garden": "string",
+        "ice hockey": "string",
+        "iran conflict": "string",
+        "j-pop": "string",
+        "jazz": "string",
+        "k-pop": "string",
+        "marriage & family": "string",
+        "memes": "string",
+        "mental health": "string",
+        "mma & wrestling": "string",
+        "motorcycles": "string",
+        "movies & tv": "string",
+        "music": "string",
+        "nature & outdoors": "string",
+        "news": "string",
+        "nfl": "string",
+        "olympics": "string",
+        "personal finance": "string",
+        "pets": "string",
+        "photography": "string",
+        "podcasts": "string",
+        "politics": "string",
+        "pop": "string",
+        "racing & motorsports": "string",
+        "real estate": "string",
+        "robotics": "string",
+        "rock": "string",
+        "rugby": "string",
+        "science": "string",
+        "shopping": "string",
+        "snow sports": "string",
+        "soccer": "string",
+        "software development": "string",
+        "space": "string",
+        "sports": "string",
+        "startups": "string",
+        "stocks & economy": "string",
+        "technology": "string",
+        "tennis": "string",
+        "travel": "string"
+      },
       "worlds": [
         {
           "id": "string",
