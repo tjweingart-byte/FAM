@@ -57290,3 +57290,62 @@ let-in account cold-launched before its first run sees one date field and no
 card; killing the app on "Who are you?" and reopening still shows one; an
 account from before §411 with no date gets the card once; an under-13 date
 still asks to confirm and deletes on yes.
+
+## 953. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18)
+
+**Asked.** The owner (12.17): steps should go back and forward by a swipe or
+by buttons in the top corners. Then (12.18): ship phases 1 and 2 as one
+TestFlight build; re-check phase 1 first (§952); "Build Phase 2".
+
+The fault (spec F2, F3): "Who are you?" was outside the door's shell, so it
+had no back or forward and a fixed "Step 2 of 3" (`StepMarks`), wrong on two
+runs of three - a let-in member saw "Step 2 of 3" and then "STEP 2 OF 2".
+The signed-in topics were built with `back: nil`, the welcome screen had no
+back, nothing swiped, and no first-run screen offered a way out.
+
+* **One header** (`Views/FirstRun.swift`, `FirstRunHeader`): back top
+  left, the run's bars and "STEP n OF m" (one VoiceOver element), and top
+  right forward when the step may go on, else Skip where the step has one,
+  else nothing - never greyed. Drawn by `DoorShell` (the door's topics and
+  account, the signed-in topics), "Who are you?" and the welcome screen.
+  The count is `DoorModel.steps(for:)`; `signedInSteps` counts "Who are
+  you?" in a let-in member's run before `DoorSignedIn` resets the flow.
+* **Forward is the big button by another route** (D4): the topics' Continue
+  once something is picked; "Who are you?"'s Next (`goOn` → `save()`, the
+  same checks) once a name, a handle of three and any owed date are there.
+  None on the account (making it is the big button's alone) or the welcome
+  screen (Play is its one action). The big buttons stay.
+* **Edge swipes** (`FirstRunSwipes`): 18 pt strips under the header,
+  narrower than the 22 pt every page, tray and dock are inset, so the tray's
+  sideways scroll, the place list and the date wheels keep their drags;
+  inward, mostly sideways, over 60 pt. Off while a save is in flight; a
+  sheet, alert or the photo editor covers them. VoiceOver's escape runs back.
+* **Back**: inside the door it is the push reversed (`DoorFront.slide`,
+  Reduce Motion fades). The signed-in topics go back to "Who are you?" (its
+  saved answers shown; an answered date not asked again). The welcome screen
+  goes back to the run's last step - the topics (read again from what was
+  saved, `DoorModel.returning`), or "Who are you?" for a fresh download - and
+  a run whose saved topics were read now replaces them on the way forward
+  (`arrive`: `if memberRead`), so a pick taken out stays out. "Who are you?"
+  is the first signed-in step on every run and has no back (D7).
+* **The way out** (`FirstRunSignedInAs`): "Signed in as <name>. Not you?
+  Log out" at the foot of "Who are you?", with a confirm; an Apple relay
+  address reads "Apple · private email" (D10).
+* **One double-tap guard** (`FirstRunPace`, 0.3 s), shared by the door,
+  forward, back and the swipes.
+* **The web's door** gains forward in Skip's corner (`#obFwd`,
+  `Onboarding.forward`, `mayGoOn`: topics with a pick, free ears, the
+  profile step once its fields are complete); no swipe.
+* `two-doors` gains a Current note; its CLAUDE.md line cites §953.
+  `ios/FAM/PARITY.md` has the row.
+
+Pinned strings changed on purpose: `DoorTopicsStep(door: door, back: nil,
+next: { arrive() })` in `tests/test_ios_app_contract.py`, `StepMarks(step:
+2)` in `tests/test_build10_find_friends_ios.py`, and `if flow == .member &&
+memberRead {` in `tests/test_build15_ios.py`. New:
+`test_every_first_run_screen_draws_one_header_953`.
+
+Written without a compiler. Still the owner's, on a phone (the spec's done
+line): every screen from topics to welcome left backward and re-entered
+forward by button and by edge swipe, nothing lost or asked twice; the count
+right on all three runs; the tray still scrolls sideways under a thumb.

@@ -4,6 +4,8 @@ Dec 17, 2026 · audited at `Main` f18aa20 (PR #559, Dec 16) · companion to `bet
 
 **Revision 2 (Dec 17):** the owner signed off D12, D13 and D15 ("Yes" to each). D14 is the one decision still open.
 
+**Revision 5 (Dec 18):** the owner: bundle phases 1 and 2 into one TestFlight build (no build 30 for phase 1 alone), re-check phase 1 first (one fix, §952), then "Build Phase 2". Phase 2 built (§953); see its "Built" note. Swift not compiled here.
+
 **Revision 4 (Dec 18):** the owner said "Build Phase 1". Built as proposed below (§952), with the two review questions taken at their defaults: `.password` stays inside the first run, and an account let straight in may see the card before the Terms card. One change from the proposal: `beginEntry` does not call `checkActivation` itself. It clears the gate *before* setting `entry = nil`, and `entry`'s `didSet` already runs the check on that change, so a second call would only start a second, concurrent read. Swift parsed by eye, not compiled; the phone checks are the owner's.
 
 **Revision 3 (Dec 18):** Phase 0 done by reading `Main` (still f18aa20, so the line numbers hold). F1 is confirmed by reading, F7 is confirmed in code with its production check written but not run. See "Phase 0 results" and "Phase 1 proposal: the first-run gate" after the findings. Phase 1 waits for review of that proposal.
@@ -399,16 +401,16 @@ Not yet done (owner, on a phone): Done when, on a phone: a let-in account cold-l
 
 ### Phase 2: One shell, back and forward
 
-- [ ] Lift `DoorShell`'s header into one view used by every first-run screen: `DoorTopicsStep`, `DoorAccountStep`, `IdentityView(.firstRun)` and `FirstBriefView`. It reads the run from `DoorModel.steps`, so the bars and "STEP n OF m" are right for fresh, invite and member (F3). `StepMarks` stays only where it is still used outside the first run; confirm `InterestsView`'s first-run mode is unreached before touching it, and do not delete it in this phase.
-- [ ] Top left: back, per the table below. Top right: forward when the step may go on (D4), else Skip where the step has one today, else nothing.
-- [ ] Edge swipes (D6): from the leading edge runs back, from the trailing edge runs forward, under the same conditions as the buttons. Off while a sheet, alert or the photo editor is up and while a save is in flight. They must not take the topic tray's sideways scroll, the place suggestions, or the date wheels.
-- [ ] Motion: back is today's push reversed (in from the leading edge); Reduce Motion fades, as `DoorFront.push` does. A fast double tap or swipe never moves twice (`DoorFront.go`'s 0.3 s guard, shared).
-- [ ] Accessibility: the buttons are the labelled path ("Back", "Next"); VoiceOver's escape gesture runs back; the header's step label stays one element. Larger text never squeezes the header (`large-text`): heights are floors.
-- [ ] `DoorSignedIn` gives its topics step a real `back`, to "Who are you?". Returning there shows the saved name, @handle, photo and place; the date field is gone because it is no longer owed (D8).
-- [ ] The welcome screen gets back, to topics. `DoorModel.arrive` has already saved the topics and `intro_done`, and reset the run; going back reloads the saved picks the way `DoorSignedIn.begin()` does for a member. Quitting on the welcome screen and reopening goes straight in, as today.
-- [ ] First signed-in step (D7): no back; a line at the foot, "Signed in as <name or 'Apple · private email' or the address>. Not you? Log out", using the existing `model.signOut()` and its confirm.
-- [ ] Update `two-doors` in `docs/claude/product.md` and its line in `CLAUDE.md` in the same commit.
-- [ ] Web: the door's shell (`#screen-ob`) already has back. Add the forward control under D4 there; no swipe on the web. Note any gap in `ios/FAM/PARITY.md`.
+- [x] Lift `DoorShell`'s header into one view used by every first-run screen: `DoorTopicsStep`, `DoorAccountStep`, `IdentityView(.firstRun)` and `FirstBriefView`. It reads the run from `DoorModel.steps`, so the bars and "STEP n OF m" are right for fresh, invite and member (F3). `StepMarks` stays only where it is still used outside the first run; confirm `InterestsView`'s first-run mode is unreached before touching it, and do not delete it in this phase.
+- [x] Top left: back, per the table below. Top right: forward when the step may go on (D4), else Skip where the step has one today, else nothing.
+- [x] Edge swipes (D6): from the leading edge runs back, from the trailing edge runs forward, under the same conditions as the buttons. Off while a sheet, alert or the photo editor is up and while a save is in flight. They must not take the topic tray's sideways scroll, the place suggestions, or the date wheels.
+- [x] Motion: back is today's push reversed (in from the leading edge); Reduce Motion fades, as `DoorFront.push` does. A fast double tap or swipe never moves twice (`DoorFront.go`'s 0.3 s guard, shared).
+- [x] Accessibility: the buttons are the labelled path ("Back", "Next"); VoiceOver's escape gesture runs back; the header's step label stays one element. Larger text never squeezes the header (`large-text`): heights are floors.
+- [x] `DoorSignedIn` gives its topics step a real `back`, to "Who are you?". Returning there shows the saved name, @handle, photo and place; the date field is gone because it is no longer owed (D8).
+- [x] The welcome screen gets back, to topics. `DoorModel.arrive` has already saved the topics and `intro_done`, and reset the run; going back reloads the saved picks the way `DoorSignedIn.begin()` does for a member. Quitting on the welcome screen and reopening goes straight in, as today.
+- [x] First signed-in step (D7): no back; a line at the foot, "Signed in as <name or 'Apple · private email' or the address>. Not you? Log out", using the existing `model.signOut()` and its confirm.
+- [x] Update `two-doors` in `docs/claude/product.md` and its line in `CLAUDE.md` in the same commit.
+- [x] Web: the door's shell (`#screen-ob`) already has back. Add the forward control under D4 there; no swipe on the web. Note any gap in `ios/FAM/PARITY.md`.
 
 What back and forward do, by screen:
 
@@ -422,6 +424,12 @@ What back and forward do, by screen:
 | Welcome | topics | none: Play is the only action (owner, Dec 16) |
 
 Tests: contract checks that all four screens build the shared header; that no first-run screen passes `back: nil` where the table gives one; that the count comes from `door.steps`. These pinned strings change on purpose and their tests are edited in the same commit: `DoorTopicsStep(door: door, back: nil, next: { arrive() })` in `test_the_iphone_asks_free_ears_after_the_first_listen_950` (`tests/test_ios_app_contract.py`), and `StepMarks(step: 2)` in `tests/test_build10_find_friends_ios.py` (line 85 at f18aa20). `tests/test_follow_ios_700.py` pins `StepMarks(step: 3)` on `InterestsView`, which this phase leaves alone.
+
+Built (§953): `Views/FirstRun.swift` holds `FirstRunHeader`, `FirstRunSwipes` (18 pt edge strips under the header; off while saving), `FirstRunPace` (the shared 0.3 s guard) and `FirstRunSignedInAs`; `DoorShell`, "Who are you?" and the welcome screen draw the header; `DoorModel.steps(for:)` is the one list, and `signedInSteps` makes "Who are you?" count a let-in member's run (1 of 2) before `DoorSignedIn` has reset the flow. Three refinements of the table, for review:
+- **Welcome's back goes to the run's last step**, which is the topics for invite and member runs but "Who are you?" for a fresh download (its topics came before its account, so its last step is the profile). Going back reads the saved topics again (`DoorModel.returning`), and a run whose saved list was read now *replaces* it on the way forward (`arrive`: `if memberRead`), so a pick taken out on the way back stays out.
+- **Moving between screens that are separate stages** ("Who are you?" ↔ signed-in topics ↔ welcome) is instant both ways, as going forward is today; the slide, reversed for back, is inside the door (`DoorFront.slide`).
+- **D8's "saves again only what changed"**: going on from "Who are you?" a second time sends the name, handle and place again. The values are the same, so nothing changes on the server; the date of birth is not sent again (its field is gone once answered).
+- The log-out line's confirm says "You can sign in again from the first screen." (new words; the waitlist page's own warning stays for an account in line with no password).
 
 Done when, on a phone, every screen from topics to welcome can be left backward and re-entered forward by button and by edge swipe, with nothing lost and nothing asked twice; the count is right on all three runs; and the tray still scrolls sideways under a thumb.
 

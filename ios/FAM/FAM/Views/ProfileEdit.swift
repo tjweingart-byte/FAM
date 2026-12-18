@@ -456,7 +456,13 @@ struct IdentityView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
             } else {
-                StepMarks(step: 2)
+                // The first run's one header (D3, §953): the run's own count,
+                // no back - this is the first signed-in step on every run
+                // (D7) - and forward once the step may go on (D4).
+                let run = model.door.signedInSteps
+                FirstRunHeader(steps: run, at: run.firstIndex(of: .profile),
+                               back: nil, forward: mayGoOn ? goOn : nil)
+                    .animation(.easeOut(duration: 0.15), value: mayGoOn)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -477,10 +483,34 @@ struct IdentityView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             dock
+            // The way out (D7, §953): somebody signed in to the wrong
+            // account is not stuck on a required form.
+            if !editing { FirstRunSignedInAs().padding(.bottom, 4) }
         }
         // The first run's "Who are you?" is on the door's dark (§747); Edit
         // profile, from Settings, keeps the theme.
         .doorDark(!editing)
+        // The trailing edge goes on, as forward does (D6); no back here.
+        .firstRunSwipes(back: nil, forward: !editing && mayGoOn ? goOn : nil,
+                        enabled: !saving && !asking && birthAsk == nil && textAsk == nil
+                            && flow.editing == nil && !flow.menu && !flow.sources)
+    }
+
+    /// Forward may show (D4): everything Next checks before it saves is
+    /// there - a name, a handle of three or more, and an owed date of birth.
+    /// Next still checks it all again; this only decides whether to offer.
+    private var mayGoOn: Bool {
+        !editing && !saving
+            && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && Self.cleanHandle(handle).count >= 3
+            && (!birthOwed || birthSet)
+    }
+
+    /// Forward and the edge swipe: Next by another route - the same checks
+    /// and the same save (D4), never twice for a double tap.
+    private func goOn() {
+        guard !saving, FirstRunPace.allow() else { return }
+        save()
     }
 
     private var heading: some View {

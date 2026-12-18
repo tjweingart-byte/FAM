@@ -3519,6 +3519,11 @@
     min-height:44px; min-width:44px; display:flex; align-items:center; justify-content:center;
     font:600 12.5px 'Geist', sans-serif; padding:0; }
   .ob-back[hidden], .ob-skip[hidden]{ visibility:hidden; display:flex; pointer-events:none; }
+  /* Skip or forward, one corner (§953): the hidden one takes no room. */
+  .ob-corner{ display:flex; justify-content:flex-end; min-width:44px; min-height:44px; }
+  .ob-corner .ob-skip[hidden], .ob-fwd[hidden]{ display:none; }
+  .ob-fwd{ background:none; border:0; color:var(--text); cursor:pointer; padding:0;
+    min-height:44px; min-width:44px; display:flex; align-items:center; justify-content:center; }
   .ob-progress{ display:flex; flex-direction:column; align-items:center; gap:6px; }
   .ob-bars{ display:flex; gap:5px; }
   .ob-bar{ width:26px; height:3px; border-radius:2px; background:var(--border-strong); overflow:hidden; }
@@ -5921,7 +5926,12 @@
             <div class="ob-bars" id="obBars" aria-hidden="true"></div>
             <div class="ob-stepword" id="obStepWord"></div>
           </div>
-          <button type="button" class="ob-skip" id="obSkip" onclick="Onboarding.skip()">Skip</button>
+          <div class="ob-corner">
+            <button type="button" class="ob-skip" id="obSkip" onclick="Onboarding.skip()">Skip</button>
+            <!-- Forward (§953, D4): the step's own big button by another
+                 route, shown only when the step may go on; it takes Skip's place. -->
+            <button type="button" class="ob-fwd" id="obFwd" onclick="Onboarding.forward()" aria-label="Next" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
         </header>
         <div class="ob-stage" id="obStage"></div>
         <footer class="ob-dock" id="obDock">
@@ -36949,7 +36959,40 @@
         word.textContent = text;
         if(animate) A(word, [{ opacity: 0 }, { opacity: 1 }], 150);
       }
+      paintCorner();
     }
+    // Forward (§953, D4): shown only when the step may go on, and then in
+    // Skip's place; never greyed (`no-dead-controls`). The account is the big
+    // button's alone, and alerts' button asks the browser, so neither has one.
+    function mayGoOn(){
+      if(at < 0 || flow === "edit" || flow === "times") return false;
+      var name = steps[at];
+      if(name === "topics") return picks.length > 0;
+      if(name === "moments") return true;
+      if(name === "profile"){
+        if(profileDone || !document.getElementById("identityName")) return false;
+        var h = (($("identityHandle") || {}).value || "").trim().replace(/^@+/, "");
+        return !identityMissing().length && h.length >= 3;
+      }
+      return false;
+    }
+    function paintCorner(){
+      var fwd = mayGoOn();
+      $("obFwd").hidden = !fwd;
+      if(fwd) $("obSkip").hidden = true;
+      else if(at >= 0){
+        var name = steps[at];
+        $("obSkip").hidden = name === "account" || name === "profile" || flow === "edit";
+      }
+    }
+    function forward(){ if(mayGoOn()) primary(); }
+    // The profile's fields decide whether it may go on: asked again as they change.
+    ["input", "change"].forEach(function(kind){
+      document.addEventListener(kind, function(e){
+        var t = e.target;
+        if(at >= 0 && steps[at] === "profile" && t && t.closest && t.closest("#screen-ob")) paintCorner();
+      });
+    });
 
     // ---- the dock (G4) ----
     function dockState(){
@@ -36988,6 +37031,7 @@
         } else sec.hidden = true;
       }
       $("obPrimary").setAttribute("aria-disabled", st.disabled ? "true" : "false");
+      if(at >= 0) paintCorner();
       // The tray: on the three picking steps once anything is picked (the
       // account step takes it away as it arrives, `trayOut`).
       var tray = $("obTray"), name = at >= 0 ? steps[at] : "door";
@@ -38294,7 +38338,7 @@
     }
 
     return { boot: boot, door: door, startMember: startMember, editTimes: editTimes, primary: primary, secondary: secondary,
-             back: back, skip: skip, toggle: toggle, keepAll: keepAll, tab: setTab, find: find,
+             back: back, skip: skip, forward: forward, toggle: toggle, keepAll: keepAll, tab: setTab, find: find,
              followTyped: followTyped, expand: expand, league: setLeague, cell: cell, editTopics: editTopics,
              college: openCollege, collegeAll: collegeAll, trayTap: trayTap, moment: moment, time: time, setTime: setTime,
              closeSheet: closeSheet, useInvite: useInvite, emailMode: setEmailMode,

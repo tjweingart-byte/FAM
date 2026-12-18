@@ -1265,7 +1265,8 @@ def test_the_iphone_asks_free_ears_after_the_first_listen_950():
     heard - never a card as well."""
     door = _swift("Views", "Door.swift")
     assert "case .member: return [.profile, .topics]" in door
-    assert "DoorTopicsStep(door: door, back: nil, next: { arrive() })" in door
+    # §953: the signed-in topics go back to "Who are you?".
+    assert "DoorTopicsStep(door: door, back: { backToIdentity() }, next: { arrive() })" in door
     assert "TimesCard" not in door and "oweTimesCard" not in door
     assert "TimesCard" not in _swift("Views", "DailyView.swift")
     model = _swift("AppModel.swift")
@@ -1322,3 +1323,52 @@ def test_the_first_run_holds_the_activation_card_by_state_952():
     assert "private var birthNotice: CountingNotice? { you.activation?.counting?.notice }" in edit
     assert "@State private var birthNotice" not in edit and "@State private var birthHelp" not in edit
     assert "if let found = you.activation { return found.needed == true }" in model
+
+
+def test_every_first_run_screen_draws_one_header_953():
+    """§953 (signup streamlining, phase 2, D3-D8): one header on every
+    first-run screen, counted from the run; forward only when the step may
+    go on; edge swipes; back where the spec's table gives one; a way out."""
+    shell = _swift("Views", "FirstRun.swift")
+    for name in ("struct FirstRunHeader: View", "struct FirstRunSwipes: ViewModifier",
+                 "enum FirstRunPace", "struct FirstRunSignedInAs: View"):
+        assert name in shell, name
+    # The count is the run's, never a fixed three (F3).
+    assert 'Text("STEP \\(at + 1) OF \\(steps.count)")' in shell
+    assert 'accessibilityLabel("Next")' in shell and 'accessibilityLabel("Back")' in shell
+    # Forward first, else Skip, else room (D4); nothing greyed.
+    corner = shell[shell.index("@ViewBuilder private var corner"):]
+    assert corner.index("if let forward") < corner.index("else if let skip")
+    assert ".opacity(0.4)" not in shell
+    # Edges only (D6), and VoiceOver's escape runs back.
+    assert "static let edge: CGFloat = 18" in shell and ".accessibilityAction(.escape)" in shell
+    assert '"Not you? Log out"' in shell and "model.signOut()" in shell
+    assert '"Apple \\u{00B7} private email"' in shell
+    door = _swift("Views", "Door.swift")
+    assert "FirstRunHeader(steps: door.steps, at: door.steps.firstIndex(of: step)," in door
+    assert "private func header(" not in door and "StepMarks(" not in door
+    assert ".firstRunSwipes(" in door
+    assert "forward: !editing && !door.picks.isEmpty ? next : nil" in door
+    # No first-run topics step is built without a back.
+    assert "DoorTopicsStep(door: door, back: nil" not in door
+    # The shared double-tap guard, and back is the push reversed.
+    assert "guard FirstRunPace.allow() else { return }" in door
+    assert "static func slide(back: Bool) -> AnyTransition" in door
+    # A run come back from the welcome screen replaces, never merges.
+    assert "if memberRead {" in door and "func backFromWelcome(_ model: AppModel)" in door
+    edit = _swift("Views", "ProfileEdit.swift")
+    first = edit[edit.index("// The first run's one header (D3, §953)"):][:600]
+    assert "back: nil, forward: mayGoOn ? goOn : nil" in first
+    assert "FirstRunSignedInAs()" in edit
+    go_on = edit[edit.index("private func goOn()"):][:200]
+    assert "save()" in go_on and "FirstRunPace.allow()" in go_on
+    welcome = _swift("Views", "FirstListen.swift")
+    view = welcome[welcome.index("struct FirstBriefView: View {"):welcome.index("struct FreeEarsSheet: View {")]
+    assert "FirstRunHeader(steps: run, at: nil, back: back)" in view
+    assert "model.door.backFromWelcome(model)" in view
+    # The web's door: forward in Skip's corner, none on the account.
+    page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'id="obFwd" onclick="Onboarding.forward()" aria-label="Next" hidden' in page
+    may = page.split("function mayGoOn(){", 1)[1].split("\n    }\n", 1)[0]
+    assert '"account"' not in may and 'if(name === "topics") return picks.length > 0;' in may
+    assert "back: back, skip: skip, forward: forward," in page
