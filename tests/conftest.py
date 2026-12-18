@@ -41,7 +41,9 @@ import pytest
 #: Kept as a literal list rather than derived at runtime so that adding a
 #: setting is a deliberate two-line change and not an invisible one.
 FAM_ENVIRONMENT = (
-    "ALLOW_TOPUPS", "ANTHROPIC_API_KEY",
+    "ANTHROPIC_API_KEY",
+    # §903: the tap's continuation of a short episode.
+    "CONTINUE_SHORT",
     # Found when the name pattern above learned digits (§237): read by
     # config.py all along, and never cleared.
     "ANTHROPIC_HTTP2",
@@ -107,7 +109,7 @@ FAM_ENVIRONMENT = (
     # suite that quietly skips every tree behaviour and still reports green -
     # and one with a tree on their machine must not have it rank a test's
     # feed, which is what `CATEGORIES_DB` reaching the suite would do.
-    "CATEGORIES", "CATEGORIES_PLACE", "CATEGORIES_MODEL", "CATEGORIES_EFFORT",
+    "CATEGORIES", "CATEGORIES_PLACE", "CATEGORIES_MODEL", "CATEGORY_SCREEN_MODEL", "CATEGORIES_EFFORT",
     "CATEGORIES_MAX_TOKENS", "CATEGORIES_PLACE_TIMEOUT_SECONDS",
     "CATEGORIES_WINDOW_DAYS",
     "CATEGORIES_GATE", "CATEGORIES_GATE_BATCH",
@@ -141,7 +143,7 @@ FAM_ENVIRONMENT = (
     "STORIES_EFFORT", "STORIES_MAX_TOKENS", "STORIES_COMPOSE_TIMEOUT_SECONDS",
     "STORIES_MARKET_MOVE_PERCENT", "STORIES_POLYMARKET",
     # Polymarket's prices on game cards (§747).
-    "GAME_ODDS", "MATCHUP_STATS", "MATCHUP_STORE", "STOCK_HISTORY_PER_SWEEP",
+    "GAME_ODDS", "MATCHUP_STATS", "MATCHUP_STORE", "STOCK_HISTORY_PER_SWEEP", "STOCK_CHARTS_SECONDS",
     "MARKETS_WATCHLIST",
     # The trending bank and GNews (§139). A developer with GNEWS_KEY set must
     # not run a suite that reaches gnews.io and spends their plan.
@@ -239,6 +241,7 @@ FAM_ENVIRONMENT = (
     # which client ids a provider token is accepted for. A developer with any
     # of these set must not run a different suite from CI.
     "ENFORCE_QUOTAS", "API_ORIGINS", "GOOGLE_CLIENT_IDS", "APPLE_CLIENT_IDS",
+    "APPLE_WEB_SERVICES_ID",
     # Where share links point. A developer's real host must not leak into the
     # suite: a test asserting a link is not yet public would pass or fail
     # depending on whose machine it ran on.
@@ -292,6 +295,7 @@ FAM_ENVIRONMENT = (
     "EDITOR_AHEAD_TIMEOUT_SECONDS", "EDITOR_MAX_TOKENS", "SUPERVISOR_TIMEOUT_SECONDS",
     "SUPERVISOR_MAX_TOKENS", "HOUSEKEEPER_TIMEOUT_SECONDS", "HOUSEKEEPER_MAX_TOKENS",
     "SUPERVISOR_ENFORCE", "SUPERVISOR_REPAIR_TIMEOUT_SECONDS", "SUPERVISOR_MAX_REPAIRS",
+    "SUPERVISOR_REPAIR_MAX_TOKENS", "CLOSE_RESERVE", "STRUCTURED_FORMAT", "SECTION_GAP",
     "EDITOR_EFFORT", "EDITOR_TRIAL", "EDITOR_TANDEM", "EDITOR_TANDEM_OPENING_WORDS", "EDITOR_TANDEM_WAIT_SECONDS", "LENGTH_MODE", "STRUCTURED_SCRIPTS", "LENGTH_PLANNER_EFFORT", "LENGTH_PLANNER_TAP_EFFORT", "LENGTH_TAP_OPENING_WORDS", "LENGTH_TAP_WAIT_SECONDS", "EDITOR_WORKED_PLANS", "EXAMPLE_MATCHING", "AHEAD_WRITER_EFFORT", "TEACHING_PAIRS", "SUPERVISOR_JUDGE_MODEL", "SUPERVISOR_JUDGE_TIMEOUT_SECONDS",
     "SUPERVISOR_JUDGE_MAX_TOKENS", "SUPERVISOR_REVIEW_PER_RUN", "SUPERVISOR_GROUNDING",
     "SUPERVISOR_GROUNDING_HIGH", "SUPERVISOR_GROUNDING_LOW",
@@ -447,6 +451,9 @@ def pytest_configure(config):
         "markers",
         "sqlite_file: reads or writes a store's SQLite file directly - a test of the "
         "SQLite backend, skipped when DATABASE_URL puts the stores in Postgres (§243)")
+    config.addinivalue_line(
+        "markers",
+        "continuation: the tap's continuation of a short episode stays on (§903)")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -505,6 +512,33 @@ def a_test_is_a_request():
         db.end_request(token)
     except ValueError:
         pass  # the test ran on another context; nothing of ours to undo
+
+
+@pytest.fixture(autouse=True)
+def no_tap_continuation(request):
+    """The tap's continuation of a short episode (§903) off, except where a
+    test asks for it (`@pytest.mark.continuation`): the suite's fake writers
+    answer a sentence or two, which a real tap would continue, and the tests
+    written before it count one writer call. Production's default is on
+    (`CONTINUE_SHORT=1`); `tests/test_cutoff_903.py` holds it."""
+    import sys
+
+    import config
+
+    # Every settings object a module holds: one test can replace
+    # `config.settings` while `script_generator` keeps the one it imported.
+    held = {id(s): s for s in (config.settings,
+                               getattr(sys.modules.get("script_generator"),
+                                       "settings", None)) if s is not None}
+    before = {k: getattr(s, "continue_short", True) for k, s in held.items()}
+    if request.node.get_closest_marker("continuation") is None:
+        for s in held.values():
+            object.__setattr__(s, "continue_short", False)  # frozen dataclass
+    try:
+        yield
+    finally:
+        for k, s in held.items():
+            object.__setattr__(s, "continue_short", before[k])
 
 
 def config_environment_names() -> set:

@@ -1,6 +1,6 @@
 {
-  "commit": "665bb72899a2aaa79d5f3a65a33ff48f1725d4e5",
-  "cut": "2026-12-11",
+  "commit": "0dd705848e5d4019a4c1979d1ba1bd2f8b43ef3a",
+  "cut": "2026-12-17",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -9,6 +9,7 @@
     "/api/ambassador",
     "/api/attach",
     "/api/audio",
+    "/api/auth/link",
     "/api/auth/login",
     "/api/auth/logout",
     "/api/auth/me",
@@ -35,6 +36,7 @@
     "/api/demo/exit",
     "/api/echo",
     "/api/entitlements",
+    "/api/entry/welcome",
     "/api/episode/card",
     "/api/episode/topic",
     "/api/event",
@@ -70,6 +72,7 @@
     "/api/listened",
     "/api/live/matchup",
     "/api/live/now",
+    "/api/live/stock",
     "/api/logo/",
     "/api/markets/search",
     "/api/me",
@@ -136,6 +139,7 @@
     "/api/voices",
     "/api/voices/choice",
     "/api/waitlist/add",
+    "/api/waitlist/invite",
     "/api/waitlist/join",
     "/api/waitlist/me",
     "/api/waitlist/people",
@@ -343,15 +347,130 @@
       "topic": "string"
     },
     "/api/follow/tree": {
+      "college": {
+        "groups": [
+          {
+            "label": "string",
+            "schools": [
+              {
+                "display_name": "string",
+                "id": "string",
+                "initials": "string",
+                "names": [
+                  "string"
+                ],
+                "nickname": "string",
+                "school": "string",
+                "sports": [
+                  "string"
+                ]
+              }
+            ]
+          }
+        ],
+        "label": "string",
+        "replaces": [
+          "string"
+        ],
+        "replaces_labels": [
+          "string"
+        ],
+        "sports": [
+          {
+            "key": "string",
+            "label": "string",
+            "national": "string",
+            "short": "string",
+            "word": "string"
+          }
+        ]
+      },
+      "icons": {
+        "anime": "string",
+        "art": "string",
+        "artificial intelligence": "string",
+        "baseball": "string",
+        "basketball": "string",
+        "beauty": "string",
+        "biotech": "string",
+        "boxing": "string",
+        "business & finance": "string",
+        "career": "string",
+        "cars": "string",
+        "celebs": "string",
+        "concerts": "string",
+        "country music": "string",
+        "cricket": "string",
+        "crime": "string",
+        "cryptocurrency": "string",
+        "cycling": "string",
+        "dance": "string",
+        "dating & relationships": "string",
+        "design": "string",
+        "digital art": "string",
+        "education": "string",
+        "elections": "string",
+        "electronic music": "string",
+        "esports": "string",
+        "fashion": "string",
+        "food & drink": "string",
+        "formula 1": "string",
+        "gaming": "string",
+        "golf": "string",
+        "health & fitness": "string",
+        "hip hop": "string",
+        "home & garden": "string",
+        "ice hockey": "string",
+        "iran conflict": "string",
+        "j-pop": "string",
+        "jazz": "string",
+        "k-pop": "string",
+        "marriage & family": "string",
+        "memes": "string",
+        "mental health": "string",
+        "mma & wrestling": "string",
+        "motorcycles": "string",
+        "movies & tv": "string",
+        "music": "string",
+        "nature & outdoors": "string",
+        "news": "string",
+        "nfl": "string",
+        "olympics": "string",
+        "personal finance": "string",
+        "pets": "string",
+        "photography": "string",
+        "podcasts": "string",
+        "politics": "string",
+        "pop": "string",
+        "racing & motorsports": "string",
+        "real estate": "string",
+        "robotics": "string",
+        "rock": "string",
+        "rugby": "string",
+        "science": "string",
+        "shopping": "string",
+        "snow sports": "string",
+        "soccer": "string",
+        "software development": "string",
+        "space": "string",
+        "sports": "string",
+        "startups": "string",
+        "stocks & economy": "string",
+        "technology": "string",
+        "tennis": "string",
+        "travel": "string"
+      },
       "worlds": [
         {
           "id": "string",
           "label": "string",
           "subtopics": [
             {
+              "icon": "string",
               "label": "string",
               "more": [
                 {
+                  "icon": "string",
                   "label": "string",
                   "league": "string"
                 }
@@ -399,6 +518,7 @@
       "live_sources": "any",
       "local_news": "any",
       "mail": "any",
+      "matchup": "any",
       "max_minutes": "any",
       "memory": "any",
       "min_minutes": "any",

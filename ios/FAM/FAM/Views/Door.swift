@@ -79,8 +79,91 @@ final class DoorModel: ObservableObject {
         didSet {
             teamLogos = Self.logos(in: tree)
             darkGrounds = Self.darkGrounds(in: tree)
+            treeIcons = Self.icons(in: tree).merging(catalogueIcons) { own, _ in own }
         }
     }
+    /// The onboarding interests' drawings, named by the server beside the
+    /// tree (`icons`): the tree's own name wins where both have one.
+    private var catalogueIcons: [String: String] = [:]
+    /// College Sports (§920): every school and its own sports, from the
+    /// tree's `college`. nil from an older server: the college league
+    /// circles are drawn as they were.
+    @Published var college: CollegeSports? {
+        didSet { collegeIndex = Self.index(college) }
+    }
+    /// What College Sports draws, by folded name.
+    struct CollegeIndex {
+        var schools: [String: CollegeSchool] = [:]
+        /// A picked topic -> (school id, "" for national; sport key).
+        var topics: [String: (id: String, sport: String)] = [:]
+        /// The old circles' names and the schools as they listed them:
+        /// hidden from the circles and from search.
+        var hidden: Set<String> = []
+        var oldNames: Set<String> = []
+    }
+    private(set) var collegeIndex = CollegeIndex()
+    static let nationalID = "__national"
+
+    private static func index(_ c: CollegeSports?) -> CollegeIndex {
+        var out = CollegeIndex()
+        guard let c else { return out }
+        out.hidden = Set((c.replacesLabels ?? []).map(CollegeSports.fold))
+        for s in c.sports { out.topics[CollegeSports.fold(s.national)] = ("", s.key) }
+        for g in c.groups {
+            for school in g.schools {
+                out.schools[school.id] = school
+                out.oldNames.insert(CollegeSports.fold(school.displayName))
+                for k in school.sports {
+                    if let sp = c.sports.first(where: { $0.key == k }) {
+                        out.topics[CollegeSports.fold("\(school.school) \(sp.word)")] = (school.id, k)
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    /// One sport a College Sports row offers: the topic it is saved as and
+    /// what the row says.
+    struct CollegeItem: Hashable {
+        let topic: String
+        let label: String
+    }
+
+    /// The topic a (school, sport) follow is saved as: "Alabama softball"
+    /// (`college_sports.topic`); a national follow is the sport's own name.
+    func collegeTopics(_ id: String) -> [CollegeItem] {
+        guard let c = college else { return [] }
+        if id == Self.nationalID { return c.sports.map { CollegeItem(topic: $0.national, label: $0.label) } }
+        guard let school = collegeIndex.schools[id] else { return [] }
+        return school.sports.compactMap { k in
+            c.sports.first { $0.key == k }.map { CollegeItem(topic: "\(school.school) \($0.word)", label: $0.label) }
+        }
+    }
+    /// Which school (or national, "") a picked label is, if any.
+    func collegeOf(_ label: String) -> String? {
+        guard college != nil, let hit = collegeIndex.topics[CollegeSports.fold(label)] else { return nil }
+        return hit.id.isEmpty ? Self.nationalID : hit.id
+    }
+    func collegeCount(_ id: String) -> Int { collegeTopics(id).filter { picked($0.topic) }.count }
+    /// A label College Sports stands in for: hidden from the circles.
+    func collegeReplaced(_ label: String) -> Bool {
+        guard college != nil else { return false }
+        let k = CollegeSports.fold(label)
+        return collegeIndex.hidden.contains(k) || collegeIndex.oldNames.contains(k)
+    }
+    /// Hidden from search: the schools as the old circles listed them, and
+    /// an old circle's name that is not a national follow.
+    func collegeOld(_ label: String) -> Bool {
+        guard college != nil else { return false }
+        let k = CollegeSports.fold(label)
+        return collegeIndex.oldNames.contains(k) || (collegeIndex.hidden.contains(k) && collegeIndex.topics[k] == nil)
+    }
+    /// A school's chip in the tray was tapped: the picker opens it.
+    @Published var collegeFocus: String?
+    /// The school row the shell scrolls to once it is drawn open.
+    @Published var collegeScroll: String?
+
     /// The labels whose league mark is pale and keeps the dark circle
     /// (§830, `logo_ground`); every other mark sits on the light disc.
     private(set) var darkGrounds: Set<String> = []
@@ -119,6 +202,30 @@ final class DoorModel: ObservableObject {
 
     /// A team's logo, "" for anything without one.
     func logoOf(_ label: String) -> String { teamLogos[label.lowercased()] ?? "" }
+
+    /// The drawing the server names for every entry (§896, `icon`), by its
+    /// lowercased label, the first it is listed with.
+    private(set) var treeIcons: [String: String] = [:]
+
+    private static func icons(in tree: [FollowWorld]) -> [String: String] {
+        var map: [String: String] = [:]
+        for w in tree {
+            for sub in w.subtopics ?? [] {
+                if let i = sub.icon, !i.isEmpty, map[sub.label.lowercased()] == nil { map[sub.label.lowercased()] = i }
+                for m in sub.more ?? [] {
+                    if let i = m.icon, !i.isEmpty, map[m.label.lowercased()] == nil { map[m.label.lowercased()] = i }
+                }
+            }
+        }
+        return map
+    }
+
+    /// A subject's drawing: the server's (§896), else the word list's for a
+    /// typed topic the tree does not hold, else its tab's.
+    func iconFor(_ label: String, world: String) -> String {
+        if let named = treeIcons[label.lowercased()], SubjectIcons.names.contains(named) { return named }
+        return Self.icon(label, world: world)
+    }
     @Published var popular: [String] = []
 
     static let allMoments: [DoorMoment] = [
@@ -129,12 +236,15 @@ final class DoorModel: ObservableObject {
         DoorMoment(id: "winding", emoji: "\u{1F319}", label: "Winding down", at: "21:00"),
     ]
 
-    /// The steps of this flow, in order, as the bars count them.
+    /// The steps of this flow, in order, as the bars count them. "When do
+    /// you have a free ear?" is no step of any of them: it is asked after
+    /// the first listen (the beta invite spec's phase 2, the owner 12.16:
+    /// "topics before listen", "alerts after listen"), by `FreeEarsSheet`.
     var steps: [Step] {
         switch flow {
-        case .fresh: return [.topics, .moments, .account, .profile]
-        case .invite: return [.account, .profile, .topics, .moments]
-        case .member: return [.profile, .topics, .moments]
+        case .fresh: return [.topics, .account, .profile]
+        case .invite: return [.account, .profile, .topics]
+        case .member: return [.profile, .topics]
         }
     }
 
@@ -169,7 +279,7 @@ final class DoorModel: ObservableObject {
     func entry(_ label: String, kicker: String = "", world: String = "") -> DoorPick {
         let place = placeOf(label)
         let k = kicker.isEmpty ? (place.kicker.isEmpty ? "Topic" : place.kicker) : kicker
-        return DoorPick(label: label, kicker: k, icon: Self.icon(label, world: world.isEmpty ? place.world : world))
+        return DoorPick(label: label, kicker: k, icon: iconFor(label, world: world.isEmpty ? place.world : world))
     }
 
     /// A label's heading and general topic, from the tree.
@@ -201,9 +311,10 @@ final class DoorModel: ObservableObject {
         return out
     }
 
-    static let worldIcons = ["sports": "ball", "world": "news", "tech": "chip", "money": "chart",
+    /// The tab's own drawing, as `subject_icons.WORLDS` names it (§896).
+    static let worldIcons = ["sports": "trophy", "world": "globe", "tech": "chip", "money": "chart",
                              "culture": "palette", "business": "briefcase", "health": "pulse",
-                             "science": "atom", "local": "home"]
+                             "science": "atom", "local": "pin"]
     static let worldTabs = ["sports": "Sports", "world": "News", "tech": "Tech", "money": "Markets",
                             "culture": "Culture", "business": "Business", "health": "Health",
                             "science": "Science"]
@@ -226,12 +337,18 @@ final class DoorModel: ObservableObject {
         ("athletic training|injur", "pulse"), ("sports media|broadcast", "mic"),
         ("ownership|franchise|stadium|contract|trade deadline", "briefcase"),
         ("film|movie|cinema", "film"),
-        ("music|song|album", "note"), ("book|novel", "doc"), ("food|cook|chef|wine|restaurant", "chef"),
-        ("space|rocket|nasa", "rocket"), ("artificial|\\bai\\b|software|tech", "chip"), ("game|gaming", "gamepad"),
-        ("market|stock|econom|finance|bank|rate|money", "chart"), ("weather", "sparkle"),
-        ("elect|politic|vote", "ballot"), ("health|medic|mental", "pulse"), ("travel|airline", "plane"),
-        ("real estate|housing|home", "home"), ("\\bcars?\\b|motor|automo", "car"), ("pet|dog|cat|wildlife|animal", "paw"),
-        ("climate|environment", "tree"),
+        // Whole words only (§896), as the web's.
+        ("music|\\bsongs?\\b|\\balbums?\\b", "note"), ("\\bbooks?\\b|\\bnovels?\\b", "book"),
+        ("\\bfood|\\bcook|\\bchefs?\\b|\\bwine\\b|restaurant", "chef"),
+        ("\\bspace\\b|\\brockets?\\b|\\bnasa\\b", "rocket"), ("artificial|\\bai\\b", "sparkles"),
+        ("software|\\btech\\b", "chip"), ("\\bgames?\\b|\\bgaming\\b", "gamepad"),
+        ("\\bmarkets?\\b|\\bstocks?\\b|econom|\\bfinance\\b|\\bbank|\\brates?\\b|\\bmoney\\b", "chart"),
+        ("weather|\\bstorms?\\b", "storm"),
+        ("\\belections?\\b|politic|\\bvot(e|es|ing)\\b", "vote"), ("health|medic|mental", "stethoscope"),
+        ("\\btravel", "luggage"), ("\\bairlines?\\b", "plane"),
+        ("real estate|housing|\\bhomes?\\b", "home"), ("\\bcars?\\b|\\bmotor|automo", "car"),
+        ("\\b(pets?|dogs?|cats?|wildlife|animals?)\\b", "paw"),
+        ("climate|environment", "leaf"), ("\\blocal\\b|\\bnews\\b$", "pin"),
     ]
     static func icon(_ label: String, world: String) -> String {
         let l = label.lowercased()
@@ -243,15 +360,29 @@ final class DoorModel: ObservableObject {
 
     /// The tree and the popular list (`/api/follow/tree`, `/api/follow/popular`).
     func load(_ api: FAMAPI) async {
-        if tree.isEmpty, let t = try? await api.followTree() { tree = t.worlds ?? [] }
+        if tree.isEmpty, let t = try? await api.followTree() {
+            catalogueIcons = t.icons ?? [:]
+            tree = t.worlds ?? []
+            college = t.college
+            // Every school's logo warmed now, not row by row (§920, PLAN
+            // 3.5): a second open draws them from disk.
+            let urls = (t.college?.groups ?? []).flatMap(\.schools).compactMap { s -> URL? in
+                guard let logo = s.logo, !logo.isEmpty else { return nil }
+                return api.picture(EpisodeLogo.small(logo))
+            }
+            LogoStore.shared.prefetch(urls)
+        }
         if popular.isEmpty, let p = try? await api.followPopular() { popular = p }
     }
 
     /// The end of the run (`arrive`/`save`): the topics, intro done, the
-    /// first playlist, the free ears as the daily reminder's time - then
-    /// dailyFAM. An account that already followed things keeps them, plus
-    /// these; one whose list could not be read is not written over.
-    func arrive(_ model: AppModel) async {
+    /// first playlist - then the welcome screen and its first brief (phase
+    /// 2), or straight into dailyFAM for an account that had finished its
+    /// first run on another phone (`welcome: false`). An account that
+    /// already followed things keeps them, plus these; one whose list could
+    /// not be read is not written over. The free ears come after the first
+    /// listen (`FreeEarsSheet`).
+    func arrive(_ model: AppModel, welcome: Bool = true) async {
         let api = model.api
         let labels = picks.map(\.label)
         var body: [String: Any] = ["intro_done": true]
@@ -265,6 +396,19 @@ final class DoorModel: ObservableObject {
         // Only the topics are waited for: the rails are drawn from them.
         _ = await model.you.savePreference(body)
         if !labels.isEmpty { Task { _ = try? await api.followMix() } }
+        saveMoments(api)
+        model.forgetInvite()
+        if welcome {
+            model.toWelcome()
+        } else {
+            model.finishEntry()
+        }
+        reset(.fresh)
+    }
+
+    /// The free ears as the daily reminder's time, and the listener's zone
+    /// (`/api/push/prefs`). Not waited for.
+    func saveMoments(_ api: FAMAPI) {
         let chosen = moments
         let picked: [[String: String]] = Self.allMoments.compactMap { m in
             chosen[m.id].map { ["id": m.id, "at": $0] }
@@ -273,9 +417,6 @@ final class DoorModel: ObservableObject {
         if !picked.isEmpty { push["moments"] = picked }
         let pushBody = push
         Task { _ = try? await api.savePushPrefs(pushBody) }
-        model.forgetInvite()
-        model.finishEntry()
-        reset(.fresh)
     }
 }
 
@@ -302,10 +443,18 @@ struct DoorShell<Page: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if let step { header(step) }
-            ScrollView { page().padding(.horizontal, 22).padding(.top, 6).padding(.bottom, 18) }
-                .scrollDismissesKeyboard(.interactively)
+            ScrollViewReader { proxy in
+                ScrollView { page().padding(.horizontal, 22).padding(.top, 6).padding(.bottom, 18) }
+                    .scrollDismissesKeyboard(.interactively)
+                    // A school's tray chip opens its row (§920): brought to the middle.
+                    .onChange(of: door.collegeScroll) { _, id in
+                        guard let id else { return }
+                        withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("cs-" + id, anchor: .center) }
+                        door.collegeScroll = nil
+                    }
+            }
             VStack(spacing: 0) {
-                if showTray && !door.picks.isEmpty { DoorTray(picks: door.picks, logos: door.teamLogos) }
+                if showTray && !door.picks.isEmpty { DoorTray(door: door, picks: door.picks, logos: door.teamLogos) }
                 Button(action: onPrimary) {
                     ZStack {
                         if working { ProgressView().tint(FAMColor.ink) } else { Text(primary) }
@@ -381,26 +530,64 @@ struct DoorBackground: View {
 }
 
 /// The picked icons, a slot each, and the next empty one dashed (G7).
+/// College Sports picks share one chip per school (§920, PLAN 3.4: five
+/// Alabama sports are one Alabama chip); a tap on it opens that school.
 struct DoorTray: View {
+    @ObservedObject var door: DoorModel
     let picks: [DoorPick]
     /// The tree's team logos (`DoorModel.teamLogos`): a picked team's slot
     /// wears its logo, the glyph back if the file fails (§822, `trayHTML`).
     var logos: [String: String] = [:]
 
+    private struct Slot: Hashable {
+        let key: String
+        let pick: DoorPick
+        let school: String?
+    }
+
+    private var slots: [Slot] {
+        var seen = Set<String>(), out: [Slot] = []
+        for p in picks {
+            let school = door.collegeOf(p.label)
+            let key = school.map { "cs-" + $0 } ?? p.label.lowercased()
+            if seen.insert(key).inserted { out.append(Slot(key: key, pick: p, school: school)) }
+        }
+        return out
+    }
+
     var body: some View {
+        let shown = slots
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(picks, id: \.self) { p in
-                    TeamLogoIcon(logo: logos[p.label.lowercased()] ?? "", side: 34) {
-                        SubjectIcon(name: p.icon, size: 18)
-                            .foregroundStyle(FAMColor.copper)
-                            .frame(width: 34, height: 34)
-                            .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
+                ForEach(shown, id: \.key) { slot in
+                    if let id = slot.school {
+                        Button { door.collegeFocus = id } label: {
+                            if id == DoorModel.nationalID {
+                                SubjectIcon(name: "football", size: 18)
+                                    .foregroundStyle(DoorIconGradient.picked)
+                                    .frame(width: 34, height: 34)
+                                    .background(FAMColor.surface, in: Circle())
+                            } else {
+                                SchoolLogo(school: door.collegeIndex.schools[id], side: 34)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        .accessibilityLabel(id == DoorModel.nationalID ? "College Sports"
+                                            : (door.collegeIndex.schools[id]?.displayName ?? slot.pick.label))
+                        .accessibilityHint("Shows its sports")
+                    } else {
+                        TeamLogoIcon(logo: logos[slot.pick.label.lowercased()] ?? "", side: 34) {
+                            SubjectIcon(name: slot.pick.icon, size: 18)
+                                .foregroundStyle(DoorIconGradient.picked)
+                                .frame(width: 34, height: 34)
+                                .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
+                        }
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        .accessibilityLabel(slot.pick.label)
                     }
-                    .transition(.scale(scale: 0.8).combined(with: .opacity))
-                    .accessibilityLabel(p.label)
                 }
-                ForEach(0..<max(1, 5 - picks.count), id: \.self) { _ in
+                ForEach(0..<max(1, 5 - shown.count), id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 10)
                         .strokeBorder(FAMColor.borderStrong, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                         .frame(width: 34, height: 34)
@@ -468,14 +655,13 @@ struct DoorFront: View {
                     PromisePage(getStarted: { start(.fresh) }, invite: { askingCode = true }, logIn: logIn)
                         .transition(Self.push)
                 }
-            case .topics?:
-                DoorTopicsStep(door: door, back: { go(nil) }, next: { go(.moments) })
-                    .transition(Self.push)
-            case .moments?:
-                DoorMomentsStep(door: door, back: { go(.topics) }, next: { go(.account) })
+            case .topics?, .moments?:
+                // No free ears before the account (phase 2): they follow
+                // the first listen.
+                DoorTopicsStep(door: door, back: { go(nil) }, next: { go(.account) })
                     .transition(Self.push)
             case .account?, .profile?:
-                DoorAccountStep(door: door, back: { go(door.flow == .invite ? nil : .moments) })
+                DoorAccountStep(door: door, back: { go(door.flow == .invite ? nil : .topics) })
                     .transition(Self.push)
             }
         }
@@ -547,12 +733,22 @@ struct DoorFront: View {
 
 /// 01-S2: the promise. Initials only - an illustration, never anybody's
 /// account (`no-dead-controls`); the pill says no count.
+///
+/// Sign in with Apple is offered the moment the app opens (the beta invite
+/// spec's phase 2): somebody who claimed a place with Apple on the invite
+/// page is signed in by one confirmation, the same Apple ID across FAM's
+/// app and website. Log in with email is the other way in, and keeps its
+/// password (the owner 12.16). Get Started, the waitlist's join, is a link
+/// under them: it was the biggest button, and a tester let in by email
+/// pressed it and made a second account (§744).
 struct PromisePage: View {
     let getStarted: () -> Void
     let invite: () -> Void
     let logIn: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var shown = false
+    @State private var problem = ""
+    @State private var working = false
 
     private let faces: [(String, UInt32, CGFloat, CGFloat, CGFloat)] = [
         ("M", 0xF4B24D, 0.5, 0.16, 64), ("J", 0x86D39A, 0.16, 0.10, 40), ("S", 0x9EC3F2, 0.84, 0.04, 40),
@@ -564,11 +760,8 @@ struct PromisePage: View {
             HStack {
                 Wordmark(size: 26).foregroundStyle(FAMColor.copper)
                 Spacer()
-                Button("Log In", action: logIn)
-                    .font(FAMFont.body(12.5, .semibold))
-                    .foregroundStyle(FAMColor.textMuted)
-                    .frame(minWidth: 44, minHeight: 44)
             }
+            .frame(minHeight: 44)
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
                     ForEach(faces.indices, id: \.self) { i in
@@ -604,10 +797,32 @@ struct PromisePage: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .opacity(shown ? 1 : 0).animation(.easeOut(duration: 0.24).delay(0.56), value: shown)
             Spacer(minLength: 24)
-            Button("Get Started", action: getStarted).buttonStyle(EntryButtonStyle(primary: true))
-            Button("I Have an Invite", action: invite)
-                .font(FAMFont.body(13, .semibold)).foregroundStyle(FAMColor.text)
-                .frame(maxWidth: .infinity, minHeight: 44).padding(.top, 4)
+            ProviderButtons(making: false, problem: $problem, working: $working,
+                            showGoogle: false, continues: true)
+            Button("Log in with email", action: logIn)
+                .buttonStyle(EntryButtonStyle(primary: false))
+                .disabled(working)
+                .padding(.top, 10)
+            if !problem.isEmpty {
+                Label(problem, systemImage: "exclamationmark.circle.fill")
+                    .font(FAMFont.body(12.5)).foregroundStyle(FAMColor.coral)
+                    .padding(.top, 8)
+            }
+            // Side by side, or stacked when larger text would squeeze them
+            // (`large-text`).
+            ViewThatFits {
+                HStack(spacing: 18) {
+                    Button("New to FAM? Get Started", action: getStarted)
+                    Button("I Have an Invite", action: invite)
+                }
+                VStack(spacing: 0) {
+                    Button("New to FAM? Get Started", action: getStarted).frame(minHeight: 44)
+                    Button("I Have an Invite", action: invite).frame(minHeight: 44)
+                }
+            }
+            .font(FAMFont.body(13, .semibold)).foregroundStyle(FAMColor.text)
+            .frame(maxWidth: .infinity, minHeight: 44).padding(.top, 4)
+            .disabled(working)
         }
         .padding(.horizontal, 22)
         .padding(.top, 8)
@@ -846,6 +1061,12 @@ struct DoorTopicsStep: View {
     @State private var open: Set<String> = []
     /// §747: the league chip picked on a sports world ("" is All).
     @State private var league = ""
+    /// §920: the one College Sports row open ("" none; `DoorModel.nationalID`
+    /// for the top row's national sports).
+    @State private var collegeOpen = ""
+    /// The search that last opened a school's row (`collegeSearch`).
+    @State private var collegeAutoFor = ""
+    private static let collegeLabel = "College Sports"
 
     /// A world's leagues, most teams first, as the web's `leaguesOf`: a
     /// league with fewer than four entries under it is not a chip.
@@ -904,6 +1125,14 @@ struct DoorTopicsStep: View {
             }
         }
         .task { await door.load(model.api) }
+        .onChange(of: door.collegeFocus) { _, id in
+            guard let id else { return }
+            door.collegeFocus = nil
+            withAnimation(.easeOut(duration: 0.2)) {
+                tab = "sports"; search = ""; league = Self.collegeLabel; collegeOpen = id
+            }
+            DispatchQueue.main.async { door.collegeScroll = id }
+        }
     }
 
     private var tabs: some View {
@@ -934,7 +1163,10 @@ struct DoorTopicsStep: View {
         let term = search.trimmingCharacters(in: .whitespaces)
         VStack(alignment: .leading, spacing: 0) {
             if !term.isEmpty {
-                let all = door.allLabels
+                collegeSearch(term)
+                // The schools come from College Sports (§920), not as the
+                // old league circles listed them.
+                let all = door.allLabels.filter { !door.collegeOld($0.label) }
                 let lower = term.lowercased()
                 let found = (all.filter { $0.label.lowercased().hasPrefix(lower) }
                              + all.filter { !$0.label.lowercased().hasPrefix(lower) && $0.label.lowercased().contains(lower) })
@@ -952,7 +1184,7 @@ struct DoorTopicsStep: View {
                 if !all.isEmpty { leagueChips(w, all) }
                 if !league.isEmpty && all.contains(league) {
                     let home = (w.subtopics ?? []).first { ($0.more ?? []).contains { $0.under == league } }
-                    row(league, home?.label ?? w.label, w.id)
+                    row(league, home?.label ?? w.label, w.id, quiet: true)
                     let teams = (w.subtopics ?? []).flatMap { $0.more ?? [] }.filter { $0.under == league }
                         .map(\.label).sorted { $0.lowercased() < $1.lowercased() }
                     // A league whose teams have logos is a grid of them, each
@@ -965,23 +1197,33 @@ struct DoorTopicsStep: View {
                         .padding(.top, 12)
                         .padding(.bottom, 6)
                     } else {
-                        ForEach(teams, id: \.self) { t in row(t, league, w.id) }
+                        ForEach(teams, id: \.self) { t in row(t, league, w.id, quiet: true) }
                     }
                 } else {
+                // §896: in a list where some rows open, one that does not
+                // keeps the arrow's room, so every + stands in one column;
+                // the arrow is drawn only on a subject with something under it.
+                let opens = (w.subtopics ?? []).contains { !($0.more ?? []).isEmpty }
                 ForEach(w.subtopics ?? [], id: \.label) { sub in
                     HStack(spacing: 0) {
-                        row(sub.label, w.label, w.id)
+                        row(sub.label, w.label, w.id, quiet: true)
                         if !(sub.more ?? []).isEmpty {
                             Button { toggleOpen(sub.label) } label: {
                                 Image(systemName: open.contains(sub.label) ? "minus" : "chevron.right")
                                     .foregroundStyle(FAMColor.textMuted).frame(width: 40, height: 44)
                             }
                             .accessibilityLabel("What is under \(sub.label)")
+                        } else if opens {
+                            Color.clear.frame(width: 40, height: 44).accessibilityHidden(true)
                         }
                     }
                     if open.contains(sub.label) {
                         ForEach(sub.more ?? [], id: \.label) { leaf in
-                            row(leaf.label, sub.label, w.id).padding(.leading, 22)
+                            HStack(spacing: 0) {
+                                row(leaf.label, sub.label, w.id, quiet: true)
+                                Color.clear.frame(width: 40, height: 44).accessibilityHidden(true)
+                            }
+                            .padding(.leading, 22)
                         }
                     }
                 }
@@ -1009,7 +1251,12 @@ struct DoorTopicsStep: View {
                 }
             }
         }
-        return out.sorted { $0.label.lowercased() < $1.label.lowercased() }
+        // A college side sorts by its conference's place first (12.14.26).
+        return out.sorted { a, b in
+            let ra = a.conference == nil ? Int.max : (a.conferenceRank ?? Int.max)
+            let rb = b.conference == nil ? Int.max : (b.conferenceRank ?? Int.max)
+            return ra != rb ? ra < rb : a.label.lowercased() < b.label.lowercased()
+        }
     }
 
     /// The leagues (marked by the server) wherever the tree has them, then
@@ -1028,15 +1275,22 @@ struct DoorTopicsStep: View {
                 leagues.append(m.label)
             }
         }
+        // College Sports stands in for the college league circles (§920),
+        // and for the tree's own subject of that name.
+        if door.college != nil {
+            leagues = leagues.filter { !door.collegeReplaced($0) } + [Self.collegeLabel]
+            sports = sports.filter { $0.lowercased() != Self.collegeLabel.lowercased() }
+        }
         return (leagues.sorted { $0.lowercased() < $1.lowercased() },
                 sports.sorted { $0.lowercased() < $1.lowercased() })
     }
 
     /// Leagues, then Sports, a circle each; or one subject opened: back to
-    /// the circles, its own row, then what is under it (a grid of logos
-    /// when its teams have them, §822).
+    /// the circles, its own row, then what is under it as rows, logo left.
     @ViewBuilder private func sportsView(_ w: FollowWorld) -> some View {
-        if !league.isEmpty {
+        if league == Self.collegeLabel, let c = door.college {
+            collegeView(w, c)
+        } else if !league.isEmpty {
             Button {
                 withAnimation(.easeOut(duration: 0.2)) { league = "" }
             } label: {
@@ -1049,32 +1303,44 @@ struct DoorTopicsStep: View {
             // A league's own row follows every game of it; a sport is
             // never followed whole (§841), so it has none - unless it was
             // followed before, and the row is how it is let go.
-            if isLeague(w, league) || door.picked(league) { row(league, w.label, w.id) }
+            // What is under it A to Z, one row each with its logo on the
+            // left (the owner's 12.13.26 packet II; it was a grid, §822).
+            // Rows on a tab carry no tab label, and where some open the rest
+            // keep the arrow's room (§896).
             let under = kids(w, league)
-            if under.contains(where: { !door.logoOf($0.label).isEmpty }) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
-                          spacing: 10) {
-                    ForEach(under, id: \.label) { t in teamCell(t.label, league, w.id) }
+            let opens = under.contains { !kids(w, $0.label).isEmpty }
+            if isLeague(w, league) || door.picked(league) {
+                HStack(spacing: 0) {
+                    row(league, w.label, w.id, quiet: true)
+                    if opens { Color.clear.frame(width: 40, height: 44).accessibilityHidden(true) }
                 }
-                .padding(.top, 12)
-                .padding(.bottom, 6)
-            } else {
-                ForEach(under, id: \.label) { k in
-                    let more = kids(w, k.label)
-                    HStack(spacing: 0) {
-                        row(k.label, league, w.id)
-                        if !more.isEmpty {
-                            Button { toggleOpen(k.label) } label: {
-                                Image(systemName: open.contains(k.label) ? "minus" : "chevron.right")
-                                    .foregroundStyle(FAMColor.textMuted).frame(width: 40, height: 44)
-                            }
-                            .accessibilityLabel("What is under \(k.label)")
+            }
+            // A college league is broken down by conference (the owner
+            // 12.14.26), a heading over each conference's schools.
+            ForEach(Array(under.enumerated()), id: \.element.label) { i, k in
+                let more = kids(w, k.label)
+                if let conf = k.conference, i == 0 || under[i - 1].conference != conf {
+                    section(conf)
+                }
+                HStack(spacing: 0) {
+                    row(k.label, league, w.id, quiet: true)
+                    if !more.isEmpty {
+                        Button { toggleOpen(k.label) } label: {
+                            Image(systemName: open.contains(k.label) ? "minus" : "chevron.right")
+                                .foregroundStyle(FAMColor.textMuted).frame(width: 40, height: 44)
                         }
+                        .accessibilityLabel("What is under \(k.label)")
+                    } else if opens {
+                        Color.clear.frame(width: 40, height: 44).accessibilityHidden(true)
                     }
-                    if open.contains(k.label) {
-                        ForEach(more, id: \.label) { m in
-                            row(m.label, k.label, w.id).padding(.leading, 22)
+                }
+                if open.contains(k.label) {
+                    ForEach(more, id: \.label) { m in
+                        HStack(spacing: 0) {
+                            row(m.label, k.label, w.id, quiet: true)
+                            Color.clear.frame(width: 40, height: 44).accessibilityHidden(true)
                         }
+                        .padding(.leading, 22)
                     }
                 }
             }
@@ -1089,6 +1355,209 @@ struct DoorTopicsStep: View {
                 circleGrid(c.sports, w)
             }
         }
+    }
+
+    // MARK: College Sports (§920, docs/college-sports/PLAN.md)
+
+    /// The one College Sports circle: the college football mark; ringed
+    /// when any school's sport is followed. A tap opens every school.
+    private func collegeCell(_ w: FollowWorld) -> some View {
+        let any = door.picks.contains { door.collegeOf($0.label) != nil }
+        return VStack(spacing: 9) {
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { league = Self.collegeLabel }
+            } label: {
+                SportCircle(logo: door.logoOf("College Football"), icon: "cap", on: any,
+                            lightDisc: !door.darkGrounds.contains("college football"))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("College Sports, opens every school")
+            .accessibilityAddTraits(any ? .isSelected : [])
+            Text(Self.collegeLabel)
+                .font(FAMFont.body(12.5, .medium))
+                .foregroundStyle(FAMColor.textMuted)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
+    }
+
+    /// Back to the circles; the College Sports row for the national
+    /// sports; each conference's heading over its schools, A to Z.
+    @ViewBuilder private func collegeView(_ w: FollowWorld, _ c: CollegeSports) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.2)) { league = ""; collegeOpen = "" }
+        } label: {
+            Text("\u{2039} All sports")
+                .font(FAMFont.body(12.5, .semibold))
+                .foregroundStyle(FAMColor.textMuted)
+                .frame(minHeight: 40)
+        }
+        .buttonStyle(.plain)
+        collegeRow(DoorModel.nationalID, w)
+        ForEach(c.groups, id: \.label) { g in
+            section(g.label)
+            // Lazy: 366 schools, each drawn as it scrolls in.
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(g.schools, id: \.id) { s in collegeRow(s.id, w) }
+            }
+        }
+    }
+
+    /// A school's row: its circle, its name, and a (+) that says how much
+    /// of it is followed - +, the count, or a check. A tap opens its
+    /// sports below it, closing the one open; it follows nothing itself.
+    @ViewBuilder private func collegeRow(_ id: String, _ w: FollowWorld) -> some View {
+        let national = id == DoorModel.nationalID
+        let school = national ? nil : door.collegeIndex.schools[id]
+        let name = national ? Self.collegeLabel : (school?.displayName ?? "")
+        let items = door.collegeTopics(id)
+        let n = door.collegeCount(id)
+        let isOpen = collegeOpen == id
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            withAnimation(.easeOut(duration: 0.2)) { collegeOpen = isOpen ? "" : id }
+        } label: {
+            HStack(spacing: 12) {
+                if national {
+                    TeamLogoIcon(logo: door.logoOf("College Football"), side: 34) {
+                        SubjectIcon(name: "football", size: 20)
+                            .foregroundStyle(n > 0 ? AnyShapeStyle(DoorIconGradient.picked) : AnyShapeStyle(DoorIconGradient.quiet))
+                            .frame(width: 34, height: 34)
+                    }
+                } else {
+                    SchoolLogo(school: school, side: 34)
+                }
+                Text(name).font(FAMFont.body(14, n > 0 ? .semibold : .medium))
+                    .foregroundStyle(n > 0 ? FAMColor.text : FAMColor.textMuted)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                if n > 0 && n < items.count {
+                    Text("\(n)")
+                        .font(FAMFont.body(12.5, .bold))
+                        .foregroundStyle(FAMColor.ink)
+                        .frame(width: 28, height: 28)
+                        .background(FAMColor.copper, in: Circle())
+                        .transition(.scale.combined(with: .opacity))
+                } else {
+                    DoorCheck(on: n > 0)
+                }
+            }
+            .padding(.vertical, 9)
+            .frame(minHeight: 54)
+            .contentShape(Rectangle())
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(isOpen ? .clear : FAMColor.border).frame(height: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .id("cs-" + id)
+        .accessibilityLabel(name + (n > 0 ? ", \(n) followed" : ""))
+        .accessibilityHint(isOpen ? "Closes its sports" : "Opens its sports")
+        if isOpen {
+            collegeDrop(id, name: name, items: items, national: national, world: w.id)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+    }
+
+    /// The sports a row opens to, indented below it: All sports, then each
+    /// of its own sports, every one its own follow (PLAN 3.3).
+    private func collegeDrop(_ id: String, name: String, items: [DoorModel.CollegeItem],
+                             national: Bool, world: String) -> some View {
+        let all = !items.isEmpty && items.allSatisfy { door.picked($0.topic) }
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeOut(duration: 0.15)) {
+                    for t in items where door.picked(t.topic) == all {
+                        door.toggle(t.topic, kicker: name, world: world)
+                    }
+                }
+            } label: {
+                HStack {
+                    Text("All sports").font(FAMFont.body(13.5, .semibold)).foregroundStyle(FAMColor.copper)
+                    Spacer(minLength: 8)
+                    DoorCheck(on: all)
+                }
+                .frame(minHeight: 44).contentShape(Rectangle())
+                .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("All sports for \(name)")
+            .accessibilityAddTraits(all ? .isSelected : [])
+            ForEach(items, id: \.topic) { t in
+                let on = door.picked(t.topic)
+                Button {
+                    withAnimation(.easeOut(duration: 0.15)) { door.toggle(t.topic, kicker: name, world: world) }
+                } label: {
+                    HStack {
+                        Text(national ? "\(t.label) \u{2014} national" : t.label)
+                            .font(FAMFont.body(13.5, on ? .semibold : .medium))
+                            .foregroundStyle(on ? FAMColor.text : FAMColor.textMuted)
+                        Spacer(minLength: 8)
+                        DoorCheck(on: on)
+                    }
+                    .frame(minHeight: 44).contentShape(Rectangle())
+                    .overlay(alignment: .bottom) {
+                        if t.topic != items.last?.topic { Rectangle().fill(FAMColor.border).frame(height: 1) }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(national ? "\(t.label), national" : "\(name) \(t.label)")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(.leading, 46)
+        .padding(.bottom, 6)
+        .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
+    }
+
+    /// Search (PLAN 3.2): a school by its name or nickname, the web's
+    /// `csSearch`; a sport's name at the end ("alabama softball") opens
+    /// that school's sports.
+    @ViewBuilder private func collegeSearch(_ term: String) -> some View {
+        if let c = door.college {
+            let hits = collegeHits(term, c)
+            if !hits.schools.isEmpty {
+                section(Self.collegeLabel)
+                ForEach(hits.schools, id: \.id) { s in collegeRow(s.id, door.tree.first { $0.id == "sports" } ?? FollowWorld(id: "sports", label: "Sports", subtopics: [])) }
+                    .onAppear {
+                        // Once per typed search: the row can still be closed.
+                        if let open = hits.open, collegeAutoFor != term { collegeOpen = open; collegeAutoFor = term }
+                    }
+            }
+        }
+    }
+
+    private func collegeHits(_ term: String, _ c: CollegeSports) -> (schools: [CollegeSchool], open: String?) {
+        var q = CollegeSports.fold(term)
+        var sport: CollegeSport?
+        for s in c.sports.sorted(by: { $0.word.count > $1.word.count }) {
+            // Men's basketball is "duke basketball" as often as not.
+            let words = ([s.word, s.label, s.short] + (s.key == "mbb" ? ["basketball"] : []))
+                .map(CollegeSports.fold).filter { !$0.isEmpty }
+            if let wd = words.first(where: { q == $0 || q.hasSuffix(" " + $0) }) {
+                sport = s
+                q = String(q.dropLast(wd.count)).trimmingCharacters(in: .whitespaces)
+                break
+            }
+        }
+        guard !q.isEmpty else { return ([], nil) }
+        var ranked: [(CollegeSchool, Int)] = []
+        for g in c.groups {
+            for s in g.schools {
+                var rank = -1
+                for n in s.names ?? [] {
+                    if n == q { rank = max(rank, 2) }
+                    else if n.hasPrefix(q) { rank = max(rank, 1) }
+                    else if (" " + n).contains(" " + q) { rank = max(rank, 0) }
+                }
+                if rank >= 0 && (sport == nil || s.sports.contains(sport!.key)) { ranked.append((s, rank)) }
+            }
+        }
+        let top = ranked.enumerated().sorted { a, b in
+            a.element.1 != b.element.1 ? a.element.1 > b.element.1 : a.offset < b.offset
+        }.prefix(8).map { $0.element }
+        let open = (sport != nil && (top.first?.1 ?? -1) >= 1) ? top.first?.0.id : nil
+        return (top.map { $0.0 }, open)
     }
 
     private func circleGrid(_ labels: [String], _ w: FollowWorld) -> some View {
@@ -1112,9 +1581,18 @@ struct DoorTopicsStep: View {
     /// One circle: a tap opens what is under it, and a circle that opens
     /// has no check - a sport is never followed whole (§841). A subject
     /// with nothing under it is followed by the tap, its check in the corner.
-    private func sportCell(_ label: String, _ w: FollowWorld) -> some View {
+    @ViewBuilder private func sportCell(_ label: String, _ w: FollowWorld) -> some View {
+        if label == Self.collegeLabel && door.college != nil {
+            collegeCell(w)
+        } else {
+            plainCell(label, w)
+        }
+    }
+
+    private func plainCell(_ label: String, _ w: FollowWorld) -> some View {
         let on = door.picked(label)
-        let opens = !kids(w, label).isEmpty
+        // A league always opens, to its teams (the owner's 12.13.26 packet II).
+        let opens = !kids(w, label).isEmpty || isLeague(w, label)
         return VStack(spacing: 9) {
             Button {
                 if opens {
@@ -1123,7 +1601,7 @@ struct DoorTopicsStep: View {
                     withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: w.label, world: w.id) }
                 }
             } label: {
-                SportCircle(logo: door.logoOf(label), icon: DoorModel.icon(label, world: w.id), on: on,
+                SportCircle(logo: door.logoOf(label), icon: door.iconFor(label, world: w.id), on: on,
                             lightDisc: !door.darkGrounds.contains(label.lowercased()))
             }
             .buttonStyle(.plain)
@@ -1186,23 +1664,30 @@ struct DoorTopicsStep: View {
         .padding(.top, 16).padding(.bottom, 4)
     }
 
-    private func row(_ label: String, _ kicker: String, _ world: String) -> some View {
+    /// `quiet` (§896): a row on a tab draws no small label - it was the
+    /// tab's own name on every row. It stays where rows come from every
+    /// tab (For You, search).
+    private func row(_ label: String, _ kicker: String, _ world: String, quiet: Bool = false) -> some View {
         let on = door.picked(label)
         return Button {
             withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: kicker, world: world) }
         } label: {
             HStack(spacing: 12) {
                 // A team's logo on a light disc in the icon box (§822,
-                // `icoHTML`); its drawing back if the file fails.
+                // `icoHTML`), in its colours whatever the state; its drawing
+                // back if the file fails. A drawing has no box (§897, Mix I):
+                // grey until picked, then the FAM gradient.
                 TeamLogoIcon(logo: door.logoOf(label), side: 34) {
-                    SubjectIcon(name: DoorModel.icon(label, world: world), size: 18)
-                        .foregroundStyle(FAMColor.copper)
+                    SubjectIcon(name: door.iconFor(label, world: world), size: 20)
+                        .foregroundStyle(on ? AnyShapeStyle(DoorIconGradient.picked) : AnyShapeStyle(DoorIconGradient.quiet))
                         .frame(width: 34, height: 34)
-                        .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(kicker.uppercased()).font(FAMFont.mono(8.5)).tracking(1.2).foregroundStyle(FAMColor.textFaint)
-                    Text(label).font(FAMFont.body(14, .semibold)).foregroundStyle(FAMColor.text)
+                    if !quiet {
+                        Text(kicker.uppercased()).font(FAMFont.mono(8.5)).tracking(1.2).foregroundStyle(FAMColor.textFaint)
+                    }
+                    Text(label).font(FAMFont.body(14, on ? .semibold : .medium))
+                        .foregroundStyle(on ? FAMColor.text : FAMColor.textMuted)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 8)
@@ -1226,7 +1711,7 @@ struct DoorTopicsStep: View {
         } label: {
             VStack(spacing: 8) {
                 TeamLogoIcon(logo: door.logoOf(label), side: 58) {
-                    SubjectIcon(name: DoorModel.icon(label, world: world), size: 24)
+                    SubjectIcon(name: door.iconFor(label, world: world), size: 24)
                         .foregroundStyle(FAMColor.copper)
                         .frame(width: 58, height: 58)
                         .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
@@ -1308,20 +1793,43 @@ struct SportCircle: View {
 }
 
 /// G8: a ring with a + that fills copper and draws a tick.
+/// The + (§896): open, a ring the eye finds with a + in the text's colour;
+/// picked, copper with a tick, and a pop as it fills (in, past, home, 180
+/// ms, the web's `codePop`); with reduced motion, no pop.
 struct DoorCheck: View {
     let on: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pop: CGFloat = 1
     var body: some View {
         ZStack {
             Circle().fill(on ? FAMColor.copper : .clear)
-            Circle().stroke(on ? FAMColor.copper : FAMColor.borderStrong, lineWidth: 1.5)
+            Circle().stroke(on ? FAMColor.copper : FAMColor.textFaint, lineWidth: 1.6)
             Image(systemName: on ? "checkmark" : "plus")
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(on ? FAMColor.ink : FAMColor.textMuted)
+                .foregroundStyle(on ? FAMColor.ink : FAMColor.text)
                 .transition(.scale.combined(with: .opacity))
         }
-        .frame(width: 26, height: 26)
+        .frame(width: 28, height: 28)
+        .scaleEffect(pop)
         .animation(.easeOut(duration: 0.15), value: on)
+        .onChange(of: on) { _, now in
+            guard now, !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 0.06)) { pop = 0.85 }
+            withAnimation(.spring(response: 0.18, dampingFraction: 0.55).delay(0.06)) { pop = 1 }
+        }
     }
+}
+
+/// A topic's drawing in the picker (§897, the web's `--ico-*`): quiet grey
+/// until picked, then copper to rose to violet, top left to bottom right.
+enum DoorIconGradient {
+    // The door is dark in either appearance (§735), so dark's colours only.
+    static let quiet = Color(hex: 0xCFC8DE)
+    static let picked = LinearGradient(
+        stops: [.init(color: Color(hex: 0xF2C46B), location: 0),
+                .init(color: Color(hex: 0xE88FA8), location: 0.55),
+                .init(color: Color(hex: 0x9F8CF0), location: 1)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 /// When do you have a free ear? (01-S4): the moments they listen; the one
@@ -1330,11 +1838,16 @@ struct DoorMomentsStep: View {
     @ObservedObject var door: DoorModel
     var back: (() -> Void)?
     let next: () -> Void
+    /// Asked on its own after the first listen (`FreeEarsSheet`, phase 2):
+    /// no step bars and no tray, Done and "Not now".
+    var alone = false
+    var notNow: (() -> Void)?
     @State private var editing: String?
 
     var body: some View {
-        DoorShell(door: door, step: .moments, back: back, skip: next, showTray: true,
-                  primary: "Continue", onPrimary: next) {
+        DoorShell(door: door, step: alone ? nil : .moments, back: back, skip: next, showTray: !alone,
+                  primary: alone ? "Done" : "Continue", onPrimary: next,
+                  secondary: alone ? "Not now" : nil, onSecondary: alone ? notNow : nil) {
             VStack(alignment: .leading, spacing: 9) {
                 DoorHeadline(lines: ["When do you have", "a free ear?"])
                 Text("Your FAM is written before the first one, and we\u{2019}ll tell you when it\u{2019}s ready. Change it anytime in Settings.")
@@ -1575,7 +2088,7 @@ struct DoorAccountStep: View {
                     // straight in: what this run picked is still theirs,
                     // plus what they followed (the web's `save`).
                     if door.guestStepsDone && model.stage == .ready && model.entry == nil {
-                        await door.arrive(model)
+                        await door.arrive(model, welcome: false)
                     }
                 } else if joining {
                     // The waitlist's join: the email and an invite's code.
@@ -1598,8 +2111,8 @@ struct DoorAccountStep: View {
 // MARK: - Signed in: the door's remaining steps
 
 /// After Who are you?, the steps a run still owes: an invite's or a let-in
-/// member's topics and free ears; a fresh download's were done before the
-/// account, so it goes straight in.
+/// member's topics; a fresh download's were done before the account, so it
+/// goes straight to the welcome screen.
 struct DoorSignedIn: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject var door: DoorModel
@@ -1609,11 +2122,10 @@ struct DoorSignedIn: View {
     var body: some View {
         ZStack {
             switch step {
-            case .moments?:
-                DoorMomentsStep(door: door, back: { go(.topics) }, next: { arrive() })
-                    .transition(DoorFront.push)
             case .topics?:
-                DoorTopicsStep(door: door, back: nil, next: { go(.moments) })
+                // Then the welcome screen and the first brief (phase 2); the
+                // free ears follow the first listen.
+                DoorTopicsStep(door: door, back: nil, next: { arrive() })
                     .transition(DoorFront.push)
             default:
                 DoorBackground().ignoresSafeArea()

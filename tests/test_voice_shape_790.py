@@ -47,7 +47,8 @@ def test_on_it_is_one_bullet_among_the_format_rules(monkeypatch):
     assert rules.replace(sg.VOICE_SHAPE_NOTE, "") == sg.SYSTEM_PROMPT
     # After the sentence-length rule, before the next format rule.
     before, _, after = rules.partition(sg.VOICE_SHAPE_NOTE)
-    assert before.endswith('"six hundred twelve yards".\n')
+    # After the figures rule (digits since §930, decision D2).
+    assert before.endswith(sg.NUMBERS_RULE + "\n")
     assert after.startswith("- No greeting, no sign-off")
     # Fixed text, so the cached block is the same from call to call.
     assert sg.system_prompt() == sg.system_prompt() != plain

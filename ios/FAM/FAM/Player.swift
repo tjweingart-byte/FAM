@@ -53,6 +53,11 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
     @Published private(set) var title = ""
     /// The episode's picture, when it has one.
     @Published private(set) var picture: URL?
+    /// The lock screen's title and picture (`showOnLockScreen`).
+    private var lockTitle = ""
+    private var artworkURL: URL?
+    private var artwork: MPMediaItemArtwork?
+    private var artworkTask: Task<Void, Never>?
     /// Why the last episode could not play, in the server's words.
     @Published private(set) var problem = ""
     /// Seconds of this episode heard so far.
@@ -117,6 +122,11 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
     /// explained; "" otherwise, so the app says "Could not generate that
     /// briefing" (`onGenerationFailed`).
     private(set) var failureWords = ""
+    /// The stream ended cleanly with no end marker (§903): the server
+    /// writes it only after the whole episode, so the rest broke. What
+    /// arrived plays out, then the listener is told it broke off - never a
+    /// finished episode.
+    private var brokeOff = false
 
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
@@ -225,6 +235,8 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         generation += 1
         self.title = title
         self.picture = picture
+        lockTitle = ""
+        loadArtwork(picture)
         problem = ""
         // Opus as the web asks, unless this phone has shown it cannot.
         self.request = Self.opusBroken ? Self.asking(request, fmt: "pcm", link: false, linkFailed: false) : request
@@ -233,7 +245,7 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         epoch += 1; base = 0; next = 0; outstanding = 0; lastFrame = 0
         streamDone = false; started = false; retries = 0
         refusedResponse = nil; refusalBody = Data()
-        refusal = nil; failureWords = ""
+        refusal = nil; failureWords = ""; brokeOff = false
         position = 0; arrived = 0
         listenedBefore = listened
         guard activateSession() else { return }
@@ -266,6 +278,8 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         generation += 1
         self.title = title
         self.picture = picture
+        lockTitle = ""
+        loadArtwork(picture)
         problem = ""
         request = nil
         resetWire()
@@ -273,7 +287,7 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         epoch += 1; base = 0; next = 0; outstanding = 0; lastFrame = 0
         streamDone = false; started = false; retries = 0
         refusedResponse = nil; refusalBody = Data()
-        refusal = nil; failureWords = ""
+        refusal = nil; failureWords = ""; brokeOff = false
         position = 0; arrived = 0
         listenedBefore = listened
         guard activateSession() else { return }
@@ -573,6 +587,10 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         if bytesTaken == 0 {
             fail("the server sent no audio")
             return
+        }
+        if wire == .opus && finalLength < 0 {
+            brokeOff = true
+            log("the stream ended at \(fmt(arrived)) with no end marker: it broke off")
         }
         streamDone = true
         complete = true
@@ -898,6 +916,14 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         // Only an ending if the clock got there; resume() calls this for an
         // episode that was paused within its last buffer.
         guard reachedEnd() || lastFrame >= samples.count - Int(sampleRate / 4) else { return }
+        if brokeOff {
+            // Everything that arrived has been heard; now say it broke off,
+            // in the web player's words (`giveUp`, §685).
+            brokeOff = false
+            failureWords = "The connection dropped part-way through, so this episode stops here."
+            fail("the stream broke off at \(fmt(arrived))")
+            return
+        }
         lastFrame = samples.count
         position = Double(samples.count) / sampleRate
         listened = listenedBefore + position
@@ -1051,18 +1077,60 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
         }
     }
 
+    /// What the player screen shows (`NowPlayingModel`'s title and
+    /// picture), for the lock screen and Control Center. An empty title
+    /// keeps the one the episode was asked for.
+    func showOnLockScreen(title: String, picture: URL?) {
+        lockTitle = title
+        loadArtwork(picture ?? self.picture)
+        nowPlaying()
+    }
+
+    /// Fetches the picture once per address and hands it to the lock
+    /// screen, cropped square from the middle (the player's is 4:3). A
+    /// picture that does not arrive leaves the square empty, as before.
+    private func loadArtwork(_ url: URL?) {
+        guard url != artworkURL else { return }
+        artworkURL = url
+        artwork = nil
+        artworkTask?.cancel()
+        guard let url else { return }
+        artworkTask = Task { [weak self] in
+            guard let (data, response) = try? await URLSession.shared.data(from: url),
+                  (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
+                  let image = UIImage(data: data),
+                  let square = Self.squared(image) else { return }
+            await MainActor.run {
+                guard let self, !Task.isCancelled, self.artworkURL == url else { return }
+                self.artwork = MPMediaItemArtwork(boundsSize: square.size) { _ in square }
+                self.nowPlaying()
+            }
+        }
+    }
+
+    private static func squared(_ image: UIImage) -> UIImage? {
+        let side = min(image.size.width, image.size.height)
+        guard side > 0 else { return nil }
+        let origin = CGPoint(x: (side - image.size.width) / 2, y: (side - image.size.height) / 2)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = image.scale
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
+            .image { _ in image.draw(at: origin) }
+    }
+
     private func nowPlaying() {
         guard phase != .idle else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return
         }
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: title,
+            MPMediaItemPropertyTitle: lockTitle.isEmpty ? title : lockTitle,
             MPMediaItemPropertyArtist: "FAM",
             MPNowPlayingInfoPropertyElapsedPlaybackTime: position,
             MPNowPlayingInfoPropertyPlaybackRate: phase == .playing ? rate : 0.0,
         ]
         info[MPMediaItemPropertyPlaybackDuration] = total
+        if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 

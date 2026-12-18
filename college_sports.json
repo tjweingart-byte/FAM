@@ -1,0 +1,3505 @@
+{
+  "meta": {
+    "season": "2026-27",
+    "as_of": "2026-12-15",
+    "scope": "All 138 FBS football schools, plus the non-FBS full members of the FBS conferences (Gonzaga, Wichita State, UC Davis, Grand Canyon) and the Big East.",
+    "school_count": 152,
+    "fbs_count": 138,
+    "notes": [
+      "picker_group is the conference heading the school appears under in the picker.",
+      "primary_conference is where the school's non-football sports play.",
+      "football is null when the school has no varsity football.",
+      "Entries with needs_review were not confirmed line-by-line against a sponsorship table.",
+      "sports[].national is the topic a national (no-school) follow of that sport is saved as; football and men's basketball keep the names the old league circles were followed by."
+    ]
+  },
+  "sports": [
+    {
+      "key": "football",
+      "label": "Football",
+      "short": "FB",
+      "order": 1,
+      "national": "College Football"
+    },
+    {
+      "key": "mbb",
+      "label": "Men's Basketball",
+      "short": "MBB",
+      "order": 2,
+      "national": "College Basketball"
+    },
+    {
+      "key": "wbb",
+      "label": "Women's Basketball",
+      "short": "WBB",
+      "order": 3,
+      "national": "Women's College Basketball"
+    },
+    {
+      "key": "baseball",
+      "label": "Baseball",
+      "short": "BSB",
+      "order": 4,
+      "national": "College Baseball"
+    },
+    {
+      "key": "softball",
+      "label": "Softball",
+      "short": "SB",
+      "order": 5,
+      "national": "College Softball"
+    },
+    {
+      "key": "wvb",
+      "label": "Women's Volleyball",
+      "short": "WVB",
+      "order": 6,
+      "national": "Women's College Volleyball"
+    },
+    {
+      "key": "msoc",
+      "label": "Men's Soccer",
+      "short": "MSOC",
+      "order": 7,
+      "national": "Men's College Soccer"
+    },
+    {
+      "key": "wsoc",
+      "label": "Women's Soccer",
+      "short": "WSOC",
+      "order": 8,
+      "national": "Women's College Soccer"
+    },
+    {
+      "key": "mhockey",
+      "label": "Men's Ice Hockey",
+      "short": "MIH",
+      "order": 9,
+      "national": "Men's College Hockey"
+    },
+    {
+      "key": "whockey",
+      "label": "Women's Ice Hockey",
+      "short": "WIH",
+      "order": 10,
+      "national": "Women's College Hockey"
+    },
+    {
+      "key": "mlax",
+      "label": "Men's Lacrosse",
+      "short": "MLAX",
+      "order": 11,
+      "national": "Men's College Lacrosse"
+    },
+    {
+      "key": "wlax",
+      "label": "Women's Lacrosse",
+      "short": "WLAX",
+      "order": 12,
+      "national": "Women's College Lacrosse"
+    },
+    {
+      "key": "wrestling",
+      "label": "Wrestling",
+      "short": "WR",
+      "order": 13,
+      "national": "College Wrestling"
+    },
+    {
+      "key": "wgym",
+      "label": "Women's Gymnastics",
+      "short": "WGYM",
+      "order": 14,
+      "national": "Women's College Gymnastics"
+    }
+  ],
+  "picker_group_order": [
+    "SEC",
+    "Big Ten",
+    "Big 12",
+    "ACC",
+    "Pac-12",
+    "American",
+    "Mountain West",
+    "Sun Belt",
+    "MAC",
+    "Conference USA",
+    "Big East"
+  ],
+  "schools": [
+    {
+      "id": "alabama",
+      "school": "Alabama",
+      "nickname": "Crimson Tide",
+      "display_name": "Alabama Crimson Tide",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "arkansas",
+      "school": "Arkansas",
+      "nickname": "Razorbacks",
+      "display_name": "Arkansas Razorbacks",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "auburn",
+      "school": "Auburn",
+      "nickname": "Tigers",
+      "display_name": "Auburn Tigers",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "florida",
+      "school": "Florida",
+      "nickname": "Gators",
+      "display_name": "Florida Gators",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wlax",
+        "wgym"
+      ]
+    },
+    {
+      "id": "georgia",
+      "school": "Georgia",
+      "nickname": "Bulldogs",
+      "display_name": "Georgia Bulldogs",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "kentucky",
+      "school": "Kentucky",
+      "nickname": "Wildcats",
+      "display_name": "Kentucky Wildcats",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "lsu",
+      "school": "LSU",
+      "nickname": "Tigers",
+      "display_name": "LSU Tigers",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "mississippi-state",
+      "school": "Mississippi State",
+      "nickname": "Bulldogs",
+      "display_name": "Mississippi State Bulldogs",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "missouri",
+      "school": "Missouri",
+      "nickname": "Tigers",
+      "display_name": "Missouri Tigers",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "oklahoma",
+      "school": "Oklahoma",
+      "nickname": "Sooners",
+      "display_name": "Oklahoma Sooners",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "ole-miss",
+      "school": "Ole Miss",
+      "nickname": "Rebels",
+      "display_name": "Ole Miss Rebels",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "south-carolina",
+      "school": "South Carolina",
+      "nickname": "Gamecocks",
+      "display_name": "South Carolina Gamecocks",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "tennessee",
+      "school": "Tennessee",
+      "nickname": "Volunteers",
+      "display_name": "Tennessee Volunteers",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "texas",
+      "school": "Texas",
+      "nickname": "Longhorns",
+      "display_name": "Texas Longhorns",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "texas-aandm",
+      "school": "Texas A&M",
+      "nickname": "Aggies",
+      "display_name": "Texas A&M Aggies",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "vanderbilt",
+      "school": "Vanderbilt",
+      "nickname": "Commodores",
+      "display_name": "Vanderbilt Commodores",
+      "picker_group": "SEC",
+      "primary_conference": "SEC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "SEC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "illinois",
+      "school": "Illinois",
+      "nickname": "Fighting Illini",
+      "display_name": "Illinois Fighting Illini",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "indiana",
+      "school": "Indiana",
+      "nickname": "Hoosiers",
+      "display_name": "Indiana Hoosiers",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "iowa",
+      "school": "Iowa",
+      "nickname": "Hawkeyes",
+      "display_name": "Iowa Hawkeyes",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "maryland",
+      "school": "Maryland",
+      "nickname": "Terrapins",
+      "display_name": "Maryland Terrapins",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mlax",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "michigan",
+      "school": "Michigan",
+      "nickname": "Wolverines",
+      "display_name": "Michigan Wolverines",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "mlax",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "michigan-state",
+      "school": "Michigan State",
+      "nickname": "Spartans",
+      "display_name": "Michigan State Spartans",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "minnesota",
+      "school": "Minnesota",
+      "nickname": "Golden Gophers",
+      "display_name": "Minnesota Golden Gophers",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "mhockey",
+        "whockey",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "nebraska",
+      "school": "Nebraska",
+      "nickname": "Cornhuskers",
+      "display_name": "Nebraska Cornhuskers",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "northwestern",
+      "school": "Northwestern",
+      "nickname": "Wildcats",
+      "display_name": "Northwestern Wildcats",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "ohio-state",
+      "school": "Ohio State",
+      "nickname": "Buckeyes",
+      "display_name": "Ohio State Buckeyes",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "whockey",
+        "mlax",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "oregon",
+      "school": "Oregon",
+      "nickname": "Ducks",
+      "display_name": "Oregon Ducks",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "penn-state",
+      "school": "Penn State",
+      "nickname": "Nittany Lions",
+      "display_name": "Penn State Nittany Lions",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "whockey",
+        "mlax",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "purdue",
+      "school": "Purdue",
+      "nickname": "Boilermakers",
+      "display_name": "Purdue Boilermakers",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "rutgers",
+      "school": "Rutgers",
+      "nickname": "Scarlet Knights",
+      "display_name": "Rutgers Scarlet Knights",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mlax",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "ucla",
+      "school": "UCLA",
+      "nickname": "Bruins",
+      "display_name": "UCLA Bruins",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "usc",
+      "school": "USC",
+      "nickname": "Trojans",
+      "display_name": "USC Trojans",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "washington",
+      "school": "Washington",
+      "nickname": "Huskies",
+      "display_name": "Washington Huskies",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wgym"
+      ],
+      "needs_review": "Women's gymnastics added from general knowledge; the extracted table row count was one short."
+    },
+    {
+      "id": "wisconsin",
+      "school": "Wisconsin",
+      "nickname": "Badgers",
+      "display_name": "Wisconsin Badgers",
+      "picker_group": "Big Ten",
+      "primary_conference": "Big Ten",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big Ten"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "whockey",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "arizona",
+      "school": "Arizona",
+      "nickname": "Wildcats",
+      "display_name": "Arizona Wildcats",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "arizona-state",
+      "school": "Arizona State",
+      "nickname": "Sun Devils",
+      "display_name": "Arizona State Sun Devils",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "mhockey",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "baylor",
+      "school": "Baylor",
+      "nickname": "Bears",
+      "display_name": "Baylor Bears",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "byu",
+      "school": "BYU",
+      "nickname": "Cougars",
+      "display_name": "BYU Cougars",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "cincinnati",
+      "school": "Cincinnati",
+      "nickname": "Bearcats",
+      "display_name": "Cincinnati Bearcats",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "colorado",
+      "school": "Colorado",
+      "nickname": "Buffaloes",
+      "display_name": "Colorado Buffaloes",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "wvb",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "houston",
+      "school": "Houston",
+      "nickname": "Cougars",
+      "display_name": "Houston Cougars",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "iowa-state",
+      "school": "Iowa State",
+      "nickname": "Cyclones",
+      "display_name": "Iowa State Cyclones",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "kansas",
+      "school": "Kansas",
+      "nickname": "Jayhawks",
+      "display_name": "Kansas Jayhawks",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "kansas-state",
+      "school": "Kansas State",
+      "nickname": "Wildcats",
+      "display_name": "Kansas State Wildcats",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "oklahoma-state",
+      "school": "Oklahoma State",
+      "nickname": "Cowboys",
+      "display_name": "Oklahoma State Cowboys",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wsoc",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "tcu",
+      "school": "TCU",
+      "nickname": "Horned Frogs",
+      "display_name": "TCU Horned Frogs",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "texas-tech",
+      "school": "Texas Tech",
+      "nickname": "Red Raiders",
+      "display_name": "Texas Tech Red Raiders",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "ucf",
+      "school": "UCF",
+      "nickname": "Knights",
+      "display_name": "UCF Knights",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "utah",
+      "school": "Utah",
+      "nickname": "Utes",
+      "display_name": "Utah Utes",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "mlax",
+        "wgym"
+      ]
+    },
+    {
+      "id": "west-virginia",
+      "school": "West Virginia",
+      "nickname": "Mountaineers",
+      "display_name": "West Virginia Mountaineers",
+      "picker_group": "Big 12",
+      "primary_conference": "Big 12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Big 12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "boston-college",
+      "school": "Boston College",
+      "nickname": "Eagles",
+      "display_name": "Boston College Eagles",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "whockey",
+        "wlax"
+      ]
+    },
+    {
+      "id": "california",
+      "school": "California",
+      "nickname": "Golden Bears",
+      "display_name": "California Golden Bears",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax",
+        "wgym"
+      ]
+    },
+    {
+      "id": "clemson",
+      "school": "Clemson",
+      "nickname": "Tigers",
+      "display_name": "Clemson Tigers",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax",
+        "wgym"
+      ]
+    },
+    {
+      "id": "duke",
+      "school": "Duke",
+      "nickname": "Blue Devils",
+      "display_name": "Duke Blue Devils",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mlax",
+        "wlax",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "florida-state",
+      "school": "Florida State",
+      "nickname": "Seminoles",
+      "display_name": "Florida State Seminoles",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "georgia-tech",
+      "school": "Georgia Tech",
+      "nickname": "Yellow Jackets",
+      "display_name": "Georgia Tech Yellow Jackets",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb"
+      ]
+    },
+    {
+      "id": "louisville",
+      "school": "Louisville",
+      "nickname": "Cardinals",
+      "display_name": "Louisville Cardinals",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "miami",
+      "school": "Miami",
+      "nickname": "Hurricanes",
+      "display_name": "Miami Hurricanes",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "nc-state",
+      "school": "NC State",
+      "nickname": "Wolfpack",
+      "display_name": "NC State Wolfpack",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "north-carolina",
+      "school": "North Carolina",
+      "nickname": "Tar Heels",
+      "display_name": "North Carolina Tar Heels",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mlax",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "notre-dame",
+      "school": "Notre Dame",
+      "nickname": "Fighting Irish",
+      "display_name": "Notre Dame Fighting Irish",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Independent"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "mlax",
+        "wlax"
+      ]
+    },
+    {
+      "id": "pittsburgh",
+      "school": "Pittsburgh",
+      "nickname": "Panthers",
+      "display_name": "Pittsburgh Panthers",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "smu",
+      "school": "SMU",
+      "nickname": "Mustangs",
+      "display_name": "SMU Mustangs",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "stanford",
+      "school": "Stanford",
+      "nickname": "Cardinal",
+      "display_name": "Stanford Cardinal",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "syracuse",
+      "school": "Syracuse",
+      "nickname": "Orange",
+      "display_name": "Syracuse Orange",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "whockey",
+        "mlax",
+        "wlax"
+      ]
+    },
+    {
+      "id": "virginia",
+      "school": "Virginia",
+      "nickname": "Cavaliers",
+      "display_name": "Virginia Cavaliers",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mlax",
+        "wlax",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "virginia-tech",
+      "school": "Virginia Tech",
+      "nickname": "Hokies",
+      "display_name": "Virginia Tech Hokies",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "wake-forest",
+      "school": "Wake Forest",
+      "nickname": "Demon Deacons",
+      "display_name": "Wake Forest Demon Deacons",
+      "picker_group": "ACC",
+      "primary_conference": "ACC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "ACC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "boise-state",
+      "school": "Boise State",
+      "nickname": "Broncos",
+      "display_name": "Boise State Broncos",
+      "picker_group": "Pac-12",
+      "primary_conference": "Pac-12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Pac-12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "colorado-state",
+      "school": "Colorado State",
+      "nickname": "Rams",
+      "display_name": "Colorado State Rams",
+      "picker_group": "Pac-12",
+      "primary_conference": "Pac-12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Pac-12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "fresno-state",
+      "school": "Fresno State",
+      "nickname": "Bulldogs",
+      "display_name": "Fresno State Bulldogs",
+      "picker_group": "Pac-12",
+      "primary_conference": "Pac-12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Pac-12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "gonzaga",
+      "school": "Gonzaga",
+      "nickname": "Bulldogs",
+      "display_name": "Gonzaga Bulldogs",
+      "picker_group": "Pac-12",
+      "primary_conference": "Pac-12",
+      "football": null,
+      "sports": [
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "oregon-state",
+      "school": "Oregon State",
+      "nickname": "Beavers",
+      "display_name": "Oregon State Beavers",
+      "picker_group": "Pac-12",
+      "primary_conference": "Pac-12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Pac-12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "san-diego-state",
+      "school": "San Diego State",
+      "nickname": "Aztecs",
+      "display_name": "San Diego State Aztecs",
+      "picker_group": "Pac-12",
+      "primary_conference": "Pac-12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Pac-12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "texas-state",
+      "school": "Texas State",
+      "nickname": "Bobcats",
+      "display_name": "Texas State Bobcats",
+      "picker_group": "Pac-12",
+      "primary_conference": "Pac-12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Pac-12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "utah-state",
+      "school": "Utah State",
+      "nickname": "Aggies",
+      "display_name": "Utah State Aggies",
+      "picker_group": "Pac-12",
+      "primary_conference": "Pac-12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Pac-12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "washington-state",
+      "school": "Washington State",
+      "nickname": "Cougars",
+      "display_name": "Washington State Cougars",
+      "picker_group": "Pac-12",
+      "primary_conference": "Pac-12",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Pac-12"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "army",
+      "school": "Army",
+      "nickname": "Black Knights",
+      "display_name": "Army Black Knights",
+      "picker_group": "American",
+      "primary_conference": "Patriot League",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "mlax",
+        "wlax",
+        "wrestling"
+      ],
+      "needs_review": "Non-football sports play in the Patriot League; list is from general knowledge, not the conference table."
+    },
+    {
+      "id": "charlotte",
+      "school": "Charlotte",
+      "nickname": "49ers",
+      "display_name": "Charlotte 49ers",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "east-carolina",
+      "school": "East Carolina",
+      "nickname": "Pirates",
+      "display_name": "East Carolina Pirates",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "florida-atlantic",
+      "school": "Florida Atlantic",
+      "nickname": "Owls",
+      "display_name": "Florida Atlantic Owls",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "memphis",
+      "school": "Memphis",
+      "nickname": "Tigers",
+      "display_name": "Memphis Tigers",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "navy",
+      "school": "Navy",
+      "nickname": "Midshipmen",
+      "display_name": "Navy Midshipmen",
+      "picker_group": "American",
+      "primary_conference": "Patriot League",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mlax",
+        "wlax",
+        "wrestling"
+      ],
+      "needs_review": "Non-football sports play in the Patriot League; list is from general knowledge, not the conference table."
+    },
+    {
+      "id": "north-texas",
+      "school": "North Texas",
+      "nickname": "Mean Green",
+      "display_name": "North Texas Mean Green",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "rice",
+      "school": "Rice",
+      "nickname": "Owls",
+      "display_name": "Rice Owls",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "south-florida",
+      "school": "South Florida",
+      "nickname": "Bulls",
+      "display_name": "South Florida Bulls",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "temple",
+      "school": "Temple",
+      "nickname": "Owls",
+      "display_name": "Temple Owls",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax",
+        "wgym"
+      ]
+    },
+    {
+      "id": "tulane",
+      "school": "Tulane",
+      "nickname": "Green Wave",
+      "display_name": "Tulane Green Wave",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb"
+      ]
+    },
+    {
+      "id": "tulsa",
+      "school": "Tulsa",
+      "nickname": "Golden Hurricane",
+      "display_name": "Tulsa Golden Hurricane",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "uab",
+      "school": "UAB",
+      "nickname": "Blazers",
+      "display_name": "UAB Blazers",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "utsa",
+      "school": "UTSA",
+      "nickname": "Roadrunners",
+      "display_name": "UTSA Roadrunners",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "American"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "wichita-state",
+      "school": "Wichita State",
+      "nickname": "Shockers",
+      "display_name": "Wichita State Shockers",
+      "picker_group": "American",
+      "primary_conference": "American",
+      "football": null,
+      "sports": [
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb"
+      ]
+    },
+    {
+      "id": "air-force",
+      "school": "Air Force",
+      "nickname": "Falcons",
+      "display_name": "Air Force Falcons",
+      "picker_group": "Mountain West",
+      "primary_conference": "Mountain West",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Mountain West"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "mlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "grand-canyon",
+      "school": "Grand Canyon",
+      "nickname": "Lopes",
+      "display_name": "Grand Canyon Lopes",
+      "picker_group": "Mountain West",
+      "primary_conference": "Mountain West",
+      "football": null,
+      "sports": [
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "hawaii",
+      "school": "Hawaii",
+      "nickname": "Rainbow Warriors",
+      "display_name": "Hawaii Rainbow Warriors",
+      "picker_group": "Mountain West",
+      "primary_conference": "Mountain West",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Mountain West"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "nevada",
+      "school": "Nevada",
+      "nickname": "Wolf Pack",
+      "display_name": "Nevada Wolf Pack",
+      "picker_group": "Mountain West",
+      "primary_conference": "Mountain West",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Mountain West"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "new-mexico",
+      "school": "New Mexico",
+      "nickname": "Lobos",
+      "display_name": "New Mexico Lobos",
+      "picker_group": "Mountain West",
+      "primary_conference": "Mountain West",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Mountain West"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "north-dakota-state",
+      "school": "North Dakota State",
+      "nickname": "Bison",
+      "display_name": "North Dakota State Bison",
+      "picker_group": "Mountain West",
+      "primary_conference": "Summit League",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Mountain West"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling"
+      ],
+      "needs_review": "Football-only in the Mountain West; wrestling confirmed, other sports from general knowledge."
+    },
+    {
+      "id": "northern-illinois",
+      "school": "Northern Illinois",
+      "nickname": "Huskies",
+      "display_name": "Northern Illinois Huskies",
+      "picker_group": "Mountain West",
+      "primary_conference": "Horizon League",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Mountain West"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wrestling",
+        "wgym"
+      ],
+      "needs_review": "Football-only in the Mountain West; wrestling and gymnastics confirmed, other sports from general knowledge."
+    },
+    {
+      "id": "san-jose-state",
+      "school": "San Jose State",
+      "nickname": "Spartans",
+      "display_name": "San Jose State Spartans",
+      "picker_group": "Mountain West",
+      "primary_conference": "Mountain West",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Mountain West"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "uc-davis",
+      "school": "UC Davis",
+      "nickname": "Aggies",
+      "display_name": "UC Davis Aggies",
+      "picker_group": "Mountain West",
+      "primary_conference": "Mountain West",
+      "football": {
+        "subdivision": "FCS",
+        "conference": "Big Sky"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax",
+        "wgym"
+      ]
+    },
+    {
+      "id": "unlv",
+      "school": "UNLV",
+      "nickname": "Rebels",
+      "display_name": "UNLV Rebels",
+      "picker_group": "Mountain West",
+      "primary_conference": "Mountain West",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Mountain West"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "utep",
+      "school": "UTEP",
+      "nickname": "Miners",
+      "display_name": "UTEP Miners",
+      "picker_group": "Mountain West",
+      "primary_conference": "Mountain West",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Mountain West"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "wyoming",
+      "school": "Wyoming",
+      "nickname": "Cowboys",
+      "display_name": "Wyoming Cowboys",
+      "picker_group": "Mountain West",
+      "primary_conference": "Mountain West",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Mountain West"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "wvb",
+        "wsoc",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "app-state",
+      "school": "App State",
+      "nickname": "Mountaineers",
+      "display_name": "App State Mountaineers",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "arkansas-state",
+      "school": "Arkansas State",
+      "nickname": "Red Wolves",
+      "display_name": "Arkansas State Red Wolves",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "coastal-carolina",
+      "school": "Coastal Carolina",
+      "nickname": "Chanticleers",
+      "display_name": "Coastal Carolina Chanticleers",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "georgia-southern",
+      "school": "Georgia Southern",
+      "nickname": "Eagles",
+      "display_name": "Georgia Southern Eagles",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "georgia-state",
+      "school": "Georgia State",
+      "nickname": "Panthers",
+      "display_name": "Georgia State Panthers",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "james-madison",
+      "school": "James Madison",
+      "nickname": "Dukes",
+      "display_name": "James Madison Dukes",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "louisiana",
+      "school": "Louisiana",
+      "nickname": "Ragin' Cajuns",
+      "display_name": "Louisiana Ragin' Cajuns",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "louisiana-tech",
+      "school": "Louisiana Tech",
+      "nickname": "Bulldogs",
+      "display_name": "Louisiana Tech Bulldogs",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "marshall",
+      "school": "Marshall",
+      "nickname": "Thundering Herd",
+      "display_name": "Marshall Thundering Herd",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "old-dominion",
+      "school": "Old Dominion",
+      "nickname": "Monarchs",
+      "display_name": "Old Dominion Monarchs",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "south-alabama",
+      "school": "South Alabama",
+      "nickname": "Jaguars",
+      "display_name": "South Alabama Jaguars",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "southern-miss",
+      "school": "Southern Miss",
+      "nickname": "Golden Eagles",
+      "display_name": "Southern Miss Golden Eagles",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "troy",
+      "school": "Troy",
+      "nickname": "Trojans",
+      "display_name": "Troy Trojans",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "ul-monroe",
+      "school": "UL Monroe",
+      "nickname": "Warhawks",
+      "display_name": "UL Monroe Warhawks",
+      "picker_group": "Sun Belt",
+      "primary_conference": "Sun Belt",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Sun Belt"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "akron",
+      "school": "Akron",
+      "nickname": "Zips",
+      "display_name": "Akron Zips",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "ball-state",
+      "school": "Ball State",
+      "nickname": "Cardinals",
+      "display_name": "Ball State Cardinals",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wgym"
+      ]
+    },
+    {
+      "id": "bowling-green",
+      "school": "Bowling Green",
+      "nickname": "Falcons",
+      "display_name": "Bowling Green Falcons",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "wgym"
+      ]
+    },
+    {
+      "id": "buffalo",
+      "school": "Buffalo",
+      "nickname": "Bulls",
+      "display_name": "Buffalo Bulls",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "central-michigan",
+      "school": "Central Michigan",
+      "nickname": "Chippewas",
+      "display_name": "Central Michigan Chippewas",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "eastern-michigan",
+      "school": "Eastern Michigan",
+      "nickname": "Eagles",
+      "display_name": "Eastern Michigan Eagles",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "wsoc",
+        "wlax",
+        "wgym"
+      ]
+    },
+    {
+      "id": "kent-state",
+      "school": "Kent State",
+      "nickname": "Golden Flashes",
+      "display_name": "Kent State Golden Flashes",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wlax",
+        "wrestling",
+        "wgym"
+      ]
+    },
+    {
+      "id": "miami-oh",
+      "school": "Miami (OH)",
+      "nickname": "RedHawks",
+      "display_name": "Miami (OH) RedHawks",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "mhockey"
+      ]
+    },
+    {
+      "id": "ohio",
+      "school": "Ohio",
+      "nickname": "Bobcats",
+      "display_name": "Ohio Bobcats",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wrestling"
+      ]
+    },
+    {
+      "id": "sacramento-state",
+      "school": "Sacramento State",
+      "nickname": "Hornets",
+      "display_name": "Sacramento State Hornets",
+      "picker_group": "MAC",
+      "primary_conference": "Big West",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wgym"
+      ],
+      "needs_review": "Football-only in the MAC; other sports (Big West) from general knowledge."
+    },
+    {
+      "id": "toledo",
+      "school": "Toledo",
+      "nickname": "Rockets",
+      "display_name": "Toledo Rockets",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "umass",
+      "school": "UMass",
+      "nickname": "Minutemen",
+      "display_name": "UMass Minutemen",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "mlax",
+        "wlax"
+      ]
+    },
+    {
+      "id": "western-michigan",
+      "school": "Western Michigan",
+      "nickname": "Broncos",
+      "display_name": "Western Michigan Broncos",
+      "picker_group": "MAC",
+      "primary_conference": "MAC",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "MAC"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "wgym"
+      ]
+    },
+    {
+      "id": "delaware",
+      "school": "Delaware",
+      "nickname": "Blue Hens",
+      "display_name": "Delaware Blue Hens",
+      "picker_group": "Conference USA",
+      "primary_conference": "Conference USA",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Conference USA"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "whockey",
+        "mlax",
+        "wlax"
+      ],
+      "needs_review": "Source table did not split lacrosse or hockey by gender; split is from general knowledge."
+    },
+    {
+      "id": "fiu",
+      "school": "FIU",
+      "nickname": "Panthers",
+      "display_name": "FIU Panthers",
+      "picker_group": "Conference USA",
+      "primary_conference": "Conference USA",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Conference USA"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "jacksonville-state",
+      "school": "Jacksonville State",
+      "nickname": "Gamecocks",
+      "display_name": "Jacksonville State Gamecocks",
+      "picker_group": "Conference USA",
+      "primary_conference": "Conference USA",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Conference USA"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "kennesaw-state",
+      "school": "Kennesaw State",
+      "nickname": "Owls",
+      "display_name": "Kennesaw State Owls",
+      "picker_group": "Conference USA",
+      "primary_conference": "Conference USA",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Conference USA"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc",
+        "wlax"
+      ],
+      "needs_review": "Source table did not split lacrosse by gender; women's is from general knowledge."
+    },
+    {
+      "id": "liberty",
+      "school": "Liberty",
+      "nickname": "Flames",
+      "display_name": "Liberty Flames",
+      "picker_group": "Conference USA",
+      "primary_conference": "Conference USA",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Conference USA"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ],
+      "needs_review": "Source table did not split lacrosse by gender; women's is from general knowledge."
+    },
+    {
+      "id": "middle-tennessee",
+      "school": "Middle Tennessee",
+      "nickname": "Blue Raiders",
+      "display_name": "Middle Tennessee Blue Raiders",
+      "picker_group": "Conference USA",
+      "primary_conference": "Conference USA",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Conference USA"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "missouri-state",
+      "school": "Missouri State",
+      "nickname": "Bears",
+      "display_name": "Missouri State Bears",
+      "picker_group": "Conference USA",
+      "primary_conference": "Conference USA",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Conference USA"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "new-mexico-state",
+      "school": "New Mexico State",
+      "nickname": "Aggies",
+      "display_name": "New Mexico State Aggies",
+      "picker_group": "Conference USA",
+      "primary_conference": "Conference USA",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Conference USA"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "sam-houston",
+      "school": "Sam Houston",
+      "nickname": "Bearkats",
+      "display_name": "Sam Houston Bearkats",
+      "picker_group": "Conference USA",
+      "primary_conference": "Conference USA",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Conference USA"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "western-kentucky",
+      "school": "Western Kentucky",
+      "nickname": "Hilltoppers",
+      "display_name": "Western Kentucky Hilltoppers",
+      "picker_group": "Conference USA",
+      "primary_conference": "Conference USA",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Conference USA"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "butler",
+      "school": "Butler",
+      "nickname": "Bulldogs",
+      "display_name": "Butler Bulldogs",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": {
+        "subdivision": "FCS",
+        "conference": "Pioneer"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ]
+    },
+    {
+      "id": "creighton",
+      "school": "Creighton",
+      "nickname": "Bluejays",
+      "display_name": "Creighton Bluejays",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": null,
+      "sports": [
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "depaul",
+      "school": "DePaul",
+      "nickname": "Blue Demons",
+      "display_name": "DePaul Blue Demons",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": null,
+      "sports": [
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "georgetown",
+      "school": "Georgetown",
+      "nickname": "Hoyas",
+      "display_name": "Georgetown Hoyas",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": {
+        "subdivision": "FCS",
+        "conference": "Patriot League"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mlax",
+        "wlax"
+      ]
+    },
+    {
+      "id": "marquette",
+      "school": "Marquette",
+      "nickname": "Golden Eagles",
+      "display_name": "Marquette Golden Eagles",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": null,
+      "sports": [
+        "mbb",
+        "wbb",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mlax",
+        "wlax"
+      ]
+    },
+    {
+      "id": "providence",
+      "school": "Providence",
+      "nickname": "Friars",
+      "display_name": "Providence Friars",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": null,
+      "sports": [
+        "mbb",
+        "wbb",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "whockey",
+        "mlax"
+      ]
+    },
+    {
+      "id": "seton-hall",
+      "school": "Seton Hall",
+      "nickname": "Pirates",
+      "display_name": "Seton Hall Pirates",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": null,
+      "sports": [
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc"
+      ]
+    },
+    {
+      "id": "st-johns",
+      "school": "St. John's",
+      "nickname": "Red Storm",
+      "display_name": "St. John's Red Storm",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": null,
+      "sports": [
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mlax"
+      ]
+    },
+    {
+      "id": "uconn",
+      "school": "UConn",
+      "nickname": "Huskies",
+      "display_name": "UConn Huskies",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": {
+        "subdivision": "FBS",
+        "conference": "Independent"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mhockey",
+        "whockey",
+        "wlax"
+      ]
+    },
+    {
+      "id": "villanova",
+      "school": "Villanova",
+      "nickname": "Wildcats",
+      "display_name": "Villanova Wildcats",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": {
+        "subdivision": "FCS",
+        "conference": "Patriot League"
+      },
+      "sports": [
+        "football",
+        "mbb",
+        "wbb",
+        "baseball",
+        "softball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "mlax",
+        "wlax"
+      ]
+    },
+    {
+      "id": "xavier",
+      "school": "Xavier",
+      "nickname": "Musketeers",
+      "display_name": "Xavier Musketeers",
+      "picker_group": "Big East",
+      "primary_conference": "Big East",
+      "football": null,
+      "sports": [
+        "mbb",
+        "wbb",
+        "baseball",
+        "wvb",
+        "msoc",
+        "wsoc",
+        "wlax"
+      ]
+    }
+  ]
+}

@@ -91,6 +91,22 @@ def voiced_seconds(pcm: bytes, sample_rate: int) -> float:
 SAID_TWICE_RATIO = 1.6
 #: Never judged under this many words: a short chunk's pauses are most of it.
 SAID_TWICE_MIN_WORDS = 4
+#: A reading this many times its words' length or less ran short (§931,
+#: P5.3): words skipped or swallowed. Reported only, by the worker, until it
+#: is seen to happen; then retaken once, as §652 retakes a long one.
+SAID_SHORT_RATIO = 0.6
+#: Chunk sizes, in words, that readings are counted under (§931, P5.2): is a
+#: short chunk retaken or squealing more than its share?
+WORD_BUCKETS = ((1, 4), (5, 9), (10, 19), (20, 34), (35, 10_000))
+
+
+def word_bucket(text: str) -> str:
+    """The bucket `text`'s word count falls in, as "5-9" or "35+"."""
+    n = len((text or "").split())
+    for low, high in WORD_BUCKETS:
+        if low <= n <= high:
+            return f"{low}+" if high >= 10_000 else f"{low}-{high}"
+    return "0"
 
 
 def said_ratio(pcm: bytes, sample_rate: int, text: str,
@@ -167,6 +183,16 @@ def stretch(pcm: bytes, sample_rate: int, speed: float) -> bytes:
     return y.tobytes()
 
 
+#: However a voice's speed and the levelling combine, a chunk is never
+#: played slower or faster than this (§925, P2.5).
+VOICE_SPEED_RANGE = (0.75, 1.35)
+
+
+def clamp_speed(speed: float) -> float:
+    low, high = VOICE_SPEED_RANGE
+    return max(low, min(high, float(speed)))
+
+
 class PaceLeveller:
     """One episode's pace: hand it each chunk as it is voiced."""
 
@@ -192,20 +218,30 @@ class PaceLeveller:
             return 1.0
         return max(1.0 - self.most, min(1.0 + self.most, speed))
 
-    def level(self, pcm: bytes, sample_rate: int, text: str) -> bytes:
+    def level(self, pcm: bytes, sample_rate: int, text: str,
+              voice_speed: float = 1.0) -> bytes:
         """The chunk at the episode's pace; as it came when off, too short to
-        measure, close enough already, or on any failure."""
-        if not self.enabled or not pcm:
+        measure, close enough already, or on any failure.
+
+        `voice_speed` (§925, P2.5) is the voice's own playback speed: it is
+        multiplied into the levelling correction and the product stretched
+        once, clamped to `VOICE_SPEED_RANGE` - one pass, never two. The
+        levelling still compares the chunk's rate as voiced, so the episode's
+        pace is relative to its own voice. With levelling off, the voice's
+        speed still applies."""
+        if not pcm:
             return pcm
         try:
-            measured = rate(pcm, sample_rate, text)
-            if measured is None:
-                return pcm
-            speed = self.speed_for(measured)
+            level = 1.0
+            if self.enabled:
+                measured = rate(pcm, sample_rate, text)
+                if measured is not None:
+                    level = self.speed_for(measured)
+            speed = clamp_speed(level * voice_speed) if voice_speed != 1.0 else level
             if speed == 1.0:
                 return pcm
-            log.debug("pace: chunk at %.1f letters/s against %.1f, played at %.2fx",
-                      measured, self.target() or 0, speed)
+            log.debug("pace: chunk played at %.2fx (levelling %.2f, voice %.2f)",
+                      speed, level, voice_speed)
             return stretch(pcm, sample_rate, speed)
         except Exception:  # noqa: BLE001 - the chunk as it came, never silence
             log.exception("pace: could not level a chunk; left as voiced")

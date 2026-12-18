@@ -186,6 +186,50 @@ LEFT_LEAGUE = {
 _ALL_TEAMS: dict = {}
 
 
+_SHARED_NICKNAMES: list = []
+
+
+def shared_nicknames() -> frozenset:
+    """Team nicknames that name more than one thing (§895): "tigers",
+    "hornets", "wildcats", "bulldogs". A grown node that is only one of
+    these is left out of the tree as read and never minted
+    (`categories._silenced`): grown under the Charlotte Hornets, "hornets"
+    filed the Alabama State Hornets' college games under the NBA.
+
+    Derived, never listed by hand: the nickname of every team the repo
+    knows - the four major leagues' (`all_teams`), the WNBA's
+    (`followable_teams.SEEDED`), the power conferences' mascots - counted,
+    and kept where two teams share it or it is also an everyday subject
+    (`followable_teams.EVERYDAY`). A nickname only one known team has
+    ("bengals", "crimson tide") is the team, and stays matchable. Built once."""
+    if _SHARED_NICKNAMES:
+        return _SHARED_NICKNAMES[0]
+    import followable_teams
+    import power_conferences
+
+    count: dict = {}
+
+    def nick(full: str) -> str:
+        words = full.lower().replace(".", "").split()
+        drop = 2 if " ".join(words).endswith(_TWO_WORD_NICKNAMES) else 1
+        return " ".join(words[-drop:]) if len(words) > drop else ""
+
+    names = list(all_teams()) + list(followable_teams.SEEDED.get("wnba", ()))
+    for full in names:
+        n = nick(full)
+        if n:
+            count[n] = count.get(n, 0) + 1
+    for schools in power_conferences.CONFERENCES.values():
+        for _aliases, mascot in schools:
+            count[mascot] = count.get(mascot, 0) + 1
+    out = frozenset(n for n, c in count.items()
+                    if c >= 2 or n in followable_teams.EVERYDAY)
+    # Kept as the one frozenset: `categories._silenced` asks for every node
+    # of every reload.
+    _SHARED_NICKNAMES.append(out)
+    return out
+
+
 def all_teams() -> dict:
     """Every major-league team by its full name -> the tree node that holds
     it, or "" for one `LEFT_TO_GROW` keeps out of the tree. Built once: it
@@ -766,9 +810,11 @@ ALIASES: dict[str, str] = {
     "diamondbacks": "arizona diamondbacks", "astros": "houston astros",
     "phillies": "philadelphia phillies", "padres": "san diego padres",
     # NHL
-    "bruins": "boston bruins", "blackhawks": "chicago blackhawks",
+    # No "bruins" (UCLA's too) and no "oilers" (an everyday word): a nickname
+    # several teams share is never an alias (§895, `shared_nicknames`).
+    "blackhawks": "chicago blackhawks",
     "canadiens": "montreal canadiens", "maple leafs": "toronto maple leafs",
-    "canucks": "vancouver canucks", "oilers": "edmonton oilers",
+    "canucks": "vancouver canucks",
     "red wings": "detroit red wings", "golden knights": "vegas golden knights",
     "blue jackets": "columbus blue jackets",
     # golf, tennis, motor racing, fighting

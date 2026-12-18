@@ -641,11 +641,55 @@ struct PlaybackSheet: View {
 /// `openQueue` (§519): "Queue", then Now playing (its picture, or ▶; the
 /// detour line while Go Deeper is a detour of a playlist), "Next from
 /// {mix}" numbered from the next one and not tappable, and "Next in queue"
-/// - a tap plays it and ends any playlist, × takes it out (Undo). Close.
+/// - a tap plays it and ends any playlist.
+///
+/// **Spotify's queue** (PROBLEMS.md §954, the owner's plan of 12.17): each
+/// row under "Next in queue" has a three-line handle at its right in place
+/// of the ×. Dragging the handle moves the episode, at once, no long press;
+/// the rest of the row still scrolls the list. A row swiped left shows red
+/// with a bin and, past 100 pt or on a flick, is taken out on release (Undo
+/// on the line, as the × had). Now playing and the playlist's rows never
+/// move. VoiceOver has Move up, Move down and Remove from queue on each row.
 struct QueueSheet: View {
+    /// Before a queued row plays: where the player cannot open over the
+    /// screen the Queue was opened on (the catalogue), that screen closes.
+    var beforePlay: () -> Void = {}
+
+    /// Spelled out: the private state below would make the memberwise
+    /// initialiser private to this file.
+    init(beforePlay: @escaping () -> Void = {}) {
+        self.beforePlay = beforePlay
+    }
+
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var now: NowPlayingModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @StateObject private var lock = RowGestureLock()
+    @State private var scroller = ListScroller()
+    /// Rows swiped out: gone from the queue at the release, drawn where they
+    /// were until their red has filled the row and held.
+    @State private var leaving: [Leaving] = []
+    /// Swiped rows fade as they go (the × slid them out).
+    @State private var swiped: Set<UUID> = []
+    @State private var heights: [UUID: CGFloat] = [:]
+    @State private var hint = false
+
+    // The handle's drag (§5).
+    @State private var dragID: UUID?
+    @State private var dragFrom = 0
+    @State private var target = 0
+    @State private var fingerY: CGFloat = 0
+    @State private var scrolledBy: CGFloat = 0
+    @State private var settleID: UUID?
+    @State private var settleY: CGFloat = 0
+    @GestureState private var handleDown = false
+
+    private struct Leaving {
+        let entry: QueueEntry
+        let at: Int
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -662,17 +706,35 @@ struct QueueSheet: View {
                     nowRow
                     mixRows
                     group("Next in queue")
-                    if now.queue.isEmpty {
-                        empty("Your queue is empty. Add episodes from the three dots on the player or on a DailyFAM tile.")
+                    if hint && now.queue.count >= 2 {
+                        Text(QueueHint.text)
+                            .font(FAMFont.body(11.5))
+                            .foregroundStyle(FAMColor.textFaint)
+                            .padding(.horizontal, 22)
+                            .padding(.bottom, 6)
+                            .transition(.opacity)
                     }
-                    ForEach(Array(now.queue.enumerated()), id: \.element.id) { index, entry in
-                        queueRow(entry, place: index + 1)
-                            // `removeRow`: left 45 % and faded, then folded.
-                            .transition(.rowRemoval)
+                    if shown.isEmpty {
+                        empty("Your queue is empty. Add episodes from the three dots on the player or on a DailyFAM tile, or swipe one right in a list.")
                     }
+                    VStack(spacing: 0) {
+                        ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
+                            queueRow(entry, place: index + 1)
+                                .offset(y: shift(entry.id))
+                                .zIndex(entry.id == dragID || entry.id == settleID ? 1 : 0)
+                                // A neighbour makes way in 180 ms; the
+                                // dragged row follows the finger, unanimated.
+                                .animation(entry.id == dragID || reduceMotion ? nil : Motion.easeInOut(0.18),
+                                           value: target)
+                                .transition(swiped.contains(entry.id) ? .opacity : .rowRemoval)
+                        }
+                    }
+                    .onPreferenceChange(QueueRowHeights.self) { heights = $0 }
                 }
                 .animation(Animation.rowFold, value: now.queue)
+                .background(ScrollViewFinder(scroller: scroller))
             }
+            .scrollDisabled(lock.busy)
             Button { dismiss() } label: {
                 Text("Close")
                     .font(FAMFont.body(13, .bold))
@@ -688,6 +750,33 @@ struct QueueSheet: View {
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(FAMColor.surface)
+        .onAppear {
+            hint = QueueHint.due && now.queue.count >= 2
+            if hint { QueueHint.opened() }
+        }
+        .onDisappear { cancelDrag(animated: false) }
+        // The queue changed under a drag (an episode ended and the first
+        // entry began, a Play all added its rest): the slots the drag was
+        // measuring are gone, so it goes back where it was, nothing moved.
+        // A drop's own move changes the queue after `dragID` is cleared.
+        .onChange(of: now.queue.map(\.id)) { _, _ in
+            if dragID != nil { cancelDrag(animated: false) }
+        }
+        .onChange(of: handleDown) { _, down in
+            // A touch the system took away ends no `onEnded`: back where it was.
+            guard !down else { return }
+            DispatchQueue.main.async { if dragID != nil { cancelDrag(animated: true) } }
+        }
+    }
+
+    /// The queue as drawn: the queue itself, with each row swiped out still
+    /// in its old place until it has gone.
+    private var shown: [QueueEntry] {
+        var list = now.queue
+        for gone in leaving where !list.contains(where: { $0.id == gone.entry.id }) {
+            list.insert(gone.entry, at: min(gone.at, list.count))
+        }
+        return list
     }
 
     private func group(_ text: String) -> some View {
@@ -762,34 +851,247 @@ struct QueueSheet: View {
         }
     }
 
+    // MARK: A queued row
+
+    /// The handle's touch target: the full row height, 48 pt wide, its
+    /// glyph's centre 24 pt from the trailing edge (§5.1).
+    private static let handleWidth: CGFloat = 48
+
     private func queueRow(_ entry: QueueEntry, place: Int) -> some View {
-        HStack(spacing: 12) {
-            Button {
-                dismiss()
-                model.stopEpisode()
-                now.playFromQueue(entry)
-            } label: {
-                HStack(spacing: 12) {
-                    pic(entry.episode.picture, mark: "\(place)", now: false)
-                    texts(entry.episode.title, sub: "Queued", now: false)
-                    Spacer(minLength: 0)
+        let lifted = entry.id == dragID
+        let title = entry.episode.title
+        return SwipeRow(id: entry.id, spec: .removeFromQueue, lock: lock,
+                        enabled: dragID == nil && !swiped.contains(entry.id),
+                        reservedTrailing: Self.handleWidth,
+                        onCommit: { swipeOut(entry) },
+                        onFinished: { letGo(entry.id) }) {
+            HStack(spacing: 12) {
+                Button {
+                    guard lock.tapAllowed else { return }
+                    dismiss()
+                    beforePlay()
+                    model.stopEpisode()
+                    now.playFromQueue(entry)
+                } label: {
+                    HStack(spacing: 12) {
+                        pic(entry.episode.picture, mark: "\(place)", now: false)
+                        texts(title, sub: "Queued", now: false)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, 22)
+                    .padding(.vertical, 7)
+                    .frame(minHeight: 56)
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(.press)
+                handle(entry)
             }
-            .buttonStyle(.press)
-            Button { now.removeFromQueue(entry) } label: {
-                Text("\u{00D7}")
-                    .font(.system(size: 20))
-                    .foregroundStyle(FAMColor.textMuted)
-                    .frame(width: 40, height: 40)
-            }
-            .buttonStyle(.press)
-            .accessibilityLabel("Take \(entry.episode.title) out of the queue")
+            // Opaque, so the panel shows only where the row has moved off;
+            // a lifted row is a step lighter than the sheet (§5.3).
+            .background(lifted ? FAMColor.surface2 : FAMColor.surface)
+            .animation(reduceMotion ? nil : Motion.easeOut(0.12), value: lifted)
         }
-        .padding(.leading, 22)
-        .padding(.trailing, 14)
-        .padding(.vertical, 7)
-        .frame(minHeight: 56)
+        .shadow(color: Color.black.opacity(lifted ? 0.35 : 0), radius: lifted ? 8 : 0, x: 0, y: 0)
+        .background(GeometryReader { g in
+            Color.clear.preference(key: QueueRowHeights.self, value: [entry.id: g.size.height])
+        })
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+        .accessibilityHint("Queued")
+        .accessibilityAction(named: "Move up") { step(entry.id, by: -1) }
+        .accessibilityAction(named: "Move down") { step(entry.id, by: 1) }
+        .accessibilityAction(named: "Remove from queue") { removeByAction(entry.id) }
+    }
+
+    private func handle(_ entry: QueueEntry) -> some View {
+        QueueHandleGlyph()
+            .foregroundStyle(FAMColor.text)
+            .frame(width: Self.handleWidth)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .updating($handleDown) { _, down, _ in down = true }
+                .onChanged { g in
+                    if dragID == nil { pickUp(entry.id) }
+                    guard dragID == entry.id else { return }
+                    fingerY = g.translation.height
+                    scroller.follow(fingerY: g.location.y)
+                    retarget()
+                }
+                .onEnded { _ in if dragID == entry.id { drop() } })
+            .accessibilityLabel("Reorder")
+            .accessibilityHint(entry.episode.title)
+    }
+
+    // MARK: Swipe out (§6)
+
+    private func swipeOut(_ entry: QueueEntry) {
+        guard let at = now.queue.firstIndex(where: { $0.id == entry.id }) else { return }
+        // Out of the queue now - an episode ending in the next half second
+        // must never start it - and drawn in place until its red has held.
+        leaving.append(Leaving(entry: entry, at: at))
+        swiped.insert(entry.id)
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { _ = now.removeFromQueue(id: entry.id) }
+        hintDone()
+        voiceOverSays("Removed from queue")
+    }
+
+    /// The red has filled the row and held: the row fades as the rows below
+    /// close up (200 ms).
+    private func letGo(_ id: UUID) {
+        withAnimation(reduceMotion ? .linear(duration: 0.15) : Motion.easeInOut(0.2)) {
+            leaving.removeAll { $0.entry.id == id }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { swiped.remove(id) }
+    }
+
+    private func removeByAction(_ id: UUID) {
+        withAnimation(Motion.anim(Motion.easeInOut(0.2))) { _ = now.removeFromQueue(id: id) }
+        hintDone()
+        voiceOverSays("Removed from queue")
+    }
+
+    // MARK: Drag to reorder (§5)
+
+    /// The rows' natural tops, in queue order, from their measured heights.
+    private func height(_ id: UUID) -> CGFloat { heights[id] ?? 56 }
+
+    private func top(of index: Int, in ids: [UUID]) -> CGFloat {
+        ids.prefix(index).reduce(0) { $0 + height($1) }
+    }
+
+    /// The dragged row's offset from its own slot, kept between the top of
+    /// the first slot and the bottom of the last.
+    private var dragOffset: CGFloat {
+        guard let id = dragID else { return 0 }
+        let ids = now.queue.map(\.id)
+        let mine = top(of: dragFrom, in: ids)
+        let total = ids.reduce(0) { $0 + height($1) }
+        let y = fingerY + scrolledBy
+        return min(max(y, -mine), total - height(id) - mine)
+    }
+
+    private func shift(_ id: UUID) -> CGFloat {
+        if id == dragID { return dragOffset }
+        if id == settleID { return settleY }
+        guard let moving = dragID, let i = now.queue.firstIndex(where: { $0.id == id }) else { return 0 }
+        let h = height(moving)
+        if dragFrom < target && i > dragFrom && i <= target { return -h }
+        if target < dragFrom && i >= target && i < dragFrom { return h }
+        return 0
+    }
+
+    private func pickUp(_ id: UUID) {
+        guard settleID == nil, leaving.isEmpty,
+              let from = now.queue.firstIndex(where: { $0.id == id }), lock.take(id) else { return }
+        dragFrom = from
+        target = from
+        fingerY = 0
+        scrolledBy = 0
+        dragID = id
+        scroller.moved = { d in
+            scrolledBy += d
+            retarget()
+        }
+        QueueHaptics.medium()
+    }
+
+    /// Where the row would land: past each neighbour's middle, that
+    /// neighbour makes way.
+    private func retarget() {
+        guard let id = dragID else { return }
+        let ids = now.queue.map(\.id)
+        let centre = top(of: dragFrom, in: ids) + dragOffset + height(id) / 2
+        var place = 0
+        var y: CGFloat = 0
+        for other in ids {
+            let h = height(other)
+            if other != id && y + h / 2 < centre { place += 1 }
+            y += h
+        }
+        if place != target {
+            target = place
+            QueueHaptics.tick()
+        }
+    }
+
+    /// The order is set the moment the finger lifts; the row then settles
+    /// into its slot over 200 ms.
+    private func drop() {
+        guard let id = dragID else { return }
+        scroller.stop()
+        let before = now.queue.map(\.id)
+        let drawnAt = top(of: dragFrom, in: before) + dragOffset
+        let to = target
+        var rest = before
+        rest.removeAll { $0 == id }
+        let landsAt = top(of: to, in: rest)
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            if now.moveInQueue(id, to: to) {
+                hintDone()
+                voiceOverSays("Moved to position \(to + 1) of \(now.queue.count)")
+            }
+            dragID = nil
+            target = 0
+            fingerY = 0
+            scrolledBy = 0
+            settleID = id
+            settleY = drawnAt - landsAt
+        }
+        QueueHaptics.light()
+        settle(id, animated: !reduceMotion)
+    }
+
+    /// The dropped (or put back) row eases into its slot, then the list is free.
+    private func settle(_ id: UUID, animated: Bool) {
+        let finish = {
+            if settleID == id { settleID = nil }
+            lock.release(id)
+        }
+        guard animated else {
+            settleY = 0
+            finish()
+            return
+        }
+        withAnimation(Motion.easeOut(0.2)) { settleY = 0 } completion: { finish() }
+    }
+
+    /// Back to its own slot, nothing changed (the system took the touch,
+    /// the sheet went, or the dragged episode began to play).
+    private func cancelDrag(animated: Bool) {
+        guard let id = dragID else { return }
+        scroller.stop()
+        let back = dragOffset
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            dragID = nil
+            target = 0
+            fingerY = 0
+            scrolledBy = 0
+            settleID = id
+            settleY = back
+        }
+        settle(id, animated: animated && !reduceMotion)
+    }
+
+    /// VoiceOver's Move up / Move down.
+    private func step(_ id: UUID, by delta: Int) {
+        guard let i = now.queue.firstIndex(where: { $0.id == id }) else { return }
+        let to = i + delta
+        guard to >= 0, to < now.queue.count else { return }
+        withAnimation(Motion.anim(Motion.easeInOut(0.18))) { _ = now.moveInQueue(id, to: to) }
+        hintDone()
+        voiceOverSays("Moved to position \(to + 1) of \(now.queue.count)")
+    }
+
+    private func hintDone() {
+        QueueHint.done()
+        if hint { withAnimation(Motion.anim(Motion.easeOut(0.2))) { hint = false } }
     }
 
     /// `.q-pic`: 42 pt, radius 8, the picture or its place in line.
@@ -872,8 +1174,9 @@ struct ShareSheet: View {
     /// The rows' own height, so the card is as tall as they are and
     /// scrolls past 500 pt (one copy of the rows: a picked friend is kept).
     @State private var rowsHeight: CGFloat = 0
-    /// A face picked above: the bottom row is its Share (`share-pick` C).
-    @State private var choice: ShareChoice?
+    /// The faces picked above, any number: the bottom row is their Share
+    /// (`share-pick` C).
+    @State private var choice: [SharePick] = []
     @State private var choiceSending = false
     /// What a tile's or a story's ⋯ shares; nil for the episode playing.
     let subject: ShareSubject?
@@ -913,17 +1216,17 @@ struct ShareSheet: View {
             // 150 ms; nothing above it moves.
             ZStack {
                 ModalButton(label: "Cancel", wide: true) { dismiss() }
-                    .opacity(choice == nil ? 1 : 0)
-                    .allowsHitTesting(choice == nil)
-                    .accessibilityHidden(choice != nil)
+                    .opacity(choice.isEmpty ? 1 : 0)
+                    .allowsHitTesting(choice.isEmpty)
+                    .accessibilityHidden(!choice.isEmpty)
                 HStack(spacing: 8) {
-                    ModalButton(label: "Cancel") { choice = nil }
-                    ModalButton(label: choiceSending ? "Sending\u{2026}" : (choice?.button ?? ""),
+                    ModalButton(label: "Cancel") { if !choiceSending { choice = [] } }
+                    ModalButton(label: choiceSending ? "Sending\u{2026}" : SharePick.button(choice),
                                 primary: true, wide: true, enabled: !choiceSending) { shareChoice() }
                 }
-                .opacity(choice == nil ? 0 : 1)
-                .allowsHitTesting(choice != nil)
-                .accessibilityHidden(choice == nil)
+                .opacity(choice.isEmpty ? 0 : 1)
+                .allowsHitTesting(!choice.isEmpty)
+                .accessibilityHidden(choice.isEmpty)
             }
             .animation(Motion.anim(Motion.easeOut(0.15)), value: choice)
             .padding(.top, 16)
@@ -941,8 +1244,8 @@ struct ShareSheet: View {
 
     private var shareRows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SendInsideFAM(send: { to, label in await sendInside(to: to, label: label) },
-                          sent: { dismiss() }, choice: $choice)
+            SendInsideFAM(send: { to in await sendInside(to: to) },
+                          sent: { dismiss() }, choice: $choice, sending: choiceSending)
             Text("Anywhere else").monoLabel(9.5, tracking: 0.76)
                 .padding(.top, 20)
                 .padding(.bottom, 4)
@@ -962,17 +1265,17 @@ struct ShareSheet: View {
         }
     }
 
-    /// The bottom row's Share: sent, the sheet goes; refused, it stays.
+    /// The bottom row's Share: one message to each face chosen. All sent,
+    /// the sheet goes; any refused stay chosen, and the sheet stays.
     private func shareChoice() {
-        guard let pick = choice, !choiceSending else { return }
+        let picks = choice
+        guard !picks.isEmpty, !choiceSending else { return }
         choiceSending = true
         Task {
-            let ok = await sendInside(to: pick.to, label: pick.label)
+            let failed = await model.social.sendShares(picks) { await sendInside(to: $0.to) }
             choiceSending = false
-            if ok {
-                choice = nil
-                dismiss()
-            }
+            choice = failed
+            if failed.isEmpty { dismiss() }
         }
     }
 
@@ -991,12 +1294,10 @@ struct ShareSheet: View {
 
     /// By its question and length, and - for the episode playing - the id
     /// of the one heard.
-    private func sendInside(to: String, label: String) async -> Bool {
-        guard let ep = current else {
-            model.nowPlaying.say("Play something first")
-            return false
-        }
-        return await model.social.sendShare(to: to, label: label, query: ep.key.query,
+    /// nil when sent, else why not (`SocialModel.sendShares` says it).
+    private func sendInside(to: String) async -> String? {
+        guard let ep = current else { return "Play something first" }
+        return await model.social.sendShare(to: to, query: ep.key.query,
                                             minutes: ep.key.minutes, title: ep.title,
                                             episode: ep.episode)
     }

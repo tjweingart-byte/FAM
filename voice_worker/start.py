@@ -79,7 +79,7 @@ def main() -> None:
     port = (os.environ.get("PORT") or "8001").strip()
     log.info("voice worker mode: %s (%s)", mode, why)
     if mode == "http":
-        # A pod nobody copied a voice onto asks the app for it (§889).
+        # A pod nobody copied a voice onto asks the app for it (§958).
         from voice_worker import reference
 
         reference.run()

@@ -106,6 +106,9 @@ FOLLOW_VIA = frozenset({
     "contacts", "contacts_all", "suggested", "after_follow", "search",
     "profile", "their_friends", "friends_page", "listened", "group", "profile_link",
     "joined", "friends_rail", "request",
+    # An invite's two follows (`app._invite_after_signup`), which already
+    # sent "invite" and were stored as "" until the phase 0 audit (12.16).
+    "invite",
 })
 
 

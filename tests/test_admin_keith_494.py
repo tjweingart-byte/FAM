@@ -118,7 +118,7 @@ def test_the_five_proposals_draw_on_the_real_page(data, tmp_path):
         # (1) Cost per episode: three tiles on the Overview.
         tiles = page.inner_text("#kpis").lower()          # labels are styled in capitals
         assert "agents per episode" in tiles and "claude per episode" in tiles
-        assert "nightly agent jobs" in tiles and "plan 0.45¢" in tiles
+        assert "nightly jobs" in tiles and "plan 0.45¢" in tiles
         # (2) The usage monitors: a share on the provider row, the monitors' table.
         page.evaluate("location.hash = 'services'")
         page.wait_for_selector("#usageMonitors table")

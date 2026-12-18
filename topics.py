@@ -878,9 +878,9 @@ class Interest:
     id: str
     label: str
     #: A key into the interface's own small icon set. Named rather than drawn
-    #: here: this module knows nothing about SVG, and several interests share
-    #: one glyph on purpose (every music genre is a note, as the design has
-    #: it).
+    #: here: this module knows nothing about SVG. Chosen in one place,
+    #: `subject_icons.NAMED`, and kept equal to it by
+    #: tests/test_icon_assignments.py; no two interests share a glyph.
     icon: str
     #: What choosing it means to the ranker. The facet first, then any subtag
     #: the interest genuinely carries.
@@ -917,79 +917,79 @@ class Interest:
 #: stale. It is in the designs, so it is in the list.
 INTEREST_CATALOGUE: tuple[Interest, ...] = (
     # id, label, icon, tags (facet first, then any subtag it carries)
-    Interest("soccer",        "Soccer",                  "ball",      ("sports",)),
-    Interest("stocks",        "Stocks & Economy",        "chart",     ("money", "macro")),
-    Interest("politics",      "Politics",                "ballot",    ("world",)),
-    Interest("iran",          "Iran Conflict",           "news",      ("world", "geopolitics")),
-    Interest("sports",        "Sports",                  "tennis",    ("sports",)),
-    Interest("business",      "Business & Finance",      "briefcase", ("business",)),
-    Interest("science",       "Science",                 "atom",      ("science",)),
-    Interest("technology",    "Technology",              "chip",      ("tech",)),
-    Interest("art",           "Art",                     "palette",   ("culture",)),
-    Interest("movies-tv",     "Movies & TV",             "film",      ("culture", "film-tv")),
-    Interest("ai",            "Artificial Intelligence", "sparkle",   ("tech", "ai")),
-    Interest("gaming",        "Gaming",                  "gamepad",   ("culture", "internet-culture")),
-    Interest("crypto",        "Cryptocurrency",          "coin",      ("money",)),
-    Interest("nfl",           "NFL",                     "shield",    ("sports",)),
-    Interest("anime",         "Anime",                   "anime",     ("culture", "film-tv")),
-    Interest("travel",        "Travel",                  "plane",     ("culture",)),
-    Interest("food-drink",    "Food & Drink",            "chef",      ("culture", "food")),
-    Interest("baseball",      "Baseball",                "baseball",  ("sports",)),
-    Interest("basketball",    "Basketball",              "basketball",("sports",)),
-    Interest("beauty",        "Beauty",                  "beauty",    ("culture",)),
-    Interest("boxing",        "Boxing",                  "glove",     ("sports",)),
-    Interest("career",        "Career",                  "cap",       ("business",)),
-    Interest("cars",          "Cars",                    "car",       ("tech",)),
-    Interest("pets",          "Pets",                    "paw",       ("culture",)),
-    Interest("celebs",        "Celebs",                  "star",      ("culture",)),
-    Interest("music",         "Music",                   "note",      ("culture", "music")),
-    Interest("country-music", "Country Music",           "note",      ("culture", "music")),
-    Interest("news",          "News",                    "news",      ("world",)),
-    Interest("dance",         "Dance",                   "disco",     ("culture",)),
-    Interest("dating",        "Dating & Relationships",  "hearts",    ("health", "mind")),
-    Interest("design",        "Design",                  "design",    ("culture",)),
-    Interest("education",     "Education",               "cap",       ("science",)),
-    Interest("electronic",    "Electronic Music",        "note",      ("culture", "music")),
-    Interest("startups",      "Startups",                "briefcase", ("business", "founders")),
-    Interest("esports",       "Esports",                 "gamepad",   ("culture", "internet-culture")),
-    Interest("family",        "Marriage & Family",       "people",    ("health", "mind")),
-    Interest("fashion",       "Fashion",                 "shirt",     ("culture",)),
-    Interest("pop",           "Pop",                     "note",      ("culture", "music")),
-    Interest("golf",          "Golf",                    "golf",      ("sports",)),
-    Interest("kpop",          "K-pop",                   "note",      ("culture", "music")),
-    Interest("memes",         "Memes",                   "meme",      ("culture", "internet-culture")),
-    Interest("health",        "Health & Fitness",        "pulse",     ("health", "fitness")),
-    Interest("mma",           "MMA & Wrestling",         "glove",     ("sports",)),
-    Interest("motorsport",    "Racing & Motorsports",    "car",       ("sports",)),
-    Interest("motorcycles",   "Motorcycles",             "bike",      ("sports",)),
-    Interest("nature",        "Nature & Outdoors",       "tree",      ("science",)),
-    Interest("hockey",        "Ice Hockey",              "hockey",    ("sports",)),
-    Interest("olympics",      "Olympics",                "tennis",    ("sports",)),
-    Interest("personal-fin",  "Personal Finance",        "doc",       ("money",)),
-    Interest("photography",   "Photography",             "camera",    ("culture",)),
-    Interest("podcasts",      "Podcasts",                "mic",       ("culture", "media-business")),
-    Interest("real-estate",   "Real Estate",             "thumb",     ("money", "housing")),
-    Interest("robotics",      "Robotics",                "chip",      ("tech",)),
-    Interest("rock",          "Rock",                    "note",      ("culture", "music")),
-    Interest("rugby",         "Rugby",                   "rugby",     ("sports",)),
-    Interest("shopping",      "Shopping",                "bag",       ("money", "consumer-prices")),
-    Interest("snow-sports",   "Snow Sports",             "snow",      ("sports",)),
-    Interest("software",      "Software Development",    "laptop",    ("tech", "platforms")),
-    Interest("space",         "Space",                   "rocket",    ("science", "space")),
-    Interest("tennis",        "Tennis",                  "tennis",    ("sports",)),
-    Interest("home-garden",   "Home & Garden",           "home",      ("money", "housing")),
-    Interest("cricket",       "Cricket",                 "cricket",   ("sports",)),
-    Interest("formula1",      "Formula 1",               "car",       ("sports",)),
-    Interest("cycling",       "Cycling",                 "bike",      ("sports", "fitness")),
-    Interest("jpop",          "J-pop",                   "note",      ("culture", "music")),
-    Interest("concerts",      "Concerts",                "note",      ("culture", "music")),
-    Interest("hiphop",        "Hip Hop",                 "note",      ("culture", "music")),
-    Interest("jazz",          "Jazz",                    "note",      ("culture", "music")),
-    Interest("crime",         "Crime",                   "news",      ("world",)),
-    Interest("elections",     "Elections",               "ballot",    ("world", "elections")),
-    Interest("biotech",       "Biotech",                 "atom",      ("science", "body-science")),
-    Interest("mental-health", "Mental Health",           "pulse",     ("health", "mind")),
-    Interest("digital-art",   "Digital Art",             "palette",   ("culture",)),
+    Interest("soccer",        "Soccer",                  "ball",                ("sports",)),
+    Interest("stocks",        "Stocks & Economy",        "chart",               ("money", "macro")),
+    Interest("politics",      "Politics",                "landmark",            ("world",)),
+    Interest("iran",          "Iran Conflict",           "mideast",             ("world", "geopolitics")),
+    Interest("sports",        "Sports",                  "trophy",              ("sports",)),
+    Interest("business",      "Business & Finance",      "briefcase",           ("business",)),
+    Interest("science",       "Science",                 "atom",                ("science",)),
+    Interest("technology",    "Technology",              "chip",                ("tech",)),
+    Interest("art",           "Art",                     "palette",             ("culture",)),
+    Interest("movies-tv",     "Movies & TV",             "film",                ("culture", "film-tv")),
+    Interest("ai",            "Artificial Intelligence", "sparkles",            ("tech", "ai")),
+    Interest("gaming",        "Gaming",                  "gamepad",             ("culture", "internet-culture")),
+    Interest("crypto",        "Cryptocurrency",          "bitcoin",             ("money",)),
+    Interest("nfl",           "NFL",                     "football",            ("sports",)),
+    Interest("anime",         "Anime",                   "anime",               ("culture", "film-tv")),
+    Interest("travel",        "Travel",                  "luggage",             ("culture",)),
+    Interest("food-drink",    "Food & Drink",            "chef",                ("culture", "food")),
+    Interest("baseball",      "Baseball",                "baseball",            ("sports",)),
+    Interest("basketball",    "Basketball",              "basketball",          ("sports",)),
+    Interest("beauty",        "Beauty",                  "beauty",              ("culture",)),
+    Interest("boxing",        "Boxing",                  "boxing",              ("sports",)),
+    Interest("career",        "Career",                  "briefcase-business",  ("business",)),
+    Interest("cars",          "Cars",                    "car-front",           ("tech",)),
+    Interest("pets",          "Pets",                    "paw",                 ("culture",)),
+    Interest("celebs",        "Celebs",                  "star",                ("culture",)),
+    Interest("music",         "Music",                   "note",                ("culture", "music")),
+    Interest("country-music", "Country Music",           "guitar",              ("culture", "music")),
+    Interest("news",          "News",                    "news",                ("world",)),
+    Interest("dance",         "Dance",                   "disco",               ("culture",)),
+    Interest("dating",        "Dating & Relationships",  "hearts",              ("health", "mind")),
+    Interest("design",        "Design",                  "design",              ("culture",)),
+    Interest("education",     "Education",               "school",              ("science",)),
+    Interest("electronic",    "Electronic Music",        "disc-3",              ("culture", "music")),
+    Interest("startups",      "Startups",                "rocket",              ("business", "founders")),
+    Interest("esports",       "Esports",                 "joystick",            ("culture", "internet-culture")),
+    Interest("family",        "Marriage & Family",       "family",              ("health", "mind")),
+    Interest("fashion",       "Fashion",                 "shirt",               ("culture",)),
+    Interest("pop",           "Pop",                     "mic-vocal",           ("culture", "music")),
+    Interest("golf",          "Golf",                    "golf",                ("sports",)),
+    Interest("kpop",          "K-pop",                   "music-2",             ("culture", "music")),
+    Interest("memes",         "Memes",                   "meme",                ("culture", "internet-culture")),
+    Interest("health",        "Health & Fitness",        "pulse",               ("health", "fitness")),
+    Interest("mma",           "MMA & Wrestling",         "hand-fist",           ("sports",)),
+    Interest("motorsport",    "Racing & Motorsports",    "flag-triangle-right", ("sports",)),
+    Interest("motorcycles",   "Motorcycles",             "motorbike",           ("sports",)),
+    Interest("nature",        "Nature & Outdoors",       "tree",                ("science",)),
+    Interest("hockey",        "Ice Hockey",              "hockey",              ("sports",)),
+    Interest("olympics",      "Olympics",                "rings",               ("sports",)),
+    Interest("personal-fin",  "Personal Finance",        "wallet",              ("money",)),
+    Interest("photography",   "Photography",             "camera",              ("culture",)),
+    Interest("podcasts",      "Podcasts",                "podcast",             ("culture", "media-business")),
+    Interest("real-estate",   "Real Estate",             "home",                ("money", "housing")),
+    Interest("robotics",      "Robotics",                "robot",               ("tech",)),
+    Interest("rock",          "Rock",                    "guitar-electric",     ("culture", "music")),
+    Interest("rugby",         "Rugby",                   "rugby",               ("sports",)),
+    Interest("shopping",      "Shopping",                "bag",                 ("money", "consumer-prices")),
+    Interest("snow-sports",   "Snow Sports",             "snow",                ("sports",)),
+    Interest("software",      "Software Development",    "code",                ("tech", "platforms")),
+    Interest("space",         "Space",                   "orbit",               ("science", "space")),
+    Interest("tennis",        "Tennis",                  "tennis",              ("sports",)),
+    Interest("home-garden",   "Home & Garden",           "flower",              ("money", "housing")),
+    Interest("cricket",       "Cricket",                 "cricket",             ("sports",)),
+    Interest("formula1",      "Formula 1",               "car",                 ("sports",)),
+    Interest("cycling",       "Cycling",                 "bike",                ("sports", "fitness")),
+    Interest("jpop",          "J-pop",                   "music-4",             ("culture", "music")),
+    Interest("concerts",      "Concerts",                "ticket",              ("culture", "music")),
+    Interest("hiphop",        "Hip Hop",                 "mic",                 ("culture", "music")),
+    Interest("jazz",          "Jazz",                    "piano",               ("culture", "music")),
+    Interest("crime",         "Crime",                   "siren",               ("world",)),
+    Interest("elections",     "Elections",               "vote",                ("world", "elections")),
+    Interest("biotech",       "Biotech",                 "dna",                 ("science", "body-science")),
+    Interest("mental-health", "Mental Health",           "brain",               ("health", "mind")),
+    Interest("digital-art",   "Digital Art",             "brush",               ("culture",)),
 )
 
 CATALOGUE_BY_ID: dict[str, Interest] = {i.id: i for i in INTEREST_CATALOGUE}
@@ -1580,9 +1580,16 @@ class FamiliarWords(frozenset):
         # rally past the Suns" is about the Los Angeles Lakers. Only a short
         # name that means nothing but the team (`team_short_names`).
         shorts = _team_shorts_by_full()
+        # A school's sport (§920, "alabama football") is said as the school's
+        # side ("Alabama Crimson Tide") and its other names too.
+        # The side alone is the broadest phrase, read after every other name
+        # so "Alabama Crimson Tide softball" is the softball follow's.
         self.name_words = tuple(
-            (n, tuple(_WORD.findall(said)))
-            for n in self.names for said in (n,) + shorts.get(n, ()))
+            (n, tuple(_WORD.findall(said.lower())))
+            for n in self.names
+            for said in (n,) + shorts.get(n, ()) + _college_said(n)[0]) + tuple(
+            (n, tuple(_WORD.findall(said.lower())))
+            for n in self.names for said in _college_said(n)[1])
         self.named = {}
         return self
 
@@ -2063,13 +2070,13 @@ def facets_only(tags: Iterable[str]) -> list[str]:
 TOPIC_BANK: tuple[Topic, ...] = (
     Topic("nil-arms-race", "The New College Football Arms Race",
           "Somebody is paying. It isn't who you think.",
-          "how NIL money changed college football recruiting", ("sports", "money", "sports-business"), "sports"),
+          "how NIL money changed college football recruiting", ("sports", "money", "sports-business"), "trophy"),
     Topic("operator-ceos", "Why Founders Are Taking Back Control",
           "The grown-ups were meant to fix it. They didn't.",
-          "why boards are keeping founders as CEO", ("business", "founders"), "business"),
+          "why boards are keeping founders as CEO", ("business", "founders"), "briefcase"),
     Topic("ai-agents", "Why Everyone Is Talking About AI Agents",
           "Everyone says it. Almost nobody defines it.",
-          "what AI agents are and why they matter now", ("tech", "ai"), "tech"),
+          "what AI agents are and why they matter now", ("tech", "ai"), "chip"),
     Topic("hollywood-comebacks", "Inside the Best Hollywood Comebacks",
           "Nobody comes back by accident. It's engineered.",
           "how Hollywood comeback stories actually happen", ("culture", "film-tv"), "camera"),
@@ -2082,7 +2089,7 @@ TOPIC_BANK: tuple[Topic, ...] = (
     Topic("fed-next-move", "The Fed's Next Move, Explained",
           "Twelve people, one decision, everybody's mortgage.",
           "what the Federal Reserve is likely to do about interest rates",
-          ("money", "macro"), "business"),
+          ("money", "macro"), "briefcase"),
     Topic("space-race", "Inside the New Space Race",
           "Getting to orbit stopped being the hard part.",
           "how reusable rockets changed the economics of spaceflight",
@@ -2090,23 +2097,23 @@ TOPIC_BANK: tuple[Topic, ...] = (
     Topic("song-breaks-internet", "How One Song Breaks the Internet",
           "Hits aren't found any more. They're triggered.",
           "how a song becomes a hit through playlists and short video",
-          ("culture", "tech", "music", "platforms"), "music"),
+          ("culture", "tech", "music", "platforms"), "note"),
     Topic("restaurant-scene", "The Restaurants Everyone's Talking About",
           "The food is rarely why the line is that long.",
-          "why some restaurants become impossible to book", ("culture", "food"), "food"),
+          "why some restaurants become impossible to book", ("culture", "food"), "chef"),
     Topic("the-trade", "The Trade That Changed Everything",
           "One phone call, and a decade went differently.",
-          "how a single trade reshapes a sports franchise", ("sports", "sports-drama"), "sports"),
+          "how a single trade reshapes a sports franchise", ("sports", "sports-drama"), "trophy"),
     Topic("sleep-science", "What We Actually Know About Sleep",
           "Eight hours is advice, not a finding.",
           "what sleep research actually establishes", ("health", "science", "sleep", "body-science"), "leaf"),
     Topic("chip-supply", "Who Actually Makes the World's Chips",
           "One island makes them. Everyone else waits.",
           "why semiconductor manufacturing is concentrated in so few places",
-          ("tech", "world", "chips", "geopolitics"), "tech"),
+          ("tech", "world", "chips", "geopolitics"), "chip"),
     Topic("hormuz", "The Two-Mile Lane That Moves the Oil Price",
           "One narrow lane, and the oil market flinches.",
-          "why the Strait of Hormuz moves the oil price", ("world", "money", "geopolitics", "commodities"), "business"),
+          "why the Strait of Hormuz moves the oil price", ("world", "money", "geopolitics", "commodities"), "briefcase"),
     Topic("morning-mindset", "What to Do With the First Ten Minutes",
           "What you do first is not a small decision.",
           "a good mindset for when I wake up in the morning", ("health", "habits", "mind"), "leaf"),
@@ -2115,7 +2122,7 @@ TOPIC_BANK: tuple[Topic, ...] = (
           "finding the motivation for my startup", ("health", "business", "mind", "founders"), "leaf"),
     Topic("housing-market", "Why Houses Cost What They Cost",
           "Four people blame four different things.",
-          "what actually drives house prices", ("money", "housing"), "business"),
+          "what actually drives house prices", ("money", "housing"), "briefcase"),
     Topic("longevity-claims", "Sorting the Longevity Claims",
           "Some of it works. Most of it is for sale.",
           "which longevity interventions have real evidence", ("health", "science", "longevity", "body-science"), "leaf"),
@@ -2125,32 +2132,32 @@ TOPIC_BANK: tuple[Topic, ...] = (
           ("culture", "business", "film-tv", "media-business"), "camera"),
     Topic("election-mechanics", "How a Close Election Is Actually Called",
           "Nobody counts every vote before it's called.",
-          "how news organisations decide to call an election", ("world", "elections"), "business"),
+          "how news organisations decide to call an election", ("world", "elections"), "briefcase"),
     Topic("energy-grid", "What the Grid Does When the Wind Drops",
           "Somebody balances the grid every single second.",
           "how electricity grids handle intermittent renewable power",
           ("science", "money", "energy", "commodities"), "rocket"),
     Topic("attention-economy", "The Fight for Fifteen Seconds",
           "Fifteen seconds rewrote TV, music and the news.",
-          "how short-form video changed the media business", ("tech", "culture", "platforms", "internet-culture"), "music"),
+          "how short-form video changed the media business", ("tech", "culture", "platforms", "internet-culture"), "note"),
     Topic("transfer-window", "How a Transfer Window Actually Works",
           "The deal was done weeks before you heard it.",
-          "how football transfer deals actually get done", ("sports", "money", "sports-business"), "sports"),
+          "how football transfer deals actually get done", ("sports", "money", "sports-business"), "trophy"),
     Topic("stadium-money", "Who Really Pays for a Stadium",
           "The team owns it. You probably paid for it.",
-          "who actually pays for new sports stadiums", ("sports", "money", "world", "sports-business", "cities"), "business"),
+          "who actually pays for new sports stadiums", ("sports", "money", "world", "sports-business", "cities"), "briefcase"),
     Topic("anxiety-loop", "Why Worry Feels Productive",
           "Worrying feels like working. It is not.",
           "why worrying feels useful when it is not", ("health", "mind"), "leaf"),
     Topic("pricing-psychology", "Why Everything Ends in Ninety-Nine",
           "One penny, and it reads as a different number.",
-          "what the evidence says about psychological pricing", ("business", "money", "strategy", "consumer-prices"), "business"),
+          "what the evidence says about psychological pricing", ("business", "money", "strategy", "consumer-prices"), "briefcase"),
     Topic("food-supply", "How Food Gets to a City",
           "A city holds days of food, not weeks.",
-          "how a city's food supply chain actually works", ("world", "business", "supply-chain", "cities"), "food"),
+          "how a city's food supply chain actually works", ("world", "business", "supply-chain", "cities"), "chef"),
     Topic("training-load", "How Athletes Are Actually Trained Now",
           "The hard part is deciding when to stop.",
-          "how modern athletic training load is managed", ("sports", "health", "sports-performance", "fitness"), "sports"),
+          "how modern athletic training load is managed", ("sports", "health", "sports-performance", "fitness"), "trophy"),
 )
 
 BANK_BY_ID = {t.id: t for t in TOPIC_BANK}
@@ -2504,6 +2511,16 @@ IMPRESSION = "impression"
 #: within this many days, and never played, is left off that rail. A
 #: removal, never a reason to bring a tile in (`rule:mfy-chosen-only`).
 PASSED_OVER_DAYS = 7
+#: **And not on the next open either** (the owner's 12.13.26 packet II:
+#: "Every time I've opened the app today, these have been the episodes that
+#: have been displayed. I haven't clicked on them ... knowing when to
+#: recommend new episodes if the person isn't clicking on them when they
+#: open the app for a new time"). A tile shown at least this long ago - an
+#: earlier open, the same day or not - and never played is passed over too.
+#: Shorter than a `FATIGUE_BUCKET`: an impression is written once an hour,
+#: at the hour's first showing, so a page drawn again within this gap (a
+#: way back to the tab, a refresh) is the same visit and keeps its tiles.
+PASSED_OVER_GAP = 1800.0
 
 #: Kinds the log will accept. Taste weights live in EVENT_WEIGHT; this is the
 #: wider set, because an impression is a real event that carries no weight.
@@ -2515,7 +2532,7 @@ EVENT_KINDS = frozenset(EVENT_WEIGHT) | {IMPRESSION}
 #: rather than an archaeology project. Date-and-counter rather than a plain
 #: integer, because the useful question is nearly always "what were we running
 #: in September" and not "what was the sixth version".
-ALGO_VERSION = "2026-12-03.1"
+ALGO_VERSION = "2026-12-14.1"
 
 #: **Fatigue**: how a tile that keeps being shown and never played stops being
 #: offered quite so hard. This is the one thing impressions are allowed to do
@@ -3103,26 +3120,31 @@ class EventStore:
         return {r[0]: int(r[1]) for r in rows}
 
     def passed_over(self, user_id: str, section: str, before: float,
-                    since: float) -> set[str]:
+                    since: float, ordered: bool = False):
         """The tiles one rail showed this listener in [since, before) that
         they never played (§747, the owner on Made for you: "I didn't listen
         to these episodes yesterday, don't recommend them to me again
         today"). A play is any listening event on the tile's id, at any
-        time. Never raises: a failed read removes nothing."""
+        time. A set; with `ordered`, a list, the one shown longest ago
+        first (by its last showing in the window). Never raises: a failed
+        read removes nothing."""
         if not user_id:
-            return set()
+            return [] if ordered else set()
         try:
             rows = self._conn().execute(
-                "SELECT DISTINCT topic_id FROM events WHERE user_id = ? AND kind = ?"
+                "SELECT topic_id, MAX(at) FROM events WHERE user_id = ? AND kind = ?"
                 " AND section = ? AND at >= ? AND at < ? AND topic_id != ''"
                 " AND topic_id NOT IN (SELECT topic_id FROM events WHERE user_id = ?"
-                " AND kind IN (?, ?, ?) AND topic_id != '')",
+                " AND kind IN (?, ?, ?) AND topic_id != '')"
+                " GROUP BY topic_id",
                 (user_id, IMPRESSION, section, since, before,
                  user_id, "play", "complete", "skip"),
             ).fetchall()
         except Exception:
             log.exception("could not read passed-over tiles; continuing")
-            return set()
+            return [] if ordered else set()
+        if ordered:
+            return [r[0] for r in sorted(rows, key=lambda r: (r[1], r[0]))]
         return {r[0] for r in rows}
 
     @_per_listener
@@ -3638,6 +3660,26 @@ class EventStore:
             return []
         return [(r[0], r[1]) for r in rows]
 
+    def first_of(self, kind: str, user_ids: Iterable[str]) -> dict[str, float]:
+        """{user_id: the time of their first `kind` event} for these
+        accounts, those with none left out. The waitlist admin's baseline
+        (beta-invite-onboarding-spec.md, phase 3): the first play of
+        accounts let in before the first run was stamped (`invites.FirstRun`)."""
+        ids = [u for u in dict.fromkeys(user_ids) if u]
+        out: dict[str, float] = {}
+        try:
+            for i in range(0, len(ids), 500):
+                chunk = ids[i:i + 500]
+                marks = ",".join("?" * len(chunk))
+                for uid, at in self._conn().execute(
+                        f"SELECT user_id, MIN(at) FROM events WHERE kind = ?"
+                        f" AND user_id IN ({marks}) GROUP BY user_id",
+                        (kind, *chunk)).fetchall():
+                    out[uid] = float(at)
+        except Exception:
+            log.exception("could not read first %s events", kind)
+        return out
+
     def impression_outcomes(self, since: float = 0.0,
                             now: Optional[float] = None) -> list[dict]:
         """Every tile put in front of somebody in the window, and whether they
@@ -4130,6 +4172,52 @@ _COLLEGE_SPORTS = {"football": "college football",
                    "hoops": "college basketball"}
 
 
+#: The tree's node for each College Sports sport (§920), nearest first;
+#: one the tree does not hold is skipped.
+_COLLEGE_SPORT_NODES = {"football": ("college football",),
+                        "mbb": ("college basketball",),
+                        "wbb": ("college basketball",)}
+
+
+def _college_said(name: str) -> tuple:
+    """`(other names, side alone)` a followed school's sport is said by
+    (`college_sports.headline_names`, `side_said`); ((), ()) for anything
+    else or on any failure."""
+    try:
+        import college_sports
+
+        return (tuple(college_sports.headline_names(name)),
+                college_sports.side_said(name))
+    except Exception:  # noqa: BLE001 - matched by its own words as before
+        return (), ()
+
+
+def _college_pick(value: str):
+    """For a school's College Sports follow (§920, `college_sports.parse`:
+    "Alabama softball") the tree nodes it sits beside, else None.
+    Its own words are its subject; the node is only its kin, so a softball
+    follow never files under football."""
+    try:
+        import college_sports
+
+        found = college_sports.parse(value)
+    except Exception:  # noqa: BLE001 - read by its words as before
+        return None
+    # A national follow ("College Football") is the tree's own node, read
+    # as any subject is; only a school's sport is read here.
+    if not found or not found[0]:
+        return None
+    nodes = list(_COLLEGE_SPORT_NODES.get(found[1], ())) + ["college sports"]
+    out = []
+    for node in nodes:
+        try:
+            if category_tree().get(node) is not None:
+                out.append(node)
+        except Exception:  # noqa: BLE001
+            pass
+    return tuple(out[:1])
+
+
 def _college_side(value: str) -> str:
     """The tree node of one school's side named as "<school> <sport>" -
     "Cal Football", "Duke basketball" - or "". A school is one of the power
@@ -4445,6 +4533,10 @@ def chosen_subjects(interests: Iterable[str]) -> list:
             continue
         if value in TAG_PARENT:
             continue
+        picked = _college_pick(value)
+        if picked is not None:
+            add(value, value[:1].upper() + value[1:], ("sports",), near=picked)
+            continue
         college = _college_side(value)
         if college:
             add(value, value[:1].upper() + value[1:], ("sports",), near=(college,))
@@ -4660,6 +4752,119 @@ def sport_of(tag: str) -> str:
     return ""
 
 
+#: The sports nodes that are a game or a level, never one league: what
+#: `game_leagues` leaves out of a game card's declared tags (§895).
+_NOT_A_LEAGUE = frozenset(GAME_SPORTS) | {"college sports"}
+
+#: The professional leagues a college side's nickname collides with (§895):
+#: the Alabama State Hornets are not the Charlotte Hornets.
+PRO_LEAGUES = frozenset({"nba", "wnba", "nfl", "mlb", "nhl"})
+
+
+def level_of(tag: str) -> str:
+    """"college" or "pro" for a subject that names one, else "" (§895):
+    `college basketball` and anything under `college sports` are college;
+    anything under the NBA, WNBA, NFL, MLB or NHL is pro."""
+    chain = [tag] + lineage(tag)
+    if "college sports" in chain or any(
+            n.startswith("college ") or n == "ncaa" for n in chain):
+        return "college"
+    if any(n in PRO_LEAGUES for n in chain):
+        return "pro"
+    return ""
+
+
+def _story_evidence(topic: Topic, tag: str, chosen=()) -> list:
+    """The story's tags that may vote on what `tag` is checked against
+    (§886, §895): never `tag` or the chosen ones, and never `tag`'s own
+    branch - its headings, and anything filed under it or under its league.
+    A misfiled nickname ("hornets" under the Charlotte Hornets) brings the
+    NBA and basketball with it; counted as the story's own, the misfiling
+    would vote for itself."""
+    above = [tag] + lineage(tag)
+    branch = set(above) - set(TAG_LABELS)
+    under = branch - set(GAME_SPORTS)
+    out = []
+    for t in topic_tags(topic):
+        if t == tag or t in chosen or t in branch:
+            continue
+        if any(a in under for a in lineage(t)):
+            continue
+        out.append(t)
+    return out
+
+
+def league_node(names: Iterable[str]) -> str:
+    """The deepest tree node a provider's own names for a league match
+    ("men's college basketball" -> `college basketball`, "NBA" -> `nba`), or
+    "" when the tree places none (§895)."""
+    tree = category_tree()
+    best, depth = "", -1
+    for name in names:
+        try:
+            found = tree.match(str(name))
+        except Exception:  # noqa: BLE001
+            continue
+        for node in found:
+            if node in TAG_LABELS:
+                continue
+            d = tree.depth_of(node)
+            if d > depth:
+                best, depth = node, d
+    return best
+
+
+def _same_branch(a: str, b: str) -> bool:
+    return a == b or b in lineage(a) or a in lineage(b)
+
+
+def within_league(tags: Iterable[str], node: str) -> tuple:
+    """`tags`, with every sports tag outside `node`'s branch left out
+    (§895): a game's provider says which league it is, and a team name the
+    tree also files under another league ("Alabama State Hornets" holding
+    "hornets") is a coincidence of words. Tags of another field are kept;
+    nothing is dropped when `node` is ""."""
+    tags = tuple(tags)
+    if not node:
+        return tags
+    return tuple(t for t in tags
+                 if _root_facet(t) != "sports" or _same_branch(t, node))
+
+
+def game_leagues(topic: Topic) -> set:
+    """A game card's declared league and teams (§895): its sports tags short
+    of a game or a level. Empty for anything that is not a game."""
+    if not getattr(topic, "live_status", ""):
+        return set()
+    return {t for t in topic.tags if t not in TAG_LABELS
+            and t not in _NOT_A_LEAGUE and _root_facet(t) == "sports"}
+
+
+def wrong_level(topic: Topic, tag: str, chosen=()) -> bool:
+    """Whether a game filed under `tag` is played at the other level (§895,
+    the owner 12.14.26, over Auburn against Alabama State shown to a Lakers
+    follower: "This happens most consistently with ncaa sports. Because the
+    team names are the same for different sports"). A college game is never
+    the NBA's, however a nickname was filed: its provider's own league
+    ("men's college basketball") says college. Games only - a news story may
+    fairly name a college and a pro side at once (a draft pick)."""
+    if not getattr(topic, "live_status", ""):
+        return False
+    want = level_of(tag)
+    if not want:
+        return False
+    levels = {level_of(t) for t in _story_evidence(topic, tag, chosen)} - {""}
+    if want == "pro":
+        return "college" in levels
+    return "pro" in levels and "college" not in levels
+
+
+def off_subject(topic: Topic, tag: str, chosen=()) -> bool:
+    """`wrong_sport` or `wrong_level`: filed under `tag`, but another game or
+    the other level - neither theirs nor next door."""
+    return wrong_sport(topic, tag, chosen) or wrong_level(topic, tag, chosen)
+
+
 def wrong_sport(topic: Topic, tag: str, chosen=()) -> bool:
     """Whether `topic` is filed under `tag` but played in another game
     (§886, the owner's 12.13.26 packet, over a Florida Gulf Coast Eagles
@@ -4673,8 +4878,8 @@ def wrong_sport(topic: Topic, tag: str, chosen=()) -> bool:
     # The story's own sport, from every tag but the chosen ones: those are
     # what is being checked. The headings above them stay - "american
     # football" on a college game is the story agreeing with itself.
-    sports = {sport_of(t) for t in topic_tags(topic)
-              if t != tag and t not in chosen} - {""}
+    # §895: and never the tag's own branch, which a misfiling brings with it.
+    sports = {sport_of(t) for t in _story_evidence(topic, tag, chosen)} - {""}
     # "football" is soccer in the tree, but the word is read in any American
     # football story's question: it never outvotes American football.
     if want == "american football" and "football" in sports:
@@ -4686,7 +4891,7 @@ def misfiled_for(topic: Topic, chosen: dict) -> bool:
     """A story whose every chosen subject tag (`chosen`, `chosen_kin`'s
     keys) is another game's: not theirs, and not next door either."""
     found = [t for t in topic_tags(topic) if t in chosen]
-    return bool(found) and all(wrong_sport(topic, t, chosen) for t in found)
+    return bool(found) and all(off_subject(topic, t, chosen) for t in found)
 
 
 def _kin_tag(topic: Topic, kin: dict) -> str:
@@ -4697,7 +4902,7 @@ def _kin_tag(topic: Topic, kin: dict) -> str:
     if not kin or not _is_live_story(topic) or getattr(topic, "minor_league", False):
         return ""
     found = [t for t in topic_tags(topic) if t in kin
-             and not wrong_sport(topic, t, kin)]
+             and not off_subject(topic, t, kin)]
     if not found:
         return ""
     tree = category_tree()
@@ -4734,8 +4939,12 @@ def own_subject_tags(interests: Iterable[str]) -> set:
 SHELF_COUNT = 3
 SHELF_MINIMUM = 2
 SHELF_PREFIX = "shelf-"
-#: What a tile that only filled the rail's floor is called on its card.
-FILLER_LABEL = "More to explore"
+#: What a tile that only filled the rail's floor was called on its card.
+#: No longer drawn (§910, the owner 12.14.26: "Take out the 'More to
+#: explore' it cuts off the descriptive sentence"): `filler` is still
+#: sent, empty, so an installed app draws no line and the hook keeps its
+#: share of the card.
+FILLER_LABEL = ""
 
 
 #: §713's "More X" rows under Made for you. Off for good (12.1.26 packet):
@@ -4922,7 +5131,20 @@ def followed_teams(interests: Iterable[str]) -> tuple:
     power-conference school (12.1.26 packet: "search within them to add
     teams to their favorites"), and since §746 any club, WNBA team or
     school `followable_teams` knows."""
-    return tuple(s.name for s in chosen_subjects(interests) if _is_team(s.name))
+    import college_sports
+
+    out: list = []
+    for s in chosen_subjects(interests):
+        if _is_team(s.name):
+            name = s.name
+        else:
+            # A followed school's sport the scoreboard reads (§920): its
+            # games are the school's side's ("Alabama football" -> Alabama).
+            side = college_sports.scored_side(s.interest)
+            name = " ".join(_WORD.findall(side.lower())) if side else ""
+        if name and name not in out:
+            out.append(name)
+    return tuple(out)
 
 
 #: What a followed league is called among the chosen subjects (§769, the
@@ -5079,7 +5301,7 @@ def score_cards(games: list, now: Optional[float] = None) -> list:
         if card and card["state"] == "live":
             age = now - float(getattr(t, "live_as_of", 0.0) or 0.0)
             if age > SCORE_CARD_MAX_AGE:
-                card.update(home_score=None, away_score=None, detail="")
+                card.update(home_score=None, away_score=None, detail="", clock="")
         # Before kickoff only, Polymarket's prices (§747): a forecast beside
         # the game, never once it has started (`rule:forecast-beside`).
         if card["state"] == "scheduled" and card.get("home") and card.get("away"):
@@ -5153,6 +5375,10 @@ def _side_followed(label: str, own: set, league: str = "",
     if ft.key_of(label) in own or _name_key(label) in own:
         return True
     if league in ft.SOCCER and any(ft.same_team(label, o, league) for o in own):
+        return True
+    # A school by any of its names (§901): the scoreboard's "San Diego St
+    # Aztecs" is the "San Diego State Aztecs" the picker followed.
+    if league in ft.COLLEGE and any(ft.same_team(label, o, league) for o in own):
         return True
     return bool(schools) and league in ft.COLLEGE and ft._school_of(label) in schools  # noqa: SLF001
 
@@ -5258,7 +5484,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                 if not card:
                     continue
                 if card["state"] == "live" and now - read_at > SCORE_CARD_MAX_AGE:
-                    card.update(home_score=None, away_score=None, detail="")
+                    card.update(home_score=None, away_score=None, detail="", clock="")
                 if card["state"] == "scheduled" and at is not None:
                     card["starts_at"] = int(at)
                 label = league_label(key) or league.label
@@ -5399,6 +5625,11 @@ def sweep_game(topic_id: str) -> Optional[dict]:
             card["state"] = {live_facts.SCHEDULED: "scheduled",
                              live_facts.IN_PROGRESS: "live",
                              live_facts.FINAL: "final"}.get(status, "")
+            # The card's own line ("Final · Bills 40–37 Packers"), so a
+            # finished game's tap has the sweep's final when its own lookup
+            # cannot say (§903).
+            card["line"] = _line or ""
+            card["read_at"] = best[0]
         start = balldontlie_scores.start_of(row)
         if start is not None:
             card["starts_at"] = int(start.timestamp())
@@ -6371,6 +6602,14 @@ def topic_tags(topic: Topic) -> tuple[str, ...]:
     fields = _tile_facets(topic)
     if fields:
         extra = {t for t in extra if _in_field(_root_facet(t), fields)}
+    # **And a game within its own league** (§895). A game card's tags are its
+    # provider's league; the question names the teams, and a nickname the
+    # tree files under another league ("Alabama State Hornets" -> the
+    # Charlotte Hornets -> the NBA) is the same coincidence of words.
+    leagues = game_leagues(topic)
+    if leagues and extra:
+        extra = {t for t in extra if _root_facet(t) != "sports"
+                 or any(_same_branch(t, l) for l in leagues)}
     # Returned unchanged when the tree has nothing to add, rather than sorted
     # into the same set. The guarantee worth being able to state is the
     # strong one - a deployment with no tree gets back the identical tuple -
@@ -7696,12 +7935,20 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                written_at=None, episode_info=None,
                authored: Iterable[dict] = (), shelves: bool = False,
                passed: Iterable[str] = (),
-               own_tiles: Optional[list] = None) -> dict:
+               own_tiles: Optional[list] = None,
+               skipped: Iterable[str] = ()) -> dict:
     """The whole myFAM page for one listener.
 
     `passed` is what Made for you showed on an earlier day and they never
     played (`EventStore.passed_over`, §747): it is not offered there again,
     ranked or topped up. A removal only, like no repeats.
+
+    `skipped` is what it showed on an earlier open today and they never
+    played, the one shown longest ago first (the owner's 12.13.26 packet
+    II, `PASSED_OVER_GAP`): left off as `passed` is, so a new open shows
+    new episodes - but only while there are new ones. When the rail would
+    otherwise fall short of its floor, these come back, longest ago first,
+    after everything else the top-up has: a removal that never empties it.
 
     `shelves` adds a row per chosen subject under Made for you ("More Cal
     Football", §713) to `sections`, keyed `shelf-...` and marked `shelf`.
@@ -7784,6 +8031,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     updated, and an emptier page is exactly the failure that looks like a
     design decision rather than a bug.
     """
+    skipped = list(skipped)
     now = time.time() if now is None else now
     circle = [u for u in circle if u]
     events = store.for_user(user_id) if user_id else []
@@ -7971,7 +8219,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         # they just stop offering back the one they finished this morning.
         seen = used | mine | reserved | unshelved_held
         if key == "from_history":
-            seen = seen | set(passed)
+            seen = seen | set(passed) | set(skipped)
         if key == "missed":
             # Cached, listened to by others three to seven days ago, never
             # heard here, never from a live feed - and nothing from the story
@@ -8112,8 +8360,17 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         # the subject next door before that too (§713).
         fallback = own_spare + kin_spare + fallback
         extra = _fill_to_minimum(picked[key], floors[key], fallback,
-                                 on_page | mine | set(passed), max_per_facet=MAX_PER_FACET,
-                                 keep=theirs)
+                                 on_page | mine | set(passed) | set(skipped),
+                                 max_per_facet=MAX_PER_FACET, keep=theirs)
+        if skipped and len(picked[key]) + len(extra) < floors[key]:
+            # Nothing new is left: what an earlier open today showed comes
+            # back, the one shown longest ago first, rather than a short rail.
+            pool = {t.id: t for t in list(candidates) + fallback}
+            back = [pool[i] for i in skipped if i in pool]
+            extra = extra + _fill_to_minimum(
+                picked[key] + extra, floors[key], back,
+                on_page | mine | set(passed), max_per_facet=MAX_PER_FACET,
+                keep=theirs)
         picked[key] = picked[key] + extra
         used |= {t.id for t in extra}
         # What only filled the floor says so on its card (§713): nothing
@@ -8145,6 +8402,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             if label:
                 tile["why"] = label
             elif topic.id in filler_ids:
+                # Sent empty (§910): the card's hook keeps every line.
                 tile["filler"] = FILLER_LABEL
             else:
                 # Filed under the subject next to one they chose (§713).
@@ -9131,12 +9389,13 @@ def tags_for_id(topic_id: str, text: str = "") -> tuple[str, ...]:
 
 
 def _icon_for_tags(tags) -> str:
-    """Reuse the bank's icon vocabulary rather than inventing one."""
+    """Reuse the bank's icon vocabulary rather than inventing one; the globe,
+    the News tab's drawing (`subject_icons.WORLDS`), when no tag matches."""
     for tag in tags:
         for topic in TOPIC_BANK:
             if tag in topic.tags:
                 return topic.icon
-    return "world"
+    return "globe"
 
 
 def summary(store: EventStore, user_id: str, now: Optional[float] = None,

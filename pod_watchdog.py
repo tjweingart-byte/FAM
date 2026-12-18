@@ -1,4 +1,4 @@
-"""The pod watchdog: a dead voice pod is replaced without the owner (§889).
+"""The pod watchdog: a dead voice pod is replaced without the owner (§958).
 
 docs/operations/POD_WATCHDOG_PLAN.md is the proposal the owner accepted on
 2026-12-18. It narrows §118: until now FAM never started, stopped or paid for

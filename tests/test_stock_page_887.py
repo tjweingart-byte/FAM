@@ -67,6 +67,10 @@ class _Sweep(story_sources.TiingoSignals):
     def followed(self):
         return self._f
 
+    def chart_symbols(self):
+        # §909 widened this to every card; these tests pin the reads alone.
+        return list(self._f)
+
 
 def test_the_sweep_reads_each_followed_company_once_a_day_and_capped(monkeypatch):
     calls = []
@@ -76,6 +80,8 @@ def test_the_sweep_reads_each_followed_company_once_a_day_and_capped(monkeypatch
         return [[1_765_000_000, 1.0], [1_765_086_400, 2.0]]
 
     monkeypatch.setattr(tiingo, "daily_closes", fake_closes)
+    # The daily closes alone: §892's in-day line has its own tests.
+    monkeypatch.setattr(live_sources, "intraday_due", lambda symbol, now=None: False)
     _set(monkeypatch, tiingo_api_key="k", stock_history_per_sweep=2)
     sweep = _Sweep({"AAA": "A", "BBB": "B", "CCC": "C"})
     now = time.time()
@@ -129,7 +135,9 @@ def test_the_page_reads_memory_only(monkeypatch):
     src = (ROOT / "app.py").read_text()
     body = src[src.index('@app.get("/api/live/stock")'):]
     body = body[:body.index("\n#: The most rows")]
-    assert "await" not in body and "tiingo." not in body
+    assert "tiingo." not in body
+    # The one wait is Atlas's kept copy, never a provider (§902).
+    assert body.count("await") == 1 and "restore_symbol" in body
 
     client = TestClient(appmod.app)
     empty = client.get("/api/v1/live/stock", params={"symbol": "ZZZZ"}).json()

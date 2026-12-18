@@ -136,7 +136,11 @@ jobs:
     timeout-minutes: 90
     services:
       postgres:
-        image: postgres:16
+        # Docker Hub's official image, pulled through Google's mirror of
+        # Docker Hub (§928): Docker Hub limits anonymous pulls per address,
+        # and GitHub's runners share addresses, so `postgres:16` failed every
+        # job with "429 Too Many Requests" before a test ran.
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_PASSWORD: fam
           POSTGRES_DB: fam_test

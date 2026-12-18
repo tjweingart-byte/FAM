@@ -226,3 +226,30 @@ def test_search_and_go_deeper_prompts_are_byte_identical():
     assert sorted(now) == sorted(saved)
     for name in saved:
         assert now[name] == saved[name], f"{name} changed"
+
+
+# -- the planner plans for the episode that will be written (§930, P4.7) ------
+def _six(kind):
+    beats = [beat("a", priority=1)] + [beat(b) for b in "bcdef"]
+    parsed = plan_of(beats, [b["id"] for b in beats])
+    b, sel, hld, angle, assessment, thin = parsed
+    return L.decide(kind, b, sel, hld, angle=angle, assessment=assessment,
+                    thin_reason=thin, widened=True, cfg=L.config())
+
+
+def test_a_structured_kind_is_handed_the_lead_and_at_most_three_more():
+    assert L.structured_output("myfam", L.config())
+    plan = _six("myfam")
+    assert plan.selected[0] == "a" and 2 <= len(plan.selected) <= 4
+    assert sum(L.beat_words(plan.beats[b], L.config(), "myfam")
+               for b in plan.selected) <= L.structure("myfam").body_max_words
+    assert set(plan.held) == set("bcdef") - set(plan.selected)
+    # One number: the structure's target, which the prompt and pacing read.
+    assert plan.budget_words == L.structure("myfam").target_words
+
+
+def test_the_top_five_is_unchanged_by_the_body_limit():
+    beats = {f"b{i}": L.Beat(f"b{i}", f"story {i}", "why", 1 if i == 1 else 2,
+                             "new", "complex") for i in range(1, 7)}
+    plan = L.decide(L.ROUNDUP, beats, list(beats), [], cfg=L.config())
+    assert len(plan.selected) == L.roundup_stories(L.config())

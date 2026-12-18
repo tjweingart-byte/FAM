@@ -141,6 +141,17 @@ team kit still fails the checker.
 - The checker judges "on subject" against the node's whole path
   (`business > price`), not the bare word, which on its own fits nothing.
 
+## Changing one category's picture by hand
+
+Besides Replace/Add on `/admin/thumbnails` (§813), the admin's **Categories**
+page changes a category's picture from its tree (PROBLEMS.md §923): click a
+category's name for its picture, **Upload a thumbnail** (JPEG, PNG or WebP,
+4:3, at least 480x360, up to 12 MB; anything else is refused with the
+reason, never cropped), or **Choose from existing thumbnails**, a page of
+every picture any category has worn. Every picture that was ever live stays
+in that library (`thumbnail_library.py`), so a replaced one can be chosen
+again; `python tools/thumbnails.py library` files any not yet in it.
+
 ## Cost
 
 | | |
@@ -205,7 +216,7 @@ These are list prices, not bills. Spend is recorded per image in
 | `THUMBNAILS_IMAGE_MODEL` | `gemini-3.1-flash-image` | Any Gemini image model, or an `imagen-*` name; a name the key cannot call is swapped at run time for the best one it can, and the log says which |
 | `THUMBNAILS_STYLE_DIR` | `thumbnail_style` | Reference pictures sent with every Gemini request; `0` sends none |
 | `THUMBNAILS_IMAGE_PRICE` | `0.067` | Estimated list price of one 1K image, for the spend record - check Google's pricing page |
-| `THUMBNAILS_MODEL` | `MODEL` (§249) | Scene writer and checker; `THUMBNAILS_CLAUDE_INPUT_PER_MTOK` / `_OUTPUT_PER_MTOK` (2.0 / 10.0) are its prices |
+| `THUMBNAILS_MODEL` | `claude-haiku-5-5` (§900; `MODEL` from §249) | Scene writer and checker; `THUMBNAILS_CLAUDE_INPUT_PER_MTOK` / `_OUTPUT_PER_MTOK` (0.10 / 0.50, Haiku's) are its prices |
 | `THUMBNAILS_ATTEMPTS` | `1` | Paid paintings per node. 1 holds a failing picture for review; more repaints on a logo, text, a real person or product |
 | `THUMBNAILS_DAILY_IMAGES` | `60` | Images per rolling 24h, whole deployment |
 | `THUMBNAILS_BROAD_PICTURES` | `4` | Pictures a most-searched broad node holds (§507, §778); `1` turns extras off |

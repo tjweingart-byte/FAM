@@ -18,15 +18,12 @@ enum LiveCardText {
     /// longer still wraps to a second line (`.sc-name`, max-width 340).
     static let mostGame: CGFloat = 360
 
-    /// `scoreDetailHTML`: "3:10 - 4th Quarter" as two lines, the clock
-    /// over the period (12.8.26: "can be stacked rather than taking up so
-    /// much space horizontally").
-    static func detailLines(_ detail: String) -> [String] {
-        var parts = [detail]
-        for mark in [" - ", " \u{2013} ", " \u{2014} ", " \u{00B7} "] {
-            parts = parts.flatMap { $0.components(separatedBy: mark) }
-        }
-        return parts.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    /// `clockStale` (§913, the owner 12.14.26: "show the period only when
+    /// the clock is past 15 minutes"): a score read more than 15 minutes
+    /// ago - the sweep's clock - no longer says the time in the game.
+    static let clockFresh: TimeInterval = 15 * 60
+    static func clockStale(_ asOf: Double, now: Date = Date()) -> Bool {
+        asOf > 0 && now.timeIntervalSince1970 - asOf > clockFresh
     }
 
     /// `teamBadge`: the first letters of a team's first two words
@@ -123,12 +120,11 @@ enum LiveCardColor {
     static let down = Color(hex: 0xD0453B)
 }
 
-/// A game's card (`scoreCardHTML`), Google's since the second 12.8.26
-/// packet (§824): "DAL vs SEA" with the league and a pill on the right -
-/// a red Live, Final, or the day it starts on this phone's clock - then
-/// the away logo, the score (or a scheduled game's start time, a live
-/// game's clock and period under it) and the home logo. A tile with no
-/// card draws its title and line (the strip before §720).
+/// A game's card (`scoreCardHTML`): logos with a centre clock since §913
+/// (option 4 of six, the owner 12.14.26) - each logo with its short name,
+/// the start time or score between them over the day, the live clock
+/// ("Q2 10:53") or Final. A tile with no card draws its title and line
+/// (the strip before §720).
 struct ScoreCardFace: View {
     @EnvironmentObject private var model: AppModel
     let game: Tile
@@ -136,65 +132,64 @@ struct ScoreCardFace: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let card = game.card {
-                // Google's card (12.8.26 packet, the owner: "Make it more
-                // like google"): "DAL vs SEA" with where the game stands in
-                // a pill on the right, the league beside it (12.1.26: always
-                // top right); below, the two logos with the score between.
-                HStack(alignment: .center, spacing: 8) {
-                    Text(LiveCardText.teamShort(card.away, card.awayAbbr) + " vs "
-                         + LiveCardText.teamShort(card.home, card.homeAbbr))
-                        .font(FAMFont.body(13, .semibold))
-                        .foregroundStyle(FAMColor.text)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel("\(card.away) versus \(card.home)")
-                    league
-                    pill(card)
-                }
+                // Logos with a centre clock (§913, the owner 12.14.26: "much
+                // thinner", then "Build option 4"; `scoreCardHTML`). Before
+                // kickoff each side's moneyline under its name, and under
+                // the start time the source then the spread and total ("The
+                // moneyline for each team should be under the logo, and in
+                // the middle ... the over/under for the game and the
+                // spread"). Every card is the priced card's height, no line
+                // drawn empty ("remove the empty space on live and final
+                // cards"): a card without prices draws its logos and score
+                // larger, centred in the same height.
+                let big = !priced(card)
                 HStack(alignment: .center, spacing: 10) {
-                    mark(card.away.isEmpty ? game.title : card.away, logo: card.awayLogo, size: 26)
-                    VStack(spacing: 1) {
-                        if card.scored, let away = card.awayScore, let home = card.homeScore {
-                            Text("\(away)  -  \(home)")
-                                .font(FAMFont.body(20, .semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(FAMColor.text)
-                                .lineLimit(1)
-                                .fixedSize()
-                        } else if card.state == "scheduled" {
-                            let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
-                            if let space = start.firstIndex(of: " ") {
-                                Text(String(start[start.index(after: space)...]))
-                                    .font(FAMFont.body(13, .medium))
-                                    .foregroundStyle(FAMColor.text)
+                    side(card.away.isEmpty ? game.title : card.away, abbr: card.awayAbbr,
+                         logo: card.awayLogo, line: moneyline(card, home: false), big: big)
+                    VStack(spacing: 0) {
+                        Text(bigLine(card))
+                            .font(FAMFont.mono(big ? 22 : 18, bold: true))
+                            .monospacedDigit()
+                            .foregroundStyle(FAMColor.text)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .frame(minHeight: big ? 26 : 20)
+                        if card.state == "live" || card.state == "final" {
+                            // Read again each minute, so a clock going stale
+                            // (§913) drops its time with no new score.
+                            TimelineView(.periodic(from: .now, by: 60)) { _ in
+                                Text(smallLine(card))
+                                    .font(FAMFont.mono(big ? 11 : 10, bold: true))
+                                    .foregroundStyle(card.state == "live" ? FAMColor.coral : FAMColor.textMuted)
+                                    .lineLimit(1)
                                     .fixedSize()
+                                    .frame(minHeight: 14)
                             }
                         }
-                        if card.state == "live" {
-                            ForEach(LiveCardText.detailLines(card.detail), id: \.self) { part in line(part) }
+                        if !big {
+                            Text("POLYMARKET")
+                                .font(FAMFont.mono(8))
+                                .tracking(0.6)
+                                .foregroundStyle(FAMColor.textFaint)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(minHeight: 11)
+                            Text(oddsLine(card).isEmpty ? " " : oddsLine(card))
+                                .font(FAMFont.mono(10))
+                                .monospacedDigit()
+                                .foregroundStyle(FAMColor.textMuted)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(minHeight: 12)
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    mark(card.home.isEmpty ? game.title : card.home, logo: card.homeLogo, size: 26)
+                    side(card.home.isEmpty ? game.title : card.home, abbr: card.homeAbbr,
+                         logo: card.homeLogo, line: moneyline(card, home: true), big: big)
                 }
-                .padding(.horizontal, 4)
-                // Before kickoff, Polymarket's prices (§747, `scoreOddsHTML`).
-                if card.state == "scheduled", let odds = card.odds, !odds.line.isEmpty {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(odds.line)
-                            .font(FAMFont.mono(10))
-                            .foregroundStyle(FAMColor.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text("POLYMARKET")
-                            .font(FAMFont.mono(8.5))
-                            .tracking(0.7)
-                            .foregroundStyle(FAMColor.textFaint)
-                    }
-                    .padding(.top, 2)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Polymarket: \(odds.line). A forecast, not a result.")
-                }
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken(card))
             } else {
                 Text(game.title)
                     .font(FAMFont.body(12.5, .semibold))
@@ -213,42 +208,103 @@ struct ScoreCardFace: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// `.sc-lg`: the league, top right beside the pill (12.1.26 packet).
-    @ViewBuilder
-    private var league: some View {
-        if !game.league.isEmpty {
-            Text(game.league.uppercased())
-                .font(FAMFont.mono(9.5))
-                .tracking(0.8)
+    /// `.sc-nums`: the score, else a game to come's start time; a live
+    /// score too old to stand leaves it blank, never the start time.
+    private func bigLine(_ card: ScoreCard) -> String {
+        if card.scored, let away = card.awayScore, let home = card.homeScore {
+            return "\(away)\u{2013}\(home)"
+        }
+        guard card.state == "scheduled" else { return " " }
+        // The day only when it is not today (the owner 12.14.26: "Take away
+        // the 'Today'"): "7:00 PM", "Tue 7:00 PM".
+        let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
+        guard let space = start.firstIndex(of: " "), start[..<space] == "Today" else { return start }
+        return String(start[start.index(after: space)...])
+    }
+
+    /// `.sc-clock`: where a live game stands ("Q2 10:53") or "Final".
+    private func smallLine(_ card: ScoreCard) -> String {
+        if card.state == "live" {
+            var said = !card.clock.isEmpty ? card.clock : card.detail
+            // The clock only while it is fresh (§913, `cardClock`): a
+            // reading past 15 minutes keeps its period and drops the time.
+            if LiveCardText.clockStale(game.liveAsOf),
+               let time = said.range(of: #"\s*\d{1,2}(?::\d{2}(?:\.\d)?|\.\d)$"#, options: .regularExpression) {
+                said.removeSubrange(time)
+            }
+            return said.isEmpty ? "Live" : said
+        }
+        return card.state == "final" ? "Final" : ""
+    }
+
+    /// `.sc-side`: a team's logo and short name, then its moneyline on a
+    /// priced card; larger on a card without prices (`.is-big`).
+    private func side(_ name: String, abbr: String, logo: String, line: String, big: Bool) -> some View {
+        VStack(spacing: big ? 2 : 0) {
+            mark(name, logo: logo, size: big ? 28 : 20)
+            Text(LiveCardText.teamShort(name, abbr))
+                .font(FAMFont.mono(10))
                 .foregroundStyle(FAMColor.textMuted)
                 .lineLimit(1)
                 .fixedSize()
+                .frame(minHeight: 12)
+            if !big {
+                Text(line.isEmpty ? " " : line)
+                    .font(FAMFont.mono(10, bold: true))
+                    .monospacedDigit()
+                    .foregroundStyle(FAMColor.text)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(minHeight: 12)
+            }
         }
+        .frame(minWidth: 34)
     }
 
-    /// A live game's clock or period: Geist Mono 9 in the muted ink.
-    private func line(_ words: String) -> some View {
-        Text(words)
-            .font(FAMFont.mono(9))
-            .foregroundStyle(FAMColor.textMuted)
-            .lineLimit(1)
-            .fixedSize()
+    /// Polymarket's prices only before kickoff (§747).
+    private func odds(_ card: ScoreCard) -> GameOdds? {
+        card.state == "scheduled" ? card.odds : nil
     }
 
-    /// `.sc-pill`: where the game stands - a red Live, Final, or the day
-    /// it starts on this phone's clock.
-    private func pill(_ card: ScoreCard) -> some View {
-        let live = card.state == "live"
-        let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
-        let words = live ? "Live" : card.state == "final" ? "Final"
-            : String(start.split(separator: " ").first ?? Substring(start))
-        return Text(words)
-            .font(FAMFont.body(10, live ? .bold : .semibold))
-            .foregroundStyle(live ? Color.white : FAMColor.text)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 1)
-            .background(live ? LiveCardColor.live : FAMColor.text.opacity(0.1), in: Capsule())
-            .fixedSize()
+    /// `o.home_moneyline` with a typographic minus ("−245"), or "".
+    private func moneyline(_ card: ScoreCard, home: Bool) -> String {
+        let line = (home ? odds(card)?.homeMoneyline : odds(card)?.awayMoneyline) ?? ""
+        return line.hasPrefix("-") ? "\u{2212}" + line.dropFirst() : line
+    }
+
+    /// `scoreOddsText`: "BOS −6.5 · O/U 224.5", the spread's side by its
+    /// short name when the server says which, else Polymarket's words.
+    private func oddsLine(_ card: ScoreCard) -> String {
+        guard let o = odds(card) else { return "" }
+        var bits: [String] = []
+        if let side = o.spreadSide, let points = o.spreadPoints, !points.isEmpty {
+            let team = side == "home" ? LiveCardText.teamShort(card.home, card.homeAbbr)
+                : LiveCardText.teamShort(card.away, card.awayAbbr)
+            bits.append(team + " " + (points.hasPrefix("-") ? "\u{2212}" + points.dropFirst() : points))
+        } else if let spread = o.spread, !spread.isEmpty {
+            bits.append(spread.replacingOccurrences(of: " -", with: " \u{2212}"))
+        }
+        if let total = o.totalPoints, !total.isEmpty { bits.append("O/U " + total) }
+        else if let total = o.total, !total.isEmpty { bits.append(total) }
+        return bits.joined(separator: " \u{00B7} ")
+    }
+
+    /// Whether any of Polymarket's prices are on the card, so it names them.
+    private func priced(_ card: ScoreCard) -> Bool {
+        !oddsLine(card).isEmpty || !moneyline(card, home: true).isEmpty || !moneyline(card, home: false).isEmpty
+    }
+
+    private func spoken(_ card: ScoreCard) -> String {
+        let lines = [bigLine(card), smallLine(card)].map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        var said = (["\(card.away) versus \(card.home)"] + lines).joined(separator: ", ")
+        if priced(card) {
+            let away = moneyline(card, home: false), home = moneyline(card, home: true)
+            said += ". Polymarket, a forecast, not a result: "
+            if !away.isEmpty || !home.isEmpty { said += "moneyline \(card.away) \(away), \(card.home) \(home). " }
+            said += oddsLine(card)
+        }
+        return said
     }
 }
 
@@ -296,7 +352,7 @@ struct QuoteCardFace: View {
     private var up: Bool { quote.change >= 0 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             // `.qt-top`: the name gives way first, never the symbol or time.
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(quote.symbol)
@@ -317,27 +373,31 @@ struct QuoteCardFace: View {
                     .lineLimit(1)
                     .fixedSize()
             }
-            // `.qt-price`: the price in Geist Mono 15, the move in 11.
+            // Spread to the card's height (§918): the price sits on the
+            // bottom edge, as the game beside it fills its own.
+            Spacer(minLength: 0)
+            // `.qt-price`: the price in Geist Mono 18, the move in 12 (§918,
+            // "the stocks taller so they match").
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) { price; move }
                 VStack(alignment: .leading, spacing: 2) { price; move }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }
 
     private var price: some View {
         Text(LiveCardText.twoPlaces(quote.price))
-            .font(FAMFont.mono(15, bold: true))
+            .font(FAMFont.mono(18, bold: true))
             .foregroundStyle(FAMColor.text)
             .fixedSize()
     }
 
     private var move: some View {
         Text((up ? "\u{25B2} " : "\u{25BC} ") + LiveCardText.twoPlaces(abs(quote.change)) + "%")
-            .font(FAMFont.mono(11, bold: true))
+            .font(FAMFont.mono(12, bold: true))
             .foregroundStyle(up ? LiveCardColor.up : LiveCardColor.down)
             .fixedSize()
     }
@@ -356,15 +416,63 @@ struct QuoteCardFace: View {
 enum LiveCardKind {
     case game, quote
 
-    var width: CGFloat { self == .game ? 200 : 172 }
+    var width: CGFloat { self == .game ? 240 : 172 }
     /// How far past `width` a card may grow for its text: a game's for its
     /// teams' whole names (12.8.26, `.team-game.is-game` max-width 340).
-    var grows: CGFloat { self == .game ? 100 : 0 }
+    var grows: CGFloat { self == .game ? 80 : 0 }
     static let star: CGFloat = 44
 }
 
+/// **Every game card names its league** (`leagueTag` / `LEAGUE_TAGS` in
+/// index.html; the owner 12.16.26: "For the college games, add a way to
+/// distinguish which sport", "NCAAW, NCAAM, NCAAF is what they should say",
+/// then "For pro games, please also list the abbreviation for the league.
+/// This should be on every sports tile"). Keyed on the label the card
+/// carries (`topics.LEAGUE_LABELS`); a label not listed is shown as it comes.
+enum LeagueTag {
+    private static let tags: [String: (short: String, long: String)] = [
+        "CFB": ("NCAAF", "College football"), "NCAAF": ("NCAAF", "College football"),
+        "NCAAB": ("NCAAM", "Men\u{2019}s college basketball"),
+        "NCAAM": ("NCAAM", "Men\u{2019}s college basketball"),
+        "NCAAW": ("NCAAW", "Women\u{2019}s college basketball"),
+        "NFL": ("NFL", "National Football League"), "NBA": ("NBA", "National Basketball Association"),
+        "WNBA": ("WNBA", "Women\u{2019}s National Basketball Association"),
+        "MLB": ("MLB", "Major League Baseball"), "NHL": ("NHL", "National Hockey League"),
+        "EPL": ("EPL", "Premier League"), "PREMIER LEAGUE": ("EPL", "Premier League"),
+        "UCL": ("UCL", "Champions League"), "CHAMPIONS LEAGUE": ("UCL", "Champions League"),
+        "LA LIGA": ("La Liga", "La Liga"), "BUNDESLIGA": ("Bundesliga", "Bundesliga"),
+    ]
+
+    static func of(_ league: String) -> (short: String, long: String)? {
+        let said = league.trimmingCharacters(in: .whitespaces)
+        if said.isEmpty { return nil }
+        return tags[said.uppercased()] ?? (said, said)
+    }
+}
+
+/// `.sc-sport`: a game card's league on its top border, right side (the
+/// reason, `.lr-why`, keeps the left), over the page's own colour, so the
+/// card keeps its one height. Nothing for a tile with no league.
+struct LeagueTagLabel: View {
+    let league: String
+
+    var body: some View {
+        if let tag = LeagueTag.of(league) {
+            Text(tag.short)
+                .monoLabel(8.5, color: FAMColor.copper, tracking: 8.5 * 0.1)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 5)
+                .background(FAMColor.background)
+                .padding(.trailing, 11)
+                .offset(y: -6)
+                .accessibilityLabel(tag.long)
+        }
+    }
+}
+
 /// `.team-game`'s box: `kind`'s width (grown with the phone's text size),
-/// 52 tall at least (a floor), padding 7 10 7 12, radius 14, on the
+/// 58 tall at least (a floor), padding 6 10 6 12, radius 14, on the
 /// surface with a hairline. `bare` is the box inside an Explore card,
 /// which draws its own.
 struct LiveCardBox<Content: View>: View {
@@ -377,11 +485,13 @@ struct LiveCardBox<Content: View>: View {
         content
             .padding(.leading, 12)
             .padding(.trailing, 10)
-            .padding(.vertical, 7)
+            .padding(.vertical, 6)
             .modifier(LiveCardWidth(width: kind.width, grows: kind.grows, on: !bare))
-            // 52: smaller again with nothing taken off (12.4.26; 68
-            // since the 12.1.26 packet, 86 before).
-            .frame(minHeight: 52, alignment: .leading)
+            // 58, games and prices one height (§918, the owner 12.16.26:
+            // "made the games thinner and the stocks taller so they
+            // match"); 52 since 12.4.26, 68 since the 12.1.26 packet, 86
+            // before.
+            .frame(minHeight: 58, alignment: .leading)
             .background {
                 if !bare {
                     RoundedRectangle(cornerRadius: 14).fill(FAMColor.surface)
@@ -461,8 +571,7 @@ struct LeagueGrid: View {
     var body: some View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 14) {
-                tile(name: "All sports", mark: "ALL", colour: FAMColor.copper, ink: FAMColor.sigInk,
-                     on: picked.isEmpty) { pick(nil) }
+                allTile
                 ForEach(LiveSportFilters.leagues, id: \.key) { league in
                     tile(name: league.name, mark: league.mark, colour: Color(hex: league.colour),
                          logo: marks[league.key], on: picked == league.key) { pick(league) }
@@ -472,6 +581,56 @@ struct LeagueGrid: View {
         }
         .frame(width: 320, height: 440)
         .background(FAMColor.surface)
+    }
+
+    /// **All sports** (the owner 12.17.26: "The all sports sign should look
+    /// better"): the cream square every league has, holding the four
+    /// biggest leagues' marks two by two - all of them at once - and, until
+    /// those marks are in hand, the app's own sports glyph in copper.
+    static let allMosaic = ["nfl", "nba", "mlb", "nhl"]
+
+    private var allTile: some View {
+        let on = picked.isEmpty
+        let logos = Self.allMosaic.compactMap { marks[$0]?.logo }.filter { !$0.isEmpty }
+        return Button { pick(nil) } label: {
+            VStack(spacing: 7) {
+                RoundedRectangle(cornerRadius: 18)
+                    .fill(Color(hex: 0xF4EFE4))
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay {
+                        if logos.count == Self.allMosaic.count {
+                            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                                GridRow {
+                                    LeagueSquareMark(mark: "", ink: .clear, logo: logos[0], inset: 2)
+                                    LeagueSquareMark(mark: "", ink: .clear, logo: logos[1], inset: 2)
+                                }
+                                GridRow {
+                                    LeagueSquareMark(mark: "", ink: .clear, logo: logos[2], inset: 2)
+                                    LeagueSquareMark(mark: "", ink: .clear, logo: logos[3], inset: 2)
+                                }
+                            }
+                            .padding(14)
+                        } else {
+                            Image(systemName: "sportscourt.fill")
+                                .font(.system(size: 30, weight: .semibold))
+                                .foregroundStyle(FAMColor.copper)
+                        }
+                    }
+                    .overlay(RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(on ? FAMColor.copper : Color.white.opacity(0.08), lineWidth: on ? 3 : 1))
+                Text("All sports")
+                    .font(FAMFont.body(12.5, .medium))
+                    .foregroundStyle(on ? FAMColor.copper : FAMColor.text)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .accessibilityLabel("All sports")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func tile(name: String, mark: String, colour: Color,
@@ -512,6 +671,9 @@ private struct LeagueSquareMark: View {
     let mark: String
     let ink: Color
     let logo: String
+    /// The room around a mark inside its square (18 in a league's own
+    /// square, less in All sports' two-by-two).
+    var inset: CGFloat = 18
     @State private var failed = false
 
     var body: some View {
@@ -519,7 +681,7 @@ private struct LeagueSquareMark: View {
             AsyncImage(url: url) { phase in
                 switch phase {
                 case .success(let image):
-                    image.resizable().scaledToFit().padding(18)
+                    image.resizable().scaledToFit().padding(inset)
                 case .failure(let error):
                     Color.clear.onAppear { if !EpisodeLogo.cancelled(error) { failed = true } }
                 default:
@@ -597,7 +759,7 @@ struct ExploreLiveRails: View {
                  filter: true) {
                 ForEach(Array(sports.enumerated()), id: \.offset) { i, item in
                     card(item.body.id, popular: item.popular, why: item.why,
-                         follow: item.follow, key: "s\(i)", kind: .game,
+                         follow: item.follow, key: "s\(i)", kind: .game, league: item.body.league,
                          play: { asking = LiveAsk(tile: item.body, subject: LiveCardText.subject(game: item.body)) }) {
                         ScoreCardFace(game: item.body)
                     }
@@ -694,9 +856,16 @@ struct ExploreLiveRails: View {
         let on = !filterLabel.isEmpty
         return Button { showingLeagues = true } label: {
             HStack(spacing: 6) {
-                Text(on ? filterLabel : "All")
-                    .font(FAMFont.body(13, .medium))
-                    .lineLimit(1)
+                // Whole whenever the row has room (the owner 12.17.26, over
+                // "N..." for NHL: "some of the leagues are getting cutoff
+                // when you select them"): the label's own width first, and
+                // only a row too narrow for it at all shortens it
+                // (`large-text`). `layoutPriority` alone still let the
+                // label keep the width it had before the pick.
+                ViewThatFits(in: .horizontal) {
+                    pillText(on ? filterLabel : "All").fixedSize()
+                    pillText(on ? filterLabel : "All")
+                }
                 WebIcon(path: Icons.chevron, size: 14, line: 2.6)
                     .rotationEffect(.degrees(90))
             }
@@ -728,6 +897,12 @@ struct ExploreLiveRails: View {
             // The marks are fetched through the app's own address.
             .environmentObject(model)
         }
+    }
+
+    private func pillText(_ label: String) -> some View {
+        Text(label)
+            .font(FAMFont.body(13, .medium))
+            .lineLimit(1)
     }
 
     /// Asked with the pick (§839), on the minute's refresh too; an answer
@@ -810,7 +985,8 @@ struct ExploreLiveRails: View {
     /// which of its two teams opens a row under itself for as long as the
     /// question is up.
     private func card<Face: View>(_ id: String, popular: Bool, why: String, follow: [String],
-                                  key: String, kind: LiveCardKind, play: @escaping () -> Void,
+                                  key: String, kind: LiveCardKind, league: String = "",
+                                  play: @escaping () -> Void,
                                   @ViewBuilder face: () -> Face) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14)
         let inner = face()
@@ -866,6 +1042,10 @@ struct ExploreLiveRails: View {
                     .padding(.leading, 11)
                     .offset(y: -6)
             }
+        }
+        // The game's league on the top border's right (`.sc-sport`).
+        .overlay(alignment: .topTrailing) {
+            if kind == .game { LeagueTagLabel(league: league) }
         }
         .animation(reduceMotion ? nil : Motion.easeOut(0.18), value: done)
         .animation(reduceMotion ? nil : Motion.easeOut(0.18), value: picking)
@@ -1064,12 +1244,27 @@ struct LiveSearchSheet: View {
             let conference = chosenSub == "top25" ? "" : chosenSub
             let kept: [TeamSearchRow] = teams.filter { row in
                 guard row.groups.contains(league) else { return false }
-                return conference.isEmpty || row.conference == conference
+                return conference.isEmpty || row.conference(in: league) == conference
             }
             // Typing never leaves a filter on that shows nothing (§747):
             // what was typed for is shown wherever it is.
-            let shown: [TeamSearchRow] = typed && kept.isEmpty ? teams : kept
-            return [("", shown.sorted(by: byName))]
+            if typed && kept.isEmpty { return [("", teams.sorted(by: byName))] }
+            // A college sport with no conference picked: a section per
+            // conference, in the server's order (the owner 12.14.26: "it
+            // should be broken down by conference").
+            let confs = chosenTop?.conferences ?? []
+            if chosenSub.isEmpty && !confs.isEmpty {
+                var out: [(String, [TeamSearchRow])] = []
+                for c in confs + [""] {
+                    let group = kept.filter { row in
+                        let mine = row.conference(in: league)
+                        return c.isEmpty ? !confs.contains(mine) : mine == c
+                    }
+                    if !group.isEmpty { out.append((c.isEmpty ? "Other" : c, group.sorted(by: byName))) }
+                }
+                return out
+            }
+            return [("", kept.sorted(by: byName))]
         }
         let mine = typed ? [] : teams.filter { $0.following || model.liveFollowed.contains($0.name) }
         var out: [(String, [TeamSearchRow])] = []

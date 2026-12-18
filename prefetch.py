@@ -843,6 +843,12 @@ class Prefetcher:
 
         spent = _dollars(notes)
         self._charge(spent)
+        import script_generator as _incomplete
+
+        if _incomplete.not_kept(notes, candidate.query, "prefetch"):
+            # Short or without its close (§903): paid for, never kept.
+            self.ledger.failures += 1
+            return "failed"
 
         if key and self.cache is not None:
             from cache import ttl_for
@@ -901,7 +907,8 @@ class Prefetcher:
                 go_deeper.fill_after_store(self.cache, key, sentences, notes.thread,
                                            candidate.query, getattr(plan, "context", ""),
                                            getattr(notes, "title", ""),
-                                           charge=self._charge_fill)
+                                           charge=self._charge_fill,
+                                           summary=getattr(notes, "summary", "") or "")
             # What each categoriser said about it (§209), for the audit.
             import category_audit
 

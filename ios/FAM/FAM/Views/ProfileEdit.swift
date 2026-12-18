@@ -350,6 +350,18 @@ struct IdentityView: View {
     @State private var textAsk: TextAsk?
     /// The first run's optional FAM Ambassador code (§648).
     @State private var ambassadorCode = ""
+    /// The date of birth, asked here on the first run while the activation
+    /// step is owed (§950, the web's `#identityBirthField`): one screen, not
+    /// "A few things before you start" after DailyFAM.
+    @State private var birthOwed = false
+    @State private var birthDate = Date()
+    @State private var birthSet = false
+    @State private var birthHelp = ""
+    @State private var birthNotice: CountingNotice?
+    /// An under-13 date, asked to be confirmed (`confirm`), and the account
+    /// deleted after a yes (`deleted`): the activation card's own answers.
+    @State private var birthAsk: String?
+    @State private var birthGone: String?
     @FocusState private var focus: Field?
 
     enum Field { case name, handle }
@@ -368,6 +380,15 @@ struct IdentityView: View {
             }
             .overlay(alignment: .bottom) { ToastView().padding(.bottom, 96) }
             .task { await fill() }
+            .alert(birthAsk ?? "", isPresented: Binding(get: { birthAsk != nil },
+                                                        set: { if !$0 { birthAsk = nil } })) {
+                Button("Yes") { confirmBirth() }
+                Button("Change it", role: .cancel) { birthAsk = nil }
+            }
+            .alert(birthGone ?? "", isPresented: Binding(get: { birthGone != nil },
+                                                         set: { if !$0 { birthGone = nil } })) {
+                Button("OK") { model.accountErased() }
+            }
     }
 
     /// **How friends will see you** (10A, §723, `paintIdentityCard`): the
@@ -439,6 +460,7 @@ struct IdentityView: View {
                     nameField
                     handleField
                     if editing { interestsBlock }
+                    if birthOwed { birthBlock }
                     placeBlock
                     if !editing && model.listener?.ambassador != true { ambassadorBlock }
                     if editing { accountBlock }
@@ -706,6 +728,89 @@ struct IdentityView: View {
         .padding(.bottom, 13)
     }
 
+    // MARK: Date of birth (first run, while owed, §950)
+
+    private var birthBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FieldLabel(text: "Date of birth", required: true)
+            DatePicker("", selection: Binding(get: { birthDate },
+                                              set: { birthDate = $0; birthSet = true }),
+                       in: ...Date(), displayedComponents: .date)
+                .labelsHidden()
+                .datePickerStyle(.compact)
+                .tint(FAMColor.copper)
+                // As the activation card draws it: "Select your birthday"
+                // until a date is picked, the picker under it for the tap.
+                .opacity(birthSet ? 1 : 0.02)
+                .overlay {
+                    if !birthSet {
+                        Text("Select your birthday")
+                            .font(FAMFont.body(13))
+                            .foregroundStyle(FAMColor.textFaint)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .padding(.horizontal, 8)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(FAMColor.background, in: RoundedRectangle(cornerRadius: 6))
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityLabel("Date of birth")
+                .accessibilityValue(birthSet ? "" : "Not set")
+            if !birthHelp.isEmpty {
+                Text(birthHelp)
+                    .font(FAMFont.body(10.5))
+                    .foregroundStyle(FAMColor.textFaint)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 7)
+            }
+            if let words = birthNotice?.body, !words.isEmpty {
+                let path = birthNotice?.privacyUrl ?? ""
+                let link = path.isEmpty ? "" : " [Privacy policy](" + model.api.base.absoluteString + path + ")"
+                Text((try? AttributedString(markdown: words + link)) ?? AttributedString(words))
+                    .font(FAMFont.body(10.5))
+                    .foregroundStyle(FAMColor.textFaint)
+                    .tint(FAMColor.copper)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 7)
+                    .inAppLinks()
+            }
+        }
+        .padding(.bottom, 13)
+    }
+
+    /// Sent before the profile (`saveIdentityBirth`): true when the step
+    /// may go on. An under-13 date is asked to be confirmed first.
+    private func saveBirth(confirmed: Bool = false) async -> Bool {
+        guard birthOwed else { return true }
+        var body: [String: Any] = ["birth_date": ActivationCard.localDay(birthDate)]
+        if confirmed { body["confirm_under_13"] = true }
+        do {
+            let answer = try await model.api.saveActivation(body)
+            if let question = answer.confirm, !question.isEmpty {
+                birthAsk = question
+                return false
+            }
+            if answer.deleted == true {
+                birthGone = answer.message ?? "We've deleted your account."
+                return false
+            }
+            birthOwed = false
+            _ = await you.loadActivation()
+            return true
+        } catch {
+            model.nowPlaying.say(SocialModel.sentence(error, else: "Couldn\u{2019}t save your date of birth."))
+            return false
+        }
+    }
+
+    /// "Yes" to the under-13 question: sent again, confirmed.
+    private func confirmBirth() {
+        birthAsk = nil
+        Task { if await saveBirth(confirmed: true) { save() } }
+    }
+
     // MARK: FAM Ambassador (first run only, §648)
 
     /// `#identityAmbassadorField`: what a person let off the waitlist sees,
@@ -787,6 +892,17 @@ struct IdentityView: View {
         name = p?.name ?? ""
         handle = p?.handle ?? ""
         place = PlaceDraft(saved: you.prefs?.location)
+        if !editing && model.listener?.activationNeeded == true,
+           let owed = await you.loadActivation(), owed.needed == true {
+            birthOwed = true
+            birthHelp = owed.help?.birthDate ?? ""
+            birthNotice = owed.counting?.notice
+            if let b = owed.birthDate, !b.isEmpty,
+               let d = ActivationCard.day.date(from: String(b.prefix(10))) {
+                birthDate = d
+                birthSet = true
+            }
+        }
         if !editing && name.isEmpty {
             await you.loadAccount()
             name = you.account?.displayName ?? ""
@@ -816,8 +932,8 @@ struct IdentityView: View {
         let h = Self.cleanHandle(handle)
         handleBad = false
         handleNote = Self.handleHelp
-        if !editing && n.isEmpty {
-            nameMissing = true
+        if !editing && (n.isEmpty || (birthOwed && !birthSet)) {
+            nameMissing = n.isEmpty
             asking = true
             return
         }
@@ -837,7 +953,7 @@ struct IdentityView: View {
         let prefs = you
         let placeTask = Task { () -> Bool in await prefs.savePreference(place) }
         Task {
-            guard await saveAmbassador() else {
+            guard await saveBirth(), await saveAmbassador() else {
                 saving = false
                 return
             }
@@ -893,12 +1009,15 @@ struct IdentityView: View {
     /// name goes on the account and the interests come next.
     private func skip() {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if n.isEmpty {
-            nameMissing = true
+        if n.isEmpty || (birthOwed && !birthSet) {
+            nameMissing = n.isEmpty
             asking = true
             return
         }
         Task {
+            // The date of birth is not skipped (§950): it is the one answer
+            // the activation step requires.
+            guard await saveBirth() else { return }
             // A failed save is said and the step stays (`skipIdentity`).
             do {
                 try await model.api.updateAccount(["display_name": n])

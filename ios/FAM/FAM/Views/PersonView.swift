@@ -30,6 +30,12 @@ struct PersonView: View {
     /// Find your friends (§666-§672): "Followed by" and their QR code.
     @State private var mutualsOpen = false
     @State private var qr: QRSubject?
+    /// Their picture, pressed and held, enlarged in place (2.25x, the same
+    /// circle) until a tap lands outside it (§956, the owner 18.12.26);
+    /// held down before it grows; where it sits on the screen.
+    @State private var photoZoomed = false
+    @State private var photoPressed = false
+    @State private var photoFrame: CGRect = .zero
     /// A mix of theirs already in your myFAM, asked about before it goes.
 
     /// `.yf-person .yf-hero`'s wash, the top bar's colour at the top.
@@ -66,7 +72,7 @@ struct PersonView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
-                        hero
+                        hero.zIndex(1)
                         // The numbers row and the interests line keep their
                         // place from the first frame and fill in (round
                         // three, §645 `person-fill` A).
@@ -94,6 +100,19 @@ struct PersonView: View {
                             .padding(.horizontal, -18)
                     }
                 }
+            }
+        }
+        .coordinateSpace(name: "personScreen")
+        .overlay {
+            // While their picture is enlarged, a tap outside it puts it back
+            // and presses nothing under the finger; a tap on it does nothing.
+            if photoZoomed {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture(coordinateSpace: .named("personScreen")) { at in
+                        if FaceZoom.inside(at, frame: photoFrame) { return }
+                        withAnimation(FaceZoom.out) { photoZoomed = false }
+                    }
             }
         }
         .background(FAMColor.background)
@@ -199,6 +218,9 @@ struct PersonView: View {
     private var hero: some View {
         VStack(spacing: 0) {
             photo
+                .modifier(FaceZoom(enabled: !avatar.isEmpty, zoomed: $photoZoomed,
+                                   pressed: $photoPressed, frame: $photoFrame,
+                                   space: "personScreen"))
             HStack(spacing: 6) {
                 Text(name)
                     .font(FAMFont.heading(24, .semibold))

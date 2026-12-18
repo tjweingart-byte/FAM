@@ -20,26 +20,28 @@ ADMIN = (ROOT / "admin_ui" / "thumbnails.html").read_text(encoding="utf-8")
 # the names are the provider's short ones - still never cut off.
 
 def test_a_team_name_is_never_cut_off_on_the_web():
-    teams = HTML.split(".sc-teams{", 1)[1].split("}", 1)[0]
-    assert "ellipsis" not in teams and "nowrap" not in teams
-    assert ".lr-card.is-game{ width:auto; min-width:200px; max-width:300px; }" in HTML
+    # Option 4 (§913) prints each side's short name under its logo; the
+    # card grows for it rather than cutting it.
+    names = HTML.split(".sc-ab{", 1)[1].split("}", 1)[0]
+    assert "ellipsis" not in names and "overflow" not in names
+    assert ".lr-card.is-game{ width:auto; min-width:240px; max-width:320px; }" in HTML
 
 
 def test_a_team_name_is_never_cut_off_on_the_phone():
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
-    top = face.split("LiveCardText.teamShort(card.away", 1)[1][:600]
-    assert ".truncationMode(.tail)" not in top and ".lineLimit(2)" in top
-    assert "var grows: CGFloat { self == .game ? 100 : 0 }" in SWIFT
+    side = face.split("private func side(", 1)[1][:600]
+    assert ".truncationMode(.tail)" not in side and ".fixedSize()" in side
+    assert "var grows: CGFloat { self == .game ? 80 : 0 }" in SWIFT
     assert "content.frame(minWidth: least," in SWIFT
 
 
-def test_the_clock_is_stacked_over_the_period_on_both_clients():
-    card = HTML.split("function scoreCardHTML", 1)[1][:2400]
-    assert "scoreDetailHTML(c.detail)" in card
-    split = HTML.split("function scoreDetailHTML", 1)[1][:300]
-    assert "split(" in split and "<span>" in split
-    assert "LiveCardText.detailLines(card.detail)" in SWIFT
-    assert 'for mark in [" - ",' in SWIFT
+def test_the_clock_is_one_short_line_on_both_clients():
+    # 12.8.26 stacked the clock over the period; §913 makes it one line,
+    # "Q2 10:53", shortened once on the server for both clients.
+    card = HTML.split("function scoreCardHTML", 1)[1][:2600]
+    assert "cardClock(t, c)" in card and "c.clock || c.detail" in HTML
+    assert "scoreDetailHTML" not in HTML and "detailLines" not in SWIFT
+    assert "card.clock" in SWIFT
 
 
 def test_admin_thumbnails_has_a_search_over_subject_scene_and_facet():

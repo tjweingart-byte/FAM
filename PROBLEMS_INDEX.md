@@ -878,5 +878,74 @@ and `limit` = Lines.
 | 53268 | 33 | 885. PR #509's red check: the live story pool leaked between tests (2026-12-13) |
 | 53301 | 101 | 886. The 12.13.26 implementations packet: a deck for the stock popup, Made for you on subject, no "Follow X?", one Go Deeper sheet, a loader that is never empty (2026-12-13) |
 | 53402 | 62 | 887. A price card grows into its stock page (2026-12-13) |
-| 53464 | 19 | 888. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18) |
-| 53483 | 65 | 889. The pod watchdog: a dead voice pod is replaced without the owner - built, off (2026-12-18) |
+| 53464 | 24 | 888. The app icon becomes "Refined Gold" (2026-12-13) |
+| 53488 | 45 | 889. iOS build 26: the audit of Main since build 25 (2026-12-13) |
+| 53533 | 21 | 890. The NFL matchup sweep sent `team_ids` where BALLDONTLIE wants `team_ids[]` (2026-12-13) |
+| 53554 | 13 | 891. `test_cost_watch_492` failed whenever a suite crossed UTC midnight (2026-12-14) |
+| 53567 | 69 | 892. The stock page picks a range and reads a moment (2026-12-14) |
+| 53636 | 54 | 893. Hockey's player stats from its box scores, and the starting goalies (2026-12-14) |
+| 53690 | 91 | 894. The 12.13.26 implementations packet II: a league opens to its teams, and Made for you moves on after an open (2026-12-14) |
+| 53781 | 82 | 895. A college game reached a Lakers follower through a shared nickname: games in their league, the level checked, shared nicknames out of the tree (2026-12-14) |
+| 53863 | 80 | 896. Every topic in the picker wears a drawing of its own (2026-12-14) |
+| 53943 | 33 | 897. The picker's drawings: quiet until picked (2026-12-14) |
+| 53976 | 48 | 898. An NFL card's quarter, and one height for every game card (2026-12-14) |
+| 54024 | 38 | 899. Every DailyFAM tile one height: character caps, four lines shared (2026-12-14) |
+| 54062 | 73 | 900. What made Claude per episode rise, and three changes (2026-12-14) |
+| 54135 | 79 | 901. Every Division I college team, by conference (2026-12-14) |
+| 54214 | 44 | 902. The stock pages' lines and prices kept in MongoDB Atlas (2026-12-14) |
+| 54258 | 92 | 903. An episode stopped at 0:20 of a 1:30 tile: five guards against an episode that ends early (2026-12-14) |
+| 54350 | 32 | 904. FCS football checked against ncaa.com (2026-12-14) |
+| 54382 | 40 | 905. New team logos reach the review page (2026-12-14) |
+| 54422 | 50 | 906. A missing summary filled after the store (2026-12-14) |
+| 54472 | 29 | 907. NHL box scores, NHL goalies and fight cards sent a list parameter without its brackets (2026-12-14) |
+| 54501 | 54 | 908. iOS build 27: the audit of Main since build 26 (2026-12-14) |
+| 54555 | 18 | 909. `test_he_is_never_in_front_of_the_first_word` failed on a loaded CI runner (2026-12-14) |
+| 54573 | 12 | 910. "More to explore" cut off the card's description (2026-12-14) |
+| 54585 | 46 | 911. Every price card's stock page gets its chart, read by a fifteen-minute job (2026-12-14) |
+| 54631 | 39 | 912. Hockey's scoring leaders as ESPN prints them (2026-12-14) |
+| 54670 | 76 | 913. Game cards: logos with a centre clock, one height in every state (2026-12-14) |
+| 54746 | 136 | 914. A playlist's "Trending in <subject>" is a pick: popular, but still relevant to the listener (2026-12-14) |
+| 54882 | 43 | 915. iOS build 28: the audit of Main since build 27 (2026-12-15) |
+| 54925 | 38 | 916. Share to several people at once (2026-12-15) |
+| 54963 | 49 | 917. A pregame card's betting lines: kept fresh until the start, and the main line (2026-12-16) |
+| 55012 | 30 | 918. Teams and stocks: games and prices one height (2026-12-16) |
+| 55042 | 71 | 919. The invite page: a friend's invite claims a place in line (2026-12-16) |
+| 55113 | 67 | 920. College Sports: one circle, schools by conference, each school's own sports (2026-12-16) |
+| 55180 | 117 | 921. Episode quality, phases 0 and 1: nothing that is not a sentence reaches the voice (2026-12-16) |
+| 55297 | 92 | 922. The first open in the app: Apple first, a welcome screen, free ears after the first listen (2026-12-16) |
+| 55389 | 79 | 923. A category's thumbnail, changed from the Categories page: a popup, a strict upload, and a browser of every thumbnail (2026-12-16) |
+| 55468 | 72 | 924. Recovery: one reminder email, and the invite funnel on the waitlist admin (2026-12-16) |
+| 55540 | 138 | 925. Episode quality, phase 2: the text handed to the voice is words (2026-12-16) |
+| 55678 | 89 | 926. The category icon audit: every category named, no placeholder in the tree (2026-12-16) |
+| 55767 | 56 | 927. Logos in the topic picker: MLS, motorsport and companies (2026-12-16) |
+| 55823 | 14 | 928. CI's Postgres jobs failed before a test ran: Docker Hub's pull limit (2026-12-16) |
+| 55837 | 97 | 929. Episode quality, phase 3: the close is kept, in code (2026-12-16) |
+| 55934 | 79 | 930. Episode quality, phase 4: one contract (2026-12-16) |
+| 56013 | 86 | 931. Episode quality, phase 5: the structure is heard (2026-12-16) |
+| 56099 | 92 | 932. The score check, phase S0 and S1.1: every decision kept, a repair whole or not made (2026-12-16) |
+| 56191 | 51 | 933. The score check, S1.2: three patterns stop matching what they are not (2026-12-16) |
+| 56242 | 54 | 934. The score check, S1.3: it asks whose sentence it is (2026-12-16) |
+| 56296 | 69 | 935. The score check, S2: reporting owns every other game (2026-12-16) |
+| 56365 | 19 | 936. The score check: a period with no scoreboard stays held (2026-12-16) |
+| 56384 | 51 | 937. The score check, S3: the scoreboard's own game, however it is said (2026-12-16) |
+| 56435 | 44 | 938. The score check, S4: what the writer is told with no scoreboard (2026-12-16) |
+| 56479 | 50 | 939. The score check, S5: the first paid run, before and after (2026-12-16) |
+| 56529 | 33 | 940. The score check: the five patterns S5's paid run found (2026-12-16) |
+| 56562 | 48 | 941. The score check: S5's second paid run, two bugs and five patterns (2026-12-16) |
+| 56610 | 41 | 942. The score check: S5's third paid run, records and four patterns (2026-12-16) |
+| 56651 | 58 | 943. The score check: S5's fourth paid run, one broken sentence, six patterns, two decisions (2026-12-16) |
+| 56709 | 27 | 944. The score check: one report is enough, the asked team's final too (2026-12-16) |
+| 56736 | 46 | 945. The score check: S5's fifth paid run, five true sentences (2026-12-16) |
+| 56782 | 50 | 946. The score check: the branch review, six openings closed (2026-12-16) |
+| 56832 | 37 | 947. A college game did not say which sport it was (2026-12-16) |
+| 56869 | 90 | 948. Episode quality, phase 6: keep it fixed (2026-12-16) |
+| 56959 | 82 | 949. iOS build 29: the audit of Main since build 28 (2026-12-16) |
+| 57041 | 163 | 950. Let in: one tap from the email, and the dead steps cut (2026-12-16) |
+| 57204 | 18 | 951. The sport filter: the All sports square, and a pick cut to "N..." (2026-12-17) |
+| 57222 | 61 | 952. A live score said at the wrong moment of the game (2026-12-17) |
+| 57283 | 21 | 953. A playlist's page opens on its details (2026-12-18) |
+| 57304 | 84 | 954. The Queue moves by hand: drag to reorder, swipe left to remove, swipe right to queue (2026-12-18) |
+| 57388 | 13 | 955. The lock screen shows the episode's picture (2026-12-18) |
+| 57401 | 55 | 956. A profile picture enlarges when pressed and held (2026-12-18) |
+| 57456 | 19 | 957. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18) |
+| 57475 | 65 | 958. The pod watchdog: a dead voice pod is replaced without the owner - built, off (2026-12-18) |

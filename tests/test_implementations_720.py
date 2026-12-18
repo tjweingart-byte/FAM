@@ -17,8 +17,9 @@ def test_let_in_email_carries_testflight_steps_and_link():
         assert TF in body and waitlist_notify.TESTFLIGHT_APP in body
         assert "1. On your iPhone, install TestFlight" in body
         assert "Tap Accept, then Install" in body
-        # The steps come before the free month, and the claim link stays.
-        assert body.index(TF) < body.index("https://x/claim/c")
+        # The steps come before the way in: the let-in link for an account
+        # it signs in (§950), else the app.
+        assert body.index(TF) < body.index("https://x/claim/c" if not can else "Open FAM:")
 
 
 def test_no_testflight_link_means_no_iphone_words():
@@ -62,7 +63,8 @@ import topics as T  # noqa: E402
 def test_a_score_card_is_read_back_off_every_line_live_line_writes():
     assert B.score_card("Live · Boston Celtics 7–38 New York Knicks · the 3rd quarter") == {
         "home": "Boston Celtics", "away": "New York Knicks", "home_score": 7,
-        "away_score": 38, "detail": "the 3rd quarter", "starts_utc": "", "state": "live"}
+        "away_score": 38, "detail": "the 3rd quarter", "clock": "the 3rd quarter",
+        "starts_utc": "", "state": "live"}
     assert B.score_card("Final · A 3–1 B")["state"] == "final"
     assert B.score_card("Final · A 3–1 B · x")["detail"] == ""
     sched = B.score_card("Starts 20:15 UTC", "Cal vs Minnesota")
@@ -126,6 +128,6 @@ def test_a_held_market_story_is_what_the_price_card_plays(monkeypatch):
 def test_the_strip_draws_score_cards_and_prices():
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     for needle in ("function scoreCardHTML(", "function quoteCardHTML(",
-                   "myFamQuotes = data.quotes || [];", 'class="sc-pill sc-live">Live</span>',
+                   "myFamQuotes = data.quotes || [];", 'class="sc-clock',
                    "Your teams and stocks"):
         assert needle in page, needle

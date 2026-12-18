@@ -245,8 +245,12 @@ async def _say(text: str, voice: str, generation: dict):
 async def take(passage: str = "", wording: str = "written", text: str = "",
                voice: str = "", setting: str = "",
                exaggeration: Optional[float] = None,
-               cfg_weight: Optional[float] = None) -> dict:
+               cfg_weight: Optional[float] = None,
+               speed: float = 1.0) -> dict:
     """One take: the words, the voice and the two settings, and its audio.
+
+    `speed` (§925, P2.5) plays the take as a voice listed in `voice_speed`
+    would be played: through the pace leveller, one stretch, clamped.
 
     Raises `TrialError` (the request), `voice_check.VoiceCheckUnavailable`
     (nothing speaks) or the voice's own error. Keeps nothing."""
@@ -263,12 +267,12 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
     audio, rate = b"", 24000
     for chunk in said:
         pcm, rate = await _say(chunk, slug, generation)
-        audio += leveller.level(pcm, rate, chunk)
+        audio += leveller.level(pcm, rate, chunk, speed)
     seconds = len(audio) / float(rate * 2) if rate else 0.0
     count = len(words.split())
     today = settings()[0]
     return {
-        "voice": slug, "generation": generation,
+        "voice": slug, "generation": generation, "speed": speed,
         "today": all(generation[k] == today[k] for k in generation),
         "sent": said, "chunks": len(said), "words": count,
         "seconds": round(seconds, 1),
@@ -277,6 +281,65 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
         "audio": "data:audio/wav;base64," + base64.b64encode(
             voice_check.wav(audio, rate)).decode("ascii"),
     }
+
+
+#: The same three sentences for every take of /admin's Voice speed card
+#: (§925, P2.5): a figure, a name and a turn, so a stretch that smears
+#: consonants or rushes a number is heard.
+SPEED_SENTENCES = (
+    "The Eagles won 31 to 17 on Sunday, and Jalen Hurts threw for three "
+    "hundred yards. Nobody expected the defence to hold in the fourth "
+    "quarter. It did, twice, on fourth down."
+)
+
+
+#: Three short sections for /admin's Pauses card (§931, P5.1/P5.4): a lede,
+#: a nut graf and a close, so the pause between sections and the silence
+#: after the last sentence are heard where an episode has them.
+PAUSE_SECTIONS = (
+    "The Eagles beat Dallas 31 to 17 on Sunday. Jalen Hurts threw for 300 yards.",
+    "It puts them two games clear in the division with four to play.",
+    "They host the Giants next Sunday at 1 p.m.",
+)
+
+
+async def take_pauses(section_gap: float, tail: float, voice: str = "") -> dict:
+    """The three sections said as an episode says them: 0.12 s between
+    sentences, `section_gap` between sections, `tail` of silence after the
+    close. Changes nothing a listener hears; keeps nothing."""
+    import voice_check
+    from audio_utils import silence
+
+    slug = voice_for(voice)
+    generation = generation_for()
+    audio, rate = b"", 24000
+    for index, section in enumerate(PAUSE_SECTIONS):
+        if index:
+            audio += silence(max(0.0, section_gap - 0.12), rate)
+        for chunk in chunks(section):
+            pcm, rate = await _say(chunk, slug, generation)
+            audio += pcm + silence(0.12, rate)
+    audio += silence(max(0.0, tail - 0.12), rate)
+    return {"voice": slug, "section_gap": section_gap, "tail": tail,
+            "seconds": round(len(audio) / float(rate * 2), 1),
+            "audio": "data:audio/wav;base64," + base64.b64encode(
+                voice_check.wav(audio, rate)).decode("ascii")}
+
+
+def speed_trials() -> list:
+    """What /admin's Voice speed card offers: each voice with a proposed
+    speed, at 1.0 and at that speed, and whether it is on yet."""
+    import episode_length
+    import voice_bank
+
+    cfg = episode_length.config()
+    proposed = cfg.get("voice_speed_proposed") or {}
+    live = cfg.get("voice_speed") or {}
+    known = {v.slug: v.label for v in voice_bank.catalogue()}
+    return [{"voice": slug, "label": known.get(slug, slug),
+             "in_bank": slug in known, "proposed": float(speed),
+             "live": float(live.get(slug, 1.0))}
+            for slug, speed in proposed.items()]
 
 
 def describe() -> dict:

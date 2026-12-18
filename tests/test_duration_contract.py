@@ -92,7 +92,10 @@ def test_a_full_script_lands_on_the_requested_length(minutes):
     plan, stats, seconds = episode(minutes, ratio=1.0)
     assert plan.target_seconds == minutes * 60
     assert seconds <= plan.target_seconds + OVERRUN_GRACE
-    assert plan.target_seconds - seconds <= 1.0, (
+    # Within 2 s (§931, P5.4, on purpose): the sentence that did not fit
+    # leaves a gap, which a 6 s tail used to fill with silence and a 1.5 s
+    # breath no longer does. It was 1.0 s when the tail was 6 s.
+    assert plan.target_seconds - seconds <= 2.0, (
         f"{minutes} min landed {plan.target_seconds - seconds:.2f}s short")
     assert stats.truncated, "a full script is trimmed at the last boundary"
 
@@ -114,7 +117,7 @@ def test_a_short_script_ends_early_rather_than_being_padded_to_length(minutes):
     plan, stats, seconds = episode(minutes, ratio=0.5)
     assert seconds < plan.target_seconds - MAX_TAIL_SILENCE
     assert not stats.truncated
-    assert settings.allow_topups is False, "the baseline assumes topups are off"
+    assert not hasattr(settings, "allow_topups"), "no padding, ever (§921)"
 
 
 @pytest.mark.parametrize("minutes, ratio", [(m, r) for m in (1, 3, 5)
@@ -130,10 +133,14 @@ def test_the_measured_baseline_is_recorded_so_a_change_is_visible():
     did when Phase 6 work began, so a later change cannot pass unnoticed."""
     measured = {(minutes, ratio): round(episode(minutes, ratio, "legacy")[2], 2)
                 for minutes in (1, 3, 5) for ratio in (0.5, 1.0)}
+    # Moved on purpose by §931 (P5.4): the tail is a 1.5 s breath, not up to
+    # 6 s, so a short script ends 4.5 s sooner and a full one by the gap the
+    # last sentence left. It was 37.97 / 60.00 / 98.98 / 180.00 / 162.85 /
+    # 300.00 with the 6 s tail.
     assert measured == {
-        (1, 0.5): 37.97, (1, 1.0): 60.00,
-        (3, 0.5): 98.98, (3, 1.0): 180.00,
-        (5, 0.5): 162.85, (5, 1.0): 300.00,
+        (1, 0.5): 33.47, (1, 1.0): 60.00,
+        (3, 0.5): 94.48, (3, 1.0): 178.83,
+        (5, 0.5): 158.35, (5, 1.0): 300.00,
     }, f"the legacy duration behaviour moved: {measured}"
 
 
@@ -148,10 +155,12 @@ def test_the_production_baseline_is_recorded_too():
     """
     measured = {(minutes, ratio): round(episode(minutes, ratio, "phase6")[2], 2)
                 for minutes in (1, 3, 5) for ratio in (0.5, 1.0)}
+    # Moved on purpose by §931 (P5.4), 4.5 s off every short script: it was
+    # 37.46 / 60.00 / 97.50 / 180.12 / 160.21 / 300.00 with the 6 s tail.
     assert measured == {
-        (1, 0.5): 37.46, (1, 1.0): 60.00,
-        (3, 0.5): 97.50, (3, 1.0): 180.12,
-        (5, 0.5): 160.21, (5, 1.0): 300.00,
+        (1, 0.5): 32.96, (1, 1.0): 60.00,
+        (3, 0.5): 93.00, (3, 1.0): 180.12,
+        (5, 0.5): 155.71, (5, 1.0): 299.99,
     }, f"the production duration behaviour moved: {measured}"
 
 
@@ -409,6 +418,7 @@ def test_the_real_pipeline_terminates_on_an_over_long_script(minutes):
 # 6. Tail silence
 # ==========================================================================
 def test_tail_silence_is_bounded_and_is_what_legacy_emits():
+    assert MAX_TAIL_SILENCE == 1.5, "a breath, not five seconds of nothing (§931)"
     async def run(spoken_seconds, sentences):
         pipeline = PodcastPipeline(generator=None, engine=ENGINE, cache=None)
         pace = PaceController(target_seconds=60.0, total_words=150,
@@ -422,7 +432,9 @@ def test_tail_silence_is_bounded_and_is_what_legacy_emits():
         return pcm_duration(total, ENGINE.sample_rate)
 
     assert asyncio.run(run(20.0, 9)) == pytest.approx(MAX_TAIL_SILENCE, abs=0.01)
-    assert asyncio.run(run(57.0, 9)) == pytest.approx(3.0, abs=0.01)
+    # 3 s left is closed by the 1.5 s breath, not filled (§931, P5.4).
+    assert asyncio.run(run(57.0, 9)) == pytest.approx(MAX_TAIL_SILENCE, abs=0.01)
+    assert asyncio.run(run(58.8, 9)) == pytest.approx(1.2, abs=0.01)
     assert asyncio.run(run(59.99, 9)) == 0.0
 
 
@@ -452,27 +464,6 @@ def test_assembly_cannot_change_how_much_tail_is_owed():
 # ==========================================================================
 # 7. Top-ups
 # ==========================================================================
-def test_topups_fill_a_short_episode_when_enabled(monkeypatch):
-    """The legacy semantics this must not disturb.
-
-    `Settings` is frozen, so the flag is swapped by replacing the object
-    `pipeline` reads - which is also how `experiments` overrides settings, and
-    it keeps `__post_init__` validation in play.
-    """
-    import dataclasses
-
-    import config
-    import pipeline as pipeline_module
-
-    monkeypatch.setattr(pipeline_module, "settings",
-                        dataclasses.replace(config.settings, allow_topups=True))
-    plan, stats, seconds = episode(3, ratio=0.5)
-    assert stats.topups > 0
-    assert seconds > 98.98, "the top-up added nothing"
-    assert seconds <= plan.target_seconds + OVERRUN_GRACE
-    assert config.settings.allow_topups is False, "the default must stay off"
-
-
 def test_a_topup_is_subject_to_the_same_fit_as_the_body():
     """A top-up arrives when little time is left, which is exactly where a
     chunk-level accept would overshoot. It gets the same treatment."""

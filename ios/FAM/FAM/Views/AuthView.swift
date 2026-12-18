@@ -184,7 +184,7 @@ struct AuthView: View {
             label("Password").padding(.top, 18)
             passwordField
             // `#authLetInNote` (§619).
-            Text("Just off the waitlist? Leave the password empty \u{2014} you\u{2019}ll set one next.")
+            Text("Just off the waitlist? Open the link in your \u{201C}you\u{2019}re in\u{201D} email \u{2014} or type your email here and we\u{2019}ll send it again.")
                 .font(FAMFont.body(12))
                 .foregroundStyle(FAMColor.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -367,7 +367,7 @@ struct AuthView: View {
             // sign-in, with the address carried over, is the way back.
             if words.contains("already registered") {
                 switchMode()
-                note = "That email is already on FAM. Sign in with its password \u{2014} or, if you\u{2019}re just off the waitlist, leave the password empty and you\u{2019}ll set one next."
+                note = "That email is already on FAM. Sign in with its password \u{2014} or, if you\u{2019}re just off the waitlist, open the link in your \u{201C}you\u{2019}re in\u{201D} email."
             }
         }
     }
@@ -449,8 +449,36 @@ struct FieldBox: ViewModifier {
 /// An account waiting for its place: the web's whole status page
 /// (`/waitlist/me`, decision 2), in `WaitlistStatusPage`.
 struct WaitingView: View {
+    @EnvironmentObject private var model: AppModel
+    /// The invite code screen first (phase 2), once per account on this
+    /// phone, when the account names no inviter.
+    @State private var askingCode = false
+
     var body: some View {
-        WaitlistStatusPage()
+        ZStack {
+            if askingCode {
+                InviteCodeScreen(done: answered)
+                    .transition(.opacity)
+            } else {
+                WaitlistStatusPage()
+                    .transition(.opacity)
+            }
+        }
+        .task { await ask() }
+    }
+
+    private var key: String { "fam.inviteAsked." + (model.listener?.userId ?? "") }
+
+    private func ask() async {
+        guard model.listener?.userId != nil, !UserDefaults.standard.bool(forKey: key),
+              let page = try? await model.api.waitlistMe(),
+              page.status == "waitlisted", page.invited == false else { return }
+        withAnimation(.easeOut(duration: 0.2)) { askingCode = true }
+    }
+
+    private func answered() {
+        UserDefaults.standard.set(true, forKey: key)
+        withAnimation(.easeOut(duration: 0.2)) { askingCode = false }
     }
 }
 

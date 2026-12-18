@@ -556,6 +556,28 @@ KIND_TIMES = 1000
 _COUNTED = re.compile(r"\b\d+ sentences?\b")
 
 
+#: The kind `pipeline._note_voice_residue` records (§925).
+VOICE_RESIDUE = "voice text residue"
+
+
+def residue_tokens(rows: list) -> list:
+    """The tokens of "voice text residue" notices, by how many episodes
+    reported each, most first, with the latest question that did (§925;
+    /admin lists them beside the words the voice may not know)."""
+    tally: dict = {}
+    for r in rows:
+        if r.get("kind") != VOICE_RESIDUE:
+            continue
+        for token in str(r.get("detail") or "").split():
+            t = tally.setdefault(token, {"token": token, "episodes": 0,
+                                         "query": "", "at": 0.0})
+            t["episodes"] += 1
+            at = float(r.get("at") or 0)
+            if at >= t["at"]:
+                t["at"], t["query"] = at, str(r.get("query") or "")
+    return sorted(tally.values(), key=lambda t: (-t["episodes"], t["token"]))
+
+
 def family(kind: str) -> str:
     """The kind with its count taken out, so "score check removed 1
     sentence" and "... 3 sentences" are one row, not one row per number."""
@@ -703,10 +725,15 @@ EXPLAIN = (
          "If it is most market episodes, the writer's instructions on time "
          "are where it is fixed (PROBLEMS.md §630-§633).")),
     ("writer", r"^score check",
-     _ex("The score check removed a sentence",
-         "The writer said a score that is not on the scoreboard; the guard "
-         "removed it before it was spoken.",
-         "Nothing wrong was said; that sentence was missing.",
+     _ex("The score check removed or altered a sentence",
+         "The writer said a score, a period or who is ahead that the "
+         "scoreboard did not vouch for; the guard removed the sentence, or "
+         "took the claim out of it, before it was spoken. The detail counts "
+         "both ('removed 3, altered 2'); every sentence is on the quality "
+         "row, and `python tools/score_check_report.py` lists them.",
+         "Nothing wrong was said; that sentence was missing or shorter. The "
+         "check also misreads ordinary sentences as scores (PROBLEMS.md, "
+         "D11), so a removal is not always a fault of the writer's.",
          "No live score reached the writer (often BALLDONTLIE's rate limit) "
          "and it reached for one from memory, or the game was not on the "
          "scoreboard yet.",
@@ -849,6 +876,17 @@ EXPLAIN = (
          "Nothing: the episode was made without that agent.",
          "A typo in the setting, or a new model without a price row.",
          "Fix the setting, or add the model's price to metering.PRICES.")),
+    ("voice", r"^voice text residue",
+     _ex("Something that is not a word reached the voice",
+         "After numbers and abbreviations were written as words and hard "
+         "names respelled, the text handed to the voice still held a digit "
+         "or a symbol. The detail lists each such token. Reported once an "
+         "episode (§925); the chunk was voiced as it was.",
+         "The voice reads a symbol however it guesses: \"=\" or \"°\" may be "
+         "skipped, spelled or said oddly.",
+         "A shape the text-to-words step (spoken_text.py) does not yet know.",
+         "Admin lists these tokens by count. Add a rule and its test in "
+         "spoken_text.py for any token that recurs.")),
     ("voice", r"^a chunk ran twice its length",
      _ex("The voice took twice as long over a chunk",
          "One chunk's speech lasted about twice what its words need. "

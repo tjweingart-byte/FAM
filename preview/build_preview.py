@@ -69,10 +69,31 @@ def _follow_tree() -> dict:
         topics_mod._CATEGORIES = store
         topics_mod.reset_topic_tags()
         try:
-            return dress_follow_tree(json.loads(json.dumps(topics_mod.follow_tree())))
+            # Every league's sides, as the server lists them (§894), and
+            # each entry's drawing (§896), as `/api/follow/tree` names them.
+            import followable_teams
+            import subject_icons
+
+            # The catalogue's drawings ride along (`icons`, §926), as there.
+            tree = dress_follow_tree(subject_icons.dress_follow_tree(json.loads(json.dumps(
+                followable_teams.dress_follow_tree(topics_mod.follow_tree()))),
+                catalogue=[i.label for i in topics_mod.INTEREST_CATALOGUE]))
+            # College Sports (§920), as `/api/follow/tree` adds it, with
+            # whatever school logos the preview embeds.
+            return {**tree, "college": _college_block()}
         finally:
             topics_mod._CATEGORIES = was
             topics_mod.reset_topic_tags()
+
+
+def _college_block() -> dict:
+    """`college_sports.follow_block` with the preview's embedded logos."""
+    import college_sports
+    import episode_logos
+
+    by = {l["key"]: l["url"] for l in preview_logos()
+          if l.get("league") in ("ncaaf", "ncaab", "ncaaw") and not l.get("mark")}
+    return college_sports.follow_block(lambda name: by.get(episode_logos._key(name), ""))  # noqa: SLF001
 
 
 #: The follow endpoints both preview builds answer in the page (§696). The
@@ -155,8 +176,12 @@ FOLLOW_JS = """
       home_abbr: "NYR", away_abbr: "BOS", source: "BALLDONTLIE", as_of: null, odds: null,
       sections: [
         { kind: "leaders", title: "Scoring leaders", unit: "Season totals", rows: [
-          { label: "Points", away: previewLeader("Sample Center", "63", "C", "38", ""),
-            home: previewLeader("Sample Wing", "93", "RW", "35", "") } ] },
+          { label: "Points", away: previewLeader("Sample Center", "63", "C", "38", "14 G, 24 A"),
+            home: previewLeader("Sample Wing", "93", "R", "35", "15 G, 20 A") },
+          { label: "Goals", away: previewLeader("Sample Sniper", "88", "R", "17", "6 PPG, 101 S"),
+            home: previewLeader("Sample Wing", "93", "R", "15", "5 PPG, 92 S") },
+          { label: "Assists", away: previewLeader("Sample Center", "63", "C", "24", "9 PPA, 4 +/-"),
+            home: previewLeader("Sample Playmaker", "10", "C", "22", "8 PPA, -2 +/-") } ] },
         { kind: "table", title: "Goaltenders", columns: ["GP", "W-L-OT", "GAA", "SV%", "SO"], rows: [
           { side: "away", person: previewLeader("Sample Keeper", "1", "G", "", ""), cells: ["24", "13-8-2", "2.61", ".912", "2"] },
           { side: "away", person: previewLeader("Sample Backup", "35", "G", "", ""), cells: ["8", "2-4-2", "3.10", ".897", "0"] },
@@ -203,7 +228,30 @@ FOLLOW_JS = """
       [74.2, 75.1, 73.8, 72.9, 74.6, 76.3, 77.0, 76.1, 78.4, 79.2, 78.8, 80.5, 79.7, 81.1,
        82.6, 81.9, 80.4, 79.8, 81.3, 81.35].forEach(function (c, i) { mkCloses.push([mkAt + i * mkDay * 1.5, c]); });
       mkCloses.push([mkNow - 300, 84.12]);
-      return json({ symbol: "MRVL", why: "", credit: "Market data powered by Tiingo.", closes: mkCloses,
+      // §892: the four ranges, made up the same way - a wavy line from a
+      // start to the shown price, in the market's own steps.
+      var mkLine = function (stamps, from, to, swing) {
+        return stamps.map(function (t, i) {
+          var f = i / (stamps.length - 1);
+          return [t, Math.round((from + (to - from) * f + swing * (1 - f) * Math.sin(i * 0.9) * Math.sin(i * 0.23 + 1)) * 100) / 100];
+        });
+      };
+      var mkSession = Math.floor(mkNow / mkDay) * mkDay + 14.5 * 3600, mkSteps = function (start, n, step) {
+        var out = []; for (var k = 0; k < n; k++) out.push(start + k * step); return out; };
+      var mkWeek = [];
+      var mkDays = [];
+      for (var mkD = 0; mkDays.length < 5; mkD++) {
+        var mkWd = new Date((mkSession - mkD * mkDay) * 1000).getUTCDay();
+        if (mkWd > 0 && mkWd < 6) mkDays.unshift(mkSession - mkD * mkDay); }
+      mkDays.forEach(function (start) { mkWeek = mkWeek.concat(mkSteps(start, 14, 1800)); });
+      var mkHalf = []; for (var mkK = 125; mkK >= 0; mkK--) mkHalf.push(mkAt + 30 * mkDay - mkK * mkDay * 1.45);
+      var mkRanges = {
+        "1D": { points: mkLine(mkSteps(mkDays[4], 79, 300), 81.6, 84.12, 0.9), base: 81.35 },
+        "1W": { points: mkLine(mkWeek, 78.3, 84.12, 1.6) },
+        "1M": { points: mkCloses },
+        "6M": { points: mkLine(mkHalf, 66.4, 84.12, 4.5) } };
+      ["1W", "1M", "6M"].forEach(function (k) { mkRanges[k].base = mkRanges[k].points[0][1]; });
+      return json({ symbol: "MRVL", why: "", credit: "Market data powered by Tiingo.", closes: mkCloses, ranges: mkRanges,
         quote: { price: 84.12, change: 3.41, open_price: 81.6, high: 84.9, low: 81.2, prev_close: 81.35,
           volume: 18400000, open: true, as_of: mkNow - 300, closed_at: 0 } });
     }

@@ -369,3 +369,13 @@ def test_the_preview_shows_a_held_story_about_a_chosen_subject(client):
         assert [t["title"] for t in tiles] == ["Boston Celtics vs New York Knicks"]
     finally:
         stories.seed([])
+
+
+def test_the_tree_carries_college_sports_beside_the_old_circles(client):
+    """§920: one College Sports block for the new clients; the old college
+    league circles stay in `worlds` for the installed ones."""
+    college = client.get("/api/follow/tree").json()["college"]
+    assert college["label"] == "College Sports"
+    assert college["groups"][0]["label"] == "SEC"
+    alabama = college["groups"][0]["schools"][0]
+    assert alabama["id"] == "alabama" and "softball" in alabama["sports"]

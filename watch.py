@@ -173,9 +173,9 @@ JUDGE_SYSTEM = (
     "rumours, listicles, betting odds and ticket sales do not matter.\n"
     "new: is it different from everything they were already told?\n\n"
     "When all three are yes, write the tile. title: what happened, in up to "
-    "six words, saying only what the headlines say - no score, no figure "
-    "the headlines do not give. direction: up to eight words on what the "
-    "episode will explain. query: 6-16 words, the question the episode "
+    "six words and 38 characters, saying only what the headlines say - no "
+    "score, no figure the headlines do not give. direction: up to eight "
+    "words on what the episode will explain, 52 characters at most. query: 6-16 words, the question the episode "
     "researches, naming the people and organisations involved. Otherwise "
     "leave the three empty. why: one short sentence for the app's own log."
 )
@@ -568,6 +568,16 @@ def code_spec(key: str, label: str) -> Spec:
                 names.append(key_of(alias))
     except Exception:  # noqa: BLE001 - a spec with one name still watches
         log.exception("watch: could not read the tree's other names")
+    try:
+        # A school's sport (§920, "LSU baseball") is also said with the
+        # school's other names and its nickname: "LSU Tigers baseball".
+        import college_sports
+
+        for name in college_sports.headline_names(label or key):
+            if key_of(name) not in names:
+                names.append(key_of(name))
+    except Exception:  # noqa: BLE001
+        log.exception("watch: could not read a school's other names")
     return Spec(key=key, label=label, names=_clean(names), made_at=time.time())
 
 

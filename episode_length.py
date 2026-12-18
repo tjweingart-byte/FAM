@@ -33,6 +33,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
+from spoken_text import speakable
+
+#: The same sentence is counted many times while an episode is written and
+#: paced (the reader, the assembler, the pacer); its said form is kept.
+_said = lru_cache(maxsize=4096)(speakable)
+
 log = logging.getLogger("fam.length")
 
 CONFIG_PATH = Path(__file__).with_name("episode_length_config.json")
@@ -127,22 +133,31 @@ def mode_for(kind: str, context: str = "") -> str:
 #: the pronunciation lines (`<<SAY: Name = respelling>>`), complete or cut off.
 _MARKER = re.compile(r"<<[^<>]*>>|<<[^<>]*$", re.S)
 _STAGE = re.compile(r"\[[^\]]*\]")
+#: Text `speakable` could change the count of: a digit, a symbol it reads,
+#: capitals it spells, or a dotted abbreviation. Plain prose skips it.
+_NEEDS_SAYING = re.compile(r"[\d$€£¥%&°=]|[A-Z]{2}|\b[A-Za-z]\.[A-Za-z]\.")
 
 
 def count_words(text: str) -> int:
     """Words as spoken, counted the one way FAM counts them.
 
-    The writer's markers are stripped first; then whitespace splits words.
-    Numbers are already words in a FAM script ("six hundred twelve yards"), so
-    a word here is a word the voice says. Used for budgets, for validation and
-    for WPM calibration (`tools/length_calibrate.py`) - and by
-    `script_generator.count_words`, so the pacing and the budget agree too."""
+    The writer's markers are stripped first; then the text is written as the
+    voice is handed it (`spoken_text.speakable`) and whitespace splits words.
+    Until §925 the split ran on the script as written, on the belief that
+    numbers are already words in a FAM script; they are not - "48,712.35" was
+    one word and is eight when said, so budgets, the valve and the time fit
+    undercounted markets and sports scripts. Used for budgets, for validation
+    and for WPM calibration (`tools/length_calibrate.py`) - and by
+    `script_generator.count_words`, so the pacing and the budget agree too.
+    `spoken_text` is pure and imports nothing from the app."""
     if not text:
         return 0
     if "<<" in text:
         text = _MARKER.sub(" ", text)
     if "[" in text:
         text = _STAGE.sub(" ", text)
+    if _NEEDS_SAYING.search(text):
+        text = _said(text)
     return len(text.split())
 
 
@@ -407,6 +422,75 @@ def apply_mode(plan, kind: str):
         return plan
 
 
+def voice_speed(voice: str, cfg: Optional[dict] = None,
+                proposed: bool = False) -> float:
+    """How much faster (>1) or slower (<1) bank voice `voice` ("remote:x" or
+    "x") is played (§925, P2.5): `voice_speed` in the config, 1.0 for any
+    voice not listed and while the map is empty. `proposed=True` reads the
+    numbers waiting for the owner's ear instead."""
+    cfg = cfg or config()
+    table = cfg.get("voice_speed_proposed" if proposed else "voice_speed") or {}
+    try:
+        speed = float(table.get(_voice_slug(voice), 1.0))
+    except (TypeError, ValueError):
+        return 1.0
+    return speed if speed > 0 else 1.0
+
+
+def _voice_slug(voice: str) -> str:
+    slug = str(voice or "").strip()
+    return (slug.split(":", 1)[1] if ":" in slug else slug).lower()
+
+
+def voice_rate(voice: str, cfg: Optional[dict] = None) -> float:
+    """Words a minute bank voice `voice` says as it is played (§929): its
+    measured rate (`voice_wpm_by_voice`, empty until P2.6 measures each
+    voice) else `voice_wpm`, times its `voice_speed`. Never raises."""
+    try:
+        cfg = cfg or config()
+        table = cfg.get("voice_wpm_by_voice") or {}
+        wpm = float(table.get(_voice_slug(voice)) or cfg["voice_wpm"] or 150.0)
+        return wpm * voice_speed(voice, cfg)
+    except Exception:  # noqa: BLE001
+        return 150.0
+
+
+def voice_rate_known(voice: str, cfg: Optional[dict] = None) -> bool:
+    """Whether `voice_wpm_by_voice` holds a measured rate for `voice`."""
+    try:
+        cfg = cfg or config()
+        return bool((cfg.get("voice_wpm_by_voice") or {}).get(_voice_slug(voice)))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def keep_close(sizes: list, room: int, close_sentences: int = 2) -> list:
+    """Which of a script's sentences (`sizes`, their words) are said in
+    `room` words, the close kept (§929, rule:close-is-kept): all of them if
+    they fit; otherwise the last one or two - as many as fit - and before
+    them the body from the top while it fits. A close that cannot fit at all
+    is dropped, and the last body sentence said ends it. The writer's order,
+    as indices. Pure."""
+    sizes = [max(0, int(n)) for n in sizes]
+    room = max(0, int(room))
+    if sum(sizes) <= room:
+        return list(range(len(sizes)))
+    close_n = 0
+    for n in range(min(max(1, close_sentences), len(sizes)), 0, -1):
+        if sum(sizes[-n:]) <= room:
+            close_n = n
+            break
+    head = len(sizes) - close_n
+    left = room - sum(sizes[head:])
+    kept = []
+    for i in range(head):
+        if sizes[i] > left:
+            break
+        kept.append(i)
+        left -= sizes[i]
+    return kept + list(range(head, len(sizes)))
+
+
 def estimated_seconds(words: int, cfg: Optional[dict] = None) -> int:
     """What `words` take to say at the measured WPM."""
     cfg = cfg or config()
@@ -639,6 +723,20 @@ def decide(kind: str, beats: dict, selected: list, held: list, *,
         held.insert(0, drop)
         held_for_ceiling.append(drop)
         budget = raw_budget(beats, selected, cfg, kind)
+    # A'. A structured kind (§930, P4.7): the beats it is handed must fit
+    # the structure's body, not the old ceiling - the lead and two or three
+    # more, not six for a body meant for three. The top five is its own.
+    shaped = kind != ROUNDUP and structured_output(kind, cfg)
+    if shaped:
+        room = structure(kind, cfg).body_max_words
+        while sum(beat_words(beats[b], cfg, kind) for b in selected) > room:
+            drop = _lowest_priority(beats, selected)
+            if drop is None:
+                break                   # the lead alone
+            selected.remove(drop)
+            held.insert(0, drop)
+            held_for_ceiling.append(drop)
+        budget = raw_budget(beats, selected, cfg, kind)
     raw = budget
     thin_at = limits.floor_words * float(cfg["thresholds"]["thin_trigger"])
     plan = LengthPlan(
@@ -661,6 +759,10 @@ def decide(kind: str, beats: dict, selected: list, held: list, *,
     # D. Clamped. Between the thin trigger and the floor is raised to the
     # floor: within the writer's tolerance, not padding.
     plan.budget_words = max(limits.floor_words, min(limits.ceiling_words, budget))
+    if shaped:
+        # One number (§930): the structure's target, which the prompt, the
+        # pacing and the short-script notice all read.
+        plan.budget_words = structure(kind, cfg).target_words
     return plan
 
 

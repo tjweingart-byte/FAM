@@ -77,7 +77,10 @@ SHAPES = {
     "wnba": Shape("games"),
     "ncaab": Shape("games", period="half"),
     "ncaaw": Shape("games"),
-    "nfl": Shape("games", max_live_hours=5.0, period=""),
+    # Quarters, like college football (12.14.26, the owner over a live
+    # Bills-Packers card with no clock: "can we add quarter and time to
+    # the NFL tiles?"): blank, a live NFL card had nothing under its score.
+    "nfl": Shape("games", max_live_hours=5.0),
     "ncaaf": Shape("games", max_live_hours=5.0),
     "mlb": Shape("games", unit="runs", max_live_hours=6.0, period="inning"),
     "cbb": Shape("games", unit="runs", max_live_hours=6.0, period="inning"),
@@ -175,6 +178,26 @@ def team_said(team: dict) -> str:
     return ""
 
 
+def game_tags(league: League, home: str, away: str) -> tuple:
+    """A game card's tags: the words of its two sides and its league, read
+    against the tree within the sports field (§187) and within the league
+    BALLDONTLIE says it is (§895). "Alabama State Hornets" also holds the
+    Charlotte Hornets' nickname; a men's college basketball game is never
+    filed under the NBA for it."""
+    import story_sources
+    import topics
+
+    tags = story_sources._in_field(  # noqa: SLF001
+        story_sources._tags(f"{home} {away} {league.label}", "sports"),  # noqa: SLF001
+        "sports")
+    try:
+        node = topics.league_node((league.label,) + tuple(league.words))
+    except Exception:  # noqa: BLE001 - a tag is ranking sugar, never the card
+        log.exception("could not place the %s league in the tree", league.key)
+        return tags
+    return topics.within_league(tags, node)
+
+
 def team_abbreviation(name: str, league: str) -> str:
     """A side's short name as the provider's own catalogue gives it ("DAL"),
     for the score card's "DAL vs SEA" (12.8.26 packet, after Google's). ""
@@ -221,24 +244,143 @@ def _ordinal(n: int) -> str:
     return f"{n}{suffix}"
 
 
-def where_said(row: dict, shape: Shape) -> str:
-    """Where a game under way stands, from the provider's own fields only.
-    "" when it does not say - the writer then names no period, which is what
-    ScoreGuard requires without a stated one."""
-    row = row or {}
+def _provider_detail(row: dict) -> str:
+    """Where the game stands in the provider's own words: its detail field."""
     detail = str(row.get("period_detail") or row.get("status_detail")
                  or "").strip()
     if detail and not re.fullmatch(r"(?i)(in progress|live|in_progress)", detail):
         return detail
-    period = _int(row.get("period"))
-    if period and shape.period:
-        if row.get("in_intermission"):
-            return f"the intermission after the {_ordinal(period)} {shape.period}"
-        clock = str(row.get("time_remaining") or row.get("time")
-                    or row.get("display_clock") or "").strip()
-        said = f"the {_ordinal(period)} {shape.period}"
-        return f"{said}, {clock} left" if clock and shape.period != "inning" else said
     return ""
+
+
+def _status_said(row: dict) -> str:
+    """A `status` that names a part of the game, read only when the row
+    gives no period ("2nd Quarter", "Halftime", "End of 3rd") - never one
+    that is only a state word or a start time."""
+    # The NFL's game row has no period or clock of its own (its published
+    # spec: `status`, `status_state` and the quarters' points; the clock is
+    # only in play-by-play), so its `status` is where the quarter is said.
+    status = str(row.get("status") or "").strip()
+    if status and len(status) <= 28 and re.search(
+            r"(?i)\b(qtr|quarter|half|halftime|period|\d?OT|overtime|inning|end of|Q[1-4])\b",
+            status):
+        return status
+    return ""
+
+
+def _period(row: dict) -> Optional[int]:
+    """The part of the game under way, as the provider numbers it."""
+    return _int(row.get("period"))
+
+
+#: How many parts a game has before overtime, where the count is the rule.
+_REGULATION = {"quarter": 4, "half": 2}
+
+
+def _overtime(period: int, shape: Shape) -> int:
+    """Which overtime a period is (1, 2 ...), else 0: a quarter past the
+    fourth or a half past the second is overtime, never a "5th Quarter"."""
+    regulation = _REGULATION.get(shape.period)
+    return period - regulation if regulation and period > regulation else 0
+
+
+#: A clock field or status that says the game is at half time (§952):
+#: BALLDONTLIE's NBA row at the break is `period` 2, `time` "Half", status
+#: "Halftime" - read as a clock it became "the 2nd quarter, Half left", and an
+#: episode put the half-time score "halfway through the second half".
+_HALFTIME = re.compile(r"(?i)^\s*(?:half|half-?time|half time|ht)\s*$")
+#: A clock that has run out, or a status naming the end of a part: the part
+#: is over and the next has not started.
+_RAN_OUT = re.compile(r"^\s*(?:0?0?:00(?:\.0+)?|0?0\.0+|0|end)\s*$", re.I)
+_END_OF = re.compile(r"(?i)\bend of\b")
+
+
+def _clock_field(row: dict) -> str:
+    return str(row.get("time_remaining") or row.get("time")
+               or row.get("display_clock") or "").strip()
+
+
+def at_break(row: dict) -> str:
+    """"halftime" or "end" when the provider's own fields say the game is
+    between parts, else "" (§952). Halftime from the clock field or the
+    status; the end of a part from a run-out clock, an intermission flag or a
+    status saying "End of"."""
+    row = row or {}
+    clock = _clock_field(row)
+    status = str(row.get("status") or "").strip()
+    detail = _provider_detail(row)
+    if (_HALFTIME.match(clock) or _HALFTIME.match(status)
+            or _HALFTIME.match(detail)):
+        return "halftime"
+    if (row.get("in_intermission") or _RAN_OUT.match(clock)
+            or (len(status) <= 28 and _END_OF.search(status))
+            or _END_OF.search(detail)):
+        return "end"
+    return ""
+
+
+def game_time(row: dict, shape: Shape) -> str:
+    """The moment of the game a score belongs to, as a phrase that follows
+    "the score" (§952): "at halftime", "at the end of the 3rd quarter", "with
+    5:21 left in the 2nd quarter", "in the 7th inning"; a provider's own
+    words where no part can be read in them ("at ..."). "" when the
+    provider does not say -
+    the writer then names no period, as ScoreGuard requires.
+
+    Only the provider's fields, and only a real time is a clock: a word in
+    the clock field ("Half", "Final") is never said as time left."""
+    row = row or {}
+    brk = at_break(row)
+    if brk == "halftime":
+        return "at halftime"
+    detail = _provider_detail(row)
+    if detail:
+        return _time_in_words(detail, brk)
+    period = _period(row)
+    if not (period and shape.period):
+        status = _status_said(row)
+        return _time_in_words(status, brk) if status else ""
+    said = f"the {_ordinal(period)} {shape.period}"
+    extra = _overtime(period, shape)
+    if extra:
+        said = "overtime" if extra == 1 else f"the {_ordinal(extra)} overtime"
+    if row.get("in_intermission") and shape.period == "period":
+        return f"in the intermission after {said}"
+    if brk == "end":
+        return f"at the end of {said}"
+    clock = _CLOCK.search(_clock_field(row))
+    if clock and shape.period != "inning":
+        return f"with {clock.group()} left in {said}"
+    return f"in {said}"
+
+
+_PART_UNITS = {"qtr": "quarter", "quarter": "quarter", "half": "half",
+               "period": "period", "per": "period", "inning": "inning",
+               "inn": "inning"}
+
+
+def _time_in_words(text: str, brk: str) -> str:
+    """A provider's own words for where a game stands ("14:58 - 1st Half",
+    "End of 2nd Period", "Q3 0:12", "8:41 - 2nd Quarter") as `game_time`'s
+    phrase; its words as given ("at ...") when no part can be read."""
+    part = ""
+    m = re.search(r"(?i)\b(\d+)(?:st|nd|rd|th)\s+(qtr|quarter|half|period|per|inning|inn)\b",
+                  text)
+    q = re.search(r"\bQ([1-4])\b", text)
+    if m:
+        part = f"the {_ordinal(int(m.group(1)))} {_PART_UNITS[m.group(2).lower()]}"
+    elif q:
+        part = f"the {_ordinal(int(q.group(1)))} quarter"
+    elif re.search(r"(?i)\b(?:OT|overtime)\b", text):
+        part = "overtime"
+    if not part:
+        return f"at {text}"
+    if brk == "end":
+        return f"at the end of {part}"
+    clock = _CLOCK.search(text)
+    if clock and "inning" not in part:
+        return f"with {clock.group()} left in {part}"
+    return f"in {part}"
 
 
 def where_shown(row: dict, shape: Shape) -> str:
@@ -247,17 +389,21 @@ def where_shown(row: dict, shape: Shape) -> str:
     displayed the same way as it is in the cal game ... Just say 2nd
     quarter"). The provider's own detail when it gives one ("14:58 - 1st
     Half"), else the same shape built from its period and clock: "5:21 - 2nd
-    Quarter", "2nd Quarter". `where_said` stays the spoken sentence's."""
+    Quarter", "2nd Quarter". `game_time` is the spoken sentence's."""
     row = row or {}
-    detail = str(row.get("period_detail") or row.get("status_detail")
-                 or "").strip()
-    if detail and not re.fullmatch(r"(?i)(in progress|live|in_progress)", detail):
+    detail = _provider_detail(row)
+    if detail:
         return detail
-    period = _int(row.get("period"))
+    if at_break(row) == "halftime":
+        return "Halftime"
+    period = _period(row)
     if not (period and shape.period):
-        return ""
+        return _status_said(row)
     said = f"{_ordinal(period)} {shape.period.capitalize()}"
-    if row.get("in_intermission"):
+    extra = _overtime(period, shape)
+    if extra:
+        said = "OT" if extra == 1 else f"{extra}OT"
+    if at_break(row) == "end":
         return f"End of {said}"
     # Only the clock itself: a provider's "Q2 5:21" would say the quarter
     # twice, and a word in the field ("Half", "Final") is not a time.
@@ -288,9 +434,14 @@ def game_facts(league: League, row: dict, status: str,
         else:
             said.append(f"{first} lead {second} {lead} to {trail}.")
     if status == live_facts.IN_PROGRESS:
-        where = where_said(row, shape)
-        if where:
-            said.append(f"They are in {where}.")
+        # The score and the moment it belongs to, in one sentence (§952):
+        # never a score here and a clock there for the writer to pair up.
+        when = game_time(row, shape)
+        if when and hs is not None and as_ is not None:
+            said.append(f"The score of {max(hs, as_)} to {min(hs, as_)} is the "
+                        f"score {when}, which is where the game stands now.")
+        elif when:
+            said.append(f"The game stands {when}.")
     elif status == live_facts.SCHEDULED:
         when = _when(start_of(row))
         said.append(f"{home} and {away} have not started yet."
@@ -453,7 +604,7 @@ def score_card(line: str, title: str = "") -> dict:
     home, sep, away = str(title or "").partition(" vs ")
     names = (home.strip(), away.strip()) if sep else ("", "")
     card = {"home": names[0], "away": names[1], "home_score": None,
-            "away_score": None, "detail": "", "starts_utc": ""}
+            "away_score": None, "detail": "", "clock": "", "starts_utc": ""}
     start = re.fullmatch(r"Starts (\d{2}:\d{2}) UTC", line)
     if start or line == "Today":
         return dict(card, state="scheduled", starts_utc=start.group(1) if start else "")
@@ -471,7 +622,45 @@ def score_card(line: str, title: str = "") -> dict:
         if not bare:
             return {}
         card.update(home=bare.group(1), away=bare.group(2))
-    return dict(card, state=state, detail=detail if state == "live" else "")
+    detail = detail if state == "live" else ""
+    return dict(card, state=state, detail=detail, clock=short_clock(detail))
+
+
+_CLOCK = re.compile(r"\d{1,2}:\d{2}(?:\.\d)?|\d{1,2}\.\d")
+_PART = {"quarter": "Q", "qtr": "Q", "half": "H", "period": "P", "per": "P"}
+
+
+def short_clock(detail: str) -> str:
+    """Where a live game stands, short enough for a card's one line (§913,
+    the owner 12.14.26, building option 4 of six thinner game cards: "when
+    the game is live it should replace the start Time with just 'Q2:
+    10:53'"). The part of the game first, then its clock: "5:21 - 2nd
+    Quarter" -> "Q2 5:21", "14:58 - 1st Half" -> "H1 14:58", "End of 2nd
+    Period" -> "End P2", "Halftime" -> "Half". Overtime, innings and a
+    provider's own short form ("Q3 0:12") pass through as they are. Read off
+    `detail`, never a second source; `detail` stays for installed clients."""
+    clock, words = "", []
+    for part in re.split(r"\s+[-\u2013\u2014\u00b7]\s+", str(detail or "").strip()):
+        part = part.strip()
+        if not part:
+            continue
+        if _CLOCK.fullmatch(part):
+            clock = part
+        else:
+            words.append(part)
+    where = " ".join(words)
+    end = where.lower().startswith("end of ")
+    if end:
+        where = where[7:].strip()
+    ordinal = re.fullmatch(r"(\d+)(?:st|nd|rd|th)\s+(\w+)", where, re.I)
+    if ordinal and ordinal.group(2).lower() in _PART:
+        where = _PART[ordinal.group(2).lower()] + ordinal.group(1)
+    elif ordinal and ordinal.group(2).lower() == "inning":
+        where = ordinal.group(1) + where[len(ordinal.group(1)):].split()[0] + " Inn"
+    elif where.lower() in ("halftime", "half time", "half-time"):
+        where = "Half"
+    head = ("End " if end and where else "") + where
+    return " ".join(bit for bit in (head, clock) if bit)
 
 
 def _when(at: Optional[datetime]) -> str:
@@ -1373,7 +1562,7 @@ class ScoreBoard(LiveSource):
     async def _card_facts(self, league: League, event: dict,
                           entity: Entity) -> Optional[LiveFacts]:
         data = await self.client.get(league, "games", "fights",
-                                     {"event_ids": [event.get("id")], "per_page": 100})
+                                     {"event_ids[]": [event.get("id")], "per_page": 100})
         fights = [f for f in (data or {}).get("data") or [] if isinstance(f, dict)]
         status = status_of(event)
         name = str(event.get("name") or "the card")
@@ -1612,12 +1801,91 @@ def _keep_readings(league: League, rows: list, catalogue: dict, source: str,
         log.warning("sweep scores were not kept as readings: %s", exc)
 
 
+#: Each swept league's team catalogue as its last sweep read it, for the
+#: odds pass between sweeps (§917): it names the sides of a held row.
+ODDS_CATALOGUE: dict = {}
+#: How far ahead of its start a held game's prices are kept fresh (§917).
+ODDS_AHEAD_SECONDS = 24 * 3600.0
+#: The odds pass running between sweeps, if one is (§917).
+ODDS_PASS: Optional[asyncio.Task] = None
+
+
+def odds_due(now: float) -> dict:
+    """`{league: rows}` - the held day cards' games not yet started, starting
+    within `ODDS_AHEAD_SECONDS`, whose prices are missing or older than
+    `game_odds.ODDS_SECONDS` (§917).
+
+    **Prices are kept fresh until the start, not only while a sweep runs.**
+    A league's day card is read once, just after UTC midnight, and again
+    only while one of its games is on (`rule:sweep-on-demand`); its prices
+    were asked only inside that read and are shown for `ODDS_MAX_AGE`. So
+    from about 06:00 UTC until the night's first game no pregame card had
+    a line (the owner 12.16.26, a Leafs-Wild card at 17:00 with none). The
+    rows are the held card's - no BALLDONTLIE request; only Polymarket is
+    asked, at most once a game every `ODDS_SECONDS`, and only for a game
+    on today's card that has not started: there is something to see."""
+    import game_odds
+
+    if not game_odds.enabled():
+        return {}
+    out: dict = {}
+    for key in SWEPT:
+        if key in CARD_ONLY:
+            continue
+        rows = []
+        for _, (_, held) in sorted((CARDS.get(key) or {}).items()):
+            for row in held or ():
+                if status_of(row) != live_facts.SCHEDULED:
+                    continue
+                start = start_of(row)
+                if start is None or not 0 < start.timestamp() - now <= ODDS_AHEAD_SECONDS:
+                    continue
+                home, away = sides(row, ODDS_CATALOGUE.get(key, {}))
+                held_at = (game_odds.ODDS.get(game_odds._key(  # noqa: SLF001
+                    team_said(home), team_said(away))) or {}).get("at")
+                if held_at is not None and now - held_at < game_odds.ODDS_SECONDS:
+                    continue
+                rows.append(row)
+        if rows:
+            out[key] = rows
+    return out
+
+
+def start_odds_pass(now: float) -> bool:
+    """The odds pass for `odds_due` games, in a task of its own, on the
+    sports sweep's tick (§917). Never two at once; never raises. True when
+    one was started."""
+    global ODDS_PASS
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return False  # asked outside the sweep's loop: nothing to schedule on
+    try:
+        if ODDS_PASS is not None and not ODDS_PASS.done():
+            return False
+        due = odds_due(now)
+        if not due:
+            return False
+
+        async def run():
+            for key, rows in due.items():
+                await _ask_odds(key, rows, ODDS_CATALOGUE.get(key, {}))
+
+        ODDS_PASS = loop.create_task(run())
+        return True
+    except Exception:  # noqa: BLE001 - a card's extra line, never the sweep's
+        log.exception("game odds: the pass between sweeps did not start")
+        return False
+
+
 async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
     """`game_odds.refresh` for the swept games that have not started (§747).
     Never raises: odds are a card's extra line, never worth a sweep."""
     try:
         import game_odds
 
+        if catalogue:
+            ODDS_CATALOGUE[league] = catalogue
         games = []
         for row in rows:
             if status_of(row) != live_facts.SCHEDULED:
@@ -1834,6 +2102,9 @@ def make_signals():
             return days
 
         def idle(self, now: float) -> str:
+            # Today's pregame prices, kept fresh between reads (§917): asked
+            # on this tick whether or not the scores are.
+            start_odds_pass(now)
             if not any(sweepable(k) for k in SWEPT):
                 return (f"BALLDONTLIE's {settings.balldontlie_tier} plan cannot "
                         "carry the sweep; sports are looked up on demand")
@@ -2025,9 +2296,7 @@ def make_signals():
                              "updates on its own; keep it out of the title, "
                              "the angle and the query."),
                 domain=self.domain, source=self.name,
-                tags=story_sources._in_field(  # noqa: SLF001
-                    story_sources._tags(f"{home} {away} {league.label}", "sports"),  # noqa: SLF001
-                    "sports"),
+                tags=game_tags(league, home, away),
                 strength=round(self.STRENGTH.get(status, 0.5), 3),
                 as_of=now, outcome_pending=status != live_facts.FINAL,
                 live_line=line, live_status=status, minor_league=False)

@@ -251,6 +251,19 @@ async def main() -> int:
         print(f'  predicted follow-up (never spoken): "{notes.thread}"')
     else:
         print("  NOTE: no predicted follow-up. Go Deeper falls back without one.")
+    # The title it is stored under, after the checks (§914: it must name
+    # something the script says), and where it came from.
+    import episode_title
+
+    print(f'  stored title: "{notes.title}"' if notes.title
+          else f'  stored title: none - shelves show "{episode_title.shown("", plan.query)}"')
+    # The plan the writer was handed (§270, §914's `where` slot): printed so
+    # an opening can be judged against what it was asked to pin down.
+    if brief is not None and getattr(brief, "outline_opening", None):
+        print("  plan's opening: " + "; ".join(
+            f"{k} - {v}" for k, v in brief.outline_opening.items()))
+    elif brief is not None:
+        print("  plan's opening: none (the plan did not answer in time, or is off)")
     # How the voice was told to say the hard names the writer found (§165).
     for name, say in notes.pronunciations:
         print(f"  SAY: {name} = {say}")

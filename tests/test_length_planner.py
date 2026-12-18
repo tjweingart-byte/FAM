@@ -127,7 +127,8 @@ def test_the_planned_prompt_has_beats_intro_close_and_no_duration():
     plan = dataclasses.replace(browse(), length_plan=lplan())
     prompt = sg.build_prompt(plan)
     assert "Open with one sentence" in prompt
-    assert "two closing sentences" in prompt
+    # The one close (§930): the same definition every writer is given.
+    assert sg.CLOSE_DEFINITION in prompt
     assert "Two governors dissented" in prompt
     assert f"about {plan.length_plan.budget_words} words" in prompt
     for fixed in ("You have about", "minute", "ninety seconds", "keep it brief"):

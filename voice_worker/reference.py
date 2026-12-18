@@ -1,4 +1,4 @@
-"""A pod with no voice asks the app for it, once, at boot (PROBLEMS.md §889).
+"""A pod with no voice asks the app for it, once, at boot (PROBLEMS.md §958).
 
 The reference recording and its rights record used to be copied onto every
 pod by hand, so a pod the watchdog makes (`pod_watchdog.py`) would come up
