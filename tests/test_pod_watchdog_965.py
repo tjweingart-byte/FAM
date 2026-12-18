@@ -1,4 +1,4 @@
-"""§958: the pod watchdog replaces a dead voice pod, and the worker fetches its
+"""§965: the pod watchdog replaces a dead voice pod, and the worker fetches its
 voice from the app. No network, no GPU, no RunPod: RunPod is a fake."""
 from __future__ import annotations
 

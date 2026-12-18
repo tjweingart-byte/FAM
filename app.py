@@ -2262,6 +2262,141 @@ def _link_sent_words(sent: bool) -> str:
             "your \"you're in\" email and you're signed in.")
 
 
+# --- one person, one account (§961, D13) ----------------------------------
+
+def _account_empty_reason(user_id: str) -> str:
+    """"" when this account holds nothing of anybody's, else what it holds,
+    as a phrase for the refusal (§961): the one test "empty" means, so the
+    move from a new Apple or Google account onto an older one never merges
+    or loses anything. No plays, no topics chosen, no follows or friends
+    beyond the inviter's own, no messages beyond the inviter, no purchase,
+    no @handle chosen, no saves, vibes or playlists of its own. A store that
+    fails counts as not empty: refused, never moved."""
+    try:
+        account = ACCOUNTS.account(user_id) or {}
+        if not account or account.get("demo"):
+            return "a demo"
+        if account.get("ambassador"):
+            return "a FAM Ambassador code"
+        if WAITLIST.invites_of(user_id):
+            return "people you invited"
+        inviter = {WAITLIST.inviter_of(user_id)} - {""}
+        if EVENTS.has_played(user_id):
+            return "listening"
+        prefs = PREFS.get(user_id)
+        if prefs.topics or prefs.interests:
+            return "topics you chose"
+        people = ({f.get("user_id") for f in SOCIAL.following(user_id)}
+                  | {f.get("user_id") for f in SOCIAL.followers(user_id)})
+        if people - inviter - {"", None}:
+            return "friends"
+        if MESSAGES.talked_with(user_id) - inviter:
+            return "messages"
+        if BILLING.subscription(user_id) or BILLING.paid(user_id):
+            return "a plan"
+        if SOCIAL.person(user_id).get("handle"):
+            return "a username"
+        if SAVED.items(user_id, limit=1):
+            return "saved episodes"
+        if SOCIAL.echoes_by(user_id, limit=1):
+            return "vibes"
+        if MIXES.list_for_user(user_id):
+            return "playlists"
+        return ""
+    except Exception:  # noqa: BLE001 - doubt refuses; it never moves
+        log.exception("could not read whether an account is empty")
+        return "something we couldn't check"
+
+
+def _help_words() -> str:
+    address = settings.support_email
+    return (f"Write to {address} and we'll join them for you." if address else
+            "Report it from Settings and we'll join them for you.")
+
+
+def _not_movable_words(reason: str) -> str:
+    return (f"This account already has {reason} on it, so it can't be joined "
+            f"to another one here. {_help_words()}")
+
+
+#: "Find my account" (§961, D13), per account an hour: an address is asked
+#: about a few times, never tried down a list.
+FIND_ACCOUNT_PER_HOUR = 5
+_find_account_asked: dict[str, list[float]] = {}
+
+FIND_ACCOUNT_WORDS = ("If that address has a FAM account, we've emailed it a "
+                      "link. Open it on this phone and that account opens "
+                      "here, with this sign-in added to it.")
+
+
+class FindAccount(BaseModel):
+    email: str = Field(..., min_length=3, max_length=320)
+
+
+def _may_find_account(user_id: str) -> str:
+    """"" when this account may ask "Find my account", else the sentence
+    that refuses it: made by Apple or Google with no password, and empty."""
+    if not ACCOUNTS.made_by_provider(user_id):
+        return ("Find my account is for an account made with Apple or Google. "
+                "Log in with your email instead.")
+    reason = _account_empty_reason(user_id)
+    return _not_movable_words(reason) if reason else ""
+
+
+@app.post("/api/auth/find-account")
+async def auth_find_account(req: FindAccount, request: Request) -> dict:
+    """"Already joined with an email? Find my account" (§961, D13): from a
+    new account made by Apple or Google, and empty, mail the address's
+    existing one-tap link (`_email_sign_in_link`). Opening it on this phone
+    moves the sign-in onto that account (`_move_onto`).
+
+    The same sentence whether or not the address has an account, or one the
+    link can open: it never says who is a member. Per account
+    `FIND_ACCOUNT_PER_HOUR`, beside the per-address limit."""
+    _rate_limit(request)
+    user = _require_account(request)
+    refusal = await asyncio.to_thread(_may_find_account, user)
+    if refusal:
+        raise HTTPException(status_code=409, detail=refusal)
+    now = time.time()
+    asked = [t for t in _find_account_asked.get(user, []) if now - t < 3600]
+    if len(asked) >= FIND_ACCOUNT_PER_HOUR:
+        raise HTTPException(status_code=429,
+                            detail="That's a lot of tries. Wait an hour and "
+                                   "try again. " + _help_words())
+    _find_account_asked[user] = asked + [now]
+    try:
+        target = ACCOUNTS.account_for_email(req.email)
+    except Exception:  # noqa: BLE001 - the same answer, whatever happened
+        log.exception("could not look up an address for find-account")
+        target = ""
+    if target and target != user and ACCOUNTS.link_only(target):
+        # Off the request: a known address must not answer slower than an
+        # unknown one, or the time says who is a member.
+        threading.Thread(target=_email_sign_in_link, args=(target,),
+                         name="find-account-mail", daemon=True).start()
+    return {"ok": True, "detail": FIND_ACCOUNT_WORDS}
+
+
+def _move_onto(old_user: str, target: str) -> bool:
+    """The move (§961, D13): the empty account's Apple or Google identity,
+    its kept refresh token with it, onto the account the link opened, then
+    the empty account deleted - nothing is left on it to revoke, and its
+    sessions end with it. True when the move was made."""
+    if not old_user or not target or old_user == target:
+        return False
+    if not ACCOUNTS.made_by_provider(old_user) or not ACCOUNTS.link_only(target):
+        return False
+    if _account_empty_reason(old_user):
+        return False
+    moved = ACCOUNTS.move_identities(old_user, target)
+    if not moved:
+        return False
+    erase_listener(old_user)
+    log.info("moved %d sign-in(s) onto an older account (§961)", moved)
+    return True
+
+
 def _quota_snapshot(user: str, tier_name: str) -> dict:
     """Where this listener stands against every countable resource.
 
@@ -2747,7 +2882,7 @@ def _voice_token_or_raise(request: Request) -> None:
 
 @app.get("/api/voice/reference")
 async def voice_reference(request: Request) -> dict:
-    """The recording a new voice worker clones, for a pod with none (§958).
+    """The recording a new voice worker clones, for a pod with none (§965).
 
     The pod watchdog makes pods nobody copies a voice onto, so a worker that
     has no reference asks here at boot. Behind the worker's own secret; the
@@ -3308,6 +3443,12 @@ class ProviderRequest(BaseModel):
     #: only, so the claim is stamped on that visit. Optional; nothing else
     #: sends it (`old-clients`).
     invite_visit: str = Field("", max_length=40)
+    #: The name Apple hands the app (or the web's Apple page) on the first
+    #: authorization only, as given and family name (§960, D9). Apple's
+    #: identity token never carries it. Used for a new account, or one with
+    #: no name yet; cleaned as a typed name is; never over a name. Optional:
+    #: an installed client that does not send it signs in as before.
+    full_name: str = Field("", max_length=200)
     want_token: bool = False
 
 
@@ -3437,8 +3578,24 @@ def _first_run(user_id: str, step: str) -> None:
         log.exception("could not stamp first run step %r", step)
 
 
+def _email_private_relay(listener) -> bool:
+    """The account's email is an Apple relay address (§960, D10): a client
+    says "Apple · private email" instead of drawing it as theirs. Never
+    raises; a guest is False."""
+    if listener is None or not listener.is_authenticated or not listener.email:
+        return False
+    return ACCOUNTS.email_private_relay(listener.user_id)
+
+
 def _auth_me_body(listener) -> dict:
     return {**listener.as_dict(), "waitlist": settings.waitlist,
+            # Hide My Email (§960, D10): the address reaches them, but is not
+            # "your email" to show. An old client ignores it.
+            "email_private_relay": _email_private_relay(listener),
+            # Made by Apple or Google with no password (§961, D13): the
+            # account "Already joined with an email? Find my account" is
+            # offered to. An old client ignores it.
+            "joined_with_provider": _joined_with_provider(listener),
             "home": settings.app_home_url,
             # Whether the activation step is still to do (§411): read here,
             # because this is what every open asks first. An old client
@@ -3456,6 +3613,18 @@ def _auth_me_body(listener) -> dict:
             # The free month somebody let off the waitlist may claim (§593),
             # drawn as a card on DailyFAM; absent for everyone else.
             "free_month": _free_month_offer(listener)}
+
+
+def _joined_with_provider(listener) -> bool:
+    """Never raises: a guest, a demo or a store that fails says False."""
+    if listener is None or not listener.is_authenticated:
+        return False
+    if getattr(listener, "demo", False):
+        return False
+    try:
+        return ACCOUNTS.made_by_provider(listener.user_id)
+    except Exception:  # noqa: BLE001 - the open never fails on this
+        return False
 
 
 def _free_month_offer(listener) -> Optional[dict]:
@@ -3746,7 +3915,12 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
     try:
         listener, is_new = ACCOUNTS.sign_in_with(
             verified.provider, verified.subject, email=verified.email,
-            display_name=verified.name,
+            # The token's own name first; Apple's token has none, so the one
+            # the app was handed (D9).
+            display_name=verified.name or req.full_name,
+            private_email=verified.is_private_relay,
+            # D12 (§961): only an address Apple verified may find an account.
+            email_verified=verified.email_verified,
             current_user_id=_require_listener(request))
     except accounts_mod.AuthError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -3780,6 +3954,10 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
             # switched off by its owner tomorrow, so nothing should promise to
             # reach somebody there.
             "private_relay": verified.is_private_relay,
+            # The account's address, which may not be this token's (§960).
+            "email_private_relay": _email_private_relay(listener),
+            # "Find my account" is offered on the next screen (§961).
+            "joined_with_provider": _joined_with_provider(listener),
             **_maybe_token(request, token, req.want_token)}
 
 
@@ -4395,6 +4573,9 @@ async def account_read(request: Request) -> dict:
     return {
         "user_id": user,
         "email": account.get("email", ""),
+        # Hide My Email (§960, D10): drawn as "Apple · private email".
+        "email_private_relay": bool(account.get("email"))
+                               and ACCOUNTS.email_private_relay(user),
         "phone": account.get("phone", ""),
         "display_name": account.get("display_name", ""),
         # The activation step's answers (§411): theirs, to them only.
@@ -8577,8 +8758,25 @@ async def auth_link(req: LinkSignIn, request: Request) -> dict:
     way in (`_password_needed`: no password, no Google or Apple) - it
     reached their own address or number, as a reset code would. For any
     other account it is no way in, and says how that account signs in. The
-    free month is stamped as the link always has (`old-clients`)."""
+    free month is stamped as the link always has (`old-clients`).
+
+    **Opened by a new account made with Apple or Google** (§961, D13, "Find
+    my account"): when the link's account is link-only and this one is
+    empty, the sign-in moves onto the link's account (`_move_onto`), this
+    one is deleted, and the phone is signed in to the older account -
+    `moved: true`. An account that is not empty is never moved or merged:
+    the link signs in to its own account as it always has, and the other
+    is left as it was ("Find my account" refuses such an account first)."""
     _rate_limit(request)
+    current = _listener(request)
+    target = await asyncio.to_thread(WAITLIST.user_for_claim, req.code)
+    if target and await asyncio.to_thread(_move_onto, current, target):
+        listener = _admit_admin(ACCOUNTS.listener_of(target))
+        token, _user_id = ACCOUNTS.new_session(target)
+        request.state.set_session = token
+        return {**listener.as_dict(), "admin": _allowed_admin(listener),
+                "password_needed": False, "moved": True,
+                **_maybe_token(request, token, req.want_token)}
     user = await asyncio.to_thread(WAITLIST.claim_free_month, req.code)
     if not user:
         raise HTTPException(status_code=404,
@@ -8620,7 +8818,18 @@ async def claim_free_month(code: str, request: Request):
     (`applinks`, `/api/auth/link`). It arrived at their own address or
     number, as a reset code would. Once a password is set the link only
     claims the month again: it is never a standing way in.
+
+    Opened in a browser signed in to a new, empty account made with Google
+    or Apple, it moves that sign-in onto the link's account (§961, D13), as
+    `/api/auth/link` does in the app.
     """
+    current = _listener(request)
+    target = await asyncio.to_thread(WAITLIST.user_for_claim, code)
+    if target and await asyncio.to_thread(_move_onto, current, target):
+        token, _user_id = ACCOUNTS.new_session(target)
+        request.state.set_session = token
+        return RedirectResponse(APP_PATH, status_code=303,
+                                headers={"Cache-Control": "no-store"})
     user = await asyncio.to_thread(WAITLIST.claim_free_month, code)
     if user and await asyncio.to_thread(_password_needed, user):
         old = _session_token(request)
@@ -9387,7 +9596,7 @@ WAITLIST_OPEN_PREFIXES = ("/api/auth/", "/api/waitlist/", "/api/admin/",
                           "/api/team-logo/")
 WAITLIST_OPEN_PATHS = frozenset({
     "/api/health", "/api/alive", "/api/voice/register", "/api/client-status",
-    # A new voice worker's recording (§958), behind the worker's own secret.
+    # A new voice worker's recording (§965), behind the worker's own secret.
     "/api/voice/reference",
     "/api/me", "/api/preferences",
     # The sign-up samples the landing page rotates (§190); their audio is
@@ -12991,6 +13200,12 @@ async def write_preferences(req: PreferenceRequest, request: Request):
             EVENTS.record(topics_mod.Event(
                 user, "pick", topic, "",
                 topics_mod.tags_for_id(topic, topic)))
+        # The topics saved (§963): the first time an account saves a list
+        # with something in it, or ends its run (`intro_done`) with the
+        # list it has, even none - the topics step passed, from any client.
+        # Set once; Settings' editor later moves nothing.
+        if prefs.topics or req.intro_done:
+            _first_run(user, "topics_saved")
     return prefs.as_dict()
 
 
@@ -16589,10 +16804,16 @@ async def set_me(req: PersonRequest, request: Request):
     await _check_photo(request, user, req.avatar,
                        before=SOCIAL.person(user).get("avatar") or "")
     try:
-        return SOCIAL.set_person(user, req.name, req.handle,
-                                 avatar=req.avatar)
+        saved = SOCIAL.set_person(user, req.name, req.handle,
+                                  avatar=req.avatar)
     except social_mod.SocialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    # "Who are you?" saved (§963): the first time an account has a name
+    # and an @handle, from any client. Set once, so Edit profile later
+    # moves nothing.
+    if _has_account(request):
+        _first_run(user, "profile_saved")
+    return saved
 
 
 @app.post("/api/echo")
@@ -22942,6 +23163,7 @@ async def admin_waitlist(request: Request) -> dict:
     """The whole line, with the summary numbers. Admin only (404 otherwise)."""
     _require_admin(request)
     ordered = WAITLIST.ordered()
+    relay = _relay_ids()
     rows = []
     complete = 0
     for row in ordered:
@@ -22950,6 +23172,9 @@ async def admin_waitlist(request: Request) -> dict:
         rows.append({"user_id": row["user_id"], "place": row["place"],
                      "name": profile["name"] or row["display_name"],
                      "handle": profile["handle"], "email": row["email"],
+                     # An Apple relay address (§960, D10): tagged, so the
+                     # name and @handle say who it is.
+                     "relay": row["user_id"] in relay,
                      "invites": row["invites"],
                      "free_month": row.get("free_month", False),
                      "profile_complete": profile["complete"],
@@ -22975,9 +23200,52 @@ async def admin_waitlist(request: Request) -> dict:
         # "You're off the waitlist" (§587): whether each channel can send,
         # and the notices still waiting.
         "notices": {"mail": mail_mod.status(), "sms": sms_mod.status(),
-                    **WAITLIST.outbox_summary(waitlist_mod.NOTIFY_ACTIONS)},
+                    **WAITLIST.outbox_summary(waitlist_mod.NOTIFY_ACTIONS),
+                    # Mail to a relay address is dropped without a bounce
+                    # until FAM's sender is registered with Apple (F6,
+                    # `failures-visible`): how many accounts that is, and
+                    # their let-in emails waiting and sent.
+                    "relay": WAITLIST.relay_notices(relay)},
         "rows": rows,
     }
+
+
+@app.get("/api/admin/second-accounts")
+async def admin_second_accounts(request: Request) -> dict:
+    """Likely second accounts (§961): each Apple-made account beside an
+    older one that may be the same person, for the owner to sort out by
+    hand. Read-only; nothing is joined or cleaned up. Admin only."""
+    _require_admin(request)
+
+    def names_of(ids) -> dict:
+        return {u: p.get("name", "") for u, p in SOCIAL.people_many(ids).items()}
+
+    def read() -> list:
+        try:
+            return ACCOUNTS.likely_second_accounts((SOCIAL.people_named, names_of))
+        except Exception:  # noqa: BLE001 - say so on the page, never 500
+            log.exception("could not read likely second accounts")
+            return None
+
+    rows = await asyncio.to_thread(read)
+    if rows is None:
+        return {"rows": [], "error": "The accounts could not be read."}
+    names = names_of({r["apple_account"] for r in rows}
+                     | {r["older_account"] for r in rows}) if rows else {}
+    for r in rows:
+        r["apple_name"] = names.get(r["apple_account"], "")
+        r["older_name"] = names.get(r["older_account"], "")
+    return {"rows": rows}
+
+
+def _relay_ids() -> set:
+    """`ACCOUNTS.relay_user_ids`, or nothing when the store fails: the
+    admin page still draws, untagged."""
+    try:
+        return ACCOUNTS.relay_user_ids()
+    except Exception:  # noqa: BLE001 - a tag is not worth the page
+        log.exception("could not read relay accounts")
+        return set()
 
 
 # ---------------- The funnel (beta-invite-onboarding-spec.md, phase 3) ----------------
@@ -22986,7 +23254,8 @@ async def admin_waitlist(request: Request) -> dict:
 #: them: the invite page's (`invites.InviteVisits`), the let-in, and the
 #: app's first run (`invites.FirstRun`). The furthest is the last one set.
 FUNNEL_STEPS = ("invite_opened", "claimed", "let_in", "install_tapped",
-                "app_opened", "listen_started", "listen_completed")
+                "app_opened", "profile_saved", "topics_saved",
+                "listen_started", "listen_completed")
 #: How many rows of each kind the admin page is sent.
 FUNNEL_ROWS = 500
 
@@ -23017,7 +23286,9 @@ def _admin_funnel() -> dict:
         return ("@" + p["handle"]) if p.get("handle") else (p.get("name") or "")
 
     accounts = [a for a in FIRST_RUN.let_in() if a["user_id"] not in demos]
+    relay = _relay_ids()
     since = FIRST_RUN.since()
+    steps_since = FIRST_RUN.steps_since()
     reminders = WAITLIST.reminders()
     visits = INVITES.recent(limit=5000)
     claimed_by = {}
@@ -23033,11 +23304,14 @@ def _admin_funnel() -> dict:
                  "let_in": a["let_in_at"],
                  "install_tapped": v.get("install_tapped_at", 0),
                  "app_opened": a["opened_at"],
+                 "profile_saved": a["profile_saved_at"],
+                 "topics_saved": a["topics_saved_at"],
                  "listen_started": a["listen_started_at"],
                  "listen_completed": a["listen_completed_at"]}
         p = who(a["user_id"])
         rows.append({"kind": "account", "name": p.get("name") or a["name"] or "",
                      "handle": p.get("handle") or "", "email": a["email"],
+                     "relay": a["user_id"] in relay,
                      "inviter": inviter_label(a["inviter"] or v.get("inviter", "")),
                      "device": v.get("device", ""), "browser": v.get("browser", ""),
                      "steps": steps,
@@ -23045,6 +23319,9 @@ def _admin_funnel() -> dict:
                      # Let in before the first run was stamped: the app's
                      # steps are unknown, not missing.
                      "untracked": a["let_in_at"] < since,
+                     # Let in before the two steps inside the app were
+                     # stamped (§963): those two are unknown, not missing.
+                     "inside_untracked": a["let_in_at"] < steps_since,
                      "reminder": reminders.get(a["user_id"])})
     open_visits = []
     for v in visits:
@@ -23053,13 +23330,14 @@ def _admin_funnel() -> dict:
         steps = {k: 0 for k in FUNNEL_STEPS}
         steps["invite_opened"] = v["opened_at"]
         steps["install_tapped"] = v["install_tapped_at"]
-        open_visits.append({"kind": "visit", "name": "", "handle": "", "email": "",
+        open_visits.append({"kind": "visit", "name": "", "handle": "", "email": "", "relay": False,
                             "inviter": inviter_label(v["inviter"]),
                             "device": v["device"], "browser": v["browser"],
                             "steps": steps,
                             "furthest": next((k for k in reversed(FUNNEL_STEPS)
                                               if steps[k]), ""),
-                            "untracked": False, "reminder": None})
+                            "untracked": False, "inside_untracked": False,
+                            "reminder": None})
 
     # The headline: let-in accounts reaching a first listen, and the median
     # time it took - over those let in since the stamps began.
@@ -23079,6 +23357,14 @@ def _admin_funnel() -> dict:
             "app_opened": sum(1 for a in tracked if a["opened_at"]),
             "listen_started": len(started),
             "listen_completed": sum(1 for a in tracked if a["listen_completed_at"]),
+            # The two inside the app (§963), over those let in since then.
+            "profile_saved": sum(1 for a in tracked
+                                 if a["let_in_at"] >= steps_since and a["profile_saved_at"]),
+            "topics_saved": sum(1 for a in tracked
+                                if a["let_in_at"] >= steps_since and a["topics_saved_at"]),
+            "inside_of": sum(1 for a in tracked if a["let_in_at"] >= steps_since),
+            "median_open_to_listen_hours": _median_hours(
+                (a["opened_at"], a["listen_started_at"]) for a in started),
             "listen_pct": _share(len(started), len(tracked)),
             "median_hours": _median_hours(
                 (a["let_in_at"], a["listen_started_at"]) for a in started),
@@ -23092,9 +23378,86 @@ def _admin_funnel() -> dict:
         },
         "reminders": {state: states.count(state)
                       for state in ("waiting", "sent", "skipped", "refused")},
+        "steps_since": steps_since,
+        "releases": _funnel_releases(tracked, steps_since),
         "rows": rows + open_visits,
         "more": max(0, len(accounts) - FUNNEL_ROWS),
     }
+
+
+def _cohort(accounts: list[dict], steps_since: float) -> dict:
+    """One window's let-in accounts: how far they got, and the median time
+    from first open to first listen (§963). The two steps inside the app
+    are counted over the accounts let in since they were stamped."""
+    started = [a for a in accounts if a["listen_started_at"]]
+    inside = [a for a in accounts if a["let_in_at"] >= steps_since]
+    return {
+        "let_in": len(accounts),
+        "app_opened": sum(1 for a in accounts if a["opened_at"]),
+        "profile_saved": sum(1 for a in inside if a["profile_saved_at"]),
+        "topics_saved": sum(1 for a in inside if a["topics_saved_at"]),
+        "inside_of": len(inside),
+        "listen_started": len(started),
+        "listen_completed": sum(1 for a in accounts if a["listen_completed_at"]),
+        "listen_pct": _share(len(started), len(accounts)),
+        "profile_pct": _share(sum(1 for a in inside if a["profile_saved_at"]), len(inside)),
+        "topics_pct": _share(sum(1 for a in inside if a["topics_saved_at"]), len(inside)),
+        "median_open_to_listen_hours": _median_hours(
+            (a["opened_at"], a["listen_started_at"]) for a in started),
+        "median_hours": _median_hours(
+            (a["let_in_at"], a["listen_started_at"]) for a in started),
+    }
+
+
+def _funnel_releases(tracked: list[dict], steps_since: float) -> dict:
+    """Before and after each release the admin marked (§963, the spec's
+    phase 6): the stamped let-in accounts cut into windows by the date each
+    was let in, one cohort per window. A window is the people let in while
+    that release was the newest; somebody let in just before a release and
+    starting after it is counted before it - the plainest cut, said on the
+    page. The newest window is still filling."""
+    try:
+        marks = FIRST_RUN.releases()
+    except Exception:  # noqa: BLE001 - the funnel still draws without them
+        log.exception("could not read the marked releases")
+        return {"marks": [], "windows": [], "error": "The releases could not be read."}
+    edges = [m["at"] for m in marks]
+    windows = []
+    for i in range(len(marks) + 1):
+        start = edges[i - 1] if i else 0.0
+        end = edges[i] if i < len(edges) else float("inf")
+        cohort = [a for a in tracked if start <= a["let_in_at"] < end]
+        windows.append({"label": marks[i - 1]["label"] if i else "Before the first release marked",
+                        "from": start, "to": None if end == float("inf") else end,
+                        **_cohort(cohort, steps_since)})
+    return {"marks": marks, "windows": windows}
+
+
+class ReleaseMark(BaseModel):
+    label: str = Field(..., min_length=1, max_length=60)
+    #: Seconds since the epoch; 0 is now.
+    at: float = Field(0, ge=0)
+
+
+@app.post("/api/admin/waitlist/release")
+async def admin_mark_release(req: ReleaseMark, request: Request) -> dict:
+    """Mark when a release reached people (§963): the funnel compares the
+    accounts let in before and after it. The same label moves its date.
+    Admin only (404 otherwise)."""
+    _require_admin(request)
+    try:
+        label = FIRST_RUN.mark_release(req.label, req.at or time.time())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"label": label, "releases": FIRST_RUN.releases()}
+
+
+@app.delete("/api/admin/waitlist/release")
+async def admin_unmark_release(label: str, request: Request) -> dict:
+    """Take a marked release away (§963). Admin only."""
+    _require_admin(request)
+    FIRST_RUN.unmark_release(label)
+    return {"releases": FIRST_RUN.releases()}
 
 
 @app.get("/api/admin/waitlist/funnel")

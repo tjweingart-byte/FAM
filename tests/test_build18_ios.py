@@ -54,7 +54,9 @@ def test_launch_warms_every_tab_at_once_beside_the_feed():
 def test_the_warm_starts_from_the_auth_answer_and_only_once():
     app = _swift("AppModel.swift")
     opened = _func(app, "    func open() async {")
-    assert opened.index("guard await ask.value else { return }") < opened.index("startWarm(reporting: true)")
+    # §958: the guard's else also clears the first-run gate before returning.
+    assert opened.index("guard await ask.value else {") < opened.index("startWarm(reporting: true)")
+    assert "guard await ask.value else {\n            firstRunPending = false\n            return\n        }" in opened
     assert "if stage == .ready { startWarm(reporting: true) }" in opened
     start = _func(app, "private func startWarm(reporting: Bool) {")
     assert "guard warmTask == nil else { return }" in start and "Task.sleep" not in start

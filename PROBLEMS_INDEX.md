@@ -947,5 +947,12 @@ and `limit` = Lines.
 | 57304 | 84 | 954. The Queue moves by hand: drag to reorder, swipe left to remove, swipe right to queue (2026-12-18) |
 | 57388 | 13 | 955. The lock screen shows the episode's picture (2026-12-18) |
 | 57401 | 55 | 956. A profile picture enlarges when pressed and held (2026-12-18) |
-| 57456 | 19 | 957. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18) |
-| 57475 | 65 | 958. The pod watchdog: a dead voice pod is replaced without the owner - built, off (2026-12-18) |
+| 57456 | 27 | 957. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18) |
+| 57483 | 63 | 958. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18) |
+| 57546 | 84 | 959. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18) |
+| 57630 | 62 | 960. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18) |
+| 57692 | 101 | 961. Signup streamlining, phase 4: no second accounts (2026-12-18) |
+| 57793 | 107 | 962. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18) |
+| 57900 | 60 | 963. Signup streamlining, phase 6: measure (2026-12-18) |
+| 57960 | 19 | 964. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18) |
+| 57979 | 65 | 965. The pod watchdog: a dead voice pod is replaced without the owner - built, off (2026-12-18) |

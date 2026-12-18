@@ -94,7 +94,8 @@ struct ProviderButtons: View {
                 return
             }
             let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-            await send(provider: "apple", token: token, nonce: appleNonce, code: code)
+            await send(provider: "apple", token: token, nonce: appleNonce, code: code,
+                       name: Self.fullName(credential.fullName))
         }
     }
 
@@ -128,17 +129,28 @@ struct ProviderButtons: View {
 
     // MARK: Both
 
-    private func send(provider: String, token: String, nonce: String, code: String) async {
+    /// Apple's name for the person, given and family (§960, D9). Apple
+    /// sends it on the first authorization only, and never in the token, so
+    /// this is the one moment FAM can have it; "" every other time.
+    static func fullName(_ parts: PersonNameComponents?) -> String {
+        [parts?.givenName, parts?.familyName]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    private func send(provider: String, token: String, nonce: String, code: String,
+                      name: String = "") async {
         working = true
         defer { working = false }
         problem = ""
         do {
             if linking {
                 try await model.link(provider: provider, idToken: token, nonce: nonce,
-                                     authorizationCode: code)
+                                     authorizationCode: code, fullName: name)
             } else {
                 try await model.signIn(provider: provider, idToken: token, nonce: nonce,
-                                       authorizationCode: code, acceptTerms: false)
+                                       authorizationCode: code, acceptTerms: false, fullName: name)
             }
         } catch {
             problem = error.localizedDescription

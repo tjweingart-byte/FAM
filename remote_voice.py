@@ -1314,7 +1314,7 @@ def report() -> dict:
         "reachable": RemoteChatterboxEngine.reachability(),
         # The pod and the endpoint, when the hybrid is on (§784).
         "lanes": voice_lanes.report(),
-        # The pod watchdog (§958): armed or why not, and its last step.
+        # The pod watchdog (§965): armed or why not, and its last step.
         "watchdog": _watchdog_report(),
     }
 

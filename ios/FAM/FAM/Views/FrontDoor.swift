@@ -456,12 +456,14 @@ struct SplashLayer: View {
 /// Over everything, with no way past but Continue: "We've updated our
 /// Terms" for an account that agreed to an older version, "One thing
 /// before you go on" for one that never did. Continue waits for the tick.
+/// Held while the first run is under way (§962, D15): there the Terms are
+/// a tick on "Who are you?", above Next, and the card never opens over it.
 struct TermsLayer: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
         ZStack {
-            if let owed = model.termsOwed {
+            if let owed = model.termsOwed, !model.inFirstRun {
                 OverlayModal(close: {}) {
                     TermsCard(owed: owed)
                 }
@@ -609,6 +611,8 @@ struct WaitlistStatusPage: View {
                     .buttonStyle(OutlineButtonStyle())
                     .frame(maxWidth: .infinity)
                     .padding(.top, 26)
+                // D13 (§961): joined by email, then Continue with Apple.
+                FindMyAccountLine().padding(.top, 10)
             }
             .padding(.horizontal, 22)
             .padding(.bottom, 30)

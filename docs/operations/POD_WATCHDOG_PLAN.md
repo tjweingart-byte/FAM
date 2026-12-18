@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Built, off** (§958, `POD_WATCHDOG=0`). The owner said build it on 2026-12-18. Not yet tried against RunPod |
+| **Status** | **Built, off** (§965, `POD_WATCHDOG=0`). The owner said build it on 2026-12-18. Not yet tried against RunPod |
 | **Written** | 2026-12-18, before the §784 hybrid is switched on with an RTX 3090 pod |
 | **Reverses** | §118 and `[voice-address-discovered]`: "FAM never starts, stops or pays for a worker". Only the owner can agree to that |
 | **Saves** | the owner's time and the listeners' cold starts when the pod's machine dies; no money per day |

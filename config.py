@@ -2119,7 +2119,7 @@ class Settings:
     # What a cold endpoint worker is assumed to cost until enough slow starts
     # have been measured to replace it (§329 measured ~73 s before §783).
     hybrid_cold_start_seconds: float = _env_float("HYBRID_COLD_START_SECONDS", 73.0)
-    # The pod watchdog (§958, docs/operations/POD_WATCHDOG_PLAN.md): with the
+    # The pod watchdog (§965, docs/operations/POD_WATCHDOG_PLAN.md): with the
     # hybrid on, a pod gone for POD_WATCHDOG_MINUTES (two witnesses) is
     # replaced from the owner's template, the endpoint holding one warm worker
     # meanwhile. The only code that writes to RunPod. Off by default.

@@ -1,4 +1,4 @@
-"""Keep the voice's reference recording on the app, once (PROBLEMS.md §958).
+"""Keep the voice's reference recording on the app, once (PROBLEMS.md §965).
 
 Run on the machine that holds the full rights record (the owner's Mac):
 

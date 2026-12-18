@@ -57453,7 +57453,511 @@ and the next tap is the new screen's own, not swallowed (iOS: `YouView`
 resets on disappear); and the web picture carries `role="button"` beside
 its `aria-expanded`.
 
-## 957. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18)
+## 957. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18)
+
+**Asked.** The owner (12.17, with a TestFlight shot of "Who are you?"): the
+birthday is asked in two places, steps cannot be swiped or stepped back, and
+an Apple sign-up got an account under a random `@...appleid...` address.
+`signup-streamlining-spec.md` (added at the root, beside
+`beta-invite-onboarding-spec.md`) is the plan; this section is its phase 0,
+done by reading `Main` at f18aa20. No code changed.
+
+* **F1, the date of birth twice: confirmed by reading.** `AppModel` is
+  `@MainActor`. At a cold launch on a phone whose first run is not finished,
+  `askWho`'s `noteActivation` queues `checkActivation` before `open()` can
+  resume, so it runs first, finds `entry == nil`, and suspends on
+  `/api/activation`. `open()` then sets `.checking` and `.identity`, and the
+  answer opens the activation card over "Who are you?" with no second look.
+  The sign-in paths win the race only because `beginEntry` sets `.checking`
+  before its first `await`. The place is asked twice on the same path.
+* **F7, a second account from Continue with Apple: confirmed in code** and
+  on a scratch store: an Apple sign-in carrying an existing email account's
+  address makes a new account with an empty email. Whether it caused the
+  report needs production: four read-only queries for `/admin`'s SQL box are
+  in the spec, tested there through `admin_tracker.run_query`.
+* Gender is asked only by the card, so holding the card during the first
+  run (D1) leaves it to Settings, as every other path already does since §950.
+* Phase 1's first-run gate is proposed in the spec, with every call site of
+  `checkActivation`, `noteActivation` and `beginEntry`. It waits for review.
+
+## 958. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18)
+
+**Asked.** The owner, after §957: "Build Phase 1." The fault (§957, F1): a
+let-in account opening the app before its first run was finished could be
+asked its date of birth, and its place, twice - the activation card over
+"Who are you?". The rule (D1) was already §950's; nothing enforced it but
+the order tasks happened to run in.
+
+* **A gate set by state, not timing (D2).** `AppModel.firstRunPending` is
+  set synchronously before anything can ask whether the date is owed: in
+  `open()` before `askWho`'s task (on a phone without `fam.entryDone`), and
+  before `refreshWho` in `afterSignIn`, `joinWaitlist` and `passwordSet`.
+  `beginEntry` clears it on every exit (`defer`); from there `entry` says
+  whether the run is under way. `inFirstRun` is the two together, with
+  `.welcome` outside, so the card stays the backstop before the first
+  brief (the owner 12.16). Signing out, waiting, offline and a finished
+  phone clear it too.
+* **`checkActivation` looks again after its read.** Its guard is a nested
+  `may()`, tested before `you.loadActivation()` and after it. A failed
+  guard leaves `activationOwed` true, so `entry`'s `didSet` tries again on
+  reaching `nil` or `.welcome`. `beginEntry` clears the gate before setting
+  `entry = nil` on its straight-in exits, so the `didSet` asks an account
+  from before §411 that has no date once, by the card. It does not call the
+  check itself: that would start a second read beside the `didSet`'s.
+* **A card already open when the run starts goes**, and the step stays
+  owed.
+* **"Who are you?" reads the date live.** `birthOwed` was `@State`, copied
+  once in `fill()`. It is now `!editing && you.activation?.needed == true`,
+  and the help line and counting notice are read from the same answer. The
+  card and `saveBirth` both read `/api/activation` again after saving, so a
+  date answered anywhere makes the field go. `beginEntry` routes on
+  `AppModel.dateOwed` (that answer once read, `/api/auth/me` before it).
+  `Listener` is unchanged.
+* **Found re-reviewing before phase 2 (the owner: "double check all
+  changes made for phase 1").** The first cut opened the field on
+  `dateOwed`, which falls back to `/api/auth/me`: with `/api/activation`
+  unreadable, the field would have shown with no counting notice, and
+  finishing the step records a yes to being counted *because the screen
+  showed the notice* (D17). The field now opens only on the activation
+  answer, as it did before §958; a failed read leaves it to the welcome
+  screen's card. Left as it is: if the save succeeds but the read after it
+  fails, the field stays and Next sends the same date again, which the
+  server takes as the same answer.
+* **The web** re-tests `inFirstRun()` after `loadActivation()` and holds the
+  card (`activationPending`) if a first-run screen opened meanwhile.
+* Review questions from §957 taken at their defaults: `.password` counts as
+  first run (as the web's `screen-password-first` does), and an account let
+  straight in may see the card before the Terms card.
+
+Pinned strings changed on purpose: the guard line in
+`tests/test_entry_phase2.py`, and `activationNeeded != true` in
+`tests/test_build29_ios.py` and `tests/test_ios_app_contract.py` (now
+`!dateOwed`). And `guard await ask.value else { return }` in
+`tests/test_build18_ios.py`: its `else` now clears the gate first. New: `test_the_first_run_holds_the_activation_card_by_state_958`
+(`tests/test_ios_app_contract.py`); in `tests/test_activation_411.py`, a date
+alone finishes the step and records the yes, and the web's second look.
+
+Swift parsed by eye, not compiled here. Still the owner's, on a phone: a
+let-in account cold-launched before its first run sees one date field and no
+card; killing the app on "Who are you?" and reopening still shows one; an
+account from before §411 with no date gets the card once; an under-13 date
+still asks to confirm and deletes on yes.
+
+## 959. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18)
+
+**Asked.** The owner (12.17): steps should go back and forward by a swipe or
+by buttons in the top corners. Then (12.18): ship phases 1 and 2 as one
+TestFlight build; re-check phase 1 first (§958); "Build Phase 2".
+
+The fault (spec F2, F3): "Who are you?" was outside the door's shell, so it
+had no back or forward and a fixed "Step 2 of 3" (`StepMarks`), wrong on two
+runs of three - a let-in member saw "Step 2 of 3" and then "STEP 2 OF 2".
+The signed-in topics were built with `back: nil`, the welcome screen had no
+back, nothing swiped, and no first-run screen offered a way out.
+
+* **One header** (`Views/FirstRun.swift`, `FirstRunHeader`): back top
+  left, the run's bars and "STEP n OF m" (one VoiceOver element), and top
+  right forward when the step may go on, else Skip where the step has one,
+  else nothing - never greyed. Drawn by `DoorShell` (the door's topics and
+  account, the signed-in topics), "Who are you?" and the welcome screen.
+  The count is `DoorModel.steps(for:)`; `signedInSteps` counts "Who are
+  you?" in a let-in member's run before `DoorSignedIn` resets the flow.
+* **Forward is the big button by another route** (D4): the topics' Continue
+  once something is picked; "Who are you?"'s Next (`goOn` → `save()`, the
+  same checks) once a name, a handle of three and any owed date are there.
+  None on the account (making it is the big button's alone) or the welcome
+  screen (Play is its one action). The big buttons stay.
+* **Edge swipes** (`FirstRunSwipes`): 18 pt strips under the header,
+  narrower than the 22 pt every page, tray and dock are inset, so the tray's
+  sideways scroll, the place list and the date wheels keep their drags;
+  inward, mostly sideways, over 60 pt. Off while a save is in flight; a
+  sheet, alert or the photo editor covers them. VoiceOver's escape runs back.
+* **Back**: inside the door it is the push reversed (`DoorFront.slide`,
+  Reduce Motion fades). The signed-in topics go back to "Who are you?" (its
+  saved answers shown; an answered date not asked again). The welcome screen
+  goes back to the run's last step - the topics (read again from what was
+  saved, `DoorModel.returning`), or "Who are you?" for a fresh download - and
+  a run whose saved topics were read now replaces them on the way forward
+  (`arrive`: `if memberRead`), so a pick taken out stays out. "Who are you?"
+  is the first signed-in step on every run and has no back (D7).
+* **The way out** (`FirstRunSignedInAs`): "Signed in as <name>. Not you?
+  Log out" at the foot of "Who are you?", with a confirm; an Apple relay
+  address reads "Apple · private email" (D10).
+* **One double-tap guard** (`FirstRunPace`, 0.3 s), shared by the door,
+  forward, back and the swipes.
+* **The web's door** gains forward in Skip's corner (`#obFwd`,
+  `Onboarding.forward`, `mayGoOn`: topics with a pick, free ears, the
+  profile step once its fields are complete); no swipe.
+* `two-doors` gains a Current note; its CLAUDE.md line cites §959.
+  `ios/FAM/PARITY.md` has the row.
+
+Pinned strings changed on purpose: `DoorTopicsStep(door: door, back: nil,
+next: { arrive() })` in `tests/test_ios_app_contract.py`, `StepMarks(step:
+2)` in `tests/test_build10_find_friends_ios.py`, and `if flow == .member &&
+memberRead {` in `tests/test_build15_ios.py`. New:
+`test_every_first_run_screen_draws_one_header_959`.
+
+Written without a compiler. Still the owner's, on a phone (the spec's done
+line): every screen from topics to welcome left backward and re-entered
+forward by button and by edge swipe, nothing lost or asked twice; the count
+right on all three runs; the tray still scrolls sideways under a thumb.
+
+**Review of the whole branch (§957-959, 12.18, the owner: "Double check all
+changes made in this branch").** Every Swift and web change read again
+against its callers. One fault, fixed: `FirstRunSwipes` attached VoiceOver's
+escape action on every screen it wrapped, and two of them are sheets with no
+back - Edit profile (`IdentityView(mode: .edit)` in a `pageSheetCover`) and
+the free ears after the first listen (`FreeEarsSheet`, a `DoorShell` with no
+step). There escape's two-finger scrub would have been caught by an action
+that does nothing instead of closing the sheet. `escapes:` (fixed per
+screen, so no view identity is swapped) is now false on "Who are you?"/Edit
+profile and on a `DoorShell` with no step or in Settings' topic editor; the
+welcome screen and the door's steps keep it. Pinned in
+`test_every_first_run_screen_draws_one_header_959`.
+Read and found sound: phase 1's hold (`firstRunPending` cleared on every exit
+of `open`, `joinWaitlist`, `afterSignIn`, `passwordSet` and `beginEntry`;
+`checkActivation` tested before and after its read; the web's matching
+re-test); the welcome screen's back on all three runs (fresh: `DoorSignedIn`
+with `guestStepsDone` arrives at once after "Who are you?"; invite and
+member: `returning` read once, the picks then kept on `door`); `DoorFront`'s
+direction; the web's corner (Skip's rule copied from `paintHead` exactly).
+Left as they are: `DoorModel.finished` outlives Play until the next
+`reset`, but the welcome screen is reached only through `arrive`, which sets
+it afresh; the 18 pt edge strips take touches at the screen's very edge
+while they are up - nothing on these screens is drawn there, which the phone
+check should confirm.
+
+## 960. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18)
+
+**Asked.** The owner (12.18): "Build Phase 3" (signup-streamlining-spec.md).
+
+The faults (spec F4-F6): Sign in with Apple threw the person's name away -
+Apple hands it to the app on the first authorization only, never in the
+identity token, and `finishApple` read only the token and the code - so an
+Apple account started nameless. A Hide My Email address was stored as the
+account's email (right: it is how mail reaches them) and drawn raw as "Signed
+in as" and in the admin (wrong: it names nobody). And mail to such an address
+is dropped without a bounce until FAM's sender is registered with Apple, with
+nothing in the admin to say how many accounts that touches.
+
+* **The name (D9).** `ProviderRequest.full_name` (optional, 200, default
+  ""). `auth_provider` passes the token's own name, else this, to
+  `sign_in_with`, which already cleans it as a typed name. A new account
+  takes it; an existing one only where `display_name` is empty
+  (`_fill_display_name`, on a known identity and on linking from
+  Settings), never over a name. The iPhone sends `credential.fullName`
+  (given and family, `ProviderSignIn.fullName`) through `signIn(fullName:)`
+  and `link(fullName:)`; the web's invite page sends `res.user.name`.
+  "Who are you?" already falls back to the account's name, and now raises
+  the keyboard only when the name is empty (D19, built here as the phase's
+  box asks).
+* **The relay flag (D10).** `oauth.VerifiedIdentity.private_email` reads
+  Apple's `is_private_email` (one `_claim_true` for it and
+  `email_verified`); `is_private_relay` is that or the suffix.
+  `identities.private_email` keeps the claim beside the address it describes
+  (it changes only when an address comes with it).
+  `AccountStore.email_private_relay` answers from the claim, else the
+  suffix (accounts made before); `relay_user_ids` is the same test for many.
+  `email_private_relay` is on `/api/auth/me`, `/api/account` and the
+  provider sign-in's answer. Clients draw "Apple · private email": iOS
+  `Listener.shownEmail` on Settings', Edit profile's and the first run's
+  log-out line; the web's `shownEmail()` on the profile note and both
+  "Signed in as" rows. Both fall back to the suffix for an older server.
+* **The admin (D10, F6).** `/api/admin/waitlist` rows and the funnel's carry
+  `relay`, drawn as an "Apple relay" tag beside the name and @handle;
+  `notices.relay` counts the relay accounts and their let-in emails and
+  reminders waiting and sent - "sent, delivery unknown", pointing at
+  `APP_STORE.md` Part A step 8. Code cannot check the registration itself.
+* `ACCOUNTS.md` and `APP_STORE.md` say what changed; `ios/FAM/PARITY.md` has
+  the row.
+
+Additive only (`old-clients`): an installed build sends no `full_name` and
+ignores `email_private_relay`, and signs in as before (tested). No route
+added, so no contract recut for this alone.
+
+Pinned strings changed on purpose: `tests/test_ios_app_contract.py` - the
+private-email words moved from `FirstRun.swift` to `API.swift`
+(`Listener.shown`), `test_provider_sign_in_sends_what_the_server_reads` now
+requires `full_name`, and `test_the_listener_fields_are_sent` lists
+`email_private_relay` with `/me`'s own fields (a sign-up's answer leaves it
+out). New: `tests/test_apple_accounts_960.py`.
+
+Not done, and why: testers who already signed in with Apple keep no name -
+Apple sends it once - unless they stop using Sign in with Apple for FAM in
+their Apple Account settings and sign in afresh; nothing backfills. Written
+without a Swift compiler. On a phone: a new Apple sign-up lands on "Who are
+you?" with its name filled and no keyboard; Settings never shows a
+`privaterelay` string.
+
+## 961. Signup streamlining, phase 4: no second accounts (2026-12-18)
+
+**Asked.** The owner (12.18): "D14 yes, build Phase 4"
+(signup-streamlining-spec.md). D12 and D13 were decided on 12.17.
+
+The fault (spec F7): somebody who joined with their email and later tapped
+Continue with Apple got a second, empty account - their address could not be
+stored (another account held it), and with Hide My Email there was nothing
+to match on at all.
+
+* **D12, the narrow match.** `sign_in_with` gained `email_verified`; before
+  it makes an account (case 3) it links an Apple identity to the account
+  holding the same address when Apple verified it, it is not a relay (the
+  claim or the suffix), and that account is `link_only`: an address, no
+  password, no Google or Apple, not a demo. Status is not asked: a
+  waitlisted account counts, and the person stays as waitlisted as before,
+  once. The docstring's "never a key" now states the one exception and
+  why; `ACCOUNTS.md` likewise. Google is not matched.
+* **"Empty", in one place.** `app._account_empty_reason`: no plays
+  (`EventStore.has_played`: a play or finish, a heard listen or rail
+  tile), no topics or interests, no follows either way beyond the inviter,
+  no messages beyond the inviter (`MessageStore.talked_with`), no plan, no
+  @handle, no saves, vibes or playlists. A store that fails counts as not
+  empty. The @handle is typed by hand on "Who are you?", so an account
+  that has saved one is not empty: that is why the line sits at that
+  screen's foot.
+* **D13, find my account.** `POST /api/auth/find-account {email}`, for an
+  account made by Apple or Google with no password (`made_by_provider`)
+  that is empty, else a 409 naming what is on it and the help address
+  (`settings.support_email`, else "report it from Settings"). It mails the
+  address's existing one-tap link (`_email_sign_in_link`) only when that
+  account is link-only and not the asker's, and always answers the same
+  sentence (`FIND_ACCOUNT_WORDS`). Five asks an hour per account
+  (`FIND_ACCOUNT_PER_HOUR`, kept in the process) beside `_rate_limit`.
+* **The move.** `/api/auth/link` and `/claim/<code>`: opened by a session on
+  an empty, provider-made account, with a link whose account is link-only,
+  `_move_onto` moves the Apple and Google identities - the kept refresh
+  token is a column of the identity row, so it goes with it
+  (`AccountStore.move_identities`) - then `erase_listener` deletes the
+  empty account (nothing left on it to revoke; its sessions end), and a
+  new session opens on the older account: `moved: true`, or a redirect
+  into the app in a browser. **A change made while building:** an account
+  that is not empty is *not* refused at the link. The link was already
+  that account's way in (§950), so it signs in to it as before, moves and
+  merges nothing, and leaves the other account as it was; "Find my
+  account" is where the refusal is said. The free month is not stamped on
+  a move (`user_for_claim` reads the code without claiming).
+* **The clients.** `joined_with_provider` on `/api/auth/me` and the
+  provider sign-in's answer. iOS: `FindMyAccountLine` and
+  `FindMyAccountSheet` (`FirstRun.swift`) at the foot of "Who are you?"
+  and on the waitlist status page; `FAMAPI.findAccount`;
+  `AppModel.signInWithLink` now clears the phone (`player.stop`,
+  `forgetEverything`, `accountEpoch`) when the link signs in to another
+  account, as `link` does, and says "Found your account" on a move. Web:
+  the same line and form on the waitlist status page (`#findCard`), and on
+  the app's "Who are you?" (`#identityFindAccount`, `findMyAccount()`).
+* **D14, the owner's yes.** iOS: `JoinedWithEmailLine` ("Joined with your
+  email? Log in with email.") under "Join <name> on FAM" on the inviter's
+  page, where the only other email way in was a small Log In in the
+  corner. On the plain first screen Log in with email is already the button
+  straight under Continue with Apple (12.16), so the line is drawn there as
+  that button's caption ("Joined with your email?") rather than as a second
+  door. The web has no Apple button on its first screen; nothing to add.
+* **The admin.** `GET /api/admin/second-accounts`
+  (`AccountStore.likely_second_accounts`, the spec's Q4 in code: same
+  address Apple asserted, same profile name via `SocialStore.people_named`,
+  same display name, same inviter within a day), drawn read-only as
+  "Likely second accounts" on the waitlist admin. Nothing is joined or
+  cleaned up.
+
+Additive only (`old-clients`): new fields and one new route; an installed
+build ignores them, and the §950 link answers it as before. The release
+contract is recut with the next build (on the branch that compiles it).
+
+Pinned strings changed on purpose: `tests/test_ios_app_contract.py`'s
+`test_the_listener_fields_are_sent` lists `joined_with_provider` with
+`/me`'s own fields and `moved` as the link's alone; and
+`test_the_let_in_link_opens_the_app_signed_in_950` reads the whole of
+`signInWithLink`, not its first 500 characters, which it outgrew. New:
+`tests/test_second_accounts_961.py`.
+
+**Review (the owner: "Double check Phase 4").** Three fixes. (1) "Empty"
+missed two things a waitlisted Apple account can already hold: a FAM
+Ambassador code redeemed on the status page (deleting the account would
+spend the code, §648) and people who joined with its invite
+(`WAITLIST.invites_of`); both now refuse. (2) `/api/auth/find-account`
+mailed the link before answering, so a known address answered slower
+than an unknown one and the time said who is a member; the mail now goes
+on its own thread after the lookup. (3) iOS `signInWithLink` cleared the
+phone on any change of id, a guest's too; now only when it was signed in,
+as `link` does. Checked and left: the door's topics are saved when the
+run ends (`DoorModel.arrive`), after "Who are you?", so a fresh run's
+Apple account is still empty at that screen's foot; an @handle is only
+ever typed (the demo's aside); the inviter's mutual follow is allowed.
+
+Not done, and why: existing second accounts are listed, never joined - the
+owner sorts them out by hand. Written without a Swift compiler. On a phone:
+join by email, then Continue with Apple sharing the email - you are in the
+first account; again hiding it - "Find my account" on "Who are you?",
+open the mail on the phone, and the first account opens with Apple on it.
+
+## 962. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18)
+
+**Asked.** The owner (12.18): "Build Phase 5" (signup-streamlining-spec.md).
+D15 was decided on 12.17; D16-D18 are the phase's own boxes; D19 shipped
+with phase 3 (§960).
+
+The fault (spec F9, F10): a new Apple account reached "Who are you?" and the
+Terms card opened over it; the step showed two avatars (the card's and a
+picture row), asked the place before the date of birth and the ambassador
+code as a full field, and on iPhone the date was a compact picker whose
+help line and counting notice could fall below the fold.
+
+* **D15, the Terms tick.** Owed Terms are a tick above Next on "Who are
+  you?" during the first run, in the Terms card's own words
+  (`TermsSentence` on iOS, the card's sentence on the web). Next and Skip
+  refuse without it the way they refuse a missing name (the same required
+  popup); the tick is sent through the existing accept call, with the
+  owed version, after the date of birth and the code and before the
+  profile, and a failed accept stops the step where it is
+  (`AppModel.acceptTerms` now returns whether it held). The card is held
+  while the run is under way: iOS `TermsLayer` draws only when
+  `!model.inFirstRun`; the web's `checkTerms` holds while `inFirstRun()` or
+  the door is up (`termsHeld`, released by `releaseTerms` on the first
+  screen change out of the run, as `releaseActivation` is). Terms are read
+  before the run is decided - iOS `afterSignIn`, `joinWaitlist` and the
+  relaunch call `checkTerms` before `beginEntry`; the web's `postAuth`
+  waits for it and the door's `startMember` reads it (`checkTerms("hold")`)
+  - so owed Terms keep "Who are you?" in the run even when the name, place
+  and date are already in (`beginEntry`, `stepsFor`, `accountMade`).
+* **D16, one avatar and the order.** On the first run the card's face is
+  the photo control (camera badge; iOS `flow.start`, web `pickAvatar`); the
+  picture row is Edit profile's alone. The order is name, @handle, date of
+  birth, place (then the phone on the web). The ambassador code sits
+  behind "Have a FAM Ambassador code?", which opens the same field and the
+  same save.
+* **D17, D18, the date.** iOS: a field that opens `BirthWheelSheet` -
+  wheels in a 360-point sheet, opening 30 years back, no future dates -
+  as `MomentTimeSheet` does for a time; the help line and the counting
+  notice stay directly under the field, the server's words
+  (`/api/activation`'s `help.birth_date` and `counting.notice`) unchanged.
+  The web keeps the browser's own date input (a phone browser already
+  draws its wheels); noted in PARITY.
+* **The web's tick in the door.** The door hosts the form in its stage
+  (§735) but has its own dock, so the tick is carried into the door's dock
+  above its button while hosted and back after.
+
+Additive only (`old-clients`): no API change. An installed build still
+gets the Terms card as before.
+
+Pinned strings changed on purpose: `tests/test_build14_ios.py`'s
+`test_the_identity_card_is_the_first_runs_alone` reads 4400 characters of
+`idCard` (was 2400), because the card's face is now the photo control;
+`tests/test_ambassadors_648.py`'s
+`test_settings_sign_up_and_both_profiles_carry_it` looks for the web field
+behind its link (`hidden`, `openIdentityAmbassador()`) instead of
+`data-first-run`. New: `tests/test_first_run_962.py`.
+
+Shots: the web's "Who are you?" with Terms owed at 320x568 and 375x667 -
+the tick sits above Next in view, and Next without it raises the required
+popup. Not done, and why: the phone's shots (smallest phone, largest text)
+are the owner's; Swift is written without a compiler here. On a phone: a
+new Apple account goes from the Apple sheet to topics through "Who are
+you?" alone - tick, date wheels, Next - with nothing opening over it; with
+the box unticked, Next says the required fields.
+
+**Review (the owner: "Double check Phase 5").** Checked and held: the
+sign-in and waitlist paths on iPhone already set `firstRunPending` before
+`checkTerms`, so the Terms card cannot flash up while `beginEntry` reads
+the preferences; the avatar flow's sheets hang on the screen, not the
+picture row, so the card's face still opens them; the web door's copy of
+the form carries the tick into its dock, Continue without it raises the
+required popup, and the card stays held (driven in a browser). One fix:
+`BirthWheelSheet` is presented with its own dark colour scheme, as
+`MomentTimeSheet` is - a sheet does not inherit the door's, and in the
+light theme the wheels would have been dark on dark. One box reopened:
+D17's "visible without scrolling on the smallest phone" was ticked
+unmeasured. At 375x667 on the web, with the date and Terms owed, the
+counting notice ends 50 px under the dock's top; the iPhone's dock is
+taller, so it is very likely short there too. Left for the owner, since
+meeting it means taking something off the screen or moving it.
+
+**The lede (the owner: "Hide lede when date owed").** "Who are you?"
+drops its lede on a first run that owes the date of birth (iOS
+`ledeShown`, the web's `#identityLede` hidden with the heading's gap kept
+by `.id-no-lede`). Measured again on the web at 375x667, with the server's
+own help line and counting notice (`activation.HELP`,
+`consent.DEMOGRAPHICS_NOTICE`) and the Terms owed: the review's "50 px"
+was measured with a placeholder notice half the real one's length; the
+real shortfall was about 85 px, and without the lede the notice still ends
+35 px under the dock's top. D17's box stays open: what else gives way is
+the owner's call. Test: `test_no_lede_while_the_date_is_owed`.
+
+**The card's label (the owner: "Drop the card's label").** While the
+date is owed, "How friends will see you" goes too, and the card is a
+little shorter (a 68 floor instead of 76, 9 instead of 12 above and
+below, 12 under it; the heading's gap 14): iOS by `ledeShown`, the web by
+`.id-card-tight`. Measured on the web at 375x667 with the server's words
+and the Terms owed: the notice now ends 3 px above the dock's top, so
+the web meets D17; its box stays open until the iPhone is checked. The
+iPhone is not measured here (no
+simulator), and its dock is taller (the tick, Next, "Signed in as", Find
+my account): the owner's check on an SE-sized phone. Pinned string
+changed on purpose: `tests/test_build14_ios.py`'s
+`test_the_identity_card_is_the_first_runs_alone` now reads
+`.frame(minHeight: ledeShown ? 76 : 68)`. Test:
+`test_no_card_label_and_a_shorter_card_while_the_date_is_owed`.
+
+## 963. Signup streamlining, phase 6: measure (2026-12-18)
+
+**Asked.** The owner (12.18): "Build Phase 6" (signup-streamlining-spec.md).
+
+* **Two stamps inside the app.** `invites.FIRST_RUN_STEPS` is now
+  opened, profile saved, topics saved, listen started, listen finished.
+  `profile_saved` is stamped by `/api/me` (an account's first name and
+  @handle saved: "Who are you?"), `topics_saved` by `/api/preferences`
+  when it carries a non-empty `topics` list (the topics step), from any
+  client - the web's run saves through the same two calls. Set once, so
+  Edit profile and Settings' topics later move nothing; a guest's name
+  stamps nothing. The table is widened (`ALTER TABLE ... ADD COLUMN`, as
+  `accounts` is), and `first_run_meta` keeps `steps_since`, when this code
+  first ran: an account let in before it may have done both with nothing
+  stamped, so the admin shows its two as "unknown", and the counts for
+  them run over accounts let in since.
+* **Before and after each release.** The second box asks for the share of
+  let-in accounts reaching a first listen, and the median from first open
+  to first listen, before and after each phase. The phases reach people
+  when a build does, and that date is the owner's (builds are compiled on
+  another branch), so the admin marks it: "Before and after each release"
+  on `/admin/waitlist` takes a name and a day (`POST
+  /api/admin/waitlist/release`, `DELETE` to unmark; admin only), kept in
+  `first_run_meta` as `release:<label>`. The funnel's `releases` cuts the
+  stamped let-in accounts by the day each was let in, one window per
+  release, each with how many opened the app, saved who they are, saved
+  topics, reached a first listen (share), and the two medians (first open
+  to first listen; let in to first listen). The cut is the plainest:
+  somebody let in just before a release and starting after it counts
+  before it; the page says so, and that the newest window is still
+  filling. The headline gains the two new counts and the open-to-listen
+  median.
+
+Additive only (`old-clients`): new fields on an admin endpoint, two new
+admin routes, no client change - no iPhone build needed.
+
+Pinned strings changed on purpose: `tests/test_entry_phase2.py`'s
+`test_first_run_stamps_each_step_once` reads the two new steps in `get`
+and `counts`. New: `tests/test_first_run_measure_963.py`.
+
+Not done, and why: the five over-the-shoulder sessions (the third box) are
+the owner's to run; the numbers need real let-in accounts and a marked
+release - nothing is run against production from here.
+
+**Review (the owner: "Double check Phase 6").** Checked and held: both
+clients' runs save their topics through `/api/preferences` with a `topics`
+list (the iPhone's `DoorModel.arrive` sends one for any account, since
+`saved` is true for every account; the web's door save does too) and
+"Who are you?" through `/api/me`; the release upsert and `LIKE ?` are
+forms the repo already runs on Postgres; the new columns widen an old
+file under the store's per-statement savepoint. One fix: a run that ends
+with nothing picked sends an empty list with `intro_done`, and was not
+stamped, so somebody who passed the topics step showed as stopped there;
+`topics_saved` is now set by a non-empty list **or** `intro_done` (Settings'
+editor sends neither). Two additions to the admin page: the headline shows
+the first-open-to-first-listen median, and the funnel's line says the two
+new steps are stamped on any client and that a profile saved while on the
+waitlist is dated before the let-in. Test:
+`test_a_run_ended_with_no_topics_passed_the_step`.
+
+## 964. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18)
 
 **Seen.** The owner, switching on §784's hybrid, needed the pod's image.
 The *Voice worker* workflow, run by hand on `Main` (run 49178463544),
@@ -57472,7 +57976,7 @@ every tag, build argument and message uses it:
 (CUDA base, torch, the baked weights); the run started from this branch is
 the check.
 
-## 958. The pod watchdog: a dead voice pod is replaced without the owner - built, off (2026-12-18)
+## 965. The pod watchdog: a dead voice pod is replaced without the owner - built, off (2026-12-18)
 
 **Asked.** The owner, before switching on §784's hybrid with an RTX 3090
 pod, remembered the October pod "down entirely until we manually fixed it"
@@ -57535,4 +58039,4 @@ no-capacity answer (documented as a 400), `runtime.ports` on a single-pod
 read, and the serverless PATCH body. The first real use must be the owner's
 deliberate test: terminate the pod by hand and watch it replaced.
 
-Tests: `tests/test_pod_watchdog_958.py` (35).
+Tests: `tests/test_pod_watchdog_965.py` (35).

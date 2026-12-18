@@ -770,6 +770,26 @@ class Waitlist:
                 "refused": int(refused),
                 "last_refused": last_refused[0] if last_refused else ""}
 
+    def relay_notices(self, relay_ids) -> dict:
+        """Let-in emails to Apple relay addresses (§960, F6): the accounts on
+        one, and their let-in emails and reminders waiting and sent. Mail to
+        a relay address is dropped without a bounce unless FAM's sender is
+        registered with Apple, so a sent count here is not a delivered one."""
+        ids = set(relay_ids or ())
+        mail = (NOTIFY_EMAIL, NOTIFY_REMINDER)
+        rows = self._conn().execute(
+            "SELECT user_id, done_at, last_error FROM waitlist_outbox"
+            " WHERE action IN (?, ?)", mail).fetchall()
+        pending = sent = 0
+        for user_id, done_at, error in rows:
+            if user_id not in ids:
+                continue
+            if not done_at:
+                pending += 1
+            elif not str(error or "").startswith("refused: "):
+                sent += 1
+        return {"accounts": len(ids), "pending": pending, "sent": sent}
+
     def set_vendor_ids(self, user_id: str, referral_code: str = "",
                        participant_id: str = "") -> None:
         self._conn().execute(

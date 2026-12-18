@@ -90,11 +90,30 @@ struct FirstBriefView: View {
     private var inviter: EntryPerson? { answer?.inviter }
     private var brief: EntryBrief? { answer?.brief }
 
+    /// The run that ended here (§959): its marks, all full, and its back.
+    private var run: [DoorModel.Step] {
+        model.door.finished.map(DoorModel.steps(for:)) ?? []
+    }
+
+    /// Back to the run's last step (the spec's table), until Play is
+    /// tapped; none when this phone does not know the run (`no-dead-controls`).
+    private var back: (() -> Void)? {
+        guard !tapped, model.door.finished != nil else { return nil }
+        return {
+            guard !tapped, FirstRunPace.allow() else { return }
+            model.door.backFromWelcome(model)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
+            // The first run's one header (D3, §959): no forward - Play is the
+            // only action here (the owner 12.16).
+            FirstRunHeader(steps: run, at: nil, back: back)
+                .padding(.horizontal, -22)
             Wordmark(size: 26).foregroundStyle(FAMColor.copper)
                 .frame(maxWidth: .infinity)
-                .padding(.top, 8)
+                .padding(.top, 2)
             if !loaded {
                 Spacer()
                 ProgressView().tint(FAMColor.copper)
@@ -136,6 +155,7 @@ struct FirstBriefView: View {
         .padding(.bottom, 12)
         .background(DoorBackground().ignoresSafeArea())
         .environment(\.colorScheme, .dark)
+        .firstRunSwipes(back: back, forward: nil)
         .task { await load() }
     }
 

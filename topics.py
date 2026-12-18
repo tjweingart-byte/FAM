@@ -3660,6 +3660,23 @@ class EventStore:
             return []
         return [(r[0], r[1]) for r in rows]
 
+    def has_played(self, user_id: str) -> bool:
+        """Whether this listener has played anything (§961, the "empty"
+        test): a play or a finish in the log, or a heard rail tile. Raises
+        on a store that fails, so the caller refuses rather than moves."""
+        if not user_id:
+            return False
+        conn = self._conn()
+        if conn.execute("SELECT 1 FROM events WHERE user_id = ?"
+                        " AND kind IN ('play', 'complete') LIMIT 1",
+                        (user_id,)).fetchone():
+            return True
+        for table in ("heard_listens", "rail_heard"):
+            if conn.execute(f"SELECT 1 FROM {table} WHERE user_id = ? LIMIT 1",
+                            (user_id,)).fetchone():
+                return True
+        return False
+
     def first_of(self, kind: str, user_ids: Iterable[str]) -> dict[str, float]:
         """{user_id: the time of their first `kind` event} for these
         accounts, those with none left out. The waitlist admin's baseline

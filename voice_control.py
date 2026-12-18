@@ -1272,7 +1272,7 @@ async def supervise_once() -> None:
         raise
     except Exception:  # pragma: no cover - must never end the loop
         log.exception("could not read the RunPod endpoint's workers")
-    # The pod watchdog (§958): off unless POD_WATCHDOG=1 with the hybrid on;
+    # The pod watchdog (§965): off unless POD_WATCHDOG=1 with the hybrid on;
     # the only code that writes to RunPod. Never raises.
     try:
         import pod_watchdog

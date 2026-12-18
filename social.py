@@ -725,6 +725,20 @@ class SocialStore:
             }
         return out
 
+    def people_named(self, names) -> dict[str, list[str]]:
+        """lower(name) -> the ids whose profile carries that name (§961, the
+        admin's likely second accounts). Names asked about only."""
+        wanted = sorted({str(n).strip().lower() for n in names if str(n or "").strip()})
+        out: dict[str, list[str]] = {}
+        for at in range(0, len(wanted), self.PEOPLE_CHUNK):
+            chunk = wanted[at:at + self.PEOPLE_CHUNK]
+            rows = self._conn().execute(
+                "SELECT lower(name), user_id FROM people WHERE lower(name) IN ("
+                + ",".join("?" * len(chunk)) + ")", tuple(chunk)).fetchall()
+            for name, uid in rows:
+                out.setdefault(name, []).append(uid)
+        return out
+
     def seen(self, user_id: str, at: float = 0.0) -> None:
         """Note that this listener exists and is here now.
 

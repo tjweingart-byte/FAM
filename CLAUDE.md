@@ -80,7 +80,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   episodes; myFAM's header button (a bookshelf, §203) opens the A-Z of others'
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
   the episode's topic to a mix. [interface-181]
-- **Two doors** §735,919,922; tour once [two-doors] [tour]
+- **Two doors** §735,919,922,959; tour once [two-doors] [tour]
 - Game card opens matchup page §865; price card, stock page §892 [matchup-page]
 
 - **The player is Spotify's layout**: back « §690, picture (4:3, §192;
@@ -500,7 +500,7 @@ Operations and honesty
   real call, failing over is not falling back, every switch recorded, worker
   registers itself (host and port), direct TCP preferred behind
   `VOICE_ALLOW_PLAIN_HTTP`, contract version reported never refused, only a
-  watchdog starts/stops pods (§958), `available()` asks the ladder, refusals
+  watchdog starts/stops pods (§965), `available()` asks the ladder, refusals
   are logged; never substitute a port the pod does not expose; a sample-rate
   mismatch is refused; registration exists only with `VOICE_REGISTRY_TOKEN`. [voice-address-discovered]
 - **A server says whether a redeploy erases its listeners** (`storage` in health,
