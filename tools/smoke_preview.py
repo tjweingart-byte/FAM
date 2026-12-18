@@ -1057,6 +1057,40 @@ def main() -> int:
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
+        def a_friends_picture_enlarges_on_tap():
+            """Their picture, tapped, grows in place to 2.25x - the same
+            circle - and a tap anywhere else puts it back, pressing nothing
+            under the finger (the owner, 18.12.26)."""
+            ensure_account()
+            dot = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'"
+                   " width='8' height='8'><rect width='8' height='8' fill='%23c80'/></svg>")
+            page.evaluate("a => openPersonProfile('beth', {user_id: 'u-beth', name: 'Beth', avatar: a})", dot)
+            page.wait_for_timeout(1400)
+            wrap = "#screen-person.active .yf-photo-wrap.can-zoom"
+            page.wait_for_selector(wrap, timeout=4000)
+            # A new-follower notice may be up over the page; it is not this.
+            page.evaluate("typeof closeFollowerPopup === 'function' && closeFollowerPopup()")
+            page.wait_for_timeout(300)
+            before = page.eval_on_selector(wrap, "e => e.getBoundingClientRect().width")
+            page.click(wrap)
+            page.wait_for_timeout(600)
+            after = page.eval_on_selector(wrap, "e => e.getBoundingClientRect().width")
+            assert abs(after / before - 2.25) < 0.05, \
+                "the picture grew %.2fx, not 2.25x" % (after / before)
+            assert page.eval_on_selector(
+                "#screen-person.active .yf-photo",
+                "e => getComputedStyle(e).borderRadius") == "50%", \
+                "the enlarged picture is no longer a circle"
+            screen = page.eval_on_selector(".screen.active", "e => e.id")
+            page.mouse.click(20, page.viewport_size["height"] - 40)
+            page.wait_for_timeout(600)
+            assert not page.eval_on_selector(wrap, "e => e.classList.contains('zoomed')"), \
+                "a tap outside did not put the picture back"
+            assert page.eval_on_selector(".screen.active", "e => e.id") == screen, \
+                "the closing tap also pressed what was under it"
+            page.evaluate("goBack()")
+            page.wait_for_timeout(400)
+
         def a_friends_profile_shows_what_they_published():
             """Public mixes, vibes and interest pills - and nothing else. What
             somebody has listened to is theirs; there is no endpoint that
@@ -5663,6 +5697,8 @@ def main() -> int:
               friends_navigation_comes_back_to_your_own_profile)
         check("A friend's profile shows what they published",
               a_friends_profile_shows_what_they_published)
+        check("A friend's picture enlarges on tap and closes on a tap outside",
+              a_friends_picture_enlarges_on_tap)
         check("A new follower is announced and can be followed back",
               a_new_follower_is_announced_and_can_be_followed_back)
         check("Edit profile is a screen with everything on it",

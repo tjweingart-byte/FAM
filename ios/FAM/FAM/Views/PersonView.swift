@@ -30,6 +30,11 @@ struct PersonView: View {
     /// Find your friends (§666-§672): "Followed by" and their QR code.
     @State private var mutualsOpen = false
     @State private var qr: QRSubject?
+    /// Their picture enlarged in place (2.25x, the same circle) until a tap
+    /// lands outside it (the owner, 18.12.26); where it sits on the screen.
+    @State private var photoZoomed = false
+    @State private var photoFrame: CGRect = .zero
+    private static let photoZoom: CGFloat = 2.25
     /// A mix of theirs already in your myFAM, asked about before it goes.
 
     /// `.yf-person .yf-hero`'s wash, the top bar's colour at the top.
@@ -66,7 +71,7 @@ struct PersonView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
-                        hero
+                        hero.zIndex(1)
                         // The numbers row and the interests line keep their
                         // place from the first frame and fill in (round
                         // three, §645 `person-fill` A).
@@ -94,6 +99,21 @@ struct PersonView: View {
                             .padding(.horizontal, -18)
                     }
                 }
+            }
+        }
+        .coordinateSpace(name: "personScreen")
+        .overlay {
+            // While their picture is enlarged, a tap outside it puts it back
+            // and presses nothing under the finger; a tap on it does nothing.
+            if photoZoomed {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture(coordinateSpace: .named("personScreen")) { at in
+                        let d = photoFrame.width * Self.photoZoom
+                        let centre = CGPoint(x: photoFrame.midX, y: photoFrame.minY + d / 2)
+                        if hypot(at.x - centre.x, at.y - centre.y) <= d / 2 { return }
+                        withAnimation(Motion.anim(.easeOut(duration: 0.28))) { photoZoomed = false }
+                    }
             }
         }
         .background(FAMColor.background)
@@ -199,6 +219,21 @@ struct PersonView: View {
     private var hero: some View {
         VStack(spacing: 0) {
             photo
+                // Grows downward from its top edge, over the name and numbers.
+                .scaleEffect(photoZoomed ? Self.photoZoom : 1, anchor: .top)
+                .zIndex(1)
+                .background(GeometryReader { g in
+                    Color.clear
+                        .onAppear { photoFrame = g.frame(in: .named("personScreen")) }
+                        .onChange(of: g.frame(in: .named("personScreen"))) { _, f in photoFrame = f }
+                })
+                .onTapGesture {
+                    guard !avatar.isEmpty, !photoZoomed else { return }
+                    withAnimation(Motion.anim(.spring(response: 0.32, dampingFraction: 0.85))) {
+                        photoZoomed = true
+                    }
+                }
+                .accessibilityAddTraits(avatar.isEmpty ? [] : .isButton)
             HStack(spacing: 6) {
                 Text(name)
                     .font(FAMFont.heading(24, .semibold))

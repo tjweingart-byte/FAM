@@ -5044,6 +5044,12 @@
   .yf-hero{ display:flex; flex-direction:column; align-items:center; text-align:center;
     margin-top:8px; }
   .yf-hero .yf-photo{ width:92px; height:92px; font-size:28px; }
+  /* A friend's picture enlarged in place: grows downward from its top edge
+     (so the page's top never clips it), over the name and numbers. */
+  .yf-hero .yf-photo-wrap.can-zoom{ cursor:zoom-in; transform-origin:50% 0;
+    transition:transform .28s cubic-bezier(.2,.8,.2,1); z-index:5; }
+  .yf-hero .yf-photo-wrap.can-zoom.zoomed{ transform:scale(2.25); cursor:default; }
+  @media (prefers-reduced-motion: reduce){ .yf-hero .yf-photo-wrap.can-zoom{ transition:none; } }
   .yf-hero .yf-photo-btn.ring .yf-photo{ width:86px; height:86px; }
   .yf-hero span.yf-photo-btn{ display:block; cursor:default; }
   .yf-hero .yf-meta{ margin-top:4px; }
@@ -29335,7 +29341,11 @@
     // The same page as your own YourFAM (§341, extended to a friend's at
     // the owner's direction): their picture large and centred over the gold
     // wash, name, place and handle, how you stand, then three numbers.
-    var html = '<div class="yf-hero" data-part="hero"><div class="yf-photo-wrap">'
+    // A tap on their picture enlarges it in place, still a circle, to
+    // 2.25x; a tap anywhere else puts it back (the owner, 18.12.26).
+    var html = '<div class="yf-hero" data-part="hero"><div class="yf-photo-wrap'
+      + (face.avatar ? ' can-zoom" role="button" tabindex="0" aria-label="Enlarge picture"'
+        + ' aria-expanded="false" onclick="zoomPersonPhoto(this)"' : '"') + '>'
       + (fresh ? '<span class="yf-photo-btn ring">' : '')
       + '<div class="yf-photo">' + yfFace(face) + '</div>'
       + (fresh ? '</span>' : '') + '</div>'
@@ -29457,12 +29467,33 @@
     patchParts(body, html, patchPersonPart);
     showPersonShelf(personShelf);
   }
+  //: A friend's picture, enlarged (2.25x, the same circle) until a tap
+  //  lands anywhere outside it; that tap only closes it, pressing nothing.
+  function zoomPersonPhoto(wrap){
+    if(!wrap || wrap.classList.contains("zoomed")) return;
+    wrap.classList.add("zoomed");
+    wrap.setAttribute("aria-expanded", "true");
+    function swallow(e){ e.stopPropagation(); e.preventDefault(); }
+    function outside(e){
+      if(wrap.isConnected && wrap.contains(e.target)) return;
+      document.removeEventListener("pointerdown", outside, true);
+      wrap.classList.remove("zoomed");
+      wrap.setAttribute("aria-expanded", "false");
+      if(!wrap.isConnected) return;
+      // The click that follows this press belongs to the closing.
+      document.addEventListener("click", swallow, true);
+      setTimeout(function(){ document.removeEventListener("click", swallow, true); }, 400);
+    }
+    setTimeout(function(){ document.addEventListener("pointerdown", outside, true); }, 0);
+  }
   function patchPersonPart(part, was, now){
     if(part === "stats") return patchStats(was, now, "fade");
     if(part === "hero"){
       var m0 = was.querySelector(".yf-meta"), m1 = now.querySelector(".yf-meta");
       var a = was.cloneNode(true), b = now.cloneNode(true);
-      [a, b].forEach(function(x){ var m = x.querySelector(".yf-meta"); if(m) m.remove(); });
+      [a, b].forEach(function(x){ var m = x.querySelector(".yf-meta"); if(m) m.remove();
+        var w = x.querySelector(".yf-photo-wrap");   // an enlarged picture stays so
+        if(w){ w.classList.remove("zoomed"); w.setAttribute("aria-expanded", "false"); } });
       if(a.outerHTML !== b.outerHTML || !m0 !== !m1) return false;
       if(m0) Motion.swapValue(m0, m1.innerHTML);
       return true;

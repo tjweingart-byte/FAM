@@ -57300,3 +57300,23 @@ iOS: `MixView`'s full branch is `hero`, `actions`, `playSection`,
 (`test_packet_1125*.py`, `test_build12_ios.py`,
 `test_explore_playlists_691.py`) now pin this one; the rule's text is in
 `docs/claude/open-problems.md` under `rule:mix-made-by-naming`.
+
+## 954. A friend's picture enlarges on tap (2026-12-18)
+
+The owner's screenshot (12.18) of a friend's profile: "When you tap on
+the profile picture, make it enlarge" - in the same circle, to 2.25x
+the standard diameter, and back to its size when a tap lands anywhere
+outside it.
+
+Web: a friend's hero photo with a picture is `.yf-photo-wrap.can-zoom`;
+`zoomPersonPhoto` adds `.zoomed` (`transform: scale(2.25)`, origin at its
+top edge so the scroll's top never clips it; no transition under reduced
+motion). A capturing `pointerdown` anywhere outside closes it and the
+click that follows is swallowed, so the closing tap never also presses
+Message, a tab or a tile. `patchPersonPart("hero")` ignores the zoom when
+comparing, so a late `/api/person` answer does not snap it shut. Initials
+(no picture) are not tappable - nothing to see larger. Your own picture
+keeps its taps (your story, a note).
+iOS: `PersonView` scales `photo` from `.top`; an overlay while enlarged
+catches taps outside the enlarged circle. Smoke:
+"A friend's picture enlarges on tap and closes on a tap outside".
