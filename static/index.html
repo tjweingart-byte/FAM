@@ -3497,6 +3497,15 @@
     background:var(--copper); color:var(--ink); display:flex; align-items:center; justify-content:center;
     font-family:'Bricolage Grotesque', sans-serif; font-weight:700; font-size:21px; }
   .id-card-av:empty{ background:var(--border); }
+  /* The face is the photo control (§961, D16): 50px, a camera badge. */
+  .id-card-face{ position:relative; flex:none; cursor:pointer; border-radius:50%; }
+  .id-card-face .pf-cam{ width:20px; height:20px; right:-4px; bottom:-2px; }
+  .id-card-face:focus-visible{ outline:2px solid var(--copper); outline-offset:3px; }
+  .id-pic-row[hidden], .id-amb-link[hidden]{ display:none; }
+  .id-amb-link{ text-align:left; margin:-4px 0 16px; color:var(--copper); }
+  .id-terms{ margin:0 0 12px; }
+  .id-terms input.missing{ outline:2px solid var(--coral); outline-offset:2px; }
+  .id-terms.missing span{ color:var(--coral); }
   .id-card-av img{ width:100%; height:100%; object-fit:cover; display:block; }
   .id-card-words{ min-width:0; }
   .id-card-name{ font-family:'Bricolage Grotesque', sans-serif; font-weight:700; font-size:16px;
@@ -6318,16 +6327,24 @@
             <!-- How friends will see them, drawn from what they type and
                  nothing else (sign-up motion 10A, §723): the first run only. -->
             <div class="id-card-kicker" data-first-run>How friends will see you</div>
-            <div class="id-card" id="identityCard" data-first-run aria-hidden="true">
-              <div class="id-card-av" id="identityCardAv"></div>
-              <div class="id-card-words">
+            <!-- One avatar (§961, D16): the card's face is the photo control on
+                 the first run; the separate picture row below is Edit
+                 profile's alone. -->
+            <div class="id-card" id="identityCard" data-first-run>
+              <div class="id-card-face" id="identityCardFace" role="button" tabindex="0"
+                   aria-label="Choose a profile picture" onclick="pickAvatar()"
+                   onkeydown="if(event.key==='Enter'||event.key===' '){ event.preventDefault(); pickAvatar(); }">
+                <div class="id-card-av" id="identityCardAv"></div>
+                <span class="pf-cam" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3.5L8 5.5h8L17.5 8H21v11H3z"/><circle cx="12" cy="13" r="3.4"/></svg></span>
+              </div>
+              <div class="id-card-words" aria-hidden="true">
                 <div class="id-card-name" id="identityCardName"></div>
                 <div class="id-card-handle" id="identityCardHandle"></div>
                 <div class="id-card-place" id="identityCardPlace"></div>
               </div>
             </div>
 
-            <div class="id-pic-row">
+            <div class="id-pic-row" id="identityPicRow">
               <div class="pf-pic" id="identityPic" onclick="pickAvatar()"
                    role="button" aria-label="Choose a profile picture">
                 <span class="pf-cam"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3.5L8 5.5h8L17.5 8H21v11H3z"/><circle cx="12" cy="13" r="3.4"/></svg></span>
@@ -6367,6 +6384,29 @@
               <div class="id-note" id="identityBirthHelp"></div>
               <div class="id-note" id="identityBirthNotice"></div>
             </div>
+            <!-- Where they are (after the date of birth since §961, D16:
+                 name, @handle, date of birth, place): one box (§704, a tester's ask - "so you don't
+                 have to type in three boxes"). Typing a town lists the places
+                 it could be (`/api/places/suggest`); picking one fills the
+                 city, region and country `preferences.Location` keeps - the
+                 ranker still reads the city and the region and ignores the
+                 country. With nothing picked, what was typed is saved, split
+                 on its commas, so the box works with no list behind it.
+
+                 Typed rather than sensed, and the note says what it is for.
+                 Optional; the app works without it. -->
+            <div class="auth-field">
+              <div class="auth-label">Where you are <span class="auth-opt">optional</span></div>
+              <input class="modal-input" id="identityPlace" data-enter="identityNextBtn" type="text"
+                     autocomplete="off" autocorrect="off" role="combobox" aria-autocomplete="list"
+                     aria-controls="identityPlaceOptions" aria-expanded="false"
+                     autocapitalize="words" spellcheck="false"
+                     placeholder="City or town" style="margin-bottom:0;"
+                     oninput="placeTyped('identityPlace')">
+              <div class="place-opts" id="identityPlaceOptions" role="listbox" aria-label="Places" hidden></div>
+              <div class="id-note">Optional. For local episodes &mdash; and it shows on your profile.</div>
+            </div>
+
             <!-- The first run offers a phone number too, optional: "Skip
                  for now" waits for the name only. Edit profile does not
                  show it: the number is the account's, changed in Settings.
@@ -6387,7 +6427,10 @@
             <!-- A FAM Ambassador code (§648, the owner's 11.17 notes): the
                  first run after being let in is where a new ambassador says
                  so. Optional; Settings has the same row for later. -->
-            <div class="auth-field" id="identityAmbassadorField" data-first-run>
+            <!-- Behind a link since §961 (D16): the same field, opened by it. -->
+            <div class="entry-skip id-amb-link" id="identityAmbassadorLink" role="button" tabindex="0"
+                 onclick="openIdentityAmbassador()" hidden>Have a FAM Ambassador code?</div>
+            <div class="auth-field" id="identityAmbassadorField" hidden>
               <div class="auth-label">FAM Ambassador code <span class="auth-opt">optional</span></div>
               <input class="modal-input" id="identityAmbassador" data-enter="identityNextBtn" type="text"
                      autocomplete="off" autocorrect="off" autocapitalize="characters"
@@ -6417,28 +6460,6 @@
               </div>
             </div>
 
-            <!-- Where they are: one box (§704, a tester's ask - "so you don't
-                 have to type in three boxes"). Typing a town lists the places
-                 it could be (`/api/places/suggest`); picking one fills the
-                 city, region and country `preferences.Location` keeps - the
-                 ranker still reads the city and the region and ignores the
-                 country. With nothing picked, what was typed is saved, split
-                 on its commas, so the box works with no list behind it.
-
-                 Typed rather than sensed, and the note says what it is for.
-                 Optional; the app works without it. -->
-            <div class="auth-field">
-              <div class="auth-label">Where you are <span class="auth-opt">optional</span></div>
-              <input class="modal-input" id="identityPlace" data-enter="identityNextBtn" type="text"
-                     autocomplete="off" autocorrect="off" role="combobox" aria-autocomplete="list"
-                     aria-controls="identityPlaceOptions" aria-expanded="false"
-                     autocapitalize="words" spellcheck="false"
-                     placeholder="City or town" style="margin-bottom:0;"
-                     oninput="placeTyped('identityPlace')">
-              <div class="place-opts" id="identityPlaceOptions" role="listbox" aria-label="Places" hidden></div>
-              <div class="id-note">Optional. For local episodes &mdash; and it shows on your profile.</div>
-            </div>
-
             <!-- The account, last: private (the location above it is not: it shows
                  on the profile, §219, §410). The
                  interests the profile shows are chosen higher up, beside the
@@ -6452,6 +6473,15 @@
           </div>
         </div>
         <div class="entry-dock">
+          <!-- Owed Terms on the first run (§961, D15): a tick here, above
+               Next (in the dock; the door carries it into its own dock while
+               it hosts the form), instead of a card over the step. Next refuses without
+               it as it refuses a missing name; the words are the Terms
+               card's own. -->
+          <label class="terms-check id-terms" id="identityTerms" hidden>
+            <input type="checkbox" id="identityTermsAgree" onchange="drawIdentityRequired()">
+            <span>I agree to FAM&rsquo;s terms and I&rsquo;m 13 or older. Review the <a href="/terms" target="_blank" rel="noopener">terms and conditions</a> and the <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.</span>
+          </label>
           <button class="entry-btn primary" id="identityNextBtn"
                   onclick="saveIdentity()">Next</button>
           <div class="entry-skip" id="identitySkip" role="button" aria-disabled="true"
@@ -11527,6 +11557,8 @@
     if(id === "myfam") setTimeout(leaveHeardTiles, how === "tab" || !Motion.on() ? 0 : Motion.DUR.flight);
     // The activation step held through sign-up's steps opens after them.
     releaseActivation(id);
+    // And the Terms card, held the same way (§961, D15).
+    releaseTerms(id);
   }
 
   // Which of sign-up's three steps a screen is, or 0: the sign-up form, the
@@ -13069,7 +13101,20 @@
   // Sign-up ticks the box. An account that never did (Google or Apple, an
   // older release) or agreed to an older version is asked once here.
   var TERMS = null;            // `/api/consent`'s "terms" block
-  function checkTerms(){
+  //: Owed, but held while the first run is under way (§961, D15): the
+  //: tick on "Who are you?" asks it there, and the card opens only if the
+  //: run ends with it still owed - never on top of a first-run step.
+  var termsHeld = false;
+  function termsOwed(){
+    return !!(AUTH && AUTH.authenticated && TERMS && !TERMS.accepted);
+  }
+  function holdsTerms(){
+    var here = document.querySelector(".screen.active");
+    return inFirstRun() || !!(here && here.id === "screen-ob");
+  }
+  // `"hold"`: read only, never open the card (the door reading it before its
+  // steps are chosen).
+  function checkTerms(hold){
     if(!(AUTH && AUTH.authenticated)) return Promise.resolve(null);
     return fetch("/api/consent")
       .then(function(r){ return r.ok ? r.json() : null; })
@@ -13077,6 +13122,11 @@
         if(!d || !d.terms) return null;
         TERMS = d.terms;
         if(d.ai) AI_CONSENT = d.ai;
+        if(!TERMS.accepted && (hold === "hold" || holdsTerms())){
+          termsHeld = true;
+          drawIdentityTerms();
+          return TERMS;
+        }
         if(!TERMS.accepted){
           document.getElementById("termsTitle").textContent =
             TERMS.accepted_version ? "We’ve updated our Terms" : "One thing before you go on";
@@ -13087,6 +13137,11 @@
         return TERMS;
       })
       .catch(function(){ return null; });
+  }
+  function releaseTerms(id){
+    if(!termsHeld || firstRunStep(id) || id === "password-first" || id === "ob") return;
+    termsHeld = false;
+    if(termsOwed()) checkTerms();
   }
   function acceptTerms(){
     if(!document.getElementById("termsAgree").checked) return;
@@ -25912,8 +25967,9 @@
       if(okMessage) toast(okMessage);
       return refreshAuth().then(function(){
         loadProfile();
-        checkTerms().then(checkActivation);
-        return d;
+        // Waited for (§961, D15): what comes next decides from it whether
+        // "Who are you?" asks the Terms.
+        return checkTerms().then(function(){ checkActivation(); return d; });
       });
     }).catch(function(err){ (onError || toast)(err.message); });
   }
@@ -31436,8 +31492,15 @@
     document.getElementById("identityFindAccount").hidden =
       editing || !(AUTH && AUTH.joined_with_provider);
     document.getElementById("identityFindNote").hidden = true;
-    // Already an ambassador (§648): nothing to enter.
-    if(AUTH.ambassador) document.getElementById("identityAmbassadorField").hidden = true;
+    // One avatar on the first run (§961, D16): the card's face.
+    document.getElementById("identityPicRow").hidden = !editing;
+    // The ambassador code behind its link (§961); already one (§648):
+    // nothing to enter, so neither shows.
+    document.getElementById("identityAmbassadorField").hidden = true;
+    document.getElementById("identityAmbassador").value = "";
+    document.getElementById("identityAmbassadorLink").hidden = editing || !!AUTH.ambassador;
+    document.getElementById("identityTermsAgree").checked = false;
+    drawIdentityTerms();
     drawIdentityBirth(editing);
     document.getElementById("identityEditOnly").hidden = !editing;
     document.getElementById("identityNextBtn").textContent =
@@ -31632,7 +31695,7 @@
       : saveIdentityBirth().then(function(go){
           if(!go){ halted = true; throw new Error(""); }
           return saveIdentityAccount(false);
-        }).then(saveIdentityAmbassador)).then(function(){
+        }).then(saveIdentityAmbassador).then(saveIdentityTerms)).then(function(){
       return fetch("/api/me", {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify(body)
@@ -31685,7 +31748,45 @@
       var birth = document.getElementById("identityBirth");
       if(!birth.value) missing.push(birth);
     }
+    if(identityAsksTerms()){
+      var tick = document.getElementById("identityTermsAgree");
+      if(!tick.checked) missing.push(tick);
+    }
     return missing;
+  }
+  // **The Terms on the profile step** (§961, D15): owed Terms are a tick
+  // above Next on the first run, sent with the accept call the Terms card
+  // uses, for the version owed.
+  function identityAsksTerms(){
+    var t = document.getElementById("identityTerms");
+    return !!(t && !t.hidden);
+  }
+  function drawIdentityTerms(){
+    var t = document.getElementById("identityTerms");
+    if(!t) return;
+    t.hidden = identityMode === "edit" || !termsOwed();
+    if(t.hidden) t.classList.remove("missing");
+    if(document.getElementById("identityNextBtn")) drawIdentityRequired();
+  }
+  // Sent after the date of birth and the code, before the profile: a
+  // failure stops the step where it is. Resolves when nothing is owed.
+  function saveIdentityTerms(){
+    if(!identityAsksTerms()) return Promise.resolve();
+    return fetch("/api/consent", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: "terms", allow: true, version: TERMS ? TERMS.version : 1 }) })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .catch(function(){ return null; })
+      .then(function(d){
+        if(d && d.terms) TERMS = d.terms;
+        if(!(TERMS && TERMS.accepted)) throw new Error("Couldn\u2019t save that. Try again.");
+        termsHeld = false;
+        drawIdentityTerms();
+      });
+  }
+  function openIdentityAmbassador(){
+    document.getElementById("identityAmbassadorLink").hidden = true;
+    document.getElementById("identityAmbassadorField").hidden = false;
+    try { document.getElementById("identityAmbassador").focus(); } catch(e){}
   }
   // **The date of birth on the profile step** (§950): the activation step's
   // one required answer, asked where the name is, while it is owed.
@@ -31742,13 +31843,18 @@
   function drawIdentityRequired(){
     var missing = identityMissing();
     document.getElementById("identitySkip").setAttribute("aria-disabled", String(missing.length > 0));
-    ["identityName", "identityBirth"].forEach(function(id){
+    ["identityName", "identityBirth", "identityTermsAgree"].forEach(function(id){
       var el = document.getElementById(id);
       if(missing.indexOf(el) === -1) el.classList.remove("missing");
     });
+    var terms = document.getElementById("identityTerms");
+    if(terms && missing.indexOf(document.getElementById("identityTermsAgree")) === -1) terms.classList.remove("missing");
   }
   function showIdentityRequired(){
-    identityMissing().forEach(function(el){ el.classList.add("missing"); });
+    identityMissing().forEach(function(el){
+      el.classList.add("missing");
+      if(el.id === "identityTermsAgree") document.getElementById("identityTerms").classList.add("missing");
+    });
     document.getElementById("identityReqPop").hidden = false;
     document.getElementById("identityReqX").focus();
   }
@@ -31789,7 +31895,7 @@
     if(identityMissing().length){ showIdentityRequired(); return; }
     // "Skip for now" skips the code too: a wrong one never blocks the way on.
     saveIdentityBirth().then(function(go){
-      if(go) return saveIdentityAccount(true).then(afterIdentity);
+      if(go) return saveIdentityTerms().then(function(){ return saveIdentityAccount(true); }).then(afterIdentity);
     })
       .catch(function(err){ toast(err.message); });
   }
@@ -37246,7 +37352,8 @@
             : ["topics", "moments", "alerts", "account", "profile"];
       // Set up already, and no date of birth owed (the profile step asks it
       // now, §950): nothing for the step to ask.
-      if(kind === "member" && identitySetUp() && !(AUTH && AUTH.activation_needed)){
+      // Nor Terms owed (§961, D15): the step's tick is where they are agreed.
+      if(kind === "member" && identitySetUp() && !(AUTH && AUTH.activation_needed) && !termsOwed()){
         s = s.filter(function(x){ return x !== "profile"; });
       }
       if(!alertsPossible()) s = s.filter(function(x){ return x !== "alerts"; });
@@ -37277,7 +37384,7 @@
       flow = "member";
       at = -1;
       loadPushState(function(){
-        Promise.all([loadPrefChoices(), ensureTree(), loadProfileQuietly()]).then(function(){
+        Promise.all([loadPrefChoices(), ensureTree(), loadProfileQuietly(), checkTerms("hold")]).then(function(){
           // Whether their saved topics were read: only then may the list the
           // run ends with replace them (a failed read must not erase them).
           memberRead = !!(PREF_CHOICES && PREF_CHOICES.saved);
@@ -38585,6 +38692,9 @@
       prepareIdentity("first-run", "myfam");
       $("identityHeading").hidden = true;
       slot.appendChild(form);
+      // The Terms tick sits above the door's own button while it hosts (§961).
+      var tick = $("identityTerms");
+      if(tick) $("obDock").insertBefore(tick, $("obPrimary"));
       hosted = true;
       A(form, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 240, { delay: 160 });
       setTimeout(function(){
@@ -38600,6 +38710,8 @@
       // Back on the profile step meanwhile: it stays where it is.
       if(form && steps[at] === "profile" && form.closest(".ob-page") === current()) return;
       if(form && home) home.appendChild(form);
+      var tick = $("identityTerms");
+      if(tick && $("identityNextBtn")) $("identityNextBtn").parentNode.insertBefore(tick, $("identityNextBtn"));
       var heading = $("identityHeading");
       if(heading) heading.hidden = false;
       hosted = false;
@@ -38773,7 +38885,7 @@
       if(waitlistDoor()){ referral = ""; afterAccount(); return; }
       // Logged in to an account whose profile is already set up: not asked again.
       Promise.all([loadPrefChoices(), loadProfileQuietly()]).then(function(){
-        if(identitySetUp()){
+        if(identitySetUp() && !termsOwed()){
           var i = steps.indexOf("profile");
           if(i > at){ steps.splice(i, 1); paintHead(false); }
         }

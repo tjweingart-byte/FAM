@@ -826,6 +826,9 @@ final class AppModel: ObservableObject {
         // the first run.
         if stage == .ready && (!UserDefaults.standard.bool(forKey: Self.entryKey)
                                || listener?.passwordNeeded == true) {
+            // Read first (§961, D15): owed Terms keep "Who are you?" in the
+            // run, where its tick asks them.
+            await checkTerms()
             await beginEntry(handoff: false)
         } else {
             // Waiting, offline, or a first run already finished: no run to
@@ -837,8 +840,8 @@ final class AppModel: ObservableObject {
                 // from before the tour (§595).
                 tour.offerOnce()
             }
+            await checkTerms()
         }
-        await checkTerms()
     }
 
     /// `/api/auth/me` at launch, and what its answer decides: true when
@@ -1062,8 +1065,10 @@ final class AppModel: ObservableObject {
         if stage != .ready { firstRunPending = false }
         if stage == .ready {
             nowPlaying.say("Welcome to FAM")
-            await beginEntry()
+            // The Terms first (§961, D15): "Who are you?" draws their tick,
+            // and the run is decided knowing they are owed.
             await checkTerms()
+            await beginEntry()
         }
     }
 
@@ -1074,8 +1079,10 @@ final class AppModel: ObservableObject {
         firstRunPending = true
         await refreshWho()
         if stage == .ready && !toast.isEmpty { nowPlaying.say(toast) }
-        await beginEntry()
+        // The Terms before the run is decided (§961, D15): owed, they are a
+        // tick on "Who are you?", and the card holds while the run lasts.
         await checkTerms()
+        await beginEntry()
     }
 
     /// `/api/auth/me` again: the waitlist switch and `activation_needed`
@@ -1293,14 +1300,17 @@ final class AppModel: ObservableObject {
         termsOwed = terms.accepted ? nil : terms
     }
 
-    /// Continue on the Terms card (`acceptTerms`).
-    func acceptTerms() async {
-        guard let owed = termsOwed else { return }
+    /// Continue on the Terms card, or Next on "Who are you?" with the tick
+    /// (§961, D15): true once the Terms are agreed.
+    @discardableResult
+    func acceptTerms() async -> Bool {
+        guard let owed = termsOwed else { return true }
         if let now = try? await api.acceptTerms(version: owed.version), now.accepted {
             termsOwed = nil
-        } else {
-            nowPlaying.say("Couldn\u{2019}t save that. Try again.")
+            return true
         }
+        nowPlaying.say("Couldn\u{2019}t save that. Try again.")
+        return false
     }
 
     // MARK: - Samples in place (`playWelcomeSample`, the status page's card)

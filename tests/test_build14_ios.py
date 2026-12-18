@@ -137,7 +137,8 @@ def test_passwords_match_is_said_with_a_tick_and_never_the_opposite_early():
 def test_the_identity_card_is_the_first_runs_alone():
     edit = _swift("Views/ProfileEdit.swift")
     assert "if !editing { idCard }" in edit
-    card = _func(edit, "private var idCard: some View", 2400)
+    # §961 (D16) made the card's face the photo control, so the card is longer.
+    card = _func(edit, "private var idCard: some View", 4400)
     assert 'Text("How friends will see you")' in card
     assert '"Your name"' in card
     assert ".frame(minHeight: 76)" in card

@@ -951,3 +951,4 @@ and `limit` = Lines.
 | 57491 | 84 | 958. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18) |
 | 57575 | 62 | 959. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18) |
 | 57637 | 101 | 960. Signup streamlining, phase 4: no second accounts (2026-12-18) |
+| 57738 | 65 | 961. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18) |

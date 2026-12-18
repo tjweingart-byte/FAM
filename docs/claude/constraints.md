@@ -2516,6 +2516,12 @@
   does, so a feature that changes what is shared, kept, charged or
   generated changes the terms with it. Every box reads "Review the terms and
   conditions", those words the link to `/terms`.
+
+  > **Current (PROBLEMS.md §961, D15):** during a first run, owed Terms are
+  > a tick above Next on "Who are you?", in the card's words, sent through
+  > the same accept call with the owed version before the step is left;
+  > the Terms card is held until the run ends and opens only if they are
+  > still owed. Still ticked before the first audio.
 <!-- rule:authorship-provenance -->
 - **Authorship is provenance, and never identity.** *(PROBLEMS.md §95.)* The
   shared cache records who first generated each script, so Explore can leave a

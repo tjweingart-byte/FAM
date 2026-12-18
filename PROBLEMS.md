@@ -57734,3 +57734,68 @@ owner sorts them out by hand. Written without a Swift compiler. On a phone:
 join by email, then Continue with Apple sharing the email - you are in the
 first account; again hiding it - "Find my account" on "Who are you?",
 open the mail on the phone, and the first account opens with Apple on it.
+
+## 961. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18)
+
+**Asked.** The owner (12.18): "Build Phase 5" (signup-streamlining-spec.md).
+D15 was decided on 12.17; D16-D18 are the phase's own boxes; D19 shipped
+with phase 3 (§959).
+
+The fault (spec F9, F10): a new Apple account reached "Who are you?" and the
+Terms card opened over it; the step showed two avatars (the card's and a
+picture row), asked the place before the date of birth and the ambassador
+code as a full field, and on iPhone the date was a compact picker whose
+help line and counting notice could fall below the fold.
+
+* **D15, the Terms tick.** Owed Terms are a tick above Next on "Who are
+  you?" during the first run, in the Terms card's own words
+  (`TermsSentence` on iOS, the card's sentence on the web). Next and Skip
+  refuse without it the way they refuse a missing name (the same required
+  popup); the tick is sent through the existing accept call, with the
+  owed version, after the date of birth and the code and before the
+  profile, and a failed accept stops the step where it is
+  (`AppModel.acceptTerms` now returns whether it held). The card is held
+  while the run is under way: iOS `TermsLayer` draws only when
+  `!model.inFirstRun`; the web's `checkTerms` holds while `inFirstRun()` or
+  the door is up (`termsHeld`, released by `releaseTerms` on the first
+  screen change out of the run, as `releaseActivation` is). Terms are read
+  before the run is decided - iOS `afterSignIn`, `joinWaitlist` and the
+  relaunch call `checkTerms` before `beginEntry`; the web's `postAuth`
+  waits for it and the door's `startMember` reads it (`checkTerms("hold")`)
+  - so owed Terms keep "Who are you?" in the run even when the name, place
+  and date are already in (`beginEntry`, `stepsFor`, `accountMade`).
+* **D16, one avatar and the order.** On the first run the card's face is
+  the photo control (camera badge; iOS `flow.start`, web `pickAvatar`); the
+  picture row is Edit profile's alone. The order is name, @handle, date of
+  birth, place (then the phone on the web). The ambassador code sits
+  behind "Have a FAM Ambassador code?", which opens the same field and the
+  same save.
+* **D17, D18, the date.** iOS: a field that opens `BirthWheelSheet` -
+  wheels in a 360-point sheet, opening 30 years back, no future dates -
+  as `MomentTimeSheet` does for a time; the help line and the counting
+  notice stay directly under the field, the server's words
+  (`/api/activation`'s `help.birth_date` and `counting.notice`) unchanged.
+  The web keeps the browser's own date input (a phone browser already
+  draws its wheels); noted in PARITY.
+* **The web's tick in the door.** The door hosts the form in its stage
+  (§735) but has its own dock, so the tick is carried into the door's dock
+  above its button while hosted and back after.
+
+Additive only (`old-clients`): no API change. An installed build still
+gets the Terms card as before.
+
+Pinned strings changed on purpose: `tests/test_build14_ios.py`'s
+`test_the_identity_card_is_the_first_runs_alone` reads 4400 characters of
+`idCard` (was 2400), because the card's face is now the photo control;
+`tests/test_ambassadors_648.py`'s
+`test_settings_sign_up_and_both_profiles_carry_it` looks for the web field
+behind its link (`hidden`, `openIdentityAmbassador()`) instead of
+`data-first-run`. New: `tests/test_first_run_961.py`.
+
+Shots: the web's "Who are you?" with Terms owed at 320x568 and 375x667 -
+the tick sits above Next in view, and Next without it raises the required
+popup. Not done, and why: the phone's shots (smallest phone, largest text)
+are the owner's; Swift is written without a compiler here. On a phone: a
+new Apple account goes from the Apple sheet to topics through "Who are
+you?" alone - tick, date wheels, Next - with nothing opening over it; with
+the box unticked, Next says the required fields.

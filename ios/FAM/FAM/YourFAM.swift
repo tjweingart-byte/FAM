@@ -543,7 +543,8 @@ extension AppModel {
         // page, found from the app.
         // A date of birth still owed is asked on Who are you? (§950), read
         // live so a date already answered is not asked again (§957).
-        entry = (named && hasPlace && !dateOwed) ? .interests : .identity
+        // Terms owed are ticked there too (§961, D15), never a card over it.
+        entry = (named && hasPlace && !dateOwed && termsOwed == nil) ? .interests : .identity
     }
 
     /// The first run finished or skipped (`finishEntry`): into DailyFAM.

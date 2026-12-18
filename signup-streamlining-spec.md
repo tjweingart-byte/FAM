@@ -4,6 +4,8 @@ Dec 17, 2026 · audited at `Main` f18aa20 (PR #559, Dec 16) · companion to `bet
 
 **Revision 2 (Dec 17):** the owner signed off D12, D13 and D15 ("Yes" to each). D14 was then the one decision still open (decided Dec 18, Revision 8).
 
+**Revision 9 (Dec 18):** the owner: "Build Phase 5". Built (§961); see its "Built" note. The web keeps the browser's date input (no wheels of its own) and carries the tick into the door's dock while the door hosts the form. Swift not compiled here.
+
 **Revision 8 (Dec 18):** the owner: "D14 yes, build Phase 4". Built (§960); see its "Built" note. One change from the plan: a let-in link opened by an account that is not empty signs in as it always has instead of being refused; "Find my account" is where the refusal is said. Swift not compiled here.
 
 **Revision 7 (Dec 18):** the owner: "Build Phase 3". Built (§959); see its "Built" note. D19 was built with it, as phase 3's box asks.
@@ -495,15 +497,17 @@ Done when a tester who joined by email and taps Continue with Apple ends up in t
 
 ### Phase 5: Fewer interruptions (D15 decided)
 
-- [ ] D15: while `entry != nil` and Terms are owed, "Who are you?" draws the tick row (the existing `TermsSentence`) above Next; Next refuses without it the way it refuses a missing name; the tick is recorded through the existing accept call with the owed version. `TermsLayer` holds while the first run is under way and opens as today otherwise.
-- [ ] D16: one avatar; the order name, @handle, date of birth, place; the ambassador code behind its link, opening the same field and the same `saveAmbassador`.
-- [ ] D17, D18: the date on wheels in a small sheet, as `MomentTimeSheet` does for a time; the help line and the counting notice directly under the field, words unchanged, and visible without scrolling on the smallest supported phone at default text size.
+- [x] D15: while `entry != nil` and Terms are owed, "Who are you?" draws the tick row (the existing `TermsSentence`) above Next; Next refuses without it the way it refuses a missing name; the tick is recorded through the existing accept call with the owed version. `TermsLayer` holds while the first run is under way and opens as today otherwise.
+- [x] D16: one avatar; the order name, @handle, date of birth, place; the ambassador code behind its link, opening the same field and the same `saveAmbassador`.
+- [x] D17, D18: the date on wheels in a small sheet, as `MomentTimeSheet` does for a time; the help line and the counting notice directly under the field, words unchanged, and visible without scrolling on the smallest supported phone at default text size.
 - [x] D19: focus the name only when empty.
-- [ ] Web: the same order and the Terms tick on `#screen-identity`, or a note in `PARITY.md` saying why not.
+- [x] Web: the same order and the Terms tick on `#screen-identity`, or a note in `PARITY.md` saying why not.
 
 Tests: contract checks for the tick's presence and that Next sends the accept before leaving the step; the notice's words equal the server's (`/api/activation` `counting.notice`), never a literal in the app; shots at the smallest phone and at the largest text size (`tools/shots.py` for the web; the phone is the owner's).
 
 Done when a new account goes from the Apple sheet to topics through exactly one screen, with nothing opening over it.
+
+**Built (§961).** As the boxes say, on iOS and the web: the tick above Next, held Terms card, Terms read before the run is decided, one avatar, name/@handle/date/place, the code behind its link, `BirthWheelSheet`. Tests: `tests/test_first_run_961.py`. The phone's shots and the "done when" walk are the owner's.
 
 ### Phase 6: Measure
 
