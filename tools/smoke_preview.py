@@ -3825,7 +3825,7 @@ def main() -> int:
             rows = page.eval_on_selector_all(
                 "#mixBody .pl-rows .pl-row-title", "els => els.map(e => e.textContent)")
             assert "Daily positive story" in rows and typed not in rows, rows
-            # §951: a playlist with stories opens on its details; the
+            # §952: a playlist with stories opens on its details; the
             # stories and Add topics come under them.
             assert page.evaluate("""() => {
               var hero = document.querySelector('#mixBody .mix-hero').getBoundingClientRect();
