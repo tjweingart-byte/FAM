@@ -57597,3 +57597,30 @@ there fails the test until it is priced. `test_metering`'s speed test and
 Not verified: the 16 GB card's real speed (the one estimate here); Render Pro's
 price; Atlas's actual monthly charge; whether a production environment
 variable overrides either GPU constant (neither is in `render.yaml`).
+
+## 959. The category calls refuse a moving or unpriced model before they spend (2026-12-18)
+
+The owner asked to "fix the category_screen model alias". §957's audit had said
+`category_screen.py` calls Claude with the moving alias `claude-sonnet-5`. That
+was wrong: since §900 `CATEGORY_SCREEN_MODEL` defaults to `SMALL_MODEL`
+(`claude-haiku-5-5`), an exact id with a price, and `.env.example` sets the same.
+`claude-sonnet-5` was never an alias either. It is an exact id in
+`metering.PRICES`.
+
+The real gap was elsewhere. The category placer (`categories.place`), the auditor
+(`category_gate.claude_auditor`) and the screen (`category_screen.claude_screen`)
+reach Claude directly, not through `agents/models.py`. So nothing checked the
+model they were given. Setting `CATEGORY_SCREEN_MODEL=claude-sonnet-latest`, or
+a misspelt id, would have been sent as is, and its spend metered at no price.
+
+Fix: `metering.model_refusal(model)` applies the agent layer's own test. It
+refuses an empty model, a moving alias (`agents.models.MOVING`) and a model
+`metering.PRICES` does not price. All three calls ask it first. On a refusal they
+log a warning that names the variable, build no client, and return what a failed
+call returns (None, None, 0), so the batch waits. Tests:
+`tests/test_category_model_guard_959.py`. With the guard disabled, 8 of its 9
+tests fail.
+
+Not done: routing these three calls through `agents/models.py` itself (pinned
+`vendor:model-id`, consent, owner-signed rules). That is a design change for the
+owner, not a fix.

@@ -283,9 +283,15 @@ async def claude_auditor(prompt: str) -> Optional[list]:
     """One call for the batch. None for every way it can fail - no key, a
     timeout, a refusal, unreadable JSON - and then nothing is judged."""
     import credentials
+    import metering
     from anthropic_client import build_async_client
     from config import settings
 
+    why = metering.model_refusal(settings.categories_model)
+    if why:
+        log.warning("category auditor: CATEGORIES_MODEL refused (%s); "
+                    "nothing is judged", why)
+        return None
     try:
         client = build_async_client(credentials.active("ANTHROPIC_API_KEY"))
         response = await asyncio.wait_for(
