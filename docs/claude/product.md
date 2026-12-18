@@ -1432,6 +1432,30 @@ to the writer is judged.
   > the mini player or the tabs, the words left, **Open** / **View** /
   > **Undo** right (`snack()`); errors stay toasts.
 
+  > **Current (PROBLEMS.md §954, the owner's queue reorder and swipe plan):**
+  > the queue moves by hand, on both clients. Each queued row has a
+  > three-line **handle** in place of the x: dragged (no long press), the
+  > row lifts and follows the finger, the others move aside by their
+  > measured heights (180ms), the list scrolls near an edge (60pt), and
+  > the drop settles (200ms). **Swipe left** on a queued row removes it -
+  > 100pt or a flick past 800pt/s, decided at release, the red fills the
+  > row, holds and folds away; a shorter one springs back - and the
+  > "Removed from Queue · Undo" bar stays (against the plan's "no undo",
+  > because Undo was already promised). **Swipe right** on an episode row
+  > in a vertical list - the A to Z catalogue, Save for Later, the
+  > listening history; never a tile in a sideways shelf - queues it: gray,
+  > gold (`deeper`) past 105pt with a tick, stopping at 118pt, then
+  > "Added to Queue · Open". A swipe starts only after 12pt sideways
+  > with under 8pt up or down, never from the left edge (the back swipe's),
+  > one gesture at a time, and a tap just after one does nothing. Each
+  > entry has its own id, so two copies of one episode are two rows. A
+  > listener's pick goes after the last one they queued and ahead of a
+  > category's or a rail's Play all. A tile already queued offers
+  > **Remove from Queue** in its three dots. Without a gesture (VoiceOver,
+  > a keyboard) the rows carry Move up / Move down / Remove from queue /
+  > Add to queue, and a first few opens show "Drag ≡ to reorder · Swipe
+  > left to remove". Reduce Motion keeps the changes and drops the motion.
+
 
 <!-- rule:two-packets -->
 **The writer reads two packets in one: today's search, and FAM's archive
