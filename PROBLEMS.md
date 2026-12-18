@@ -53460,3 +53460,22 @@ published one (`date`, `close`), tested with a stand-in. The Swift is
 written without a compiler; the iOS workflow compiles it. The release
 contract is not recut: `/api/live/stock` is new, nothing was removed, and
 the next build's audit recuts it.
+
+## 888. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18)
+
+**Seen.** The owner, switching on §784's hybrid, needed the pod's image.
+The *Voice worker* workflow, run by hand on `Main` (run 49178463544),
+passed `contract` and failed `image` in seconds: `invalid tag
+"ghcr.io/tjweingart-byte/FAM/fam-voice:<sha>": repository name must be
+lowercase`. Every tag was built from `github.repository`, which is
+`tjweingart-byte/FAM`; GHCR accepts only lowercase names. The image job is
+opt-in and had evidently never run since the repository got its name, so
+the plan's step 1 (`HYBRID_VOICE_PLAN.md`) could not have worked.
+
+**Changed.** One step lowercases the name (`${GITHUB_REPOSITORY,,}`) and
+every tag, build argument and message uses it:
+`ghcr.io/tjweingart-byte/fam/fam-voice:<sha>` and `:latest`.
+
+**Not verified here:** that the rest of the build fits a hosted runner
+(CUDA base, torch, the baked weights); the run started from this branch is
+the check.
