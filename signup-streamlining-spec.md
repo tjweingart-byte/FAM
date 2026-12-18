@@ -519,7 +519,7 @@ Done when a new account goes from the Apple sheet to topics through exactly one 
 - [x] Compare the share of let-in accounts reaching a first listen, and the median time from first open to first listen, before and after each phase.
 - [ ] The five over-the-shoulder sessions already owed (beta spec, phase 3) are run on the new flow.
 
-**Built (§962).** `profile_saved` (`/api/me`) and `topics_saved` (`/api/preferences` with topics) join `invites.FIRST_RUN_STEPS`, set once, from any client, counted over accounts let in since `steps_since`; the funnel shows both as columns. "Before and after each release" on `/admin/waitlist`: mark a release with a name and a day; each window is the accounts let in while it was the newest, with the share reaching each step, the share reaching a first listen and the medians (first open, and let in, to first listen). The sessions are the owner's. Tests: `tests/test_first_run_measure_962.py`.
+**Built (§962).** `profile_saved` (`/api/me`) and `topics_saved` (`/api/preferences` with topics, or the run's end with none picked - fixed in review) join `invites.FIRST_RUN_STEPS`, set once, from any client, counted over accounts let in since `steps_since`; the funnel shows both as columns. "Before and after each release" on `/admin/waitlist`: mark a release with a name and a day; each window is the accounts let in while it was the newest, with the share reaching each step, the share reaching a first listen and the medians (first open, and let in, to first listen). The sessions are the owner's. Tests: `tests/test_first_run_measure_962.py`.
 
 ## Rules this plan touches
 

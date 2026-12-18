@@ -315,11 +315,14 @@
     var f = FUNNEL, h = f.headline, b = f.baseline, iv = f.invites, rm = f.reminders;
     $("funnelLine").className = "sub";
     $("funnelLine").textContent = "The app's steps are stamped from " + day(f.since)
-      + ". Accounts let in before then show their app steps as unknown; the baseline counts their first play instead.";
+      + ". Accounts let in before then show their app steps as unknown; the baseline counts their first play instead."
+      + " Profile and topics saved are stamped from " + day(f.steps_since)
+      + " on any client; a profile saved while on the waitlist is dated before the let-in.";
     var stats = [
       ["Let in since " + day(f.since), n(h.let_in)],
       ["Reached a first listen", pct(h.listen_pct) + " (" + n(h.listen_started) + ")"],
       ["Median time, let in to first listen", hours(h.median_hours)],
+      ["Median time, first open to first listen", hours(h.median_open_to_listen_hours)],
       ["Opened the app", n(h.app_opened)],
       ["Saved who they are / their topics", n(h.profile_saved) + " / " + n(h.topics_saved)
         + " of " + n(h.inside_of) + " let in since " + day(f.steps_since)],

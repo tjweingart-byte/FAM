@@ -13131,9 +13131,10 @@ async def write_preferences(req: PreferenceRequest, request: Request):
                 user, "pick", topic, "",
                 topics_mod.tags_for_id(topic, topic)))
         # The topics saved (§962): the first time an account saves a list
-        # with something in it - the first run's topics step, from any
-        # client. Set once; Settings' editor later moves nothing.
-        if prefs.topics:
+        # with something in it, or ends its run (`intro_done`) with the
+        # list it has, even none - the topics step passed, from any client.
+        # Set once; Settings' editor later moves nothing.
+        if prefs.topics or req.intro_done:
             _first_run(user, "topics_saved")
     return prefs.as_dict()
 

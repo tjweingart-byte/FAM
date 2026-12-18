@@ -952,4 +952,4 @@ and `limit` = Lines.
 | 57575 | 62 | 959. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18) |
 | 57637 | 101 | 960. Signup streamlining, phase 4: no second accounts (2026-12-18) |
 | 57738 | 107 | 961. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18) |
-| 57845 | 44 | 962. Signup streamlining, phase 6: measure (2026-12-18) |
+| 57845 | 60 | 962. Signup streamlining, phase 6: measure (2026-12-18) |

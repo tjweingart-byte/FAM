@@ -144,3 +144,15 @@ def test_the_admin_page_draws_them():
     assert 'id="releases"' in page and "Mark release" in page
     assert "/api/admin/waitlist/release" in page
     assert "Median, first open to first listen" in page
+    assert "hours(h.median_open_to_listen_hours)" in page
+
+
+def test_a_run_ended_with_no_topics_passed_the_step(world):
+    user = _member(world, "z@fam.test", "Z", "zedzed")
+    c = _signed_in("z@fam.test")
+    # Settings' editor emptying the list is not the step.
+    c.post("/api/preferences", json={"topics": []})
+    assert world.FIRST_RUN.get(user) is None or world.FIRST_RUN.get(user)["topics_saved_at"] == 0
+    # The run's end with nothing picked is.
+    assert c.post("/api/preferences", json={"topics": [], "intro_done": True}).status_code == 200
+    assert world.FIRST_RUN.get(user)["topics_saved_at"] > 0

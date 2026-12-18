@@ -57885,3 +57885,19 @@ and `counts`. New: `tests/test_first_run_measure_962.py`.
 Not done, and why: the five over-the-shoulder sessions (the third box) are
 the owner's to run; the numbers need real let-in accounts and a marked
 release - nothing is run against production from here.
+
+**Review (the owner: "Double check Phase 6").** Checked and held: both
+clients' runs save their topics through `/api/preferences` with a `topics`
+list (the iPhone's `DoorModel.arrive` sends one for any account, since
+`saved` is true for every account; the web's door save does too) and
+"Who are you?" through `/api/me`; the release upsert and `LIKE ?` are
+forms the repo already runs on Postgres; the new columns widen an old
+file under the store's per-statement savepoint. One fix: a run that ends
+with nothing picked sends an empty list with `intro_done`, and was not
+stamped, so somebody who passed the topics step showed as stopped there;
+`topics_saved` is now set by a non-empty list **or** `intro_done` (Settings'
+editor sends neither). Two additions to the admin page: the headline shows
+the first-open-to-first-listen median, and the funnel's line says the two
+new steps are stamped on any client and that a profile saved while on the
+waitlist is dated before the let-in. Test:
+`test_a_run_ended_with_no_topics_passed_the_step`.
