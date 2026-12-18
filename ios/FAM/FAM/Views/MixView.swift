@@ -83,7 +83,7 @@ struct MixView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         // The page opens on the playlist's own details -
                         // cover, name, who is in it, share and invite
-                        // (§952, reversing §691) - then the pill and
+                        // (§953, reversing §691) - then the pill and
                         // today's stories under them.
                         if mix.items.isEmpty {
                             // Nothing to play yet, so the page opens on the

@@ -117,7 +117,7 @@ def test_a_playlists_page_follows_the_player():
     # The 11.25 packet: the header's sub line went, and its name with it.
     assert "PlaylistHead(back:" in page and "PlaylistIcons.sliders" in page
     body = page[page.index("var body: some View"):page.index(".background(FAMColor.background)")]
-    # §952: the playlist's own details first, then what plays.
+    # §953: the playlist's own details first, then what plays.
     full = body[body.index("} else if isEditing(mix) {"):]
     full = full[full.index("} else {"):]
     assert full.index("hero(mix)") < full.index("actions(mix)") < full.index("playSection(mix)") \

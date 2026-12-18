@@ -437,7 +437,11 @@ class LiveFacts:
                     "part given here, where one is given; who led inside a "
                     "part is said only as an article written after the game "
                     "states it, and never against these lines. Call the "
-                    "game's parts by the word given here.")
+                    "game's parts by the word given here. A score here is "
+                    "given with the moment of the game it belongs to (at "
+                    "halftime, at the end of a quarter, with time left in "
+                    "one): say it with that moment and no other, never "
+                    "earlier or later in the game.")
                 standing += self._result_words()
 
         return f"""

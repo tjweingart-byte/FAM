@@ -258,6 +258,6 @@ def test_the_playlists_header_has_no_line_under_it():
 
 def test_an_empty_playlists_add_topics_is_under_its_picture_and_name():
     body = _fn("renderMixBody")
-    # §952: every playlist, empty or not, opens on its details.
+    # §953: every playlist, empty or not, opens on its details.
     assert "if(!editing){\n      html = details + html + addTopics;" in body
     assert "html += details" not in body

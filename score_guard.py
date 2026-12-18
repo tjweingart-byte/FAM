@@ -183,6 +183,11 @@ def scores_at(text: str) -> list:
     return out
 
 
+#: Time left on a game's clock, as the scoreboard says it ("5:21 left",
+#: "38.4 left"): never a score's numbers.
+_CLOCK_LEFT = re.compile(r"\b(?:\d{1,2}:)?\d{1,2}(?:\.\d+)? left\b")
+
+
 def _pairs_in_facts(sentences) -> set:
     """Every unordered pair of numbers a scoreboard sentence contains.
 
@@ -191,6 +196,10 @@ def _pairs_in_facts(sentences) -> set:
     is vouch for a number the scoreboard did not say."""
     pairs = set()
     for sentence in sentences:
+        # A clock is not a score (§952): "with 5:21 left" shares a sentence
+        # with the score now, and its numbers paired with the score's would
+        # vouch for "60 to 21".
+        sentence = _CLOCK_LEFT.sub(" ", sentence)
         numbers = [_value(n) for n in re.findall(rf"\b{_NUM}\b", sentence, re.I)]
         numbers = [n for n in numbers if n is not None]
         for i, a in enumerate(numbers):
@@ -536,6 +545,25 @@ def _periods_in(text: str) -> list:
             named = m.group("named").lower().replace("-", "")
             out.append((named, 0))
     return out
+
+
+def _halves_of(periods: list, term: str) -> list:
+    """The half a quarter or a half-time break is in (§952), so a game the
+    board puts at halftime, or in its 2nd quarter, has not reached "the
+    second half": an episode said "halfway through the second half" over a
+    half-time score, and a half is not a quarter, so nothing caught it. A
+    game at halftime in a quarters league is also at the end of its 2nd
+    quarter. Only what the board's own periods imply; never a new state."""
+    out = []
+    quarters = term == "quarters" or any(u == "quarter" for u, _n in periods)
+    for unit, number in periods:
+        if unit == "quarter" and 1 <= number <= 4:
+            out.append(("half", 1 if number <= 2 else 2))
+        elif unit.replace("-", "").replace(" ", "") == "halftime":
+            out.append(("half", 1))
+            if quarters:
+                out.append(("quarter", 2))
+    return [p for p in dict.fromkeys(out) if p not in periods]
 
 
 def _years_other_than_now(text: str) -> bool:
@@ -1434,6 +1462,7 @@ class ScoreGuard:
         #: term line (`balldontlie_scores.TERM_LINE`), or "".
         self.term = next((m.group(1) for m in map(_TERM_FACT.search, sentences)
                           if m), "")
+        self.periods += _halves_of(self.periods, self.term)
         #: The side the scoreboard says led at no break (§880), as
         #: `_team_words` - only when the other led at every one.
         self.never_led = ""
