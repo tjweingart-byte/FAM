@@ -944,3 +944,4 @@ and `limit` = Lines.
 | 57204 | 18 | 951. The sport filter: the All sports square, and a pick cut to "N..." (2026-12-17) |
 | 57222 | 61 | 952. A live score said at the wrong moment of the game (2026-12-17) |
 | 57283 | 21 | 953. A playlist's page opens on its details (2026-12-18) |
+| 57304 | 13 | 954. The lock screen shows the episode's picture (2026-12-18) |
