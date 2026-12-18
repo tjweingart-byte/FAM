@@ -353,7 +353,7 @@ struct IdentityView: View {
     /// The date of birth, asked here on the first run while the activation
     /// step is owed (§950, the web's `#identityBirthField`): one screen, not
     /// "A few things before you start" after DailyFAM.
-    /// Read live from `/api/activation`'s answer, never copied (§952): a
+    /// Read live from `/api/activation`'s answer, never copied (§957): a
     /// date answered anywhere - here or on the card - makes the field go
     /// and unblocks Next. Only that answer opens the field, never
     /// `/api/auth/me`'s flag alone: the field and the counting notice it
@@ -456,7 +456,7 @@ struct IdentityView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
             } else {
-                // The first run's one header (D3, §953): the run's own count,
+                // The first run's one header (D3, §958): the run's own count,
                 // no back - this is the first signed-in step on every run
                 // (D7) - and forward once the step may go on (D4).
                 let run = model.door.signedInSteps
@@ -483,7 +483,7 @@ struct IdentityView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             dock
-            // The way out (D7, §953): somebody signed in to the wrong
+            // The way out (D7, §958): somebody signed in to the wrong
             // account is not stuck on a required form.
             if !editing { FirstRunSignedInAs().padding(.bottom, 4) }
         }
@@ -834,7 +834,7 @@ struct IdentityView: View {
                 birthGone = answer.message ?? "We've deleted your account."
                 return false
             }
-            // The answer read again: `birthOwed` follows it (§952).
+            // The answer read again: `birthOwed` follows it (§957).
             _ = await you.loadActivation()
             return true
         } catch {
@@ -931,7 +931,7 @@ struct IdentityView: View {
         handle = p?.handle ?? ""
         place = PlaceDraft(saved: you.prefs?.location)
         // Read fresh when the date may be owed; the field, its help and its
-        // notice then follow `you.activation` (§952).
+        // notice then follow `you.activation` (§957).
         if !editing && model.dateOwed { _ = await you.loadActivation() }
         if !editing, let owed = you.activation, owed.needed == true {
             if let b = owed.birthDate, !b.isEmpty,

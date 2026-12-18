@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - One shell for the first run (signup-streamlining-spec.md, phase 2, §953)
+// MARK: - One shell for the first run (signup-streamlining-spec.md, phase 2, §958)
 //
 // Every first-run screen - the door's topics and account, "Who are you?",
 // the signed-in topics and the welcome screen - draws the same header: back
@@ -114,7 +114,7 @@ struct FirstRunSwipes: ViewModifier {
     /// Whether VoiceOver's escape runs back here. False on a screen that is
     /// presented as a sheet or has no back (Edit profile, the free ears after
     /// the first listen): there escape must still close the sheet, not be
-    /// caught by an action that does nothing (§953 review). Fixed per screen,
+    /// caught by an action that does nothing (§958 review). Fixed per screen,
     /// so the branch below never swaps the view's identity.
     var escapes = true
     /// The header's height: the strips start under it, so its buttons keep

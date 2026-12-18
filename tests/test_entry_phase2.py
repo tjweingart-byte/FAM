@@ -275,7 +275,7 @@ def test_the_run_ends_on_the_welcome_screen_and_its_one_button():
 
 def test_owed_cards_still_come_before_the_first_brief():
     model = _swift("AppModel.swift")
-    # §952: the guard is `!inFirstRun`, which leaves `.welcome` outside the
+    # §957: the guard is `!inFirstRun`, which leaves `.welcome` outside the
     # first run, so the card is still the backstop before the first brief.
     assert "activationOwed && stage == .ready && !inFirstRun && owedActivation == nil" in model
     assert "case .welcome, nil: return false" in model

@@ -264,7 +264,7 @@ final class AppModel: ObservableObject {
             if (entry == nil || entry == .welcome) && oldValue != entry && activationOwed {
                 Task { [weak self] in await self?.checkActivation() }
             }
-            // Into the first run with the card somehow open (§952, D1): it
+            // Into the first run with the card somehow open (§957, D1): it
             // goes, and the step stays owed for "Who are you?" or the
             // welcome screen's backstop.
             if inFirstRun && owedActivation != nil {
@@ -273,13 +273,13 @@ final class AppModel: ObservableObject {
             }
         }
     }
-    /// The first run is about to be decided on this phone (§952, D2): set
+    /// The first run is about to be decided on this phone (§957, D2): set
     /// synchronously before anything can ask whether the date of birth is
     /// owed, and cleared when `beginEntry` decides. Read `inFirstRun`.
     var firstRunPending = false
     /// The first run is pending or under way on this phone, so the
     /// activation card is held: "Who are you?" is the one place the date
-    /// of birth is asked (§952, D1). `.welcome` is outside it - the card
+    /// of birth is asked (§957, D1). `.welcome` is outside it - the card
     /// stays the backstop before the first brief (the owner 12.16). The
     /// web's `inFirstRun()`.
     var inFirstRun: Bool {
@@ -292,7 +292,7 @@ final class AppModel: ObservableObject {
     /// Whether the date of birth is still owed: `/api/activation`'s answer
     /// once read (read again after every save, here or on the card), else
     /// `/api/auth/me`'s. A date answered anywhere is answered everywhere
-    /// (§952).
+    /// (§957).
     var dateOwed: Bool {
         if let found = you.activation { return found.needed == true }
         return listener?.activationNeeded == true
@@ -804,7 +804,7 @@ final class AppModel: ObservableObject {
         // moment this answer is in (§782; the owner, 12.5: yes to asking
         // all tabs at once) - it was "nothing else until the feed is on
         // screen", and a stalled feed held every tab back with it.
-        // Before `askWho` can queue `checkActivation` (§952): a phone that
+        // Before `askWho` can queue `checkActivation` (§957): a phone that
         // has not finished the first run holds the card from here, not from
         // whenever `beginEntry` gets to set `entry`.
         firstRunPending = !UserDefaults.standard.bool(forKey: Self.entryKey)
@@ -1043,7 +1043,7 @@ final class AppModel: ObservableObject {
         let who = try await api.joinWaitlist(email: email, password: password, referral: pendingReferral,
                                              phone: phone)
         UserDefaults.standard.removeObject(forKey: Self.referralKey)
-        // `beginEntry` decides the run (§952): the card waits until it has.
+        // `beginEntry` decides the run (§957): the card waits until it has.
         firstRunPending = true
         arrive(who)
         await refreshWho()
@@ -1058,7 +1058,7 @@ final class AppModel: ObservableObject {
     /// After any sign-in (`postAuth`): the toast, `/api/auth/me` (whether
     /// the waitlist runs, the activation step), the first run, the Terms.
     private func afterSignIn(toast: String) async {
-        // Every sign-in runs `beginEntry`, which decides the run (§952).
+        // Every sign-in runs `beginEntry`, which decides the run (§957).
         firstRunPending = true
         await refreshWho()
         if stage == .ready && !toast.isEmpty { nowPlaying.say(toast) }
@@ -1347,7 +1347,7 @@ final class AppModel: ObservableObject {
     /// is asked its name and place first); then `/api/activation`, and the
     /// card if it is still owed.
     func checkActivation() async {
-        // Held through the first run (§952, D1: "Who are you?" asks the date
+        // Held through the first run (§957, D1: "Who are you?" asks the date
         // there) and through "Set your password"; tested before the read
         // and again after it (D2): a guard read before a network call says
         // nothing about the moment it returns. Failing, the step stays owed

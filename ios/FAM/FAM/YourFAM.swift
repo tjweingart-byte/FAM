@@ -479,7 +479,7 @@ extension AppModel {
     /// from the app's own opening, where the intro has already played
     /// (`afterAccount({fromBoot: true})`).
     func beginEntry(handoff: Bool = true) async {
-        // The run is decided here, on every exit (§952): from here `entry`
+        // The run is decided here, on every exit (§957): from here `entry`
         // says whether the first run holds the activation card.
         defer { firstRunPending = false }
         guard stage == .ready else { return }
@@ -497,7 +497,7 @@ extension AppModel {
             // Let straight in: the gate goes *before* `entry` does, so the
             // `didSet`'s `checkActivation` asks an account that still owes
             // the date of birth (one from before §411) once, by the card
-            // (§952).
+            // (§957).
             firstRunPending = false
             entry = nil
             if handoff { playIntro() }
@@ -523,7 +523,7 @@ extension AppModel {
         // your friends is not a sign-up step any more: it is the Friends
         // page, found from the app.
         // A date of birth still owed is asked on Who are you? (§950), read
-        // live so a date already answered is not asked again (§952).
+        // live so a date already answered is not asked again (§957).
         entry = (named && hasPlace && !dateOwed) ? .interests : .identity
     }
 

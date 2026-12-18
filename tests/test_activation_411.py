@@ -117,8 +117,8 @@ def test_finishing_the_step_keeps_the_answers_and_counts_by_default(world):
         "1990-05-04", "woman", True)
 
 
-def test_a_date_alone_finishes_the_step_and_records_the_yes_952(world):
-    """§952: "Who are you?" sends the date of birth alone during the first
+def test_a_date_alone_finishes_the_step_and_records_the_yes_957(world):
+    """§957: "Who are you?" sends the date of birth alone during the first
     run. That alone finishes the step - the counting yes is recorded, since
     the screen showed the notice - so the card is never owed after it."""
     c = _member()
@@ -128,7 +128,7 @@ def test_a_date_alone_finishes_the_step_and_records_the_yes_952(world):
     assert c.get("/api/auth/me").json()["activation_needed"] is False
 
 
-def test_the_web_tests_the_first_run_again_after_its_read_952():
+def test_the_web_tests_the_first_run_again_after_its_read_957():
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     check = page.split("function checkActivation(){", 1)[1].split("\n  }\n", 1)[0]
     before, after = check.split("loadActivation().then(", 1)

@@ -57,7 +57,7 @@ def test_while_the_waitlist_runs_joining_is_the_waitlists():
 
 def test_the_reviews_fixes():
     # A member's saved topics are replaced only when they were read.
-    # §953: any run whose saved topics were read (a member's, or one come
+    # §958: any run whose saved topics were read (a member's, or one come
     # back from the welcome screen) - still never one that was not read.
     assert "if memberRead {" in DOOR
     # An unknown code is forgotten; an offline one is kept.

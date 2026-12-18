@@ -57201,7 +57201,7 @@ account signed in, and the next four (the tour, Search friends, the front
 door, Go Deeper's playlist) met that account's follower popup over the
 page. The check now waits for the hidden phone field instead; all pass.
 
-## 951. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18)
+## 956. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18)
 
 **Asked.** The owner (12.17, with a TestFlight shot of "Who are you?"): the
 birthday is asked in two places, steps cannot be swiped or stepped back, and
@@ -57228,9 +57228,9 @@ done by reading `Main` at f18aa20. No code changed.
 * Phase 1's first-run gate is proposed in the spec, with every call site of
   `checkActivation`, `noteActivation` and `beginEntry`. It waits for review.
 
-## 952. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18)
+## 957. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18)
 
-**Asked.** The owner, after §951: "Build Phase 1." The fault (§951, F1): a
+**Asked.** The owner, after §956: "Build Phase 1." The fault (§956, F1): a
 let-in account opening the app before its first run was finished could be
 asked its date of birth, and its place, twice - the activation card over
 "Who are you?". The rule (D1) was already §950's; nothing enforced it but
@@ -57267,13 +57267,13 @@ the order tasks happened to run in.
   unreadable, the field would have shown with no counting notice, and
   finishing the step records a yes to being counted *because the screen
   showed the notice* (D17). The field now opens only on the activation
-  answer, as it did before §952; a failed read leaves it to the welcome
+  answer, as it did before §957; a failed read leaves it to the welcome
   screen's card. Left as it is: if the save succeeds but the read after it
   fails, the field stays and Next sends the same date again, which the
   server takes as the same answer.
 * **The web** re-tests `inFirstRun()` after `loadActivation()` and holds the
   card (`activationPending`) if a first-run screen opened meanwhile.
-* Review questions from §951 taken at their defaults: `.password` counts as
+* Review questions from §956 taken at their defaults: `.password` counts as
   first run (as the web's `screen-password-first` does), and an account let
   straight in may see the card before the Terms card.
 
@@ -57281,7 +57281,7 @@ Pinned strings changed on purpose: the guard line in
 `tests/test_entry_phase2.py`, and `activationNeeded != true` in
 `tests/test_build29_ios.py` and `tests/test_ios_app_contract.py` (now
 `!dateOwed`). And `guard await ask.value else { return }` in
-`tests/test_build18_ios.py`: its `else` now clears the gate first. New: `test_the_first_run_holds_the_activation_card_by_state_952`
+`tests/test_build18_ios.py`: its `else` now clears the gate first. New: `test_the_first_run_holds_the_activation_card_by_state_957`
 (`tests/test_ios_app_contract.py`); in `tests/test_activation_411.py`, a date
 alone finishes the step and records the yes, and the web's second look.
 
@@ -57291,11 +57291,11 @@ card; killing the app on "Who are you?" and reopening still shows one; an
 account from before §411 with no date gets the card once; an under-13 date
 still asks to confirm and deletes on yes.
 
-## 953. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18)
+## 958. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18)
 
 **Asked.** The owner (12.17): steps should go back and forward by a swipe or
 by buttons in the top corners. Then (12.18): ship phases 1 and 2 as one
-TestFlight build; re-check phase 1 first (§952); "Build Phase 2".
+TestFlight build; re-check phase 1 first (§957); "Build Phase 2".
 
 The fault (spec F2, F3): "Who are you?" was outside the door's shell, so it
 had no back or forward and a fixed "Step 2 of 3" (`StepMarks`), wrong on two
@@ -57336,21 +57336,21 @@ back, nothing swiped, and no first-run screen offered a way out.
 * **The web's door** gains forward in Skip's corner (`#obFwd`,
   `Onboarding.forward`, `mayGoOn`: topics with a pick, free ears, the
   profile step once its fields are complete); no swipe.
-* `two-doors` gains a Current note; its CLAUDE.md line cites §953.
+* `two-doors` gains a Current note; its CLAUDE.md line cites §958.
   `ios/FAM/PARITY.md` has the row.
 
 Pinned strings changed on purpose: `DoorTopicsStep(door: door, back: nil,
 next: { arrive() })` in `tests/test_ios_app_contract.py`, `StepMarks(step:
 2)` in `tests/test_build10_find_friends_ios.py`, and `if flow == .member &&
 memberRead {` in `tests/test_build15_ios.py`. New:
-`test_every_first_run_screen_draws_one_header_953`.
+`test_every_first_run_screen_draws_one_header_958`.
 
 Written without a compiler. Still the owner's, on a phone (the spec's done
 line): every screen from topics to welcome left backward and re-entered
 forward by button and by edge swipe, nothing lost or asked twice; the count
 right on all three runs; the tray still scrolls sideways under a thumb.
 
-**Review of the whole branch (§951-953, 12.18, the owner: "Double check all
+**Review of the whole branch (§956-958, 12.18, the owner: "Double check all
 changes made in this branch").** Every Swift and web change read again
 against its callers. One fault, fixed: `FirstRunSwipes` attached VoiceOver's
 escape action on every screen it wrapped, and two of them are sheets with no
@@ -57361,7 +57361,7 @@ that does nothing instead of closing the sheet. `escapes:` (fixed per
 screen, so no view identity is swapped) is now false on "Who are you?"/Edit
 profile and on a `DoorShell` with no step or in Settings' topic editor; the
 welcome screen and the door's steps keep it. Pinned in
-`test_every_first_run_screen_draws_one_header_953`.
+`test_every_first_run_screen_draws_one_header_958`.
 Read and found sound: phase 1's hold (`firstRunPending` cleared on every exit
 of `open`, `joinWaitlist`, `afterSignIn`, `passwordSet` and `beginEntry`;
 `checkActivation` tested before and after its read; the web's matching

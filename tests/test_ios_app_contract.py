@@ -1252,7 +1252,7 @@ def test_the_iphone_asks_the_date_of_birth_on_who_are_you_950():
     skip = edit[edit.index("private func skip() {"):][:900]
     assert "guard await saveBirth() else { return }" in skip
     you = _swift("YourFAM.swift")
-    # §952: read live (`dateOwed`), so a date already answered is not asked again.
+    # §957: read live (`dateOwed`), so a date already answered is not asked again.
     assert "named && hasPlace && !dateOwed" in you
 
 
@@ -1265,7 +1265,7 @@ def test_the_iphone_asks_free_ears_after_the_first_listen_950():
     heard - never a card as well."""
     door = _swift("Views", "Door.swift")
     assert "case .member: return [.profile, .topics]" in door
-    # §953: the signed-in topics go back to "Who are you?".
+    # §958: the signed-in topics go back to "Who are you?".
     assert "DoorTopicsStep(door: door, back: { backToIdentity() }, next: { arrive() })" in door
     assert "TimesCard" not in door and "oweTimesCard" not in door
     assert "TimesCard" not in _swift("Views", "DailyView.swift")
@@ -1274,8 +1274,8 @@ def test_the_iphone_asks_free_ears_after_the_first_listen_950():
     assert "timesCard" not in model and "onFinished = { [weak self] in self?.times" not in model
 
 
-def test_the_first_run_holds_the_activation_card_by_state_952():
-    """§952 (signup streamlining, phase 1, D1 and D2): during the first run
+def test_the_first_run_holds_the_activation_card_by_state_957():
+    """§957 (signup streamlining, phase 1, D1 and D2): during the first run
     "Who are you?" is the one place the date of birth is asked. The gate is
     set before `askWho` can queue `checkActivation`, the check is tested
     again after its read, and the form reads whether the date is owed live."""
@@ -1325,8 +1325,8 @@ def test_the_first_run_holds_the_activation_card_by_state_952():
     assert "if let found = you.activation { return found.needed == true }" in model
 
 
-def test_every_first_run_screen_draws_one_header_953():
-    """§953 (signup streamlining, phase 2, D3-D8): one header on every
+def test_every_first_run_screen_draws_one_header_958():
+    """§958 (signup streamlining, phase 2, D3-D8): one header on every
     first-run screen, counted from the run; forward only when the step may
     go on; edge swipes; back where the spec's table gives one; a way out."""
     shell = _swift("Views", "FirstRun.swift")
@@ -1342,7 +1342,7 @@ def test_every_first_run_screen_draws_one_header_953():
     assert ".opacity(0.4)" not in shell
     # Edges only (D6), and VoiceOver's escape runs back.
     assert "static let edge: CGFloat = 18" in shell and ".accessibilityAction(.escape)" in shell
-    # Review (§953): escape is attached only where it runs back, never on a
+    # Review (§958): escape is attached only where it runs back, never on a
     # sheet (Edit profile, the free ears), where it must close the sheet.
     assert "var escapes = true" in shell and "if escapes {" in shell
     assert '"Not you? Log out"' in shell and "model.signOut()" in shell
@@ -1360,7 +1360,7 @@ def test_every_first_run_screen_draws_one_header_953():
     # A run come back from the welcome screen replaces, never merges.
     assert "if memberRead {" in door and "func backFromWelcome(_ model: AppModel)" in door
     edit = _swift("Views", "ProfileEdit.swift")
-    first = edit[edit.index("// The first run's one header (D3, §953)"):][:600]
+    first = edit[edit.index("// The first run's one header (D3, §958)"):][:600]
     assert "back: nil, forward: mayGoOn ? goOn : nil" in first
     assert "FirstRunSignedInAs()" in edit
     assert "escapes: step != nil && !editing)" in door and "escapes: false)" in edit
