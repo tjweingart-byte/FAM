@@ -534,8 +534,7 @@ flowchart LR
 |---|---|---|---|---|
 | **Claude** | `episode_intelligence.understand` | `EPISODE_INTELLIGENCE=1` (default) | The brief, on every search, prefetch, Trending, Start here and DailyFAM episode | Raw query, `Brief.degraded` |
 | | `ScriptGenerator.stream_prepared` | Every new episode | The writer (`WRITER_MODEL`, Haiku 5.5 by default; stream, cached system prompt) | 502; demo mode (no key) serves a canned script and says so |
-| | `claude_batch.run` | `EDITION_BATCH=1` | Every writer written ahead (editions, write-ahead, prefetch) at batch price (`rule:writer-savings`) | Whatever is unanswered is written live from the prepared plan |
-| | `ScriptGenerator.top_up` | `ALLOW_TOPUPS=1` (off) | Padding a short script | n/a |
+| | `claude_batch.run` | `EDITION_BATCH=1` | The writers written ahead - the Trending edition (`trending_bank`) and prefetch (`prefetch`) - at batch price (`rule:writer-savings`) | Whatever is unanswered is written live from the prepared plan |
 | | `stories.compose` | `STORIES_COMPOSE=1` | Tiles for the story pool and the Trending edition | `stories.template()` tiles |
 | | `categories.py` placer | `CATEGORIES=1` | Placing new vocabulary nodes | Keyless, shallower tree |
 | | `thumbnails.py` (scene writer, checker) | `THUMBNAILS=1` or an admin Paint | Picture prompts and inspection | Run stops with the reason in `last_run` |

@@ -81,10 +81,10 @@ struct MixView: View {
             if let mix {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        // The page opens on what plays (§691): the pill and
-                        // today's stories; the playlist's own details -
-                        // cover, name, who is in it, share and invite - sit
-                        // under them.
+                        // The page opens on the playlist's own details -
+                        // cover, name, who is in it, share and invite
+                        // (§953, reversing §691) - then the pill and
+                        // today's stories under them.
                         if mix.items.isEmpty {
                             // Nothing to play yet, so the page opens on the
                             // playlist itself - its picture, name, people,
@@ -104,11 +104,11 @@ struct MixView: View {
                             editBar
                             topicList(mix)
                         } else {
+                            hero(mix)
+                            actions(mix)
                             playSection(mix)
                             playlistRows(mix)
                             addTopicsPill
-                            hero(mix)
-                            actions(mix)
                         }
                         recommended(mix)
                         if mix.isOwner {
@@ -1354,7 +1354,7 @@ struct MixShareSheet: View {
                     if let mix { head(mix) }
                     // To a person or a group inside FAM: the link's words,
                     // as a message (`shareSubject.kind == "mix"`).
-                    SendInsideFAM(send: { to, label in await sendInside(to: to, label: label) },
+                    SendInsideFAM(send: { to in await sendInside(to: to) },
                                   sent: { dismiss() })
                     // A playlist goes outside FAM from an admin only (§752):
                     // for everyone else no "Anywhere else" over nothing.
@@ -1455,19 +1455,15 @@ struct MixShareSheet: View {
 
     /// The SMS words with the link, as a message; before the link is made,
     /// "Still making the link — try again in a moment".
-    private func sendInside(to: String, label: String) async -> Bool {
-        guard let link else {
-            model.nowPlaying.say("Still making the link \u{2014} try again in a moment")
-            return false
-        }
+    /// nil when sent, else why not (`SocialModel.sendShares` says it).
+    private func sendInside(to: String) async -> String? {
+        let notYet = "Still making the link \u{2014} try again in a moment"
+        guard let link else { return notYet }
         // An admin's sheet has destinations; everyone's has the message (§752).
         let words = link.targets?["sms"]?.text ?? link.targets?["copy"]?.text
             ?? link.message ?? link.url
-        guard !words.isEmpty else {
-            model.nowPlaying.say("Still making the link \u{2014} try again in a moment")
-            return false
-        }
-        return await model.social.sendShare(to: to, label: label, text: words)
+        guard !words.isEmpty else { return notYet }
+        return await model.social.sendShare(to: to, text: words)
     }
 }
 

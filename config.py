@@ -425,12 +425,6 @@ class Settings:
     writer_warm: bool = field(
         default_factory=lambda: os.environ.get("WRITER_WARM", "1")
         not in ("0", "false", "False", ""))
-    # Padding a short script back to length reintroduces the filler the opener
-    # was removed for. Off by default: a briefing that ends when it runs out of
-    # substance is better than one stretched to fill the slider.
-    allow_topups: bool = field(
-        default_factory=lambda: os.environ.get("ALLOW_TOPUPS", "0") not in ("0", "false", "False")
-    )
     # always | auto | never. **The default is now `always`** - every episode is
     # researched before it is written.
     #
@@ -577,8 +571,11 @@ class Settings:
     # before any tap - an edition, the write-ahead, prefetch - its call runs
     # at this effort; a brief a listener waits on keeps `EI_EFFORT`. Read
     # only by C3P0's call (§375): with the agents off nothing reads it.
+    # Medium since §900 (the owner, 2026-12-14): at high he ran on every
+    # prefetched brief and was most of Claude's rise per episode;
+    # `EI_AHEAD_EFFORT=high` restores it without a deploy of code.
     ei_ahead_effort: str = field(
-        default_factory=lambda: os.environ.get("EI_AHEAD_EFFORT", "high"))
+        default_factory=lambda: os.environ.get("EI_AHEAD_EFFORT", "medium"))
     # A ceiling on the brief's thinking and its JSON together; a brief that
     # hits it is cut off mid-JSON and searched as the raw query (§248). 1200
     # was sized on Sonnet 5, whose briefs ran ~400-1,200 tokens and sometimes
@@ -948,12 +945,19 @@ class Settings:
         default_factory=lambda: os.environ.get("CATEGORIES_PLACE", "1")
         not in ("0", "false", "False", ""))
     # One call per sweep for the whole deployment, batching every new subject
-    # at once. Same model as everything else here (§249).
+    # at once. The placer and the auditor (category_gate) read it. Haiku since
+    # §900 (the owner, 2026-12-14, for cost); it followed `MODEL` from §249.
+    # `CATEGORIES_MODEL=claude-sonnet-5` restores that without a deploy.
     categories_model: str = field(
-        default_factory=lambda: os.environ.get("CATEGORIES_MODEL") or os.environ.get("MODEL")
-        or "claude-sonnet-5")
+        default_factory=lambda: os.environ.get("CATEGORIES_MODEL") or SMALL_MODEL)
     categories_effort: str = field(
         default_factory=lambda: os.environ.get("CATEGORIES_EFFORT", "low"))
+    # **The category screen's model, its own** (§900, the owner, 2026-12-14):
+    # a background sweep that judges candidates against the tree, on Haiku.
+    # The placer and the auditor read `CATEGORIES_MODEL`, also Haiku since
+    # §900. `CATEGORY_SCREEN_MODEL=claude-sonnet-5` moves the screen alone.
+    category_screen_model: str = field(
+        default_factory=lambda: os.environ.get("CATEGORY_SCREEN_MODEL") or SMALL_MODEL)
     categories_max_tokens: int = _env_int("CATEGORIES_MAX_TOKENS", 4000)
     # A ceiling, not a target. Nobody waits on this: the tree that exists is
     # used and the new subjects are placed on the next sweep.
@@ -1079,16 +1083,17 @@ class Settings:
     # An estimate for a 1K image; set it from the pricing page.
     thumbnails_image_price: float = _env_float("THUMBNAILS_IMAGE_PRICE", 0.067)
     # The model that writes scenes and checks pictures for logos and people:
-    # follows `MODEL` (§249).
+    # Haiku since §900 (the owner, 2026-12-14, for cost); it followed `MODEL`
+    # from §249. `THUMBNAILS_MODEL=claude-sonnet-5` with the two prices below
+    # at 2.0 / 10.0 restores that.
     thumbnails_model: str = field(
-        default_factory=lambda: os.environ.get("THUMBNAILS_MODEL") or os.environ.get("MODEL")
-        or "claude-sonnet-5")
-    # Its list prices, per million tokens, for the spend record - Sonnet 5's.
+        default_factory=lambda: os.environ.get("THUMBNAILS_MODEL") or SMALL_MODEL)
+    # Its list prices, per million tokens, for the spend record - Haiku 5.5's.
     # Change them with THUMBNAILS_MODEL.
     thumbnails_claude_input_per_mtok: float = _env_float(
-        "THUMBNAILS_CLAUDE_INPUT_PER_MTOK", 2.0)
+        "THUMBNAILS_CLAUDE_INPUT_PER_MTOK", 0.10)
     thumbnails_claude_output_per_mtok: float = _env_float(
-        "THUMBNAILS_CLAUDE_OUTPUT_PER_MTOK", 10.0)
+        "THUMBNAILS_CLAUDE_OUTPUT_PER_MTOK", 0.50)
     # How many paid paintings a node gets per run. One by default (§169): a picture that fails a check is held for a
     # person rather than paid for again. Raise it to repaint on a logo, text,
     # a real person or a real product.
@@ -1699,6 +1704,11 @@ class Settings:
     # follow, once a day each and at most this many a sweep. 0 reads none.
     # Off on staging (`spend_guard.FORCED`).
     stock_history_per_sweep: int = _env_int("STOCK_HISTORY_PER_SWEEP", 8)
+    # §911: on a paid Tiingo plan the cap above is lifted to everything due,
+    # and every company a price card can show is read, not only the
+    # followed. The chart job reads what is due this often, whoever is
+    # looking (`story_sources.fill_charts_forever`).
+    stock_charts_seconds: int = _env_int("STOCK_CHARTS_SECONDS", 900)
     # Polymarket's public read API needs no credential.
     polymarket_base: str = field(
         default_factory=lambda: os.environ.get(
@@ -2342,6 +2352,14 @@ class Settings:
         default_factory=lambda: os.environ.get("GOOGLE_CLIENT_IDS", ""))
     apple_client_ids: str = field(
         default_factory=lambda: os.environ.get("APPLE_CLIENT_IDS", ""))
+    # Sign in with Apple on the web invite page (`/invite/<code>`; the owner
+    # 12.16, beta-invite-onboarding-spec.md): the Services ID made for the
+    # website in the Apple Developer account. It must also be listed in
+    # `apple_client_ids`, which is what the server verifies against. Unset,
+    # or not listed, the page draws no Apple button - never one that fails
+    # when pressed (`no-dead-controls`) - and claims by email alone.
+    apple_web_services_id: str = field(
+        default_factory=lambda: os.environ.get("APPLE_WEB_SERVICES_ID", "").strip())
     # Where this server is reachable from the internet, for share links.
     # Unset, a share still works and its link comes back relative - what must
     # never happen is a link that names `localhost` being posted to LinkedIn,
@@ -2691,6 +2709,35 @@ class Settings:
     structured_scripts: bool = field(
         default_factory=lambda: os.environ.get("STRUCTURED_SCRIPTS", "1")
         not in ("0", "false", "False"))
+    # Structured scripts in tagged sections, not JSON (PROBLEMS.md §930,
+    # decision D12): `tags` asks a myFAM or DailyFAM writer for <lede>,
+    # <nut>, <body> of <p>s and <close>, nothing escaped; `json` is the
+    # prompt and reader as they were. `json` until the examples are
+    # rewritten in tags (P4.2), so the format and examples change together.
+    structured_format: str = field(
+        default_factory=lambda: os.environ.get("STRUCTURED_FORMAT", "json").strip().lower()
+        or "json")
+    # The close is kept, in code (PROBLEMS.md §929, rule:close-is-kept): a
+    # prose script (search, Go Deeper) that runs past its words has its body
+    # cut from the bottom and its last sentence or two still said, instead of
+    # stopping wherever the clock runs out. `0` restores the old reader.
+    close_reserve: bool = field(
+        default_factory=lambda: os.environ.get("CLOSE_RESERVE", "1")
+        not in ("0", "false", "False"))
+    # The pause between sections (PROBLEMS.md §931, P5.1, rule:section-gap):
+    # seconds of silence before a sentence that opens a paragraph, the nut
+    # graf or the close, in place of the 0.12 s between sentences. The owner
+    # tunes it by ear (/admin's voice speeds card plays it); `0.12` is the
+    # delivery as it was.
+    section_gap: float = field(
+        default_factory=lambda: _env_float("SECTION_GAP", 0.35))
+    # An episode that came out short or lost its close is continued at the
+    # tap, once, from what was said and the same material (PROBLEMS.md
+    # §903): the writer's own request with the heard script after it, read
+    # by the same guards. `0` lets it end where it ended.
+    continue_short: bool = field(
+        default_factory=lambda: os.environ.get("CONTINUE_SHORT", "1")
+        not in ("0", "false", "False"))
     # The planner's effort ahead of the tap (editions, write-ahead) and on a
     # tap that found nothing written, where it runs beside the writer.
     length_planner_effort: str = field(
@@ -2729,6 +2776,10 @@ class Settings:
     supervisor_repair_timeout_seconds: float = _env_float(
         "SUPERVISOR_REPAIR_TIMEOUT_SECONDS", 2.0)
     supervisor_max_repairs: int = _env_int("SUPERVISOR_MAX_REPAIRS", 4)
+    # The rewrite's token ceiling (§921): high enough that it is never spent
+    # before the sentence ends - at 300 a reply could stop mid-word and be
+    # spoken. A reply that ends on its ceiling is left out all the same.
+    supervisor_repair_max_tokens: int = _env_int("SUPERVISOR_REPAIR_MAX_TOKENS", 1000)
     # His nightly review's one call per sentence, and how many sentences a
     # night (§440): half his flags, half a sample of what he passed.
     supervisor_judge_timeout_seconds: float = _env_float(

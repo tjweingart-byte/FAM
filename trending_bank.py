@@ -498,6 +498,16 @@ def stories_now(now: Optional[float] = None) -> list:
     return [s for s in edition.stories if not s.expired(now)]
 
 
+def edition_in_memory(now: Optional[float] = None) -> Optional[Edition]:
+    """The edition this process already holds, unexpired, or None - never
+    a read of the store (`stories_in_memory`'s rule)."""
+    edition = _CURRENT
+    now = time.time() if now is None else now
+    if edition is None or edition.expired(now):
+        return None
+    return edition
+
+
 def stories_in_memory(now: Optional[float] = None) -> list:
     """The edition this process already holds, unexpired - never a read of
     the store, for code on a listener's path that must not wait on one
@@ -949,6 +959,11 @@ def _finish(story, plan, key: str, notes, sentences: list, cache, minutes: int,
     if not sentences:
         return {"status": "failed", "key": key, "dollars": dollars,
                 "detail": "the writer returned nothing"}
+    import script_generator
+
+    if script_generator.not_kept(notes, story.query, "trending"):
+        return {"status": "failed", "key": key, "dollars": dollars,
+                "detail": "not kept: " + notes.incomplete}
     if (notes.live_status or "") == "in_progress":
         return {"status": "volatile", "key": key, "dollars": dollars,
                 "detail": "under way; a score is never kept"}
@@ -981,7 +996,8 @@ def _finish(story, plan, key: str, notes, sentences: list, cache, minutes: int,
     import go_deeper
 
     go_deeper.fill_after_store(cache, key, sentences, notes.thread, story.query,
-                               getattr(plan, "context", ""), notes.title)
+                               getattr(plan, "context", ""), notes.title,
+                               summary=notes.summary or "")
     # What each categoriser said about it (§209): the composer's category is
     # the story's own, so it is not looked up.
     import category_audit

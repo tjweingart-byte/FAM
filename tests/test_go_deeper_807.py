@@ -31,7 +31,7 @@ SCRIPT = ["Jake Dickert hired Nick Rolovich to run Cal's offense.",
 # --- 1. the missing lines, filled in ------------------------------------------
 
 def _answer(next_line, threads=()):
-    async def fake(script, title="", charge=None):
+    async def fake(script, title="", charge=None, **_):
         fake.seen = (script, title)
         return {"next": next_line, "threads": list(threads)}
     return fake
@@ -220,7 +220,7 @@ def test_fills_are_limited_and_prefetch_pays_from_its_own_ceiling(monkeypatch):
     charged = []
     store = cache_mod.MemoryScriptCache()
     store.put("k", SCRIPT, 3600, "q", "")
-    monkeypatch.setattr(go_deeper, "ask", lambda script, title="", charge=None: _charged(charge))
+    monkeypatch.setattr(go_deeper, "ask", lambda script, title="", charge=None, **_: _charged(charge))
 
     async def _charged(charge):
         charge(0.001)

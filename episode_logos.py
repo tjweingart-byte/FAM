@@ -61,7 +61,26 @@ LEAGUES = {
     "nfl": "4391", "nba": "4387", "mlb": "4424", "nhl": "4380",
     "ncaaf": "4479", "ncaab": "4607", "ncaaw": "5789", "wnba": "4516",
     "epl": "4328", "laliga": "4335", "bundesliga": "4331", "ucl": "4480",
+    # Picker-only (COMPANY_LOGOS.md step 1, the owner 2026-12-16): checked
+    # against the live API that day. MLS, F1, IndyCar, the NASCAR Cup.
+    "mls": "4346", "f1": "4370", "indycar": "4373", "nascar": "4393",
 }
+
+#: Leagues whose logos are drawn in the topic picker only, never matched in
+#: an episode's words: "Ferrari", "Mercedes", "Audi", "Williams" and
+#: "Alpine" are carmakers and surnames long before they are teams, and none
+#: of these leagues is a node `for_episode` reads (`LEAGUE_NODES`).
+PICKER_ONLY = frozenset({"mls", "f1", "indycar", "nascar"})
+
+def _picker_league(label: str) -> str:
+    """The picker-only league a picker label names ("Formula One", "Mls",
+    "NASCAR"), by `team_logos.league_of`, the one reading of a league's
+    label; "" for any other. A team there is read only in that league:
+    "Team Penske" races in IndyCar and in NASCAR."""
+    import team_logos
+
+    league = team_logos.league_of(label)
+    return league if league in PICKER_ONLY else ""
 
 #: League marks (§842, the owner 12.9: "The new logos for leagues haven't
 #: been showing up ... I go into team logos to approve them"): one row per
@@ -69,8 +88,11 @@ LEAGUES = {
 #: key, fetched by the league's own id and approved like any team's badge.
 #: Until approved a league's circle keeps its drawing.
 MARKS = "leagues"
+#: Company logos (§927, `company_logos`): the picker's companies, from
+#: Wikimedia Commons, approved here like any badge. Never on an episode.
+COMPANIES = "companies"
 #: Every group the review page lists and `/api/logo/` serves.
-GROUPS = (*LEAGUES, MARKS)
+GROUPS = (*LEAGUES, MARKS, COMPANIES)
 
 STATUS_PENDING = "pending"      # matched and stored, waiting for a person
 STATUS_LIVE = "live"            # approved: the only status ever read
@@ -115,6 +137,34 @@ ALSO_CALLED = {
     "Philadelphia Sixers": ("Philadelphia 76ers",),
     "Oakland Athletics": ("Athletics", "Sacramento Athletics"),
     "Alaves": ("Deportivo Alaves",),
+    # MLS and motorsport (2026-12-16), as TheSportsDB's lists name them.
+    "LAFC": ("Los Angeles FC",),
+    "New York Red Bulls": ("Red Bull New York",),
+    "D.C. United": ("DC United",),
+    "Ferrari": ("Scuderia Ferrari HP",),
+    "McLaren": ("McLaren Formula 1 Team",),
+    "Mercedes": ("Mercedes-AMG PETRONAS Formula One Team",),
+    "Red Bull Racing": ("Oracle Red Bull Racing",),
+    "Aston Martin": ("Aston Martin Aramco Formula One Team",),
+    "Haas": ("MoneyGram Haas F1 Team",),
+    "Alpine": ("BWT Alpine Formula One Team",),
+    "Audi": ("Audi Revolut F1 Team",),
+    "Racing Bulls": ("Visa Cash App Racing Bulls Formula One Team",),
+    "Cadillac": ("Cadillac Formula 1 Team",),
+    "Williams": ("Williams Racing",),
+    "A.J. Foyt Racing": ("A. J. Foyt Enterprises",),
+    "Arrow McLaren": ("Arrow McLaren SP",),
+    "Chip Ganassi Racing": ("Chip Ganassi Indycar Racing",),
+    "Spire Motorsports": ("Spire Sports",),
+    "Trackhouse Racing": ("Trackhouse Racing Team",),
+}
+
+#: Our name -> theirs where one name means a different entry per league:
+#: "Team Penske" is "Team Penske Indycar" in one list and "Team Penske
+#: NASCAR" in the other.
+ALSO_CALLED_IN = {
+    ("indycar", "Team Penske"): ("Team Penske Indycar",),
+    ("nascar", "Team Penske"): ("Team Penske NASCAR",),
 }
 
 
@@ -125,13 +175,16 @@ def our_teams() -> dict:
     - the four major leagues from the tree's seed (`category_seed`), by full
       name, plus the teams `LEFT_TO_GROW` keeps out of the tree;
     - the power-conference schools in all three college leagues, by each of
-      their names with and without the nickname (`power_conferences`);
+      their names with and without the nickname (`power_conferences`), and
+      every other Division I school in the leagues it plays, the same way
+      (`college_conferences`);
     - the WNBA and the soccer clubs from `followable_teams.SEEDED`, with
       each club's other names (`CLUB_NAMES`);
     - whatever else the provider's catalogue holds in memory
       (`followable_teams.known`), by its one name.
     """
     import category_seed
+    import college_conferences
     import followable_teams
     import power_conferences
 
@@ -162,12 +215,26 @@ def our_teams() -> dict:
             names = [a for a in aliases] + [f"{a} {nickname}" for a in aliases]
             for league in followable_teams.COLLEGE:
                 add(league, full, names)
+    # Every other Division I school (§905), by each of its names, with and
+    # without the nickname: one name alone left "UConn", "App State" and
+    # "Saint Mary's" unmatched, and never on /admin/episode-logos to approve.
+    for school in college_conferences.all_schools():
+        if power_conferences.conference_of(school):
+            continue
+        nickname = college_conferences.nickname(school)
+        names = college_conferences.names_of(school)
+        full = college_conferences.full_name(school)
+        for league in college_conferences.leagues_of_school(school):
+            add(league, full, [*names, *(f"{n} {nickname}" for n in names)])
     clubs: dict = {}
     for other, club in followable_teams.CLUB_NAMES.items():
         clubs.setdefault(club, []).append(other)
     for league, names in followable_teams.SEEDED.items():
         for name in names:
             add(league, name, (*clubs.get(name, ()), *ALSO_CALLED.get(name, ())))
+    for league in PICKER_ONLY:
+        for name in followable_teams.PICKER_SEEDED.get(league, ()):
+            add(league, name, (*ALSO_CALLED.get(name, ()), *ALSO_CALLED_IN.get((league, name), ())))
     try:
         for key, (name, _league) in followable_teams.known().items():
             for league in followable_teams.leagues_of(key) or {_league}:
@@ -642,6 +709,16 @@ class LogoStore:
                 if r.status != STATUS_BLOCKED
                 and (r.status == STATUS_PENDING or r.pending)]
 
+    def waiting_count(self) -> int:
+        """Every logo waiting for a person, in every league: what `waiting`
+        lists, counted - the /admin menu's "N waiting" beside Team logos
+        (§905), so a new badge is seen without opening the page."""
+        (n,) = self._conn().execute(
+            "SELECT COUNT(*) FROM episode_logos WHERE status != ?"
+            " AND (status = ? OR pending_crc != '')",
+            (STATUS_BLOCKED, STATUS_PENDING)).fetchone()
+        return int(n)
+
     def approve_all(self, league: str) -> dict:
         """Approve every logo waiting in one league (§846, the owner 12.10:
         "add an approve all button per league"). Only what is waiting:
@@ -667,8 +744,10 @@ class LogoStore:
                 done = json.loads(result)
             except ValueError:
                 continue
+            if done.get("catch_up") or done.get(COMPANIES):
+                continue    # new teams only (§905), or companies (§927)
             read = set(done.get("leagues") or ())
-            if not read or read - {MARKS}:
+            if not read or read - {MARKS, COMPANIES}:
                 return dict(done, at=float(at))
         return None
 
@@ -843,6 +922,19 @@ def marks_unseen(held: LogoStore) -> bool:
 
     have = {r.key for r in held.all(league=MARKS)}
     return bool(set(team_logos.LEAGUE_MARKS) - have)
+
+
+def teams_unseen(held: LogoStore) -> list:
+    """The leagues holding a team of ours with no row at all (§905): a
+    school just added to `college_conferences`, a club just seeded. The
+    background job reads those leagues now, so the new badges wait on
+    /admin/episode-logos for approval rather than a week. [] before any
+    team run - `due` answers that one."""
+    if not held.last_team_run():
+        return []
+    have = {(r.league, r.key) for r in held.all()}
+    return sorted({lg for (lg, key) in our_teams()
+                   if lg in LEAGUES and (lg, key) not in have})
 
 
 async def _refresh_marks(held: LogoStore, timeout: float, pause: float,
@@ -1055,7 +1147,8 @@ def _search_due(current: Optional["Logo"], now: float) -> bool:
 
 async def refresh(leagues: Optional[Iterable[str]] = None, *,
                   pause: Optional[float] = None,
-                  held: Optional[LogoStore] = None) -> dict:
+                  held: Optional[LogoStore] = None,
+                  catch_up: bool = False) -> dict:
     """Read each league's list, match it to our teams and store new badges.
     One list request per league; a download only when a badge's address
     changed. `pause` seconds between requests keeps inside TheSportsDB's
@@ -1068,6 +1161,8 @@ async def refresh(leagues: Optional[Iterable[str]] = None, *,
     timeout = TIMEOUT_SECONDS
     ours = our_teams()
     summary: dict = {"ran": True, "leagues": {}, "errors": []}
+    if catch_up:
+        summary["catch_up"] = True
     searches = [0]
     for league in (list(leagues) if leagues else list(GROUPS)):
         if league == MARKS:
@@ -1202,14 +1297,27 @@ async def run_forever(first: float = FIRST_SECONDS,
                     # read the marks): listed for approval now, not in a week.
                     result = await refresh([MARKS], held=held)
                     log.info("team logos: read the league marks %s", json.dumps(result)[:400])
+                else:
+                    new = await asyncio.to_thread(teams_unseen, held)
+                    if new:
+                        result = await refresh(new, held=held, catch_up=True)
+                        log.info("team logos: read new teams %s", json.dumps(result)[:400])
         except Exception:  # noqa: BLE001 - the loop outlives one bad run
             log.exception("team logos: refresh failed")
         await asyncio.sleep(every)
 
 
+def waiting_count() -> int:
+    """Logos waiting for a person; 0 with no store, never creating one."""
+    return store().waiting_count() if _exists() else 0
+
+
 def health() -> dict:
+    import company_logos
+
     ok, why = configured()
     out = {"configured": ok, "why": why, "enabled": enabled()}
+    out["companies"] = dict(zip(("configured", "why"), company_logos.configured()))
     if _exists():
         try:
             held = store()
@@ -1279,9 +1387,10 @@ def _index(now: Optional[float] = None) -> tuple:
 
     ours = our_teams()
     names: dict = {}
+    picker: dict = {}
     for (league, key), (_said, aliases) in ours.items():
         for alias in aliases:
-            names.setdefault(alias, set()).add((league, key))
+            (picker if league in PICKER_ONLY else names).setdefault(alias, set()).add((league, key))
     pro = {}
     for (league, key) in ours:
         if league in ("nfl", "nba", "mlb", "nhl"):
@@ -1306,7 +1415,8 @@ def _index(now: Optional[float] = None) -> tuple:
         if last in followable_teams.EVERYDAY:
             everyday.setdefault(last, set()).update(teams)
     said = {team: name for team, (name, _aliases) in ours.items()}
-    _INDEX.update(at=now, names=names, nodes=nodes, everyday=everyday, said=said)
+    _INDEX.update(at=now, names=names, nodes=nodes, everyday=everyday, said=said,
+                  picker=picker)
     return names, nodes
 
 
@@ -1582,8 +1692,11 @@ def for_team(label: str, league_label: str = "") -> str:
         import topics
 
         names, _nodes = _index()
-        teams = names.get(_key(label)) or set()
-        league = topics.LEAGUE_KEYS.get(league_label or "", "")
+        league = (_picker_league(league_label or "")
+                  or topics.LEAGUE_KEYS.get(league_label or "", ""))
+        # A picker-only league's teams are read only under that league.
+        teams = ((_INDEX.get("picker") or {}).get(_key(label)) or set()
+                 if league in PICKER_ONLY else names.get(_key(label)) or set())
         if league:
             teams = {t for t in teams if t[0] == league}
         for lg, key in sorted(teams):
@@ -1608,6 +1721,7 @@ def dress_follow_tree(tree: dict) -> dict:
             return tree
     except Exception:  # noqa: BLE001
         return tree
+    import company_logos
     import topics
 
     worlds = []
@@ -1619,10 +1733,17 @@ def dress_follow_tree(tree: dict) -> dict:
             # subtopic, its teams its own children) carries no `under`: the
             # subject is its league (§830). Under anything that is not a
             # league it is read in none, as before.
-            home = sub.get("label", "") if sub.get("label", "") in topics.LEAGUE_KEYS else ""
+            home = (sub.get("label", "") if sub.get("label", "") in topics.LEAGUE_KEYS
+                    or _picker_league(sub.get("label", "")) else "")
             for m in sub.get("more") or ():
                 league_label = m.get("under") or home
                 logo = for_team(m.get("label", ""), league_label) if league_label else ""
+                if not logo and not m.get("logo"):
+                    # A company under its heading (§927): the picker only.
+                    logo = company_logos.for_company(
+                        m.get("label", ""), m.get("under") or sub.get("label", ""))
+                    if logo and company_logos.ground_of(m.get("label", "")) == "dark":
+                        m = {**m, "logo_ground": "dark"}
                 more.append({**m, "logo": logo} if logo else m)
             subs.append({**sub, "more": more})
         worlds.append({**world, "subtopics": subs})

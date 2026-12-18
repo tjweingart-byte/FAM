@@ -22,23 +22,6 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var stage: Stage = .opening
     @Published private(set) var listener: Listener?
-    /// The claimed free-month card closed on this phone (§593), under the
-    /// web's own key, as `fam.theme` is.
-    @Published var freeMonthClosed = UserDefaults.standard.bool(forKey: "fam.freeMonthClosed") {
-        didSet { UserDefaults.standard.set(freeMonthClosed, forKey: "fam.freeMonthClosed") }
-    }
-
-    /// The card's Claim button (§593): claimed, or why not - both a toast,
-    /// as the web's `claimFreeMonth` says them.
-    func claimFreeMonth() async {
-        do {
-            let offer = try await api.claimFreeMonth()
-            listener?.freeMonth = offer
-            nowPlaying.say("Free month claimed")
-        } catch {
-            nowPlaying.say((error as? LocalizedError)?.errorDescription ?? "Could not claim it. Try again.")
-        }
-    }
     /// "FAM Ambassador code" (§648), from Settings or the first-run
     /// profile step: nil once it is in, else the server's words for why
     /// not. In, `listener.ambassador` is set at once and the plan is read
@@ -63,6 +46,9 @@ final class AppModel: ObservableObject {
     /// beside the feed, as soon as `/api/auth/me` has answered.
     @Published private(set) var feedDrawn = false
     @Published var showPlayer = false
+    /// "When do you have a free ear?" is on screen (phase 2): asked after
+    /// the first listen, once the player is closed (`offerFreeEars`).
+    @Published var askFreeEars = false
     /// "taste", or "startup"/"sample": rail 1 is headed "Start here".
     @Published private(set) var tasteSource = "taste"
     /// The face book the cards' friends pills point into.
@@ -272,7 +258,10 @@ final class AppModel: ObservableObject {
     /// opens (`releaseActivation`, §414).
     @Published var entry: EntryStep? {
         didSet {
-            if entry == nil && oldValue != nil && activationOwed {
+            // Out of the first run, or onto its welcome screen: the date of
+            // birth is owed before the first brief plays (phase 2, the owner
+            // 12.16: "keep them before audio").
+            if (entry == nil || entry == .welcome) && oldValue != entry && activationOwed {
                 Task { [weak self] in await self?.checkActivation() }
             }
         }
@@ -339,6 +328,9 @@ final class AppModel: ObservableObject {
     /// waits in `heldDemoCode` (§847).
     private var opened = false
     private var heldDemoCode: String?
+    /// The let-in link's code (§950), held the same way until launch has
+    /// asked who this is - else launch's answer could land after it.
+    private var heldSignInCode: String?
     private var demoClaiming = false
     /// A shared episode (`/s/<id>`) opened by somebody not let in yet - signed
     /// out or on the waitlist: the listen page's own screen
@@ -633,6 +625,9 @@ final class AppModel: ObservableObject {
         nowPlaying.cancelMark = { [weak self] in self?.cancelSeq ?? 0 }
         nowPlaying.onEnded = { [weak self] ep in self?.mixItemEnded(ep) ?? false }
         nowPlaying.onHalfHeard = { [weak self] id in self?.markTileHeard(id) }
+        // An episode heard to its end (85%): the free ears, if owed, are
+        // asked once the player is closed (phase 2).
+        nowPlaying.onHeard = { [weak self] in self?.firstListenHeard() }
         nowPlaying.detourFor = { [weak self] base in self?.detour(for: base) ?? "" }
         mixes.say = { [weak self] text, action, perform in
             self?.nowPlaying.say(text, action: action, perform: perform)
@@ -848,6 +843,10 @@ final class AppModel: ObservableObject {
             heldDemoCode = nil
             await claimDemo(code: code)
         }
+        if let code = heldSignInCode {
+            heldSignInCode = nil
+            await signInWithLink(code: code)
+        }
     }
 
     /// `fam://demo?code=…` (§847), the link the admin's demo page shows:
@@ -955,6 +954,30 @@ final class AppModel: ObservableObject {
             return false
         }
         return await askWho(introPlayed: introPlayed)
+    }
+
+    /// The let-in link (`/claim/<code>`, §950): now if the app has opened,
+    /// else once launch is done (`launch`).
+    func openSignInLink(code: String) {
+        if opened {
+            Task { await signInWithLink(code: code) }
+        } else {
+            heldSignInCode = code
+        }
+    }
+
+    /// The let-in link opened the app (§950): signed in with no Log In and
+    /// no password, straight into the first run. Whatever the phone was
+    /// signed in as before is put aside, as a sign-in does.
+    func signInWithLink(code: String) async {
+        do {
+            let who = try await api.signInWithLink(code: code)
+            arrive(who)
+            await afterSignIn(toast: "You're in")
+        } catch {
+            nowPlaying.say((error as? LocalizedError)?.errorDescription
+                           ?? "That link didn't open FAM. Try it again.")
+        }
     }
 
     func signIn(email: String, password: String) async throws {
@@ -1273,7 +1296,7 @@ final class AppModel: ObservableObject {
     /// is asked its name and place first); then `/api/activation`, and the
     /// card if it is still owed.
     func checkActivation() async {
-        guard activationOwed, stage == .ready, entry == nil, owedActivation == nil,
+        guard activationOwed, stage == .ready, entry == nil || entry == .welcome, owedActivation == nil,
               listener?.passwordNeeded != true else { return }
         guard let found = await you.loadActivation() else { return }
         activationOwed = false
@@ -1406,6 +1429,9 @@ final class AppModel: ObservableObject {
 
     func forgetEverything() {
         stopSample()
+        // The free ears were this account's first run's (phase 2).
+        UserDefaults.standard.removeObject(forKey: Self.freeEarsKey)
+        askFreeEars = false
         // The played tiles are this account's (§734): the next one starts clear.
         heardTiles = [:]
         liveTurnedOff = []
@@ -2088,11 +2114,16 @@ final class AppModel: ObservableObject {
     /// A replay (`cachedOnly`, so no history row, as `historySurface`),
     /// titled by its question when it has no title (`playMyFamSearch`).
     func playCatalog(_ item: CatalogEpisode) {
+        startPlaying(catalogEpisode(item), cachedOnly: true)
+    }
+
+    /// A catalogue row as played or queued: a replay only (`cachedOnly`).
+    func catalogEpisode(_ item: CatalogEpisode) -> Episode {
         var ep = Episode(key: EpisodeKey(query: item.query, minutes: item.minutes),
                          title: item.title.isEmpty ? item.query : item.title, surface: "",
                          picture: api.picture(item.thumb ?? ""))
         ep.cachedOnly = true
-        startPlaying(ep, cachedOnly: true)
+        return ep
     }
 
     /// Search DailyFAM's tap closed the list for the player: it comes back

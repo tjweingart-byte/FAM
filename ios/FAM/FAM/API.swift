@@ -145,6 +145,17 @@ final class FAMAPI: @unchecked Sendable {
 
     /// Sign in with email and password. The token comes back in the body
     /// only because it is asked for (`want_token`), and goes to the Keychain.
+    /// The let-in link (`/claim/<code>`, §950) opened in the app: its code
+    /// becomes this phone's session, for an account that joined with the
+    /// email alone. Any other account is a 409 whose words say how it signs
+    /// in; a code that names nobody a 404.
+    func signInWithLink(code: String) async throws -> Listener {
+        let who = try await send("POST", "api/v1/auth/link",
+                                 body: ["code": code, "want_token": true], as: Listener.self)
+        if let fresh = who.sessionToken { token = fresh }
+        return who
+    }
+
     func signIn(email: String, password: String) async throws -> Listener {
         let who = try await send("POST", "api/v1/auth/login",
                                  body: ["email": email, "password": password, "want_token": true],
@@ -1080,6 +1091,10 @@ struct ScoreCard: Decodable, Hashable {
     let homeScore: Int?
     let awayScore: Int?
     let detail: String
+    /// `detail` shortened for the card's one line (§913,
+    /// `balldontlie_scores.short_clock`): "Q2 10:53". "" from an older
+    /// server, and the card shows `detail` whole.
+    let clock: String
     let startsUtc: String
     /// The start in epoch seconds (§853), on a game to come: a picked
     /// league shows the week, so the card says its day. nil from a server
@@ -1098,7 +1113,7 @@ struct ScoreCard: Decodable, Hashable {
     let awayAbbr: String
 
     enum CodingKeys: String, CodingKey {
-        case state, home, away, homeScore, awayScore, detail, startsUtc, startsAt, odds, homeLogo, awayLogo
+        case state, home, away, homeScore, awayScore, detail, clock, startsUtc, startsAt, odds, homeLogo, awayLogo
         case homeAbbr, awayAbbr
     }
 
@@ -1110,6 +1125,7 @@ struct ScoreCard: Decodable, Hashable {
         homeScore = (try? c.decodeIfPresent(Int.self, forKey: .homeScore)) ?? nil
         awayScore = (try? c.decodeIfPresent(Int.self, forKey: .awayScore)) ?? nil
         detail = (try? c.decodeIfPresent(String.self, forKey: .detail)) ?? ""
+        clock = (try? c.decodeIfPresent(String.self, forKey: .clock)) ?? ""
         startsUtc = (try? c.decodeIfPresent(String.self, forKey: .startsUtc)) ?? ""
         startsAt = (try? c.decodeIfPresent(Double.self, forKey: .startsAt)) ?? nil
         odds = (try? c.decodeIfPresent(GameOdds.self, forKey: .odds)) ?? nil
@@ -1131,6 +1147,14 @@ struct GameOdds: Decodable, Hashable {
     let winPercent: Int?
     let spread: String?
     let total: String?
+    /// §913 (`game_odds.parse_event`): each side's moneyline ("-245",
+    /// "+245"), the spread's side ("home"/"away") and points, the total's
+    /// number. nil from an older server or a market not priced.
+    let homeMoneyline: String?
+    let awayMoneyline: String?
+    let spreadSide: String?
+    let spreadPoints: String?
+    let totalPoints: String?
 
     /// "Eagles −3.5 · Eagles 64% · O/U 47.5", or "" when it holds nothing.
     var line: String {
@@ -1190,9 +1214,15 @@ struct StockPage: Decodable {
     let symbol: String
     let quote: Figures?
     let closes: [[Double]]
+    /// The lines a page picks between (§892): "1D", "1W", "1M", "6M",
+    /// only those the server has read.
+    let ranges: [String: StockRange]
     let why: String
 
-    enum CodingKeys: String, CodingKey { case symbol, quote, closes, why }
+    /// The order the range pills are drawn in (`CHART_RANGES`).
+    static let rangeOrder = ["1D", "1W", "1M", "6M"]
+
+    enum CodingKeys: String, CodingKey { case symbol, quote, closes, ranges, why }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -1200,7 +1230,39 @@ struct StockPage: Decodable {
         quote = try? c.decodeIfPresent(Figures.self, forKey: .quote)
         closes = ((try? c.decodeIfPresent([[Double]].self, forKey: .closes)) ?? [])
             .filter { $0.count >= 2 }
+        ranges = ((try? c.decodeIfPresent([String: StockRange].self, forKey: .ranges)) ?? [:])
+            .filter { $0.value.points.count >= 2 }
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+    }
+
+    /// The ranges to offer, in order; a server from before §892 sends the
+    /// month alone, as `closes`.
+    var offered: [(key: String, line: StockRange)] {
+        let held = Self.rangeOrder.compactMap { key in ranges[key].map { (key: key, line: $0) } }
+        if !held.isEmpty { return held }
+        return closes.count >= 2 ? [(key: "1M", line: StockRange(points: closes, base: closes[0][1]))] : []
+    }
+}
+
+/// One of a stock page's lines (§892): `[unix time, price]` oldest first,
+/// and the price its change is measured from (the previous close for the
+/// day, else the line's first point).
+struct StockRange: Decodable {
+    let points: [[Double]]
+    let base: Double
+
+    enum CodingKeys: String, CodingKey { case points, base }
+
+    init(points: [[Double]], base: Double) {
+        self.points = points
+        self.base = base
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        points = ((try? c.decodeIfPresent([[Double]].self, forKey: .points)) ?? [])
+            .filter { $0.count >= 2 }
+        base = (try? c.decodeIfPresent(Double.self, forKey: .base)) ?? 0
     }
 }
 
@@ -1411,10 +1473,16 @@ struct TeamSearchRow: Decodable, Hashable {
     /// §769: the chips this team is under (a school is NCAAF, NCAAM and
     /// NCAAW); its one league from a server before that.
     let groups: [String]
-    /// Its major conference ("SEC"), "" for any other team.
+    /// Its conference ("Mountain West"), "" for a team that is no school.
     let conference: String
+    /// 12.14.26: a school's conference per college chip ("NCAAF": "FBS
+    /// Independents", "NCAAM": "ACC"); empty from a server before that.
+    let conferences: [String: String]
 
-    enum CodingKeys: String, CodingKey { case name, league, following, groups, conference }
+    /// The conference it plays the chip's sport in.
+    func conference(in chip: String) -> String { conferences[chip] ?? conference }
+
+    enum CodingKeys: String, CodingKey { case name, league, following, groups, conference, conferences }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -1424,6 +1492,7 @@ struct TeamSearchRow: Decodable, Hashable {
         let said = (try? c.decodeIfPresent([String].self, forKey: .groups)) ?? []
         groups = said.isEmpty ? (league.isEmpty ? [] : [league]) : said
         conference = (try? c.decodeIfPresent(String.self, forKey: .conference)) ?? ""
+        conferences = (try? c.decodeIfPresent([String: String].self, forKey: .conferences)) ?? [:]
     }
 }
 
@@ -1793,6 +1862,10 @@ struct WaitlistMe: Decodable {
     let inNextBatch: Bool?
     let referralCode: String?
     let invites: Int?
+    /// Whether the account already names who invited it (phase 2): false
+    /// offers the invite code screen once; nil from an older server, which
+    /// offers nothing.
+    let invited: Bool?
     /// Five friends earn a free month (§577); absent from an older server.
     let freeMonth: WaitlistFreeMonth?
     let fam: [WaitlistFamPerson]?
@@ -1988,14 +2061,12 @@ struct Tile: Decodable, Identifiable, Hashable {
     var logos: [EpisodeLogo] = []
 
     /// The card's one line under the title: its short line, else the angle,
-    /// else the subtitle (`seedHook` on the web). A short line the server
-    /// could only cut with an ellipsis gives way to the whole angle, and the
-    /// first letter is a capital (§831, the owner 12.9: "the whole
-    /// descriptive sentence should be visible ... capitalize the first
-    /// letter of those sentences").
+    /// else the subtitle (`seedHook` on the web), drawn as the server cut it
+    /// to fit the lines its title leaves (§899), with a capital first letter
+    /// (§831, the owner 12.9: "capitalize the first letter of those
+    /// sentences").
     var hook: String {
-        var line = !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle
-        if line.hasSuffix("\u{2026}") && !angle.isEmpty { line = angle }
+        let line = !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle
         guard let first = line.first else { return line }
         return first.uppercased() + line.dropFirst()
     }
@@ -4941,6 +5012,22 @@ extension FAMAPI {
                            avatar: page.avatar ?? "", topics: page.topics ?? [])
     }
 
+    /// The welcome screen after the first run's topics (the beta invite
+    /// spec's phase 2, `/api/entry/welcome`): the inviter, made a friend if
+    /// the claim did not already, and the first brief - the inviter's latest
+    /// listen, else the day's top story. A POST because it may connect them.
+    func entryWelcome() async throws -> EntryWelcome {
+        try await send("POST", "api/v1/entry/welcome", as: EntryWelcome.self)
+    }
+
+    /// The invite code screen (phase 2, `/api/waitlist/invite`): an account
+    /// in line with no inviter adds its friend's code, or the whole link.
+    /// 404 for a code that names nobody; it never lets anybody in.
+    func waitlistInvite(_ code: String) async throws -> WaitlistInviteAnswer {
+        try await send("POST", "api/v1/waitlist/invite", body: ["code": String(code.prefix(200))],
+                       as: WaitlistInviteAnswer.self)
+    }
+
     /// This member's invite link (`/api/invite`, §735): the referral link while
     /// the waitlist runs, the app's invite door once it is off.
     func myInvite() async throws -> String {
@@ -4954,6 +5041,44 @@ extension FAMAPI {
     func followMix() async throws -> Bool {
         try await send("POST", "api/v1/follow/mix", as: FollowMixAnswer.self).made ?? false
     }
+}
+
+/// `/api/entry/welcome` (phase 2). No listener id, ever.
+struct EntryWelcome: Decodable {
+    let inviter: EntryPerson?
+    let friends: Bool?
+    let brief: EntryBrief?
+}
+
+struct EntryPerson: Decodable, Equatable {
+    let name: String?
+    let handle: String?
+    let avatar: String?
+
+    /// The first word of the name, else the handle, else "Your friend".
+    var first: String {
+        let word = (name ?? "").split(separator: " ").first.map(String.init) ?? ""
+        if !word.isEmpty { return word }
+        if let h = handle, !h.isEmpty { return "@" + h }
+        return "Your friend"
+    }
+}
+
+/// The first brief: a kept episode, played by its id.
+struct EntryBrief: Decodable, Equatable {
+    /// "inviter" (their latest listen) or "top" (the day's top story).
+    let source: String?
+    let query: String
+    let minutes: Double?
+    let title: String?
+    let episode: String?
+    let picture: String?
+}
+
+/// `/api/waitlist/invite` (phase 2).
+struct WaitlistInviteAnswer: Decodable {
+    let ok: Bool?
+    let inviter: EntryPerson?
 }
 
 /// `/api/follow/popular` (§735).
@@ -4979,6 +5104,60 @@ struct MyInvitePage: Decodable {
 /// `/api/follow/tree` (`topics.follow_tree`).
 struct FollowTree: Decodable {
     let worlds: [FollowWorld]?
+    /// The onboarding interests' drawings by lower-cased label (the category
+    /// audit, `subject_icons.dress_follow_tree`); absent from older servers.
+    var icons: [String: String]? = nil
+    /// College Sports (§920): one circle for every school, each school's
+    /// own sports under it. Absent from an older server, and then the
+    /// college league circles are drawn as before.
+    var college: CollegeSports? = nil
+}
+
+/// `/api/follow/tree`'s `college` (`college_sports.follow_block`).
+struct CollegeSports: Decodable, Hashable {
+    let label: String
+    /// Every name the college league circles it replaces go by, folded
+    /// (`CollegeSports.fold`): those circles are hidden.
+    var replacesLabels: [String]? = nil
+    let sports: [CollegeSport]
+    let groups: [CollegeGroup]
+
+    /// The server's `_fold`: lower case, apostrophes dropped, every other
+    /// run of symbols a space.
+    static func fold(_ s: String) -> String {
+        let lower = s.lowercased().replacingOccurrences(of: "\u{2019}", with: "")
+            .replacingOccurrences(of: "'", with: "")
+        return lower.components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "&")).inverted)
+            .filter { !$0.isEmpty }.joined(separator: " ")
+    }
+}
+
+struct CollegeSport: Decodable, Hashable {
+    let key: String
+    let label: String
+    let short: String
+    /// The topic a follow with no school is saved as ("College Football").
+    let national: String
+    /// How a school's topic ends: "Alabama" + " " + "softball".
+    let word: String
+}
+
+struct CollegeGroup: Decodable, Hashable {
+    let label: String
+    let schools: [CollegeSchool]
+}
+
+struct CollegeSchool: Decodable, Hashable {
+    let id: String
+    let school: String
+    let nickname: String
+    let displayName: String
+    let initials: String
+    /// The sports it plays, in the data file's order.
+    let sports: [String]
+    /// Every name search finds it by, folded.
+    var names: [String]? = nil
+    var logo: String? = nil
 }
 
 /// One general topic: "Sports", "News & politics", ... in the server's order.
@@ -4999,6 +5178,8 @@ struct FollowSubject: Decodable, Hashable {
     var logo: String? = nil
     /// "dark" when the mark is pale and keeps the dark circle, else "light".
     var logoGround: String? = nil
+    /// The drawing the server names for it (§896, `subject_icons`).
+    var icon: String? = nil
 }
 
 /// Something under a subject: a league, a team. Its label is what is followed.
@@ -5014,6 +5195,12 @@ struct FollowLeaf: Decodable, Hashable {
     var league: String? = nil
     /// "dark" when its mark is pale and keeps the dark circle (§830).
     var logoGround: String? = nil
+    /// The drawing the server names for it (§896, `subject_icons`).
+    var icon: String? = nil
+    /// 12.14.26: a college side's conference in this league ("Pac-12"),
+    /// and that conference's place in the league's order.
+    var conference: String? = nil
+    var conferenceRank: Int? = nil
 }
 
 /// `POST /api/follow/preview`.

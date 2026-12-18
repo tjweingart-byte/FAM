@@ -36,8 +36,10 @@
   a.ghost { text-decoration:none; display:inline-block; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
   .grid { display:grid; gap:14px; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:14px; }
-  .kpi { background:var(--panel); padding:12px 14px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:14px; }
+  /* Lines drawn by each tile, not by the grid showing through its gaps: a
+     short last row leaves panel, never a block of line colour. */
+  .kpi { background:var(--panel); padding:12px 14px; box-shadow:0 0 0 1px var(--line); }
   /* Keith's figures (§494): a share of a limit as a bar. */
   .sharebar { height:6px; width:110px; background:var(--surface); border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
   .sharebar i { display:block; height:100%; background:var(--green); }
@@ -183,6 +185,7 @@
   .drawer .group { font:10px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin:16px 10px 6px; }
   .drawer a { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border-radius:8px; color:var(--muted); text-decoration:none; font-size:14px; }
   .drawer a:hover { background:var(--surface); color:var(--ink); }
+  .drawer a .nav-count { margin-right:auto; font:11px var(--mono); color:var(--ink); }
   .drawer a.on { background:var(--raised); color:var(--ink); box-shadow:inset 3px 0 0 var(--amber); }
   .badge { font:11px var(--mono); background:var(--surface); border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:1px 8px; }
   .badge.hot { background:var(--rose-bg); border-color:var(--rose); color:var(--rose); }
@@ -352,6 +355,95 @@
   .ct-row.leaf .ct-chev { visibility:hidden; }
   .ct-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ct-row.top .ct-name { font-weight:600; }
+  /* §923: a category's name opens its picture; the chevron still opens the branch. */
+  .ct-name[data-cat], .ct-facet h3[data-cat] { cursor:pointer; border-radius:4px; }
+  .ct-name[data-cat]:hover, .ct-facet h3[data-cat]:hover { text-decoration:underline; text-decoration-color:var(--c, var(--amber)); text-underline-offset:3px; }
+  dialog.ctd { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:14px; padding:0;
+               width:min(680px, calc(100vw - 24px)); max-height:calc(100vh - 24px); box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  dialog.ctd::backdrop { background:rgba(10,8,16,.66); }
+  .ctd-in { padding:16px 18px 18px; display:grid; gap:14px; }
+  .ctd-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:start; }
+  .ctd-crumb { font:11.5px var(--mono); color:var(--faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ctd-title { margin:2px 0 0; font:600 20px var(--serif); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ctd-x { background:none; border:0; color:var(--muted); font-size:20px; line-height:1; padding:4px 8px; border-radius:6px; }
+  .ctd-x:hover { color:var(--ink); background:var(--surface); }
+  .ctd-body { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:560px) { .ctd-body { grid-template-columns:1fr; } }
+  .ctd-frame { background:var(--surface); border:1px solid var(--line); border-radius:10px; overflow:hidden; aspect-ratio:4 / 3;
+               display:grid; place-items:center; color:var(--faint); font-size:13px; }
+  .ctd-frame img { width:100%; height:100%; object-fit:contain; display:block; }
+  .ctd-frame.inherited img { opacity:.72; }
+  .ctd-meta { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+  .ctd-meta b { color:var(--ink); font-weight:600; }
+  .ctd-meta .tag { display:inline-block; font:10.5px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--amber);
+                   border:1px solid var(--amber-dk); border-radius:999px; padding:1px 7px; width:max-content; }
+  .ctd-meta abbr { text-decoration:underline dotted; cursor:help; }
+  .ctd-extras { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .ctd-extras img { width:64px; aspect-ratio:4/3; object-fit:cover; border-radius:6px; border:1px solid var(--line); }
+  .ctd-acts { display:flex; gap:10px; flex-wrap:wrap; }
+  .ctd-acts .go, .ctd-acts .ghost { padding:9px 14px; font-size:13px; border-radius:10px; }
+  .ctd-acts .go[aria-busy="true"] { position:relative; color:transparent; }
+  .ctd-acts .go[aria-busy="true"]::after { content:"Uploading…"; position:absolute; inset:0; display:grid; place-items:center; color:#241E0B; }
+  .ctd-status { min-height:20px; font-size:13px; color:var(--muted); }
+  .ctd-status.ok { color:var(--green); }
+  .ctd-status.err { color:var(--rose); }
+  .ctd-status button { background:none; border:0; padding:0 2px; color:var(--amber); text-decoration:underline; font-weight:600; }
+  /* §923: the thumbnail browser, a page of its own inside /admin. */
+  .tb-top { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:center; }
+  .tb-back { justify-self:start; }
+  .tb-for { display:flex; gap:12px; align-items:center; min-width:0; }
+  .tb-for img, .tb-for .tb-none { width:96px; aspect-ratio:4/3; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:var(--surface); flex:none; }
+  .tb-for .tb-none { display:grid; place-items:center; font-size:11px; color:var(--faint); }
+  .tb-for .eyebrow { margin:0; }
+  .tb-for b { display:block; font:600 16px var(--serif); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:52vw; }
+  .tb-for small { color:var(--faint); font:11.5px var(--mono); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:52vw; }
+  .tb-h { font:11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--amber); margin:0 0 10px; }
+  .tb-best { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(132px,1fr); gap:12px; overflow-x:auto; padding-bottom:4px; }
+  .tb-bestline { background:none; border:0; padding:0; color:var(--muted); text-decoration:underline; font-size:13px; }
+  .tb-all { display:grid; grid-template-columns:230px minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:760px) { .tb-all { grid-template-columns:1fr; } }
+  .tb-rail { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:8px; position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto; }
+  .tb-rail h3 { font:10.5px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin:4px 6px 6px; }
+  .tb-rail ul { list-style:none; margin:0; padding:0; }
+  .tb-rail ul ul { margin-left:12px; border-left:1px solid var(--line); padding-left:4px; }
+  .tb-ent { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; gap:4px; }
+  .tb-ent > button.sel { grid-column:2; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:center; text-align:left; background:none; border:0; border-radius:6px; padding:4px 6px; color:var(--ink); font-size:13px; grid-column-end:4; }
+  .tb-ent > button.sel span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tb-ent > button.sel em { font:11px var(--mono); font-style:normal; color:var(--faint); }
+  .tb-ent > button.sel:hover { background:var(--raised); }
+  .tb-ent > button.sel[aria-current="true"] { background:color-mix(in srgb, var(--amber) 18%, transparent); color:var(--amber); }
+  .tb-ent.zero > button.sel { opacity:.45; }
+  .tb-ent.top > button.sel span { font-weight:600; }
+  .tb-caret { grid-column:1; background:none; border:0; padding:0; width:16px; height:22px; color:var(--faint); }
+  .tb-caret svg { width:12px; height:12px; transition:transform .15s ease; }
+  .tb-caret[aria-expanded="true"] svg { transform:rotate(90deg); }
+  .tb-tools { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  .tb-search { position:relative; flex:1 1 260px; }
+  .tb-search input { width:100%; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:9px 34px 9px 12px; }
+  .tb-search button { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:0; color:var(--muted); font-size:15px; padding:2px 6px; }
+  .tb-tools select { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 10px; color:var(--ink); }
+  .tb-count { font:12px var(--mono); color:var(--faint); margin:0 0 10px; }
+  .tb-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .tb-tile { display:grid; gap:4px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:6px; text-align:left; color:var(--ink); position:relative; min-width:0; }
+  .tb-tile:hover:not(:disabled) { border-color:var(--amber-dk); background:var(--raised); }
+  .tb-tile:disabled { cursor:default; opacity:.75; }
+  .tb-tile .tb-img { aspect-ratio:4/3; border-radius:6px; overflow:hidden; background:var(--raised); display:grid; place-items:center; color:var(--faint); font-size:11px; text-align:center; padding:0; }
+  .tb-tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tb-tile .tb-img.broken img { display:none; }
+  .tb-tile .tb-t { font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tb-tile .tb-b { font:10.5px var(--mono); color:var(--faint); display:flex; gap:6px; flex-wrap:wrap; }
+  .tb-tile .tb-cur { color:var(--amber); }
+  .tb-tile .tb-why { font-size:11.5px; color:var(--green); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tb-empty { padding:24px 6px; color:var(--muted); grid-column:1 / -1; }
+  .tb-more { grid-column:1 / -1; height:1px; }
+  dialog.tbc { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:14px; padding:18px; width:min(640px, calc(100vw - 24px)); }
+  dialog.tbc::backdrop { background:rgba(10,8,16,.66); }
+  .tbc-pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
+  .tbc-pair figure { margin:0; display:grid; gap:4px; font:11px var(--mono); color:var(--faint); }
+  .tbc-pair img, .tbc-pair .tb-none { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:var(--surface); display:grid; place-items:center; }
+  .tbc-acts { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+  .tbc-acts .go, .tbc-acts .ghost { padding:9px 14px; font-size:13px; border-radius:10px; }
+
   .ct-name mark { background:color-mix(in srgb, var(--amber) 35%, transparent); color:inherit; border-radius:3px; padding:0 1px; }
   .ct-kids { font:10.5px var(--mono); color:var(--faint); border:1px solid var(--line); border-radius:999px; padding:0 6px; }
   .ct-kids:empty { visibility:hidden; }
@@ -442,7 +534,7 @@
     <a href="/admin/demo">Table demo ↗</a>
     <a href="/admin/ambassadors">Ambassadors ↗</a>
     <a href="/admin/thumbnails">Thumbnails ↗</a>
-    <a href="/admin/episode-logos">Team logos ↗</a>
+    <a href="/admin/episode-logos">Team logos <span id="logosWaiting" class="nav-count" hidden></span> ↗</a>
     <a href="/admin/groups">Communities ↗</a>
     <a href="/admin/push">Notifications ↗</a>
   </nav>
@@ -717,6 +809,16 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
 
     <section class="card section q-episode" id="qEpisode" hidden></section>
 
+    <section class="card section" id="listenCard">
+      <h2>Listening sheet</h2>
+      <p class="sub">Twelve kept episodes, four from each surface, that you have not answered yet. Play each and answer the same six questions, yes or no. Answers are kept beside your 1-5 scores (yes as 5, no as 1) and say, week on week, whether a change is heard. Playing an episode replays what was kept; nothing is written.</p>
+      <p><button class="ghost tiny" type="button" id="listenLoad">Load the sheet</button> <span class="sub" id="listenState"></span></p>
+      <p class="sub">Each week, the script audit to paste into PROBLEMS.md: <button class="ghost tiny" type="button" id="weeklyLoad">Weekly audit</button></p>
+      <textarea id="weeklyText" rows="10" readonly hidden style="width:100%;font-family:var(--mono, monospace)"></textarea>
+      <div id="listenSoFar"></div>
+      <div id="listenSheet"></div>
+    </section>
+
     <section class="card section">
       <h2>Score these</h2>
       <p class="sub">Episodes you have not scored yet, newest first. Twenty or so scored by you, on each
@@ -768,6 +870,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <button class="chip" type="button" role="tab" data-errtab="newest">Newest</button>
         <button class="chip" type="button" role="tab" data-errtab="steps">Timing by step</button>
         <button class="chip" type="button" role="tab" data-errtab="refusals">Refusals</button>
+        <button class="chip" type="button" role="tab" data-errtab="retire">Retire an episode</button>
       </div>
       <div class="subsection" data-errbox="kinds">
       <h2>What went wrong, and where</h2>
@@ -786,6 +889,12 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <h2>Timing and health, by step</h2>
         <p class="sub">How long each step of making an episode takes and how often it fails at its job (§270), whether or not anything went wrong - one row per step and per who was waiting: <b>listener waiting</b> (a search or a tap, in front of the first word), <b>ahead</b> (prefetch and the editions, nobody waiting) or <b>listener</b> (the whole wait from tap to first audio). <b>Failed</b> counts a timeout, an error, a refusal, running out of room, an unreadable answer, a part that came too late, a search with no sources, or a live provider that broke or answered stale; <b>how it ended</b> lists every ending, including the ones a step is built to have (a cut not made, no such game). Times are seconds; averages and percentiles are over the last 7 days unless marked 24h. Every server process writes here, and a redeploy keeps it.</p>
         <div id="pipelineSteps"></div>
+      </div>
+      <div class="subsection" id="retireBox" data-errbox="retire" hidden>
+        <h2>Retire an episode</h2>
+        <p class="sub">An episode that cut off, or says something wrong, is everybody's until its window ends - a game card's result for a week (§903). Find it by words from its question or title; <b>Retire</b> takes it out of service: anyone who already heard it can still replay it from their history, and the next tap writes it again. Each row says how long it is and how it ends.</p>
+        <form id="retireFind" class="row"><input id="retireWords" type="search" placeholder="e.g. Bills and Packers" aria-label="Words from the episode's question or title"> <button class="btn" type="submit">Find</button></form>
+        <div id="retireList"></div>
       </div>
       <div class="subsection" id="refusalsBox" data-errbox="refusals" hidden>
         <h2>Refusals: calls the model declined</h2>
@@ -925,6 +1034,23 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         </form>
       </details>
     </section>
+    <section class="card section" id="speedCard">
+      <h2>Voice speed (not on yet)</h2>
+      <p class="sub">Two voices read far from the rest: ellie near 131 words a minute, sinco near 206. The proposal plays ellie 1.22 times as fast (about 160) and sinco at 0.87 (about 180), stretched after the voice speaks so the pitch does not move. Hear the same three sentences in each voice as it is today and at its new speed. <b>Nothing here changes what listeners hear</b>: the speeds go live only when they are copied into <code>voice_speed</code> in episode_length_config.json. If ellie smears at 1.22, say so - 1.15 is the fallback.</p>
+      <div id="speedList"></div>
+      <p class="sub" id="speedState"></p>
+    </section>
+    <section class="card section" id="pauseCard">
+      <h2>Pauses</h2>
+      <p class="sub">A lede, a nut graf and a close, said as an episode says them. Between sections there is now a pause (<code>SECTION_GAP</code>, 0.35 s; it was 0.12 s, the gap between sentences) and after the last sentence 1.5 s of silence (<code>MAX_TAIL_SILENCE</code>; it was up to 6 s). Hear each and say which is right. <b>Nothing here changes what listeners hear.</b></p>
+      <div class="sayacts" id="pauseBtns">
+        <button class="ghost tiny" type="button" data-gap="0.12" data-tail="6">As it was: 0.12 s, 6 s after</button>
+        <button class="ghost tiny" type="button" data-gap="0.35" data-tail="1.5">Now: 0.35 s, 1.5 s after</button>
+        <button class="ghost tiny" type="button" data-gap="0.5" data-tail="1.5">Longer: 0.5 s, 1.5 s after</button>
+      </div>
+      <div id="pauseOut"></div>
+      <p class="sub" id="pauseState"></p>
+    </section>
     <section class="card section" id="feelCard">
       <h2>How much feeling</h2>
       <p class="sub">Every sentence of every episode is read at 0.7 / 0.35 (since 12.10, a little under Lively's 0.75 / 0.3; the old neutral was 0.5 / 0.5). Hear the same words at today's setting and at others, in any voice in the bank, and hear a passage as it is written beside the same facts rewritten for the voice (shorter sentences, a question in the middle). A take is made the way an episode is and kept nowhere. <b>Nothing here changes what listeners hear</b>: a setting you prefer is adopted on purpose afterwards. Listen for three things: the race should lift, the collapse should not sound cheerful, and no word should slur or repeat.</p>
@@ -1018,10 +1144,77 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       </div>
       <div id="hardList"></div>
     </section>
+    <section class="card section" id="residueCard">
+      <h2>Symbols the voice was handed</h2>
+      <p class="sub">After numbers and abbreviations are written as words and hard names respelled, the voice should get only words and . , ? ! - these are the digits and symbols that still reached it in the last two weeks, by how many episodes. Each is a reading the voice guessed at, and a rule missing from spoken_text.py.</p>
+      <div id="residueList"></div>
+    </section>
+    </div>
+
+    <!-- §923: every thumbnail, opened from a category's popup to choose one for it. -->
+    <div class="page" data-page="thumbs" data-from="categories" data-title="Choose a thumbnail" hidden>
+    <section class="card section">
+      <div class="tb-top">
+        <button class="ghost tb-back" type="button" id="tbBack">← Back to Categories</button>
+        <div class="tb-for" id="tbFor"></div>
+      </div>
+    </section>
+    <section class="card section" id="tbBestCard" hidden>
+      <h2 class="tb-h">Best matches</h2>
+      <div id="tbBest"></div>
+    </section>
+    <section class="card section">
+      <h2 class="tb-h">All thumbnails</h2>
+      <div class="tb-all">
+        <nav class="tb-rail" aria-label="Search within"><h3>Search within</h3><ul id="tbRail"></ul></nav>
+        <div>
+          <div class="tb-tools">
+            <div class="tb-search"><input id="tbQ" type="search" autocomplete="off" aria-label="Search thumbnails">
+              <button type="button" id="tbClear" aria-label="Clear the search" hidden>✕</button></div>
+            <label class="sub">Sort <select id="tbSort">
+              <option value="az">A to Z</option><option value="color">Color</option>
+              <option value="new">Newest first</option><option value="old">Oldest first</option>
+              <option value="random">Random</option></select></label>
+            <button class="ghost" type="button" id="tbShuffle" hidden>Shuffle again</button>
+          </div>
+          <p class="tb-count" id="tbCount" aria-live="polite"></p>
+          <div class="tb-grid" id="tbGrid"></div>
+        </div>
+      </div>
+    </section>
+    <dialog class="tbc" id="tbConfirm" aria-labelledby="tbcTitle">
+      <h2 id="tbcTitle" style="margin:0"></h2>
+      <div class="tbc-pair" id="tbcPair"></div>
+      <p class="sub" id="tbcNote"></p>
+      <div class="tbc-acts">
+        <button class="ghost" type="button" id="tbcCancel">Cancel</button>
+        <button class="go" type="button" id="tbcUse"></button>
+      </div>
+    </dialog>
     </div>
   </main>
+  <!-- §923: one category's picture, opened from its name on the Categories page. -->
+  <dialog class="ctd" id="ctDlg" aria-labelledby="ctdTitle">
+    <div class="ctd-in">
+      <div class="ctd-head">
+        <div style="min-width:0"><div class="ctd-crumb" id="ctdCrumb"></div><h2 class="ctd-title" id="ctdTitle"></h2></div>
+        <button class="ctd-x" type="button" id="ctdClose" aria-label="Close">✕</button>
+      </div>
+      <div class="ctd-body">
+        <div class="ctd-frame" id="ctdFrame"></div>
+        <div class="ctd-meta" id="ctdMeta"></div>
+      </div>
+      <div class="ctd-acts">
+        <button class="go" type="button" id="ctdUpload">Upload a thumbnail</button>
+        <button class="ghost" type="button" id="ctdChoose">Choose from existing thumbnails</button>
+        <input type="file" id="ctdFile" accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
+      <div class="ctd-status" id="ctdStatus" role="status" aria-live="polite"></div>
+    </div>
+  </dialog>
 </div>
 
+<script src="/admin/thumb-logic.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1033,6 +1226,37 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+  // Retire an episode (§903): find kept episodes by words, retire one.
+  function findToRetire(ev) {
+    if (ev) ev.preventDefault();
+    var box = document.getElementById("retireList");
+    var words = (document.getElementById("retireWords").value || "").trim();
+    if (!words) { box.innerHTML = ""; return; }
+    box.textContent = "Looking…";
+    api("/api/admin/episodes/find?q=" + encodeURIComponent(words)).then(function (j) {
+      var rows = j.episodes || [];
+      if (!rows.length) { box.innerHTML = '<p class="sub">Nothing kept matches.</p>'; return; }
+      box.innerHTML = rows.map(function (r) {
+        return '<div class="retire-row"><b>' + esc(r.title || r.query) + '</b> <span class="sub">' +
+          esc(r.origin || "tap") + " · " + fmt(r.words) + " words, about " + fmt(r.seconds) + " s · " +
+          fmt(r.plays) + " plays · " + when(r.created) + '</span><div class="sub">' + esc(r.query) +
+          '</div><div class="sub">Ends: “…' + esc(r.ends) + '”</div>' +
+          '<button class="btn" type="button" data-retire="' + esc(r.key) + '">Retire</button></div>';
+      }).join("");
+    }).catch(function (e) { box.textContent = "Could not search: " + e.message; });
+  }
+  document.addEventListener("submit", function (ev) {
+    if (ev.target && ev.target.id === "retireFind") findToRetire(ev);
+  });
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("[data-retire]");
+    if (!b) return;
+    if (!window.confirm("Retire this episode? The next tap writes it again.")) return;
+    b.disabled = true;
+    api("/api/admin/episodes/retire", { key: b.getAttribute("data-retire") }).then(function () {
+      b.textContent = "Retired";
+    }).catch(function (e) { b.disabled = false; window.alert("Could not retire it: " + e.message); });
+  });
   function api(path, body, method) {
     var headers = { "Accept": "application/json" };
     if (body) headers["Content-Type"] = "application/json";
@@ -1509,8 +1733,8 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     }
     var html = tile("Agents per episode · " + c.days + " days", c.agents || {}) +
       tile("Claude per episode · " + c.days + " days", c.claude || {}) +
-      '<div class="kpi cost"><span>Nightly agent jobs</span><b>' + num(c.nightly_usd_per_month, "USD") +
-      '</b><em>a month at this rate · any volume</em></div>';
+      '<div class="kpi cost"><span>Nightly jobs</span><b>' + num(c.nightly_usd_per_month, "USD") +
+      '</b><em>agents and the category screen · a month at this rate · any volume</em></div>';
     $("kpis").insertAdjacentHTML("beforeend", html);
     $("keithCost").innerHTML = '<div class="kpis">' + html + '</div><p class="sub">' +
       Number(c.episodes || 0).toLocaleString() + ' episodes written in ' + c.days + ' days. ' + esc(c.note || "") + '</p>' +
@@ -1533,7 +1757,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     var rows = row("¢ per episode", function (d) { return d.cents_per_episode == null ? '—' : d.cents_per_episode.toFixed(2) + '¢'; }, "costday-total") +
       row("Episodes written", function (d) { return Number(d.episodes || 0).toLocaleString(); }) +
       row("Claude, all", function (d) { return usd(d.claude_usd); }) +
-      row("less nightly agents", function (d) { return d.nightly_usd ? '−' + usd(d.nightly_usd) : '—'; });
+      row("less nightly jobs", function (d) { return d.nightly_usd ? '−' + usd(d.nightly_usd) : '—'; });
     rows += top.map(function (s) { return row(s, function (d) { return usd((d.sources || {})[s] || 0); }); }).join("");
     if (rest.length) rows += row("other (" + rest.length + ")", function (d) {
       return usd(rest.reduce(function (t, s) { return t + ((d.sources || {})[s] || 0); }, 0)); });
@@ -1970,8 +2194,11 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         document.title = "FAM Admin · " + el.getAttribute("data-title");
       }
     });
+    // A page opened from another (data-from, §923) keeps that page lit.
+    var pageEl = document.querySelector('[data-page="' + name + '"]');
+    var lit = (pageEl && pageEl.getAttribute("data-from")) || name;
     Array.prototype.forEach.call(document.querySelectorAll("[data-nav]"), function (a) {
-      var on = a.getAttribute("data-nav") === name;
+      var on = a.getAttribute("data-nav") === lit;
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
@@ -1979,6 +2206,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     if (name === "overview") drawChart(series);
     if (name === "quality" && !$("main").hidden) loadQuality();
     if (name === "categories" && !$("main").hidden) loadCategories();
+    if (name === "thumbs" && !$("main").hidden) tbLoad();
     if (name === "egan" && !$("main").hidden) loadEgan();
     window.scrollTo(0, 0);
   }
@@ -2018,6 +2246,13 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     $("dot").className = "dot " + (live ? "live" : "off"); $("state").textContent = text;
   }
   var chipsDrawn = false;
+  // New team logos waiting for a yes or a no (§905), beside the menu's link.
+  function drawLogosWaiting(n) {
+    var el = $("logosWaiting");
+    el.hidden = !n;
+    el.textContent = n ? "· " + n + " waiting" : "";
+  }
+
   function load() {
     return api("/api/admin/tracker").then(function (s) {
       var first = $("main").hidden;
@@ -2042,6 +2277,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       loadKeith();
       drawRouting(s.routing);
       drawListens(s.listens);
+      drawLogosWaiting(s.logos_waiting);
       drawErrors(s.pipeline_errors);
       drawSteps(s.pipeline_errors);
       drawRefusals(s.pipeline_errors);
@@ -2060,7 +2296,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       loadReports();
       loadVoices();
       loadAgents();
-      loadSay(); loadHard();
+      loadSay(); loadHard(); loadResidue();
       return api("/api/admin/schema").then(function (x) { drawStores(x.stores || []); });
     }).catch(function (e) {
       if (e.status === 404) {
@@ -2224,6 +2460,57 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       $("qNodes").innerHTML = '<tr><td>Could not load: ' + esc(e.message) + '</td></tr>';
     });
   }
+  // The listening sheet (§948): twelve episodes, six yes / no questions.
+  var listenQuestions = [];
+  function loadListening() {
+    $("listenState").textContent = "Loading…";
+    return api("/api/admin/quality/listening").then(function (d) {
+      listenQuestions = d.questions || [];
+      var so = d.so_far || {}, names = Object.keys(so);
+      $("listenSoFar").innerHTML = names.length ? '<div class="tbl"><table><tr><th>So far</th>' +
+        listenQuestions.map(function (q) { return '<th>' + esc(q.metric.replace("listen_", "")) + '</th>'; }).join("") + '</tr>' +
+        names.map(function (n) {
+          return '<tr><td>' + esc(n) + '</td>' + listenQuestions.map(function (q) {
+            var c = so[n][q.metric]; return '<td class="n">' + (c ? Math.round(c.share * 100) + "% of " + c.answered : "-") + '</td>';
+          }).join("") + '</tr>';
+        }).join("") + '</table></div>' : "";
+      $("listenSheet").innerHTML = (d.surfaces || []).map(function (s) {
+        return '<h3>' + esc(s.label) + '</h3>' + (s.episodes.length ? s.episodes.map(function (e) {
+          var src = "/api/audio?fmt=wav&cached_only=1&review=1&surface=other&minutes=" + encodeURIComponent(e.minutes || 1) +
+            "&q=" + encodeURIComponent(e.query || "") + "&episode=" + encodeURIComponent(e.episode);
+          return '<div class="vrow sayrow" data-listen="' + esc(e.episode) + '"><div class="sayname"><b>' + esc(e.title || e.query) +
+            '</b> <span class="faint">' + esc(e.origin) + ' · ' + e.minutes + ' min</span></div>' +
+            '<audio controls preload="none" src="' + esc(src) + '"></audio>' +
+            listenQuestions.map(function (q) {
+              return '<p class="sub">' + esc(q.question) + ' <label><input type="radio" name="' + esc(e.episode + q.metric) +
+                '" data-lq="' + esc(q.metric) + '" value="yes"> yes</label> <label><input type="radio" name="' + esc(e.episode + q.metric) +
+                '" data-lq="' + esc(q.metric) + '" value="no"> no</label></p>';
+            }).join("") + '<button class="go" type="button" data-listen-save="' + esc(e.episode) + '">Save answers</button> <span class="sub" data-listen-saved></span></div>';
+        }).join("") : '<p class="sub">Nothing kept here that you have not answered.</p>');
+      }).join("");
+      $("listenState").textContent = "";
+    }).catch(function (e) { $("listenState").textContent = e.message; });
+  }
+  $("listenLoad").addEventListener("click", loadListening);
+  $("weeklyLoad").addEventListener("click", function () {
+    $("weeklyLoad").disabled = true;
+    api("/api/admin/script-audit/weekly").then(function (r) {
+      $("weeklyText").value = r.markdown; $("weeklyText").hidden = false; $("weeklyText").select();
+    }).catch(function (e) { $("weeklyText").value = e.message; $("weeklyText").hidden = false; })
+      .then(function () { $("weeklyLoad").disabled = false; });
+  });
+  $("listenSheet").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-listen-save]"); if (!b) return;
+    var row = b.closest("[data-listen]"), answers = {};
+    Array.prototype.forEach.call(row.querySelectorAll("input[data-lq]:checked"), function (i) {
+      answers[i.getAttribute("data-lq")] = i.value === "yes";
+    });
+    var out = row.querySelector("[data-listen-saved]");
+    if (!Object.keys(answers).length) { out.textContent = "Answer at least one."; return; }
+    api("/api/admin/quality/listening", { episode: b.getAttribute("data-listen-save"), answers: answers })
+      .then(function (r) { out.textContent = "Saved " + r.kept + "."; })
+      .catch(function (e) { out.textContent = e.message; });
+  });
   function drawToScore(rows) {
     $("qToScore").innerHTML = '<tr><th>Episode</th><th>From</th><th>Min</th><th>Graded</th></tr>'
       + (rows.length ? rows.map(function (r) {
@@ -2446,7 +2733,8 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         + (n.episodes !== n.total ? "; " + n.episodes + " filed here" : "")
         + (n.total ? "\nWritten by: " + ctWho(n.origins, true) : "");
       var inner = n.total ? Math.round(width * heard / n.total) : 0;
-      var cells = CT_CHEV + '<span class="ct-name">' + ctMark(n.label || n.id, q) + grown + '</span>'
+      var cells = CT_CHEV + '<span class="ct-name" data-cat="' + esc(n.id) + '" role="button" tabindex="0" title="'
+        + esc((n.label || n.id) + ": open its thumbnail") + '">' + ctMark(n.label || n.id, q) + grown + '</span>'
         + '<span class="ct-kids">' + (it.kids.length ? it.kids.length : "") + '</span>'
         + '<span class="ct-bar made"><i style="width:' + width + '%"></i>' + (inner ? '<b style="width:' + Math.max(3, inner) + '%"></b>' : '') + '</span>'
         + '<span class="ct-n' + (n.total ? "" : " zero") + '">' + n.total + '</span>'
@@ -2480,7 +2768,8 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       var here = f.episodes ? ' · ' + fmt(f.episodes) + ' at the facet itself' : "";
       var fh = f.heard_total || 0;
       return '<article class="ct-facet" id="ct-' + esc(f.id) + '" style="--c:' + (CT_COLOURS[f.id] || "#A79EBA") + '">'
-        + '<header><span class="ct-swatch"></span><h3>' + ctMark(f.label, q) + '</h3>'
+        + '<header><span class="ct-swatch"></span><h3 data-cat="' + esc(f.id) + '" role="button" tabindex="0" title="'
+        + esc(f.label + ": open its thumbnail") + '">' + ctMark(f.label, q) + '</h3>'
         + '<span class="ct-meta">' + fmt(f.size) + ' categories · ' + fmt(f.total) + ' made · ' + fmt(fh) + ' heard'
         + (f.total ? ' (' + Math.round(100 * fh / f.total) + '%)' : '') + here + '</span></header>'
         + (f.total ? '<p class="ct-who">Written by ' + ctWho(f.origins) + '</p>' : '')
@@ -2505,6 +2794,450 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     drawTree();
   });
   $("ctToggle").addEventListener("click", function () { ctAllOpen = !ctAllOpen; drawTree(); });
+  // ------------------------------------------ one category's thumbnail (§923)
+  // A category's name opens its picture in a dialog; the chevron still opens
+  // the branch. The open category is in the address (?category=), so a reload
+  // keeps it and the thumbnail browser can come back to it.
+  var CTD = { node: "", state: null, opener: null, undo: null, undoTimer: null, busy: false };
+  var CTD_UNDO_MS = 10000;
+  var CTD_MIME = { "image/webp": "WebP", "image/jpeg": "JPEG", "image/png": "PNG" };
+  function ctdParams() { return new URLSearchParams(location.search); }
+  function ctdSetParam(name, value) {
+    var p = ctdParams();
+    if (value) p.set(name, value); else p.delete(name);
+    var qs = p.toString();
+    history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+  }
+  function ctdDate(ts) {
+    if (!ts) return "Date unknown";
+    return "Added " + new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+  // The upload gate in the browser (P5): the server's spec, the server's
+  // sentences, the server's order of checks. The server checks again.
+  var FT = window.FAMThumbs;
+  function ctdMessage(code, m, spec) { return FT.message(code, m, spec); }
+  function ctdCheck(file, spec) {
+    function out(v) { v.message = v.ok ? "" : FT.message(v.code, v.measured, spec); return v; }
+    if (file.size > spec.max_bytes || !file.size) return Promise.resolve(out(FT.checkHead(file.size, new Uint8Array(0), spec)));
+    return file.slice(0, 1024).arrayBuffer().then(function (buf) {
+      var head = FT.checkHead(file.size, new Uint8Array(buf), spec);
+      if (!head.ok) return out(head);
+      var m = head.measured;
+      return new Promise(function (resolve) {
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          m.width = img.naturalWidth; m.height = img.naturalHeight;
+          // A type only the server can name goes to the server to be named.
+          resolve(m.type ? out(FT.checkSize(m, spec)) : { ok: true, measured: m });
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); resolve(out({ ok: false, code: "unreadable", measured: m })); };
+        img.src = url;
+      });
+    });
+  }
+  function ctdStatus(text, kind, undo) {
+    var box = $("ctdStatus");
+    clearTimeout(CTD.undoTimer);
+    box.className = "ctd-status" + (kind ? " " + kind : "");
+    box.innerHTML = esc(text) + (undo ? ' <button type="button" id="ctdUndo">Undo</button>' : "");
+    CTD.undo = undo || null;
+    if (undo) CTD.undoTimer = setTimeout(function () {
+      var b = $("ctdUndo"); if (b) b.remove();
+      CTD.undo = null;
+    }, CTD_UNDO_MS);
+  }
+  function ctdDraw(st) {
+    CTD.state = st;
+    var crumbs = st.path.slice(0, -1).map(function (p) { return p.label; }).join(" › ");
+    $("ctdCrumb").textContent = crumbs || (st.is_facet ? "Facet" : "");
+    $("ctdCrumb").title = crumbs;
+    $("ctdTitle").textContent = st.label;
+    $("ctdTitle").title = st.label;
+    var t = st.thumbnail, inh = st.inherited, frame = $("ctdFrame");
+    frame.className = "ctd-frame" + (!t && inh ? " inherited" : "");
+    if (t) {
+      frame.style.aspectRatio = t.width && t.height ? t.width + " / " + t.height : "";
+      frame.innerHTML = '<img alt="' + esc("Thumbnail for " + st.label) + '" src="' + esc(t.url) + '">';
+    } else if (inh) {
+      frame.style.aspectRatio = "";
+      frame.innerHTML = '<img alt="' + esc("Thumbnail inherited from " + inh.label) + '" src="' + esc(inh.url) + '">';
+    } else {
+      frame.style.aspectRatio = "";
+      frame.textContent = "No thumbnail yet";
+    }
+    var meta = [];
+    if (t) {
+      meta.push('<b>' + t.width + '×' + t.height + ' · ' + esc(CTD_MIME[t.mime] || t.mime) + '</b>');
+      meta.push('<span>' + esc(ctdDate(t.created_at)) + '</span>');
+      var n = st.also_used_by.length;
+      if (n) meta.push('<span><abbr title="' + esc("Also on: " + st.also_used_by.map(function (o) { return o.label; }).join(", ")
+        + ". Uploading or choosing a new thumbnail here does not change them; they keep this one.") + '">Also used by '
+        + n + ' other categor' + (n === 1 ? "y" : "ies") + '</abbr></span>');
+    } else if (inh) {
+      meta.push('<span class="tag">Inherited</span>');
+      meta.push('<span>Inherited from <b>' + esc(inh.label) + '</b>. Uploading or choosing sets this category’s own thumbnail.</span>');
+    } else {
+      meta.push('<span>Nothing is set here and nothing above it has a thumbnail to borrow.</span>');
+    }
+    if (st.pending_review) meta.push('<span>A new painted picture is waiting for review on the <a href="/admin/thumbnails">Thumbnails page</a>.</span>');
+    if (st.status && st.status !== "approved" && !t) meta.push('<span>Its own picture is <b>' + esc(st.status) + '</b> on the <a href="/admin/thumbnails">Thumbnails page</a>.</span>');
+    if (st.extras.length) {
+      meta.push('<span>' + st.extras.length + ' more picture' + (st.extras.length === 1 ? "" : "s")
+        + ' on this category, managed on the <a href="/admin/thumbnails">Thumbnails page</a>:</span>'
+        + '<span class="ctd-extras">' + st.extras.map(function (x) { return '<img alt="" loading="lazy" src="' + esc(x.url) + '">'; }).join("") + '</span>');
+    }
+    $("ctdMeta").innerHTML = meta.join("");
+  }
+  function ctdBusy(on) {
+    CTD.busy = on;
+    $("ctdUpload").disabled = on; $("ctdChoose").disabled = on;
+    $("ctdUpload").setAttribute("aria-busy", on ? "true" : "false");
+  }
+  function ctdGone() {
+    ctdStatus("This category no longer exists.", "err");
+    setTimeout(function () { if ($("ctDlg").open) $("ctDlg").close(); }, 1600);
+  }
+  function ctdOpen(id, opener) {
+    CTD.node = id;
+    CTD.opener = opener || null;
+    ctdSetParam("category", id);
+    $("ctdCrumb").textContent = ""; $("ctdTitle").textContent = id; $("ctdMeta").innerHTML = "";
+    $("ctdFrame").textContent = "Loading…";
+    ctdStatus("");
+    ctdBusy(false);
+    if (!$("ctDlg").open) $("ctDlg").showModal();
+    return api("/api/admin/categories/thumbnail?node=" + encodeURIComponent(id)).then(function (st) {
+      if (CTD.node === id) ctdDraw(st);
+      return st;
+    }).catch(function (e) {
+      if (e.status === 404) ctdGone(); else ctdStatus("Couldn't load it. Try again.", "err");
+    });
+  }
+  $("ctDlg").addEventListener("close", function () {
+    clearTimeout(CTD.undoTimer);
+    ctdSetParam("category", "");
+    var back = CTD.opener && document.body.contains(CTD.opener) ? CTD.opener
+      : document.querySelector('#ctGrid [data-cat="' + (window.CSS && CSS.escape ? CSS.escape(CTD.node) : CTD.node) + '"]');
+    CTD.node = ""; CTD.state = null;
+    if (back) back.focus();
+  });
+  $("ctdClose").addEventListener("click", function () { $("ctDlg").close(); });
+  $("ctDlg").addEventListener("click", function (ev) { if (ev.target === $("ctDlg")) $("ctDlg").close(); });
+  // The name is inside the row's <summary>: stop its click toggling the branch.
+  $("ctGrid").addEventListener("click", function (ev) {
+    var el = ev.target.closest("[data-cat]");
+    if (!el) return;
+    ev.preventDefault();
+    ctdOpen(el.getAttribute("data-cat"), el);
+  });
+  $("ctGrid").addEventListener("keydown", function (ev) {
+    var el = ev.target.closest && ev.target.closest("[data-cat]");
+    if (!el || (ev.key !== "Enter" && ev.key !== " ")) return;
+    ev.preventDefault();
+    ctdOpen(el.getAttribute("data-cat"), el);
+  });
+  $("ctdUpload").addEventListener("click", function () { if (!CTD.busy) $("ctdFile").click(); });
+  $("ctdChoose").addEventListener("click", function () {
+    var node = CTD.node;
+    $("ctDlg").close();
+    var p = new URLSearchParams(location.search);
+    p.delete("category"); p.delete("undo"); p.delete("scope"); p.delete("q");
+    p.set("for", node);
+    history.replaceState(history.state, "", location.pathname + "?" + p.toString() + location.hash);
+    location.hash = "thumbs";
+  });
+  $("ctdFile").addEventListener("change", function () {
+    var file = this.files && this.files[0], node = CTD.node, spec = CTD.state && CTD.state.spec;
+    this.value = "";
+    if (!file || !spec) return;
+    ctdCheck(file, spec).then(function (v) {
+      if (!v.ok) { ctdStatus(v.message, "err"); return; }
+      ctdBusy(true);
+      ctdStatus("Uploading…");
+      var reader = new FileReader();
+      reader.onerror = function () { ctdBusy(false); ctdStatus(ctdMessage("unreadable", {}, spec), "err"); };
+      reader.onload = function () {
+        api("/api/admin/categories/thumbnail/upload", { node: node, filename: file.name, image: reader.result })
+          .then(function (j) {
+            ctdBusy(false);
+            if (CTD.node !== node) return;
+            ctdDraw(j.category);
+            ctdStatus(j.reused ? "This image was already in the library, so it was reused." : "Thumbnail replaced.", "ok", j.history_id);
+          })
+          .catch(function (e) {
+            ctdBusy(false);
+            if (e.status === 404) ctdGone();
+            else if (e.status === 422) ctdStatus(e.message, "err");
+            else ctdStatus("Couldn't save. Try again.", "err");
+          });
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+  $("ctdStatus").addEventListener("click", function (ev) {
+    if (!ev.target.closest("#ctdUndo") || !CTD.undo) return;
+    var node = CTD.node, hid = CTD.undo;
+    ctdBusy(true);
+    api("/api/admin/categories/thumbnail", { node: node, undo: hid }, "PUT").then(function (j) {
+      ctdBusy(false);
+      if (CTD.node !== node) return;
+      ctdDraw(j.category);
+      ctdStatus("Undone. The previous thumbnail is back.", "ok");
+    }).catch(function (e) {
+      ctdBusy(false);
+      ctdStatus(e.status === 409 ? e.message : "Couldn't undo. Try again.", "err");
+    });
+  });
+  // ------------------------------------------------- thumbnail browser (§923)
+  // Every thumbnail in the library, to choose one for the category in ?for=.
+  // The whole library arrives in one request and is searched, scoped, sorted
+  // and shuffled here (the plan's P4); pictures load as they scroll in.
+  // Scope (?scope=), search (?q=) and sort (?sort=, and remembered) are in
+  // the address so a reload keeps them.
+  var TB = { node: "", cat: null, items: [], byId: {}, info: {}, rail: [], scope: "", q: "", sort: "az",
+             seed: 0, open: {}, history: [], searchTimer: null, picked: null, showBest: false, shown: [], drawn: 0 };
+  var TB_SORT_KEY = "fam.admin.thumbSort";
+  var TB_CARET = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function tbLabel(id) { return FT.label(TB.info, id); }
+  function tbSorted(list) { return FT.sort(list, TB.sort, TB.seed); }
+  function tbDate(ts) { return ts ? new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Date unknown"; }
+  function tbCurrentId() { return TB.cat && TB.cat.thumbnail ? TB.cat.thumbnail.id : ""; }
+  function tbTile(it, why) {
+    var cur = it.id === tbCurrentId(), n = (it.used_by || []).length;
+    var tip = it.title + "\n" + it.width + "×" + it.height + " · " + tbDate(it.created_at)
+      + (n ? "\nUsed by " + (it.used_by || []).map(tbLabel).join(", ") : "\nUnused");
+    return '<button type="button" class="tb-tile" data-tb="' + esc(it.id) + '"' + (cur ? ' disabled aria-disabled="true"' : "")
+      + ' title="' + esc(tip) + '"><span class="tb-img"><img alt="" loading="lazy" decoding="async" src="' + esc(it.preview_url)
+      + '" onerror="this.parentNode.classList.add(\'broken\');this.parentNode.insertAdjacentText(\'beforeend\',this.alt||\'\')">'
+      + '</span><span class="tb-t">' + esc(it.title) + '</span>'
+      + (why ? '<span class="tb-why">' + esc(why) + '</span>' : "")
+      + '<span class="tb-b">' + (cur ? '<span class="tb-cur">Current</span>' : "")
+      + '<span>' + (n ? "Used by " + n : "Unused") + '</span></span></button>';
+  }
+  function tbScopeName(scope) {
+    if (!scope || scope === "all") return "";
+    if (scope === "unused") return "Not used anywhere";
+    return tbLabel(scope);
+  }
+  function tbDrawRail() {
+    var counts = FT.counts(TB.items);
+    function ent(id, label, cls, caret) {
+      var n = counts[id] || 0;
+      return '<div class="tb-ent' + (cls ? " " + cls : "") + (n ? "" : " zero") + '">' + (caret || "")
+        + '<button type="button" class="sel" data-scope="' + esc(id) + '"' + (TB.scope === id ? ' aria-current="true"' : "")
+        + ' title="' + esc(label) + '"><span>' + esc(label) + '</span><em>' + n + '</em></button></div>';
+    }
+    var html = '<li>' + ent("all", "All thumbnails", "top") + '</li>';
+    TB.rail.forEach(function (f) {
+      var open = !!TB.open[f.id];
+      var caret = '<button type="button" class="tb-caret" data-open="' + esc(f.id) + '" aria-expanded="' + open
+        + '" aria-label="' + esc((open ? "Close " : "Open ") + tbLabel(f.id)) + '">' + TB_CARET + '</button>';
+      html += '<li>' + ent(f.id, tbLabel(f.id), "top", caret)
+        + (open ? '<ul>' + f.kids.map(function (k) { return '<li>' + ent(k, tbLabel(k)) + '</li>'; }).join("") + '</ul>' : "")
+        + '</li>';
+    });
+    html += '<li>' + ent("unused", "Not used anywhere", "top") + '</li>';
+    $("tbRail").innerHTML = html;
+  }
+  function tbDrawGrid() {
+    var words = FT.words(TB.q), scope = TB.scope, name = tbScopeName(scope);
+    $("tbQ").placeholder = name ? "Search within " + name + "…" : "Search all thumbnails…";
+    $("tbClear").hidden = !TB.q;
+    $("tbShuffle").hidden = TB.sort !== "random";
+    if (!TB.items.length) {
+      $("tbCount").textContent = "";
+      $("tbGrid").innerHTML = '<div class="tb-empty">No thumbnails yet. <a href="#" id="tbToUpload">Go back and upload one</a>.</div>';
+      return;
+    }
+    var shown = tbSorted(TB.items.filter(function (it) { return FT.inScope(it, scope) && FT.matches(it, words); }));
+    $("tbCount").textContent = shown.length + " thumbnail" + (shown.length === 1 ? "" : "s") + " in " + (name || "the library")
+      + (TB.q ? ' matching "' + TB.q.trim() + '"' : "");
+    if (!shown.length) {
+      $("tbGrid").innerHTML = '<div class="tb-empty">' + (TB.q ? 'No thumbnails match ‘' + esc(TB.q.trim()) + '’ in ' + esc(name || "the library") + '.'
+        : 'Nothing in ' + esc(name) + ' yet.')
+        + (scope && scope !== "all" ? ' <button type="button" class="ghost" id="tbAll">Search all thumbnails</button>' : "") + '</div>';
+      return;
+    }
+    // Drawn a batch at a time as the grid scrolls (TB_BATCH), so a keystroke
+    // over a thousand pictures redraws a page of tiles, not all of them.
+    TB.shown = shown; TB.drawn = 0;
+    $("tbGrid").innerHTML = "";
+    tbMore();
+  }
+  var TB_BATCH = 120;
+  function tbMore() {
+    var grid = $("tbGrid"), next = TB.shown.slice(TB.drawn, TB.drawn + TB_BATCH);
+    var old = grid.querySelector(".tb-more");
+    if (old) old.remove();
+    grid.insertAdjacentHTML("beforeend", next.map(function (it) { return tbTile(it); }).join(""));
+    TB.drawn += next.length;
+    if (TB.drawn < TB.shown.length) {
+      grid.insertAdjacentHTML("beforeend", '<div class="tb-more" aria-hidden="true"></div>');
+      tbWatch.observe(grid.querySelector(".tb-more"));
+    }
+  }
+  var tbWatch = "IntersectionObserver" in window ? new IntersectionObserver(function (seen) {
+    seen.forEach(function (e) { if (e.isIntersecting) { tbWatch.unobserve(e.target); tbMore(); } });
+  }, { rootMargin: "800px 0px" }) : { observe: function () { while (TB.drawn < TB.shown.length) tbMore(); }, unobserve: function () {} };
+  function tbSaveAddress() {
+    var p = new URLSearchParams(location.search);
+    p.delete("category"); p.delete("undo");
+    p.set("for", TB.node);
+    if (TB.scope) p.set("scope", TB.scope); else p.delete("scope");
+    if (TB.q) p.set("q", TB.q); else p.delete("q");
+    p.set("sort", TB.sort);
+    history.replaceState(history.state, "", location.pathname + "?" + p.toString() + location.hash);
+  }
+  function tbDraw() { tbDrawRail(); tbDrawGrid(); tbDrawBest(); tbSaveAddress(); }
+  function tbDrawFor() {
+    var c = TB.cat, t = c.thumbnail;
+    var crumbs = c.path.map(function (p) { return p.label; }).join(" › ");
+    $("tbFor").innerHTML = (t ? '<img alt="" src="' + esc(t.url) + '">' : c.inherited ? '<img alt="" style="opacity:.7" src="' + esc(c.inherited.url) + '">'
+      : '<span class="tb-none">No thumbnail</span>')
+      + '<div style="min-width:0"><p class="eyebrow">Choosing a thumbnail for</p><b title="' + esc(c.label) + '">' + esc(c.label)
+      + '</b><small title="' + esc(crumbs) + '">' + esc(crumbs) + '</small></div>';
+  }
+  function tbLoad() {
+    var p = new URLSearchParams(location.search), node = p.get("for") || "";
+    if (!node) { tbLeave(""); return; }
+    TB.node = node;
+    TB.scope = p.get("scope") || "";
+    TB.q = p.get("q") || "";
+    TB.sort = p.get("sort") || localStorage.getItem(TB_SORT_KEY) || "az";
+    if (FT.SORTS.indexOf(TB.sort) < 0) TB.sort = "az";
+    TB.seed = parseInt(sessionStorage.getItem("fam.admin.thumbSeed") || "0", 10) || (Date.now() & 0x7fffffff);
+    sessionStorage.setItem("fam.admin.thumbSeed", String(TB.seed));
+    $("tbQ").value = TB.q; $("tbSort").value = TB.sort;
+    $("tbGrid").innerHTML = '<div class="tb-empty">Loading the library…</div>';
+    $("tbFor").innerHTML = ""; $("tbRail").innerHTML = ""; $("tbBestCard").hidden = true;
+    Promise.all([api("/api/admin/categories/thumbnail?node=" + encodeURIComponent(node)),
+                 api("/api/admin/thumbnail-library?for=" + encodeURIComponent(node)),
+                 ctData ? Promise.resolve(ctData) : api("/api/admin/categories/tree")])
+      .then(function (got) {
+        if (TB.node !== node) return;
+        TB.cat = got[0]; TB.history = got[1].history || [];
+        if (!ctData) ctData = got[2];
+        var idx = FT.index(got[2]);
+        TB.info = idx.info; TB.rail = idx.rail;
+        TB.items = got[1].items || [];
+        TB.byId = {};
+        TB.items.forEach(function (it) { TB.byId[it.id] = it; FT.place(it, TB.info); });
+        var facet = (TB.info[node] || {}).facet || "";
+        if (!TB.scope) TB.scope = facet || "all";
+        TB.open = {};
+        if (facet) TB.open[facet] = true;
+        var sel = TB.info[TB.scope];
+        if (sel && sel.facet) TB.open[sel.facet] = true;
+        tbDrawFor();
+        tbDraw();
+      })
+      .catch(function (e) {
+        if (e.status === 404) { tbLeave(""); return; }
+        $("tbGrid").innerHTML = '<div class="tb-empty">Could not load the library: ' + esc(e.message) + '</div>';
+      });
+  }
+  // Back to the Categories page with the popup open on the same category,
+  // and Undo when a thumbnail was just chosen.
+  function tbLeave(node, undo) {
+    var p = new URLSearchParams(location.search);
+    ["for", "scope", "q", "sort"].forEach(function (k) { p.delete(k); });
+    if (node) p.set("category", node); else p.delete("category");
+    if (undo) p.set("undo", undo); else p.delete("undo");
+    var qs = p.toString();
+    history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + "#thumbs");
+    TB.node = "";
+    location.hash = "categories";
+  }
+  $("tbBack").addEventListener("click", function () { tbLeave(TB.node); });
+  $("tbRail").addEventListener("click", function (ev) {
+    var c = ev.target.closest("[data-open]");
+    if (c) { var id = c.getAttribute("data-open"); TB.open[id] = !TB.open[id]; tbDrawRail(); return; }
+    var b = ev.target.closest("[data-scope]");
+    if (!b) return;
+    TB.scope = b.getAttribute("data-scope");
+    if (TB.info[TB.scope] && !TB.info[TB.scope].l1) TB.open[TB.scope] = true;
+    tbDraw();
+  });
+  $("tbQ").addEventListener("input", function () {
+    var v = this.value;
+    clearTimeout(TB.searchTimer);
+    TB.searchTimer = setTimeout(function () { TB.q = v; tbDrawGrid(); tbDrawBest(); tbSaveAddress(); }, 150);
+  });
+  $("tbClear").addEventListener("click", function () { $("tbQ").value = ""; TB.q = ""; tbDrawGrid(); tbDrawBest(); tbSaveAddress(); $("tbQ").focus(); });
+  $("tbSort").addEventListener("change", function () {
+    TB.sort = this.value;
+    try { localStorage.setItem(TB_SORT_KEY, TB.sort); } catch (e) { /* private mode */ }
+    tbDrawGrid(); tbSaveAddress();
+  });
+  $("tbShuffle").addEventListener("click", function () {
+    TB.seed = (TB.seed * 1103515245 + 12345 + Date.now()) & 0x7fffffff;
+    sessionStorage.setItem("fam.admin.thumbSeed", String(TB.seed));
+    tbDrawGrid();
+  });
+  $("tbGrid").addEventListener("click", function (ev) {
+    if (ev.target.closest("#tbAll")) { TB.scope = "all"; tbDraw(); return; }
+    if (ev.target.closest("#tbToUpload")) { ev.preventDefault(); tbLeave(TB.node); return; }
+    tbPick(ev);
+  });
+  $("tbBest").addEventListener("click", function (ev) {
+    if (ev.target.closest("#tbShowBest")) { TB.showBest = true; tbDrawBest(); return; }
+    tbPick(ev);
+  });
+  function tbPick(ev) {
+    var b = ev.target.closest("[data-tb]");
+    if (!b || b.disabled) return;
+    var it = TB.byId[b.getAttribute("data-tb")], c = TB.cat;
+    if (!it) return;
+    TB.picked = it;
+    var cur = c.thumbnail;
+    $("tbcTitle").textContent = "Use this thumbnail for " + c.label + "?";
+    $("tbcPair").innerHTML = '<figure>' + (cur ? '<img alt="" src="' + esc(cur.url) + '">' : '<span class="tb-none">No thumbnail</span>')
+      + '<figcaption>Now</figcaption></figure><figure><img alt="" src="' + esc(it.url) + '"><figcaption>New: ' + esc(it.title) + '</figcaption></figure>';
+    var n = (it.used_by || []).length;
+    $("tbcNote").textContent = n ? "Used by " + n + " categor" + (n === 1 ? "y" : "ies") + ": " + it.used_by.map(tbLabel).join(", ") + ". They keep it." : "Not used by any category yet.";
+    $("tbcUse").textContent = "Use for " + c.label;
+    $("tbcUse").disabled = false;
+    $("tbConfirm").showModal();
+  }
+  $("tbcCancel").addEventListener("click", function () { $("tbConfirm").close(); });
+  $("tbcUse").addEventListener("click", function () {
+    var it = TB.picked, node = TB.node;
+    if (!it) return;
+    this.disabled = true;
+    api("/api/admin/categories/thumbnail", { node: node, thumbnailId: it.id }, "PUT").then(function (j) {
+      $("tbConfirm").close();
+      tbLeave(node, j.history_id);
+    }).catch(function (e) {
+      $("tbcUse").disabled = false;
+      $("tbcNote").textContent = e.status === 404 ? e.message : "Couldn't save. Try again.";
+    });
+  });
+  // Best matches (the plan's D1, Section 10): ranked from the library, the
+  // tree and this category's history, each with the reason it is here.
+  // While searching it folds to one line so results sit under the box.
+  function tbDrawBest() {
+    var picks = TB.cat ? FT.best(TB.node, TB.items, TB.info, TB.history, tbCurrentId()) : [];
+    $("tbBestCard").hidden = !picks.length;
+    if (!picks.length) return;
+    if (!TB.q) TB.showBest = false;
+    if (TB.q && !TB.showBest) {
+      $("tbBest").innerHTML = '<button type="button" class="tb-bestline" id="tbShowBest">Show best matches (' + picks.length + ')</button>';
+      return;
+    }
+    $("tbBest").innerHTML = '<div class="tb-best">' + picks.map(function (p) { return tbTile(p.item, p.why); }).join("") + '</div>';
+  }
+  // Back from the thumbnail browser, or a reload: open the category again,
+  // with Undo if a thumbnail was just chosen there (?undo=<history id>).
+  function ctdFromAddress() {
+    var p = ctdParams(), id = p.get("category"), undo = p.get("undo");
+    if (!id || (CTD.node === id && $("ctDlg").open)) return;
+    if (undo) ctdSetParam("undo", "");
+    ctdOpen(id).then(function (st) {
+      if (st && undo) ctdStatus("Thumbnail replaced.", "ok", undo);
+    });
+  }
+
   $("ctSummary").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-ct]");
     var card = b && document.getElementById("ct-" + b.getAttribute("data-ct"));
@@ -2876,6 +3609,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
 
   function loadCategories() {
     loadTree();
+    ctdFromAddress();
     loadCtEdits();
     loadCandidates();
     loadGate();
@@ -3395,6 +4129,17 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     }).join("") : '<p class="sub">' + (v.scan && v.scan.at ? "Every word in recent episodes is in the dictionary or respelled." : "Scan recent episodes to list them.") + '</p>';
     if (sc.running) setTimeout(loadHard, 3000);
   }
+  // Symbols the voice was handed (§925).
+  function loadResidue() {
+    return api("/api/admin/voice-residue").then(function (v) {
+      var rows = v.tokens || [];
+      $("residueList").innerHTML = rows.length ? rows.map(function (x) {
+        return '<div class="vrow sayrow"><div class="sayname"><b>' + esc(x.token) + '</b> <span class="faint">' +
+          x.episodes + ' episode' + (x.episodes === 1 ? '' : 's') + '</span></div>' +
+          (x.query ? '<span class="hardex">' + esc(x.query) + '</span>' : '') + '</div>';
+      }).join("") : '<p class="sub">Nothing but words reached the voice in the last two weeks.</p>';
+    }).catch(function () {});
+  }
   function loadHard() {
     return api("/api/admin/hard-words").then(function (v) {
       hardRows = v.words || [];
@@ -3540,7 +4285,47 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   // How much feeling: the same words at several of the voice's settings,
   // one take a request so each draws as it arrives. Changes nothing.
   var feelInfo = null, feelRuns = [];
+  // Voice speed (§925): each proposed voice at 1.0 and at its new speed.
+  function loadSpeed() {
+    return api("/api/admin/voice/speed").then(function (d) {
+      var rows = d.voices || [];
+      $("speedList").innerHTML = rows.length ? rows.map(function (v) {
+        var speeds = [1.0, v.proposed];
+        return '<div class="vrow sayrow"><div class="sayname"><b>' + esc(v.label) + '</b> <span class="faint">' +
+          (v.in_bank ? (v.live !== 1 ? 'live at ' + v.live : 'not on') : 'not in this bank') + '</span></div>' +
+          '<div class="sayacts">' + speeds.map(function (x) {
+            return '<button class="ghost tiny" type="button" data-speed-voice="' + esc(v.voice) + '" data-speed="' + x + '"' +
+              (v.in_bank ? '' : ' disabled') + '>Hear at ' + x + '</button>';
+          }).join(" ") + '</div><div data-speed-out="' + esc(v.voice) + '"></div></div>';
+      }).join("") : '<p class="sub">No voice is waiting for a new speed.</p>';
+    }).catch(function () {});
+  }
+  $("speedList").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-speed-voice]"); if (!b) return;
+    var voice = b.getAttribute("data-speed-voice"), speed = parseFloat(b.getAttribute("data-speed"));
+    b.disabled = true; $("speedState").textContent = "Saying it in " + voice + " at " + speed + "…";
+    api("/api/admin/voice/speed", { voice: voice, speed: speed }).then(function (r) {
+      var out = document.querySelector('[data-speed-out="' + voice + '"]');
+      out.insertAdjacentHTML("beforeend", '<p class="sub">At ' + speed + ': ' + r.seconds + ' s, about ' + r.wpm +
+        ' words a minute <audio controls src="' + r.audio + '"></audio></p>');
+      $("speedState").textContent = "";
+    }).catch(function (e) { $("speedState").textContent = e.message; })
+      .then(function () { b.disabled = false; });
+  });
+  // Pauses (§931): the section gap and the silence after the close, heard.
+  $("pauseBtns").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-gap]"); if (!b) return;
+    var gap = parseFloat(b.getAttribute("data-gap")), tail = parseFloat(b.getAttribute("data-tail"));
+    b.disabled = true; $("pauseState").textContent = "Saying it with " + gap + " s between sections…";
+    api("/api/admin/voice/pause", { section_gap: gap, tail: tail }).then(function (r) {
+      $("pauseOut").insertAdjacentHTML("beforeend", '<p class="sub">' + gap + ' s between sections, ' + tail +
+        ' s after: ' + r.seconds + ' s <audio controls src="' + r.audio + '"></audio></p>');
+      $("pauseState").textContent = "";
+    }).catch(function (e) { $("pauseState").textContent = e.message; })
+      .then(function () { b.disabled = false; });
+  });
   function loadFeel() {
+    loadSpeed();
     return api("/api/admin/voice/expression").then(function (d) {
       feelInfo = d;
       $("feelVoice").innerHTML = (d.voices.length ? d.voices : [{ slug: "", label: "The built-in recording" }]).map(function (v) {

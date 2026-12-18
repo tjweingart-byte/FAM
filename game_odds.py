@@ -114,13 +114,47 @@ SLUG_LEAGUE = {"nfl": "nfl", "nba": "nba", "mlb": "mlb", "nhl": "nhl",
 DAY_SLACK = 1
 
 
+def moneyline(price: float) -> str:
+    """A side's chance as an American moneyline (§913, the owner 12.14.26:
+    "The moneyline for each team should be under the logo"): 0.71 ->
+    "-245", 0.29 -> "+245", an even 0.5 -> "+100". Polymarket's price is
+    the chance itself, so this is a conversion, never a sportsbook's line."""
+    p = float(price)
+    if not 0.0 < p < 1.0:
+        return ""
+    if p > 0.5:
+        return f"-{round(100 * p / (1 - p))}"
+    return f"+{round(100 * (1 - p) / p)}"
+
+
 def parse_event(event: dict, home: str, away: str) -> dict:
     """`{favourite, win_percent, spread, total}` (each optional) from one
-    Polymarket game event; {} when it holds nothing recognisable."""
+    Polymarket game event; {} when it holds nothing recognisable. Since
+    §913 also each side's moneyline (`home_moneyline`, `away_moneyline`),
+    the spread's side and points (`spread_side` "home"/"away",
+    `spread_points` "-3.5") and the total's number (`total_points`), so a
+    card can say them in its own short names."""
     if not isinstance(event, dict):
         return {}
     names = {nickname(home).lower(), nickname(away).lower()} - {""}
+    home_nick, away_nick = nickname(home).lower(), nickname(away).lower()
+
+    def side_of(team: str) -> str:
+        team = team.lower()
+        if home_nick and home_nick in team and not (away_nick and away_nick in team):
+            return "home"
+        if away_nick and away_nick in team and not (home_nick and home_nick in team):
+            return "away"
+        return ""
     out: dict = {}
+    # **The game's main line, not the first one listed** (§917): Polymarket
+    # lists a ladder of spreads (each side at -1.5, -2.5, -3.5) and of
+    # totals (O/U 2.5 ... 9.5) for one game, and the first in its list was
+    # taken - an NHL card read "O/U 4.5" with the Over at 94%. The line a
+    # book would quote is the one the market prices nearest even, so each
+    # ladder keeps its rung nearest 50%.
+    spreads: list = []   # (distance from even, team said, points)
+    totals: list = []    # (distance from even, number)
     for market in event.get("markets") or []:
         if not isinstance(market, dict) or market.get("closed"):
             continue
@@ -139,19 +173,38 @@ def parse_event(event: dict, home: str, away: str) -> dict:
             continue
         if "spread" in lower:
             team = re.search(r"spread:?\s*(.+?)\s*\(\s*([+-]?\d+(?:\.\d+)?)\s*\)", question, re.I)
-            if team and "spread" not in out:
-                out["spread"] = f"{nickname(team.group(1)) or team.group(1)} {team.group(2)}"
+            if team:
+                # The named team's own price: the outcome that names it, else
+                # the first (Polymarket lists the named side first).
+                named = nickname(team.group(1)).lower() or team.group(1).lower()
+                at = next((i for i, o in enumerate(outcomes) if named in o.lower()), 0)
+                spreads.append((abs(prices[at] - 0.5), team.group(1), team.group(2)))
             continue
         if "o/u" in lower or "total" in lower:
             number = _number(question.split(":")[-1])
-            if number and "total" not in out:
-                out["total"] = f"O/U {number}"
+            if number:
+                over = next((i for i, o in enumerate(outcomes) if o.lower().startswith("over")), 0)
+                totals.append((abs(prices[over] - 0.5), number))
             continue
         sides = [o.lower() for o in outcomes]
         if "win_percent" not in out and all(any(n in s for n in names) for s in sides):
             best = 0 if prices[0] >= prices[1] else 1
             out["favourite"] = nickname(outcomes[best]) or outcomes[best]
             out["win_percent"] = round(prices[best] * 100)
+            for outcome, price in zip(outcomes, prices):
+                side = side_of(outcome)
+                if side:
+                    out[f"{side}_moneyline"] = moneyline(price)
+    if spreads:
+        _, team, points = min(spreads, key=lambda s: s[0])
+        out["spread"] = f"{nickname(team) or team} {points}"
+        side = side_of(team)
+        if side:
+            out["spread_side"], out["spread_points"] = side, points
+    if totals:
+        _, number = min(totals, key=lambda t: t[0])
+        out["total"] = f"O/U {number}"
+        out["total_points"] = number
     return out
 
 

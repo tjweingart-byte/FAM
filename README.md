@@ -93,8 +93,7 @@ query + minutes
 **Duration is a ceiling, never padded** (`duration-ceiling`). A word budget
 and a per-sentence pacing controller (`audio_utils.PaceController`) aim at the
 length; an over-long script is cut at a sentence boundary. The old top-up call
-that padded a short script is off by default (`ALLOW_TOPUPS=0`, code,
-`config.py`): an episode that ends when it runs out of substance is better
+that padded a short script was deleted (§921): an episode that ends when it runs out of substance is better
 than one stretched to the slider. Browse episodes have a structured shape
 under a hard cap (`structured-scripts`); search keeps its chosen time
 (`selected-length-holds`).

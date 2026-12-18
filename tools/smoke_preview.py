@@ -167,8 +167,10 @@ def main() -> int:
             page.wait_for_timeout(500)
             assert page.is_hidden("#obSkip"), "the profile step can be skipped"
             assert page.query_selector("#obProfileSlot #identityPic"), "no way to add a picture"
-            assert page.input_value("#identityPhone") == "(415) 555-0142", \
-                "the sign-up's phone number was not carried into the profile"
+            # A number already on the account is not asked again (§950):
+            # the sign-up's phone hides the profile's phone box.
+            page.wait_for_function(
+                "document.getElementById('identityPhoneField').hidden", timeout=5000)
             page.fill("#identityName", "Smoke Tester")
             page.fill("#identityHandle", "@Smoke.Tester")
             assert page.input_value("#identityHandle") == "smoketester", \
@@ -1052,6 +1054,84 @@ def main() -> int:
             # And it is *yours*, not the last friend's left behind in the DOM.
             assert page.text_content("#profileBody") == mine, \
                 "your own profile came back holding a friend's page"
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(400)
+
+        def a_friends_picture_enlarges_on_tap():
+            """A profile picture, a friend's or yours, pressed and held, grows
+            in place to 2.25x - the same circle - and stays when the finger
+            lifts; a tap anywhere else puts it back, pressing nothing under
+            the finger. A quick tap does not enlarge it (the owner, 18.12.26)."""
+            ensure_account()
+            dot = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'"
+                   " width='8' height='8'><rect width='8' height='8' fill='%23c80'/></svg>")
+
+            def centre(sel):
+                r = page.eval_on_selector(sel, "e => { var b = e.getBoundingClientRect();"
+                                               " return [b.x + b.width / 2, b.y + b.height / 2, b.width]; }")
+                return r
+
+            def hold_and_check(wrap, screen_id, who):
+                x, y, before = centre(wrap)
+                # A tap is not a hold.
+                page.mouse.move(x, y)
+                page.mouse.down()
+                page.wait_for_timeout(80)
+                page.mouse.up()
+                page.wait_for_timeout(500)
+                assert not page.eval_on_selector(wrap, "e => e.classList.contains('zoomed')"), \
+                    "a quick tap enlarged %s picture" % who
+                # On yours a tap still starts a note: put it away again.
+                if who == "your":
+                    assert page.evaluate("() => !document.getElementById('vibeComposer').hidden"), \
+                        "a tap on your picture no longer starts a note"
+                page.evaluate("""() => { var c = document.getElementById('vibeComposer');
+                    if(c && !c.hidden) closeVibeComposer(); }""")
+                page.wait_for_timeout(600)
+                if page.eval_on_selector(".screen.active", "e => e.id") != screen_id:
+                    page.evaluate("goBack()")
+                    page.wait_for_timeout(500)
+                # A hold is, and it stays once the finger lifts.
+                page.mouse.move(x, y)
+                page.mouse.down()
+                page.wait_for_timeout(700)
+                page.mouse.up()
+                page.wait_for_timeout(700)
+                after = page.eval_on_selector(wrap, "e => e.getBoundingClientRect().width")
+                assert abs(after / before - 2.25) < 0.05, \
+                    "%s picture grew %.2fx, not 2.25x" % (who, after / before)
+                assert page.eval_on_selector(wrap + " .yf-photo",
+                                             "e => getComputedStyle(e).borderRadius") == "50%", \
+                    "%s enlarged picture is no longer a circle" % who
+                assert page.eval_on_selector(".screen.active", "e => e.id") == screen_id, \
+                    "letting go of %s held picture also pressed it" % who
+                page.mouse.click(20, page.viewport_size["height"] - 40)
+                page.wait_for_timeout(700)
+                assert not page.eval_on_selector(wrap, "e => e.classList.contains('zoomed')"), \
+                    "a tap outside did not put %s picture back" % who
+                assert page.eval_on_selector(".screen.active", "e => e.id") == screen_id, \
+                    "the closing tap on %s profile also pressed what was under it" % who
+
+            page.evaluate("a => openPersonProfile('beth', {user_id: 'u-beth', name: 'Beth', avatar: a})", dot)
+            page.wait_for_timeout(1400)
+            # A new-follower notice may be up over the page; it is not this.
+            page.evaluate("typeof closeFollowerPopup === 'function' && closeFollowerPopup()")
+            page.wait_for_timeout(300)
+            wrap = "#screen-person.active .yf-photo-wrap.can-zoom"
+            page.wait_for_selector(wrap, timeout=4000)
+            hold_and_check(wrap, "screen-person", "a friend's")
+            page.evaluate("goBack()")
+            page.wait_for_timeout(400)
+
+            page.evaluate("openProfile()")
+            page.wait_for_timeout(1200)
+            page.evaluate("typeof closeFollowerPopup === 'function' && closeFollowerPopup()")
+            page.evaluate("""a => { myStoryPerson = null;
+                renderProfile(Object.assign({}, profileNow || {}, {avatar: a, stories: []})); }""", dot)
+            page.wait_for_timeout(400)
+            mine = "#screen-profile.active .yf-photo-wrap.can-zoom"
+            page.wait_for_selector(mine, timeout=4000)
+            hold_and_check(mine, "screen-profile", "your")
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
@@ -2348,9 +2428,63 @@ def main() -> int:
             assert page.evaluate("QUEUE.length") == 1, "the tile was not queued"
             page.evaluate("openQueue()")
             page.wait_for_timeout(200)
-            listed = page.eval_on_selector_all("#sheetCard .q-row .q-rm", "e => e.length")
+            # Each queued row has the three-line handle in place of the x (§954).
+            listed = page.eval_on_selector_all("#sheetCard .q-item .q-handle", "e => e.length")
             assert listed == 1, f"the queue sheet lists {listed}"
+            assert page.eval_on_selector_all("#sheetCard .q-rm", "e => e.length") == 0, "the x is back"
             page.evaluate("removeFromQueue(0); closeSheet(); QUEUE = []; drawMixSkip(false)")
+
+        def the_queue_moves_by_hand():
+            """§954: the queue reorders by its handle, a row swiped left is
+            gone at release, a short swipe springs back, and a history row
+            swiped right is queued - each gesture once, with nothing left
+            moved or held when it ends."""
+            def drag(x, y, dx, dy, steps=15):
+                page.mouse.move(x, y)
+                page.mouse.down()
+                for k in range(1, steps + 1):
+                    page.mouse.move(x + dx * k / steps, y + dy * k / steps)
+                    page.wait_for_timeout(16)
+                page.mouse.up()
+            page.evaluate("QUEUE = [{query: 'a', minutes: 2, title: 'A'}, {query: 'b', minutes: 2, title: 'B'},"
+                          " {query: 'c', minutes: 2, title: 'C'}]; drawMixSkip(false); openQueue()")
+            page.wait_for_timeout(400)
+            h = page.query_selector_all("#sheetCard .q-handle")[0].bounding_box()
+            drag(h["x"] + h["width"] / 2, h["y"] + h["height"] / 2, 0, 150, 20)
+            page.wait_for_timeout(400)
+            order = page.evaluate("QUEUE.map(e => e.query).join('')")
+            assert order != "abc" and order[0] == "b", f"the handle did not move the row: {order}"
+            moved = page.evaluate("Array.from(document.querySelectorAll('#sheetCard .q-item'))"
+                                  ".filter(e => e.style.transform).length")
+            assert moved == 0, f"{moved} rows were left shifted after the drop"
+            r = page.query_selector_all("#sheetCard .q-item")[0].bounding_box()
+            sx, sy = r["x"] + r["width"] * 0.6, r["y"] + r["height"] / 2
+            drag(sx, sy, -50, 0, 7)
+            page.wait_for_timeout(500)
+            assert page.evaluate("QUEUE.length") == 3, "a short swipe removed the row"
+            drag(sx, sy, -140, 0)
+            page.wait_for_timeout(60)
+            assert page.evaluate("QUEUE.length") == 2, "a long swipe left did not remove the row at release"
+            page.wait_for_timeout(700)
+            left = page.eval_on_selector_all("#sheetCard .q-item", "e => e.length")
+            assert left == 2, f"the queue sheet shows {left} rows, not 2"
+            page.evaluate("closeSheet(); QUEUE = []; drawMixSkip(false)")
+            page.wait_for_timeout(400)
+            page.evaluate("navigate('history'); historyTab = '';"
+                          " historyItems = [{at: Date.now() / 1000, title: 'Heard', query: 'h', minutes: 3,"
+                          " surface: 'search', episode: 'e1'}]; renderHistory()")
+            page.wait_for_timeout(400)
+            r = page.query_selector("#histBody .sw-row").bounding_box()
+            drag(r["x"] + 60, r["y"] + r["height"] / 2, 60, 0)
+            page.wait_for_timeout(450)
+            assert page.evaluate("QUEUE.length") == 0, "a short swipe right queued the row"
+            drag(r["x"] + 60, r["y"] + r["height"] / 2, 160, 0)
+            page.wait_for_timeout(600)
+            got = page.evaluate("QUEUE.map(e => e.episode).join(',')")
+            assert got == "e1", f"a swipe right did not queue the heard episode: {got!r}"
+            assert page.evaluate("document.querySelector('#histBody .sw-body').style.transform") in ("", "translateX(0px)"), \
+                "the row did not spring back"
+            page.evaluate("QUEUE = []; drawMixSkip(false)")
 
         def round_two_motion_holds_nothing():
             """§298: every round-two movement is drawn over a change that has
@@ -2379,10 +2513,10 @@ def main() -> int:
             assert page.evaluate("QUEUE.length") == 1, "the queue still held the removed episode"
             # The row on its way out is an inert copy (aria-hidden); the list
             # itself already holds only what is left.
-            live = page.eval_on_selector_all("#sheetCard .q-row:not([aria-hidden]) .q-rm", "e => e.length")
-            assert live == 1, f"the queue sheet lists {live} with buttons, not 1"
+            live = page.eval_on_selector_all("#sheetCard .q-item:not([aria-hidden]) .q-handle", "e => e.length")
+            assert live == 1, f"the queue sheet lists {live} with handles, not 1"
             page.wait_for_timeout(600)
-            copies = page.eval_on_selector_all("#sheetCard .q-row[aria-hidden]", "e => e.length")
+            copies = page.eval_on_selector_all("#sheetCard .q-item[aria-hidden]", "e => e.length")
             assert copies == 0, f"{copies} copies of the removed row were left in the queue"
             page.evaluate("setTab('home')")
             page.wait_for_timeout(400)
@@ -3823,6 +3957,14 @@ def main() -> int:
             rows = page.eval_on_selector_all(
                 "#mixBody .pl-rows .pl-row-title", "els => els.map(e => e.textContent)")
             assert "Daily positive story" in rows and typed not in rows, rows
+            # §953: a playlist with stories opens on its details; the
+            # stories and Add topics come under them.
+            assert page.evaluate("""() => {
+              var hero = document.querySelector('#mixBody .mix-hero').getBoundingClientRect();
+              var rows = document.querySelector('#mixBody .pl-rows').getBoundingClientRect();
+              var add = document.querySelector('#mixBody .mix-add-topics').getBoundingClientRect();
+              return hero.bottom <= rows.top && rows.bottom <= add.top; }"""), \
+                "the playlist's picture and name are not above its stories"
 
         def a_new_mix_follows_narrowed_subjects():
             """The 11.7 flow end to end: name it on its own screen, Create
@@ -4398,7 +4540,8 @@ def main() -> int:
         def sharing_to_a_person_asks_first():
             """Tapping a face used to send at once and close the sheet, so
             nobody knew whether it had gone (§142). Now the face lights up,
-            "Share with @handle" and Cancel appear, and only Share sends."""
+            "Share with @handle" and Cancel appear, and only Share sends.
+            Since 12.15 several faces can be chosen and Share goes to each."""
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
             page.evaluate("showScreen('player')")
@@ -4430,9 +4573,18 @@ def main() -> int:
             page.wait_for_timeout(200)
             assert page.eval_on_selector_all(".share-contact.selected", "e => e.length") == 0
             assert page.eval_on_selector("#shareConfirm", "e => e.hidden")
-            # And Share sends, then closes.
-            page.click("#shareContacts .share-contact")
-            page.wait_for_timeout(200)
+            # Several at once (12.15): a second face joins the first, the
+            # button names both, and one Share sends to each, then closes.
+            faces = page.query_selector_all("#shareContacts .share-contact")
+            faces[0].click()
+            page.wait_for_timeout(150)
+            if len(faces) > 1:
+                faces[1].click()
+                page.wait_for_timeout(200)
+                assert page.eval_on_selector_all(".share-contact.selected", "e => e.length") == 2, \
+                    "a second face replaced the first instead of joining it"
+                label = page.eval_on_selector("#shareConfirmBtn", "e => e.textContent")
+                assert label.startswith("Share with @") and " and " in label, label
             page.click("#shareConfirmBtn")
             page.wait_for_timeout(700)
             assert not page.query_selector("#shareOverlay.active"), \
@@ -5348,7 +5500,7 @@ def main() -> int:
                                 query: 'celtics knicks', tags: ['sports'],
                                 card: { state: 'live', home: 'Boston Celtics', away: 'New York Knicks',
                                         home_score: 7, away_score: 38, detail: '5:21 - 3rd Quarter',
-                                        starts_utc: '' } }];
+                                        clock: 'Q3 5:21', starts_utc: '' } }];
                 myFamQuotes = [{ id: 'quote-NVDA', symbol: 'NVDA', name: 'Nvidia', price: 182.4,
                                  change: -2.13, open: true, as_of: Date.now() / 1000,
                                  title: 'Nvidia stock today', query: 'what is moving Nvidia stock today',
@@ -5356,7 +5508,7 @@ def main() -> int:
                 renderMyFamFeed([{ key: 'from_history', title: 'Made for you', topics: [first] }]);
             """.replace("[first]", "[railTiles.from_history[0] || railTiles.world_trending[0]]"))
             strip = page.text_content("#myfamFeed .team-strip") or ""
-            for said in ("Your teams and stocks", "Live", "38", "NVDA", "182.40", "2.13%"):
+            for said in ("Your teams and stocks", "Q3 5:21", "38", "NVDA", "182.40", "2.13%"):
                 assert said in strip, (said, strip)
             page.evaluate("myFamQuotes = []")
             page.evaluate("myFamTeams = []; loadMyFamFeed()")
@@ -5643,6 +5795,8 @@ def main() -> int:
               friends_navigation_comes_back_to_your_own_profile)
         check("A friend's profile shows what they published",
               a_friends_profile_shows_what_they_published)
+        check("A profile picture (a friend's, yours) enlarges when held and closes on a tap outside",
+              a_friends_picture_enlarges_on_tap)
         check("A new follower is announced and can be followed back",
               a_new_follower_is_announced_and_can_be_followed_back)
         check("Edit profile is a screen with everything on it",
@@ -5751,6 +5905,7 @@ def main() -> int:
         check("The search bar is one line with its buttons on the right",
               the_search_bar_is_one_line_with_its_buttons_on_the_right)
         check("The player's menu and the queue", the_player_menu_and_the_queue)
+        check("The queue moves by hand", the_queue_moves_by_hand)
         check("Round-two motion holds nothing and leaves nothing behind",
               round_two_motion_holds_nothing)
         check("Round-three motion holds nothing and leaves nothing behind",
@@ -6135,6 +6290,18 @@ def main() -> int:
             teams = page.eval_on_selector_all("#obList .ob-row", "e => e.map(x => x.dataset.label)")
             assert teams[0] == "NFL" and "Philadelphia Eagles" in teams, teams[:5]
             assert teams[1:] == sorted(teams[1:], key=str.lower), "the league's teams are not A to Z"
+            # §894: every league opens, MLS too (it was tap-to-follow),
+            # to rows A to Z under its own row - no grid.
+            page.click("#obList .ob-back")
+            page.wait_for_selector('#obList .ob-cell[data-label="Major League Soccer"]', timeout=5000)
+            assert not page.query_selector('#obList .ob-cell[data-label="Major League Soccer"] .ob-check'), \
+                "a league's circle is still tap-to-follow"
+            page.click('#obList .ob-cell[data-label="Major League Soccer"] .ob-cell-n')
+            page.wait_for_timeout(200)
+            clubs = page.eval_on_selector_all("#obList .ob-row", "e => e.map(x => x.dataset.label)")
+            assert clubs[0] == "Major League Soccer" and "Seattle Sounders" in clubs, clubs[:5]
+            assert clubs[1:] == sorted(clubs[1:], key=str.lower), "a league's sides are not A to Z"
+            assert not page.query_selector("#obList .ob-teams"), "an opened league is still a grid"
             # §841: a sport opens to what is under it and is never
             # followed whole - no check on its circle, no row of its own.
             page.click("#obList .ob-back")
@@ -6170,6 +6337,70 @@ def main() -> int:
         check("§747/§830: the new picker from Settings, league circles, and friend requests",
               the_747_packet_picker_chips_and_requests)
 
+        def college_sports_picker_920():
+            """§920 (docs/college-sports/PLAN.md section 7): one College
+            Sports circle; schools under conference headings; (+) opens a
+            school's own sports and follows nothing; a count, then a check;
+            one tray chip per school; search by nickname and by sport."""
+            page.evaluate("openSettings()")
+            page.wait_for_timeout(400)
+            page.evaluate("Onboarding.editTopics()")
+            page.wait_for_selector("#screen-ob.active #obList .ob-row", timeout=10000)
+            page.evaluate("Onboarding.tab('sports')")
+            page.wait_for_selector("#obList .ob-cell", timeout=5000)
+            cells = page.eval_on_selector_all("#obList .ob-cell", "e => e.map(x => x.dataset.label)")
+            assert cells.count("College Sports") == 1, cells
+            assert "College Football" not in cells and "College Basketball" not in cells, cells
+            page.click('#obList .ob-cell[data-label="College Sports"] .ob-cell-n')
+            page.wait_for_selector("#obList .ob-cs-row", timeout=5000)
+            heads = page.eval_on_selector_all("#obList .ob-sec", "e => e.map(x => x.textContent.trim())")
+            assert heads[:11] == ["SEC", "Big Ten", "Big 12", "ACC", "Pac-12", "American", "Mountain West",
+                                  "Sun Belt", "MAC", "Conference USA", "Big East"], heads[:11]
+            picks = page.evaluate("Onboarding.state().picks")
+            page.click('#obList .ob-cs-row[data-school="alabama"]')
+            page.wait_for_timeout(250)
+            assert page.evaluate("Onboarding.state().picks") == picks, "opening a school followed something"
+            sports = page.eval_on_selector_all('#obList .ob-cs-drop[data-school="alabama"] .ob-cs-sport b',
+                                               "e => e.map(x => x.textContent)")
+            assert sports == ["All sports", "Football", "Men's Basketball", "Women's Basketball", "Baseball",
+                              "Softball", "Women's Volleyball", "Women's Soccer", "Women's Gymnastics"], sports
+            page.click('#obList .ob-cs-sport[data-label="Alabama softball"]')
+            page.click('#obList .ob-cs-sport[data-label="Alabama baseball"]')
+            page.wait_for_timeout(400)
+            badge = page.inner_text('#obList .ob-cs-row[data-school="alabama"] .ob-cs-badge').strip()
+            assert badge == "2", badge
+            chips = page.eval_on_selector_all("#obTray .ob-slot.filled", "e => e.map(x => x.dataset.k)")
+            assert chips.count("cs-alabama") == 1, chips
+            # Every school's circle says something: a logo or its initials.
+            assert page.evaluate("""() => Array.from(document.querySelectorAll('#obList .ob-cs-ico'))
+                .every(e => e.querySelector('img') || e.textContent.trim())""")
+            page.click('#obList .ob-cs-row[data-school="vanderbilt"]')
+            page.wait_for_timeout(250)
+            assert not page.query_selector('#obList .ob-cs-drop[data-school="alabama"]'), "two schools open"
+            assert not page.query_selector('#obList .ob-cs-sport[data-label="Vanderbilt softball"]')
+            page.click('#obList .ob-cs-row[data-school="ohio-state"]')
+            page.wait_for_timeout(250)
+            page.click('#obList .ob-cs-all[data-school="ohio-state"]')
+            page.wait_for_timeout(400)
+            assert page.get_attribute('#obList .ob-cs-row[data-school="ohio-state"]', "data-state") == "all"
+            assert page.evaluate("Onboarding.state().picks") == picks + 16
+            page.fill("#obFind", "crimson tide")
+            page.wait_for_timeout(400)
+            assert page.eval_on_selector_all("#obList .ob-cs-row", "e => e.map(x => x.dataset.school)")[:1] == ["alabama"]
+            page.fill("#obFind", "alabama softball")
+            page.wait_for_timeout(400)
+            assert page.query_selector('#obList .ob-cs-drop[data-school="alabama"]'), \
+                "a school and a sport did not open the school"
+            page.fill("#obFind", "")
+            page.wait_for_timeout(300)
+            page.evaluate("Onboarding.back()")
+            page.wait_for_timeout(500)
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(300)
+
+        check("§920: College Sports - one circle, schools by conference, each school's own sports",
+              college_sports_picker_920)
+
         def a_price_card_opens_its_stock_page():
             # §887: a price card grows into its own page - the chart, the
             # day's range and figures, one button - and nothing plays.
@@ -6189,6 +6420,44 @@ def main() -> int:
 
         check("§887: a price card opens its stock page, and nothing plays",
               a_price_card_opens_its_stock_page)
+
+        def the_stock_chart_picks_a_range_and_reads_a_moment():
+            # §892: 1D 1W 1M 6M over the chart; dragging the dot reads the
+            # price at that moment into a bubble and the header; a range
+            # switch redraws the line ending at the shown price.
+            page.evaluate("""() => askLiveCard('quote-MRVL')""")
+            page.wait_for_selector("#screen-stock.active #stkPlot", timeout=5000)
+            # The page is still sliding in: measured now, the chart sits
+            # 240px right of where it lands, and the drag reads its last
+            # point (§894). Wait until it has stopped moving.
+            page.wait_for_function("""() => { const b = document.getElementById('stkPlot').getBoundingClientRect();
+                const was = window.__stkX; window.__stkX = b.left; return was === b.left; }""",
+                                   polling=100, timeout=5000)
+            tabs = page.eval_on_selector_all(".stk-tabs button", "bs => bs.map(b => b.textContent)")
+            assert tabs == ["1D", "1W", "1M", "6M"], tabs
+            assert page.get_attribute('.stk-tabs [data-range="1D"]', "aria-pressed") == "true"
+            assert page.inner_text("#stkPrice") == "84.12", page.inner_text("#stkPrice")
+            assert len(page.query_selector_all("#stkPlot .stk-tick")) >= 6, "the axes are unlabelled"
+            box = page.query_selector("#stkPlot").bounding_box()
+            page.mouse.move(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.5)
+            page.mouse.down()
+            page.mouse.move(box["x"] + box["width"] * 0.45, box["y"] + box["height"] * 0.5)
+            page.mouse.up()
+            moved = page.inner_text("#stkPrice")
+            assert moved != "84.12" and moved in page.inner_text("#stkBub"), (moved, page.inner_text("#stkBub"))
+            assert "since prev close" in page.inner_text("#stkAt"), page.inner_text("#stkAt")
+            page.click('.stk-tabs [data-range="6M"]')
+            assert page.get_attribute('.stk-tabs [data-range="6M"]', "aria-pressed") == "true"
+            assert page.inner_text("#stkPrice") == "84.12"
+            assert "past 6 months" in page.inner_text("#stkAt"), page.inner_text("#stkAt")
+            page.focus("#stkPlot")
+            page.keyboard.press("Home")
+            assert page.inner_text("#stkPrice") != "84.12", "the arrow keys do not move the dot"
+            assert not page.query_selector("#screen-player.active"), "reading the chart started an episode"
+            page.evaluate("goBack()")
+            page.wait_for_timeout(400)
+
+        check("§892: the stock chart picks a range and reads a moment", the_stock_chart_picks_a_range_and_reads_a_moment)
 
         if errors:
             failures.append(f"page errors: {errors}")

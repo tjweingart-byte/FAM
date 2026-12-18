@@ -119,6 +119,10 @@ myFAM and dailyFAM are **personalised**, driven by a per-user model that updates
 as they interact with the app.
 
 <!-- rule:two-doors -->
+> **Current (PROBLEMS.md §922, the owner 12.16, beta-invite-onboarding-spec.md phase 2), on the iPhone:** the promise page's first button is **Continue with Apple**, with **Log in with email** under it (the password stays, the owner 12.16); Get Started and I Have an Invite are links beneath them, no longer the biggest button (§744's second account). **Free ears are no step of any flow** (fresh: topics, account, Who are you?; invite: account, Who are you?, topics; member: Who are you?, topics): after the topics comes a **welcome screen** (`EntryStep.welcome`, `FirstBriefView`) with the inviter, a friend already (`/api/entry/welcome` connects a pair the claim left unjoined, never one either side has unfollowed), and **one play button** for the first brief - the inviter's latest kept listen, or the day's top story when they are in private mode or have none (the owner 12.16) - which waits for the tap (§686). Owed Terms and date-of-birth cards come before it. "When do you have a free ear?" follows the **first episode heard** (85%), once the player is closed (`FreeEarsSheet`), and the tour after it. An account in line with no inviter is offered an **invite code screen** once (`InviteCodeScreen`, `/api/waitlist/invite`), the waitlist as the other choice. The web's door is unchanged by this note: its free ears and alerts are still steps before the account.
+> **Current (PROBLEMS.md §919, the owner 12.16, beta-invite-onboarding-spec.md phase 1):** **Sign in with Apple is offered on the web, on the invite page only** (`/invite/<code>`, `static/invite.html`), narrowing "no Apple or Google on the web" below: the owner chose "Add Apple on web". It is drawn only when the website's Services ID is set (`APPLE_WEB_SERVICES_ID`), is one of `APPLE_CLIENT_IDS`, and the verifier can run (`app._apple_web`) - never a button that fails when pressed. Google stays off the web, and the app's own door (`/app`) is unchanged. An invite link is now that page (`app._invite_link`), gate on or off: claiming there puts the person in line while the waitlist runs (a friend's invite never lets anyone in, the owner 12.16) and is the app's own sign-up once it is off; `/app?invite=` and `/waitlist?referralCode=` links already sent still work.
+> **Current (PROBLEMS.md §896, docs/picker-icons.md):** in the topics picker every subject wears a drawing of its own, **chosen by the server** (`subject_icons.py`; `/api/follow/tree` carries `icon` on each entry): its own name (every heading of both vocabularies named by hand), whole-word patterns (on Sports a sport's words only - a team's nickname is not its subject), else its parent's (a company its industry, a country its continent's map), else its tab's. A test walks both trees. Drawings are one set (Lucide, ISC, and FAM's own at the same 1.6 stroke; regions a lens on Natural Earth's map); each tab tints its boxes (> **Current (§897):** no box and no tint - a drawing is grey until picked and drawn in the FAM gradient, copper to rose to violet, once picked; no dot; a team's logo and the Sports circles keep their colours in both states); rows on a tab carry no tab label; where some rows open, the rest keep the arrow's room so the + stands in one column (the arrow only where there is something under it); the + is a ring, copper with a tick when picked, and pops unless motion is reduced. Both clients.
+> **Current (PROBLEMS.md §926, docs/icon-audit.md):** the category audit. `subject_icons.NAMED` is the one place a category's drawing is chosen, and every category and subtopic of both fixed trees (seed and production) and the onboarding catalogue is named there; only the children of `HOLDS_NAMED_THINGS` headings (teams, companies, places) inherit, after their logo. The catalogue's `icon` equals it (a test) and `/api/follow/tree` carries it as `icons`, so the door no longer guesses a catalogue label from its word list (Technology was the news card). The grid (`apps`) is no category's; the card (`news`) only News's. Siblings differ but for a commented allowlist. Selection rules sit at `NAMED`; the guard is `tests/test_icon_assignments.py`. 126 more Lucide glyphs vendored, same stroke.
 **Two doors (§735, the owner's Round 2 deck and its motion spec).** The app
 signed out opens on flow 01, a fresh download: an opening (the wordmark,
 "Serving you curiosity"), the promise (Get Started, I Have an Invite, Log In),
@@ -159,7 +163,8 @@ follow the game's phase ("Hear the preview", "Hear the game so far", "Hear
 how it ended") - the old sheet's question, so nothing is written before it
 is pressed; then, per sport, season leaders (basketball: points, rebounds,
 assists per game; football: passing, rushing, receiving yards; hockey:
-points, goals, assists), soccer's top three scorers and assisters, and team
+points, goals, assists, each with ESPN's sub-line - "8 G, 32 A", "7 PPG,
+108 S", "17 PPA, 2 +/-" - from the leader's own season line, §912), soccer's top three scorers and assisters, and team
 stats drawn as bars. **The figures are read on the sports sweep's clock,
 never by the page** (`rule:sweep-on-demand`): `matchup.refresh` beside the
 odds, each team at most every six hours, inside the minute's listener
@@ -176,6 +181,33 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > **Current (PROBLEMS.md §871, the owner 12.11.26):** NFL sacks and
 > tackles (summed per game, shown only once every finished game is in)
 > and hockey's goaltenders table.
+> **Current (PROBLEMS.md §893, the owner 12.14.26):** hockey's leaders
+> and goaltenders are summed from the box scores once every finished game
+> is in, and a game under way or over leads with **the starting goalies**,
+> each with his season save percentage and games played; nothing names a
+> starter before the puck drops.
+
+> **Current (PROBLEMS.md §913, the owner 12.14.26: "The sports tiles are
+> far too big. They should be much thinner, and when the game is live it
+> should replace the start Time with just 'Q2: 10:53' ... the score
+> shouldn't change the size of the tiles", then "Build option 4" of six):**
+> **the game card itself is logos with a centre clock**, one height (64)
+> and width (240) in every state on both clients, no line drawn empty: each side's logo with its short name under it,
+> and between them one big line - the start time, then the score - over
+> one small line - the live clock in coral, or Final; never "Today" (a
+> later day is said beside the time). A card without prices draws its
+> logos and score larger in the same height. The
+> clock is `card.clock`, shortened once on the server
+> (`balldontlie_scores.short_clock`: the part of the game first, "Q2
+> 10:53", "H1 14:58", "End P2", "Half"); `detail` stays for installed
+> clients. Google's "DAL vs SEA" top line and the league left the card's
+> face. Before kickoff Polymarket's prices are on it (the owner: "The
+> moneyline for each team should be under the logo, and in the middle ...
+> the over/under for the game and the spread"): each side's moneyline
+> under its name (`game_odds.moneyline`, converted from Polymarket's
+> chance), the spread and total under the day, "POLYMARKET" under those;
+> every line held empty in other states. A reading past 15 minutes keeps only
+> its period ("Q2").
 
 > **Current (PROBLEMS.md §887, the owner 12.13.26: "Build option 2" of the
 > deck of ten for the price card's popup, "It looks terrible right now"):**
@@ -190,6 +222,25 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > (`rule:sweep-on-demand`); `/api/live/stock` reads memory only, and a
 > chart not read yet says it comes with the next markets read. "A price
 > card still asks with the sheet" above is history.
+
+> **Current (PROBLEMS.md §892, the owner 12.14.26: "Build option 1" of six -
+> "choose to see the last day, week, month, or 6 months", "drag along the
+> stock chart ... see the price at a given time", "price on the left and
+> time on the right"):** the chart has **1D / 1W / 1M / 6M pills**, a price
+> axis on the left and times along the bottom; dragging moves a dot whose
+> bubble says the time and price, and the header becomes the price at the
+> dot with its move from the range's start (the day's from the previous
+> close). A range the server has not read is not offered. The closes request
+> now reaches six months (`tiingo.HISTORY_DAYS`, the same one request); the
+> day and week come from **one IEX request a company for a week of
+> five-minute bars** (`tiingo.intraday_prices`), read inside the sweep only
+> when the sweep's own price is more than a quarter hour past the line
+> (`live_sources.intraday_due`) - about five a trading day per followed
+> company, none at weekends - and counted in the same
+> `STOCK_HISTORY_PER_SWEEP` cap and ration. The day and week are offered
+> only while the line reaches the session of the price shown. `closes`
+> stays the month for older clients; `ranges` is new. §887's "an intraday
+> line was considered and refused" is history.
 
 <!-- rule:tour -->
 **A tour, once, after sign-up (§594, the owner's ask: "walk them through all of
@@ -730,6 +781,7 @@ The guard: every sentence must carry information. Atmosphere alone is cut. The
 point should be arriving continuously, from the first line, inside the story.
 
 <!-- rule:title-from-content -->
+> **Current (PROBLEMS.md §914, the owner over "The Sports Story Dominating Monday's Headlines", an episode about a slalom):** a title must **name something its script says** (`episode_title.names_its_story`): at least one of its words beyond request words ("story", "headlines", "dominating", day names; `REQUEST_WORDS`) is said in the script, allowing an ending. C3P0's title, the writer's and the brief's are each held to it at store (a C3P0 title that names nothing is replaced there, though the live track showed it); with none left, shelves show `shown`. Scripts under `MIN_SCRIPT_WORDS` are not judged. This is the code half of the supervisor's comparison below.
 > **Current (PROBLEMS.md §759, the owner: "a bug that can't happen"):** no shelf titles an episode from its request by hand. `episode_title.shown(title, query)` is the one fallback: a prompt FAM composed (`mixes.daily_prompt`) is shown as its subject, a question is one line (80 characters, cut at a word). At write time `episode_title.settle` refuses a writer's title that is the request handed back and gives a script that ended without a title the brief's; `episode_title.line` drops a summary that only repeats the title. Still no call for a title.
 > **Current (PROBLEMS.md §375, decided by the owner 2026-10-28, item 1):** when C3P0 works on an episode (`AGENTS=1`, `CONTEXTUALIZER=1`), **his title is the episode's title**: written in the brief's search half, which is his call (no extra call, no added wait), held in code (`contextualizer.checked`, §376): no result in it (a score, or a verb saying how something ended, "who won" being a question), the brief's own `clean_title` (never the question handed back, no trailing "?", at most 80 characters) and three to eight words - a title that fails any of these is refused, the brief then has none, the player keeps its derived title and the writer's `<<TITLE:>>` names the episode as before, published on the live track before the first word, and never replaced by the writer's `<<TITLE:>>` (`ScriptNotes.c3p0_title`). With C3P0 off, or when his call did not answer, the writer names the episode exactly as below. What still holds whoever titles it: a listener's or bank tile's own title (`titleOverridden`) is never replaced, and a tile claims no result. Not built yet: the script supervisor (Mclovin, Phase 3) comparing the title with the finished script and C3P0 retitling on a mismatch.
 > **Current (PROBLEMS.md §189):** a *live story* tile (Trending or the pool) is not protected the way a bank tile is: once its episode is cached and current, every later listener sees the episode's title and summary on the card and in the player, and its picture, facet word and logged tags come from the episode's category read through `app._episode_category` (`app._name_written_tiles`) - Nando's node when he filed it, else the writer's `<<CATEGORY:>>` line (§377). The first listener of an unwritten story still hears it under the composer's title.
@@ -752,6 +804,7 @@ is cached in its own column beside the script for the same reason `thread` is
 whoever-asked-first's wording - and a re-write keeps the title it has.
 
 <!-- rule:next-is-prediction -->
+> **Current (PROBLEMS.md §906, the owner: "Extend the fill"):** the after-store call also writes a **missing one-line summary**. `go_deeper.fill_after_store` takes the summary that was stored (`summary=`, every writer path passes it; None means a caller that does not say, never filled) and asks for what is missing - the way down, the summary, or both in **one** call. The summary is told the writer's own wording and cap (`startup.MAX_CARD_LINE`), cleaned by `extract_summary` and checked by `episode_title.line`, and stored by `ScriptCache.set_summary` only while the row holds that script and has no summary, so the writer's own line is never written over. The title is still never filled.
 > **Current (PROBLEMS.md §807, the owner: Go Deeper's prompt "is very similar to the first prompt, uses the same sources, and mostly just recycles old information"; "Do 1, 2, 3 and 4"):** **every Go Deeper offers the way down or nothing.** The title-built stand-in ("What's the bigger story behind <title>?", the "else one from the title" below) is gone from the web and the iPhone - it asked for the episode just heard; with no line the sheet is the box alone and What's next has no Go Deeper lead. A script stored without a NEXT line gets one filled in **after the store** by one small call (`go_deeper.py`, `GO_DEEPER_FILL`): shown the script and title, never the listener's words, held to the writer's own checks (`script_generator.settle_ways_down`), stored only while the row holds that script and no thread (`ScriptCache.set_ways_down`); nothing waits on it, and reading stays free. The lines are sentence-case headlines, capitals only on names. A follow-up's search leaves the parent's articles out when `research.SEEN_DROP_AT` (3) new ones were found, and keeps them last otherwise; its brief and C3P0's search half are shown the parent's script and told the way down usually lives in background and older coverage.
 > **Current (PROBLEMS.md §710, the owner: "We want a go deeper episode to be a more specific topic attached to the original topic (kind of like going down a rabbit hole) but that provides new interesting information"):** the `<<NEXT:>>` line is no longer the *likeliest* follow-up but **the way down, not the way across**: one specific thing the episode touched only in passing - a person, a mechanism, a precedent, a number, a place - narrower than the episode, never broader, never the same subject again. The paragraph below that says "not the most obscure follow-up, the most likely one" is superseded. Beside it the writer names two or three more such loose ends on a `<<THREADS: a | b>>` line, stored in their own cache column (`threads`), returned by `/api/next` as `threads` and offered by Go Deeper under the lead chip; one that circles back is dropped, and a thread takes the lead when the NEXT line circled back. A follow-up's search puts the articles its parent was written from last (`research.put_seen_last`, from the parent's stored provenance as `EpisodePlan.heard_sources`, never in the key) - last, never dropped, so availability is unchanged. And `script_generator.RetellGuard` drops a follow-up sentence of six or more content words, three quarters of which are in one parent sentence; drops are a notice on /admin, a follow-up that was mostly retold is another, and one that was nothing but retelling is spoken rather than silence. `tools/go_deeper_eval.py` measures all of it. Both lines name only what the script named: one naming a person, place or code the script, the request and the briefing followed never did is dropped in code (`script_generator.names_unsaid`; the eval's Panama episode offered "John Stevens's sanitation campaign" without having mentioned him). A writer call that ends `ok` without its TITLE or NEXT line is a notice on /admin ("ended without its closing lines"); a baseline on `Main` showed that predates §710.
 > **Current (PROBLEMS.md §693, a tester's report):** a `<<NEXT:>>` line that only leads back to the episode's own request, or to the briefing it follows, is dropped in code (`script_generator.circles_back`) and the follow-up's writer is told its line "leads somewhere neither briefing has been". And a follow-up is no longer written from its parent's *title* alone: `app._heard_before` reads the parent's script from the cache (by the id the player sends as `heard=`, else from the listener's history by title) into `EpisodePlan.heard`, which the brief and the writer are shown - never in the cache key, like `covered`.
@@ -1084,6 +1137,22 @@ immediately. That was news-writing — the inverted pyramid — and it is the
 opposite of story structure. The opening should be concrete and open a question,
 not state the conclusion.
 
+> **Current (PROBLEMS.md §930, decision D3a):** reversed. Every episode is
+> the four-part frame of `rule:structured-scripts` - the lede says what
+> happened, in particulars; the nut graf says why it matters now; then the
+> body; then the close. A lede that hides what happened for suspense is a
+> delay. "Do not state your conclusion" argued with that frame on every
+> episode and is gone from the prompt. One contract (`episode_contract.py`,
+> `rule:one-contract`) checks the frame, the ending and the voice's text for
+> every writer and every format.
+
+<!-- rule:one-contract -->
+**One contract for every script** (§930): `episode_contract.check` is the
+only place a finished script's shape is judged - lede, nut graf, close
+present; the close not a question, recap or tease; no sentence over the
+kind's limit; nothing the voice cannot say. The JSON reader, the tagged
+reader, the prose writer and the audits call it; none keeps its own copy.
+
 ## The problem that matters most right now
 
 <!-- rule:writing-is-the-problem -->
@@ -1154,6 +1223,7 @@ strongest available lever on the remaining problem is untouched — and unlike
 the rest of this list it needs taste rather than a key.
 
 <!-- rule:episode-quality -->
+> **Current (PROBLEMS.md §948, Phase 6 of `docs/EPISODE_QUALITY_PLAN.md`):** a listening sheet sits beside the 1-5 scores - twelve kept episodes, four per surface, the same six yes / no questions (opened on the subject, could repeat it, heard the parts, ended on purpose, every word right, clean), kept as `listen_*` labels (yes 5, no 1) and never among `METRICS`: the grader is still calibrated on the six metrics alone. /admin's Listening sheet card plays each as a replay; `tools/script_audit.py --weekly` (or that card's Weekly audit button) is the week's Markdown for PROBLEMS.md.
 > **Current (PROBLEMS.md §711):** a code score is read against the house examples' own score on the same measure (`house_benchmark`, the page's first row), not against 1.00; code storytelling only checks the ending, so it is shown as an "ending check" and never moves Overall - only a trusted grade of it does; the report gives the same means by origin, story shape, writer and effort, and length.
 **Episode quality is measured, by category, three ways** *(PROBLEMS.md §309,
 at the owner's direction: "properly categorize episode quality based on their
@@ -1361,6 +1431,30 @@ to the writer is judged.
   > is confirmed by Spotify's bar (§291, the 10.8 packet): full width above
   > the mini player or the tabs, the words left, **Open** / **View** /
   > **Undo** right (`snack()`); errors stay toasts.
+
+  > **Current (PROBLEMS.md §954, the owner's queue reorder and swipe plan):**
+  > the queue moves by hand, on both clients. Each queued row has a
+  > three-line **handle** in place of the x: dragged (no long press), the
+  > row lifts and follows the finger, the others move aside by their
+  > measured heights (180ms), the list scrolls near an edge (60pt), and
+  > the drop settles (200ms). **Swipe left** on a queued row removes it -
+  > 100pt or a flick past 800pt/s, decided at release, the red fills the
+  > row, holds and folds away; a shorter one springs back - and the
+  > "Removed from Queue · Undo" bar stays (against the plan's "no undo",
+  > because Undo was already promised). **Swipe right** on an episode row
+  > in a vertical list - the A to Z catalogue, Save for Later, the
+  > listening history; never a tile in a sideways shelf - queues it: gray,
+  > gold (`deeper`) past 105pt with a tick, stopping at 118pt, then
+  > "Added to Queue · Open". A swipe starts only after 12pt sideways
+  > with under 8pt up or down, never from the left edge (the back swipe's),
+  > one gesture at a time, and a tap just after one does nothing. Each
+  > entry has its own id, so two copies of one episode are two rows. A
+  > listener's pick goes after the last one they queued and ahead of a
+  > category's or a rail's Play all. A tile already queued offers
+  > **Remove from Queue** in its three dots. Without a gesture (VoiceOver,
+  > a keyboard) the rows carry Move up / Move down / Remove from queue /
+  > Add to queue, and a first few opens show "Drag ≡ to reorder · Swipe
+  > left to remove". Reduce Motion keeps the changes and drops the motion.
 
 
 <!-- rule:two-packets -->

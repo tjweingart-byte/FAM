@@ -129,8 +129,9 @@
 - **Duration is a ceiling, not a quota.** *(Revised.)* The selected length still
   caps the episode and over-runs are trimmed, but a script that runs out of
   substance now ends early instead of being padded. Enforcing the number in both
-  directions is what produced filler: it made the model pad. `ALLOW_TOPUPS=1`
-  restores the old behaviour.
+  directions is what produced filler: it made the model pad. The top-up and
+  `ALLOW_TOPUPS` were deleted (PROBLEMS.md §921, the owner's yes): there is
+  no setting that pads.
 <!-- rule:content-driven-length -->
 > **Current (PROBLEMS.md §882, the owner, 2026-12-11):** browse episodes ran to 2:58 because the valve sat at 446 words and the voice stop at 178 s. Now: target 1:30, hard cap 2:15, and the cap is held in code (`rule:structured-scripts`). The writer is a structured one (`STRUCTURED_SCRIPTS=1`): it chooses its own points, so the length planner no longer runs beside it at a tap - ahead of the tap it still runs, for widening and as candidate points. The one-sentence open and two-sentence close are replaced by the lede, nut graf and close. Search and Go Deeper *are* now touched, at the owner's direction: their prompt has the four parts and their body is the selected time (`rule:selected-length-holds`).
 - **A browse episode's length is an output of what is worth telling, never an
@@ -158,7 +159,82 @@
   (`tests/fixtures/legacy_prompts.json`). The key keeps `BROWSE_MINUTES`, so an
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
+<!-- rule:section-gap -->
+- **The structure is heard** *(PROBLEMS.md §931, Phase 5 of
+  `docs/EPISODE_QUALITY_PLAN.md`)*. A sentence that opens a section - the nut
+  graf, a body paragraph, the close, or after a blank line in a prose script -
+  reaches the pipeline as a `SectionStart` (a `str` that rides the stream as
+  `Repair` does). `SpeechAssembler` never merges a chunk across one, and the
+  pipeline puts `SECTION_GAP` (0.35 s, the owner tunes it by ear on /admin's
+  Pauses card) before it instead of the 0.12 s sentence gap, never before the
+  first word. A close said after a cut body is its own section. An episode
+  ends on a breath: `MAX_TAIL_SILENCE` 1.5 s, not up to 6 s (decision D9), and
+  `non_script_audio_seconds` is 5, not 8, so the words got the time back.
+  `SECTION_GAP=0.12` is the old delivery. A script replayed through the voice
+  from the cache has no section starts (they are not stored).
+<!-- rule:close-is-kept -->
+- **The close is kept, in code** *(PROBLEMS.md §929, Phase 3 of
+  `docs/EPISODE_QUALITY_PLAN.md`)*. A prose script (search, Go Deeper) that
+  runs past its words loses the bottom of its body, never its close: past
+  `budget - reserve` words `_ScriptReader` holds every sentence that passed
+  the guards, and at the end `episode_length.keep_close` says the body from
+  the top while it fits and then the last one or two sentences. The opening
+  is never held; a close too long to fit is dropped and the last body
+  sentence ends it. The budget is the plan's `word_budget` - the number the
+  prompt names, which tells the writer exactly this - and the reserve the
+  close's `max_words`. The word valve only stops reading (twice the budget).
+  A kept script replayed in a slower voice is trimmed the same way before
+  its first chunk (`pipeline._kept_close`, `episode_length.voice_rate`), only
+  for a voice whose rate is measured - a guessed rate trims what the clock
+  fits; the row is never rewritten. `trimmed_words` and the prose frame
+  (`structured_script.prose_record`) are on the quality row. With it on, the
+  clock cutting is an error. Structured and content-driven episodes keep
+  their own closes and are untouched. `CLOSE_RESERVE=0` restores the ceiling.
+<!-- rule:cutoff-guards -->
+> **Current (PROBLEMS.md §932, D11):** the mend is whole or not made: only a score the scoreboard cannot vouch for is cut, and only after a result word, as a result's size, as a label before a team, or set off by commas after one; a period phrase is not cut when the words after it belong to it ("of the season"); a cut that leaves a clause ending on "it", "are", "at" and the like removes the sentence. Every sentence removed or altered is kept on the quality row (`measures["score_check"]`, `tools/score_check_report.py`), and the `/admin` notice counts both.
+
+> **Current (PROBLEMS.md §921):** half a sentence is never spoken: a tail is dropped when the writer was cut off *or* stopped at its word valve, and the one-sentence rewrite is left out when it ended on its ceiling or without a full stop. A quotation mark the writer did not escape no longer ends a structured episode, a stray `<<` costs its line not the rest, a pronunciation line in any form is taken out, and `speakable_sentence` keeps anything that is not a sentence from the voice. The top-up is deleted.
+> **Current (PROBLEMS.md §914):** the score check's mend never leaves a count without its number: a removed score followed by points, goals, seconds and the like drops the sentence ("he is points ahead" was about to be spoken). And "one hundred and sixty-eight" is one number, not a 160-8 score.
+- **An episode that stops early is a failure, never a finished episode**
+  *(PROBLEMS.md §903, the owner, 2026-12-14, over "Bills and Packers on
+  Sunday Night", which stopped at 0:20 of a 1:30 tile: "this is severe and
+  unacceptable")*. Five guards, one per way an episode can end short:
+  1. **The reader knows the writer's other words for a section**
+     (`structured_script.ALIASES`: `closing`, `nut graf`, `paragraphs`...) and
+     reads a body paragraph written as an object; a section it still does not
+     know is recorded, and **a close that was never spoken is an error**
+     (`close_lost`), named with why (none written, past its limits, a check
+     removed it).
+  2. **A short or unclosed script is never kept** (`script_generator.not_kept`,
+     `incomplete_reason`): no close, or under `KEEP_FLOOR_SHARE` (60%) of the
+     floor, is heard once and not written to the cache - at the tap, in an
+     edition, the Trending bank and prefetch alike - so one bad write is not
+     what everyone hears for a week. `/admin` -> Pipeline errors -> **Retire an
+     episode** moves a kept one to its archive key (history still replays it)
+     and frees the key.
+  3. **ScoreGuard removes the claim, not the sentence** (`without_claims`,
+     `ScoreGuard.mend`): a score or period it cannot vouch for is cut out and
+     what is left is spoken if it still opens on its subject and keeps five
+     words. **A finished game's card is not written without a final
+     scoreboard** (`_result_needs_scoreboard`): the lookup is asked again, then
+     the sweep's own final (`_swept_final`), else `NoScoreboard` (503, refund,
+     "We can't confirm how this game ended right now").
+  4. **A stream that breaks is aborted, never ended cleanly**: `/api/audio`
+     raises past the first byte; the web player (`pumpOpus(..., needsMarker)`)
+     and the iPhone (`Player.brokeOff`) require the Opus end marker and say
+     the episode broke off when it is missing.
+  5. **A short episode at a tap is continued, not padded**
+     (`_continue_if_short`, `CONTINUE_SHORT=1`): when the writer ended under
+     the floor or without its close, the same writer is asked once to carry
+     on from what was said - no repeats, no filler, close last - inside the
+     room the cap leaves. At every tap a listener is waiting on - a search,
+     Go Deeper, and a tile tapped before it was written ahead
+     (`_writer_path == "search"`); a written-ahead episode is never
+     continued, it is not kept instead (2). Not a cold open and not filler
+     (`rule:no-filler`): it is the rest of the same piece, from the same
+     material, and nothing plays until it is written.
 <!-- rule:structured-scripts -->
+> **Current (PROBLEMS.md §903):** the floor is now enforced, not only reported: see `rule:cutoff-guards`.
 - **A browse episode is a lede, a nut graf, a body and a close, under a hard
   cap held in code** *(PROBLEMS.md §882, the owner, 2026-12-11: "Concise first,
   insightful second. An episode under target is a success. An episode over the
@@ -214,6 +290,24 @@
   short and marked `insufficient_material` - never split, never padded. A
   typed topic keeps its own prompt and length. `length_mode_by_type.roundup`
   set to `legacy` turns it off alone.
+<!-- rule:trending-pick -->
+- **A playlist's "Trending in <subject>" is a pick, popular but still
+  relevant to the listener** *(PROBLEMS.md §914, the owner 12.14.26: "Define
+  'Trending': popular, but still relevant to ME. We want myFAM playlists to
+  provide good, relevant stories over 90% of the time")*. An item
+  `t:<catalogue id>` (`mixes.trending_item`); a typed topic asking for a
+  catalogue subject's trending or top story becomes one, stored or new
+  (`mixes.trending_subject`). The pick (`mix_trending.pick`, per viewer in
+  `app._mix_trending`, in code, no model call): candidates are the Trending
+  edition's stories in the subject (popular: chosen by coverage, already
+  written ahead); ranked by naming something chosen (a chosen name, a row of
+  the same playlist, a chosen team named second in the same league), then a
+  chosen catalogue subject, then taste for the best tag, then coverage; a
+  heard story never again. The row's `prompt` and `minutes` become the
+  pick's, so a tap is a cache hit; the order is personal, the inventory
+  shared. With nothing in the subject it plays the subject's top five
+  (`mixes.daily_prompt`), shared with the subject's followers, and only then
+  does the playlist edition write it.
 <!-- rule:transport -->
 > **Current (PROBLEMS.md §769, the owner: "If you swipe to the left on a myFAM playlist i want it to go to the next episode"):** a sideways swipe on the player is the transport's own skip (right to left) or previous (left to right) - it presses that button, so it does nothing where the button is not drawn - never the drag from the left edge that goes back, never on the bar. The two gestures below are unchanged.
 > **Current (PROBLEMS.md §190):** the full player minimises with a down arrow top left (`#playerDown`), not an X; it still never stops.
@@ -267,6 +361,7 @@
   what prefetch is, and it is why the browse surfaces get to be instant while
   search waits.
 <!-- rule:no-filler -->
+> **Current (PROBLEMS.md §903):** continuing a short episode at the tap (`rule:cutoff-guards`) is not filler: the same writer finishes the same piece from the same material.
 - **No filler, ever, and no setting for it.** The cold open was deleted, not
   disabled - a knob left behind is an invitation to turn it back on, and this
   one was turned back on by an example file. Nothing plays until the real
@@ -488,6 +583,7 @@
   otherwise left out entirely, and the gap is never announced and never the
   thing an episode ends on.
 <!-- rule:situate -->
+> **Current (PROBLEMS.md §914, the owner over a slalom whose episode never said where Val d'Isère is):** situating includes **where**, when the place is part of what happened: the plan's slots are who, what, when and `where` (`OUTLINE_SCHEMA.opening_where`), and when the plan fills `where`, its note tells the writer to place what listeners cannot place - a venue or competition gets its country or region and what kind of event it is, the first time it is named. In the plan note, not `SYSTEM_PROMPT`, which is at its ceiling.
 - **Situate, never orient, and do it in the first two sentences.** *(§88.)*
   "Speak from inside" bans explaining why a subject matters; it was read as
   permission to open anywhere, and produced a 2017 draft anecdote in front of a
@@ -581,6 +677,26 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §952, the owner 12.17: "Each kept score should be attached to the time of the game"):** a live score is handed to the writer, and kept, in one sentence with its moment of the game (`balldontlie_scores.game_time`: "at halftime", "at the end of the 3rd quarter", "with 5:21 left in the 2nd quarter"), read from the provider's fields only; a word in the clock field ("Half") is a break, never time left. The board's quarter implies its half and halftime the first half (`score_guard._halves_of`), so a halftime score is never said in the second half.
+
+> **Current (PROBLEMS.md §946, the branch review):** a trailing "with" is no record word; a decided game is never a perfect tense or a look ahead; a source's score belongs to its own clause; a past lead is never history on a board not final or about a board side by any name; on a question about tonight or now no report makes a period or lead history; a competition, linking word or possessive day is no side, and a sentence naming a side of another game is that game's.
+
+> **Current (PROBLEMS.md §945, D11 S5):** a perfect-tense result ("has lost seventeen of its twenty-six") is a record, not tonight's, unless its own clause says tonight; "Under X, Dallas is 1-2" is a record; "a 4-2 win at Arsenal" reports a finished game; a lead told in the past tense ("Madrid restored the lead") about a game a dated report gives as decided is history - never as now, never on a board not final, never a one-game board's own sides.
+
+> **Current (PROBLEMS.md §944, the owner 12.16: "It shouldn't need agreeing final reports"):** with no scoreboard, one dated source of an accepted grade stating a result vouches for it, the asked team's own final included - §880's and §935's two wire reports, and §943's narrowing of them, are superseded. Only the score a report gives; a scoreboard that answered overrules every report; the game's state is never taken from articles. A sentence naming no team is about the last that named one (§943, confirmed).
+
+> **Current (PROBLEMS.md §943, D11 S5):** §880's two wire reports hold only for the team the question names; a round-up's game takes one dated report of an accepted grade. A sentence naming no team is about the last that named one (a player adds, never replaces). Overtime finals are finished; a period's cut takes its adverb and its share ("just", ", fifteen of them", "alone"). The live state stays the scoreboard's.
+
+> **Current (PROBLEMS.md §942, D11 S5):** a season record said as one ("went 12-1", "finished 6-6 this season", "a 6-6 record") is judged by the reporting whoever's sentence it is - for the major-league team named, or, naming none, any dated source; a result naming no team on a board not final is another game's; "still on injured reserve" and a run "still going" are not a game under way.
+> **Current (PROBLEMS.md §941, D11 S5):** a mend never leaves a word waiting for its object ("fell to in that same game" is refused); "four wins" is a record, never a win or tonight's result; a season's lead (said of a stretch to come), a table's "leads at 18-8" and a lead beside a result are not who is ahead; a season that "got under way" and "still on the roster" are not a game under way.
+> **Current (PROBLEMS.md §940, D11 S5):** a lead said as a thing in a table's sentence or a finished game's story is not who is ahead, unless the sentence says now, carries a score or names a part; a result in a clause naming an earlier day is that day's, not tonight's; a bracket's "first round" is not a period; "at three-thirty" is a clock.
+> **Current (PROBLEMS.md §938, D11 S4):** with no scoreboard the writer is never asked to say what FAM lacks - it writes what is established and leaves the rest out; a sports game the dated reporting states as decided, asked about with no word of tonight or now, may be told as that day's result (`score_guard.reported_finished`, the check's own test); a current state never; the block says in one line that a score is said only for a team the reporting gives it for.
+> **Current (PROBLEMS.md §937, D11 S3):** the scoreboard's own game is held to it however it is said: a side's number said alone ("Rams 27, Bills 20", "scored 31 and Buffalo managed 10") must be that side's score on the board, two numbers said alone must be a pair it holds, and on a final the loser is never the subject of a win nor the winner of a loss, anywhere in the sentence ("won the toss" is not a win). A final's live block hands the writer the result in words to use as written and every pair the board states.
+> **Current (PROBLEMS.md §935, D11 S2, the owner 12.16: SD1, SD2, SD5 as recommended):** a score about another game or team stands when one dated source of a search grade states it for that team (`score_guard.Reporting`); the night's own final with no scoreboard still needs two wire reports (§880); inside a final game, a score the feed does not give stands when reporting states it, never the result; a period of a game reporting says is over may be told, a live state never.
+> **Current (PROBLEMS.md §934, D11 S1.3):** only a sentence about the scoreboard's own game is judged by it (`ScoreGuard.owns`: it names a side; or, naming no other major-league team, says tonight or sits on a one-game board); any other sentence is judged as with no scoreboard - its live state never spoken, a period still held. The owner, 12.16 (§936): a period with no scoreboard stays held unless reporting says the game is over - "Keep it held."
+> **Current (PROBLEMS.md §933, D11 S1.2):** a pair before a counted noun (games, points, starts...) or a position ("the 6-8 forward"), a series' count and a tennis set are not scores; "the first half of the season" and "a second round pick" are not periods; "leads the MVP race", "up to fourth", "down to their third-string", "tied for eighth" and "in front of a home crowd" are not who is ahead.
+> **Current (PROBLEMS.md §932, D11):** the mend is whole or not made: only a score the scoreboard cannot vouch for is cut, and only after a result word, as a result's size, as a label before a team, or set off by commas after one; a period phrase is not cut when the words after it belong to it ("of the season"); a cut that leaves a clause ending on "it", "are", "at" and the like removes the sentence. Every sentence removed or altered is kept on the quality row (`measures["score_check"]`, `tools/score_check_report.py`), and the `/admin` notice counts both.
+> **Current (PROBLEMS.md §903):** an unvouched score or period is cut from its sentence, not the sentence from the episode (`ScoreGuard.mend`); a finished game card is not written without a final scoreboard (`rule:cutoff-guards`).
 > **Current (PROBLEMS.md §883):** a table is a season, not a game: "Arsenal lead the Premier League", "lead the table", "top of the table" are no longer read as who is ahead or as an inning ("top of the" is an inning only before an ordinal or "inning"). A score is still held to the scoreboard; §883's league lookup is what vouches for a league's results.
 > **Current (PROBLEMS.md §880):** the scoreboard also gives the league's word for a game's parts and, where the provider's rows carry per-part figures (BALLDONTLIE's NBA rows do), the score at the end of each finished part and who led at each (`balldontlie_scores.flow_facts`); those lines are history, never where the game stands now. ScoreGuard puts another sport's word right ("three periods" of an NBA game is "three quarters") and removes "led for much of the night" about a side that led at no break. On a hand-over (`TANDEM_CONTINUE`) what was spoken stands: the second call never corrects it aloud. With no scoreboard at all, a final score two wire-graded reports state as a result, under different titles, stands (`score_guard.wire_finals`, the owner 12.12), though the game's state is never taken from it; a scoreboard that answered still overrules every article. Two named teams resolve to their game or none, never a game only one of them plays.
 > **Current (PROBLEMS.md §280):** API-Sports is removed; the scoreboard is BALLDONTLIE's (`balldontlie_scores.ScoreBoard`), whose sentences keep the shapes ScoreGuard reads and whose stuck-feed check is `believable`. The account hold below (`AccountRefused`, `ACCOUNT_RETRY_SECONDS`, the red `/admin` line) went with API-Sports: a key BALLDONTLIE refuses raises `balldontlie.AccountRefused`, recorded as a failed provider (rule:failures-visible), and a plan refusal is not asked again that day.
@@ -648,9 +764,10 @@
   `Provenance.as_dict` puts it ahead of every other source, so it is one of
   the three marks the corner draws rather than hidden behind "+N". Both read
   the same record, so the voice and the panel cannot disagree; a failed
-  Tiingo lookup is in neither. With `ALLOW_TOPUPS=1` (off by default) a
-  top-up would follow the credit.
+  Tiingo lookup is in neither.
 <!-- rule:sweep-on-demand -->
+> **Current (PROBLEMS.md §917, the owner 12.16.26: "Need the betting lines on sports episodes"):** a pregame card's Polymarket prices are kept fresh **until the game starts**, not only while a sweep reads the league: every sports tick starts an odds pass (`balldontlie_scores.start_odds_pass`) for the held cards' games not yet started within a day whose prices are older than two hours. It asks BALLDONTLIE nothing (the held card's rows) and Polymarket only for a game on the card - something to see - never by a page. §747's "for the games it just read" below is narrowed by this.
+> **Current (PROBLEMS.md §911, the owner 12.14.26, with Netflix's and Tesla's stock pages still saying "The chart arrives with the next markets read": "use the 15-minute job"):** a stock page's lines are read for **every company a price card can show** (`TiingoSignals.chart_symbols`: the watchlist, the followed, anything the sweep priced), not only the followed, and by a **chart job every `STOCK_CHARTS_SECONDS` (15 min), whoever is looking** (`story_sources.fill_charts_forever`); the markets sweep itself is one request again. It asks only what is due - a company's six months of closes once a UTC day, its in-day line when the sweep's price has moved past it - so a round with nothing due asks nobody; nothing a listener does starts it, and a page still never asks Tiingo. On the free plan `STOCK_HISTORY_PER_SWEEP` still caps a round; on a paid plan everything due is read (`stock_history_cap`). Staging reads nothing (`STOCK_HISTORY_PER_SWEEP=0`).
 > **Current (PROBLEMS.md §853, at the owner's direction: a picked league "should show every teams next game within the week"):** the sweep also reads each swept league's **week to come** (`balldontlie_scores.league_week` into `WEEK`: tomorrow to `WEEK_DAYS` days out, up to `WEEK_PAGES` pages), **inside a sweep already running, after every day card, one league at a time, at most once every `WEEK_SECONDS` (a day) a league whatever it said**, an hour after a read that raised, never by a page; a week is asked only while the minute holds `SWEEP_RESERVE` plus its `WEEK_PAGES`, so it never costs the sweep or a listener's question. A tournament with no date filter is cut from the season rows its sweep already read, at no request. `WEEK` is kept apart from `CARDS`, whose days tell `Signals.due` what is still to read. Cost: one to ten requests a league a day on top of the day card.
 > **Current (PROBLEMS.md §769, at the owner's direction: "NCAAW(Womens basketball)"):** `SWEPT` gains women's college basketball, **for its card alone** (`balldontlie_scores.CARD_ONLY`): a followed team's or league's games are read off it and none of its games is offered to the story pool. A college league's weekly poll (`RANKED`, `league_rankings`) is read inside a sweep already running, at most once a day whatever the read said, never by a page.
 > **Current (PROBLEMS.md §747):** Polymarket's prices for a game not yet started (`game_odds.py`) are asked on the sports sweep's clock, for the games it just read, each at most every two hours and eight a sweep, never by a page; `GAME_ODDS=0` and staging (`spend_guard.FORCED`) turn it off. Pages keep scores and prices current by asking FAM, never a provider: `/api/live/now` reads memory, every minute while DailyFAM or Explore's live rails are in front.
@@ -745,6 +862,7 @@
   story: it must name something the listener follows.
 
 <!-- rule:live-facts -->
+> **Current (PROBLEMS.md §938, D11 S4):** the no-scoreboard block no longer tells the writer to say the current state is not something FAM has (that broke "never say what you do not have"); with no scoreboard, a decided game the dated reporting states may be told as that day's result; a current state still never.
 > **Current (PROBLEMS.md §734, the owner 12.1.26: "I want the stocks to display on dailyFAM and myFAM at all times"):** a followed company's card keeps its last swept price past `usable_sweep`'s window, up to four days from its own trade time, said only as a close with its day ("Fri close", `live_sources.shown_quote`) - never as a live price, and never as evidence for an episode, which `usable_sweep` still decides.
 > **Current (PROBLEMS.md §418):** Finnhub is removed; markets are Tiingo's. Tiingo has no market-status endpoint, so the session is computed (`tiingo.session`: closed outside 9:30-16:00 Eastern on a weekday, open only with a minutes-old IEX sale, else unknown); read §267's "Finnhub's own status *closed*" as that computed *closed*.
 > **Current (PROBLEMS.md §280):** API-Sports is removed; BALLDONTLIE supplies every league's game, both teams' records and places from the league's own standings, and their last and next games from their own schedules (`balldontlie_scores`, §277). Read the §178 note below with BALLDONTLIE in API-Sports' place.
@@ -1073,6 +1191,7 @@
   rule episode intelligence lives by.
 
 <!-- rule:card-hook-startup -->
+> **Current (PROBLEMS.md §899, the owner 12.14: "go with option A, and build the levels of option E as well, character caps"):** every DailyFAM tile on a rail is one height. Its words are four lines, shared: the title at most two (clamped), the line the rest - three under a one-line title, two under a two-line one, one fewer for a score or filler line. Caps are in characters, because characters decide lines: a title `MAX_CARD_TITLE_CHARS` (38), a line `MAX_CARD_LINE` (52), or `MAX_CARD_LINE_LONG` (80) under a title of `TITLE_ONE_LINE_CHARS` (18) or fewer (`startup.card_line_limit`), each under the fit measured with the app's fonts. The writer, composer and watcher are asked in characters too. The page measures the drawn title and holds the line to the lines left (`fitSeedWords`); iOS uses the server's count. This supersedes §831's "whole angle for a cut line": the line is drawn as cut, and the clamp's "…" is only the net for words written before the caps.
 > **Current (PROBLEMS.md §831, the owner 12.9: "the whole descriptive sentence should be visible ... capitalize the first letter"):** on DailyFAM's rail and its full view the hook is not clamped and its first letter is a capital; a `card_angle` that `short_hook` could only end with an ellipsis is not drawn - the whole `angle` is. `MAX_HOOK` still shortens the server's `card_angle`.
 > **Current (PROBLEMS.md §747, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
 > **Current (PROBLEMS.md §811):** the §696 line below is no longer drawn on a followed topic's own card - only on one from the subject next door (`related`), see `mfy-topics`.
@@ -1528,6 +1647,15 @@
   > same call at the same effort, the first answer taken and the other
   > cancelled; never the outline; never C3P0's half (the agent layer allows
   > one call). `/api/health` reports `hedges` per part.
+  >
+  > **Current:** the category placer and auditor (`CATEGORIES_MODEL`) and
+  > the category screen (`CATEGORY_SCREEN_MODEL`, its own setting) default
+  > to `config.SMALL_MODEL` (Haiku 5.5) and no longer follow `MODEL`, at the
+  > owner's direction after the cost audit (PROBLEMS.md §900), and so do
+  > the thumbnails (`THUMBNAILS_MODEL`, priced at Haiku's 0.10 / 0.50). The
+  > composer alone still follows `MODEL`: the owner kept it on Sonnet.
+  > `CATEGORIES_MODEL=claude-sonnet-5` restores §249's placer without a
+  > deploy of code.
 
 <!-- rule:writer-savings -->
 - **Savings on the writer never change what is written, and never cost an
@@ -1645,6 +1773,8 @@
   time: a second sign-up form left standing is one somebody wires a new gate
   to by accident.
 <!-- rule:waitlist-gate -->
+> **Current (PROBLEMS.md §950, the owner 12.16: the sign-up once let in "is way too much work and very time dependent"; offered options, the owner chose "cut the dead steps and add the one-tap email sign-in"), reversing §619's email-alone sign-in and §606's first screen:** **the let-in link is the way in.** For an account with no password and no Google or Apple (`_password_needed`), `/claim/<code>` signs the browser in as before and goes straight into the first run - **no "Set your password" first** (web `routeFirstScreen`, the log-in and the door's account step no longer route on `password_needed`; iOS `beginEntry` no longer opens `.password`). On an iPhone with the app the same link is a **universal link** (`applinks` `/claim/*`): the app posts its code to `POST /api/auth/link` (open past the gate) and is handed a session, held until launch has asked who this is (`heldSignInCode`). **The email alone signs nobody in any more:** `/api/auth/login` for such an account mails the link again (`_email_sign_in_link`, one message per `SIGN_IN_LINK_EVERY` seconds per account, `waitlist_notify.sign_in_body`) and answers 401 "We've emailed you a link..."; without mail it says to open the let-in email's link. Admins are mailed it too and are never signed in by the email. A password is Settings' **Set a password**, whenever they like. The link stays what §606 made it: never a way into an account that has a password, Google or Apple (`/api/auth/link` answers 409 and says how that account signs in). `password_needed` stays on `/api/auth/me` for installed builds (`old-clients`), which still open their first-password screen. Below, §619's "the email alone signs in" and §606's "its first step is setting a password" are superseded.
+> **Current (PROBLEMS.md §924, beta-invite-onboarding-spec.md phase 3, the owner 12.16: "Start phase 3"):** one **reminder email** follows the let-in notice, a day after being let in, to an account with no sign of itself since (no iPhone app open, no listen, no sign-in, no visit), let in within the last seven days, sent the let-in email, not suspended or a demo: queued by `app._queue_reminders` beside the notice drain, sent by the same outbox (`notify_reminder`), **once per account, ever**, and asked again just before it goes. Email only - the let-in text stays the one text (§597). `/admin/waitlist` shows the **invite funnel** (`/api/admin/waitlist/funnel`): each let-in account's furthest step, unclaimed invite visits, the headline (let-in accounts reaching a first listen, median time) over accounts let in since `invites.FirstRun.since()`, and the baseline from earlier accounts' first play. The let-in email's iPhone sign-in step names the app's first screen since §922 (Continue with Apple, Log in with email).
 > **Current (PROBLEMS.md §791, the owner 12.7: "Add a phone number to the waitlist signup. This should have an email and an optional phone number"), narrowing §749's "the email and nothing else":** joining is **the email and an optional phone number** on the web: `/waitlist`'s form (`#joinPhone`, one box - ten digits are a US number, any other country is typed with its `+`), the app's Sign up and the door's account step while `AUTH.waitlist` (their country picker and number box, no longer hidden for a join). `/api/waitlist/join` takes `phone`, stored on the account in the INSERT (`sign_up(phone=...)`), so the let-in text (§587) reaches it; a number that will not do, or one another account holds, **refuses the join with a sentence about the number and makes nothing** - a refused join is never mistaken for "that email is already on FAM". **Every join's phone box carries §596's consent line** (one text, STOP/HELP, the Privacy Policy), because that number is texted; the app's other sign-ups do not, as before. Still no password, Terms box or profile. iOS's join sends no phone yet (`old-clients`: the field is optional). Below, §749's "no password, phone or Terms box" and "only those who add one in the app" are superseded for the phone.
 > **Current (PROBLEMS.md §765, the owner 12.4):** the website's top bar (logo, How it works, Our story, Join the waitlist, Sign in) is **fixed** and sits outside the hero's layer. The hero says "Too much information and not enough time." and its playable episodes (§732) are listed beside **a phone that plays the one tapped, in place** - play/pause, the bar, back and forward 15 seconds; the first is loaded and waits, nothing starts itself; from 1000px the words are left and the phone and episodes right. §732's sheet, its `/s/<id>` address while playing, and the phone's two-second turn are gone. **A house episode (`house_episodes.py`, "What Is FAM") is read by the key its own words were put under, never by title** (`app._website_house_share`): a title of short words could not be searched for at all, and a namesake written at another length could have been shared in its place; new words replace the old on the same link once they have audio.
 > **Current (PROBLEMS.md §749, the owner 12.3: "For the waitlist, I want to completely remove the step of adding someones information in. They should only have to put their email in, not agree to the terms and conditions in, and not put any other information in. This should all come once they are off of the waitlist and are into the setup page of the app"):** **joining is the email and nothing else**, everywhere it happens: `/waitlist`'s form (no Terms box; it goes straight to `/waitlist/me`, the place in line - the `?setup=1` profile, Skip for now, the required-fields popup and the status page's Edit profile are deleted, not hidden), the app's door account step and its Sign up while `AUTH.waitlist` (both now send the email alone to `/api/waitlist/join` - no password, phone or Terms box), and iOS's join (no box; Apple and Google no longer wait for one and send `accept_terms: false`). **`/api/waitlist/join` no longer requires `accept_terms`** from any client; one still sent is recorded as before (`old-clients`). **The Terms come once let in**, by the mechanism §228 already built for accounts made without the box: `checkTerms` (web `#termsOverlay`, iOS `TermsCard`) asks on the first screen when `/api/consent` says not accepted - and `/api/consent` is closed by the gate, so nobody waiting is asked. The age line ("13 or older") goes with it; the activation step's date of birth (13 and over) still runs after let-in. **The profile comes once let in** too: the app's first run already asks who they are (`afterAccount`, identity) and the activation step (date of birth, place). The let-in text message reaches only accounts that gave a phone, which is now only those who add one in the app. Below, §606's "the email and the Terms box", §228's box on the join, §215's profile straight after joining, §219's optional location and topics there, and §192's "Edit your profile" on the status page are superseded.
@@ -1708,6 +1838,7 @@
   everyone; it only raises a plan. The page's "five" is pinned to
   `FREE_MONTH_INVITES` by a test.
 <!-- rule:waitlist-notice -->
+> **Current (PROBLEMS.md §950, the owner 12.16):** **the let-in notice is one tap, and the free month is nothing to claim.** For an account that joined with the email alone, the email's last step is **Open FAM**, the `/claim/<code>` link, which opens the app (or the web app) already signed in - "no password needed"; no Log In, no empty password, no picture of the door. An account with a password, Google or Apple keeps §744's "Open FAM and log in" to the web app. **The free month is said, never claimed:** every account has it from launch day (§656), so the email's month card has no button ("It's already on your account - nothing to claim"), the text says "Free month of Plus from ...", and **neither app draws a claim card** - web `#freeMonthCard` and iOS `FreeMonthCard` are gone. The web's slot is now `TimesCard`: a let-in member's run no longer asks free ears or alerts (it is "Who are you?" - now with the date of birth while the activation step is owed, so "A few things before you start" is not a second screen - and topics), and once they have finished an episode dailyFAM's first card offers "When do you have a free ear?", which opens those two steps (`Onboarding.editTimes`). **Merged with the beta invite spec for build 29 (§949):** on the iPhone the free ears are asked by §922's `FreeEarsSheet` after the first listen, for every run, so the iPhone has no times card; the web keeps `TimesCard`. An account with a password, Google or Apple is told the iPhone app's first screen (§922's Continue with Apple / Log in with email); an email-only account's iPhone step, in the let-in email and §924's reminder alike, is the link. The text is one segment for either kind of account. `/claim/<code>` still stamps `free_month_earned_at` and `POST /api/free-month/claim` stays for installed builds (`old-clients`). Below, §593's card and "Claim my free month" are superseded.
 > **Current (PROBLEMS.md §744, the owner 12.3: the let-in email "is also very confusing and should be more enthusiastic and have more clear directions on how to download TestFlight and the app"; the tester, quoted: "from the time they get that email ... to them clicking on something in the email and then getting TestFlight and the app downloaded", "maybe we even include images with a step-by-step"):** the email is sent as **text and a drawn HTML version together** (`mail.send(..., html=)`, `multipart/alternative`; every other FAM email stays text). It opens "You're in!", then three numbered steps - **Get TestFlight**, **Join the FAM beta** (on the same iPhone; Accept, then Install), **Open FAM and log in** - each with a small picture of what to tap and one button (the App Store, `TESTFLIGHT_URL`, none), then the free month as its own card with **Claim my free month**, then the web app for anyone not on an iPhone. The pictures are drawn in tables and inline styles, **never images**, so nothing is held back or fetched. Step three says **tap Log In at the top right - not Get Started**, which made a tester a second account; an account with no password yet is told to leave it empty (§619). Without `TESTFLIGHT_URL` the email still names no iPhone app (§720): one step, Open FAM, to the web app. **Production had no `TESTFLIGHT_URL` on 12.3**, which is why the email the owner forwarded had no steps at all; it is set in the Render dashboard, not here.
 > **Current (PROBLEMS.md §720, the owner 11.29: "change the 'you're off the waitlist' email to include the instructions and link to beta test flight"):** with `TESTFLIGHT_URL` set, the let-in email carries the iPhone beta's steps - install TestFlight (its App Store link), open the public link on the same iPhone and tap Accept then Install, open FAM and sign in - before the free month (`waitlist_notify.beta_steps`). Unset, it says nothing about an iPhone app. The text message is unchanged.
 - **Letting somebody off the waitlist tells them** (PROBLEMS.md §587, the
@@ -2639,6 +2770,7 @@
   > Start listening gathers the picks into the button on the same frame
   > the wordmark's hand-off starts.
 <!-- rule:speed-pitch -->
+> **Current (PROBLEMS.md §925):** a bank voice may have its own playback speed (`voice_speed` in `episode_length_config.json`, empty and so off until the owner has heard it): the same WSOLA stretch, multiplied into the pace leveller's correction and applied once, clamped to 0.75-1.35. The listener's speed control is unchanged.
 - **A speed change must not change the voice.** *(§95, `fam-audio.js`.)*
   `playbackRate` on a buffer source resamples, so 1.5x came back a fifth
   higher - the wrong trade on a voice this project spent a year choosing. The
@@ -2728,6 +2860,7 @@
   so the only thing leaving it out would change is which page saw the tree
   half-built.
 <!-- rule:failures-visible -->
+> **Current (PROBLEMS.md §903):** a stream that breaks mid-episode is aborted, never ended like a whole one; a lost close, an unknown section, an incomplete episode not kept and a continuation are all on the errors page (`rule:cutoff-guards`).
 > **Current (PROBLEMS.md §782):** a server that stops answering says why afterwards. Every wait over a second for a database connection or a store's writer lock is kept with the store, the code that waited and what every busy connection was doing (`db.waits_report`, in health as `database.waits`), and every request is timed by route (`request_times`: health's `requests`, with nobody named; `/api/admin/requests` adds who waited and each app's own launch timings, which the iPhone sends to `/api/client/launch`). A read's bookkeeping - a visit noted, a feed's impressions - is written only when its store is free (`execute_if_free`), never waited for.
 > **Current (PROBLEMS.md §282, the owner 10.15):** an Instant feedback report filed on the player lists the **APIs used** beside its sources and transcript (`app._episode_services`): the search backends that contributed (provenance's `retrievers`), each live and reference source, every live provider the brief asked and what it answered (`live_routing`), and the models and voice configured when it was filed. **Names, never keys**: a credential's value is never read into a report.
 - **Failures must be visible.** Silent success (empty audio, a placeholder tone,
@@ -2932,6 +3065,9 @@
 > `matchup`'s memory and read back at boot. Only where the archive is on
 > Atlas (same `MONGODB_URI`); anywhere else it is off and the pages keep to
 > memory, as before - never a file on the disk. No listener's data.
+> Since §902 the same collection keeps the stock pages' lines and the
+> markets sweep's prices (kinds `stock`, `quote`), read back at boot and
+> for a page memory holds no chart for.
 > **Current (PROBLEMS.md §763):** a second store does not go through
 > `db.connect` when `DATABASE_URL` is set: GDELT's export copy
 > (`gdelt.ExportStore`, `GDELT_EXPORT_LOCAL=1`) opens its file directly,

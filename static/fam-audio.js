@@ -780,7 +780,7 @@ window.FamAudio = (function () {
       var reader = arriving(res.body.getReader());
       if (res.headers.get("X-FAM-Audio-Format") === "opus") {
         return pumpOpus(reader, Number(res.headers.get("X-FAM-Opus-Preskip")) || 0,
-                        deliver, myToken);
+                        deliver, myToken, true);
       }
 
       return pumpPcm(reader, deliver, myToken, 0);
@@ -891,7 +891,7 @@ window.FamAudio = (function () {
      stream's rate. A decoder that outputs at a multiple of that rate (48 kHz
      is common) is decimated: the voice holds nothing above half the stream's
      rate, so every n-th sample loses nothing. */
-  function pumpOpus(reader, preskip48, deliver, myToken) {
+  function pumpOpus(reader, preskip48, deliver, myToken, needsMarker) {
     var streamRate = sampleRate;
     var preskip = Math.round((preskip48 || 0) * streamRate / 48000);
     var dropped = 0;        // pre-skip samples dropped so far
@@ -974,6 +974,15 @@ window.FamAudio = (function () {
             // Exactly the episode's length: the encoder's last frame is
             // padded, and a caption must never run past the voice.
             if (finalLength >= 0 && totalSamples > finalLength) totalSamples = finalLength;
+            if (needsMarker && finalLength < 0 && received > 0) {
+              // The server writes the end marker only after the whole
+              // episode (§903): a stream that ended without it broke, and
+              // ending it as finished is the cut-off a listener heard as
+              // the episode stopping. It is asked for again by its id, or
+              // played out and said to have broken off.
+              var cut = new Error("The stream ended without its end marker.");
+              throw cut;
+            }
             streamDone = true;
             note("all " + (totalSamples / sampleRate).toFixed(1) + "s arrived" +
                  (finalLength >= 0 ? "" : " (no end marker)"));

@@ -333,12 +333,25 @@ def _seed_phrases() -> frozenset[str]:
     return _SEED_PHRASES
 
 
+def _shared_nicknames() -> frozenset[str]:
+    """`category_seed.shared_nicknames`: a nickname two teams share."""
+    import category_seed
+    try:
+        return category_seed.shared_nicknames()
+    except Exception:  # noqa: BLE001 - nothing silenced is the old answer
+        log.exception("could not read the shared team nicknames")
+        return frozenset()
+
+
 def _silenced(phrase: str, source: str) -> bool:
     """Whether a node is left out of the tree (§511, §513): holding a
-    `NEVER_ALONE` word anywhere in its phrase, and not the seed's own -
-    by source or by name, since a phrase grown before the seed named it
-    keeps its grown source."""
-    if not frozenset(phrase.split()) & _never_alone():
+    `NEVER_ALONE` word anywhere in its phrase, or (§895) being nothing but
+    a nickname several teams share ("tigers", "hornets" - its city or
+    school with it is a team, and stays), and not the seed's own - by
+    source or by name, since a phrase grown before the seed named it keeps
+    its grown source."""
+    if (not frozenset(phrase.split()) & _never_alone()
+            and phrase not in _shared_nicknames()):
         return False
     # The owner's own phrases (§585) are theirs, like the seed's.
     return source not in (SOURCE_SEED, SOURCE_OWNER) and phrase not in _seed_phrases()
@@ -952,7 +965,8 @@ class CategoryStore:
 
     def silenced(self) -> dict[str, Node]:
         """Grown nodes the check leaves out of the tree (§513): each holds a
-        `category_seed.NEVER_ALONE` word. For the report, never a reader."""
+        `category_seed.NEVER_ALONE` word, or (§895) is only a nickname
+        several teams share. For the report, never a reader."""
         return dict(getattr(self, "_silenced", {}))
 
     def get(self, node_id: str) -> Optional[Node]:

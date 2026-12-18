@@ -58,7 +58,7 @@ def test_a_score_card_decodes_what_the_server_writes():
     card = _struct(api, "ScoreCard")
     written = set(balldontlie_scores.score_card("Live · Celtics 88–80 Knicks · Q3 4:12",
                                                 "Celtics vs Knicks"))
-    assert written == {"state", "home", "away", "home_score", "away_score", "detail", "starts_utc"}
+    assert written == {"state", "home", "away", "home_score", "away_score", "detail", "clock", "starts_utc"}
     # Plus `odds` (§747), which `topics.score_cards` adds to a scheduled
     # card when Polymarket priced the game.
     written = written | {"odds"}
@@ -128,9 +128,9 @@ def test_the_strip_draws_games_and_prices_under_the_webs_heading():
 
 def test_a_game_card_is_the_webs():
     face = _struct(_swift("Views/LiveCards.swift"), "ScoreCardFace")
-    # Google's card (12.8.26 packet): away on the left, home on the right,
-    # on both clients; the score between them, the state in a pill.
-    assert face.index("mark(card.away") < face.index("mark(card.home")
+    # Away on the left, home on the right, on both clients; the score
+    # between them, the clock or the day under it (§913).
+    assert face.index("side(card.away") < face.index("side(card.home")
     assert "teamLogoHTML(c.away, c.away_logo)" in HTML
     assert HTML.index("teamLogoHTML(c.away, c.away_logo)") < HTML.index("teamLogoHTML(c.home, c.home_logo)")
     assert '"Live"' in face and '"Final"' in face
@@ -250,8 +250,8 @@ def test_reduce_motion_and_large_text_are_respected():
     # A little thinner since §734 (86 -> 68), smaller again since §767
     # (68 -> 52, the foot gone but for the row that asks which team):
     # floors still.
-    assert ".frame(minHeight: 52" in cards and ".frame(minHeight: 32)" in cards
-    assert ".frame(height: 52" not in cards
+    assert ".frame(minHeight: 58" in cards and ".frame(minHeight: 32)" in cards
+    assert ".frame(height: 58" not in cards
 
 
 def test_no_new_top_level_name_is_declared_twice():

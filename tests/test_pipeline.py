@@ -155,24 +155,8 @@ def test_a_short_script_ends_early_rather_than_being_padded(monkeypatch):
     asyncio.run(run_lean())
     assert lean_stats.topups == 0, "padding is on by default again"
     assert lean_stats.audio_seconds < plan.target_seconds - 10, "it padded anyway"
-
-    # ALLOW_TOPUPS=1 restores the old behaviour, and it still lands on the clock.
-    import dataclasses
-
-    import pipeline as pipeline_module
-
-    monkeypatch.setattr(pipeline_module, "settings",
-                        dataclasses.replace(settings, allow_topups=True))
-    pipeline = PodcastPipeline(generator=FakeGenerator(0.7), engine=DebugEngine(), cache=None)
-    stats = GenerationStats()
-
-    async def run():
-        async for _ in pipeline.stream_pcm(plan, stats):
-            pass
-
-    asyncio.run(run())
-    assert stats.topups >= 1, "with top-ups on, a short script should be extended"
-    assert abs(stats.audio_seconds - plan.target_seconds) <= 3.0
+    # And there is no setting that pads it back (§921: the top-up was deleted).
+    assert not hasattr(settings, "allow_topups")
 
 
 def test_wav_stream_starts_with_exactly_one_header():
@@ -676,7 +660,7 @@ def _run_with_slow_body(delay, minutes=3):
 
 def test_a_short_script_is_not_padded_back_to_length():
     """A briefing that runs out of substance should end, not be stretched."""
-    assert settings.allow_topups is False
+    assert not hasattr(settings, "allow_topups")   # deleted, §921
 
     class BriefGenerator:
         async def stream_sentences(self, plan, notes=None):
@@ -802,13 +786,19 @@ def test_the_prompt_guards_against_over_storytelling():
         assert banned in SYSTEM_PROMPT.lower(), f"{banned!r} should be called out"
 
 
-def test_the_opening_must_not_state_the_conclusion():
-    """News-writing front-loads the answer; a story opens a question instead."""
+def test_the_opening_is_the_lede_and_the_nut_graf():
+    """Reversed on purpose (PROBLEMS.md §930, decision D3a): the rule was
+    "do not state your conclusion in sentence one", a story opening a
+    question, and it argued with the four-part frame every episode is now
+    held to. The opening is the lede - what happened, in particulars - and
+    the nut graf, why it matters now; hiding what happened is a delay."""
     from script_generator import SYSTEM_PROMPT
 
-    assert "Do not state your" in SYSTEM_PROMPT
-    assert "nowhere to go after that" in SYSTEM_PROMPT
-    assert "Do not delay it" in SYSTEM_PROMPT, "and it must not become a stall either"
+    assert "nowhere to go after that" not in SYSTEM_PROMPT
+    assert "The lede lands them in the actual situation" in SYSTEM_PROMPT
+    assert "Then the nut graf" in SYSTEM_PROMPT
+    assert "a lede that hides it for suspense is a delay" in SYSTEM_PROMPT
+    assert "Four parts: the lede, the nut graf, the body, the close." in SYSTEM_PROMPT
 
 
 def test_length_describes_story_scope_not_a_section_template():

@@ -73,10 +73,11 @@ pod for the steady voice, the endpoint for overflow - is built and off
 ## 2. Claude (Anthropic) — the brief and the writer
 
 **Today (FINANCIAL.md 0.1):** the brief and the writer on `claude-haiku-5-5`
-($0.10 in / $0.50 out per million tokens): the brief at medium (high ahead),
+($0.10 in / $0.50 out per million tokens): the brief at medium (ahead too, since §900),
 the writer at low on a tap and medium ahead through the Batch API (§654). The
-story composer, category placer, thumbnails' prompts and the quality grader
-follow `MODEL` (`claude-sonnet-5`, $2 / $10). About 1.1¢ per new episode,
+story composer, thumbnails' prompts and the quality grader
+follow `MODEL` (`claude-sonnet-5`, $2 / $10); the category calls are on Haiku
+since §900. About 1.1¢ per new episode,
 $0 per replay. Prompt caching on the writer and batch pricing for everything
 written ahead are on.
 

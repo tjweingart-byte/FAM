@@ -20,7 +20,9 @@ ADMIN = {"X-Admin-Token": "sekrit"}
 def store(tmp_path):
     s = C.CategoryStore(str(tmp_path / "categories.db"))
     C.apply_seed(s)
-    s.mint("penguins", parent_id="nfl", source=C.SOURCE_SEARCH, listeners=4)
+    # §895: "flyers", one team's nickname - "penguins" (the animal too) is a
+    # shared nickname now, never a node alone.
+    s.mint("flyers", parent_id="nfl", source=C.SOURCE_SEARCH, listeners=4)
     return s
 
 
@@ -38,19 +40,19 @@ def test_the_download_lists_every_node_with_its_path(store):
 def test_an_upload_changes_nothing_and_is_read_from_a_chat_reply(store):
     before = {k: n.parent_id for k, n in store.nodes().items()}
     reply = ("Here are the fixes:\n```csv\naction,node,target,confidence,reason\n"
-             "move,penguins,nhl,high,Penguins are an NHL team\n"
+             "move,flyers,nhl,high,Flyers are an NHL team\n"
              "explode,bengals,,high,nonsense\n"
              "move,unicorns,nhl,high,not in the tree\n"
              "add,metropolitan division,nhl,medium,a missing level\n"
-             "move,penguins,metropolitan division,medium,its division\n"
+             "move,flyers,metropolitan division,medium,its division\n"
              "move,nfl,bengals,low,a loop\n"
              "```\n")
     out = R.read_upload(reply, store)
     assert {k: n.parent_id for k, n in store.nodes().items()} == before
     got = [(p["action"], p["node"], p["target"]) for p in out["proposals"]]
-    assert got == [("move", "penguins", "nhl"),
+    assert got == [("move", "flyers", "nhl"),
                    ("add", "metropolitan division", "nhl"),
-                   ("move", "penguins", "metropolitan division")]
+                   ("move", "flyers", "metropolitan division")]
     assert out["proposals"][2]["needs"] == "metropolitan division"
     why = {r["node"]: r["why"] for r in out["refused"]}
     assert set(why) == {"bengals", "unicorns", "nfl"}
@@ -63,12 +65,12 @@ def test_a_file_without_the_columns_is_refused_in_words(store):
 
 
 def test_an_owner_move_is_never_undone_by_the_placer(store):
-    R.apply(store, "move", "penguins", "nhl")
-    assert store.get("penguins").parent_id == "nhl"
-    assert store.get("penguins").depth == store.get("nhl").depth + 1
-    C.apply_paths(store, [{"subject": "penguins",
-                           "path": ["sports", "american football", "nfl", "penguins"]}])
-    assert store.get("penguins").parent_id == "nhl"
+    R.apply(store, "move", "flyers", "nhl")
+    assert store.get("flyers").parent_id == "nhl"
+    assert store.get("flyers").depth == store.get("nhl").depth + 1
+    C.apply_paths(store, [{"subject": "flyers",
+                           "path": ["sports", "american football", "nfl", "flyers"]}])
+    assert store.get("flyers").parent_id == "nhl"
 
 
 def test_a_removed_node_is_never_grown_back(store, tmp_path):
@@ -88,21 +90,21 @@ def test_a_removed_node_is_never_grown_back(store, tmp_path):
 
 
 def test_a_merged_phrase_reads_as_the_node_it_went_into(store):
-    R.apply(store, "merge", "penguins", "nhl")
-    assert store.get("penguins") is None
-    assert "nhl" in store.match("the penguins won last night")
+    R.apply(store, "merge", "flyers", "nhl")
+    assert store.get("flyers") is None
+    assert "nhl" in store.match("the flyers won last night")
 
 
 def test_rename_and_add_survive_a_wipe(store):
     R.apply(store, "add", "metropolitan division", "nhl")
-    R.apply(store, "rename", "penguins", "pens hockey club")
+    R.apply(store, "rename", "flyers", "pens hockey club")
     R.apply(store, "move", "pens hockey club", "metropolitan division")
     assert store.get("pens hockey club").source == C.SOURCE_OWNER
     store.clear()
     C.apply_seed(store)
     assert store.get("metropolitan division").parent_id == "nhl"
     assert store.get("pens hockey club").parent_id == "metropolitan division"
-    assert store.get("penguins") is None
+    assert store.get("flyers") is None
 
 
 def test_owner_nodes_are_never_pruned(store):
@@ -112,9 +114,9 @@ def test_owner_nodes_are_never_pruned(store):
 
 
 def test_forgetting_an_edit_lets_the_phrase_grow_again(store):
-    R.apply(store, "remove", "penguins")
-    assert store.owner_undo("penguins")
-    assert store.mint("penguins", parent_id="nhl", source=C.SOURCE_SEARCH) is not None
+    R.apply(store, "remove", "flyers")
+    assert store.owner_undo("flyers")
+    assert store.mint("flyers", parent_id="nhl", source=C.SOURCE_SEARCH) is not None
 
 
 def test_an_edit_that_cannot_apply_says_why(store):
@@ -146,20 +148,20 @@ def test_the_round_trip_is_for_admins_only(client):
 def test_the_round_trip_over_http(client, store):
     got = client.get("/api/admin/categories/export", headers=ADMIN)
     assert got.status_code == 200 and "fam-categories-" in got.headers["content-disposition"]
-    assert "penguins" in got.text
+    assert "flyers" in got.text
     assert "action,node,target" in client.get(
         "/api/admin/categories/review-prompt", headers=ADMIN).json()["prompt"]
     read = client.post("/api/admin/categories/import", headers=ADMIN,
                        json={"csv": "action,node,target,confidence,reason\n"
-                                    "move,penguins,nhl,high,NHL\n"}).json()
-    assert read["proposals"][0]["node"] == "penguins"
-    assert store.get("penguins").parent_id == "nfl"
+                                    "move,flyers,nhl,high,NHL\n"}).json()
+    assert read["proposals"][0]["node"] == "flyers"
+    assert store.get("flyers").parent_id == "nfl"
     done = client.post("/api/admin/categories/edit", headers=ADMIN,
-                       json={"action": "move", "node": "penguins", "target": "nhl"})
-    assert done.status_code == 200 and store.get("penguins").parent_id == "nhl"
+                       json={"action": "move", "node": "flyers", "target": "nhl"})
+    assert done.status_code == 200 and store.get("flyers").parent_id == "nhl"
     bad = client.post("/api/admin/categories/edit", headers=ADMIN,
                       json={"action": "move", "node": "unicorns", "target": "nhl"})
     assert bad.status_code == 422
     edits = client.get("/api/admin/categories/edits", headers=ADMIN).json()["edits"]
-    assert edits == [{"node": "penguins", "action": "placed", "target": "nhl"}]
-    assert client.delete("/api/admin/categories/edits/penguins", headers=ADMIN).json()["ok"]
+    assert edits == [{"node": "flyers", "action": "placed", "target": "nhl"}]
+    assert client.delete("/api/admin/categories/edits/flyers", headers=ADMIN).json()["ok"]

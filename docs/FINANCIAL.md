@@ -27,10 +27,11 @@ always-on worker (§784).
 
 | Call | Setting | Model in force | Effort |
 |---|---|---|---|
-| Brief (EI, C3P0's half) | `EI_MODEL` (default `SMALL_MODEL`) | `claude-haiku-5-5` | `EI_EFFORT` medium on a tap; `EI_AHEAD_EFFORT` high ahead |
+| Brief (EI, C3P0's half) | `EI_MODEL` (default `SMALL_MODEL`) | `claude-haiku-5-5` | `EI_EFFORT` medium on a tap; `EI_AHEAD_EFFORT` medium ahead (high until §900) |
 | Writer on a tap | `WRITER_MODEL` (default `SMALL_MODEL`) | `claude-haiku-5-5` | `EFFORT` low |
 | Writer ahead (editions, write-ahead, prefetch) | `EDITION_WRITER_MODEL` (empty = the writer's) | `claude-haiku-5-5`, through the Batch API (`EDITION_BATCH=1`, §654) | `AHEAD_WRITER_EFFORT` medium (§654; high before) |
-| Story composer, category placer, thumbnails' prompts, quality grader | `MODEL` via `STORIES_MODEL`, `CATEGORIES_MODEL`, `THUMBNAILS_MODEL`, `QUALITY_GRADER_MODEL` | `claude-sonnet-5` (`MODEL` in `render.yaml`) | low (stories, categories), medium (grader) |
+| Story composer, thumbnails' prompts, quality grader | `MODEL` via `STORIES_MODEL`, `THUMBNAILS_MODEL`, `QUALITY_GRADER_MODEL` | `claude-sonnet-5` (`MODEL` in `render.yaml`) | low (stories), medium (grader) |
+| Category placer, auditor and screen | `CATEGORIES_MODEL`, `CATEGORY_SCREEN_MODEL` (default `SMALL_MODEL`, since §900) | `claude-haiku-5-5` | low |
 | Evidence digest, photo check, topic titles, Go Deeper fill, the watcher's judge | `*_MODEL` defaulting to `SMALL_MODEL` | `claude-haiku-5-5` | - |
 | Canonical cache key (off, `CACHE_SEMANTIC_KEY=0`) | `CANONICAL_KEY_MODEL` | `claude-haiku-4-5` | - |
 | Agents (`agents/models.py`) | `CONTEXTUALIZER_MODEL`, `CATEGORIZER_MODEL`, `EDITOR_MODEL`, `SUPERVISOR_MODEL`, `HOUSEKEEPER_MODEL`, `IT_MODEL` | `anthropic:claude-haiku-5-5` | - |
@@ -148,7 +149,7 @@ the 16 GB card in use is estimated at ~2.5-3x realtime (§651, not measured).
 | DailyFAM mixes (`daily_edition.py`) | 05:00 ET, one top-five roundup per distinct active subject (§877; dormant after 48 h unplayed) | **$0.18 per subject a month** ($0.006 × 30) |
 | Rails edition (`rails_edition.py`) | **off since §706** (`RAILS_EDITION=0`); rail tiles are written on the tap | $0 |
 | Prefetch (`PREFETCH_LEVEL=script` on production, §568) | when a page is drawn, batched (§654) | ≤ `PREFETCH_DAILY_DOLLARS` $2 a day, ≤ `PREFETCH_DAILY_EPISODES` 50 scripts and `PREFETCH_DAILY_BRIEFS` 400 briefs: **≤ $60** |
-| Story composer and category placer | every 15 min when new stories (`STORIES_BACKGROUND_SECONDS`=900) / every 2 h | **$25-55** (`MODEL`, Sonnet 5; ceilings in 3.3) |
+| Story composer and category placer | every 15 min when new stories (`STORIES_BACKGROUND_SECONDS`=900) / every 2 h | **$25-55** (composer on `MODEL`, Sonnet 5; the category calls on Haiku 5.5 since §900, so this reads high; ceilings in 3.3) |
 | Agents' nightly work, quality grading, the watcher's judge | nightly / per event | not estimated here; `/admin` -> "Claude's spend, by what spent it" (§481, §840) |
 
 None of the ahead writers has a dollar ceiling by default

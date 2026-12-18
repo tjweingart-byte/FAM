@@ -108,21 +108,75 @@ def _same_words(a: str, b: str) -> bool:
     return words(a) == words(b)
 
 
-def acceptable(title: str, query: str = "") -> str:
+#: Words that describe a request rather than name a story (§914): "The
+#: Sports Story Dominating Monday's Headlines" is made of nothing else.
+#: Never a subject: a title holding one of these *and* a word its script
+#: says passes.
+REQUEST_WORDS = frozenset("""
+    a an the and or of in on at to for from by with about this that these its
+    is are was were be has have had what why how who which here there now
+    story stories headline headlines news latest top biggest big major
+    trending today today's tonight tonight's week week's weekend weekend's
+    day day's daily update updates everyone everybody talking dominating
+    dominates dominate making makes grabbing grabs leading leads rundown
+    roundup recap briefing breaking happened happening matters matter
+    monday tuesday wednesday thursday friday saturday sunday
+    monday's tuesday's wednesday's thursday's friday's saturday's sunday's
+""".split())
+#: A script this short is not enough to judge a title by.
+MIN_SCRIPT_WORDS = 40
+
+
+def _title_words(text: str) -> list:
+    return [w.strip("'") for w in re.findall(r"[a-z0-9][a-z0-9'’]*", text.lower().replace("’", "'"))]
+
+
+def _said(word: str, script: set) -> bool:
+    """Whether the script says `word`, allowing an ending: "Fed" is said by
+    "Federal", "sweeps" by "sweep" - a short word as the start of one, a
+    longer one by its first five letters."""
+    if word in script:
+        return True
+    if len(word) < 5:
+        return len(word) >= 3 and any(s.startswith(word) for s in script)
+    return any(s[:5] == word[:5] for s in script if len(s) >= 5)
+
+
+def names_its_story(title: str, script: str) -> bool:
+    """Whether `title` names something its script says (§914,
+    `rule:title-from-content`). A title made only of words that describe a
+    request - the subject asked for, the day, "story", "headlines",
+    "dominating" - names no story: an episode about a slalom in Val d'Isere
+    was stored as "The Sports Story Dominating Monday's Headlines". True
+    when the script is too short to judge by."""
+    said = set(_title_words(script))
+    if len(said) < MIN_SCRIPT_WORDS // 2 or len(_title_words(script)) < MIN_SCRIPT_WORDS:
+        return True
+    words = [w for w in _title_words(title) if w not in REQUEST_WORDS]
+    return any(_said(w, said) for w in words)
+
+
+def acceptable(title: str, query: str = "", script: str = "") -> str:
     """`title` as it may be stored, or "" when it is not a title: empty,
-    words FAM composed, or the request handed back."""
+    words FAM composed, the request handed back, or (given the script) a
+    title that names nothing the script says."""
     text = _one_line(title).strip(" .\"'")
     if not text or is_composed(text):
         return ""
     if query and _same_words(text, query):
         return ""
+    if script and not names_its_story(text, script):
+        return ""
     return text[:MAX_CHARS]
 
 
-def settle(written: str, brief_title: str = "", query: str = "") -> str:
+def settle(written: str, brief_title: str = "", query: str = "",
+           script: str = "") -> str:
     """The title a finished script is stored under: the writer's when it is
-    one, else the brief's, else "" (every shelf then shows `shown`)."""
-    return acceptable(written, query) or acceptable(brief_title, query)
+    one, else the brief's, else "" (every shelf then shows `shown`). Given
+    the script, a title that names nothing in it is passed over."""
+    return (acceptable(written, query, script)
+            or acceptable(brief_title, query, script))
 
 
 def shown(title: str, query: str) -> str:

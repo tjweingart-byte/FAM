@@ -5,19 +5,18 @@ Read before making changes.
 ## How this file works
 
 The **core**: every rule in a line or two, loaded every session.
-Reasoning, history and wording for each rule live in
-`docs/claude/*.md` (§168); a sentence newer
-rules supersede has a `> **Current:**` note at its rule. Every line below
-ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
+Reasoning, history and wording live in `docs/claude/*.md` (§168);
+superseded wording has a `> **Current:**` note. Lines end in an ID;
+`grep -n 'rule:ID' docs/claude/*.md` finds the full text.
 
 - **Read the full text before changing anything a rule covers**, or reversing
   or narrowing one. A summary is not permission to re-derive a rule.
 - **Adding or changing a rule:** reasoning in a `docs/claude/` file under a
   new `<!-- rule:ID -->` marker, one line here citing `[ID]`.
-  `tests/test_claude_md.py` fails if the IDs disagree or this file passes its
-  budget - history goes in topic files and `PROBLEMS.md`, never here.
+  `tests/test_claude_md.py` checks IDs and budget; history goes in
+  `PROBLEMS.md`.
 - **History:** `PROBLEMS_INDEX.md` lists each PROBLEMS.md section and line
-  (`tools/problems_index.py`; a test fails if stale). Read by offset.
+  (`tools/problems_index.py`; tested). Read by offset.
 - "CLAUDE.md" cited elsewhere means this core plus `docs/claude/`.
 
 | Topic file | Holds |
@@ -66,7 +65,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   server's marks, each ≥2s (first ≥0.5s, §263), audio held to the fifth; a replay skips them. [search-no-cover]
 - DailyFAM's picture develops or gathers friends, never an empty frame (§886); mixes glide; audio never held [browse-loaders]
 - **The spec: type a question, and within about a second audio starts giving
-  the answer.** Seconds in front of the first word are wrong. [one-sentence-spec]
+  the answer.** Seconds before the first word are wrong. [one-sentence-spec]
 - **Amended for search only**, at the owner's direction: EI
   runs before search; nothing is written before retrieval finishes; the writer
   reasons first (`EFFORT=low`). myFAM and DailyFAM pay none of it -
@@ -81,8 +80,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   episodes; myFAM's header button (a bookshelf, §203) opens the A-Z of others'
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
   the episode's topic to a mix. [interface-181]
-- **Two doors** (§735); tour once [two-doors] [tour]
-- Game card opens matchup page §865; price card, stock page §887 [matchup-page]
+- **Two doors** §735,919,922; tour once [two-doors] [tour]
+- Game card opens matchup page §865; price card, stock page §892 [matchup-page]
 
 - **The player is Spotify's layout**: back « §690, picture (4:3, §192;
   between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
@@ -96,8 +95,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   say the day made, a date past six days. [dailyfam-catalogue]
 - **Explore is a tab**: myFAM is Explore | Playlists (§691); trending
   first; chips; cache. [your-categories] [explore-live-rails]
-- **A queue**: Add to / Go to Queue from the player's and a DailyFAM
-  tile's ⋯; client state; plays before the grid; a mix survives Go Deeper. [queue]
+- **A queue**: Add to / Go to Queue, player's and tile's ⋯; client state;
+  before the grid; a mix survives Go Deeper; drag, swipes §954. [queue]
 
 - **exploreFAM is out of the app**: no reel, pill or swipe; a
   category plays in the player; `/api/explore`, comments kept for old
@@ -148,13 +147,13 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Nothing grows the tree alone** (§826): one resolver, candidates,
   agent screens, owner sees only what is addable (§829); no new
   pictures. [tree-candidates] [tree-reviewed] [candidate-queue]
-- Openings are concrete and open a question, never inverted-pyramid. [no-inverted-pyramid]
+- Lede says what happened, nut graf, body, close; one check §930 [no-inverted-pyramid] [one-contract]
 
 ## The writing problem (`product.md`)
 
 - **The scripts are not good enough; the writing is the product.** The ending
   rewrite and the §108 opening changes are unheard - listen for them first. [writing-is-the-problem]
-- `python write.py "<query>" --minutes 3` is the writing loop. [write-py-loop]
+- `python write.py "<query>" --minutes 3`: the writing loop. [write-py-loop]
 - Quality came from inputs, not the prompt: EI decides the query, the
   packet dates and grades sources, `DEPTH_BANDS` says what minutes are for. [inputs-not-prompt]
 - **Two packets**: archive recall in the search results,
@@ -172,13 +171,14 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Voice**: Chatterbox is the only voice: it speaks, or a
   placeholder **tone** plays and everything says so. No hosted voices. Nobody has heard an episode in it; that listening test
   is next (`RUNPOD_PRODUCTION.md`, `verify_voice.py`). Hard names are
-  respelled for the voice: EI's brief, the writer's `<<SAY: Name =
-  respelling>>` lines, Wikipedia (§289, over both) and a seed of famous names (Iran, §663) feed a lexicon (rulebook: the `pronunciation` skill); an
-  admin fix is never overridden; only the voice's text changes -
-  captions, cache and titles keep the spelling. Chunks are seeded from
+  respelled: EI's brief, the writer's `<<SAY:>>` lines,
+  Wikipedia (§289, over both) and seeded famous names (Iran, §663) feed a lexicon (rules: `pronunciation` skill); an
+  admin fix is never overridden; only the voice's text changes;
+  captions, cache, titles keep spelling. Chunks are seeded from
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
   Feeling 0.7/0.35 §854; sung tails §856, §879. [voice-expression]
+  Text: words only §925. [voice-text-is-words]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]
@@ -211,9 +211,10 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   Refresh deal 16; no wheel, language picker, interest cap;
   impressions only damp (`FATIGUE_WEIGHT`); `FILL_ORDER` skips `UNSHELVED`.
   One bank: personalise order, not inventory. [op-taste-scoring]
-- **DailyFAM mixes**: topic ids, never audio; **public by default**, copies
-  private; dormant after 48h unplayed; a topic's day: **top five**, 90 s.
-  [op-dailyfam-mixes] [mix-dormancy] [mix-top-five]
+- **DailyFAM mixes**: topic ids, not audio; public, copies private;
+  dormant 48h; a day: **top five**, 90 s; Trending in X:
+  a per-listener pick §914.
+  [op-dailyfam-mixes] [mix-dormancy] [mix-top-five] [trending-pick]
 - **A mix is made by naming it**, filled on its page; plays
   best first; Edit topics: X. [mix-made-by-naming] Long typed topics are named short.
   [mix-topic-title] Joint: members edit topics only. [joint-mixes]
@@ -228,19 +229,19 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   minor-league game from another continent unless followed; market moves on
   any money taste; ranks every held story. [mfy-field-variety]
 - **Made for you ranks on chosen topics alone** (§705): no listening,
-  place, crowd, learned order; none: Start here; yesterday's unplayed
-  drop (§747). [mfy-chosen-only]
+  place, crowd, learned order; none: Start here; a past open's
+  unplayed drop §894. [mfy-chosen-only]
 - **The watcher** (`watch.py`, §706, §712-6): followed subjects' headlines from
   the GDELT copy, GNews, web search (daily ceilings); one judge call;
   no = nothing; events lead Made for you, play in mixes; quiet says so
   while alive. [watcher]
 - **Made for you stays in chosen topics** (§713): the subject one step up
-  (`chosen_kin`), ≤2, after theirs; never another sport (§886); no
+  (`chosen_kin`), ≤2, last; no other sport §886, level §895; no
   "Because you follow"; no new rails, ever (§734); no "Follow X?" anywhere. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
-  teams seeded under their leagues, never one whose name is an everyday
-  phrase (`LEFT_TO_GROW`); `taste_tree` draws it. [taste-tree]
+  teams seeded under their leagues, never one named an everyday
+  phrase (`LEFT_TO_GROW`); no shared nickname alone §895. [taste-tree]
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
 - **Anything chosen leads** §695; follow §696. [chosen-subjects] [follow-topics]
@@ -248,7 +249,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   `not_interested` (-1.5) keeps that tile off every rail, Trending and the
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
 - **Pick up where you left off**: episodes under **60% heard** (the real
-  length once the player has it, else the minutes) and finished episodes'
+  length once known, else the minutes) and finished episodes'
   Go Deeper prompts, from the **last 24 hours** only; <4 honest; titles only. [pick-up-rail]
 - Unreturned follow = friend request (§747); friend = mutual, derived,
   the only door; cards show friends' faces. [op-follow-graph] [friends-listened]
@@ -292,7 +293,9 @@ Audio and the opening
   is, production voice, whole episodes; a week for all, then saved, shared or
   vibed moves to `kept/` (IA), the rest is deleted. `OfflineShelf` keeps
   finished episodes on the device, `sw.js` the shell. [no-audio-files]
-- **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time [duration-ceiling] [structured-scripts] [selected-length-holds]
+- **Duration is a ceiling**, never padded; browse 2:15 cap in code; search keeps its time; close kept §929; pauses, 1.5s tail §931 [duration-ceiling] [structured-scripts] [selected-length-holds] [close-is-kept] [section-gap]
+- **Ending early fails** §903: a lost close errs, short is never kept, a
+  score is cut not its sentence, broken streams abort, a tap continues [cutoff-guards]
 - **Two transport gestures, both stay**: draggable bar (clamped to what is
   written) and ±15s. One transport: `setPlayState` alone moves audio and redraws
   all four players. Leaving the player never stops it; the mini bar's X does. [transport]
@@ -343,7 +346,7 @@ Research and truth
 - **Ask outside services only when there is something to see**: sports
   sweep only `balldontlie_scores.SWEPT`, every 15 min while one of their
   games is on, whoever is looking, else a card read a day; others
-  on demand; Tiingo every 2h; a refused endpoint not re-asked that day. [sweep-on-demand]
+  on demand; Tiingo 2h, charts 15 min §911; a refused endpoint waits a day. [sweep-on-demand]
 - **The listener's clock, never the server's**: `listener_clock` from
   the device's `X-FAM-TZ` (Settings can pin one), never a location; prefetch
   and editions use the edition's zone; the zone is not in `key_for`. [listener-clock]
@@ -389,7 +392,7 @@ Caching and prefetch
 - A prefetch candidate carries a reason; sources never call a model or
   network. [candidate-reason]
 - **Brief: Haiku 5.5, medium**, untimed; **writer: Haiku, low; medium ahead**;
-  composer, placer, thumbnails `MODEL`; priced per model. [small-calls-haiku]
+  composer `MODEL`, the rest Haiku; priced per model. [small-calls-haiku]
 - **Writer savings change no word and cost no episode**: its
   instructions are one cacheable block (`PROMPT_CACHE`); every writer
   written ahead is batched (editions, write-ahead, prefetch), read by the same
@@ -437,7 +440,7 @@ Accounts, tiers, sharing
   `gateActions()` - one sign-up screen. [account-gates-kept]
 - **Waitlist** (`WAITLIST.md`): `WAITLIST=1` closes the app to all but
   `active` accounts, server-enforced; new accounts start `waitlisted`;
-  one account, granting flips `status`; join: email, phone optional (§791), Terms/profile once in; email signs in; place counted in FAM; Viral Loops via
+  one account, granting flips `status`; join: email, phone optional (§791), Terms/profile once in; let-in link signs in; place counted in FAM; Viral Loops via
   the outbox, never loses a signup; waitlisted hidden from discovery except
   friends and the status page search; a shared episode (or playlist's) plays for anyone; the landing
   page plays three sign-up samples as replays, own pictures; a `/waitlist` join is
@@ -448,7 +451,7 @@ Accounts, tiers, sharing
 - **Paid by Stripe on the web, Apple IAP on iPhone** (`billing.py`, `apple_iap.py`):
   Student (.edu-verified), Single, FAM plan (4) all `plus`, unlimited; free: 1 search/Go Deeper
   a week, tiles free, half a mix, no own mixes; signed events set plans [web-billing]
-  let in: mail+text a claim link, month at launch; drawn steps §744 [waitlist-notice]
+  let in: mail+text a one-tap sign-in link, no claim §950 [waitlist-notice]
 - An admin-made **ambassador code**: tag, free unlimited, off the waitlist; revocable [ambassadors]
 - Table demo `/admin/demo` §847 [table-demo]
 - A refusal names what the listener was doing (`service_label`), composed
@@ -472,7 +475,7 @@ Accounts, tiers, sharing
 - **Type: Bricolage Grotesque (headings), Geist (body), Geist Mono (labels)**
  ; daily/my/your one rule, centred, web light, app dark. [typefaces]
 - **Larger phone text never breaks a screen**: heights are floors,
-  headings never share a squeezed row. [large-text]
+  headings never squeezed in a row. [large-text]
 - **A speed change must not change the voice** (WSOLA; bypassed at 1x; default 1x). [speed-pitch]
 - **A dead control is worse than none**; never fabricate people. [no-dead-controls]
 - **The intro screen is off the navigation stack**; screens opened over it
@@ -525,10 +528,10 @@ Operations and honesty
 - The iOS app is a **native client of this API**. [ios-native-client]
 - Every feature is an API before a screen. [api-before-screen]
 - Nothing new on the audio path may assume a browser; `fam-audio.js` is the spec. [audio-no-browser]
-- `_listener` must be satisfiable by a header (bearer token in the Keychain). [listener-header]
-- First plays stream, replays may be R2 links; account deletion required. [ios-pressures]
-- Server side built (`ACCOUNTS.md`). [ios-server-built]
-- Order: hear the voice -> GPU deploy -> Swift lock-screen spike. [ios-order]
+- `_listener` is satisfiable by a header (Keychain bearer token). [listener-header]
+- First plays stream, replays may be R2 links; account deletion needed. [ios-pressures]
+- Server built (`ACCOUNTS.md`). [ios-server-built]
+- Order: hear the voice, GPU deploy, Swift lock-screen spike. [ios-order]
 - Open decisions: where to deploy (bandwidth) [dec-deploy]; accounts - answered
   [dec-accounts]; local vs hosted voices [dec-voices]; warming scripts - answered,
   capped [dec-prefetch]; embeddings help the ranker, not the
@@ -546,21 +549,20 @@ Every change ends the same way, without being asked [ship-loop]:
   published with `capabilities: {"db": {}, "downloads": true}` (`db` alone
   revokes `downloads`); from a new conversation read that URL, then publish to it.
 3. Reply with a short summary and the preview URL.
-4. If something cannot be automated, give the exact command.
+4. What cannot be automated: give the exact command.
 
 - Previews show layout and flow, never writing or latency. [preview-fixtures]
 - **The algorithm documents itself**: `tools/algorithm_docs.py` writes the
-  PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; a test fails
-  if stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
+  PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; tested;
+  `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
 - `./demo.sh` shows the product; `tools/seed_demo.py` fills history. [demo-sh]
-- Feature branches -> `staging` -> batched PR into
+- Feature branches->`staging` -> batched PR into
   `Main` (`fam`, deployed by hand §762); both from `render.yaml`, share nothing. [staging-flow]
 
 ## Picking up a session (`workflow.md`)
 
-- Push to the session's branch; no PR unasked. [branch-no-pr]
-- Reading order and reference docs: `workflow.md`; recent history:
-  `PROBLEMS_INDEX.md`. [reading-order]
+- Push to the session's branch; no PR unasked [branch-no-pr]
+- Reading order: `workflow.md`; history: `PROBLEMS_INDEX.md`. [reading-order]
 - Setup: `pip install -r requirements.txt playwright`. [setup-deps]
 - Run `./dev.sh check` first; it ends `all checks passed` twice, smoke
   count from `grep -c '^        check(' tools/smoke_preview.py`. [baseline-check-counts]
@@ -569,13 +571,13 @@ Every change ends the same way, without being asked [ship-loop]:
   `.github/workflows/ci.yml` by hand. [landing-smoke]
 - CI is Python 3.12, here 3.13: reproduce in 3.12. [ci-python]
 - **Check CI on `Main` first** (`mcp__github__actions_list` on `ci.yml`). [ci-green-first]
-- Fonts differ here and in CI. [fonts-env]
+- Fonts differ here and in CI [fonts-env]
 - No Anthropic key here: paid runs go via `writing.yml`, on the owner's yes. [no-api-key]
-- `tools/shots.py`, `stall_probe.py`, `compare_search.py` before claims. [shots-probes]
+- `tools/shots.py`, `stall_probe.py`, `compare_search.py` first. [shots-probes]
 - Deleting CSS broke the app: `tools/check_css.py`, `shots.py`. [css-deletion]
 - A top-level name declared twice in `static/index.html` silently wins (`tools/check_js.py`). [js-dup-names]
 - **A setting is settled only where it is copied** - `.env.example` must agree
   with `config.py`; interface literals pinned to their variable. [settings-copied]
 - `PROBLEMS.md` is the engineering log; add to it. [problems-log]
-- Tests need no key or speech engine. [tests-no-key]
-- `diagnose_api.py`, `compare_models.py`. [diag-tools]
+- Tests: no key or speech engine [tests-no-key]
+- `diagnose_api.py`, `compare_models.py` [diag-tools]

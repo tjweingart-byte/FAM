@@ -451,6 +451,51 @@ def _keep_prices(rows: list, is_open, source: str) -> None:
         log.warning("sweep prices were not archived: %s", exc)
 
 
+_HISTORY_LOCK: tuple = (None, None)
+
+
+def _history_lock() -> asyncio.Lock:
+    """One chart round at a time, so two rounds (a slow one and the next)
+    never ask for the same company twice. One lock per event loop."""
+    global _HISTORY_LOCK
+    loop = asyncio.get_running_loop()
+    if _HISTORY_LOCK[0] is not loop:
+        _HISTORY_LOCK = (loop, asyncio.Lock())
+    return _HISTORY_LOCK[1]
+
+
+def stock_history_cap(due: int) -> int:
+    """How many chart requests a round may make (§911): `STOCK_HISTORY_PER_SWEEP`
+    on Tiingo's free plan, everything due on a paid one; 0 reads none."""
+    cap = int(settings.stock_history_per_sweep or 0)
+    if cap <= 0:
+        return 0
+    import tiingo
+
+    return cap if tiingo.plan() == "free" else max(cap, due)
+
+
+async def fill_charts_forever(source: Optional["TiingoSignals"] = None) -> None:
+    """The chart job (§911, the owner 12.14.26: "use the 15-minute job"):
+    every `STOCK_CHARTS_SECONDS`, whoever is looking, read whatever a stock
+    page lacks - a company with no closes today, a line the sweep's price
+    has moved past. Nothing a listener does starts it or reaches Tiingo
+    (`rule:sweep-on-demand`); a round with nothing due asks nobody. The
+    first round is right after boot, once Atlas has had a moment to put the
+    kept lines back, so a new deploy reads only what Atlas did not hold.
+    Never raises."""
+    source = source or TiingoSignals()
+    period = max(60.0, float(settings.stock_charts_seconds))
+    await asyncio.sleep(30.0)
+    while True:
+        try:
+            if not source.active():
+                await source.read_history(float(settings.live_timeout_seconds))
+        except Exception as exc:  # noqa: BLE001 - the next round asks again
+            log.warning("stock charts: a round failed: %s", exc)
+        await asyncio.sleep(period)
+
+
 class TiingoSignals(stories.StorySource):
     """The watchlist quoted in one request; a signal for whatever moved.
 
@@ -514,32 +559,65 @@ class TiingoSignals(stories.StorySource):
             return f"markets are not on {self.name} ({provider or 'none'})"
         return ""
 
+    def chart_symbols(self) -> list:
+        """Every company a price card can show (§911): the watchlist, the
+        followed companies, and anything else the sweep has priced. A card
+        is drawn only from a swept price (`live_sources.shown_quote`), so
+        this is every stock page a listener can open. §887 and §892 read
+        only the followed, which left Netflix and Tesla - on the watchlist,
+        followed by nobody - with a price and no chart, for good."""
+        import live_sources
+
+        out = list(self.watchlist())
+        out += [s for s in sorted(live_sources.QUOTES) if s not in out]
+        return out
+
     async def read_history(self, timeout: float, now: Optional[float] = None) -> int:
-        """Read the daily closes of followed companies not yet read today,
-        at most `STOCK_HISTORY_PER_SWEEP` (§887). Each is one Tiingo request
-        under the shared ration; a refusal ends the round, and a failure
-        is that company's alone. Returns how many were read."""
-        cap = int(settings.stock_history_per_sweep or 0)
-        if cap <= 0 or not settings.tiingo_api_key:
+        """Read what stock pages lack (§887, §892, §911): six months of
+        daily closes once a UTC day per company a card can show
+        (`chart_symbols`), and the week's in-day line when the sweep's price
+        has moved past it (`live_sources.intraday_due`). Each is one Tiingo
+        request under the shared ration; a refusal ends the round, and a
+        failure is that company's alone. On the free plan at most
+        `STOCK_HISTORY_PER_SWEEP` a round; on a paid plan everything due
+        (`stock_history_cap`), since a full catalogue is a few dozen
+        requests a day against hundreds of thousands. Called every
+        `STOCK_CHARTS_SECONDS` by the chart job (`fill_charts_forever`),
+        not by the markets sweep; one round at a time. Returns how many
+        requests were made."""
+        if int(settings.stock_history_per_sweep or 0) <= 0 or not settings.tiingo_api_key:
             return 0
+        async with _history_lock():
+            return await self._read_history(timeout, now)
+
+    async def _read_history(self, timeout: float, now: Optional[float]) -> int:
         import live_sources
         import tiingo
 
+        # The daily closes first (once a day each), then the in-day lines,
+        # oldest line first, so a long list shares the cap instead of its
+        # first few companies taking it every round.
+        symbols = self.chart_symbols()
+        tasks = [("daily", s) for s in symbols if not live_sources.history_read_today(s, now)]
+        tasks += sorted((("intraday", s) for s in symbols if live_sources.intraday_due(s, now)),
+                        key=lambda task: live_sources.intraday_last(task[1]))
         read = 0
-        for symbol in list(self.followed()):
-            if read >= cap:
-                break
-            if live_sources.history_read_today(symbol, now):
-                continue
+        for kind, symbol in tasks[:stock_history_cap(len(tasks))]:
             try:
-                closes = await tiingo.daily_closes(symbol, now, timeout)
+                if kind == "daily":
+                    live_sources.remember_history(
+                        symbol, await tiingo.daily_closes(symbol, now, timeout), now)
+                else:
+                    live_sources.remember_intraday(
+                        symbol, await tiingo.intraday_prices(symbol, now, timeout), now)
             except tiingo.Rationed:
-                break
-            except Exception as exc:  # noqa: BLE001 - the next sweep asks again
-                log.info("stories/tiingo: %s closes failed: %s", symbol, exc)
-                read += 1
-                continue
-            live_sources.remember_history(symbol, closes, now)
+                return read
+            except Exception as exc:  # noqa: BLE001 - the next round asks again
+                log.info("stories/tiingo: %s %s line failed: %s", symbol, kind, exc)
+                if kind == "intraday":
+                    # Kept lines stand; a company with none is not asked
+                    # again today, so a refused endpoint costs one a day.
+                    live_sources.remember_intraday(symbol, [], now)
             read += 1
         return read
 
@@ -562,10 +640,9 @@ class TiingoSignals(stories.StorySource):
         # Every watchlist price, for the history archive (§315): the latest
         # per symbol per trading day. No request of its own, never awaited.
         _keep_prices(rows, is_open, self.name)
-        # A followed company's month of closes, for its stock page (§887):
-        # once a day each, a few a sweep, after the quotes and never in
-        # their way.
-        await self.read_history(timeout)
+        # The stock pages' lines (§887, §892) are the chart job's since
+        # §911 (`fill_charts_forever`, every STOCK_CHARTS_SECONDS): the
+        # sweep stays the one request it was.
         threshold = float(settings.stories_market_move_percent)
         # A company somebody follows has a lower bar of its own (§715, the
         # owner: "A follower should hear about smaller moves in their own

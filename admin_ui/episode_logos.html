@@ -26,8 +26,10 @@
   .eyebrow { font:11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--amber); margin-bottom:6px; }
   h1 { font-family:var(--serif); font-size:clamp(1.6rem,4vw,2.2rem); font-weight:600; margin:0 0 4px; }
   .sub { color:var(--muted); font-size:12.5px; margin:0 0 14px; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:14px; }
-  .kpi { background:var(--panel); padding:12px 14px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:14px; }
+  /* Lines drawn by each tile, not by the grid showing through its gaps: a
+     short last row leaves panel, never a block of line colour. */
+  .kpi { background:var(--panel); padding:12px 14px; box-shadow:0 0 0 1px var(--line); }
   .kpi span { display:block; font:10px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
   .kpi b { display:block; font-family:var(--serif); font-size:24px; font-variant-numeric:tabular-nums; }
   .kpi em { display:block; font-style:normal; font-size:11.5px; color:var(--muted); }
@@ -187,7 +189,9 @@
                    '<span class="chip ' + (t.status === "live" ? "ok" : (t.status === "blocked" || t.status === "rejected") ? "bad" : "") + '">' + esc(t.status) + '</span>'];
       if (t.pending) chips.push('<span class="chip flag">new file (right) · live one kept (left)</span>');
       if (t.assigned) chips.push('<span class="chip flag">assigned by hand</span>');
-      if (t.sportsdb_name) chips.push('<span class="chip" title="TheSportsDB id ' + esc(t.sportsdb_id) + '">their name: ' + esc(t.sportsdb_name) + '</span>');
+      // A company (§927): the Wikidata item and the file's licence on Commons.
+      if (t.league === "companies" && t.sportsdb_id) chips.push('<a class="chip" target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/' + esc(t.sportsdb_id) + '">Wikidata ' + esc(t.sportsdb_id) + ': ' + esc(t.sportsdb_name) + '</a>');
+      else if (t.sportsdb_name) chips.push('<span class="chip" title="TheSportsDB id ' + esc(t.sportsdb_id) + '">their name: ' + esc(t.sportsdb_name) + '</span>');
       var cands = (t.candidates || []).length && t.status === "ambiguous"
         ? '<div class="scene">Could be: ' + t.candidates.map(function (c) { return esc(c.name) + ' (' + esc(c.id) + ')'; }).join(", ") + '</div>' : '';
       var acts = [];
@@ -198,7 +202,8 @@
                                        : '<button class="ghost" data-act="block"' + ref + '>Block</button>');
       // A league's mark (§842) is assigned by TheSportsDB's league id.
       var idName = t.league === "leagues" ? "TheSportsDB league id" : "TheSportsDB team id";
-      var assign = t.status === "blocked" ? '' : '<form class="assign"' + ref + '><input inputmode="numeric" pattern="[0-9]+" placeholder="' + idName + '" aria-label="' + idName + '"><button class="ghost" type="submit">Assign</button></form>';
+      // A company's item is data/company_qids.csv's, never assigned here.
+      var assign = (t.status === "blocked" || t.league === "companies") ? '' : '<form class="assign"' + ref + '><input inputmode="numeric" pattern="[0-9]+" placeholder="' + idName + '" aria-label="' + idName + '"><button class="ghost" type="submit">Assign</button></form>';
       return '<div class="card">' + pic + '<div class="body"><div class="node">' + esc(t.name || t.key) + '</div>'
         + '<div class="chips">' + chips.join("") + '</div>' + cands
         + (t.reason ? '<div class="reason">' + esc(t.reason) + '</div>' : '')

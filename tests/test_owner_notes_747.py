@@ -231,11 +231,12 @@ def test_every_card_surface_is_budgeted_and_the_writers_are_asked_for_less():
     app_src = _read("app.py")
     assert "    _short_cards(tiles)" in _fn(app_src, "def _name_written_tiles(", 1800)
     writer = _read("script_generator.py")
-    assert "<<TITLE: three to six words>>" in writer
-    assert "<<SUMMARY: six to ten words>>" in writer
+    # In characters too, since §899: characters decide a tile's lines.
+    assert writer.count("<<TITLE: at most 38 characters>>") == 2
+    assert "<<SUMMARY: six to ten words, at most 52 characters>>" in writer
     assert "three to eight words" not in writer and "twelve to twenty" not in writer
-    assert "up to eight words on what the" in _read("watch.py")
-    assert "3-6 words. The tile's name." in _read("stories.py")
+    assert "up to eight \"\n    \"words on what the episode will explain, 52 characters" in _read("watch.py")
+    assert "3-6 words, 38 characters at most. The tile's name." in _read("stories.py")
 
 
 # --- 2. Settings opens the door's own picker -------------------------------
@@ -315,7 +316,10 @@ def test_a_game_event_reads_as_favourite_spread_and_total():
 
     odds = game_odds.parse_event(EVENT, "Philadelphia Eagles", "Dallas Cowboys")
     assert odds == {"favourite": "Eagles", "win_percent": 64,
-                    "spread": "Eagles -3.5", "total": "O/U 47.5"}
+                    "spread": "Eagles -3.5", "total": "O/U 47.5",
+                    # §913: each side's moneyline, the spread's side.
+                    "home_moneyline": "-178", "away_moneyline": "+178",
+                    "spread_side": "home", "spread_points": "-3.5", "total_points": "47.5"}
     assert game_odds.parse_event({"markets": []}, "A B", "C D") == {}
     assert game_odds.nickname("Boston Red Sox") == "Red Sox"
 
@@ -384,10 +388,21 @@ def test_odds_ride_only_on_a_card_not_yet_started_and_never_on_staging():
     src = _fn(_read("topics.py"), "def score_cards(", 2400)
     assert 'card["state"] == "scheduled"' in src and "game_odds.for_game" in src
     page = _read("static", "index.html")
-    assert '(c.state === "scheduled" ? scoreOddsHTML(c.odds) : "")' in page
-    assert "Polymarket" in _fn(page, "  function scoreOddsHTML(o){", 900)
-    swift = _read("ios", "FAM", "FAM", "Views", "LiveCards.swift")
-    assert 'card.state == "scheduled", let odds = card.odds' in swift
+    # Before kickoff only; any other state keeps the line, empty, so a game
+    # is one height whatever its state (§898; back on the card after §913,
+    # the owner 12.14.26: "put the Polymarket line back on the card").
+    # Since §913 the moneylines sit under the logos and the spread and
+    # total in the middle, named as Polymarket's.
+    card = _fn(page, "  function scoreCardHTML(t){", 3600)
+    assert 'var o = c.state === "scheduled" ? c.odds : null;' in card
+    assert ">Polymarket" in card
+    card_swift = _read("ios", "FAM", "FAM", "Views", "LiveCards.swift")
+    assert 'card.state == "scheduled" ? card.odds : nil' in card_swift
+    # And the matchup page says them too.
+    assert 'c.state === "scheduled" ? ((d && d.odds) || c.odds) : null' in page
+    assert "Polymarket" in page.split("var matchupReq = 0;", 1)[1][:9000]
+    swift = _read("ios", "FAM", "FAM", "Views", "MatchupView.swift")
+    assert "page?.odds ?? card.odds" in swift
     assert "await _ask_odds(league.key, rows, catalogue)" in _read("balldontlie_scores.py")
     assert "GAME_ODDS=1" in _read(".env.example")
 

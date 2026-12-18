@@ -2,7 +2,9 @@
 
 `category_seed.all_teams` holds the four major North American leagues'
 teams, because the category tree is seeded with them, and
-`power_conferences` the SEC, Big Ten, Big 12 and ACC schools. A follow of
+`college_conferences` every Division I school by its conference (the owner
+12.14.26: "San Diego State is not in the app right now";
+`power_conferences`, the SEC, Big Ten, Big 12 and ACC, stays the rail's gate). A follow of
 anything else - a Premier League club, a WNBA team, Gonzaga - was a subject
 that no fixture's side matched, so its games never reached the score strip
 or Explore's Sports rail (the owner 12.3, after §739: "do both").
@@ -124,6 +126,11 @@ EVERYDAY = frozenset({
     "marlins", "nets", "suns", "spurs", "hawks", "hornets", "warriors",
     "knights", "ducks", "oilers", "jets", "pelicans", "grizzlies", "bucks",
 })
+#: Schools whose name alone is an everyday subject: "Army", "Liberty" and
+#: "Temple" followed alone mean the army, liberty, a temple - never the team.
+_EVERYDAY_SCHOOLS = frozenset({"army", "navy", "american", "liberty", "rice",
+                               "temple", "southern", "pacific", "queens",
+                               "charleston", "howard", "ohio"})
 #: Places a school is named for that are also a state or a city people
 #: follow for its own sake: "Michigan", "Houston" are never read as a school.
 _PLACES = frozenset("""
@@ -134,6 +141,8 @@ nebraska nevada new hampshire jersey mexico york carolina dakota ohio oklahoma
 oregon pennsylvania rhode tennessee texas utah vermont virginia washington
 wisconsin wyoming houston memphis miami louisville cincinnati pittsburgh
 boston buffalo dayton toledo akron tulsa denver san diego francisco jose
+omaha portland orleans green bay little rock milwaukee charlotte jacksonville
+chattanooga richmond evansville seattle city
 """.split())
 
 
@@ -170,6 +179,14 @@ def known(now: float | None = None) -> dict:
         for name in names:
             out.setdefault(key_of(name), (name, league))
             every.setdefault(key_of(name), set()).add(league)
+    # Every Division I school (12.14.26), under each college league it
+    # plays in, so it is found and followed before the sweep reads a card.
+    import college_conferences as cc
+
+    for league in ("ncaab", "ncaaf", "ncaaw"):
+        for name, _conference in cc.teams(league):
+            out.setdefault(key_of(name), (name, league))
+            every.setdefault(key_of(name), set()).add(league)
     try:
         import balldontlie_scores as bs
 
@@ -188,6 +205,13 @@ def known(now: float | None = None) -> dict:
                     # The provider's spelling of a seeded club is that club.
                     seeded = _club(key)
                     if seeded:
+                        continue
+                if league in COLLEGE:
+                    # "San Diego St Aztecs" is the school listed as "San
+                    # Diego State Aztecs": one row, never two.
+                    listed = cc.canonical(name)
+                    if listed:
+                        every.setdefault(key_of(listed), set()).add(league)
                         continue
                 out.setdefault(key, (name, league))
                 every.setdefault(key, set()).add(league)
@@ -240,7 +264,7 @@ def _follow_nicknames() -> dict:
     state or city (`_PLACES`). Built from the tree's teams, the power
     conferences and `known`."""
     import category_seed
-    import power_conferences
+    import college_conferences
 
     count: dict = {}
     pairs = []
@@ -255,7 +279,7 @@ def _follow_nicknames() -> dict:
     for short, name in CLUB_NAMES.items():
         out.setdefault(short, key_of(name))
     schools: dict = {}
-    for name, _conference in power_conferences.teams():
+    for name in college_conferences.schools():
         school = _school_of(name)
         if school:
             schools.setdefault(school, set()).add(key_of(name))
@@ -266,15 +290,15 @@ def _follow_nicknames() -> dict:
                 schools.setdefault(school, set()).add(key)
     for school, keys in schools.items():
         # One school of that name, and `_school_of` already refused a bare
-        # state or city.
-        if len(keys) == 1:
+        # state or city; a name that is an everyday subject is never one.
+        if len(keys) == 1 and school not in _EVERYDAY_SCHOOLS:
             out.setdefault(school, next(iter(keys)))
     return out
 
 
 def _school_of(name: str) -> str:
     """A college team's school: its name less the mascot, as
-    `power_conferences` knows the mascots, else the name less its last
+    `college_conferences` knows the mascots, else the name less its last
     word. "" when that leaves a state or a city alone ("Michigan")."""
     key = key_of(name)
     school = _MASCOT_SCHOOLS().get(key)
@@ -289,17 +313,13 @@ def _school_of(name: str) -> str:
 
 @functools.lru_cache(maxsize=1)
 def _MASCOT_SCHOOLS() -> dict:  # noqa: N802 - a constant, built once
-    """`{key of "alias mascot": school's key}` over `power_conferences`, the
-    first alias winning as the loop in `_school_of` did (§798: that loop ran
-    94 aliases for every college team, 17,833 times for one profile)."""
-    import power_conferences
+    """`{key of "alias mascot": school's key}` over every Division I school
+    (`college_conferences`; it was the power conferences' alone), the
+    school's first name winning (§798: a loop here ran 94 aliases for every
+    college team, 17,833 times for one profile)."""
+    import college_conferences
 
-    out: dict = {}
-    for _conference, schools in power_conferences.CONFERENCES.items():
-        for aliases, mascot in schools:
-            for alias in aliases:
-                out.setdefault(key_of(f"{alias} {mascot}"), key_of(aliases[0]))
-    return out
+    return {key_of(k): key_of(v) for k, v in college_conferences.mascots().items()}
 
 
 def _bare_place(school: str) -> bool:
@@ -338,7 +358,160 @@ def same_team(side: str, followed: str, league: str = "") -> bool:
         return False
     if a == b:
         return True
+    if league in COLLEGE:
+        # One school by any of its names: "San Diego St Aztecs" is the
+        # "San Diego State Aztecs" the picker followed.
+        import college_conferences as cc
+
+        ca = cc.canonical(side)
+        return bool(ca) and ca == cc.canonical(followed)
     if league and league not in SOCCER:
         return False
     ca, cb = _club(a), _club(b)
     return bool(ca) and key_of(ca) == (key_of(cb) if cb else b)
+
+
+# --- What a league opens to on the picker (the owner's 12.13.26 packet II) --
+
+#: The sides of the leagues FAM's sweep does not read, so the picker can
+#: list them under their league: "There's no way to pick the team/school
+#: within each category ... you click it and it shows the teams in that
+#: category." Seeded as of the 2025-26 seasons (2026 for the motor series);
+#: picker-only - nothing here is read as a fixture's side, so a stale name
+#: costs a row nobody taps, never a wrong score. A EuroLeague club that
+#: shares a football club's name carries its basketball name, so following
+#: one is never following the other. UFC has no teams: its divisions.
+PICKER_SEEDED = {
+    "mls": ("Atlanta United", "Austin FC", "CF Montreal", "Charlotte FC",
+            "Chicago Fire", "Colorado Rapids", "Columbus Crew", "D.C. United",
+            "FC Cincinnati", "FC Dallas", "Houston Dynamo", "Inter Miami",
+            "LA Galaxy", "LAFC", "Minnesota United", "Nashville SC",
+            "New England Revolution", "New York City FC", "New York Red Bulls",
+            "Orlando City", "Philadelphia Union", "Portland Timbers",
+            "Real Salt Lake", "San Diego FC", "San Jose Earthquakes",
+            "Seattle Sounders", "Sporting Kansas City", "St. Louis City SC",
+            "Toronto FC", "Vancouver Whitecaps"),
+    "f1": ("Alpine", "Aston Martin", "Audi", "Cadillac", "Ferrari", "Haas",
+           "McLaren", "Mercedes", "Racing Bulls", "Red Bull Racing", "Williams"),
+    "indycar": ("A.J. Foyt Racing", "Andretti Global", "Arrow McLaren",
+                "Chip Ganassi Racing", "Dale Coyne Racing", "Ed Carpenter Racing",
+                "Juncos Hollinger Racing", "Meyer Shank Racing", "Prema Racing",
+                "Rahal Letterman Lanigan Racing", "Team Penske"),
+    "nascar": ("23XI Racing", "Front Row Motorsports", "Haas Factory Team",
+               "Hendrick Motorsports", "Hyak Motorsports", "Joe Gibbs Racing",
+               "Kaulig Racing", "Legacy Motor Club", "RFK Racing",
+               "Richard Childress Racing", "Spire Motorsports", "Team Penske",
+               "Trackhouse Racing", "Wood Brothers Racing"),
+    "ipl": ("Chennai Super Kings", "Delhi Capitals", "Gujarat Titans",
+            "Kolkata Knight Riders", "Lucknow Super Giants", "Mumbai Indians",
+            "Punjab Kings", "Rajasthan Royals", "Royal Challengers Bengaluru",
+            "Sunrisers Hyderabad"),
+    "euroleague": ("Anadolu Efes", "AS Monaco Basket", "Baskonia", "Crvena Zvezda",
+                   "Dubai Basketball", "Fenerbahce Beko", "FC Barcelona Basket",
+                   "Bayern Munich Basketball", "Hapoel Tel Aviv", "LDLC ASVEL",
+                   "Maccabi Tel Aviv", "Olimpia Milano", "Olympiacos BC",
+                   "Panathinaikos BC", "Paris Basketball", "Partizan Belgrade",
+                   "Real Madrid Baloncesto", "Valencia Basket", "Virtus Bologna",
+                   "Zalgiris Kaunas"),
+    "ufc": ("UFC Heavyweight", "UFC Light Heavyweight", "UFC Middleweight",
+            "UFC Welterweight", "UFC Lightweight", "UFC Featherweight",
+            "UFC Bantamweight", "UFC Flyweight", "UFC Women's Bantamweight",
+            "UFC Women's Flyweight", "UFC Women's Strawweight"),
+}
+
+
+def picker_teams(league: str) -> list:
+    """The sides one league opens to on the picker (`team_logos` key:
+    "epl", "ncaaf", "f1"), A to Z, as the picker says them. The tree's own
+    teams are not here - `dress_follow_tree` keeps those first. Never the
+    network: the seed, and the provider's catalogue as `known` holds it, so
+    a club promoted this season is listed once its league is read."""
+    import college_conferences
+
+    names: list = []
+    if league in COLLEGE:
+        # Every Division I side of that sport (12.14.26), not the power
+        # conferences' alone; the tree groups them by conference.
+        names = [n for n, _c in college_conferences.teams(league)]
+    elif league in PICKER_SEEDED:
+        names = list(PICKER_SEEDED[league])
+    else:
+        names = list(SEEDED.get(league, ()))
+        if league in LEAGUES:
+            seeded = {key_of(n) for n in names}
+            for key, (name, lg) in known().items():
+                if (lg == league or league in leagues_of(key)) and key not in seeded:
+                    seeded.add(key)
+                    names.append(_title(name))
+    seen: set = set()
+    out = []
+    for name in names:
+        k = key_of(name)
+        if k and k not in seen:
+            seen.add(k)
+            out.append(name)
+    return sorted(out, key=str.lower)
+
+
+def dress_follow_tree(tree: dict) -> dict:
+    """`/api/follow/tree` with every league's sides under it (the owner's
+    12.13.26 packet II: a league is never a tap-to-follow circle, it opens
+    to its teams). A side is listed as the tree lists one: in its league's
+    subject's `more`, with `under` naming the league - or, for a league
+    that is itself a subject, as one of its own. Only what the tree does
+    not already hold. A new dict: the tree is memoised and shared."""
+    if not tree:
+        return tree
+    try:
+        import team_logos
+    except Exception:  # noqa: BLE001 - a list is never worth a page
+        return tree
+    worlds = []
+    for world in tree.get("worlds") or ():
+        if world.get("id") != "sports":
+            worlds.append(world)
+            continue
+        subs = []
+        for sub in world.get("subtopics") or ():
+            more = list(sub.get("more") or ())
+            leagues = [(sub.get("label", ""), "")] if team_logos.league_of(sub.get("label", "")) else []
+            leagues += [(m.get("label", ""), m.get("label", "")) for m in more
+                        if team_logos.league_of(m.get("label", ""))]
+            for label, under in leagues:
+                # What is already under this league (a side two leagues
+                # share, Team Penske, is listed under both).
+                held = {key_of(m.get("label", "")) for m in more
+                        if (m.get("under") or "").lower() == under.lower()
+                        and (under or not m.get("under"))}
+                key = team_logos.league_of(label)
+                for name in picker_teams(key):
+                    k = key_of(name)
+                    if k in held:
+                        continue
+                    held.add(k)
+                    more.append({"label": name, "under": under} if under else {"label": name})
+                if key in COLLEGE:
+                    more = _with_conferences(more, under, key)
+            subs.append({**sub, "more": more})
+        worlds.append({**world, "subtopics": subs})
+    return {**tree, "worlds": worlds}
+
+
+def _with_conferences(more: list, under: str, league: str) -> list:
+    """A college league's sides, each with the conference it plays that
+    sport in (`conference`) and where that conference stands in the
+    league's order (`conference_rank`), so a page lists them conference by
+    conference (the owner 12.14.26: "For all college sports, it should be
+    broken down by conference"). Only the entries under this league; a new
+    dict for each, since the tree is shared."""
+    import college_conferences as cc
+
+    order = {c: i for i, c in enumerate(cc.ORDER.get(league, ()))}
+    out = []
+    for m in more:
+        mine = (m.get("under") or "").lower() == under.lower() and (under or not m.get("under"))
+        conference = cc.conference_of(m.get("label", ""), league) if mine else ""
+        if conference:
+            m = {**m, "conference": conference, "conference_rank": order[conference]}
+        out.append(m)
+    return out

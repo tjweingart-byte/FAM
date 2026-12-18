@@ -265,6 +265,19 @@ def is_active(mix, now: Optional[float] = None) -> bool:
     return True if check is None else bool(check(now, active_hours()))
 
 
+def _trending_held(item, now: float) -> bool:
+    """Whether the Trending edition holds a story a trending row can pick."""
+    try:
+        import mix_trending
+        import trending_bank
+
+        return bool(mix_trending.candidates(
+            item.base[2:], trending_bank.stories_now(now)))
+    except Exception:  # noqa: BLE001 - unknown is written, as before
+        log.exception("edition: could not read the Trending edition")
+        return False
+
+
 def subjects(mix_store, now: Optional[float] = None,
              include_dormant: bool = False, include_quiet: bool = False) -> list:
     """Every distinct thing a DailyFAM tap could send today from an **active**
@@ -297,6 +310,12 @@ def subjects(mix_store, now: Optional[float] = None,
             # A watched subject with nothing new is not written (§706);
             # `include_quiet` is for a count of who follows what (§716).
             if not include_quiet and is_quiet(item, now):
+                continue
+            # A trending row plays a story the Trending edition already wrote
+            # (§914); its top five is written only when that edition holds
+            # nothing in the subject.
+            if (getattr(item, "trending", False) and not include_dormant
+                    and _trending_held(item, now)):
                 continue
             query = (prompt_for(item, now) or "").strip()
             if not query or query in seen_here or not is_shareable(query):
@@ -634,6 +653,13 @@ def _finish(pending: "_Pending", sentences: list, cache, length: int,
     if not sentences:
         return {"status": "failed", "key": key, "dollars": dollars, "ei": ei,
                 "detail": "the writer returned nothing"}
+    import script_generator
+
+    if script_generator.not_kept(notes, query, "edition"):
+        # Short or without its close (§903): left unwritten, so a tap writes
+        # it whole rather than every listener hearing this one.
+        return {"status": "failed", "key": key, "dollars": dollars, "ei": ei,
+                "detail": "not kept: " + notes.incomplete}
     now = time.time()
     if (notes.live_status or "") == "in_progress":
         # Kept, like every episode (§143), with its title, hook and category
@@ -678,7 +704,8 @@ def _finish(pending: "_Pending", sentences: list, cache, length: int,
     import go_deeper
 
     go_deeper.fill_after_store(cache, key, sentences, notes.thread, query,
-                               getattr(pending.plan, "context", ""), notes.title)
+                               getattr(pending.plan, "context", ""), notes.title,
+                               summary=notes.summary or "")
     # What each categoriser said about it (§209), for the audit.
     import category_audit
 
