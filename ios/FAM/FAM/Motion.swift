@@ -1635,3 +1635,74 @@ struct EdgeSwipeBack: UIViewControllerRepresentable {
         }
     }
 }
+
+// MARK: - A profile picture, held (§954)
+
+/// A profile picture, a friend's or yours: pressed, it gives (0.96, the
+/// press); held `hold` seconds it grows from its top edge to 2.25x - the
+/// same circle - on a soft spring, lifting on a shadow, with a tap of
+/// haptic, and stays when the finger lifts. The screen's overlay sets it
+/// back (`out`, shorter and quieter) on a tap outside it (`inside`). A
+/// quick tap is still the picture's own (`tap`). The web's `FaceZoom`.
+struct FaceZoom: ViewModifier {
+    static let scale: CGFloat = 2.25
+    static let hold: Double = 0.4
+    /// `--dur-hold` on `--ease-out`.
+    static var press: Animation? { Motion.anim(.timingCurve(0.32, 0.72, 0, 1, duration: 0.15)) }
+    /// `--dur-zoom-in` on `--spring-soft`: a whisper of settle, no bounce.
+    static var grow: Animation? { Motion.anim(.spring(response: 0.45, dampingFraction: 0.86)) }
+    /// `--dur-zoom-out` on `--ease-in-out`.
+    static var out: Animation? { Motion.anim(.timingCurve(0.77, 0, 0.175, 1, duration: 0.28)) }
+
+    /// Whether `point` is on the enlarged picture, which grows from the top
+    /// of `frame` (its place at rest, in the screen's coordinate space).
+    static func inside(_ point: CGPoint, frame: CGRect) -> Bool {
+        let d = frame.width * scale
+        let centre = CGPoint(x: frame.midX, y: frame.minY + d / 2)
+        return hypot(point.x - centre.x, point.y - centre.y) <= d / 2
+    }
+
+    let enabled: Bool
+    @Binding var zoomed: Bool
+    @Binding var pressed: Bool
+    @Binding var frame: CGRect
+    let space: String
+    var tap: (() -> Void)? = nil
+    /// Where it is in the window: a story or a note grows out of it, as
+    /// out of any pressed button (`PlayerMotion.pressedButton`).
+    @State private var window: CGRect = .zero
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(zoomed ? Self.scale : (pressed ? 0.96 : 1), anchor: .top)
+            .shadow(color: .black.opacity(zoomed ? 0.4 : 0), radius: zoomed ? 16 : 0, y: zoomed ? 6 : 0)
+            // Its place at rest: measured outside the scale.
+            .background(GeometryReader { g in
+                Color.clear
+                    .onAppear { frame = g.frame(in: .named(space)); window = g.frame(in: .global) }
+                    .onChange(of: g.frame(in: .named(space))) { _, f in
+                        frame = f
+                        window = g.frame(in: .global)
+                    }
+            })
+            .contentShape(Circle())
+            .onTapGesture {
+                guard !zoomed, let tap else { return }
+                PlayerMotion.shared.pressedButton(window)
+                tap()
+            }
+            .onLongPressGesture(minimumDuration: Self.hold, maximumDistance: 10) {
+                guard enabled, !zoomed else { return }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                withAnimation(Self.grow) { pressed = false; zoomed = true }
+            } onPressingChanged: { down in
+                guard enabled, !zoomed else { return }
+                withAnimation(Self.press) { pressed = down }
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: Text(zoomed ? "Shrink picture" : "Enlarge picture")) {
+                guard enabled else { return }
+                withAnimation(zoomed ? Self.out : Self.grow) { zoomed.toggle() }
+            }
+    }
+}

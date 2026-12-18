@@ -19,11 +19,11 @@ struct YouView: View {
     @State private var story: StoryReel?
     /// The note composer, from your picture or its (+) (§297).
     @State private var composing: StoryEditorSubject?
-    /// Your picture enlarged in place (2.25x, the same circle) until a tap
-    /// lands outside it, as a friend's is (§954); where it sits on screen.
+    /// Your picture, pressed and held, enlarged in place as a friend's is
+    /// (§954); held down before it grows; where it sits on screen.
     @State private var photoZoomed = false
+    @State private var photoPressed = false
     @State private var photoFrame: CGRect = .zero
-    private static let photoZoom: CGFloat = 2.25
     @AppStorage("storiesSeen") private var seenJSON = "{}"
 
     /// The top strip's wash (`.screen-top`: copper 24% over the page), in
@@ -109,10 +109,8 @@ struct YouView: View {
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture(coordinateSpace: .named("youScreen")) { at in
-                        let d = photoFrame.width * Self.photoZoom
-                        let centre = CGPoint(x: photoFrame.midX, y: photoFrame.minY + d / 2)
-                        if hypot(at.x - centre.x, at.y - centre.y) <= d / 2 { return }
-                        withAnimation(Motion.anim(.easeOut(duration: 0.28))) { photoZoomed = false }
+                        if FaceZoom.inside(at, frame: photoFrame) { return }
+                        withAnimation(FaceZoom.out) { photoZoomed = false }
                     }
             }
         }
@@ -176,8 +174,6 @@ struct YouView: View {
     private func hero(_ p: MyProfile) -> some View {
         VStack(spacing: 0) {
             photo(p)
-                // Enlarged, it grows down from its top edge over the name.
-                .scaleEffect(photoZoomed ? Self.photoZoom : 1, anchor: .top)
                 .zIndex(1)
                 .opacity(you.checkingPhoto ? 0.6 : 1)
                 .animation(Motion.anim(.easeOut(duration: 0.15)), value: you.checkingPhoto)
@@ -232,24 +228,24 @@ struct YouView: View {
         let avatar = you.pendingAvatar ?? p.avatar ?? ""
         let account = model.listener?.authenticated == true
         return ZStack(alignment: .bottomTrailing) {
-            if mine.isEmpty && !avatar.isEmpty {
-                // A picture and no story: a tap enlarges it (§954); a note
-                // is started from the (+).
-                Face(name: name, handle: handle, avatar: avatar, size: 92, initialsSize: 28)
-                    .background(GeometryReader { g in
-                        Color.clear
-                            .onAppear { photoFrame = g.frame(in: .named("youScreen")) }
-                            .onChange(of: g.frame(in: .named("youScreen"))) { _, f in photoFrame = f }
-                    })
-                    .contentShape(Circle())
-                    .onTapGesture {
-                        guard !photoZoomed else { return }
-                        withAnimation(Motion.anim(.spring(response: 0.32, dampingFraction: 0.85))) {
-                            photoZoomed = true
+            if !avatar.isEmpty {
+                // A picture: held, it enlarges (§954); a tap does what it
+                // always did - your story when ringed, else a note.
+                Group {
+                    if mine.isEmpty {
+                        Face(name: name, handle: handle, avatar: avatar, size: 92, initialsSize: 28)
+                    } else {
+                        ZStack {
+                            Circle().strokeBorder(ringColor(mine), lineWidth: 2)
+                            Face(name: name, handle: handle, avatar: avatar, size: 86, initialsSize: 28)
                         }
+                        .frame(width: 94, height: 94)
                     }
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel("Enlarge picture")
+                }
+                .modifier(FaceZoom(enabled: true, zoomed: $photoZoomed, pressed: $photoPressed,
+                                   frame: $photoFrame, space: "youScreen",
+                                   tap: { if !mine.isEmpty { openMyStory(p) } else if account { compose() } }))
+                .accessibilityLabel(mine.isEmpty ? (account ? "Add to your story" : "Your picture") : "Your story")
             } else if mine.isEmpty && !account {
                 Face(name: name, handle: handle, avatar: avatar, size: 92, initialsSize: 28)
             } else if mine.isEmpty {

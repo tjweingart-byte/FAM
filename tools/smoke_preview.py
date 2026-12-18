@@ -1058,41 +1058,71 @@ def main() -> int:
             page.wait_for_timeout(400)
 
         def a_friends_picture_enlarges_on_tap():
-            """Their picture, tapped, grows in place to 2.25x - the same
-            circle - and a tap anywhere else puts it back, pressing nothing
-            under the finger (the owner, 18.12.26)."""
+            """A profile picture, a friend's or yours, pressed and held, grows
+            in place to 2.25x - the same circle - and stays when the finger
+            lifts; a tap anywhere else puts it back, pressing nothing under
+            the finger. A quick tap does not enlarge it (the owner, 18.12.26)."""
             ensure_account()
             dot = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'"
                    " width='8' height='8'><rect width='8' height='8' fill='%23c80'/></svg>")
+
+            def centre(sel):
+                r = page.eval_on_selector(sel, "e => { var b = e.getBoundingClientRect();"
+                                               " return [b.x + b.width / 2, b.y + b.height / 2, b.width]; }")
+                return r
+
+            def hold_and_check(wrap, screen_id, who):
+                x, y, before = centre(wrap)
+                # A tap is not a hold.
+                page.mouse.move(x, y)
+                page.mouse.down()
+                page.wait_for_timeout(80)
+                page.mouse.up()
+                page.wait_for_timeout(500)
+                assert not page.eval_on_selector(wrap, "e => e.classList.contains('zoomed')"), \
+                    "a quick tap enlarged %s picture" % who
+                # On yours a tap still starts a note: put it away again.
+                if who == "your":
+                    assert page.evaluate("() => !document.getElementById('vibeComposer').hidden"), \
+                        "a tap on your picture no longer starts a note"
+                page.evaluate("""() => { var c = document.getElementById('vibeComposer');
+                    if(c && !c.hidden) closeVibeComposer(); }""")
+                page.wait_for_timeout(600)
+                if page.eval_on_selector(".screen.active", "e => e.id") != screen_id:
+                    page.evaluate("goBack()")
+                    page.wait_for_timeout(500)
+                # A hold is, and it stays once the finger lifts.
+                page.mouse.move(x, y)
+                page.mouse.down()
+                page.wait_for_timeout(700)
+                page.mouse.up()
+                page.wait_for_timeout(700)
+                after = page.eval_on_selector(wrap, "e => e.getBoundingClientRect().width")
+                assert abs(after / before - 2.25) < 0.05, \
+                    "%s picture grew %.2fx, not 2.25x" % (who, after / before)
+                assert page.eval_on_selector(wrap + " .yf-photo",
+                                             "e => getComputedStyle(e).borderRadius") == "50%", \
+                    "%s enlarged picture is no longer a circle" % who
+                assert page.eval_on_selector(".screen.active", "e => e.id") == screen_id, \
+                    "letting go of %s held picture also pressed it" % who
+                page.mouse.click(20, page.viewport_size["height"] - 40)
+                page.wait_for_timeout(700)
+                assert not page.eval_on_selector(wrap, "e => e.classList.contains('zoomed')"), \
+                    "a tap outside did not put %s picture back" % who
+                assert page.eval_on_selector(".screen.active", "e => e.id") == screen_id, \
+                    "the closing tap on %s profile also pressed what was under it" % who
+
             page.evaluate("a => openPersonProfile('beth', {user_id: 'u-beth', name: 'Beth', avatar: a})", dot)
             page.wait_for_timeout(1400)
-            wrap = "#screen-person.active .yf-photo-wrap.can-zoom"
-            page.wait_for_selector(wrap, timeout=4000)
             # A new-follower notice may be up over the page; it is not this.
             page.evaluate("typeof closeFollowerPopup === 'function' && closeFollowerPopup()")
             page.wait_for_timeout(300)
-            before = page.eval_on_selector(wrap, "e => e.getBoundingClientRect().width")
-            page.click(wrap)
-            page.wait_for_timeout(600)
-            after = page.eval_on_selector(wrap, "e => e.getBoundingClientRect().width")
-            assert abs(after / before - 2.25) < 0.05, \
-                "the picture grew %.2fx, not 2.25x" % (after / before)
-            assert page.eval_on_selector(
-                "#screen-person.active .yf-photo",
-                "e => getComputedStyle(e).borderRadius") == "50%", \
-                "the enlarged picture is no longer a circle"
-            screen = page.eval_on_selector(".screen.active", "e => e.id")
-            page.mouse.click(20, page.viewport_size["height"] - 40)
-            page.wait_for_timeout(600)
-            assert not page.eval_on_selector(wrap, "e => e.classList.contains('zoomed')"), \
-                "a tap outside did not put the picture back"
-            assert page.eval_on_selector(".screen.active", "e => e.id") == screen, \
-                "the closing tap also pressed what was under it"
+            wrap = "#screen-person.active .yf-photo-wrap.can-zoom"
+            page.wait_for_selector(wrap, timeout=4000)
+            hold_and_check(wrap, "screen-person", "a friend's")
             page.evaluate("goBack()")
             page.wait_for_timeout(400)
 
-            # Your own picture, with no story up, does the same; the (+)
-            # beside it is hidden while it is enlarged.
             page.evaluate("openProfile()")
             page.wait_for_timeout(1200)
             page.evaluate("typeof closeFollowerPopup === 'function' && closeFollowerPopup()")
@@ -1101,20 +1131,7 @@ def main() -> int:
             page.wait_for_timeout(400)
             mine = "#screen-profile.active .yf-photo-wrap.can-zoom"
             page.wait_for_selector(mine, timeout=4000)
-            before = page.eval_on_selector(mine, "e => e.getBoundingClientRect().width")
-            page.click(mine + " .yf-photo")
-            page.wait_for_timeout(600)
-            after = page.eval_on_selector(mine, "e => e.getBoundingClientRect().width")
-            assert abs(after / before - 2.25) < 0.05, \
-                "your picture grew %.2fx, not 2.25x" % (after / before)
-            assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-profile", \
-                "tapping your picture opened something instead of enlarging it"
-            page.mouse.click(20, page.viewport_size["height"] - 40)
-            page.wait_for_timeout(600)
-            assert not page.eval_on_selector(mine, "e => e.classList.contains('zoomed')"), \
-                "a tap outside did not put your picture back"
-            assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-profile", \
-                "the closing tap on your profile also pressed what was under it"
+            hold_and_check(mine, "screen-profile", "your")
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
@@ -5724,7 +5741,7 @@ def main() -> int:
               friends_navigation_comes_back_to_your_own_profile)
         check("A friend's profile shows what they published",
               a_friends_profile_shows_what_they_published)
-        check("A profile picture (a friend's, yours) enlarges on tap and closes on a tap outside",
+        check("A profile picture (a friend's, yours) enlarges when held and closes on a tap outside",
               a_friends_picture_enlarges_on_tap)
         check("A new follower is announced and can be followed back",
               a_new_follower_is_announced_and_can_be_followed_back)
