@@ -156,6 +156,16 @@ final class FAMAPI: @unchecked Sendable {
         return who
     }
 
+    /// "Already joined with an email? Find my account" (§960, D13): from an
+    /// account made with Apple or Google, the address's own one-tap link is
+    /// mailed to it. The server's one sentence comes back whether or not
+    /// the address has an account; an account that is not empty is a 409
+    /// whose words say so and name the help contact.
+    func findAccount(email: String) async throws -> String {
+        try await send("POST", "api/v1/auth/find-account", body: ["email": email],
+                       as: FoundAccount.self).detail
+    }
+
     func signIn(email: String, password: String) async throws -> Listener {
         let who = try await send("POST", "api/v1/auth/login",
                                  body: ["email": email, "password": password, "want_token": true],
@@ -1032,6 +1042,12 @@ struct Listener: Decodable, Equatable {
     /// The email is an Apple relay address, Hide My Email (§959, D10):
     /// `/api/auth/me` and a sign-in's answer. nil from an older server.
     let emailPrivateRelay: Bool?
+    /// Made by Apple or Google with no password (§960, D13): offered "Find
+    /// my account". `/api/auth/me` only; nil from an older server.
+    let joinedWithProvider: Bool?
+    /// The let-in link moved this phone's new Apple or Google sign-in onto
+    /// the link's older account (§960): `/api/auth/link` only.
+    let moved: Bool?
 
     /// Waiting for a place while the waitlist runs (`waitlist.WAITLISTED`).
     var waitlisted: Bool { status == "waitlisted" }
@@ -5244,4 +5260,9 @@ struct FollowTopicAnswer: Decodable {
 /// `POST /api/follow/mix`: only whether one was made is read.
 struct FollowMixAnswer: Decodable {
     let made: Bool?
+}
+
+/// `/api/auth/find-account`'s answer (§960): the one sentence it says.
+struct FoundAccount: Decodable {
+    let detail: String
 }

@@ -1012,12 +1012,22 @@ final class AppModel: ObservableObject {
 
     /// The let-in link opened the app (§950): signed in with no Log In and
     /// no password, straight into the first run. Whatever the phone was
-    /// signed in as before is put aside, as a sign-in does.
+    /// signed in as before is put aside, as a sign-in does. Opened from a
+    /// new, empty Apple or Google account after "Find my account" (§960),
+    /// the server moved that sign-in onto the link's account (`moved`) and
+    /// deleted the empty one: another account, so nothing of the old one
+    /// stays on screen or on the phone, as `link` clears it.
     func signInWithLink(code: String) async {
         do {
+            let before = listener?.userId
             let who = try await api.signInWithLink(code: code)
+            if let before, before != who.userId {
+                player.stop()
+                forgetEverything()
+                accountEpoch += 1
+            }
             arrive(who)
-            await afterSignIn(toast: "You're in")
+            await afterSignIn(toast: who.moved == true ? "Found your account" : "You're in")
         } catch {
             nowPlaying.say((error as? LocalizedError)?.errorDescription
                            ?? "That link didn't open FAM. Try it again.")

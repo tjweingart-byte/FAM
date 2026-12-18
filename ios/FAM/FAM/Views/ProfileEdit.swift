@@ -486,6 +486,9 @@ struct IdentityView: View {
             // The way out (D7, §958): somebody signed in to the wrong
             // account is not stuck on a required form.
             if !editing { FirstRunSignedInAs().padding(.bottom, 4) }
+            // D13 (§960): an Apple or Google account that is somebody's
+            // second finds the first, before anything is typed here.
+            if !editing { FindMyAccountLine().padding(.horizontal, 40) }
         }
         // The first run's "Who are you?" is on the door's dark (§747); Edit
         // profile, from Settings, keeps the theme.

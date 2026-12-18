@@ -273,8 +273,11 @@ def test_an_account_that_is_not_empty_is_refused_and_nothing_moves(
     assert appmod._account_empty_reason(new)
     r = phone.post("/api/auth/find-account", json={"email": EMAIL})
     assert r.status_code == 409 and "help@fam.test" in r.json()["error"]
+    # The link is still the older account's way in (§950): it signs in
+    # there, and moves and merges nothing.
     r = phone.post("/api/auth/link", json={"code": _code(old)})
-    assert r.status_code == 409 and "help@fam.test" in r.json()["error"]
+    assert r.status_code == 200 and r.json()["user_id"] == old
+    assert "moved" not in r.json()
     assert acc.account(new) is not None
     assert acc.user_for_identity("apple", "apple-new") == new
 

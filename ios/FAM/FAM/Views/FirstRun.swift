@@ -214,3 +214,114 @@ extension DoorModel {
         flow == .fresh && !guestStepsDone ? Self.steps(for: .member) : steps
     }
 }
+
+// MARK: - Find my account (signup-streamlining-spec.md, phase 4, §960, D13)
+
+/// "Already joined with an email? Find my account": one line, at the foot of
+/// "Who are you?" and on the waitlist's status page, for an account made by
+/// Apple or Google only (`joinedWithProvider`). Nothing for anybody else, so
+/// a new person pays no tap for it.
+struct FindMyAccountLine: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var asking = false
+
+    var body: some View {
+        if model.listener?.joinedWithProvider == true {
+            Button { asking = true } label: {
+                (Text("Already joined with an email? ").foregroundColor(FAMColor.textMuted)
+                 + Text("Find my account").foregroundColor(FAMColor.copper))
+                    .font(FAMFont.body(12.5, .semibold))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $asking) { FindMyAccountSheet() }
+        }
+    }
+}
+
+/// The address, then the server's own sentence (`/api/auth/find-account`):
+/// the same whether or not the address has an account. Opening the mailed
+/// link on this phone moves this sign-in onto that account (`signInWithLink`).
+struct FindMyAccountSheet: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var email = ""
+    @State private var said = ""
+    @State private var problem = ""
+    @State private var sending = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Spacer()
+                Button("Close") { dismiss() }
+                    .font(FAMFont.body(13, .semibold))
+                    .foregroundStyle(FAMColor.textMuted)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            Text("Find my account")
+                .font(FAMFont.heading(24, .semibold))
+                .foregroundStyle(FAMColor.text)
+            Text("Type the email you joined FAM with. We\u{2019}ll email it a link; open it on this phone and that account opens here.")
+                .font(FAMFont.body(13))
+                .foregroundStyle(FAMColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6)
+            TextField("", text: $email,
+                      prompt: Text("you@example.com").foregroundColor(FAMColor.textFaint))
+                .keyboardType(.emailAddress)
+                .textContentType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.send)
+                .focused($focused)
+                .onSubmit { send() }
+                .youInput()
+                .padding(.top, 16)
+            if !said.isEmpty {
+                Text(said)
+                    .font(FAMFont.body(13))
+                    .foregroundStyle(FAMColor.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+            }
+            if !problem.isEmpty {
+                Label(problem, systemImage: "exclamationmark.circle.fill")
+                    .font(FAMFont.body(12.5))
+                    .foregroundStyle(FAMColor.coral)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+            }
+            Button(sending ? "Sending\u{2026}" : said.isEmpty ? "Email me the link" : "Send it again") { send() }
+                .buttonStyle(EntryButtonStyle(primary: true))
+                .disabled(sending || !email.contains("@"))
+                .padding(.top, 16)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 16)
+        .background(FAMColor.background.ignoresSafeArea())
+        .presentationDetents([.medium, .large])
+        .onAppear { focused = true }
+    }
+
+    private func send() {
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard address.contains("@"), !sending else { return }
+        sending = true
+        problem = ""
+        Task {
+            do {
+                said = try await model.api.findAccount(email: address)
+            } catch {
+                said = ""
+                problem = (error as? LocalizedError)?.errorDescription
+                    ?? "That didn\u{2019}t send. Try again in a moment."
+            }
+            sending = false
+        }
+    }
+}

@@ -609,6 +609,8 @@ struct WaitlistStatusPage: View {
                     .buttonStyle(OutlineButtonStyle())
                     .frame(maxWidth: .infinity)
                     .padding(.top, 26)
+                // D13 (§960): joined by email, then Continue with Apple.
+                FindMyAccountLine().padding(.top, 10)
             }
             .padding(.horizontal, 22)
             .padding(.bottom, 30)

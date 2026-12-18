@@ -6456,6 +6456,10 @@
                   onclick="saveIdentity()">Next</button>
           <div class="entry-skip" id="identitySkip" role="button" aria-disabled="true"
                onclick="skipIdentity()">Skip for now</div>
+          <!-- D13 (§960): an account made by Google or Apple only. -->
+          <div class="entry-skip" id="identityFindAccount" role="button" hidden
+               onclick="findMyAccount()">Already joined with an email? <b>Find my account</b></div>
+          <div class="id-note" id="identityFindNote" role="status" aria-live="polite" hidden></div>
         </div>
       </section>
 
@@ -31402,6 +31406,19 @@
       document.getElementById("identityName").focus();
     }, 80);
   }
+  // "Already joined with an email? Find my account" (§960, D13): the address
+  // the person joined with gets its own one-tap link; opened in this
+  // browser, it moves this sign-in onto that account (`/claim/<code>`). The
+  // answer is the server's one sentence, known address or not.
+  function findMyAccount(){
+    showModal({ title: "The email you joined with", placeholder: "you@example.com",
+                confirmLabel: "Email me the link", onConfirm: function(email){
+      var note = document.getElementById("identityFindNote");
+      postJSON("/api/auth/find-account", { email: email })
+        .then(function(d){ note.textContent = d.detail; note.hidden = false; })
+        .catch(function(e){ note.textContent = e.message; note.hidden = false; });
+    } });
+  }
   // The form filled and set for `mode`, without showing its screen: the
   // door hosts the same form as one of its steps (§735).
   function prepareIdentity(mode, returnTo){
@@ -31414,6 +31431,11 @@
     document.getElementById("identitySkip").hidden = editing;
     Array.prototype.forEach.call(document.querySelectorAll("#screen-identity [data-first-run]"),
       function(el){ el.hidden = editing; });
+    // "Find my account" (§960, D13): the first run of an account made by
+    // Google or Apple (`joined_with_provider`), nobody else.
+    document.getElementById("identityFindAccount").hidden =
+      editing || !(AUTH && AUTH.joined_with_provider);
+    document.getElementById("identityFindNote").hidden = true;
     // Already an ambassador (§648): nothing to enter.
     if(AUTH.ambassador) document.getElementById("identityAmbassadorField").hidden = true;
     drawIdentityBirth(editing);

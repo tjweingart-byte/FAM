@@ -2390,16 +2390,6 @@ def _move_onto(old_user: str, target: str) -> bool:
     return True
 
 
-def _link_move_refusal(old_user: str, target: str) -> str:
-    """The sentence a link opened by a provider-made account says when it
-    will not move it (§960): "" when the move applies or was never asked."""
-    if (not old_user or old_user == target or not ACCOUNTS.link_only(target)
-            or not ACCOUNTS.made_by_provider(old_user)):
-        return ""
-    reason = _account_empty_reason(old_user)
-    return _not_movable_words(reason) if reason else ""
-
-
 def _quota_snapshot(user: str, tier_name: str) -> dict:
     """Where this listener stands against every countable resource.
 
@@ -3891,6 +3881,8 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
             "private_relay": verified.is_private_relay,
             # The account's address, which may not be this token's (§959).
             "email_private_relay": _email_private_relay(listener),
+            # "Find my account" is offered on the next screen (§960).
+            "joined_with_provider": _joined_with_provider(listener),
             **_maybe_token(request, token, req.want_token)}
 
 
@@ -8697,14 +8689,12 @@ async def auth_link(req: LinkSignIn, request: Request) -> dict:
     my account"): when the link's account is link-only and this one is
     empty, the sign-in moves onto the link's account (`_move_onto`), this
     one is deleted, and the phone is signed in to the older account -
-    `moved: true`. An account that is not empty is refused with a sentence
-    and the help contact; nothing is merged."""
+    `moved: true`. An account that is not empty is never moved or merged:
+    the link signs in to its own account as it always has, and the other
+    is left as it was ("Find my account" refuses such an account first)."""
     _rate_limit(request)
     current = _listener(request)
     target = await asyncio.to_thread(WAITLIST.user_for_claim, req.code)
-    refusal = await asyncio.to_thread(_link_move_refusal, current, target)
-    if refusal:
-        raise HTTPException(status_code=409, detail=refusal)
     if target and await asyncio.to_thread(_move_onto, current, target):
         listener = _admit_admin(ACCOUNTS.listener_of(target))
         token, _user_id = ACCOUNTS.new_session(target)
@@ -8760,15 +8750,12 @@ async def claim_free_month(code: str, request: Request):
     """
     current = _listener(request)
     target = await asyncio.to_thread(WAITLIST.user_for_claim, code)
-    refusal = await asyncio.to_thread(_link_move_refusal, current, target)
-    if not refusal and target and await asyncio.to_thread(_move_onto, current, target):
+    if target and await asyncio.to_thread(_move_onto, current, target):
         token, _user_id = ACCOUNTS.new_session(target)
         request.state.set_session = token
         return RedirectResponse(APP_PATH, status_code=303,
                                 headers={"Cache-Control": "no-store"})
     user = await asyncio.to_thread(WAITLIST.claim_free_month, code)
-    if refusal:
-        user = ""  # the page below says the refusal, not the month
     if user and await asyncio.to_thread(_password_needed, user):
         old = _session_token(request)
         token, _user_id = ACCOUNTS.new_session(user)
@@ -8781,11 +8768,7 @@ async def claim_free_month(code: str, request: Request):
                                 headers={"Cache-Control": "no-store"})
     # "Open FAM" opens the app: the bare address is the website (§719).
     home = html.escape(settings.app_home_url + APP_PATH)
-    if refusal:
-        title = "This account can't be joined here"
-        words = refusal
-        status = 409
-    elif not user:
+    if not user:
         title = "That link doesn't work"
         words = ("This free-month link isn't one we recognise. Check you "
                  "copied all of it, or contact support.")

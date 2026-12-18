@@ -834,6 +834,13 @@ struct PromisePage: View {
             Spacer(minLength: 24)
             ProviderButtons(making: false, problem: $problem, working: $working,
                             showGoogle: false, continues: true)
+            // D14 (§960): the line, as the caption of the button it names.
+            Text("Joined with your email?")
+                .font(FAMFont.body(12.5, .semibold))
+                .foregroundStyle(FAMColor.textMuted)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 12)
+                .accessibilityHidden(true)
             Button("Log in with email", action: logIn)
                 .buttonStyle(EntryButtonStyle(primary: false))
                 .disabled(working)
@@ -865,6 +872,27 @@ struct PromisePage: View {
         .background(DoorBackground().ignoresSafeArea())
         .environment(\.colorScheme, .dark)
         .onAppear { shown = true }
+    }
+}
+
+/// D14 (§960, the owner's yes): one line under the first screen's buttons,
+/// for somebody who joined with their email and would otherwise press the
+/// biggest button and make a second account (§744). It opens Log in with
+/// email. On `PromisePage` that is the button straight under Continue with
+/// Apple, so the line is drawn there as its caption, not as a second door.
+struct JoinedWithEmailLine: View {
+    let logIn: () -> Void
+
+    var body: some View {
+        Button(action: logIn) {
+            (Text("Joined with your email? ").foregroundColor(FAMColor.textMuted)
+             + Text("Log in with email.").foregroundColor(FAMColor.copper))
+                .font(FAMFont.body(12.5, .semibold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -919,6 +947,7 @@ struct InviterPage: View {
             }
             Spacer(minLength: 24)
             Button("Join \(inviter.first) on FAM", action: join).buttonStyle(EntryButtonStyle(primary: true))
+            JoinedWithEmailLine(logIn: logIn).padding(.top, 6)
         }
         .padding(.horizontal, 22)
         .padding(.top, 8)

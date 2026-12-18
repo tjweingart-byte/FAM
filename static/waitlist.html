@@ -111,6 +111,8 @@
     text-underline-offset:3px; cursor:pointer; }
   #ambassadorCode{ margin-top:10px; }
   .amb-card .field{ margin-top:18px; }
+  .find-line{ background:none; border:0; padding:12px 0; min-height:44px; width:100%; color:inherit; opacity:.8; font:inherit; font-size:14px; cursor:pointer; }
+  .find-line b{ color:#F6D9A0; }
   .form-note{ min-height:20px; margin:12px 2px 0; font-size:14px; line-height:1.4; color:#F6D9A0; }
   .form-note.err{ color:#FFB4A2; }
   .terms-note{ margin:8px 2px 0; font-size:12.5px; line-height:1.45; color:rgba(244,239,228,0.6); }
@@ -1167,6 +1169,18 @@
   </div>
   <div class="fresults hidden" id="friendResults" aria-live="polite"></div>
   <div class="fam-row" id="famRow"></div>
+  <!-- D13 (§960): joined with an email, then Continue with Apple or Google.
+       Shown only to an account made that way (`joined_with_provider`). -->
+  <section class="card find-card hidden" id="findCard">
+    <button class="find-line" id="findLine" type="button">Already joined with an email? <b>Find my account</b></button>
+    <form id="findForm" class="hidden" novalidate>
+      <p>Type the email you joined FAM with. We&rsquo;ll email it a link; open it here and that account opens.</p>
+      <input class="field" id="findEmail" type="email" autocomplete="email" autocapitalize="off"
+             spellcheck="false" maxlength="320" placeholder="you@example.com" aria-label="The email you joined with">
+      <button class="cta label" id="findBtn" type="submit">Email me the link</button>
+      <div class="form-note" id="findNote" role="status" aria-live="polite"></div>
+    </form>
+  </section>
 </main>
 
 <!-- "Learn more about FAM": the landing's #about, moved here when opened. -->
@@ -2366,7 +2380,35 @@
     box.classList.remove("hidden");
   }
 
+  // "Find my account" (§960, D13): the line opens the form; the answer is
+  // the server's one sentence, the same for a known or unknown address.
+  (function(){
+    var form = $("findForm");
+    if(!form) return;
+    $("findLine").addEventListener("click", function(){
+      form.classList.remove("hidden"); $("findEmail").focus();
+    });
+    form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var email = $("findEmail").value.trim(), note = $("findNote");
+      note.className = "form-note"; note.textContent = "";
+      if(email.indexOf("@") < 1){ $("findEmail").focus(); return; }
+      $("findBtn").disabled = true;
+      api("/api/auth/find-account", { email: email })
+        .then(function(d){ note.textContent = d.detail; $("findBtn").textContent = "Send it again"; })
+        .catch(function(e){ note.className = "form-note err"; note.textContent = e.message; })
+        .then(function(){ $("findBtn").disabled = false; });
+    });
+  })();
+
+  function drawFindAccount(){
+    api("/api/auth/me").then(function(me){
+      $("findCard").classList.toggle("hidden", !(me && me.joined_with_provider));
+    }).catch(function(){});
+  }
+
   function load(){
+    drawFindAccount();
     return api("/api/waitlist/me").then(function(d){
       STATE = d;
       drawPlace(STATE); drawFam(STATE);

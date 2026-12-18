@@ -2,7 +2,9 @@
 
 Dec 17, 2026 · audited at `Main` f18aa20 (PR #559, Dec 16) · companion to `beta-invite-onboarding-spec.md`
 
-**Revision 2 (Dec 17):** the owner signed off D12, D13 and D15 ("Yes" to each). D14 is the one decision still open.
+**Revision 2 (Dec 17):** the owner signed off D12, D13 and D15 ("Yes" to each). D14 was then the one decision still open (decided Dec 18, Revision 8).
+
+**Revision 8 (Dec 18):** the owner: "D14 yes, build Phase 4". Built (§960); see its "Built" note. One change from the plan: a let-in link opened by an account that is not empty signs in as it always has instead of being refused; "Find my account" is where the refusal is said. Swift not compiled here.
 
 **Revision 7 (Dec 18):** the owner: "Build Phase 3". Built (§959); see its "Built" note. D19 was built with it, as phase 3's box asks.
 
@@ -346,7 +348,7 @@ Somebody who joined by email and taps Continue with Apple: today a second accoun
 
 ## Decisions and why
 
-Each carries its reason so a later change is deliberate. Three decisions that change a written rule or a signed-off screen were put to the owner and signed off on Dec 17: D12, D13 and D15. They are marked **Decided** and are no longer open. D14 is marked **(owner)**: it was not put to the owner and needs a yes before it is built.
+Each carries its reason so a later change is deliberate. Three decisions that change a written rule or a signed-off screen were put to the owner and signed off on Dec 17: D12, D13 and D15. They are marked **Decided** and are no longer open. D14 was signed off on Dec 18 ("D14 yes").
 
 | # | Decision | Why |
 | --- | --- | --- |
@@ -363,7 +365,7 @@ Each carries its reason so a later change is deliberate. Three decisions that ch
 | D11 | Hide My Email keeps working and nobody is asked for a "real" email during sign-up. | It is the point of the Apple button, and an extra field is the opposite of this plan. Reaching them is solved by the relay registration (F6), not by asking again. |
 | D12 **Decided (owner, Dec 17): yes** | An Apple sign-in whose address is verified by Apple, is not a relay address, and equals the address of an existing account **whose only way in is the emailed link** (no password, no Apple or Google) signs in to that account and attaches Apple to it. | It removes the second account for everybody who shares their email (F7). It narrows a written rule: `sign_in_with` says an address is "never a key" because a provider could assert somebody else's. Here the bar does not drop: such an account can already be entered by whoever reads that mailbox (the one-tap link, §950), and Apple has verified the same mailbox. An account with a password is left alone: its owner logs in and links Apple in Settings, which exists. Google is left out until asked for. |
 | D13 **Decided (owner, Dec 17): yes** | For a hidden email, one line on the waitlist page and at the foot of the first signed-in step: "Already joined with an email? Find my account". They type the address; FAM mails the existing one-tap link; opening it while signed in as the new, empty Apple account moves Apple onto the old account and deletes the empty one. | Nothing can match a relay address to a person, so the person has to say. A line costs a new user nothing; an interstitial would cost every new user a tap. The move happens only when the new account is empty, so nothing of anybody's is ever merged or lost. |
-| D14 **(owner)** | One line under the first screen's buttons: "Joined with your email? Log in with email." | Prevention is cheaper than recovery, and §744 showed that the biggest button gets pressed. |
+| D14 **Decided (owner, Dec 18): yes** | One line under the first screen's buttons: "Joined with your email? Log in with email." | Prevention is cheaper than recovery, and §744 showed that the biggest button gets pressed. |
 | D15 **Decided (owner, Dec 17): yes** | During the first run, owed Terms are a tick on "Who are you?" above Next, with the same sentence and links. The Terms card stays for everything else (new Terms for an existing account). | The card is the first thing a new account sees, over the form (F8). The tick keeps "Terms ticked at sign-up" (`app-review-safety`) and "before the first audio" (owner, Dec 16); it changes the wording of `two-doors` ("owed Terms and date-of-birth cards come before it"), so the rule text moves in the same commit. |
 | D16 | "Who are you?" draws the avatar once: the card's face is the photo control. Field order: name, @handle, date of birth, place. The ambassador code sits behind "Have an ambassador code?". | It brings the required date above the fold and removes a duplicate (F9). The code is for a few people and should not push a required field down for everyone. |
 | D17 | The counting notice under the date of birth keeps its words exactly. Only its position and spacing may change. | The owner approved that wording (§410, §411), and finishing the step records a yes to being counted *because the screen showed the notice*. Shortening it is a privacy decision, not a layout one. |
@@ -372,7 +374,7 @@ Each carries its reason so a later change is deliberate. Three decisions that ch
 
 ## Implementation plan
 
-One phase per branch, each reviewed before the next begins, as the beta spec ran. Phases 1 and 2 need no server change. Every phase is cleared to build once the one before it is reviewed; only the D14 line in phase 4 still waits on the owner. Order is by harm first, then size.
+One phase per branch, each reviewed before the next begins, as the beta spec ran. Phases 1 and 2 need no server change. Every phase is cleared to build once the one before it is reviewed; D14 was decided on Dec 18. Order is by harm first, then size.
 
 Order: Phase 0 Confirm → 1 One birthday → 2 One shell → 3 Apple accounts → 4 No second accounts → 5 Fewer interruptions → 6 Measure.
 
@@ -476,18 +478,20 @@ Tests: `tests/test_oauth.py` and `tests/test_account_management.py` (name used f
 
 Done when a new Apple sign-up on a phone lands on "Who are you?" with its name filled in, Settings never shows a `privaterelay` string, and the admin can tell who a relay account is.
 
-### Phase 4: No second accounts (D12 and D13 decided; D14 open)
+### Phase 4: No second accounts (D12, D13 and D14 decided)
 
-- [ ] D12: in `sign_in_with`, before case 3 makes an account, look for the narrow match (Apple, verified, not relay, an account with that address whose only way in is the emailed link). On a match, link and sign in to it. Rewrite the docstring's rule to say exactly what the exception is and why. `ACCOUNTS.md` likewise.
-- [ ] D13, the API first (`api-before-screen`): one endpoint that takes an address from a signed-in, empty, provider-made account and mails that address's existing one-tap link, answering the same sentence whether or not the address is known; and the link's handler (`POST /api/auth/link`), when opened by such a session, moves the provider identity and its kept Apple refresh token onto the older account, deletes the empty one, and signs the phone in to the older account. Rate-limited as `_email_sign_in_link` is.
-- [ ] "Empty" is defined in one place and tested: no plays, no topics chosen, no follows or friends beyond the referral's own, no messages, no purchase, no @handle chosen by hand. Anything else is refused with a sentence and the help contact; nothing is merged.
-- [ ] iPhone and web: the "Already joined with an email? Find my account" line on the waitlist status page and at the foot of the first signed-in step, shown only to an account made by Apple or Google.
-- [ ] D14: the one line under the first screen's buttons. **Not decided:** ask the owner before building it; the rest of this phase does not wait on it.
-- [ ] Admin: a read-only list of likely second accounts from Phase 0's query, for the owner to sort out by hand. No automatic clean-up of existing accounts.
+- [x] D12: in `sign_in_with`, before case 3 makes an account, look for the narrow match (Apple, verified, not relay, an account with that address whose only way in is the emailed link). On a match, link and sign in to it. Rewrite the docstring's rule to say exactly what the exception is and why. `ACCOUNTS.md` likewise.
+- [x] D13, the API first (`api-before-screen`): one endpoint that takes an address from a signed-in, empty, provider-made account and mails that address's existing one-tap link, answering the same sentence whether or not the address is known; and the link's handler (`POST /api/auth/link`), when opened by such a session, moves the provider identity and its kept Apple refresh token onto the older account, deletes the empty one, and signs the phone in to the older account. Rate-limited as `_email_sign_in_link` is.
+- [x] "Empty" is defined in one place and tested: no plays, no topics chosen, no follows or friends beyond the referral's own, no messages, no purchase, no @handle chosen by hand. Anything else is refused with a sentence and the help contact; nothing is merged.
+- [x] iPhone and web: the "Already joined with an email? Find my account" line on the waitlist status page and at the foot of the first signed-in step, shown only to an account made by Apple or Google.
+- [x] D14: the one line under the first screen's buttons. *Owner, Dec 18:* yes.
+- [x] Admin: a read-only list of likely second accounts from Phase 0's query, for the owner to sort out by hand. No automatic clean-up of existing accounts.
 
 Tests: `tests/test_account_management.py` and `tests/test_waitlist.py`: the narrow match links, and each near-miss does not (password set, another provider linked, relay address, unverified address, Google); the move happens only for an empty account, carries the refresh token, and the old session is ended; the address endpoint says the same thing for a known and an unknown address; deletion of the moved account still revokes Apple.
 
 Done when a tester who joined by email and taps Continue with Apple ends up in their own account with their email shared, and can reach it in under a minute with it hidden.
+
+**Built (§960, Dec 18).** D12 in `sign_in_with` (`email_verified`, `link_only`); "empty" is `app._account_empty_reason`; `POST /api/auth/find-account` (one sentence, five an hour per account); the move in `/api/auth/link` and `/claim/<code>` (`_move_onto`: identities and their Apple token moved, the empty account erased, `moved: true`); `joined_with_provider` on `/api/auth/me` and the provider sign-in; the line on both clients' waitlist page and "Who are you?"; D14 under the inviter page's button and as Log in with email's caption on the plain first screen; `/api/admin/second-accounts` drawn on the waitlist admin. Changed from the plan: a link opened by an account that is not empty signs in to the link's account as before (§950) and moves nothing, rather than refusing. For the build branch: one new route (`/api/auth/find-account`) the next build calls, so the release contract is recut there. On a phone: the "Done when" line above.
 
 ### Phase 5: Fewer interruptions (D15 decided)
 
@@ -529,7 +533,6 @@ The usual loop applies to every phase: `./dev.sh check`, a `PROBLEMS.md` section
 
 - **Apple Developer > Services > Sign in with Apple for Email Communication:** register the domain and the exact address in `MAIL_FROM`, with SPF and DKIM passing. Until then every relay account is unreachable by email (F6). This is the single change with the most effect on Apple sign-ups and needs no code.
 - **A real phone** for phases 1, 2 and 5: the Swift is not compiled in CI.
-- **Decision D14** (D12, D13 and D15 were decided on Dec 17).
 - **Existing second accounts:** decide per person from the admin list (phase 4); nothing is merged automatically.
 
 ## Risks and checks
@@ -567,8 +570,8 @@ review.
 
 Rules: one phase per branch, pushed to the session's branch, no pull request unasked.
 Do not start a phase until the one before it is reviewed. The owner decided D12, D13
-and D15 on Dec 17 (yes to each): build them as written, and do not re-ask. D14 is not
-decided: ask before building that one line. Where the spec conflicts with the
+and D15 on Dec 17 (yes to each): build them as written, and do not re-ask. D14 was
+decided yes on Dec 18. Where the spec conflicts with the
 code or with a rule in CLAUDE.md or docs/claude/, flag it and ask instead of choosing.
 Tests that pin a Swift string this plan changes are edited in the same commit, on
 purpose, naming the new PROBLEMS.md section. Only additive API fields (old-clients).
@@ -579,7 +582,7 @@ The counting notice's words do not change (D17). End every change with ./dev.sh 
 
 - [x] D12: link an Apple sign-in to a link-only account with the same Apple-verified address? *Owner, Dec 17:* yes.
 - [x] D13: "Already joined with an email? Find my account" on the waitlist page and the first signed-in step? *Owner, Dec 17:* yes.
-- [ ] D14: one line under the first screen's buttons pointing email joiners to Log in with email? (Recommended: yes.)
+- [x] D14: one line under the first screen's buttons pointing email joiners to Log in with email? *Owner, Dec 18:* yes.
 - [x] D15: Terms as a tick on "Who are you?" during the first run instead of a card? *Owner, Dec 17:* yes.
 - [ ] Has FAM's sending address been registered with Apple's private email relay?
 - [ ] Should back from "Who are you?" on a fresh download reach the topics picked before the account, or is hiding back there enough? (Default in this plan: hidden; only matters once the waitlist is off.)

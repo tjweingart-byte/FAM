@@ -124,6 +124,23 @@
       </div>
       <p class="sub" id="funnelShown" style="margin-top:10px"></p>
     </div>
+
+    <!-- Likely second accounts (signup-streamlining-spec.md, phase 4, §960):
+         each Apple-made account beside an older one that may be the same
+         person. Read-only: sort them out by hand; nothing is joined here. -->
+    <div class="card" id="seconds">
+      <h2 style="font-size:17px;margin:0 0 4px">Likely second accounts</h2>
+      <p class="sub" id="secondsLine" style="margin-bottom:12px">"Same address Apple asserted" is near-certain; the others are leads to check by hand. Nothing here changes an account.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Apple account</th><th>Made</th><th>Status</th>
+            <th>Older account</th><th>Made</th><th>Status</th><th>Why</th>
+          </tr></thead>
+          <tbody id="secondsRows"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </main>
 <script>
@@ -234,7 +251,24 @@
       PICKED.forEach(function (id) { if (!still.has(id)) PICKED.delete(id); });
       draw();
       loadFunnel();
+      loadSeconds();
     });
+  }
+
+  // ---- Likely second accounts (§960) ----
+  function loadSeconds() {
+    return api("/api/admin/second-accounts").then(function (d) {
+      if (d.error) { $("secondsLine").className = "sub err"; $("secondsLine").textContent = d.error; }
+      var rows = d.rows || [];
+      $("secondsRows").innerHTML = rows.length ? rows.map(function (r) {
+        return "<tr><td>" + esc(r.apple_name || r.apple_account) + "</td><td>" + day(r.apple_created)
+          + "</td><td>" + esc(r.apple_status) + "</td><td>" + esc(r.older_name || r.older_email || r.older_account)
+          + (r.older_name && r.older_email ? ' <span class="no">' + esc(r.older_email) + "</span>" : "")
+          + "</td><td>" + day(r.older_created) + "</td><td>" + esc(r.older_status) + "</td><td>"
+          + esc(r.why) + "</td></tr>";
+      }).join("") : '<tr><td colspan="7" class="no">None found.</td></tr>';
+    }).catch(function (e) { $("secondsLine").className = "sub err";
+                            $("secondsLine").textContent = "Could not load the list: " + e.message; });
   }
 
   // ---- The invite funnel (phase 3) ----

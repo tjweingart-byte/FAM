@@ -117,6 +117,30 @@ Two consequences worth stating plainly:
   in with Apple before this will not be sent it again unless they stop
   using Sign in with Apple for FAM in their Apple Account settings and sign
   in afresh; "Who are you?" asks them, as before.
+* **An address is never a key - with one exception (§960, D12, the owner's
+  yes).** Continue with Apple, with an address Apple says it verified, that
+  is not a relay, and that belongs to an account whose only way in is the
+  emailed one-tap link (no password, no Google or Apple, not a demo; a
+  waitlisted account counts), signs in to that account and adds Apple to it.
+  The bar does not drop: whoever reads that mailbox can already open the
+  account with the link (§950), and Apple verified the same mailbox. An
+  account with a password is left alone (log in, then link Apple in
+  Settings), and Google is not matched.
+* **A hidden address cannot be matched, so the person says (§960, D13).**
+  An account made by Apple or Google, with no password, is offered
+  "Already joined with an email? Find my account" (`joined_with_provider`
+  on `/api/auth/me`): `POST /api/auth/find-account` mails that address's
+  own one-tap link, answering the same sentence whether or not the address
+  has an account (five asks an hour per account). Opening the link on that
+  phone, or in that browser, moves the Apple or Google identity - its kept
+  refresh token with it - onto the link's account, deletes the new one
+  (`erase_listener`; nothing left on it to revoke) and signs in to the
+  older account (`moved: true`). Only an **empty** account moves
+  (`app._account_empty_reason`: no plays, topics, friends or messages
+  beyond the inviter, plan, @handle, saves, vibes or playlists); anything
+  else is refused with a sentence and the help address, and nothing is
+  merged. `/api/admin/second-accounts` lists likely second accounts for the
+  owner to sort out by hand.
 
 ### After the credentials: who they are
 
@@ -424,6 +448,7 @@ is not a browser, sends no `Origin`, and needs nothing here.
     POST   /api/auth/signup           email or phone, + want_token
     POST   /api/auth/login            email or phone, + want_token
     POST   /api/auth/provider         a verified Google or Apple identity token
+    POST   /api/auth/find-account     mail an address its one-tap link (§960)
     POST   /api/auth/password/set     a first password, for a provider account
     GET    /api/auth/reset            whether this server can email a reset code
     POST   /api/auth/reset/start      email a 6-digit code to the account's address

@@ -57633,3 +57633,88 @@ their Apple Account settings and sign in afresh; nothing backfills. Written
 without a Swift compiler. On a phone: a new Apple sign-up lands on "Who are
 you?" with its name filled and no keyboard; Settings never shows a
 `privaterelay` string.
+
+## 960. Signup streamlining, phase 4: no second accounts (2026-12-18)
+
+**Asked.** The owner (12.18): "D14 yes, build Phase 4"
+(signup-streamlining-spec.md). D12 and D13 were decided on 12.17.
+
+The fault (spec F7): somebody who joined with their email and later tapped
+Continue with Apple got a second, empty account - their address could not be
+stored (another account held it), and with Hide My Email there was nothing
+to match on at all.
+
+* **D12, the narrow match.** `sign_in_with` gained `email_verified`; before
+  it makes an account (case 3) it links an Apple identity to the account
+  holding the same address when Apple verified it, it is not a relay (the
+  claim or the suffix), and that account is `link_only`: an address, no
+  password, no Google or Apple, not a demo. Status is not asked: a
+  waitlisted account counts, and the person stays as waitlisted as before,
+  once. The docstring's "never a key" now states the one exception and
+  why; `ACCOUNTS.md` likewise. Google is not matched.
+* **"Empty", in one place.** `app._account_empty_reason`: no plays
+  (`EventStore.has_played`: a play or finish, a heard listen or rail
+  tile), no topics or interests, no follows either way beyond the inviter,
+  no messages beyond the inviter (`MessageStore.talked_with`), no plan, no
+  @handle, no saves, vibes or playlists. A store that fails counts as not
+  empty. The @handle is typed by hand on "Who are you?", so an account
+  that has saved one is not empty: that is why the line sits at that
+  screen's foot.
+* **D13, find my account.** `POST /api/auth/find-account {email}`, for an
+  account made by Apple or Google with no password (`made_by_provider`)
+  that is empty, else a 409 naming what is on it and the help address
+  (`settings.support_email`, else "report it from Settings"). It mails the
+  address's existing one-tap link (`_email_sign_in_link`) only when that
+  account is link-only and not the asker's, and always answers the same
+  sentence (`FIND_ACCOUNT_WORDS`). Five asks an hour per account
+  (`FIND_ACCOUNT_PER_HOUR`, kept in the process) beside `_rate_limit`.
+* **The move.** `/api/auth/link` and `/claim/<code>`: opened by a session on
+  an empty, provider-made account, with a link whose account is link-only,
+  `_move_onto` moves the Apple and Google identities - the kept refresh
+  token is a column of the identity row, so it goes with it
+  (`AccountStore.move_identities`) - then `erase_listener` deletes the
+  empty account (nothing left on it to revoke; its sessions end), and a
+  new session opens on the older account: `moved: true`, or a redirect
+  into the app in a browser. **A change made while building:** an account
+  that is not empty is *not* refused at the link. The link was already
+  that account's way in (§950), so it signs in to it as before, moves and
+  merges nothing, and leaves the other account as it was; "Find my
+  account" is where the refusal is said. The free month is not stamped on
+  a move (`user_for_claim` reads the code without claiming).
+* **The clients.** `joined_with_provider` on `/api/auth/me` and the
+  provider sign-in's answer. iOS: `FindMyAccountLine` and
+  `FindMyAccountSheet` (`FirstRun.swift`) at the foot of "Who are you?"
+  and on the waitlist status page; `FAMAPI.findAccount`;
+  `AppModel.signInWithLink` now clears the phone (`player.stop`,
+  `forgetEverything`, `accountEpoch`) when the link signs in to another
+  account, as `link` does, and says "Found your account" on a move. Web:
+  the same line and form on the waitlist status page (`#findCard`), and on
+  the app's "Who are you?" (`#identityFindAccount`, `findMyAccount()`).
+* **D14, the owner's yes.** iOS: `JoinedWithEmailLine` ("Joined with your
+  email? Log in with email.") under "Join <name> on FAM" on the inviter's
+  page, where the only other email way in was a small Log In in the
+  corner. On the plain first screen Log in with email is already the button
+  straight under Continue with Apple (12.16), so the line is drawn there as
+  that button's caption ("Joined with your email?") rather than as a second
+  door. The web has no Apple button on its first screen; nothing to add.
+* **The admin.** `GET /api/admin/second-accounts`
+  (`AccountStore.likely_second_accounts`, the spec's Q4 in code: same
+  address Apple asserted, same profile name via `SocialStore.people_named`,
+  same display name, same inviter within a day), drawn read-only as
+  "Likely second accounts" on the waitlist admin. Nothing is joined or
+  cleaned up.
+
+Additive only (`old-clients`): new fields and one new route; an installed
+build ignores them, and the §950 link answers it as before. The release
+contract is recut with the next build (on the branch that compiles it).
+
+Pinned strings changed on purpose: `tests/test_ios_app_contract.py`'s
+`test_the_listener_fields_are_sent` lists `joined_with_provider` with
+`/me`'s own fields and `moved` as the link's alone. New:
+`tests/test_second_accounts_960.py`.
+
+Not done, and why: existing second accounts are listed, never joined - the
+owner sorts them out by hand. Written without a Swift compiler. On a phone:
+join by email, then Continue with Apple sharing the email - you are in the
+first account; again hiding it - "Find my account" on "Who are you?",
+open the mail on the phone, and the first account opens with Apple on it.

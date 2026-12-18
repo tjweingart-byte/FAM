@@ -105,12 +105,14 @@ def test_the_listener_fields_are_sent(monkeypatch):
     fields = _fields("Listener")
     # `activation_needed`, `waitlist` and `home` are `/me`'s alone (§411);
     # a sign-up decodes them nil.
-    # `email_private_relay` (§959) is `/me`'s and a provider sign-in's.
-    mine = {"activation_needed", "waitlist", "home", "password_needed", "email_private_relay"}
+    # `email_private_relay` (§959) is `/me`'s and a provider sign-in's, as
+    # `joined_with_provider` is (§960); `moved` is the let-in link's alone.
+    mine = {"activation_needed", "waitlist", "home", "password_needed", "email_private_relay",
+            "joined_with_provider", "moved"}
     assert fields - mine <= set(signup), sorted(fields - mine - set(signup))
     token = signup["session_token"]
     me = c.get("/api/v1/auth/me", headers={**headers, "Authorization": "Bearer " + token}).json()
-    required = fields - {"session_token", "display_name", "status"}
+    required = fields - {"session_token", "display_name", "status", "moved"}
     assert required <= set(me), sorted(required - set(me))
     # A phone that has no session asks too, and must still decode.
     guest = TestClient(appmod.app).get("/api/v1/auth/me", headers=headers).json()
