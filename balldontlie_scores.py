@@ -322,8 +322,9 @@ def at_break(row: dict) -> str:
 def game_time(row: dict, shape: Shape) -> str:
     """The moment of the game a score belongs to, as a phrase that follows
     "the score" (§951): "at halftime", "at the end of the 3rd quarter", "with
-    5:21 left in the 2nd quarter", "in the 7th inning", "at 14:58 - 1st
-    Half" (the provider's own words). "" when the provider does not say -
+    5:21 left in the 2nd quarter", "in the 7th inning"; a provider's own
+    words where no part can be read in them ("at ..."). "" when the
+    provider does not say -
     the writer then names no period, as ScoreGuard requires.
 
     Only the provider's fields, and only a real time is a clock: a word in

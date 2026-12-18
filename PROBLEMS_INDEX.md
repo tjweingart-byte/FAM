@@ -941,4 +941,4 @@ and `limit` = Lines.
 | 56869 | 90 | 948. Episode quality, phase 6: keep it fixed (2026-12-16) |
 | 56959 | 82 | 949. iOS build 29: the audit of Main since build 28 (2026-12-16) |
 | 57041 | 163 | 950. Let in: one tap from the email, and the dead steps cut (2026-12-16) |
-| 57204 | 57 | 951. A live score said at the wrong moment of the game (2026-12-17) |
+| 57204 | 61 | 951. A live score said at the wrong moment of the game (2026-12-17) |

@@ -57247,6 +57247,10 @@ was never compared.
   not reached" and is mended; "at halftime" and "into the break" stand.
 * The live block tells the writer a score comes with its moment and is said
   with that moment and no other.
+* Found in the branch review: with the clock now in the score's sentence,
+  `_pairs_in_facts` paired the clock's numbers with the score's, so
+  "with 5:21 left" would have vouched for "60 to 21". Time left on the clock
+  (`score_guard._CLOCK_LEFT`) is taken out before pairing; a test pins it.
 
 Tests: `tests/test_game_time_951.py` (the moment from every provider shape,
 the Warriors halftime case through the guard, a kept reading, the card, the

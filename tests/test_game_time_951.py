@@ -131,3 +131,11 @@ def test_the_writer_is_told_to_keep_the_moment():
                                  status=live_facts.IN_PROGRESS)
     block = facts.as_prompt_block()
     assert "say it with that moment and no other" in " ".join(block.split())
+
+
+def test_the_clock_never_vouches_for_a_score():
+    g = _guard(_row(period=3, time="5:21"))
+    assert frozenset((60, 55)) in g.allowed
+    for pair in ((60, 21), (55, 5), (5, 21)):
+        assert frozenset(pair) not in g.allowed
+    assert g.why_not("The Warriors lead 60 to 21.")

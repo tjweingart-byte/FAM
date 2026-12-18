@@ -183,6 +183,11 @@ def scores_at(text: str) -> list:
     return out
 
 
+#: Time left on a game's clock, as the scoreboard says it ("5:21 left",
+#: "38.4 left"): never a score's numbers.
+_CLOCK_LEFT = re.compile(r"\b(?:\d{1,2}:)?\d{1,2}(?:\.\d+)? left\b")
+
+
 def _pairs_in_facts(sentences) -> set:
     """Every unordered pair of numbers a scoreboard sentence contains.
 
@@ -191,6 +196,10 @@ def _pairs_in_facts(sentences) -> set:
     is vouch for a number the scoreboard did not say."""
     pairs = set()
     for sentence in sentences:
+        # A clock is not a score (§951): "with 5:21 left" shares a sentence
+        # with the score now, and its numbers paired with the score's would
+        # vouch for "60 to 21".
+        sentence = _CLOCK_LEFT.sub(" ", sentence)
         numbers = [_value(n) for n in re.findall(rf"\b{_NUM}\b", sentence, re.I)]
         numbers = [n for n in numbers if n is not None]
         for i, a in enumerate(numbers):
