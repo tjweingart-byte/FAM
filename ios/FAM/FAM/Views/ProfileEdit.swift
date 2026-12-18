@@ -889,7 +889,8 @@ struct IdentityView: View {
             Text("Account").monoLabel(10, color: FAMColor.copper, tracking: 1.6)
                 .padding(.top, 22)
                 .padding(.bottom, 8)
-            SetRow(label: "Signed in as", value: model.listener?.email ?? "")
+            // A relay address reads "Apple · private email" (§959, D10).
+            SetRow(label: "Signed in as", value: model.listener?.shownEmail ?? "")
             SetRow(label: PasswordChange.label(you.account)) {
                 PasswordChange.open(model: model, account: you.account, ask: $textAsk)
             }
@@ -958,7 +959,10 @@ struct IdentityView: View {
         }
         options = rows
         picked = Array(shown.map(\.id).prefix(maxInterests))
-        if !editing {
+        // The keyboard only for an empty name (D19, §959): a name Apple sent
+        // or one saved before is there to read, and a keyboard over a
+        // filled form hides the fields that are not.
+        if !editing && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             try? await Task.sleep(nanoseconds: 80_000_000)
             focus = .name
         }

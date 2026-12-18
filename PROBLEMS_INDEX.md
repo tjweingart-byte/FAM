@@ -949,3 +949,4 @@ and `limit` = Lines.
 | 57401 | 27 | 956. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18) |
 | 57428 | 63 | 957. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18) |
 | 57491 | 84 | 958. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18) |
+| 57575 | 62 | 959. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18) |

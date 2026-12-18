@@ -3240,6 +3240,12 @@ class ProviderRequest(BaseModel):
     #: only, so the claim is stamped on that visit. Optional; nothing else
     #: sends it (`old-clients`).
     invite_visit: str = Field("", max_length=40)
+    #: The name Apple hands the app (or the web's Apple page) on the first
+    #: authorization only, as given and family name (§959, D9). Apple's
+    #: identity token never carries it. Used for a new account, or one with
+    #: no name yet; cleaned as a typed name is; never over a name. Optional:
+    #: an installed client that does not send it signs in as before.
+    full_name: str = Field("", max_length=200)
     want_token: bool = False
 
 
@@ -3369,8 +3375,20 @@ def _first_run(user_id: str, step: str) -> None:
         log.exception("could not stamp first run step %r", step)
 
 
+def _email_private_relay(listener) -> bool:
+    """The account's email is an Apple relay address (§959, D10): a client
+    says "Apple · private email" instead of drawing it as theirs. Never
+    raises; a guest is False."""
+    if listener is None or not listener.is_authenticated or not listener.email:
+        return False
+    return ACCOUNTS.email_private_relay(listener.user_id)
+
+
 def _auth_me_body(listener) -> dict:
     return {**listener.as_dict(), "waitlist": settings.waitlist,
+            # Hide My Email (§959, D10): the address reaches them, but is not
+            # "your email" to show. An old client ignores it.
+            "email_private_relay": _email_private_relay(listener),
             "home": settings.app_home_url,
             # Whether the activation step is still to do (§411): read here,
             # because this is what every open asks first. An old client
@@ -3678,7 +3696,10 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
     try:
         listener, is_new = ACCOUNTS.sign_in_with(
             verified.provider, verified.subject, email=verified.email,
-            display_name=verified.name,
+            # The token's own name first; Apple's token has none, so the one
+            # the app was handed (D9).
+            display_name=verified.name or req.full_name,
+            private_email=verified.is_private_relay,
             current_user_id=_require_listener(request))
     except accounts_mod.AuthError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -3712,6 +3733,8 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
             # switched off by its owner tomorrow, so nothing should promise to
             # reach somebody there.
             "private_relay": verified.is_private_relay,
+            # The account's address, which may not be this token's (§959).
+            "email_private_relay": _email_private_relay(listener),
             **_maybe_token(request, token, req.want_token)}
 
 
@@ -4327,6 +4350,9 @@ async def account_read(request: Request) -> dict:
     return {
         "user_id": user,
         "email": account.get("email", ""),
+        # Hide My Email (§959, D10): drawn as "Apple · private email".
+        "email_private_relay": bool(account.get("email"))
+                               and ACCOUNTS.email_private_relay(user),
         "phone": account.get("phone", ""),
         "display_name": account.get("display_name", ""),
         # The activation step's answers (§411): theirs, to them only.
@@ -22872,6 +22898,7 @@ async def admin_waitlist(request: Request) -> dict:
     """The whole line, with the summary numbers. Admin only (404 otherwise)."""
     _require_admin(request)
     ordered = WAITLIST.ordered()
+    relay = _relay_ids()
     rows = []
     complete = 0
     for row in ordered:
@@ -22880,6 +22907,9 @@ async def admin_waitlist(request: Request) -> dict:
         rows.append({"user_id": row["user_id"], "place": row["place"],
                      "name": profile["name"] or row["display_name"],
                      "handle": profile["handle"], "email": row["email"],
+                     # An Apple relay address (§959, D10): tagged, so the
+                     # name and @handle say who it is.
+                     "relay": row["user_id"] in relay,
                      "invites": row["invites"],
                      "free_month": row.get("free_month", False),
                      "profile_complete": profile["complete"],
@@ -22905,9 +22935,24 @@ async def admin_waitlist(request: Request) -> dict:
         # "You're off the waitlist" (§587): whether each channel can send,
         # and the notices still waiting.
         "notices": {"mail": mail_mod.status(), "sms": sms_mod.status(),
-                    **WAITLIST.outbox_summary(waitlist_mod.NOTIFY_ACTIONS)},
+                    **WAITLIST.outbox_summary(waitlist_mod.NOTIFY_ACTIONS),
+                    # Mail to a relay address is dropped without a bounce
+                    # until FAM's sender is registered with Apple (F6,
+                    # `failures-visible`): how many accounts that is, and
+                    # their let-in emails waiting and sent.
+                    "relay": WAITLIST.relay_notices(relay)},
         "rows": rows,
     }
+
+
+def _relay_ids() -> set:
+    """`ACCOUNTS.relay_user_ids`, or nothing when the store fails: the
+    admin page still draws, untagged."""
+    try:
+        return ACCOUNTS.relay_user_ids()
+    except Exception:  # noqa: BLE001 - a tag is not worth the page
+        log.exception("could not read relay accounts")
+        return set()
 
 
 # ---------------- The funnel (beta-invite-onboarding-spec.md, phase 3) ----------------
@@ -22947,6 +22992,7 @@ def _admin_funnel() -> dict:
         return ("@" + p["handle"]) if p.get("handle") else (p.get("name") or "")
 
     accounts = [a for a in FIRST_RUN.let_in() if a["user_id"] not in demos]
+    relay = _relay_ids()
     since = FIRST_RUN.since()
     reminders = WAITLIST.reminders()
     visits = INVITES.recent(limit=5000)
@@ -22968,6 +23014,7 @@ def _admin_funnel() -> dict:
         p = who(a["user_id"])
         rows.append({"kind": "account", "name": p.get("name") or a["name"] or "",
                      "handle": p.get("handle") or "", "email": a["email"],
+                     "relay": a["user_id"] in relay,
                      "inviter": inviter_label(a["inviter"] or v.get("inviter", "")),
                      "device": v.get("device", ""), "browser": v.get("browser", ""),
                      "steps": steps,
@@ -22983,7 +23030,7 @@ def _admin_funnel() -> dict:
         steps = {k: 0 for k in FUNNEL_STEPS}
         steps["invite_opened"] = v["opened_at"]
         steps["install_tapped"] = v["install_tapped_at"]
-        open_visits.append({"kind": "visit", "name": "", "handle": "", "email": "",
+        open_visits.append({"kind": "visit", "name": "", "handle": "", "email": "", "relay": False,
                             "inviter": inviter_label(v["inviter"]),
                             "device": v["device"], "browser": v["browser"],
                             "steps": steps,

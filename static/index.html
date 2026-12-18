@@ -25870,9 +25870,17 @@
       + '</div>';
   }
 
+  // The email as "Signed in as" draws it (§959, D10): an Apple relay
+  // address reaches the account but is nobody's own address to show.
+  function shownEmail(){
+    var e = (AUTH && AUTH.email) || "";
+    return (AUTH && AUTH.email_private_relay) || /@privaterelay\.appleid\.com$/i.test(e)
+      ? "Apple \u00b7 private email" : e;
+  }
+
   function accountBlock(){
     if(AUTH.authenticated){
-      return '<div class="pf-note">Signed in as <b>' + escapeHtml(AUTH.email)
+      return '<div class="pf-note">Signed in as <b>' + escapeHtml(shownEmail())
         + '</b>. Your history follows you to any device you sign in on.'
         + '<div class="pf-acts">'
         + (AUTH.has_password === false
@@ -28785,7 +28793,7 @@
       html += settingsRow("FAM Ambassador code",
           AUTH.ambassador ? "Ambassador" : "Add code",
           AUTH.ambassador ? "" : "enterAmbassadorCode()");
-      html += settingsRow("Signed in as", escapeHtml(AUTH.email), "")
+      html += settingsRow("Signed in as", escapeHtml(shownEmail()), "")
         + passwordSettingsRow()
         + settingsRow("Log out", "", "logOut()")
         + settingsRow("Delete account", "", "confirmDeleteAccount()", true)
@@ -31558,7 +31566,7 @@
     var box = document.getElementById("identityAccountRows");
     if(!box) return;
     box.innerHTML = AUTH.authenticated
-      ? settingsRow("Signed in as", escapeHtml(AUTH.email), "")
+      ? settingsRow("Signed in as", escapeHtml(shownEmail()), "")
         + passwordSettingsRow()
       : '<div class="set-note">With an account, your name and picture follow you to every device.</div>';
   }

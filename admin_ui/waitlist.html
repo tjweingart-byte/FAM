@@ -134,6 +134,9 @@
   // Who is ticked, by user id. Kept across redraws, searches and sorts, and
   // trimmed on every load to people still waitlisted.
   var PICKED = new Set(), SHOWN = [];
+  // An Apple relay address (§959, D10): it names nobody, so it is tagged and
+  // the name and @handle beside it say who the account is.
+  function relayTag(r) { return r && r.relay ? ' <span class="no" title="Sign in with Apple, Hide My Email">Apple relay</span>' : ""; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function api(path, body) {
@@ -177,6 +180,11 @@
       if (!nt.mail.available) vendorLines.push("Let-in emails cannot send: " + esc(nt.mail.reason));
       if (!nt.sms.available) vendorLines.push("Let-in texts cannot send: " + esc(nt.sms.reason));
       if (nt.pending) vendorLines.push(n(nt.pending) + " let-in email(s)/text(s) waiting" + (nt.last_error ? ". Last error: " + esc(nt.last_error) : "."));
+      // Apple relay addresses (§959, F6): mail to them is dropped without a
+      // bounce unless FAM's sender is registered with Apple.
+      var rl = nt.relay;
+      if (rl && rl.accounts) vendorLines.push(n(rl.accounts) + " account(s) on an Apple relay address (Hide My Email). Mail reaches them only once FAM's sending address is registered with Apple's private email relay (APP_STORE.md, Part A, step 8)"
+        + (rl.pending || rl.sent ? ": " + n(rl.pending) + " let-in email(s) waiting, " + n(rl.sent) + " sent, delivery unknown." : "."));
     }
     $("vendor").hidden = !vendorLines.length;
     $("vendor").innerHTML = vendorLines.join("<br>");
@@ -203,7 +211,7 @@
       var on = PICKED.has(r.user_id);
       return "<tr" + (on ? ' class="picked"' : "") + '><td class="pick"><input type="checkbox" data-pick="' + esc(r.user_id) + '"'
         + (on ? " checked" : "") + ' aria-label="Select ' + esc(r.email || r.name) + '"></td><td class=num>' + n(r.place) + "</td><td>" + esc(r.name) + "</td><td>" + (r.handle ? "@" + esc(r.handle) : "") + "</td>"
-        + "<td>" + esc(r.email) + "</td><td class=num>" + n(r.invites) + "</td>"
+        + "<td>" + esc(r.email) + relayTag(r) + "</td><td class=num>" + n(r.invites) + "</td>"
         + "<td>" + (r.free_month ? "Earned" : "") + "</td>"
         + "<td class=" + (r.profile_complete ? "yes>Yes" : "no>No") + "</td><td>" + day(r.joined) + "</td>"
         + '<td><button class="ghost" data-grant="' + esc(r.user_id) + '" type="button">Grant</button></td></tr>';
@@ -266,7 +274,7 @@
     var rows = f.rows.filter(function (r) { return visits || r.kind === "account"; });
     $("funnelRows").innerHTML = rows.map(function (r) {
       var whoName = r.kind === "visit" ? '<span class="no">Not claimed</span>'
-        : esc(r.name || r.email) + (r.handle ? ' <span class="no">@' + esc(r.handle) + "</span>" : "");
+        : esc(r.name || r.email) + (r.handle ? ' <span class="no">@' + esc(r.handle) + "</span>" : "") + relayTag(r);
       var cells = STEPS.map(function (k) {
         var t = r.steps[k];
         if (t) return "<td>" + day(t) + "</td>";

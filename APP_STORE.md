@@ -98,7 +98,10 @@ Elapsed time is mostly waiting. Start step 4 the day step 1 is done.
      itself, with SPF (and DKIM) passing. Somebody who signs in with "Hide
      My Email" has an `@privaterelay.appleid.com` address, and Apple drops
      mail to it from any sender not registered here - a password-reset
-     code would silently never arrive.
+     code would silently never arrive. The waitlist admin
+     (`/admin/waitlist`) counts the accounts on a relay address and their
+     let-in emails waiting and sent (§959); "sent" there is not "delivered"
+     until this registration is done.
 9. **Server settings** once 7 and 8 exist (production and staging both, each
    its own values - `render.yaml`):
 

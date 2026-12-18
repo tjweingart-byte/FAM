@@ -57571,3 +57571,65 @@ Left as they are: `DoorModel.finished` outlives Play until the next
 it afresh; the 18 pt edge strips take touches at the screen's very edge
 while they are up - nothing on these screens is drawn there, which the phone
 check should confirm.
+
+## 959. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18)
+
+**Asked.** The owner (12.18): "Build Phase 3" (signup-streamlining-spec.md).
+
+The faults (spec F4-F6): Sign in with Apple threw the person's name away -
+Apple hands it to the app on the first authorization only, never in the
+identity token, and `finishApple` read only the token and the code - so an
+Apple account started nameless. A Hide My Email address was stored as the
+account's email (right: it is how mail reaches them) and drawn raw as "Signed
+in as" and in the admin (wrong: it names nobody). And mail to such an address
+is dropped without a bounce until FAM's sender is registered with Apple, with
+nothing in the admin to say how many accounts that touches.
+
+* **The name (D9).** `ProviderRequest.full_name` (optional, 200, default
+  ""). `auth_provider` passes the token's own name, else this, to
+  `sign_in_with`, which already cleans it as a typed name. A new account
+  takes it; an existing one only where `display_name` is empty
+  (`_fill_display_name`, on a known identity and on linking from
+  Settings), never over a name. The iPhone sends `credential.fullName`
+  (given and family, `ProviderSignIn.fullName`) through `signIn(fullName:)`
+  and `link(fullName:)`; the web's invite page sends `res.user.name`.
+  "Who are you?" already falls back to the account's name, and now raises
+  the keyboard only when the name is empty (D19, built here as the phase's
+  box asks).
+* **The relay flag (D10).** `oauth.VerifiedIdentity.private_email` reads
+  Apple's `is_private_email` (one `_claim_true` for it and
+  `email_verified`); `is_private_relay` is that or the suffix.
+  `identities.private_email` keeps the claim beside the address it describes
+  (it changes only when an address comes with it).
+  `AccountStore.email_private_relay` answers from the claim, else the
+  suffix (accounts made before); `relay_user_ids` is the same test for many.
+  `email_private_relay` is on `/api/auth/me`, `/api/account` and the
+  provider sign-in's answer. Clients draw "Apple · private email": iOS
+  `Listener.shownEmail` on Settings', Edit profile's and the first run's
+  log-out line; the web's `shownEmail()` on the profile note and both
+  "Signed in as" rows. Both fall back to the suffix for an older server.
+* **The admin (D10, F6).** `/api/admin/waitlist` rows and the funnel's carry
+  `relay`, drawn as an "Apple relay" tag beside the name and @handle;
+  `notices.relay` counts the relay accounts and their let-in emails and
+  reminders waiting and sent - "sent, delivery unknown", pointing at
+  `APP_STORE.md` Part A step 8. Code cannot check the registration itself.
+* `ACCOUNTS.md` and `APP_STORE.md` say what changed; `ios/FAM/PARITY.md` has
+  the row.
+
+Additive only (`old-clients`): an installed build sends no `full_name` and
+ignores `email_private_relay`, and signs in as before (tested). No route
+added, so no contract recut for this alone.
+
+Pinned strings changed on purpose: `tests/test_ios_app_contract.py` - the
+private-email words moved from `FirstRun.swift` to `API.swift`
+(`Listener.shown`), `test_provider_sign_in_sends_what_the_server_reads` now
+requires `full_name`, and `test_the_listener_fields_are_sent` lists
+`email_private_relay` with `/me`'s own fields (a sign-up's answer leaves it
+out). New: `tests/test_apple_accounts_959.py`.
+
+Not done, and why: testers who already signed in with Apple keep no name -
+Apple sends it once - unless they stop using Sign in with Apple for FAM in
+their Apple Account settings and sign in afresh; nothing backfills. Written
+without a Swift compiler. On a phone: a new Apple sign-up lands on "Who are
+you?" with its name filled and no keyboard; Settings never shows a
+`privaterelay` string.

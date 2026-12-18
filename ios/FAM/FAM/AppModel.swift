@@ -1390,10 +1390,11 @@ final class AppModel: ObservableObject {
     }
 
     func signIn(provider: String, idToken: String, nonce: String,
-                authorizationCode: String = "", acceptTerms: Bool) async throws {
+                authorizationCode: String = "", acceptTerms: Bool,
+                fullName: String = "") async throws {
         arrive(try await api.signIn(provider: provider, idToken: idToken, nonce: nonce,
                                     authorizationCode: authorizationCode, acceptTerms: acceptTerms,
-                                    referral: pendingReferral))
+                                    referral: pendingReferral, fullName: fullName))
         UserDefaults.standard.removeObject(forKey: Self.referralKey)
         // A new Apple or Google account made from Log in never ticked the
         // box: `checkTerms` (in `afterSignIn`) asks it once (§228).
@@ -1404,10 +1405,12 @@ final class AppModel: ObservableObject {
     /// case 2). If that Apple ID or Google account already has a FAM account
     /// of its own, the server signs in to that one instead - said plainly.
     func link(provider: String, idToken: String, nonce: String,
-              authorizationCode: String = "") async throws {
+              authorizationCode: String = "", fullName: String = "") async throws {
         let before = listener?.userId
+        // The name names the account only if it has none (§959, D9).
         let who = try await api.signIn(provider: provider, idToken: idToken, nonce: nonce,
-                                       authorizationCode: authorizationCode, acceptTerms: false)
+                                       authorizationCode: authorizationCode, acceptTerms: false,
+                                       fullName: fullName)
         let name = provider == "apple" ? "Apple ID" : "Google account"
         if who.userId != before {
             // Another account: nothing of the old one stays on screen or on

@@ -173,16 +173,15 @@ struct FirstRunSignedInAs: View {
     @EnvironmentObject private var model: AppModel
     @State private var confirm = false
 
-    static func who(name: String?, email: String) -> String {
-        let named = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !named.isEmpty { return named }
-        if email.lowercased().hasSuffix("@privaterelay.appleid.com") { return "Apple \u{00B7} private email" }
-        return email
+    /// The name, else the email as "Signed in as" draws it (`shownEmail`).
+    static func who(_ listener: Listener) -> String {
+        let named = (listener.displayName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return named.isEmpty ? listener.shownEmail : named
     }
 
     var body: some View {
         if let who = model.listener, who.authenticated {
-            let shown = Self.who(name: who.displayName, email: who.email)
+            let shown = Self.who(who)
             HStack(spacing: 4) {
                 if !shown.isEmpty {
                     Text("Signed in as \(shown).")

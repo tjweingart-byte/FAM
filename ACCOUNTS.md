@@ -102,6 +102,21 @@ Two consequences worth stating plainly:
 * **An Apple address may be a private relay.** It forwards today and its owner
   can switch it off tomorrow, so nothing may promise to reach somebody there.
   The provider endpoint returns `private_relay` so the interface can say so.
+  Since §959 the account says so too: `email_private_relay` on
+  `/api/auth/me`, `/api/account` and the provider sign-in's answer, from
+  Apple's own `is_private_email` claim (kept on `identities.private_email`
+  at sign-in) or, for accounts made before, the address's suffix. Clients
+  draw such an address as "Apple · private email", never as "your email";
+  the waitlist admin tags it "Apple relay" beside the name and @handle, and
+  counts the relay accounts and their let-in mail (Part A step 8 of
+  `APP_STORE.md` is what makes that mail arrive).
+* **Apple's name comes once, to the app, never in the token.** The app and
+  the web's Apple page send it as `full_name` on `/api/auth/provider`
+  (§959). It names a new account, or one with no name yet - cleaned as a
+  typed name is, and never over a name somebody chose. A tester who signed
+  in with Apple before this will not be sent it again unless they stop
+  using Sign in with Apple for FAM in their Apple Account settings and sign
+  in afresh; "Who are you?" asks them, as before.
 
 ### After the credentials: who they are
 

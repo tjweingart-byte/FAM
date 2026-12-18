@@ -4,6 +4,8 @@ Dec 17, 2026 · audited at `Main` f18aa20 (PR #559, Dec 16) · companion to `bet
 
 **Revision 2 (Dec 17):** the owner signed off D12, D13 and D15 ("Yes" to each). D14 is the one decision still open.
 
+**Revision 7 (Dec 18):** the owner: "Build Phase 3". Built (§959); see its "Built" note. D19 was built with it, as phase 3's box asks.
+
 **Revision 6 (Dec 18):** the owner: the build is compiled on another branch, so this one is made ready to merge into it. Main had taken §951-955 for other work, so this plan's log entries are now §956 (phase 0), §957 (phase 1) and §958 (phase 2), everywhere they are cited. Main merged in; see "Into a TestFlight build" under Phase 2.
 
 **Revision 5 (Dec 18):** the owner: bundle phases 1 and 2 into one TestFlight build (no build 30 for phase 1 alone), re-check phase 1 first (one fix, §957), then "Build Phase 2". Phase 2 built (§958); see its "Built" note. Swift not compiled here.
@@ -454,14 +456,19 @@ The owner compiles builds on other branches, so phases 1 and 2 ship by merging t
 
 ### Phase 3: Apple accounts are whole
 
-- [ ] Server: `ProviderRequest.full_name` (optional, bounded, default ""). In `auth_provider`, pass it as the display name when the token carries none; `sign_in_with` uses it for a new account, and for an existing one only where `display_name` is empty (D9).
-- [ ] iPhone: `finishApple` formats `credential.fullName` (given and family name) and sends it; `FAMAPI.signIn(provider:)` gains the field.
-- [ ] Web invite page: send `res.user.name` (first and last) as `full_name` when Apple includes it.
-- [ ] "Who are you?" opens with that name in the field (it already reads `you.account?.displayName`); with D19 the keyboard stays down.
-- [ ] Server: an `email_private_relay` boolean on `/api/auth/me`, `/api/account` and the admin's account rows. Prefer the token's own `is_private_email` claim when present, stored at sign-in; fall back to the address's suffix for accounts made before this.
-- [ ] Clients (D10): "Signed in as" in Settings and Edit profile, and the new log-out line, say "Apple · private email" for such an account. Admin lists show the tag, the name and the @handle.
-- [ ] Mail (F6): the admin's mail or health panel says how many accounts sit on a relay address and whether a let-in notice is queued to one, so a silent drop has somewhere to be noticed (`failures-visible`). Code cannot verify the registration itself.
-- [ ] `ACCOUNTS.md` and `APP_STORE.md` say what changed.
+- [x] Server: `ProviderRequest.full_name` (optional, bounded, default ""). In `auth_provider`, pass it as the display name when the token carries none; `sign_in_with` uses it for a new account, and for an existing one only where `display_name` is empty (D9).
+- [x] iPhone: `finishApple` formats `credential.fullName` (given and family name) and sends it; `FAMAPI.signIn(provider:)` gains the field.
+- [x] Web invite page: send `res.user.name` (first and last) as `full_name` when Apple includes it.
+- [x] "Who are you?" opens with that name in the field (it already reads `you.account?.displayName`); with D19 the keyboard stays down.
+- [x] Server: an `email_private_relay` boolean on `/api/auth/me`, `/api/account` and the admin's account rows. Prefer the token's own `is_private_email` claim when present, stored at sign-in; fall back to the address's suffix for accounts made before this.
+- [x] Clients (D10): "Signed in as" in Settings and Edit profile, and the new log-out line, say "Apple · private email" for such an account. Admin lists show the tag, the name and the @handle.
+- [x] Mail (F6): the admin's mail or health panel says how many accounts sit on a relay address and whether a let-in notice is queued to one, so a silent drop has somewhere to be noticed (`failures-visible`). Code cannot verify the registration itself.
+- [x] `ACCOUNTS.md` and `APP_STORE.md` say what changed.
+
+Built (§959): `oauth.VerifiedIdentity.private_email` reads Apple's `is_private_email` (`_claim_true`, as `email_verified` is read); `identities.private_email` keeps it beside the address it describes; `AccountStore.email_private_relay` and `relay_user_ids` answer the flag (the claim, else the suffix). `sign_in_with` takes `private_email`, and its name now also fills an existing account with none (`_fill_display_name`, cases 1 and 2), never over one. `email_private_relay` is on `/api/auth/me`, `/api/account` and the provider sign-in's answer. The waitlist admin's rows and the funnel's carry `relay` (an "Apple relay" tag beside the name and @handle), and its notices `relay`: accounts on a relay address, their let-in emails and reminders waiting, and sent (not delivered). Three notes the plan did not cover:
+- The name also fills an *existing* account with no name, by any provider and on linking from Settings, as D9's wording reads ("an empty `display_name`"); a Google token's own name does the same.
+- Settings' sign-in methods list draws no address, so nothing there needed changing; the web's `#passwordFirstEmail` (Set your password, §606) keeps the raw address, because only an email-joined account sees it.
+- No route was added, so no contract recut for this phase alone; the build branch recuts if its audit says so.
 
 Note for testers already signed up: Apple sends a name on the first authorization only, so it will not send theirs again unless they stop using Sign in with Apple for FAM in their iPhone's Apple Account settings and sign in afresh. Their names come from "Who are you?" as today. Nothing here backfills.
 
@@ -487,7 +494,7 @@ Done when a tester who joined by email and taps Continue with Apple ends up in t
 - [ ] D15: while `entry != nil` and Terms are owed, "Who are you?" draws the tick row (the existing `TermsSentence`) above Next; Next refuses without it the way it refuses a missing name; the tick is recorded through the existing accept call with the owed version. `TermsLayer` holds while the first run is under way and opens as today otherwise.
 - [ ] D16: one avatar; the order name, @handle, date of birth, place; the ambassador code behind its link, opening the same field and the same `saveAmbassador`.
 - [ ] D17, D18: the date on wheels in a small sheet, as `MomentTimeSheet` does for a time; the help line and the counting notice directly under the field, words unchanged, and visible without scrolling on the smallest supported phone at default text size.
-- [ ] D19: focus the name only when empty.
+- [x] D19: focus the name only when empty.
 - [ ] Web: the same order and the Terms tick on `#screen-identity`, or a note in `PARITY.md` saying why not.
 
 Tests: contract checks for the tick's presence and that Next sends the accept before leaving the step; the notice's words equal the server's (`/api/activation` `counting.notice`), never a literal in the app; shots at the smallest phone and at the largest text size (`tools/shots.py` for the web; the phone is the owner's).

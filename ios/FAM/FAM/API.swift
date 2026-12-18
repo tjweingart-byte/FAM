@@ -185,10 +185,13 @@ final class FAMAPI: @unchecked Sendable {
     /// sign-in may make an account and the box was ticked (§228).
     func signIn(provider: String, idToken: String, nonce: String,
                 authorizationCode: String = "", acceptTerms: Bool,
-                referral: String = "") async throws -> Listener {
+                referral: String = "", fullName: String = "") async throws -> Listener {
         var body: [String: Any] = ["provider": provider, "id_token": idToken, "nonce": nonce,
                                    "accept_terms": acceptTerms, "want_token": true]
         if !authorizationCode.isEmpty { body["authorization_code"] = authorizationCode }
+        // The name Apple hands the app on the first authorization only
+        // (`full_name`, §959, D9): its token never carries one.
+        if !fullName.isEmpty { body["full_name"] = String(fullName.prefix(200)) }
         // The invite code a waitlist link carried (`referral_code`).
         if !referral.isEmpty { body["referral_code"] = String(referral.prefix(64)) }
         let who = try await send("POST", "api/v1/auth/provider", body: body, as: Listener.self)
@@ -1026,9 +1029,26 @@ struct Listener: Decodable, Equatable {
     /// A table demo's dummy account (§847): the simplified app. nil from an
     /// older server.
     let demo: Bool?
+    /// The email is an Apple relay address, Hide My Email (§959, D10):
+    /// `/api/auth/me` and a sign-in's answer. nil from an older server.
+    let emailPrivateRelay: Bool?
 
     /// Waiting for a place while the waitlist runs (`waitlist.WAITLISTED`).
     var waitlisted: Bool { status == "waitlisted" }
+
+    /// The email as "Signed in as" draws it (§959, D10): a relay address
+    /// reaches the account but is nobody's own, so it reads "Apple · private
+    /// email". The suffix answers for an older server's reply.
+    var shownEmail: String {
+        Self.shown(email: email, relay: emailPrivateRelay)
+    }
+
+    static func shown(email: String, relay: Bool?) -> String {
+        if relay == true || email.lowercased().hasSuffix("@privaterelay.appleid.com") {
+            return "Apple \u{00B7} private email"
+        }
+        return email
+    }
 }
 
 /// `/api/auth/me` `free_month` (§593): whether it is claimed, and the launch
@@ -2237,6 +2257,8 @@ struct AccountInfo: Decodable {
     /// Settings' rows: "Signed in as", the first run's name, and the
     /// activation answers (§411) - theirs, shown to them only.
     let email: String?
+    /// Hide My Email (§959, D10). nil from an older server.
+    let emailPrivateRelay: Bool?
     let phone: String?
     let displayName: String?
     let birthDate: String?

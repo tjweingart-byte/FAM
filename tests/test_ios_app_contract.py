@@ -105,7 +105,8 @@ def test_the_listener_fields_are_sent(monkeypatch):
     fields = _fields("Listener")
     # `activation_needed`, `waitlist` and `home` are `/me`'s alone (§411);
     # a sign-up decodes them nil.
-    mine = {"activation_needed", "waitlist", "home", "password_needed"}
+    # `email_private_relay` (§959) is `/me`'s and a provider sign-in's.
+    mine = {"activation_needed", "waitlist", "home", "password_needed", "email_private_relay"}
     assert fields - mine <= set(signup), sorted(fields - mine - set(signup))
     token = signup["session_token"]
     me = c.get("/api/v1/auth/me", headers={**headers, "Authorization": "Bearer " + token}).json()
@@ -372,7 +373,9 @@ def test_provider_sign_in_sends_what_the_server_reads():
     sent = set(re.findall(r'"(\w+)":', body)) | set(re.findall(r'body\["(\w+)"\]', body))
     fields = set(appmod.ProviderRequest.model_fields)
     assert sent <= fields, sorted(sent - fields)
-    assert {"provider", "id_token", "nonce", "accept_terms", "authorization_code", "want_token"} <= sent
+    assert {"provider", "id_token", "nonce", "accept_terms", "authorization_code", "want_token",
+            # Apple's name, handed to the app once (§959, D9).
+            "full_name"} <= sent
     swift = (SWIFT / "Views" / "ProviderSignIn.swift").read_text()
     # Apple is sent the hash of the nonce; the server gets the raw value.
     assert "request.nonce = Self.sha256(appleNonce)" in swift
@@ -1346,7 +1349,9 @@ def test_every_first_run_screen_draws_one_header_958():
     # sheet (Edit profile, the free ears), where it must close the sheet.
     assert "var escapes = true" in shell and "if escapes {" in shell
     assert '"Not you? Log out"' in shell and "model.signOut()" in shell
-    assert '"Apple \\u{00B7} private email"' in shell
+    # The relay address's words live on `Listener.shownEmail` since §959.
+    assert "listener.shownEmail" in shell
+    assert '"Apple \\u{00B7} private email"' in (SWIFT / "API.swift").read_text()
     door = _swift("Views", "Door.swift")
     assert "FirstRunHeader(steps: door.steps, at: door.steps.firstIndex(of: step)," in door
     assert "private func header(" not in door and "StepMarks(" not in door
