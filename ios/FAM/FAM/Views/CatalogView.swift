@@ -21,6 +21,10 @@ struct CatalogView: View {
     /// The Queue, opened here by "Added to Queue · Open": the root's
     /// cannot show over this screen.
     @State private var queueOpen = false
+    /// A queued row played from that Queue: this list closes once the
+    /// Queue's own cover has gone - two covers dismissed in one turn of the
+    /// run loop can leave this one up over the player.
+    @State private var closeAfterQueue = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -67,10 +71,14 @@ struct CatalogView: View {
         // "Added to Queue · Open" over this screen (the root's line is
         // under it).
         .overlay(alignment: .bottom) { ToastView().padding(.bottom, 24) }
-        .famSheet(isPresented: $queueOpen) {
+        .famSheet(isPresented: $queueOpen, onDismiss: {
+            guard closeAfterQueue else { return }
+            closeAfterQueue = false
+            dismiss()
+        }) {
             // A queued episode played from here closes the list for the
             // player, as a row's tap does, and it comes back after.
-            QueueSheet(beforePlay: { model.catalogReturn = true; dismiss() })
+            QueueSheet(beforePlay: { model.catalogReturn = true; closeAfterQueue = true })
                 .environmentObject(model)
                 .environmentObject(model.nowPlaying)
                 .famThemed()

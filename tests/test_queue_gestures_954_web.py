@@ -36,3 +36,11 @@ def test_undo_is_kept():
 
 def test_a_queued_tile_offers_remove():
     assert 'menuLabel("trash", "Remove from Queue")' in HTML
+
+
+def test_review_a_redrawn_row_queues_nothing():
+    """§954 review: a catalogue row redrawn by a search reply mid-swipe
+    would name another episode by its place."""
+    body = HTML.split("    function release(g){", 1)[1].split("\n    }\n", 1)[0]
+    assert "if(!g.row.isConnected){ back(g, false); return; }" in body
+    assert body.index("isConnected") < body.index("queueFromRow(g.row)")

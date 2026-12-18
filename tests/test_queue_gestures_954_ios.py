@@ -78,7 +78,7 @@ def test_swipe_numbers_are_the_plans():
     assert "threshold: 100, maxTravel: nil, flick: 800" in remove
     assert "armedColor: FAMColor.destructive" in remove
     decide = body(g, "private func decide(")
-    assert "abs(dx) >= 12, abs(dy) < 8" in decide
+    assert "abs(dy) < 8 && abs(dx) < 12" in decide and "abs(dy) < 8, !fromEdge" in decide
     assert "lock.take(id)" in decide
     assert "static var edgeStrip: CGFloat { 20 }" in g
 
@@ -96,3 +96,23 @@ def test_a_queued_tile_offers_the_way_out():
     daily = swift("Views/DailyView.swift")
     assert 'row("Remove from Queue", Icons.trash)' in daily
     assert "queuedEntry(topicID: tile.id)" in daily
+
+
+def test_review_a_swipe_waits_until_it_is_decided():
+    """§954 review: the gesture's first sample comes at 12 pt in any
+    direction; a slightly diagonal start must wait, not be refused."""
+    g = (ROOT / "Views" / "QueueGestures.swift").read_text()
+    decide = g.split("private func decide(", 1)[1].split("\n    }\n", 1)[0]
+    assert "if abs(dy) < 8 && abs(dx) < 12 { return }" in decide
+    assert decide.index("{ return }") < decide.index("phase = .refused")
+
+
+def test_review_any_queue_change_ends_a_drag():
+    sheet = (ROOT / "Views" / "PlayerSheets.swift").read_text()
+    assert "if dragID != nil { cancelDrag(animated: false) }" in sheet
+
+
+def test_review_the_catalogue_closes_after_its_queue():
+    cat = (ROOT / "Views" / "CatalogView.swift").read_text()
+    assert "closeAfterQueue = true" in cat
+    assert "model.catalogReturn = true; dismiss() })" not in cat

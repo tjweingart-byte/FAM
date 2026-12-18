@@ -218,10 +218,15 @@ struct SwipeRow<Content: View>: View {
     /// place, and nobody else moving - or not a swipe at all this touch.
     private func decide(_ v: DragGesture.Value) {
         let dx = v.translation.width, dy = v.translation.height
+        // Not decided yet: a touch that has not gone 12 pt sideways (nor
+        // 8 pt up or down) waits for the next sample, as the web's
+        // `deciding` does. The gesture's first sample comes at 12 pt in any
+        // direction, so judging it alone refused nearly every real swipe.
+        if abs(dy) < 8 && abs(dx) < 12 { return }
         let rightWay = spec.side == .leading ? dx > 0 : dx < 0
         let fromEdge = spec.side == .leading && v.startLocation.x < Self.edgeStrip
         let fromReserved = reservedTrailing > 0 && width > 0 && v.startLocation.x > width - reservedTrailing
-        guard enabled, rightWay, abs(dx) >= 12, abs(dy) < 8, !fromEdge, !fromReserved, lock.take(id) else {
+        guard enabled, rightWay, abs(dy) < 8, !fromEdge, !fromReserved, lock.take(id) else {
             phase = .refused
             return
         }

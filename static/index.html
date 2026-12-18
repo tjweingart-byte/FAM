@@ -16133,6 +16133,10 @@
       var counts = g.kind === "add" ? g.armed : (g.d >= spec.threshold || g.v < -spec.flick);
       if(!counts){ back(g, false); return; }
       if(g.kind === "add"){
+        // A row the list redrew under the finger (a search's reply, a
+        // history tab) is no longer the episode its place now names: the
+        // swipe queues nothing rather than whatever sits there now.
+        if(!g.row.isConnected){ back(g, false); return; }
         queueFromRow(g.row);
         back(g, true);
       } else {

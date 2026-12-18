@@ -57365,3 +57365,22 @@ which iOS Safari ignores), 60fps while dragging, auto-scroll speed, and
 VoiceOver on a device. The iOS code is checked only by the Xcode build and
 source-pinned tests - there is no simulator here. The web gestures were
 driven with a mouse in headless Chromium, not touch.
+
+**Review before the merge into Main (same day).** A review of the whole
+branch found four things, fixed here:
+* *iOS swipes were refused unless the finger started perfectly level.*
+  `SwipeRow.decide` judged the gesture's first sample, which comes at 12 pt
+  in any direction, so any vertical drift left `abs(dx)` under 12 and the
+  touch was refused for good. It now waits, as the web's `deciding` does.
+* *An iOS drag measured slots that had moved.* The queue changing under a
+  drag (the playing episode ended and the first entry began) left
+  `dragFrom` / `target` pointing one slot off. Any change to the queue's
+  ids now puts the row back where it was, nothing moved.
+* *The catalogue's Queue dismissed two covers at once.* A queued row played
+  from the Queue opened over Search DailyFAM now closes the list in the
+  Queue's `onDismiss`, once its cover has gone.
+* *A web catalogue row redrawn mid-swipe queued another episode.* The
+  dimmed rows stay while a search runs; its reply redraws the list and the
+  row's `cat:3` named a different episode. A row no longer in the page
+  queues nothing.
+Not verified on a phone, as above.

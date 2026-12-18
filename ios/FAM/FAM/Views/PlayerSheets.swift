@@ -755,10 +755,12 @@ struct QueueSheet: View {
             if hint { QueueHint.opened() }
         }
         .onDisappear { cancelDrag(animated: false) }
-        // The dragged entry started playing (it was next and the episode
-        // ended): the drag is over; any other row's drag carries on.
-        .onChange(of: now.queue.map(\.id)) { _, ids in
-            if let id = dragID, !ids.contains(id) { cancelDrag(animated: false) }
+        // The queue changed under a drag (an episode ended and the first
+        // entry began, a Play all added its rest): the slots the drag was
+        // measuring are gone, so it goes back where it was, nothing moved.
+        // A drop's own move changes the queue after `dragID` is cleared.
+        .onChange(of: now.queue.map(\.id)) { _, _ in
+            if dragID != nil { cancelDrag(animated: false) }
         }
         .onChange(of: handleDown) { _, down in
             // A touch the system took away ends no `onEnded`: back where it was.
