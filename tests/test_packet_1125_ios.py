@@ -166,9 +166,11 @@ def test_an_empty_playlist_offers_topics_under_its_own_details():
     empty = body[body.index("if mix.items.isEmpty {"):body.index("} else if isEditing(mix) {")]
     assert empty.index("hero(mix)") < empty.index("actions(mix)") \
         < empty.index('EmptyNote(text: "Nothing in this playlist yet.') < empty.index("addTopicsPill")
-    # One with topics keeps its order: stories, Add topics, then the details.
-    full = body[body.index("playSection(mix)"):]
-    assert full.index("playlistRows(mix)") < full.index("addTopicsPill") < full.index("hero(mix)")
+    # §951: one with topics opens on its details too, then what plays.
+    full = body[body.index("} else if isEditing(mix) {"):]
+    full = full[full.index("} else {"):]
+    assert full.index("hero(mix)") < full.index("playSection(mix)") < full.index("playlistRows(mix)") \
+        < full.index("addTopicsPill")
 
 
 # --- 7. The Messages composer ------------------------------------------------

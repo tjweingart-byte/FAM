@@ -19294,8 +19294,8 @@
     var nBrief = items.length;
     paintMixHead(m);
     // The playlist's own details - cover, name, who is in it, share and
-    // invite - sit under today's stories since §691; the page opens on
-    // what plays.
+    // invite - head the page (§951, reversing §691's "details under the
+    // stories"): the Play pill and today's stories follow under them.
     var details = '<div class="mix-hero">'
       + (owner
           ? '<button class="mix-hero-art' + (coverOf(m) ? " has-cover" : "") + '"' + coverStyle(m)
@@ -19417,14 +19417,12 @@
     } else {
       html += '<div class="mix-empty" data-flip="empty">Nothing in this playlist yet. Add the topics you want a fresh briefing on every day.</div>';
     }
-    // A playlist with nothing in it yet opens on its picture and name, and
-    // Add topics comes under them (the 11.25 packet, §694) - it used to sit
-    // above, where today's stories will be.
-    if(!items.length && !editing){
+    // Every playlist opens on its picture and name (§951; an empty one
+    // since §694), then what plays, then Add topics.
+    if(!editing){
       html = details + html + addTopics;
     } else {
       html += addTopics;
-      if(!editing) html += details;
     }
     html += recommendedHTML(m);
     if(owner){

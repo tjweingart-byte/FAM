@@ -258,7 +258,6 @@ def test_the_playlists_header_has_no_line_under_it():
 
 def test_an_empty_playlists_add_topics_is_under_its_picture_and_name():
     body = _fn("renderMixBody")
-    assert "if(!items.length && !editing){\n      html = details + html + addTopics;" in body
-    # With topics it is as it was: the stories, Add topics, the details.
-    rest = body.split("html = details + html + addTopics;", 1)[1]
-    assert rest.index("html += addTopics;") < rest.index("if(!editing) html += details;")
+    # §951: every playlist, empty or not, opens on its details.
+    assert "if(!editing){\n      html = details + html + addTopics;" in body
+    assert "html += details" not in body

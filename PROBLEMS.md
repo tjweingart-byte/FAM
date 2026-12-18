@@ -57200,3 +57200,24 @@ read the sign-up's number back out of that box. It stopped there with its
 account signed in, and the next four (the tour, Search friends, the front
 door, Go Deeper's playlist) met that account's follower popup over the
 page. The check now waits for the hidden phone field instead; all pass.
+
+## 951. A playlist's page opens on its details (2026-12-18)
+
+The owner's screenshot (12.18): the "Morning" block - cover, name and
+Change, Ian's face, "8 BRIEFINGS · DAILY · PUBLIC", share and invite -
+sat at the bottom of the playlist's page, under the stories and Add
+topics; "move this to the top of the playlist so the episodes are
+displayed below it".
+
+§691 had put the details under the stories so the page opened on what
+plays; §694 already reversed that for an empty playlist. Now every
+playlist opens the same way: details, then the Play pill and today's
+stories, then Add topics, then Recommended topics and the settings.
+Edit topics is unchanged (edit bar and list only).
+
+Web: `renderMixBody` prepends `details` whenever it is not editing.
+iOS: `MixView`'s full branch is `hero`, `actions`, `playSection`,
+`playlistRows`, `addTopicsPill`. Tests that pinned the old order
+(`test_packet_1125*.py`, `test_build12_ios.py`,
+`test_explore_playlists_691.py`) now pin this one; the rule's text is in
+`docs/claude/open-problems.md` under `rule:mix-made-by-naming`.

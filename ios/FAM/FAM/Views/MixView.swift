@@ -81,10 +81,10 @@ struct MixView: View {
             if let mix {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        // The page opens on what plays (§691): the pill and
-                        // today's stories; the playlist's own details -
-                        // cover, name, who is in it, share and invite - sit
-                        // under them.
+                        // The page opens on the playlist's own details -
+                        // cover, name, who is in it, share and invite
+                        // (§951, reversing §691) - then the pill and
+                        // today's stories under them.
                         if mix.items.isEmpty {
                             // Nothing to play yet, so the page opens on the
                             // playlist itself - its picture, name, people,
@@ -104,11 +104,11 @@ struct MixView: View {
                             editBar
                             topicList(mix)
                         } else {
+                            hero(mix)
+                            actions(mix)
                             playSection(mix)
                             playlistRows(mix)
                             addTopicsPill
-                            hero(mix)
-                            actions(mix)
                         }
                         recommended(mix)
                         if mix.isOwner {
