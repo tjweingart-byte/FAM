@@ -1091,6 +1091,33 @@ def main() -> int:
             page.evaluate("goBack()")
             page.wait_for_timeout(400)
 
+            # Your own picture, with no story up, does the same; the (+)
+            # beside it is hidden while it is enlarged.
+            page.evaluate("openProfile()")
+            page.wait_for_timeout(1200)
+            page.evaluate("typeof closeFollowerPopup === 'function' && closeFollowerPopup()")
+            page.evaluate("""a => { myStoryPerson = null;
+                renderProfile(Object.assign({}, profileNow || {}, {avatar: a, stories: []})); }""", dot)
+            page.wait_for_timeout(400)
+            mine = "#screen-profile.active .yf-photo-wrap.can-zoom"
+            page.wait_for_selector(mine, timeout=4000)
+            before = page.eval_on_selector(mine, "e => e.getBoundingClientRect().width")
+            page.click(mine + " .yf-photo")
+            page.wait_for_timeout(600)
+            after = page.eval_on_selector(mine, "e => e.getBoundingClientRect().width")
+            assert abs(after / before - 2.25) < 0.05, \
+                "your picture grew %.2fx, not 2.25x" % (after / before)
+            assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-profile", \
+                "tapping your picture opened something instead of enlarging it"
+            page.mouse.click(20, page.viewport_size["height"] - 40)
+            page.wait_for_timeout(600)
+            assert not page.eval_on_selector(mine, "e => e.classList.contains('zoomed')"), \
+                "a tap outside did not put your picture back"
+            assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-profile", \
+                "the closing tap on your profile also pressed what was under it"
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(400)
+
         def a_friends_profile_shows_what_they_published():
             """Public mixes, vibes and interest pills - and nothing else. What
             somebody has listened to is theirs; there is no endpoint that
@@ -5697,7 +5724,7 @@ def main() -> int:
               friends_navigation_comes_back_to_your_own_profile)
         check("A friend's profile shows what they published",
               a_friends_profile_shows_what_they_published)
-        check("A friend's picture enlarges on tap and closes on a tap outside",
+        check("A profile picture (a friend's, yours) enlarges on tap and closes on a tap outside",
               a_friends_picture_enlarges_on_tap)
         check("A new follower is announced and can be followed back",
               a_new_follower_is_announced_and_can_be_followed_back)

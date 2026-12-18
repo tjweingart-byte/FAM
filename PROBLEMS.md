@@ -57320,3 +57320,12 @@ keeps its taps (your story, a note).
 iOS: `PersonView` scales `photo` from `.top`; an overlay while enlarged
 catches taps outside the enlarged circle. Smoke:
 "A friend's picture enlarges on tap and closes on a tap outside".
+
+Then (same day): "do the same for my own profile picture". YourFAM's
+hero photo enlarges the same way when it has a picture and no story is
+up. With a story up the ring still plays your story on tap
+(`test_the_profile_picture_rings_and_plays_your_story`, 10.06) - the
+picture cannot do both. The tap used to open the note composer; the (+)
+badge beside it still does (its tap no longer bubbles to the photo), and
+it is hidden while the picture is enlarged. iOS: `YouView.photo`, the
+same scale-from-top and outside-tap overlay.

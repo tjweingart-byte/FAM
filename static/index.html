@@ -5049,6 +5049,7 @@
   .yf-hero .yf-photo-wrap.can-zoom{ cursor:zoom-in; transform-origin:50% 0;
     transition:transform .28s cubic-bezier(.2,.8,.2,1); z-index:5; }
   .yf-hero .yf-photo-wrap.can-zoom.zoomed{ transform:scale(2.25); cursor:default; }
+  .yf-hero .yf-photo-wrap.zoomed .yf-add{ opacity:0; pointer-events:none; }
   @media (prefers-reduced-motion: reduce){ .yf-hero .yf-photo-wrap.can-zoom{ transition:none; } }
   .yf-hero .yf-photo-btn.ring .yf-photo{ width:86px; height:86px; }
   .yf-hero span.yf-photo-btn{ display:block; cursor:default; }
@@ -26425,17 +26426,23 @@
     // The (+) on your picture adds to your story (§297), as on DailyFAM's
     // row: words on a background, no episode needed.
     var addBadge = AUTH.authenticated
-      ? '<button class="yf-add" onclick="openNoteComposer()" aria-label="Add to your story">'
+      ? '<button class="yf-add" onclick="event.stopPropagation(); openNoteComposer()" aria-label="Add to your story">'
         + yfIcon("plus", 11) + '</button>' : '';
     // The hero (§341, the owner's pick from the layout deck: option 4's
     // header, option 2's numbers and grid): your picture large and centred,
     // your name, where you are and your handle, over a gold wash.
-    var html = '<div class="yf-hero" data-part="hero"><div class="yf-photo-wrap">'
+    // Your picture, tapped, enlarges like a friend's (§954, the owner
+    // 18.12.26) - unless it is ringed, when the tap still plays your story
+    // (10.06); the + beside it is where a note is started.
+    var zoomMine = !myStoryPerson && !!p.avatar;
+    var html = '<div class="yf-hero" data-part="hero"><div class="yf-photo-wrap'
+      + (zoomMine ? ' can-zoom" role="button" tabindex="0" aria-label="Enlarge picture"'
+        + ' aria-expanded="false" onclick="zoomPersonPhoto(this)"' : '"') + '>'
       + (myStoryPerson
           ? '<button class="yf-photo-btn ring' + (storiesUnseen(myStoryPerson) ? "" : " seen")
             + '" id="yfMyStory" onclick="openMyStory()" aria-label="Your story">'
             + '<div class="yf-photo">' + yfFace(p) + '</div></button>'
-          : '<div class="yf-photo"' + (AUTH.authenticated ? ' onclick="openNoteComposer()"' : '')
+          : '<div class="yf-photo"' + (AUTH.authenticated && !zoomMine ? ' onclick="openNoteComposer()"' : '')
             + '>' + yfFace(p) + '</div>')
       + addBadge + '</div>'
       + (avatarChecking ? '<div class="yf-checking">Checking photo…</div>' : '')
@@ -29467,7 +29474,8 @@
     patchParts(body, html, patchPersonPart);
     showPersonShelf(personShelf);
   }
-  //: A friend's picture, enlarged (2.25x, the same circle) until a tap
+  //: A profile picture, a friend's or yours, enlarged (2.25x, the same
+  //  circle) until a tap
   //  lands anywhere outside it; that tap only closes it, pressing nothing.
   function zoomPersonPhoto(wrap){
     if(!wrap || wrap.classList.contains("zoomed")) return;
