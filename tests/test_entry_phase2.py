@@ -42,11 +42,13 @@ def test_first_run_stamps_each_step_once(tmp_path):
     # A fresh store on the same database still keeps the first time.
     again = invites_mod.FirstRun(store.accounts)
     assert not again.stamp("u1", "opened", at=40)
-    assert again.get("u1") == {"opened_at": 10, "listen_started_at": 30,
-                               "listen_completed_at": 0}
+    # §962 added the two steps inside the app.
+    assert again.get("u1") == {"opened_at": 10, "profile_saved_at": 0, "topics_saved_at": 0,
+                               "listen_started_at": 30, "listen_completed_at": 0}
     assert not store.stamp("u1", "nonsense")
     assert not store.stamp("", "opened")
-    assert again.counts() == {"opened": 1, "listen_started": 1, "listen_completed": 0}
+    assert again.counts() == {"opened": 1, "profile_saved": 0, "topics_saved": 0,
+                              "listen_started": 1, "listen_completed": 0}
     assert again.forget("u1") == 1
     assert again.get("u1") is None
 

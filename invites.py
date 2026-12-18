@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import re
 import secrets
+import sqlite3
 import time
 from typing import Optional
 
@@ -228,7 +229,11 @@ def furthest(row: dict) -> str:
 #: play starting (`first_listen_started`), and its first episode heard to
 #: the end - 85%, FAM's meaning of finished (`op-friend-profile`) - as
 #: `first_listen_completed`.
-FIRST_RUN_STEPS = ("opened", "listen_started", "listen_completed")
+FIRST_RUN_STEPS = ("opened", "profile_saved", "topics_saved",
+                   "listen_started", "listen_completed")
+#: The two inside the app (signup-streamlining-spec.md phase 6, §962),
+#: stamped from when this deployment began keeping them (`steps_since`).
+INSIDE_STEPS = ("profile_saved", "topics_saved")
 
 
 class FirstRun:
@@ -261,7 +266,21 @@ class FirstRun:
             # When this deployment began stamping (`since`), written once.
             conn.execute("CREATE TABLE IF NOT EXISTS first_run_meta ("
                          " name TEXT PRIMARY KEY, value REAL NOT NULL)")
+            # Phase 6 (§962): "Who are you?" saved and the topics saved,
+            # where inside the app people stop between first open and first
+            # listen. Added after the table shipped, so a file is widened.
+            for step in INSIDE_STEPS:
+                try:
+                    conn.execute(f"ALTER TABLE first_run ADD COLUMN {step}_at"
+                                 " REAL NOT NULL DEFAULT 0")
+                except sqlite3.OperationalError:
+                    pass  # already there
         self._mark_since()
+        # When these two began, written once: accounts let in before it may
+        # have saved both with nothing stamped, so theirs are unknown.
+        self._conn().execute(
+            "INSERT INTO first_run_meta (name, value) VALUES ('steps_since', ?)"
+            " ON CONFLICT(name) DO NOTHING", (time.time(),))
 
     def _mark_since(self) -> None:
         """Write `since` once: the earliest stamp already on record (a
@@ -300,8 +319,8 @@ class FirstRun:
 
     def get(self, user_id: str) -> Optional[dict]:
         row = self._conn().execute(
-            "SELECT opened_at, listen_started_at, listen_completed_at"
-            " FROM first_run WHERE user_id = ?", (user_id,)).fetchone()
+            "SELECT " + ", ".join(f"{s}_at" for s in FIRST_RUN_STEPS)
+            + " FROM first_run WHERE user_id = ?", (user_id,)).fetchone()
         if row is None:
             return None
         return dict(zip((f"{s}_at" for s in FIRST_RUN_STEPS), row))
@@ -320,6 +339,45 @@ class FirstRun:
         row = self._conn().execute(
             "SELECT value FROM first_run_meta WHERE name = 'since'").fetchone()
         return float(row[0]) if row else time.time()
+
+    def steps_since(self) -> float:
+        """When this deployment began stamping the two steps inside the app
+        (`INSIDE_STEPS`, §962)."""
+        row = self._conn().execute(
+            "SELECT value FROM first_run_meta WHERE name = 'steps_since'").fetchone()
+        return float(row[0]) if row else time.time()
+
+    #: A release the admin marked (§962): the funnel's before and after.
+    MARK_PREFIX = "release:"
+
+    @staticmethod
+    def _label(label) -> str:
+        return " ".join(str(label or "").split())[:60]
+
+    def mark_release(self, label: str, at: float) -> str:
+        """Mark when a release reached people (a TestFlight build, a web
+        deploy), so the funnel compares the accounts let in before and after
+        it. The same label again moves its date."""
+        label = self._label(label)
+        if not label:
+            raise ValueError("Name the release.")
+        self._conn().execute(
+            "INSERT INTO first_run_meta (name, value) VALUES (?, ?)"
+            " ON CONFLICT(name) DO UPDATE SET value = excluded.value",
+            (self.MARK_PREFIX + label, float(at)))
+        return label
+
+    def unmark_release(self, label: str) -> int:
+        return int(self._conn().execute(
+            "DELETE FROM first_run_meta WHERE name = ?",
+            (self.MARK_PREFIX + self._label(label),)).rowcount or 0)
+
+    def releases(self) -> list[dict]:
+        """The marked releases, oldest first."""
+        rows = self._conn().execute(
+            "SELECT name, value FROM first_run_meta WHERE name LIKE ?"
+            " ORDER BY value", (self.MARK_PREFIX + "%",)).fetchall()
+        return [{"label": n[len(self.MARK_PREFIX):], "at": float(v)} for n, v in rows]
 
     def unopened_let_in(self, now: float, after: float, within: float,
                         told: str, reminded: str) -> list[str]:
@@ -366,22 +424,20 @@ class FirstRun:
         """Every account let in, newest first, with its first run's stamps
         (0 where none): the waitlist admin's funnel rows (phase 3)."""
         sql = ("SELECT a.user_id, a.email, a.display_name, a.access_granted_at,"
-               " a.referred_by, COALESCE(f.opened_at, 0),"
-               " COALESCE(f.listen_started_at, 0),"
-               " COALESCE(f.listen_completed_at, 0)"
-               " FROM accounts a LEFT JOIN first_run f ON f.user_id = a.user_id"
+               " a.referred_by, "
+               + ", ".join(f"COALESCE(f.{s}_at, 0)" for s in FIRST_RUN_STEPS)
+               + " FROM accounts a LEFT JOIN first_run f ON f.user_id = a.user_id"
                " WHERE a.access_granted_at > 0 ORDER BY a.access_granted_at DESC")
         if limit:
             sql += f" LIMIT {int(limit)}"
-        keys = ("user_id", "email", "name", "let_in_at", "inviter", "opened_at",
-                "listen_started_at", "listen_completed_at")
+        keys = ("user_id", "email", "name", "let_in_at", "inviter",
+                *(f"{s}_at" for s in FIRST_RUN_STEPS))
         return [dict(zip(keys, r)) for r in self._conn().execute(sql).fetchall()]
 
     def counts(self) -> dict:
         """How many accounts reached each step."""
         row = self._conn().execute(
-            "SELECT SUM(CASE WHEN opened_at > 0 THEN 1 ELSE 0 END),"
-            " SUM(CASE WHEN listen_started_at > 0 THEN 1 ELSE 0 END),"
-            " SUM(CASE WHEN listen_completed_at > 0 THEN 1 ELSE 0 END)"
-            " FROM first_run").fetchone()
+            "SELECT " + ", ".join(f"SUM(CASE WHEN {s}_at > 0 THEN 1 ELSE 0 END)"
+                                  for s in FIRST_RUN_STEPS)
+            + " FROM first_run").fetchone()
         return {step: int(row[i] or 0) for i, step in enumerate(FIRST_RUN_STEPS)}

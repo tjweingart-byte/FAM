@@ -117,12 +117,37 @@
           <thead><tr>
             <th>Who</th><th>Invited by</th><th>Device</th><th>Furthest step</th>
             <th>Invite opened</th><th>Claimed</th><th>Let in</th><th>Install tapped</th>
-            <th>App opened</th><th>Listen started</th><th>Listen finished</th><th>Reminder</th>
+            <th>App opened</th><th>Profile saved</th><th>Topics saved</th>
+            <th>Listen started</th><th>Listen finished</th><th>Reminder</th>
           </tr></thead>
           <tbody id="funnelRows"></tbody>
         </table>
       </div>
       <p class="sub" id="funnelShown" style="margin-top:10px"></p>
+    </div>
+
+    <!-- Before and after each release (signup-streamlining-spec.md, phase 6,
+         §962): mark when a build reached people; the let-in accounts are
+         cut by the day each was let in, one row per window. -->
+    <div class="card" id="releases">
+      <h2 style="font-size:17px;margin:0 0 4px">Before and after each release</h2>
+      <p class="sub" id="releasesLine" style="margin-bottom:12px">Mark when a build reached people (a TestFlight build, a web deploy). Each row is the accounts let in while that release was the newest; somebody let in just before a release counts before it. The newest row is still filling.</p>
+      <div class="row" style="margin:0 0 12px;gap:8px;flex-wrap:wrap">
+        <input id="releaseLabel" type="text" maxlength="60" placeholder="Build 41: phases 1-2" aria-label="Release name">
+        <input id="releaseDay" type="date" aria-label="When it reached people (blank: now)">
+        <button id="releaseAdd" type="button">Mark release</button>
+        <span id="releaseNote" class="sub"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>From</th><th>Release</th><th>Let in</th><th>Opened the app</th>
+            <th>Profile saved</th><th>Topics saved</th><th>Reached a first listen</th>
+            <th>Median, first open to first listen</th><th>Median, let in to first listen</th><th></th>
+          </tr></thead>
+          <tbody id="releaseRows"></tbody>
+        </table>
+      </div>
     </div>
 
     <!-- Likely second accounts (signup-streamlining-spec.md, phase 4, §960):
@@ -274,14 +299,15 @@
   // ---- The invite funnel (phase 3) ----
   var FUNNEL = null;
   var STEPS = ["invite_opened", "claimed", "let_in", "install_tapped", "app_opened",
-               "listen_started", "listen_completed"];
+               "profile_saved", "topics_saved", "listen_started", "listen_completed"];
   var STEP_NAMES = { invite_opened: "Invite opened", claimed: "Claimed", let_in: "Let in",
                      install_tapped: "Install tapped", app_opened: "App opened",
+                     profile_saved: "Profile saved", topics_saved: "Topics saved",
                      listen_started: "Listen started", listen_completed: "Listen finished" };
   function pct(v) { return v == null ? "—" : v + "%"; }
   function hours(v) { return v == null ? "—" : (v < 48 ? v + " h" : (Math.round(v / 2.4) / 10) + " days"); }
   function loadFunnel() {
-    return api("/api/admin/waitlist/funnel").then(function (d) { FUNNEL = d; drawFunnel(); })
+    return api("/api/admin/waitlist/funnel").then(function (d) { FUNNEL = d; drawFunnel(); drawReleases(); })
       .catch(function (e) { $("funnelLine").className = "sub err";
                             $("funnelLine").textContent = "Could not load the funnel: " + e.message; });
   }
@@ -295,6 +321,8 @@
       ["Reached a first listen", pct(h.listen_pct) + " (" + n(h.listen_started) + ")"],
       ["Median time, let in to first listen", hours(h.median_hours)],
       ["Opened the app", n(h.app_opened)],
+      ["Saved who they are / their topics", n(h.profile_saved) + " / " + n(h.topics_saved)
+        + " of " + n(h.inside_of) + " let in since " + day(f.steps_since)],
       ["Finished a first listen", n(h.listen_completed)],
       ["Baseline: let in before, played", pct(b.played_pct) + " (" + n(b.played) + " of " + n(b.let_in) + ")"],
       ["Baseline median, let in to first play", hours(b.median_hours)],
@@ -313,7 +341,10 @@
         var t = r.steps[k];
         if (t) return "<td>" + day(t) + "</td>";
         var appStep = k === "app_opened" || k === "listen_started" || k === "listen_completed";
-        return '<td class="no">' + (r.untracked && appStep ? "unknown" : "—") + "</td>";
+        // The two inside the app began later (§962).
+        var inside = k === "profile_saved" || k === "topics_saved";
+        var unknown = (r.untracked && (appStep || inside)) || (r.inside_untracked && inside);
+        return '<td class="no">' + (unknown ? "unknown" : "—") + "</td>";
       }).join("");
       var rem = r.reminder ? esc(r.reminder.state) + " " + day(r.reminder.at) : "";
       return "<tr><td>" + whoName + "</td><td>" + esc(r.inviter) + "</td><td>"
@@ -323,6 +354,40 @@
     $("funnelShown").textContent = "Showing " + n(rows.length) + (visits ? " rows." : " let-in accounts, newest first.")
       + (f.more ? " " + n(f.more) + " older let-in accounts are counted above but not listed." : "");
   }
+
+  // ---- Before and after each release (§962) ----
+  function drawReleases() {
+    var r = FUNNEL.releases || { windows: [] };
+    if (r.error) { $("releasesLine").className = "sub err"; $("releasesLine").textContent = r.error; }
+    $("releaseRows").innerHTML = r.windows.map(function (w, i) {
+      var inside = w.inside_of ? n(w.profile_saved) + " (" + pct(w.profile_pct) + ")" : "—";
+      var topics = w.inside_of ? n(w.topics_saved) + " (" + pct(w.topics_pct) + ")" : "—";
+      var undo = i ? '<button type="button" class="release-x" data-label="' + esc(w.label)
+        + '" style="background:transparent;color:var(--muted);padding:2px 6px" aria-label="Unmark ' + esc(w.label) + '">×</button>' : "";
+      return "<tr><td>" + (w.from ? day(w.from) : "—") + "</td><td>" + esc(w.label) + "</td><td>"
+        + n(w.let_in) + "</td><td>" + n(w.app_opened) + "</td><td>" + inside + "</td><td>" + topics
+        + "</td><td>" + pct(w.listen_pct) + " (" + n(w.listen_started) + ")</td><td>"
+        + hours(w.median_open_to_listen_hours) + "</td><td>" + hours(w.median_hours) + "</td><td>" + undo + "</td></tr>";
+    }).join("");
+  }
+  $("releaseAdd").addEventListener("click", function () {
+    var label = $("releaseLabel").value.trim();
+    if (!label) { $("releaseNote").className = "err"; $("releaseNote").textContent = "Name the release."; return; }
+    var d = $("releaseDay").value;
+    var at = d ? Date.parse(d + "T00:00:00Z") / 1000 : 0;
+    api("/api/admin/waitlist/release", { label: label, at: at })
+      .then(function () { $("releaseLabel").value = ""; $("releaseDay").value = "";
+                          $("releaseNote").className = "ok"; $("releaseNote").textContent = "Marked.";
+                          return loadFunnel(); })
+      .catch(function (e) { $("releaseNote").className = "err"; $("releaseNote").textContent = e.message; });
+  });
+  $("releaseRows").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".release-x");
+    if (!b) return;
+    fetch("/api/admin/waitlist/release?label=" + encodeURIComponent(b.getAttribute("data-label")),
+          { method: "DELETE", credentials: "same-origin" })
+      .then(function () { return loadFunnel(); });
+  });
 
   // "Forgot password?" only where a code can be emailed (§244, §297).
   fetch("/api/auth/reset", { credentials: "same-origin" })

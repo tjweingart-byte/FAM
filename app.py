@@ -13130,6 +13130,11 @@ async def write_preferences(req: PreferenceRequest, request: Request):
             EVENTS.record(topics_mod.Event(
                 user, "pick", topic, "",
                 topics_mod.tags_for_id(topic, topic)))
+        # The topics saved (§962): the first time an account saves a list
+        # with something in it - the first run's topics step, from any
+        # client. Set once; Settings' editor later moves nothing.
+        if prefs.topics:
+            _first_run(user, "topics_saved")
     return prefs.as_dict()
 
 
@@ -16728,10 +16733,16 @@ async def set_me(req: PersonRequest, request: Request):
     await _check_photo(request, user, req.avatar,
                        before=SOCIAL.person(user).get("avatar") or "")
     try:
-        return SOCIAL.set_person(user, req.name, req.handle,
-                                 avatar=req.avatar)
+        saved = SOCIAL.set_person(user, req.name, req.handle,
+                                  avatar=req.avatar)
     except social_mod.SocialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    # "Who are you?" saved (§962): the first time an account has a name
+    # and an @handle, from any client. Set once, so Edit profile later
+    # moves nothing.
+    if _has_account(request):
+        _first_run(user, "profile_saved")
+    return saved
 
 
 @app.post("/api/echo")
@@ -23172,7 +23183,8 @@ def _relay_ids() -> set:
 #: them: the invite page's (`invites.InviteVisits`), the let-in, and the
 #: app's first run (`invites.FirstRun`). The furthest is the last one set.
 FUNNEL_STEPS = ("invite_opened", "claimed", "let_in", "install_tapped",
-                "app_opened", "listen_started", "listen_completed")
+                "app_opened", "profile_saved", "topics_saved",
+                "listen_started", "listen_completed")
 #: How many rows of each kind the admin page is sent.
 FUNNEL_ROWS = 500
 
@@ -23205,6 +23217,7 @@ def _admin_funnel() -> dict:
     accounts = [a for a in FIRST_RUN.let_in() if a["user_id"] not in demos]
     relay = _relay_ids()
     since = FIRST_RUN.since()
+    steps_since = FIRST_RUN.steps_since()
     reminders = WAITLIST.reminders()
     visits = INVITES.recent(limit=5000)
     claimed_by = {}
@@ -23220,6 +23233,8 @@ def _admin_funnel() -> dict:
                  "let_in": a["let_in_at"],
                  "install_tapped": v.get("install_tapped_at", 0),
                  "app_opened": a["opened_at"],
+                 "profile_saved": a["profile_saved_at"],
+                 "topics_saved": a["topics_saved_at"],
                  "listen_started": a["listen_started_at"],
                  "listen_completed": a["listen_completed_at"]}
         p = who(a["user_id"])
@@ -23233,6 +23248,9 @@ def _admin_funnel() -> dict:
                      # Let in before the first run was stamped: the app's
                      # steps are unknown, not missing.
                      "untracked": a["let_in_at"] < since,
+                     # Let in before the two steps inside the app were
+                     # stamped (§962): those two are unknown, not missing.
+                     "inside_untracked": a["let_in_at"] < steps_since,
                      "reminder": reminders.get(a["user_id"])})
     open_visits = []
     for v in visits:
@@ -23247,7 +23265,8 @@ def _admin_funnel() -> dict:
                             "steps": steps,
                             "furthest": next((k for k in reversed(FUNNEL_STEPS)
                                               if steps[k]), ""),
-                            "untracked": False, "reminder": None})
+                            "untracked": False, "inside_untracked": False,
+                            "reminder": None})
 
     # The headline: let-in accounts reaching a first listen, and the median
     # time it took - over those let in since the stamps began.
@@ -23267,6 +23286,14 @@ def _admin_funnel() -> dict:
             "app_opened": sum(1 for a in tracked if a["opened_at"]),
             "listen_started": len(started),
             "listen_completed": sum(1 for a in tracked if a["listen_completed_at"]),
+            # The two inside the app (§962), over those let in since then.
+            "profile_saved": sum(1 for a in tracked
+                                 if a["let_in_at"] >= steps_since and a["profile_saved_at"]),
+            "topics_saved": sum(1 for a in tracked
+                                if a["let_in_at"] >= steps_since and a["topics_saved_at"]),
+            "inside_of": sum(1 for a in tracked if a["let_in_at"] >= steps_since),
+            "median_open_to_listen_hours": _median_hours(
+                (a["opened_at"], a["listen_started_at"]) for a in started),
             "listen_pct": _share(len(started), len(tracked)),
             "median_hours": _median_hours(
                 (a["let_in_at"], a["listen_started_at"]) for a in started),
@@ -23280,9 +23307,86 @@ def _admin_funnel() -> dict:
         },
         "reminders": {state: states.count(state)
                       for state in ("waiting", "sent", "skipped", "refused")},
+        "steps_since": steps_since,
+        "releases": _funnel_releases(tracked, steps_since),
         "rows": rows + open_visits,
         "more": max(0, len(accounts) - FUNNEL_ROWS),
     }
+
+
+def _cohort(accounts: list[dict], steps_since: float) -> dict:
+    """One window's let-in accounts: how far they got, and the median time
+    from first open to first listen (§962). The two steps inside the app
+    are counted over the accounts let in since they were stamped."""
+    started = [a for a in accounts if a["listen_started_at"]]
+    inside = [a for a in accounts if a["let_in_at"] >= steps_since]
+    return {
+        "let_in": len(accounts),
+        "app_opened": sum(1 for a in accounts if a["opened_at"]),
+        "profile_saved": sum(1 for a in inside if a["profile_saved_at"]),
+        "topics_saved": sum(1 for a in inside if a["topics_saved_at"]),
+        "inside_of": len(inside),
+        "listen_started": len(started),
+        "listen_completed": sum(1 for a in accounts if a["listen_completed_at"]),
+        "listen_pct": _share(len(started), len(accounts)),
+        "profile_pct": _share(sum(1 for a in inside if a["profile_saved_at"]), len(inside)),
+        "topics_pct": _share(sum(1 for a in inside if a["topics_saved_at"]), len(inside)),
+        "median_open_to_listen_hours": _median_hours(
+            (a["opened_at"], a["listen_started_at"]) for a in started),
+        "median_hours": _median_hours(
+            (a["let_in_at"], a["listen_started_at"]) for a in started),
+    }
+
+
+def _funnel_releases(tracked: list[dict], steps_since: float) -> dict:
+    """Before and after each release the admin marked (§962, the spec's
+    phase 6): the stamped let-in accounts cut into windows by the date each
+    was let in, one cohort per window. A window is the people let in while
+    that release was the newest; somebody let in just before a release and
+    starting after it is counted before it - the plainest cut, said on the
+    page. The newest window is still filling."""
+    try:
+        marks = FIRST_RUN.releases()
+    except Exception:  # noqa: BLE001 - the funnel still draws without them
+        log.exception("could not read the marked releases")
+        return {"marks": [], "windows": [], "error": "The releases could not be read."}
+    edges = [m["at"] for m in marks]
+    windows = []
+    for i in range(len(marks) + 1):
+        start = edges[i - 1] if i else 0.0
+        end = edges[i] if i < len(edges) else float("inf")
+        cohort = [a for a in tracked if start <= a["let_in_at"] < end]
+        windows.append({"label": marks[i - 1]["label"] if i else "Before the first release marked",
+                        "from": start, "to": None if end == float("inf") else end,
+                        **_cohort(cohort, steps_since)})
+    return {"marks": marks, "windows": windows}
+
+
+class ReleaseMark(BaseModel):
+    label: str = Field(..., min_length=1, max_length=60)
+    #: Seconds since the epoch; 0 is now.
+    at: float = Field(0, ge=0)
+
+
+@app.post("/api/admin/waitlist/release")
+async def admin_mark_release(req: ReleaseMark, request: Request) -> dict:
+    """Mark when a release reached people (§962): the funnel compares the
+    accounts let in before and after it. The same label moves its date.
+    Admin only (404 otherwise)."""
+    _require_admin(request)
+    try:
+        label = FIRST_RUN.mark_release(req.label, req.at or time.time())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"label": label, "releases": FIRST_RUN.releases()}
+
+
+@app.delete("/api/admin/waitlist/release")
+async def admin_unmark_release(label: str, request: Request) -> dict:
+    """Take a marked release away (§962). Admin only."""
+    _require_admin(request)
+    FIRST_RUN.unmark_release(label)
+    return {"releases": FIRST_RUN.releases()}
 
 
 @app.get("/api/admin/waitlist/funnel")

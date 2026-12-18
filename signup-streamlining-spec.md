@@ -4,6 +4,8 @@ Dec 17, 2026 · audited at `Main` f18aa20 (PR #559, Dec 16) · companion to `bet
 
 **Revision 2 (Dec 17):** the owner signed off D12, D13 and D15 ("Yes" to each). D14 was then the one decision still open (decided Dec 18, Revision 8).
 
+**Revision 10 (Dec 18):** the owner: "Build Phase 6". Built (§962); see its "Built" note. The release dates are marked by the admin on `/admin/waitlist`, since builds reach people from another branch. No iPhone build needed.
+
 **Revision 9 (Dec 18):** the owner: "Build Phase 5". Built (§961); see its "Built" note. The web keeps the browser's date input (no wheels of its own) and carries the tick into the door's dock while the door hosts the form. Swift not compiled here.
 
 **Revision 8 (Dec 18):** the owner: "D14 yes, build Phase 4". Built (§960); see its "Built" note. One change from the plan: a let-in link opened by an account that is not empty signs in as it always has instead of being refused; "Find my account" is where the refusal is said. Swift not compiled here.
@@ -513,9 +515,11 @@ Done when a new account goes from the Apple sheet to topics through exactly one 
 
 ### Phase 6: Measure
 
-- [ ] `invites.FirstRun` gains two stamps, profile saved and topics saved, so the admin's funnel (§924) shows where inside the app people stop, between first open and first listen.
-- [ ] Compare the share of let-in accounts reaching a first listen, and the median time from first open to first listen, before and after each phase.
+- [x] `invites.FirstRun` gains two stamps, profile saved and topics saved, so the admin's funnel (§924) shows where inside the app people stop, between first open and first listen.
+- [x] Compare the share of let-in accounts reaching a first listen, and the median time from first open to first listen, before and after each phase.
 - [ ] The five over-the-shoulder sessions already owed (beta spec, phase 3) are run on the new flow.
+
+**Built (§962).** `profile_saved` (`/api/me`) and `topics_saved` (`/api/preferences` with topics) join `invites.FIRST_RUN_STEPS`, set once, from any client, counted over accounts let in since `steps_since`; the funnel shows both as columns. "Before and after each release" on `/admin/waitlist`: mark a release with a name and a day; each window is the accounts let in while it was the newest, with the share reaching each step, the share reaching a first listen and the medians (first open, and let in, to first listen). The sessions are the owner's. Tests: `tests/test_first_run_measure_962.py`.
 
 ## Rules this plan touches
 

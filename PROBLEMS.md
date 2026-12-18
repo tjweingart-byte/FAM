@@ -57841,3 +57841,47 @@ changed on purpose: `tests/test_build14_ios.py`'s
 `test_the_identity_card_is_the_first_runs_alone` now reads
 `.frame(minHeight: ledeShown ? 76 : 68)`. Test:
 `test_no_card_label_and_a_shorter_card_while_the_date_is_owed`.
+
+## 962. Signup streamlining, phase 6: measure (2026-12-18)
+
+**Asked.** The owner (12.18): "Build Phase 6" (signup-streamlining-spec.md).
+
+* **Two stamps inside the app.** `invites.FIRST_RUN_STEPS` is now
+  opened, profile saved, topics saved, listen started, listen finished.
+  `profile_saved` is stamped by `/api/me` (an account's first name and
+  @handle saved: "Who are you?"), `topics_saved` by `/api/preferences`
+  when it carries a non-empty `topics` list (the topics step), from any
+  client - the web's run saves through the same two calls. Set once, so
+  Edit profile and Settings' topics later move nothing; a guest's name
+  stamps nothing. The table is widened (`ALTER TABLE ... ADD COLUMN`, as
+  `accounts` is), and `first_run_meta` keeps `steps_since`, when this code
+  first ran: an account let in before it may have done both with nothing
+  stamped, so the admin shows its two as "unknown", and the counts for
+  them run over accounts let in since.
+* **Before and after each release.** The second box asks for the share of
+  let-in accounts reaching a first listen, and the median from first open
+  to first listen, before and after each phase. The phases reach people
+  when a build does, and that date is the owner's (builds are compiled on
+  another branch), so the admin marks it: "Before and after each release"
+  on `/admin/waitlist` takes a name and a day (`POST
+  /api/admin/waitlist/release`, `DELETE` to unmark; admin only), kept in
+  `first_run_meta` as `release:<label>`. The funnel's `releases` cuts the
+  stamped let-in accounts by the day each was let in, one window per
+  release, each with how many opened the app, saved who they are, saved
+  topics, reached a first listen (share), and the two medians (first open
+  to first listen; let in to first listen). The cut is the plainest:
+  somebody let in just before a release and starting after it counts
+  before it; the page says so, and that the newest window is still
+  filling. The headline gains the two new counts and the open-to-listen
+  median.
+
+Additive only (`old-clients`): new fields on an admin endpoint, two new
+admin routes, no client change - no iPhone build needed.
+
+Pinned strings changed on purpose: `tests/test_entry_phase2.py`'s
+`test_first_run_stamps_each_step_once` reads the two new steps in `get`
+and `counts`. New: `tests/test_first_run_measure_962.py`.
+
+Not done, and why: the five over-the-shoulder sessions (the third box) are
+the owner's to run; the numbers need real let-in accounts and a marked
+release - nothing is run against production from here.
