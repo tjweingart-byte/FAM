@@ -472,7 +472,7 @@ extension AppModel {
         return ep
     }
 
-    /// An episode row swiped right in a list (§951's Feature C): queued at
+    /// An episode row swiped right in a list (§954's Feature C): queued at
     /// once, the line a beat later. `open` is Open's where the root's Queue
     /// cannot show.
     func queueSwiped(_ ep: Episode, open: (() -> Void)? = nil) {

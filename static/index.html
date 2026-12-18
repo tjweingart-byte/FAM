@@ -17,7 +17,7 @@
     --page-bg:#1E1B27; --bg:#2A2733; --surface:#38334A; --surface-2:#423C56;
     --copper:#E0B563; --coral:#E2694F; --sage:#8FAE9A; --gold:#E0B563;
     --deeper:#FFD23F;
-    /* §951's swipes: the panel behind a row swiped right before it counts,
+    /* §954's swipes: the panel behind a row swiped right before it counts,
        and the red behind a queued row swiped left (ink on it). */
     --swipe-rest:#57506B; --destructive:#E5484D;
     /* What changed since you last listened (§545): trending gold, a major
@@ -2161,7 +2161,7 @@
   .q-row.now .q-title{ color:var(--copper); }
   .q-row.now .q-pic-empty{ color:var(--copper); font-size:12px; }
   .q-empty{ font-size:12.5px; color:var(--text-faint); padding:6px 22px 8px; line-height:1.5; }
-  /* **Spotify's queue** (§951, the owner's plan of 12.17). Each queued row
+  /* **Spotify's queue** (§954, the owner's plan of 12.17). Each queued row
      has a three-line handle at its right (15 x 9, its centre 24px in from
      the edge, a 48px target the row's full height) in place of the x; a
      drag from it moves the row, at once. The row's body still scrolls. A
@@ -2180,7 +2180,7 @@
     transition:box-shadow 120ms var(--ease-out); }
   .q-item.lifted .q-row{ background:var(--surface-2); transition:background 120ms var(--ease-out); }
   .q-hint{ font-size:11.5px; color:var(--text-faint); padding:0 22px 6px; }
-  /* A swipeable row (§951): the row slides 1:1 over a panel the row's
+  /* A swipeable row (§954): the row slides 1:1 over a panel the row's
      height, square, as wide as it has travelled, its icon centred in what
      shows. `pan-y` leaves the page's own scroll to the browser. */
   /* Not selectable: with a mouse, a swipe selected the title and the next
@@ -4252,6 +4252,10 @@
   .sf-mark-4{ font-size:16px; }
   .sf-logo img{ width:68%; height:68%; object-fit:contain; display:block; }
   .sf-light{ background:#F4EFE4 !important; }
+  /* All sports (12.17.26): the four biggest leagues' marks, two by two. */
+  .sf-mark.sf-all{ grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:6px; padding:14px;
+    box-sizing:border-box; }
+  .sf-all img{ width:100%; height:100%; object-fit:contain; display:block; min-width:0; min-height:0; }
   .sf-tile.on .sf-mark{ box-shadow:inset 0 0 0 3px var(--copper); }
   .sf-tile:active .sf-mark{ transform:scale(.96); }
   .sf-name{ font:500 12.5px/1.25 'Geist', sans-serif; text-align:center; max-width:100%;
@@ -15780,7 +15784,7 @@
              bankTopicId: tile.id || "", cachedOnly: false, thumb: tile.thumb || "",
              logos: tile.logos || [], playable: tile.playable, titleOverridden: true };
   }
-  // Each entry's own id (§951): the list key, a drag's identity and the
+  // Each entry's own id (§954): the list key, a drag's identity and the
   // target of every operation - never its place in line, which a move, a
   // Play all or the same episode queued twice changes. Given on first sight,
   // so every way into the queue (a Play all's pushes too) has one.
@@ -15795,7 +15799,7 @@
     for(var i = 0; i < QUEUE.length; i++) if(queueId(QUEUE[i]) === q) return i;
     return -1;
   }
-  // Where the listener's own pick goes (§951): after the last one they
+  // Where the listener's own pick goes (§954): after the last one they
   // queued, ahead of a Play all's rest; at the front when they have none.
   function queueManualEnd(){
     for(var i = QUEUE.length - 1; i >= 0; i--){
@@ -15828,7 +15832,7 @@
     var line = function(){ snack("Added to Queue", { label: "Open", run: openQueue }); };
     if(swiped){ setTimeout(line, 250); queueSay("Added to queue"); } else line();
   }
-  // Moves one entry to `to` among what is still to come (§951); false when
+  // Moves one entry to `to` among what is still to come (§954); false when
   // it is gone or already there.
   function moveInQueue(qid, to){
     var from = queueIndex(qid);
@@ -15912,7 +15916,7 @@
     return '<span class="q-text"><span class="q-title">' + escapeHtml(title) + '</span>'
       + (sub ? '<span class="q-sub">' + escapeHtml(sub) + '</span>' : '') + '</span>';
   }
-  // §951's three glyphs: the handle (three square-ended lines, 15 x 9), the
+  // §954's three glyphs: the handle (three square-ended lines, 15 x 9), the
   // bin and Add to Queue's list-and-plus.
   var QUEUE_GLYPHS = {
     handle: '<svg viewBox="0 0 15 9" fill="currentColor" aria-hidden="true"><rect y="0" width="15" height="1.7"/>'
@@ -15934,7 +15938,7 @@
       + ' onkeydown="queueHandleKey(event, \'' + id + '\')">' + QUEUE_GLYPHS.handle + '</button>'
       + '</div></div>';
   }
-  // The one-time hint (§951): under "Next in queue" with two or more
+  // The one-time hint (§954): under "Next in queue" with two or more
   // queued, until the first reorder or swipe-out, or three openings.
   var QUEUE_HINT_DONE = "fam.queueHint.done", QUEUE_HINT_OPENS = "fam.queueHint.opens";
   function queueHintDue(){
@@ -16024,7 +16028,7 @@
     }
   }
 
-  // ---- One row moving at a time (§951) ----
+  // ---- One row moving at a time (§954) ----
   // A row swiping or being dragged owns the gesture until it lets go; a
   // second touch is ignored. A swipe that ends over its own row is never
   // also a tap on it: the click that follows is swallowed.
@@ -16050,7 +16054,7 @@
   })();
   function swipeHaptic(ms){ try { if(navigator.vibrate) navigator.vibrate(ms || 8); } catch(e){} }
 
-  // ---- The swipes (§951's B and C) ----
+  // ---- The swipes (§954's B and C) ----
   // A row in `.sw-row[data-swipe]` slides 1:1 with the finger over its
   // panel. "remove" (a queued row): left, red from the first point, decided
   // on release - 100px or a flick faster than 800px/s - then the red fills
@@ -16159,7 +16163,7 @@
       a.finished.then(done, done);
     }
     // Out of the queue at the release; then the red fills the row, holds,
-    // and the row folds as the rows below come up (§951's half second).
+    // and the row folds as the rows below come up (§954's half second).
     function removeSwiped(g){
       var qid = g.row.getAttribute("data-qid");
       g.row.classList.add("leaving");
@@ -16185,7 +16189,7 @@
     }
   })();
 
-  // ---- Drag to reorder (§951's A) ----
+  // ---- Drag to reorder (§954's A) ----
   // Pressing the handle lifts the row at once (no long press); it follows
   // the finger up and down only, held between the first slot and the last,
   // and each neighbour it passes the middle of steps aside (180ms), by its
@@ -16311,7 +16315,7 @@
                    { duration: 200, easing: "cubic-bezier(.32,.72,0,1)" }).finished.then(done, done);
   }
 
-  // ---- Swipe right to queue, on a list's episode rows (§951's C) ----
+  // ---- Swipe right to queue, on a list's episode rows (§954's C) ----
   // Only in vertical lists - Search DailyFAM's A to Z, Save for Later and
   // the listening history - never on a tile in a sideways shelf, where a
   // sideways swipe scrolls the shelf. Each row says what it is
@@ -16368,7 +16372,7 @@
                                              minutes: BROWSE_MINUTES }); } },
       { label: addToPlaylistLabel(),
         action: function(){ openAddToMix(tile.query, tile.title); } },
-      // A tile already queued offers the way out instead (§951): with the
+      // A tile already queued offers the way out instead (§954): with the
       // x gone from the Queue, a swipe is not the only one.
       queuedFor(topicId)
         ? { label: menuLabel("trash", "Remove from Queue"), action: function(){ removeFromQueue(queuedFor(topicId)); } }
@@ -19815,8 +19819,8 @@
     var nBrief = items.length;
     paintMixHead(m);
     // The playlist's own details - cover, name, who is in it, share and
-    // invite - sit under today's stories since §691; the page opens on
-    // what plays.
+    // invite - head the page (§953, reversing §691's "details under the
+    // stories"): the Play pill and today's stories follow under them.
     var details = '<div class="mix-hero">'
       + (owner
           ? '<button class="mix-hero-art' + (coverOf(m) ? " has-cover" : "") + '"' + coverStyle(m)
@@ -19938,14 +19942,12 @@
     } else {
       html += '<div class="mix-empty" data-flip="empty">Nothing in this playlist yet. Add the topics you want a fresh briefing on every day.</div>';
     }
-    // A playlist with nothing in it yet opens on its picture and name, and
-    // Add topics comes under them (the 11.25 packet, §694) - it used to sit
-    // above, where today's stories will be.
-    if(!items.length && !editing){
+    // Every playlist opens on its picture and name (§953; an empty one
+    // since §694), then what plays, then Add topics.
+    if(!editing){
       html = details + html + addTopics;
     } else {
       html += addTopics;
-      if(!editing) html += details;
     }
     html += recommendedHTML(m);
     if(owner){
@@ -22412,7 +22414,7 @@
     el.innerHTML = mfsResults.map(myFamSearchRow).join("");
   }
   function myFamSearchRow(ep, i){
-    // Swiped right, it is queued (§951).
+    // Swiped right, it is queued (§954).
     return swipeSvRow("cat:" + i, ep.title || ep.query,
       ' onclick="if(RowGesture.tapAllowed()) playMyFamSearch(' + i + ')"',
       '<div class="sv-art' + (ep.thumb ? ' has-img' : '') + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
@@ -23447,7 +23449,19 @@
         + '" style="background:' + colour + (key ? '' : ';color:var(--sig-ink)') + '" aria-hidden="true">' + inner + '</span>'
         + '<span class="sf-name">' + escapeHtml(name) + '</span></button>';
     };
-    var html = tile("", "All sports", "ALL", "var(--copper)", !sportsFilter.keys.length)
+    // **All sports** (the owner 12.17.26: "The all sports sign should look
+    // better"): the cream square every league has, holding the four
+    // biggest leagues' marks two by two; until all four are in hand, the
+    // gold square with its lettering.
+    var mosaic = ["nfl", "nba", "mlb", "nhl"].map(function(k){ return marks[k] && marks[k].logo; });
+    var allTile = mosaic.every(Boolean)
+      ? '<button type="button" class="sf-tile' + (!sportsFilter.keys.length ? ' on' : '') + '" data-league=""'
+        + ' aria-pressed="' + (!sportsFilter.keys.length ? 'true' : 'false') + '">'
+        + '<span class="sf-mark sf-logo sf-light sf-all" aria-hidden="true">'
+        + mosaic.map(function(l){ return '<img src="' + escapeHtml(teamLogoSrc(l)) + '" alt="" loading="lazy" decoding="async">'; }).join("")
+        + '</span><span class="sf-name">All sports</span></button>'
+      : tile("", "All sports", "ALL", "var(--copper)", !sportsFilter.keys.length);
+    var html = allTile
       + SPORT_LEAGUES.map(function(l){ return tile(l[0], l[1], l[3], l[4], picked === l[0]); }).join("");
     var menu = document.createElement("div");
     menu.id = "sfMenu";
@@ -33575,7 +33589,7 @@
     document.getElementById("svBody").innerHTML = folderChipsHtml("saved")
       + (shown.length ? shown.map(function(i){
       var where = folderName("saved", i.folder_id);
-      // Swiped right, it is queued (§951); its folder and X slide with it.
+      // Swiped right, it is queued (§954); its folder and X slide with it.
       return swipeSvRow("saved:" + i.id, i.title || i.query, ' data-key="s:' + escapeHtml(i.id) + '"',
         '<div class="sv-art" onclick="if(RowGesture.tapAllowed()) playSaved(\'' + i.id + '\')">'
         + '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M8.2 4.9v14.2L18.6 12z"/></svg></div>'
@@ -33907,7 +33921,7 @@
       }
       var meta = item.minutes + " MIN \u00b7 " + escapeHtml(yfWhen(item.at))
         + (historyTab ? "" : " \u00b7 " + escapeHtml(HISTORY_LABELS[item.surface] || ""));
-      // Swiped right, it is queued (§951).
+      // Swiped right, it is queued (§954).
       return head + swipeSvRow("hist:" + i, item.title || item.query,
         ' onclick="if(RowGesture.tapAllowed()) playHistory(' + i + ')"',
         '<div class="sv-art">'

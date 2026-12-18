@@ -96,7 +96,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Explore is a tab**: myFAM is Explore | Playlists (§691); trending
   first; chips; cache. [your-categories] [explore-live-rails]
 - **A queue**: Add to / Go to Queue, player's and tile's ⋯; client state;
-  before the grid; a mix survives Go Deeper; drag, swipes §951. [queue]
+  before the grid; a mix survives Go Deeper; drag, swipes §954. [queue]
 
 - **exploreFAM is out of the app**: no reel, pill or swipe; a
   category plays in the player; `/api/explore`, comments kept for old

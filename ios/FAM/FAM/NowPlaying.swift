@@ -848,10 +848,10 @@ final class NowPlayingModel: ObservableObject {
 
     /// Queues `ep` and says so ("Added to Queue · Open"). It goes after
     /// whatever the listener queued themselves and ahead of the rest of a
-    /// Play all (§951, the Spotify queue: `manualEnd`). `open` is what Open
+    /// Play all (§954, the Spotify queue: `manualEnd`). `open` is what Open
     /// does where the root's Queue cannot show (a screen cover, the
     /// catalogue); nil opens the root's. Returns the new entry's id.
-    /// A swipe (§951's Feature C) passes `fly: false` - the row itself
+    /// A swipe (§954's Feature C) passes `fly: false` - the row itself
     /// said where it went - and `sayAfter` 0.25, the line rising a beat after
     /// the release, as Spotify's does.
     @discardableResult
@@ -881,7 +881,7 @@ final class NowPlayingModel: ObservableObject {
         return entry.id
     }
 
-    /// Where the listener's own next pick goes (§951): just after the last
+    /// Where the listener's own next pick goes (§954): just after the last
     /// entry they queued themselves, so a Play all's rest stays behind
     /// everything they chose; at the front when they have queued nothing.
     private var manualEnd: Int {
@@ -890,7 +890,7 @@ final class NowPlayingModel: ObservableObject {
         return last + 1
     }
 
-    /// Moves one entry to `index` among what is still to come (§951, the
+    /// Moves one entry to `index` among what is still to come (§954, the
     /// Queue's handle). `index` is where it ends up, clamped to the list;
     /// false when it is not queued or already there (nothing changed).
     /// Now playing is never in `queue`, so it can never be moved past.
@@ -965,7 +965,7 @@ final class NowPlayingModel: ObservableObject {
 
     /// Takes one entry out at once - a swipe's commit, before its row has
     /// finished leaving, so an episode ending meanwhile never plays it
-    /// (§951) - and offers Undo, which puts it back where it was.
+    /// (§954) - and offers Undo, which puts it back where it was.
     @discardableResult
     func removeFromQueue(id: UUID) -> Bool {
         guard let i = queue.firstIndex(where: { $0.id == id }) else { return false }
@@ -1107,7 +1107,7 @@ final class NowPlayingModel: ObservableObject {
         flushCommit()
         toastAction = perform
         // The same words again while they are up (four episodes swiped into
-        // the Queue in a row, §951) keep the line where it is - no second
+        // the Queue in a row, §954) keep the line where it is - no second
         // card rising - and restart its clock.
         let t: Toast
         if let up = toast, up.text == text, up.action == action { t = up } else { t = Toast(text: text, action: action) }

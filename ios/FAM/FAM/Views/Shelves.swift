@@ -121,7 +121,7 @@ struct SavedView: View {
     @State private var filing: SavedItem?
     @State private var deleting: SavedFolder?
     @State private var textAsk: TextAsk?
-    /// One row swiping at a time; the list stands still under it (§951).
+    /// One row swiping at a time; the list stands still under it (§954).
     @StateObject private var swipes = RowGestureLock()
 
     var body: some View {
@@ -226,7 +226,7 @@ struct SavedView: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
-        // Swiped right, it is queued (§951); its folder and X slide off with it.
+        // Swiped right, it is queued (§954); its folder and X slide off with it.
         .swipeToQueue(id: item.rowID, lock: swipes, ground: FAMColor.background) {
             model.queueSwiped(model.savedEpisode(item))
         }
@@ -384,7 +384,7 @@ struct HistoryView: View {
     @State private var tab = ""
     @State private var items: [HistoryItem] = []
     @State private var state: LoadState = .idle
-    /// One row swiping at a time; the list stands still under it (§951).
+    /// One row swiping at a time; the list stands still under it (§954).
     @StateObject private var swipes = RowGestureLock()
 
     struct HistTab: Hashable {
@@ -495,7 +495,7 @@ struct HistoryView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.press)
-        // Swiped right, it is queued (§951).
+        // Swiped right, it is queued (§954).
         .swipeToQueue(id: "h\(index)", lock: swipes, ground: FAMColor.background) {
             model.queueSwiped(model.historyEpisode(item))
         }

@@ -571,8 +571,7 @@ struct LeagueGrid: View {
     var body: some View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 14) {
-                tile(name: "All sports", mark: "ALL", colour: FAMColor.copper, ink: FAMColor.sigInk,
-                     on: picked.isEmpty) { pick(nil) }
+                allTile
                 ForEach(LiveSportFilters.leagues, id: \.key) { league in
                     tile(name: league.name, mark: league.mark, colour: Color(hex: league.colour),
                          logo: marks[league.key], on: picked == league.key) { pick(league) }
@@ -582,6 +581,56 @@ struct LeagueGrid: View {
         }
         .frame(width: 320, height: 440)
         .background(FAMColor.surface)
+    }
+
+    /// **All sports** (the owner 12.17.26: "The all sports sign should look
+    /// better"): the cream square every league has, holding the four
+    /// biggest leagues' marks two by two - all of them at once - and, until
+    /// those marks are in hand, the app's own sports glyph in copper.
+    static let allMosaic = ["nfl", "nba", "mlb", "nhl"]
+
+    private var allTile: some View {
+        let on = picked.isEmpty
+        let logos = Self.allMosaic.compactMap { marks[$0]?.logo }.filter { !$0.isEmpty }
+        return Button { pick(nil) } label: {
+            VStack(spacing: 7) {
+                RoundedRectangle(cornerRadius: 18)
+                    .fill(Color(hex: 0xF4EFE4))
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay {
+                        if logos.count == Self.allMosaic.count {
+                            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                                GridRow {
+                                    LeagueSquareMark(mark: "", ink: .clear, logo: logos[0], inset: 2)
+                                    LeagueSquareMark(mark: "", ink: .clear, logo: logos[1], inset: 2)
+                                }
+                                GridRow {
+                                    LeagueSquareMark(mark: "", ink: .clear, logo: logos[2], inset: 2)
+                                    LeagueSquareMark(mark: "", ink: .clear, logo: logos[3], inset: 2)
+                                }
+                            }
+                            .padding(14)
+                        } else {
+                            Image(systemName: "sportscourt.fill")
+                                .font(.system(size: 30, weight: .semibold))
+                                .foregroundStyle(FAMColor.copper)
+                        }
+                    }
+                    .overlay(RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(on ? FAMColor.copper : Color.white.opacity(0.08), lineWidth: on ? 3 : 1))
+                Text("All sports")
+                    .font(FAMFont.body(12.5, .medium))
+                    .foregroundStyle(on ? FAMColor.copper : FAMColor.text)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .accessibilityLabel("All sports")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func tile(name: String, mark: String, colour: Color,
@@ -622,6 +671,9 @@ private struct LeagueSquareMark: View {
     let mark: String
     let ink: Color
     let logo: String
+    /// The room around a mark inside its square (18 in a league's own
+    /// square, less in All sports' two-by-two).
+    var inset: CGFloat = 18
     @State private var failed = false
 
     var body: some View {
@@ -629,7 +681,7 @@ private struct LeagueSquareMark: View {
             AsyncImage(url: url) { phase in
                 switch phase {
                 case .success(let image):
-                    image.resizable().scaledToFit().padding(18)
+                    image.resizable().scaledToFit().padding(inset)
                 case .failure(let error):
                     Color.clear.onAppear { if !EpisodeLogo.cancelled(error) { failed = true } }
                 default:
@@ -804,9 +856,16 @@ struct ExploreLiveRails: View {
         let on = !filterLabel.isEmpty
         return Button { showingLeagues = true } label: {
             HStack(spacing: 6) {
-                Text(on ? filterLabel : "All")
-                    .font(FAMFont.body(13, .medium))
-                    .lineLimit(1)
+                // Whole whenever the row has room (the owner 12.17.26, over
+                // "N..." for NHL: "some of the leagues are getting cutoff
+                // when you select them"): the label's own width first, and
+                // only a row too narrow for it at all shortens it
+                // (`large-text`). `layoutPriority` alone still let the
+                // label keep the width it had before the pick.
+                ViewThatFits(in: .horizontal) {
+                    pillText(on ? filterLabel : "All").fixedSize()
+                    pillText(on ? filterLabel : "All")
+                }
                 WebIcon(path: Icons.chevron, size: 14, line: 2.6)
                     .rotationEffect(.degrees(90))
             }
@@ -838,6 +897,12 @@ struct ExploreLiveRails: View {
             // The marks are fetched through the app's own address.
             .environmentObject(model)
         }
+    }
+
+    private func pillText(_ label: String) -> some View {
+        Text(label)
+            .font(FAMFont.body(13, .medium))
+            .lineLimit(1)
     }
 
     /// Asked with the pick (§839), on the minute's refresh too; an answer

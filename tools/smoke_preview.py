@@ -2350,14 +2350,14 @@ def main() -> int:
             assert page.evaluate("QUEUE.length") == 1, "the tile was not queued"
             page.evaluate("openQueue()")
             page.wait_for_timeout(200)
-            # Each queued row has the three-line handle in place of the x (§951).
+            # Each queued row has the three-line handle in place of the x (§954).
             listed = page.eval_on_selector_all("#sheetCard .q-item .q-handle", "e => e.length")
             assert listed == 1, f"the queue sheet lists {listed}"
             assert page.eval_on_selector_all("#sheetCard .q-rm", "e => e.length") == 0, "the x is back"
             page.evaluate("removeFromQueue(0); closeSheet(); QUEUE = []; drawMixSkip(false)")
 
         def the_queue_moves_by_hand():
-            """§951: the queue reorders by its handle, a row swiped left is
+            """§954: the queue reorders by its handle, a row swiped left is
             gone at release, a short swipe springs back, and a history row
             swiped right is queued - each gesture once, with nothing left
             moved or held when it ends."""
@@ -3879,6 +3879,14 @@ def main() -> int:
             rows = page.eval_on_selector_all(
                 "#mixBody .pl-rows .pl-row-title", "els => els.map(e => e.textContent)")
             assert "Daily positive story" in rows and typed not in rows, rows
+            # §953: a playlist with stories opens on its details; the
+            # stories and Add topics come under them.
+            assert page.evaluate("""() => {
+              var hero = document.querySelector('#mixBody .mix-hero').getBoundingClientRect();
+              var rows = document.querySelector('#mixBody .pl-rows').getBoundingClientRect();
+              var add = document.querySelector('#mixBody .mix-add-topics').getBoundingClientRect();
+              return hero.bottom <= rows.top && rows.bottom <= add.top; }"""), \
+                "the playlist's picture and name are not above its stories"
 
         def a_new_mix_follows_narrowed_subjects():
             """The 11.7 flow end to end: name it on its own screen, Create

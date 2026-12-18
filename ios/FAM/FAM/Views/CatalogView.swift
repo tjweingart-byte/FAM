@@ -16,7 +16,7 @@ struct CatalogView: View {
     @State private var slowSearch = false
     @State private var searchFailed = false
     @State private var searchTask: Task<Void, Never>?
-    /// One row swiping at a time; the list stands still under it (§951).
+    /// One row swiping at a time; the list stands still under it (§954).
     @StateObject private var swipes = RowGestureLock()
     /// The Queue, opened here by "Added to Queue · Open": the root's
     /// cannot show over this screen.

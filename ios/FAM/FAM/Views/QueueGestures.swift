@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// The Queue's gestures (PROBLEMS.md §951, the owner's Spotify queue plan of
+// The Queue's gestures (PROBLEMS.md §954, the owner's Spotify queue plan of
 // 12.17): a queued row swiped left is taken out, an episode row in a list
 // swiped right is queued, and a queued row is moved by its handle. One swipe
 // primitive (`SwipeRow`) serves both swipes, so the two never drift apart in
@@ -447,7 +447,7 @@ func voiceOverSays(_ text: String) {
 
 extension View {
     /// An episode row in a vertical list that queues its episode when swiped
-    /// right past 105 pt (§951's Feature C). Never on a card in a sideways
+    /// right past 105 pt (§954's Feature C). Never on a card in a sideways
     /// shelf: a sideways swipe there scrolls the shelf. `ground` is the
     /// list's own colour, laid under the row so the panel shows only where
     /// the row has moved off. VoiceOver: "Add to queue".

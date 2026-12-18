@@ -1,4 +1,4 @@
-"""PROBLEMS.md §951: the Queue behaves like Spotify's on the iPhone.
+"""PROBLEMS.md §954: the Queue behaves like Spotify's on the iPhone.
 
 Nothing here compiles Swift (the iOS build workflow does); these pin the
 decisions the owner's plan made, so a later change cannot quietly undo them:

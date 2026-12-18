@@ -643,7 +643,7 @@ struct PlaybackSheet: View {
 /// {mix}" numbered from the next one and not tappable, and "Next in queue"
 /// - a tap plays it and ends any playlist.
 ///
-/// **Spotify's queue** (PROBLEMS.md §951, the owner's plan of 12.17): each
+/// **Spotify's queue** (PROBLEMS.md §954, the owner's plan of 12.17): each
 /// row under "Next in queue" has a three-line handle at its right in place
 /// of the ×. Dragging the handle moves the episode, at once, no long press;
 /// the rest of the row still scrolls the list. A row swiped left shows red

@@ -34,10 +34,10 @@ enum FAMColor {
     /// YourFAM's and a friend's hero wash at its top (`.screen-top`,
     /// `.yf-bar`: `color-mix(in srgb, var(--copper) 24%, var(--bg))`).
     static let wash = Color(light: 0xEADEC9, dark: 0x56493E)
-    /// The panel behind a row swiped right before it counts (§951): a
+    /// The panel behind a row swiped right before it counts (§954): a
     /// neutral step lighter than any list it sits in.
     static let swipeRest = Color(light: 0xCFC7B6, dark: 0x57506B)
-    /// Taking something out (§951's swipe on a queued row): the panel's red,
+    /// Taking something out (§954's swipe on a queued row): the panel's red,
     /// the same in both themes, `ink` drawn on it.
     static let destructive = Color(hex: 0xE5484D)
 }
@@ -611,7 +611,7 @@ enum Icons {
         return p
     }()
 
-    /// Take out of the Queue: an outlined bin (`MENU_ICONS.trash`, §951).
+    /// Take out of the Queue: an outlined bin (`MENU_ICONS.trash`, §954).
     static let trash: Path = {
         var p = Path()
         p.move(to: CGPoint(x: 3, y: 6)); p.addLine(to: CGPoint(x: 21, y: 6))

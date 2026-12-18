@@ -1432,7 +1432,7 @@ to the writer is judged.
   > the mini player or the tabs, the words left, **Open** / **View** /
   > **Undo** right (`snack()`); errors stay toasts.
 
-  > **Current (PROBLEMS.md §951, the owner's queue reorder and swipe plan):**
+  > **Current (PROBLEMS.md §954, the owner's queue reorder and swipe plan):**
   > the queue moves by hand, on both clients. Each queued row has a
   > three-line **handle** in place of the x: dragged (no long press), the
   > row lifts and follows the finger, the others move aside by their

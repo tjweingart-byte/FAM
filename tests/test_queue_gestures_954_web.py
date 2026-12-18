@@ -1,4 +1,4 @@
-"""§951 on the web: the Queue moves by hand.
+"""§954 on the web: the Queue moves by hand.
 
 The gestures themselves are driven in the browser by the smoke run ("The
 queue moves by hand"); these pin the numbers and the places they live.

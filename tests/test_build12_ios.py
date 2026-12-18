@@ -117,9 +117,11 @@ def test_a_playlists_page_follows_the_player():
     # The 11.25 packet: the header's sub line went, and its name with it.
     assert "PlaylistHead(back:" in page and "PlaylistIcons.sliders" in page
     body = page[page.index("var body: some View"):page.index(".background(FAMColor.background)")]
-    playing = body[body.index("playSection(mix)"):]
-    # What plays first, the playlist's own details under it.
-    assert playing.index("playlistRows(mix)") < playing.index("addTopicsPill") < playing.index("hero(mix)")
+    # §953: the playlist's own details first, then what plays.
+    full = body[body.index("} else if isEditing(mix) {"):]
+    full = full[full.index("} else {"):]
+    assert full.index("hero(mix)") < full.index("actions(mix)") < full.index("playSection(mix)") \
+        < full.index("playlistRows(mix)") < full.index("addTopicsPill")
     rows = _swift("Views/Playlists.swift")
     order = rows[rows.index("func pageRows(live list: MixPlaylist?)"):][:1500]
     assert "n < list.pos ? .heard : (n == list.pos ? .now : .next)" in order
