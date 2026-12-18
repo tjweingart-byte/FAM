@@ -2276,6 +2276,10 @@ def _account_empty_reason(user_id: str) -> str:
         account = ACCOUNTS.account(user_id) or {}
         if not account or account.get("demo"):
             return "a demo"
+        if account.get("ambassador"):
+            return "a FAM Ambassador code"
+        if WAITLIST.invites_of(user_id):
+            return "people you invited"
         inviter = {WAITLIST.inviter_of(user_id)} - {""}
         if EVENTS.has_played(user_id):
             return "listening"
@@ -2367,7 +2371,10 @@ async def auth_find_account(req: FindAccount, request: Request) -> dict:
         log.exception("could not look up an address for find-account")
         target = ""
     if target and target != user and ACCOUNTS.link_only(target):
-        await asyncio.to_thread(_email_sign_in_link, target)
+        # Off the request: a known address must not answer slower than an
+        # unknown one, or the time says who is a member.
+        threading.Thread(target=_email_sign_in_link, args=(target,),
+                         name="find-account-mail", daemon=True).start()
     return {"ok": True, "detail": FIND_ACCOUNT_WORDS}
 
 

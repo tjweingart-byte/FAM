@@ -182,8 +182,18 @@ def test_find_my_account_says_the_same_for_known_and_unknown_addresses(
     assert known.status_code == unknown.status_code == 200
     assert known.json() == unknown.json()
     assert known.json()["detail"] == appmod.FIND_ACCOUNT_WORDS
+    _wait_for(sent)
     assert [to for to, _s, _b in sent] == [EMAIL]
     assert "/claim/" in sent[0][2]
+
+
+def _wait_for(sent, n=1):
+    """The mail goes off the request (§960), so a moment may pass."""
+    import time
+    for _ in range(200):
+        if len(sent) >= n:
+            return
+        time.sleep(0.01)
 
 
 def test_find_my_account_mails_nothing_for_an_account_with_a_password(
@@ -255,7 +265,8 @@ def test_deleting_the_moved_account_still_revokes_apple(world, monkeypatch, sent
     assert revoked == [("refresh-1", "fam.app")]
 
 
-@pytest.mark.parametrize("filled", ["topics", "friends", "messages", "handle"])
+@pytest.mark.parametrize("filled", ["topics", "friends", "messages", "handle",
+                                    "ambassador", "invited"])
 def test_an_account_that_is_not_empty_is_refused_and_nothing_moves(
         world, monkeypatch, sent, filled):
     acc, _ = world
@@ -268,8 +279,13 @@ def test_an_account_that_is_not_empty_is_refused_and_nothing_moves(
         appmod.SOCIAL.follow(new, stranger)
     elif filled == "messages":
         appmod.MESSAGES.send(stranger, new, text="hello")
-    else:
+    elif filled == "handle":
         appmod.SOCIAL.set_person(new, "Ada", "chosenname")
+    elif filled == "ambassador":
+        acc._conn().execute("UPDATE accounts SET ambassador_at = 1 WHERE user_id = ?", (new,))
+    else:
+        acc._conn().execute("UPDATE accounts SET referred_by = ? WHERE user_id = ?",
+                            (new, stranger))
     assert appmod._account_empty_reason(new)
     r = phone.post("/api/auth/find-account", json={"email": EMAIL})
     assert r.status_code == 409 and "help@fam.test" in r.json()["error"]
@@ -359,3 +375,17 @@ def test_the_web_offers_find_my_account():
     for page in (site, app_page):
         assert "Already joined with an email?" in page
         assert "/api/auth/find-account" in page and "joined_with_provider" in page
+
+
+def test_the_move_works_while_both_accounts_wait_on_the_list(gated, monkeypatch, sent):
+    """The likeliest case: joined the waitlist by email, then Continue with
+    Apple hiding the address - both waitlisted. The move needs no let-in."""
+    acc, _ = gated
+    _member, old = _email_join()
+    phone, new = _new_apple(monkeypatch)
+    assert acc.account(old)["status"] == acc.account(new)["status"] == "waitlisted"
+    assert phone.post("/api/auth/find-account", json={"email": EMAIL}).status_code == 200
+    r = phone.post("/api/auth/link", json={"code": _code(old), "want_token": True})
+    assert r.status_code == 200 and r.json()["moved"] is True
+    assert phone.get("/api/auth/me").json()["user_id"] == old
+    assert acc.account(new) is None

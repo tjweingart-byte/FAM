@@ -1019,7 +1019,9 @@ final class AppModel: ObservableObject {
     /// stays on screen or on the phone, as `link` clears it.
     func signInWithLink(code: String) async {
         do {
-            let before = listener?.userId
+            // Only an account that was signed in has anything to clear, as
+            // `link` clears it; a guest's phone opens the link as before.
+            let before = listener?.authenticated == true ? listener?.userId : nil
             let who = try await api.signInWithLink(code: code)
             if let before, before != who.userId {
                 player.stop()

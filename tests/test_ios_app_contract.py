@@ -1007,7 +1007,8 @@ def test_the_let_in_link_opens_the_app_signed_in_950():
     assert opened.index("if case .signIn(let code) = link") < opened.index("pendingLink = url")
     assert 'send("POST", "api/v1/auth/link"' in _api()
     model = _swift("AppModel.swift")
-    signin = model[model.index("func signInWithLink(code: String) async {"):][:500]
+    # The whole function (§960 made it longer: it clears a signed-in phone).
+    signin = model[model.index("func signInWithLink(code: String) async {"):].split("\n    func ", 1)[0]
     assert "arrive(who)" in signin and "afterSignIn" in signin
     # Held until launch has asked who this is, as the demo link is.
     launch = model[model.index("func launch() async {"):][:500]

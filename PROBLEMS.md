@@ -57710,8 +57710,24 @@ contract is recut with the next build (on the branch that compiles it).
 
 Pinned strings changed on purpose: `tests/test_ios_app_contract.py`'s
 `test_the_listener_fields_are_sent` lists `joined_with_provider` with
-`/me`'s own fields and `moved` as the link's alone. New:
+`/me`'s own fields and `moved` as the link's alone; and
+`test_the_let_in_link_opens_the_app_signed_in_950` reads the whole of
+`signInWithLink`, not its first 500 characters, which it outgrew. New:
 `tests/test_second_accounts_960.py`.
+
+**Review (the owner: "Double check Phase 4").** Three fixes. (1) "Empty"
+missed two things a waitlisted Apple account can already hold: a FAM
+Ambassador code redeemed on the status page (deleting the account would
+spend the code, §648) and people who joined with its invite
+(`WAITLIST.invites_of`); both now refuse. (2) `/api/auth/find-account`
+mailed the link before answering, so a known address answered slower
+than an unknown one and the time said who is a member; the mail now goes
+on its own thread after the lookup. (3) iOS `signInWithLink` cleared the
+phone on any change of id, a guest's too; now only when it was signed in,
+as `link` does. Checked and left: the door's topics are saved when the
+run ends (`DoorModel.arrive`), after "Who are you?", so a fresh run's
+Apple account is still empty at that screen's foot; an @handle is only
+ever typed (the demo's aside); the inviter's mutual follow is allowed.
 
 Not done, and why: existing second accounts are listed, never joined - the
 owner sorts them out by hand. Written without a Swift compiler. On a phone:
