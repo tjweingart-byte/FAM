@@ -57397,3 +57397,58 @@ publishes it as the artwork. The lock screen follows the in-app player:
 the written title once it lands, and a card's picture as it settles. A
 picture that does not arrive leaves the square empty, as before. Only iOS;
 the web app has no Media Session code.
+
+## 956. A profile picture enlarges when pressed and held (2026-12-18)
+
+The owner's screenshot (12.18) of a friend's profile: "When you tap on
+the profile picture, make it enlarge" - in the same circle, to 2.25x
+the standard diameter, and back to its size when a tap lands anywhere
+outside it.
+
+Web: a friend's hero photo with a picture is `.yf-photo-wrap.can-zoom`;
+`zoomPersonPhoto` adds `.zoomed` (`transform: scale(2.25)`, origin at its
+top edge so the scroll's top never clips it; no transition under reduced
+motion). A capturing `pointerdown` anywhere outside closes it and the
+click that follows is swallowed, so the closing tap never also presses
+Message, a tab or a tile. `patchPersonPart("hero")` ignores the zoom when
+comparing, so a late `/api/person` answer does not snap it shut. Initials
+(no picture) are not tappable - nothing to see larger. Your own picture
+keeps its taps (your story, a note).
+iOS: `PersonView` scales `photo` from `.top`; an overlay while enlarged
+catches taps outside the enlarged circle. Smoke:
+"A friend's picture enlarges on tap and closes on a tap outside".
+
+Then (same day): "do the same for my own profile picture". YourFAM's
+hero photo enlarges the same way when it has a picture and no story is
+up. With a story up the ring still plays your story on tap
+(`test_the_profile_picture_rings_and_plays_your_story`, 10.06) - the
+picture cannot do both. The tap used to open the note composer; the (+)
+badge beside it still does (its tap no longer bubbles to the photo), and
+it is hidden while the picture is enlarged. iOS: `YouView.photo`, the
+same scale-from-top and outside-tap overlay.
+
+Then (same day), the owner: a tap should not enlarge it - press and hold
+does, on a friend's picture or your own; it stays enlarged when the
+finger lifts, a tap elsewhere sets it back; animate these. So a tap is
+the picture's own again (nothing on a friend's; your story when ringed,
+else a note on yours - and now a ringed picture can be enlarged too).
+Web: `FaceZoom` (capturing pointer listeners): pressed, the picture
+gives to 0.96 (`--dur-hold`, `--ease-out`); at 400 ms it grows to 2.25x
+from its top edge on `--spring-soft` (`--dur-zoom-in`, 450 ms) and lifts
+on a shadow, with a short vibrate where there is one; a move over 10 px
+or a cancel (a scroll) drops the hold; the click after a hold is
+swallowed so your story or a note does not open under it. Back on
+`--ease-in-out`, 280 ms. No browser image menu on a held picture
+(`-webkit-touch-callout`, `contextmenu`). Keyboard: Enter/Space
+enlarges, Escape shrinks. Reduced motion: no transitions, no press.
+The picture opts out of the app-wide squeeze (`data-no-squeeze`) - two
+transforms on one element would fight. iOS: one `FaceZoom` modifier in
+`Motion.swift` (the same timings, a medium haptic), on `PersonView` and
+`YouView`; your picture's two Buttons became `FaceZoom`'s tap.
+
+Before the merge into Main: renumbered from §954 (Main's Queue took it,
+and §955). Two fixes from reading the whole diff: a picture left
+enlarged on a screen no longer shown (a swipe back) is put back quietly
+and the next tap is the new screen's own, not swallowed (iOS: `YouView`
+resets on disappear); and the web picture carries `role="button"` beside
+its `aria-expanded`.

@@ -115,6 +115,7 @@
     --dur-bar-in:260ms; --dur-bar-out:190ms;
     --dur-icon:350ms; --dur-spring:450ms; --dur-settle-delay:30ms;
     --dur-title:240ms; --dur-picture:240ms;
+    --dur-hold:150ms; --dur-zoom-in:450ms; --dur-zoom-out:280ms;
     --dur-label:900ms;
     --dur-nextup:280ms;
     --dur-step:260ms; --dur-roll:300ms;
@@ -5092,6 +5093,27 @@
   .yf-hero{ display:flex; flex-direction:column; align-items:center; text-align:center;
     margin-top:8px; }
   .yf-hero .yf-photo{ width:92px; height:92px; font-size:28px; }
+  /* A profile picture enlarged in place (§956): held, it gives under the
+     finger (0.96, the press), then grows from its top edge (so the page's
+     top never clips it) over the name and numbers, lifting on a shadow;
+     an outside tap sets it back on a shorter, quieter curve. */
+  .yf-hero .yf-photo-wrap.can-zoom{ transform-origin:50% 0; z-index:5;
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+    transition:transform var(--dur-zoom-out) var(--ease-in-out); }
+  .yf-hero .yf-photo-wrap.can-zoom img{ -webkit-user-drag:none; pointer-events:none; }
+  .yf-hero .yf-photo-wrap.can-zoom .yf-photo{ transition:box-shadow var(--dur-zoom-out) var(--ease-in-out); }
+  .yf-hero .yf-photo-wrap.can-zoom.pressing{ transform:scale(.96);
+    transition:transform var(--dur-hold) var(--ease-out); }
+  .yf-hero .yf-photo-wrap.can-zoom.zoomed{ transform:scale(2.25);
+    transition:transform var(--dur-zoom-in) var(--spring-soft); }
+  .yf-hero .yf-photo-wrap.zoomed .yf-photo{ box-shadow:0 6px 16px rgba(0,0,0,.4);
+    transition:box-shadow var(--dur-zoom-in) var(--ease-out); }
+  .yf-hero .yf-photo-wrap .yf-add{ transition:opacity var(--dur-colour) ease; }
+  .yf-hero .yf-photo-wrap.zoomed .yf-add{ opacity:0; pointer-events:none; }
+  @media (prefers-reduced-motion: reduce){
+    .yf-hero .yf-photo-wrap.can-zoom, .yf-hero .yf-photo-wrap.can-zoom .yf-photo,
+    .yf-hero .yf-photo-wrap .yf-add{ transition:none !important; }
+    .yf-hero .yf-photo-wrap.can-zoom.pressing{ transform:none; } }
   .yf-hero .yf-photo-btn.ring .yf-photo{ width:86px; height:86px; }
   .yf-hero span.yf-photo-btn{ display:block; cursor:default; }
   .yf-hero .yf-meta{ margin-top:4px; }
@@ -26947,12 +26969,16 @@
     // The (+) on your picture adds to your story (§297), as on DailyFAM's
     // row: words on a background, no episode needed.
     var addBadge = AUTH.authenticated
-      ? '<button class="yf-add" onclick="openNoteComposer()" aria-label="Add to your story">'
+      ? '<button class="yf-add" onclick="event.stopPropagation(); openNoteComposer()" aria-label="Add to your story">'
         + yfIcon("plus", 11) + '</button>' : '';
     // The hero (§341, the owner's pick from the layout deck: option 4's
     // header, option 2's numbers and grid): your picture large and centred,
     // your name, where you are and your handle, over a gold wash.
-    var html = '<div class="yf-hero" data-part="hero"><div class="yf-photo-wrap">'
+    // Pressed and held, your picture enlarges like a friend's (§956, the
+    // owner 18.12.26); a tap still does what it did - your story when
+    // ringed (10.06), else a note.
+    var html = '<div class="yf-hero" data-part="hero"><div class="yf-photo-wrap'
+      + (p.avatar ? FACE_ZOOM_ATTRS : '"') + '>'
       + (myStoryPerson
           ? '<button class="yf-photo-btn ring' + (storiesUnseen(myStoryPerson) ? "" : " seen")
             + '" id="yfMyStory" onclick="openMyStory()" aria-label="Your story">'
@@ -29863,7 +29889,11 @@
     // The same page as your own YourFAM (§341, extended to a friend's at
     // the owner's direction): their picture large and centred over the gold
     // wash, name, place and handle, how you stand, then three numbers.
-    var html = '<div class="yf-hero" data-part="hero"><div class="yf-photo-wrap">'
+    // Pressed and held, their picture enlarges in place, still a circle,
+    // to 2.25x and stays after the finger lifts; a tap anywhere else puts
+    // it back (the owner, 18.12.26; `FaceZoom`).
+    var html = '<div class="yf-hero" data-part="hero"><div class="yf-photo-wrap'
+      + (face.avatar ? FACE_ZOOM_ATTRS : '"') + '>'
       + (fresh ? '<span class="yf-photo-btn ring">' : '')
       + '<div class="yf-photo">' + yfFace(face) + '</div>'
       + (fresh ? '</span>' : '') + '</div>'
@@ -29985,12 +30015,91 @@
     patchParts(body, html, patchPersonPart);
     showPersonShelf(personShelf);
   }
+  //: A profile picture, a friend's or yours (§956): pressed and held for
+  //  `HOLD_MS` it gives a little under the finger, then grows in place to
+  //  2.25x - the same circle - and stays when the finger lifts. A tap
+  //  anywhere outside puts it back and presses nothing else; a tap on it
+  //  does nothing. A quick tap is still the picture's own tap (your story,
+  //  a note). Keyboard: Enter or Space enlarges, Escape or Enter shrinks.
+  var FACE_ZOOM_ATTRS = ' can-zoom" role="button" data-no-squeeze aria-label="Picture. Press and hold to enlarge"'
+    + ' aria-expanded="false" tabindex="0"';
+  var FaceZoom = (function(){
+    var HOLD_MS = 400, SLOP = 10;
+    var press = null, swallowUntil = 0;
+    function zoomed(){ return document.querySelector(".yf-photo-wrap.zoomed"); }
+    function open(wrap){
+      wrap.classList.remove("pressing");
+      wrap.classList.add("zoomed");
+      wrap.setAttribute("aria-expanded", "true");
+      if(navigator.vibrate) try{ navigator.vibrate(8); }catch(e){}
+    }
+    function close(wrap){
+      wrap.classList.remove("zoomed", "pressing");
+      wrap.setAttribute("aria-expanded", "false");
+    }
+    function cancel(){
+      if(!press) return;
+      clearTimeout(press.timer);
+      press.wrap.classList.remove("pressing");
+      press = null;
+    }
+    // The click after a press this handled belongs to it.
+    function swallow(){ swallowUntil = Date.now() + 600; }
+    document.addEventListener("pointerdown", function(e){
+      var big = zoomed();
+      // Left behind enlarged on a screen no longer shown (a swipe back):
+      // put back quietly, and this press is the new screen's own.
+      if(big && !big.closest(".screen.active")){ close(big); big = null; }
+      if(big){
+        if(!big.contains(e.target)) close(big);
+        swallow();
+        return;
+      }
+      if(e.button > 0 || !e.target.closest) return;
+      var wrap = e.target.closest(".yf-photo-wrap.can-zoom");
+      if(!wrap || e.target.closest(".yf-add")) return;
+      cancel();
+      wrap.classList.add("pressing");
+      press = { wrap: wrap, x: e.clientX, y: e.clientY,
+                timer: setTimeout(function(){
+                  if(!press) return;
+                  var w = press.wrap; press = null;
+                  open(w); swallow();
+                }, HOLD_MS) };
+    }, true);
+    document.addEventListener("pointermove", function(e){
+      if(press && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > SLOP) cancel();
+    }, true);
+    document.addEventListener("pointerup", cancel, true);
+    document.addEventListener("pointercancel", cancel, true);
+    document.addEventListener("click", function(e){
+      if(Date.now() < swallowUntil){ swallowUntil = 0; e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    // A held picture never brings up the browser's image menu.
+    document.addEventListener("contextmenu", function(e){
+      if(e.target.closest && e.target.closest(".yf-photo-wrap.can-zoom")) e.preventDefault();
+    }, true);
+    document.addEventListener("keydown", function(e){
+      var big = zoomed();
+      if(big && !big.closest(".screen.active")){ close(big); big = null; }
+      if(big && (e.key === "Escape" || ((e.key === "Enter" || e.key === " ") && document.activeElement === big))){
+        close(big); e.preventDefault(); return;
+      }
+      var w = document.activeElement;
+      if(!big && w && w.matches && w.matches(".yf-photo-wrap.can-zoom") && (e.key === "Enter" || e.key === " ")){
+        open(w); e.preventDefault();
+      }
+    }, true);
+    return { open: open, close: close };
+  })();
   function patchPersonPart(part, was, now){
     if(part === "stats") return patchStats(was, now, "fade");
     if(part === "hero"){
       var m0 = was.querySelector(".yf-meta"), m1 = now.querySelector(".yf-meta");
       var a = was.cloneNode(true), b = now.cloneNode(true);
-      [a, b].forEach(function(x){ var m = x.querySelector(".yf-meta"); if(m) m.remove(); });
+      [a, b].forEach(function(x){ var m = x.querySelector(".yf-meta"); if(m) m.remove();
+        var w = x.querySelector(".yf-photo-wrap");   // an enlarged picture stays so
+        if(w){ w.classList.remove("zoomed", "pressing"); w.setAttribute("aria-expanded", "false"); } });
       if(a.outerHTML !== b.outerHTML || !m0 !== !m1) return false;
       if(m0) Motion.swapValue(m0, m1.innerHTML);
       return true;

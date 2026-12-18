@@ -19,6 +19,11 @@ struct YouView: View {
     @State private var story: StoryReel?
     /// The note composer, from your picture or its (+) (§297).
     @State private var composing: StoryEditorSubject?
+    /// Your picture, pressed and held, enlarged in place as a friend's is
+    /// (§956); held down before it grows; where it sits on screen.
+    @State private var photoZoomed = false
+    @State private var photoPressed = false
+    @State private var photoFrame: CGRect = .zero
     @AppStorage("storiesSeen") private var seenJSON = "{}"
 
     /// The top strip's wash (`.screen-top`: copper 24% over the page), in
@@ -96,6 +101,21 @@ struct YouView: View {
         // The strip under the clock is opaque (`.screen-top`): nothing
         // scrolls under it.
         .clipped()
+        .coordinateSpace(name: "youScreen")
+        .overlay {
+            // While your picture is enlarged, a tap outside it puts it back
+            // and presses nothing under the finger; a tap on it does nothing.
+            if photoZoomed {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture(coordinateSpace: .named("youScreen")) { at in
+                        if FaceZoom.inside(at, frame: photoFrame) { return }
+                        withAnimation(FaceZoom.out) { photoZoomed = false }
+                    }
+            }
+        }
+        // Left enlarged for another tab or screen: back at rest on return.
+        .onDisappear { photoZoomed = false; photoPressed = false }
         .background(FAMColor.background, ignoresSafeAreaEdges: [])
         .background(Self.wash)
     }
@@ -106,7 +126,7 @@ struct YouView: View {
             // §645 `hub-arrival` A): photo, numbers, buttons, interests,
             // the stats - 8 pt up out of a 2 pt blur, 300 ms on
             // `--ease-out`, 80 ms apart. Later opens move nothing.
-            hero(p).modifier(Self.arrive(0))
+            hero(p).modifier(Self.arrive(0)).zIndex(1)
             stats(p).modifier(Self.arrive(1))
             buttons(p).modifier(Self.arrive(2))
             interests(p).modifier(Self.arrive(3))
@@ -156,6 +176,7 @@ struct YouView: View {
     private func hero(_ p: MyProfile) -> some View {
         VStack(spacing: 0) {
             photo(p)
+                .zIndex(1)
                 .opacity(you.checkingPhoto ? 0.6 : 1)
                 .animation(Motion.anim(.easeOut(duration: 0.15)), value: you.checkingPhoto)
             if you.checkingPhoto {
@@ -209,7 +230,25 @@ struct YouView: View {
         let avatar = you.pendingAvatar ?? p.avatar ?? ""
         let account = model.listener?.authenticated == true
         return ZStack(alignment: .bottomTrailing) {
-            if mine.isEmpty && !account {
+            if !avatar.isEmpty {
+                // A picture: held, it enlarges (§956); a tap does what it
+                // always did - your story when ringed, else a note.
+                Group {
+                    if mine.isEmpty {
+                        Face(name: name, handle: handle, avatar: avatar, size: 92, initialsSize: 28)
+                    } else {
+                        ZStack {
+                            Circle().strokeBorder(ringColor(mine), lineWidth: 2)
+                            Face(name: name, handle: handle, avatar: avatar, size: 86, initialsSize: 28)
+                        }
+                        .frame(width: 94, height: 94)
+                    }
+                }
+                .modifier(FaceZoom(enabled: true, zoomed: $photoZoomed, pressed: $photoPressed,
+                                   frame: $photoFrame, space: "youScreen",
+                                   tap: { if !mine.isEmpty { openMyStory(p) } else if account { compose() } }))
+                .accessibilityLabel(mine.isEmpty ? (account ? "Add to your story" : "Your picture") : "Your story")
+            } else if mine.isEmpty && !account {
                 Face(name: name, handle: handle, avatar: avatar, size: 92, initialsSize: 28)
             } else if mine.isEmpty {
                 Button { compose() } label: {
@@ -228,7 +267,7 @@ struct YouView: View {
                 .buttonStyle(.press)
                 .accessibilityLabel("Your story")
             }
-            if account {
+            if account && !photoZoomed {
                 // `.yf-hero .yf-add`: 24 pt, the text colour, a 3 pt border
                 // of the page, at the picture's bottom right.
                 Button { compose() } label: {
