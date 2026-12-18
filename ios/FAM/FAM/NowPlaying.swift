@@ -255,6 +255,17 @@ final class NowPlayingModel: ObservableObject {
                 MainActor.assumeIsolated { self?.sendResume() }
             }
             .store(in: &cancellables)
+        // The lock screen and Control Center show what the player shows:
+        // the written title once it lands, and the picture as it settles
+        // (a tile's, else `/api/episode/card`'s).
+        $title.combineLatest($picture)
+            .removeDuplicates { $0.0 == $1.0 && $0.1 == $1.1 }
+            .sink { [weak self] title, picture in
+                MainActor.assumeIsolated {
+                    self?.player.showOnLockScreen(title: title, picture: picture)
+                }
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - An episode's life

@@ -57384,3 +57384,16 @@ branch found four things, fixed here:
   row's `cat:3` named a different episode. A row no longer in the page
   queues nothing.
 Not verified on a phone, as above.
+
+## 955. The lock screen shows the episode's picture (2026-12-18)
+
+On iPhone, the lock screen and Control Center showed the title and "FAM"
+next to an empty grey square: `StreamPlayer.nowPlaying()` never set
+`MPMediaItemPropertyArtwork`. Now `NowPlayingModel` sends its title and
+picture (`$title.combineLatest($picture)`) to
+`StreamPlayer.showOnLockScreen`. The player fetches each picture address
+once, crops it square from the middle (the player's picture is 4:3), and
+publishes it as the artwork. The lock screen follows the in-app player:
+the written title once it lands, and a card's picture as it settles. A
+picture that does not arrive leaves the square empty, as before. Only iOS;
+the web app has no Media Session code.
