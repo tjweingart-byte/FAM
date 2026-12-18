@@ -838,6 +838,9 @@ struct IdentityView: View {
                     choosingBirth = false
                 }
                 .presentationDetents([.height(360)])
+                // Its own dark, as `MomentTimeSheet`'s: a sheet does not take
+                // the door's, and the wheels' text would be dark on dark.
+                .environment(\.colorScheme, .dark)
             }
             // The help and the counting notice directly under the field,
             // their words the server's and unchanged (§961, D17).

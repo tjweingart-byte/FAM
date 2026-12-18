@@ -499,7 +499,7 @@ Done when a tester who joined by email and taps Continue with Apple ends up in t
 
 - [x] D15: while `entry != nil` and Terms are owed, "Who are you?" draws the tick row (the existing `TermsSentence`) above Next; Next refuses without it the way it refuses a missing name; the tick is recorded through the existing accept call with the owed version. `TermsLayer` holds while the first run is under way and opens as today otherwise.
 - [x] D16: one avatar; the order name, @handle, date of birth, place; the ambassador code behind its link, opening the same field and the same `saveAmbassador`.
-- [x] D17, D18: the date on wheels in a small sheet, as `MomentTimeSheet` does for a time; the help line and the counting notice directly under the field, words unchanged, and visible without scrolling on the smallest supported phone at default text size.
+- [ ] D17, D18: the date on wheels in a small sheet, as `MomentTimeSheet` does for a time; the help line and the counting notice directly under the field, words unchanged, and visible without scrolling on the smallest supported phone at default text size.
 - [x] D19: focus the name only when empty.
 - [x] Web: the same order and the Terms tick on `#screen-identity`, or a note in `PARITY.md` saying why not.
 
@@ -508,6 +508,8 @@ Tests: contract checks for the tick's presence and that Next sends the accept be
 Done when a new account goes from the Apple sheet to topics through exactly one screen, with nothing opening over it.
 
 **Built (§961).** As the boxes say, on iOS and the web: the tick above Next, held Terms card, Terms read before the run is decided, one avatar, name/@handle/date/place, the code behind its link, `BirthWheelSheet`. Tests: `tests/test_first_run_961.py`. The phone's shots and the "done when" walk are the owner's.
+
+**Review (§961).** D17's box is open again: the wheels and the words under the field are built, but "visible without scrolling on the smallest phone" is not met. Measured on the web at 375x667 with the date and the Terms owed, the counting notice ends 50 px under the top of the dock; the iPhone's dock is taller (the tick, Next, "Signed in as", Find my account), so it is very likely short there too. Meeting it needs a layout decision (the owner's).
 
 ### Phase 6: Measure
 

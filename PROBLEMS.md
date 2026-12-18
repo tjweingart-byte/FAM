@@ -57799,3 +57799,19 @@ are the owner's; Swift is written without a compiler here. On a phone: a
 new Apple account goes from the Apple sheet to topics through "Who are
 you?" alone - tick, date wheels, Next - with nothing opening over it; with
 the box unticked, Next says the required fields.
+
+**Review (the owner: "Double check Phase 5").** Checked and held: the
+sign-in and waitlist paths on iPhone already set `firstRunPending` before
+`checkTerms`, so the Terms card cannot flash up while `beginEntry` reads
+the preferences; the avatar flow's sheets hang on the screen, not the
+picture row, so the card's face still opens them; the web door's copy of
+the form carries the tick into its dock, Continue without it raises the
+required popup, and the card stays held (driven in a browser). One fix:
+`BirthWheelSheet` is presented with its own dark colour scheme, as
+`MomentTimeSheet` is - a sheet does not inherit the door's, and in the
+light theme the wheels would have been dark on dark. One box reopened:
+D17's "visible without scrolling on the smallest phone" was ticked
+unmeasured. At 375x667 on the web, with the date and Terms owed, the
+counting notice ends 50 px under the dock's top; the iPhone's dock is
+taller, so it is very likely short there too. Left for the owner, since
+meeting it means taking something off the screen or moving it.
