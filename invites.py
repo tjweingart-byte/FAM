@@ -231,7 +231,7 @@ def furthest(row: dict) -> str:
 #: `first_listen_completed`.
 FIRST_RUN_STEPS = ("opened", "profile_saved", "topics_saved",
                    "listen_started", "listen_completed")
-#: The two inside the app (signup-streamlining-spec.md phase 6, §962),
+#: The two inside the app (signup-streamlining-spec.md phase 6, §963),
 #: stamped from when this deployment began keeping them (`steps_since`).
 INSIDE_STEPS = ("profile_saved", "topics_saved")
 
@@ -266,7 +266,7 @@ class FirstRun:
             # When this deployment began stamping (`since`), written once.
             conn.execute("CREATE TABLE IF NOT EXISTS first_run_meta ("
                          " name TEXT PRIMARY KEY, value REAL NOT NULL)")
-            # Phase 6 (§962): "Who are you?" saved and the topics saved,
+            # Phase 6 (§963): "Who are you?" saved and the topics saved,
             # where inside the app people stop between first open and first
             # listen. Added after the table shipped, so a file is widened.
             for step in INSIDE_STEPS:
@@ -342,12 +342,12 @@ class FirstRun:
 
     def steps_since(self) -> float:
         """When this deployment began stamping the two steps inside the app
-        (`INSIDE_STEPS`, §962)."""
+        (`INSIDE_STEPS`, §963)."""
         row = self._conn().execute(
             "SELECT value FROM first_run_meta WHERE name = 'steps_since'").fetchone()
         return float(row[0]) if row else time.time()
 
-    #: A release the admin marked (§962): the funnel's before and after.
+    #: A release the admin marked (§963): the funnel's before and after.
     MARK_PREFIX = "release:"
 
     @staticmethod

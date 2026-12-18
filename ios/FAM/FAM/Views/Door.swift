@@ -70,10 +70,10 @@ final class DoorModel: ObservableObject {
     /// A member's saved topics were read: only then may the run's list
     /// replace them (a failed read must not erase them, as on the web).
     var memberRead = false
-    /// The flow of the run that just ended on the welcome screen (§958): its
+    /// The flow of the run that just ended on the welcome screen (§959): its
     /// marks, and where the welcome screen's back returns. nil otherwise.
     private(set) var finished: Flow?
-    /// Back from the welcome screen (§958): the signed-in topics read the
+    /// Back from the welcome screen (§959): the signed-in topics read the
     /// saved list again rather than starting empty (`DoorSignedIn.begin`).
     var returning = false
     /// A member's saved topics' stored ids by their label (review, §747,
@@ -249,7 +249,7 @@ final class DoorModel: ObservableObject {
     var steps: [Step] { Self.steps(for: flow) }
 
     /// Each flow's steps; one list, so the header cannot disagree with the
-    /// run (F3, §958).
+    /// run (F3, §959).
     static func steps(for flow: Flow) -> [Step] {
         switch flow {
         case .fresh: return [.topics, .account, .profile]
@@ -399,7 +399,7 @@ final class DoorModel: ObservableObject {
         let labels = picks.map(\.label)
         var body: [String: Any] = ["intro_done": true]
         // Saved topics read first (a member's run, or any run come back from
-        // the welcome screen, §958): the run's list is the whole answer, so
+        // the welcome screen, §959): the run's list is the whole answer, so
         // a pick taken out on the way back stays out.
         if memberRead {
             body["topics"] = labels.map { storedIDs[$0.lowercased()] ?? $0 }
@@ -423,7 +423,7 @@ final class DoorModel: ObservableObject {
         if welcome { finished = run }
     }
 
-    /// The welcome screen's back (§958, the spec's table): to the run's
+    /// The welcome screen's back (§959, the spec's table): to the run's
     /// last step - the topics, or "Who are you?" for a fresh download, whose
     /// topics came before its account. The topics and `intro_done` are
     /// already saved: the topics step reads them again (`returning`), and
@@ -466,7 +466,7 @@ struct DoorShell<Page: View>: View {
     let step: DoorModel.Step?
     var back: (() -> Void)?
     var skip: (() -> Void)?
-    /// The big button's own action by another route (D4, §958): passed only
+    /// The big button's own action by another route (D4, §959): passed only
     /// when the step may go on; it then takes Skip's corner.
     var forward: (() -> Void)?
     var showTray = false
@@ -483,7 +483,7 @@ struct DoorShell<Page: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if let step {
-                // One header for every first-run screen (D3, §958).
+                // One header for every first-run screen (D3, §959).
                 FirstRunHeader(steps: door.steps, at: door.steps.firstIndex(of: step),
                                back: back, forward: forward, skip: skip, editing: editing)
                     .animation(.easeOut(duration: 0.15), value: forward == nil)
@@ -655,7 +655,7 @@ struct DoorFront: View {
     let logIn: () -> Void
     @State private var page: DoorModel.Step?
     @State private var askingCode = false
-    /// The last move went back (§958): pages come in from the leading edge.
+    /// The last move went back (§959): pages come in from the leading edge.
     @State private var backward = false
 
     var body: some View {
@@ -696,7 +696,7 @@ struct DoorFront: View {
         insertion: .move(edge: .trailing).combined(with: .opacity),
         removal: .move(edge: .leading).combined(with: .opacity))
 
-    /// Back is the push reversed, in from the leading edge (§958); Reduce
+    /// Back is the push reversed, in from the leading edge (§959); Reduce
     /// Motion fades either way.
     static func slide(back: Bool) -> AnyTransition {
         if Motion.reduced { return .opacity }
@@ -720,7 +720,7 @@ struct DoorFront: View {
     }
 
     private func go(_ next: DoorModel.Step?) {
-        // A fast double tap or swipe never moves twice (shared, §958).
+        // A fast double tap or swipe never moves twice (shared, §959).
         guard FirstRunPace.allow() else { return }
         if next == .account { door.guestStepsDone = true }
         let order = { (s: DoorModel.Step?) in s.flatMap { door.steps.firstIndex(of: $0) } ?? -1 }
@@ -834,7 +834,7 @@ struct PromisePage: View {
             Spacer(minLength: 24)
             ProviderButtons(making: false, problem: $problem, working: $working,
                             showGoogle: false, continues: true)
-            // D14 (§960): the line, as the caption of the button it names.
+            // D14 (§961): the line, as the caption of the button it names.
             Text("Joined with your email?")
                 .font(FAMFont.body(12.5, .semibold))
                 .foregroundStyle(FAMColor.textMuted)
@@ -875,7 +875,7 @@ struct PromisePage: View {
     }
 }
 
-/// D14 (§960, the owner's yes): one line under the first screen's buttons,
+/// D14 (§961, the owner's yes): one line under the first screen's buttons,
 /// for somebody who joined with their email and would otherwise press the
 /// biggest button and make a second account (§744). It opens Log in with
 /// email. On `PromisePage` that is the button straight under Continue with
@@ -2192,7 +2192,7 @@ struct DoorSignedIn: View {
             case .topics?:
                 // Then the welcome screen and the first brief (phase 2); the
                 // free ears follow the first listen. Back is "Who are you?"
-                // (§958): its answers are saved, so it shows them again.
+                // (§959): its answers are saved, so it shows them again.
                 DoorTopicsStep(door: door, back: { backToIdentity() }, next: { arrive() })
                     .transition(DoorFront.push)
             default:
@@ -2213,7 +2213,7 @@ struct DoorSignedIn: View {
             door.reset(.member)
             await readSaved()
         } else if door.returning {
-            // Back from the welcome screen (§958): what was saved, not an
+            // Back from the welcome screen (§959): what was saved, not an
             // empty list.
             door.returning = false
             await readSaved()
@@ -2234,7 +2234,7 @@ struct DoorSignedIn: View {
         }
     }
 
-    /// Topics' back (§958): "Who are you?" again, its answers read back
+    /// Topics' back (§959): "Who are you?" again, its answers read back
     /// from what was saved; the date of birth is gone once answered (D8).
     /// The picks stay on `door` for the way forward again.
     private func backToIdentity() {

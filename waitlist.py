@@ -771,7 +771,7 @@ class Waitlist:
                 "last_refused": last_refused[0] if last_refused else ""}
 
     def relay_notices(self, relay_ids) -> dict:
-        """Let-in emails to Apple relay addresses (§959, F6): the accounts on
+        """Let-in emails to Apple relay addresses (§960, F6): the accounts on
         one, and their let-in emails and reminders waiting and sent. Mail to
         a relay address is dropped without a bounce unless FAM's sender is
         registered with Apple, so a sent count here is not a delivered one."""

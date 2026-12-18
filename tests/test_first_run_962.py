@@ -1,4 +1,4 @@
-"""§961 - Phase 5 of the sign-up streamlining: "Who are you?" is the one screen.
+"""§962 - Phase 5 of the sign-up streamlining: "Who are you?" is the one screen.
 
 D15: owed Terms are a tick on the step, above Next; Next refuses without it
 and sends the accept before the step is left; the Terms card is held while

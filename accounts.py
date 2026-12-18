@@ -222,7 +222,7 @@ class Listener:
         }
 
 
-#: Where Sign in with Apple's Hide My Email addresses live (§959, D10).
+#: Where Sign in with Apple's Hide My Email addresses live (§960, D10).
 RELAY_DOMAIN = "privaterelay.appleid.com"
 
 
@@ -571,7 +571,7 @@ class AccountStore:
             for ddl in (
                 "ALTER TABLE identities ADD COLUMN token TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE identities ADD COLUMN token_client TEXT NOT NULL DEFAULT ''",
-                # §959: Apple's own `is_private_email` claim for `email`,
+                # §960: Apple's own `is_private_email` claim for `email`,
                 # kept at sign-in; it travels with the address it describes.
                 "ALTER TABLE identities ADD COLUMN private_email INTEGER NOT NULL DEFAULT 0",
             ):
@@ -1521,7 +1521,7 @@ class AccountStore:
         )
 
     def email_private_relay(self, user_id: str) -> bool:
-        """Whether this account's email is an Apple relay address (§959,
+        """Whether this account's email is an Apple relay address (§960,
         D10): Apple's own claim, kept at sign-in, where there is one; the
         address's suffix for accounts made before it was kept. Never raises:
         a store that fails says False, and the address is shown as before."""
@@ -1542,7 +1542,7 @@ class AccountStore:
 
     def relay_user_ids(self) -> set[str]:
         """Every account whose email is an Apple relay address, by the same
-        test as `email_private_relay`: the admin's tags and counts (§959)."""
+        test as `email_private_relay`: the admin's tags and counts (§960)."""
         rows = self._conn().execute(
             "SELECT a.user_id FROM accounts a WHERE a.email != '' AND"
             " (a.email LIKE ? OR EXISTS (SELECT 1 FROM identities i"
@@ -1552,7 +1552,7 @@ class AccountStore:
         return {r[0] for r in rows}
 
     def _fill_display_name(self, user_id: str, display_name: str) -> None:
-        """A provider's name for an account that has none (§959, D9): never
+        """A provider's name for an account that has none (§960, D9): never
         over one somebody already has, typed or sent before."""
         if display_name:
             self._conn().execute(
@@ -1610,7 +1610,7 @@ class AccountStore:
 
     def link_only(self, user_id: str) -> bool:
         """Whether the emailed one-tap link (§950) is this account's only way
-        in (§960): an account with an address, no password, no Google or
+        in (§961): an account with an address, no password, no Google or
         Apple, and not a table demo. Its status is not asked: a waitlisted
         account is reached the same way. Never raises: a store that fails
         says False, which links and moves nothing."""
@@ -1630,7 +1630,7 @@ class AccountStore:
             return False
 
     def made_by_provider(self, user_id: str) -> bool:
-        """Whether this account was made by Google or Apple (§960, D13): a
+        """Whether this account was made by Google or Apple (§961, D13): a
         provider identity and no password. The accounts "Find my account"
         is offered to. Never raises."""
         try:
@@ -1658,7 +1658,7 @@ class AccountStore:
     def move_identities(self, from_user: str, to_user: str,
                         providers: tuple = ("apple", "google")) -> int:
         """Move these providers' identities - their kept refresh tokens with
-        them - from one account to another (§960, D13). What the move from
+        them - from one account to another (§961, D13). What the move from
         an empty Apple account onto the person's older one does; the empty
         account is deleted after, with nothing left on it to revoke."""
         if not from_user or not to_user or from_user == to_user:
@@ -1672,7 +1672,7 @@ class AccountStore:
     def likely_second_accounts(self, profile_names=None,
                                limit: int = 200) -> list[dict]:
         """Each Apple-made account beside an older account that plausibly
-        belongs to the same person (§960; the spec's Q4), for the owner to
+        belongs to the same person (§961; the spec's Q4), for the owner to
         sort out by hand - read-only, nothing is joined. `profile_names` is
         a pair of callables from the social store, or None to leave profile
         names out: names -> {lower(name): [ids]} (`people_named`), and ids
@@ -1762,7 +1762,7 @@ class AccountStore:
         is reached by `(provider, subject)`, which is the only field either
         provider guarantees.
 
-        **One exception** (§960, D12, the owner's yes): Apple, an address
+        **One exception** (§961, D12, the owner's yes): Apple, an address
         Apple says it verified (`email_verified`), not a relay address, and
         an existing account holding it whose only way in is the emailed
         one-tap link (`link_only`: no password, no Google or Apple). Then the
@@ -1772,7 +1772,7 @@ class AccountStore:
         account with a password is left alone - its owner logs in and links
         Apple in Settings - and Google is left out until asked for.
 
-        The name (§959, D9) is the token's, or the one Apple handed the app on
+        The name (§960, D9) is the token's, or the one Apple handed the app on
         the first authorization: it names a new account, and an existing one
         only where it has no name yet - never over one somebody chose.
         `private_email` is Apple's claim that `email` is a relay address,
@@ -1800,7 +1800,7 @@ class AccountStore:
             raise AuthError("No listener to attach an account to.")
 
         if not self.account(current_user_id):
-            # D12 (§960): the one address that is a key - see the docstring.
+            # D12 (§961): the one address that is a key - see the docstring.
             if (provider == "apple" and email and email_verified
                     and not private_email and not is_relay_address(email)):
                 match = self.account_for_email(email)

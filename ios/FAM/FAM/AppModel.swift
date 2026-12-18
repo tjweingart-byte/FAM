@@ -264,7 +264,7 @@ final class AppModel: ObservableObject {
             if (entry == nil || entry == .welcome) && oldValue != entry && activationOwed {
                 Task { [weak self] in await self?.checkActivation() }
             }
-            // Into the first run with the card somehow open (§957, D1): it
+            // Into the first run with the card somehow open (§958, D1): it
             // goes, and the step stays owed for "Who are you?" or the
             // welcome screen's backstop.
             if inFirstRun && owedActivation != nil {
@@ -273,13 +273,13 @@ final class AppModel: ObservableObject {
             }
         }
     }
-    /// The first run is about to be decided on this phone (§957, D2): set
+    /// The first run is about to be decided on this phone (§958, D2): set
     /// synchronously before anything can ask whether the date of birth is
     /// owed, and cleared when `beginEntry` decides. Read `inFirstRun`.
     var firstRunPending = false
     /// The first run is pending or under way on this phone, so the
     /// activation card is held: "Who are you?" is the one place the date
-    /// of birth is asked (§957, D1). `.welcome` is outside it - the card
+    /// of birth is asked (§958, D1). `.welcome` is outside it - the card
     /// stays the backstop before the first brief (the owner 12.16). The
     /// web's `inFirstRun()`.
     var inFirstRun: Bool {
@@ -292,7 +292,7 @@ final class AppModel: ObservableObject {
     /// Whether the date of birth is still owed: `/api/activation`'s answer
     /// once read (read again after every save, here or on the card), else
     /// `/api/auth/me`'s. A date answered anywhere is answered everywhere
-    /// (§957).
+    /// (§958).
     var dateOwed: Bool {
         if let found = you.activation { return found.needed == true }
         return listener?.activationNeeded == true
@@ -804,7 +804,7 @@ final class AppModel: ObservableObject {
         // moment this answer is in (§782; the owner, 12.5: yes to asking
         // all tabs at once) - it was "nothing else until the feed is on
         // screen", and a stalled feed held every tab back with it.
-        // Before `askWho` can queue `checkActivation` (§957): a phone that
+        // Before `askWho` can queue `checkActivation` (§958): a phone that
         // has not finished the first run holds the card from here, not from
         // whenever `beginEntry` gets to set `entry`.
         firstRunPending = !UserDefaults.standard.bool(forKey: Self.entryKey)
@@ -826,7 +826,7 @@ final class AppModel: ObservableObject {
         // the first run.
         if stage == .ready && (!UserDefaults.standard.bool(forKey: Self.entryKey)
                                || listener?.passwordNeeded == true) {
-            // Read first (§961, D15): owed Terms keep "Who are you?" in the
+            // Read first (§962, D15): owed Terms keep "Who are you?" in the
             // run, where its tick asks them.
             await checkTerms()
             await beginEntry(handoff: false)
@@ -1016,7 +1016,7 @@ final class AppModel: ObservableObject {
     /// The let-in link opened the app (§950): signed in with no Log In and
     /// no password, straight into the first run. Whatever the phone was
     /// signed in as before is put aside, as a sign-in does. Opened from a
-    /// new, empty Apple or Google account after "Find my account" (§960),
+    /// new, empty Apple or Google account after "Find my account" (§961),
     /// the server moved that sign-in onto the link's account (`moved`) and
     /// deleted the empty one: another account, so nothing of the old one
     /// stays on screen or on the phone, as `link` clears it.
@@ -1058,14 +1058,14 @@ final class AppModel: ObservableObject {
         let who = try await api.joinWaitlist(email: email, password: password, referral: pendingReferral,
                                              phone: phone)
         UserDefaults.standard.removeObject(forKey: Self.referralKey)
-        // `beginEntry` decides the run (§957): the card waits until it has.
+        // `beginEntry` decides the run (§958): the card waits until it has.
         firstRunPending = true
         arrive(who)
         await refreshWho()
         if stage != .ready { firstRunPending = false }
         if stage == .ready {
             nowPlaying.say("Welcome to FAM")
-            // The Terms first (§961, D15): "Who are you?" draws their tick,
+            // The Terms first (§962, D15): "Who are you?" draws their tick,
             // and the run is decided knowing they are owed.
             await checkTerms()
             await beginEntry()
@@ -1075,11 +1075,11 @@ final class AppModel: ObservableObject {
     /// After any sign-in (`postAuth`): the toast, `/api/auth/me` (whether
     /// the waitlist runs, the activation step), the first run, the Terms.
     private func afterSignIn(toast: String) async {
-        // Every sign-in runs `beginEntry`, which decides the run (§957).
+        // Every sign-in runs `beginEntry`, which decides the run (§958).
         firstRunPending = true
         await refreshWho()
         if stage == .ready && !toast.isEmpty { nowPlaying.say(toast) }
-        // The Terms before the run is decided (§961, D15): owed, they are a
+        // The Terms before the run is decided (§962, D15): owed, they are a
         // tick on "Who are you?", and the card holds while the run lasts.
         await checkTerms()
         await beginEntry()
@@ -1301,7 +1301,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Continue on the Terms card, or Next on "Who are you?" with the tick
-    /// (§961, D15): true once the Terms are agreed.
+    /// (§962, D15): true once the Terms are agreed.
     @discardableResult
     func acceptTerms() async -> Bool {
         guard let owed = termsOwed else { return true }
@@ -1369,7 +1369,7 @@ final class AppModel: ObservableObject {
     /// is asked its name and place first); then `/api/activation`, and the
     /// card if it is still owed.
     func checkActivation() async {
-        // Held through the first run (§957, D1: "Who are you?" asks the date
+        // Held through the first run (§958, D1: "Who are you?" asks the date
         // there) and through "Set your password"; tested before the read
         // and again after it (D2): a guard read before a network call says
         // nothing about the moment it returns. Failing, the step stays owed
@@ -1429,7 +1429,7 @@ final class AppModel: ObservableObject {
     func link(provider: String, idToken: String, nonce: String,
               authorizationCode: String = "", fullName: String = "") async throws {
         let before = listener?.userId
-        // The name names the account only if it has none (§959, D9).
+        // The name names the account only if it has none (§960, D9).
         let who = try await api.signIn(provider: provider, idToken: idToken, nonce: nonce,
                                        authorizationCode: authorizationCode, acceptTerms: false,
                                        fullName: fullName)

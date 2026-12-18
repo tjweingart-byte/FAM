@@ -225,7 +225,7 @@ struct SettingsView: View {
             } else {
                 SetRow(label: "FAM Ambassador code", value: "Add code") { askAmbassadorCode() }
             }
-            // A relay address reads "Apple · private email" (§959, D10).
+            // A relay address reads "Apple · private email" (§960, D10).
             SetRow(label: "Signed in as", value: model.listener?.shownEmail ?? "")
             SetRow(label: "Sign-in methods", value: methodsValue) { model.youPath.append(.signInMethods) }
             // "Set a password" whenever the account has none (§571), opening

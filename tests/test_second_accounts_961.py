@@ -1,4 +1,4 @@
-"""§960 (signup-streamlining-spec.md, phase 4): no second accounts.
+"""§961 (signup-streamlining-spec.md, phase 4): no second accounts.
 
 D12: Continue with Apple, with an address Apple verified that is not a relay
 and belongs to an account whose only way in is the emailed one-tap link,
@@ -160,7 +160,7 @@ def test_a_demo_is_never_matched(world, monkeypatch):
 def test_the_rule_and_its_exception_are_written_down():
     doc = accounts_mod.AccountStore.sign_in_with.__doc__
     assert "never a key" in doc and "One exception" in doc and "link_only" in doc
-    assert "§960" in (ROOT / "ACCOUNTS.md").read_text(encoding="utf-8")
+    assert "§961" in (ROOT / "ACCOUNTS.md").read_text(encoding="utf-8")
 
 
 # --- D13: find my account ----------------------------------------------------
@@ -188,7 +188,7 @@ def test_find_my_account_says_the_same_for_known_and_unknown_addresses(
 
 
 def _wait_for(sent, n=1):
-    """The mail goes off the request (§960), so a moment may pass."""
+    """The mail goes off the request (§961), so a moment may pass."""
     import time
     for _ in range(200):
         if len(sent) >= n:

@@ -129,7 +129,7 @@ struct ProviderButtons: View {
 
     // MARK: Both
 
-    /// Apple's name for the person, given and family (§959, D9). Apple
+    /// Apple's name for the person, given and family (§960, D9). Apple
     /// sends it on the first authorization only, and never in the token, so
     /// this is the one moment FAM can have it; "" every other time.
     static func fullName(_ parts: PersonNameComponents?) -> String {

@@ -349,11 +349,11 @@ struct IdentityView: View {
     @State private var filled = false
     @State private var textAsk: TextAsk?
     /// The first run's optional FAM Ambassador code (§648), behind "Have a
-    /// FAM Ambassador code?" (§961, D16): for a few people, so it never
+    /// FAM Ambassador code?" (§962, D16): for a few people, so it never
     /// pushes a required field down for everyone.
     @State private var ambassadorCode = ""
     @State private var ambassadorOpen = false
-    /// The Terms, owed during the first run (§961, D15): a tick above Next,
+    /// The Terms, owed during the first run (§962, D15): a tick above Next,
     /// the same sentence and links as the card, never a card over the form.
     @State private var termsTicked = false
     @State private var termsMissing = false
@@ -363,7 +363,7 @@ struct IdentityView: View {
     /// The date of birth, asked here on the first run while the activation
     /// step is owed (§950, the web's `#identityBirthField`): one screen, not
     /// "A few things before you start" after DailyFAM.
-    /// Read live from `/api/activation`'s answer, never copied (§957): a
+    /// Read live from `/api/activation`'s answer, never copied (§958): a
     /// date answered anywhere - here or on the card - makes the field go
     /// and unblocks Next. Only that answer opens the field, never
     /// `/api/auth/me`'s flag alone: the field and the counting notice it
@@ -417,7 +417,7 @@ struct IdentityView: View {
         let avatar = pendingAvatar ?? you.avatar
         let soft = developing && !reduceMotion
         return VStack(alignment: .leading, spacing: 0) {
-            // Its label goes with the lede while the date is owed (§961, the
+            // Its label goes with the lede while the date is owed (§962, the
             // owner: "Drop the card's label"): the notice's room.
             if ledeShown {
                 Text("How friends will see you")
@@ -426,7 +426,7 @@ struct IdentityView: View {
                     .padding(.bottom, 7)
             }
             HStack(spacing: 12) {
-                // The one avatar (§961, D16): a tap is `pickAvatar`, as the
+                // The one avatar (§962, D16): a tap is `pickAvatar`, as the
                 // picture row's is on Edit profile.
                 Button { flow.start(hasPicture: !avatar.isEmpty) } label: {
                     Group {
@@ -478,7 +478,7 @@ struct IdentityView: View {
                 .accessibilityHidden(true)
             }
             .padding(.horizontal, 12)
-            // Shorter while the date is owed (§961), as the web's
+            // Shorter while the date is owed (§962), as the web's
             // `.id-card-tight`: the counting notice's room.
             .padding(.vertical, ledeShown ? 12 : 9)
             // A floor, never a height: large text grows it (`large-text`).
@@ -499,7 +499,7 @@ struct IdentityView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
             } else {
-                // The first run's one header (D3, §958): the run's own count,
+                // The first run's one header (D3, §959): the run's own count,
                 // no back - this is the first signed-in step on every run
                 // (D7) - and forward once the step may go on (D4).
                 let run = model.door.signedInSteps
@@ -510,7 +510,7 @@ struct IdentityView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     heading
-                    // One avatar (§961, D16): on the first run the card's
+                    // One avatar (§962, D16): on the first run the card's
                     // face is the photo control; Edit profile keeps its row.
                     if !editing { idCard } else { pictureRow }
                     nameField
@@ -527,10 +527,10 @@ struct IdentityView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             dock
-            // The way out (D7, §958): somebody signed in to the wrong
+            // The way out (D7, §959): somebody signed in to the wrong
             // account is not stuck on a required form.
             if !editing { FirstRunSignedInAs().padding(.bottom, 4) }
-            // D13 (§960): an Apple or Google account that is somebody's
+            // D13 (§961): an Apple or Google account that is somebody's
             // second finds the first, before anything is typed here.
             if !editing { FindMyAccountLine().padding(.horizontal, 40) }
         }
@@ -568,7 +568,7 @@ struct IdentityView: View {
             Text(editing ? "Edit profile" : "Who are you?")
                 .font(FAMFont.heading(20, .semibold))
                 .foregroundStyle(FAMColor.text)
-                // No lede while the date is owed (§961, the owner: "Hide
+                // No lede while the date is owed (§962, the owner: "Hide
                 // lede when date owed"): its room keeps the help line and
                 // the counting notice in view on the smallest phone.
                 .padding(.bottom, ledeShown ? 0 : 14)
@@ -829,7 +829,7 @@ struct IdentityView: View {
     private var birthBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             FieldLabel(text: "Date of birth", required: true)
-            // Wheels in a small sheet (§961, D18), as a moment's time is
+            // Wheels in a small sheet (§962, D18), as a moment's time is
             // picked: "Select your birthday" until one is chosen and Done.
             Button { choosingBirth = true } label: {
                 HStack {
@@ -860,7 +860,7 @@ struct IdentityView: View {
                 .environment(\.colorScheme, .dark)
             }
             // The help and the counting notice directly under the field,
-            // their words the server's and unchanged (§961, D17).
+            // their words the server's and unchanged (§962, D17).
             if !birthHelp.isEmpty {
                 Text(birthHelp)
                     .font(FAMFont.body(10.5))
@@ -899,7 +899,7 @@ struct IdentityView: View {
                 birthGone = answer.message ?? "We've deleted your account."
                 return false
             }
-            // The answer read again: `birthOwed` follows it (§957).
+            // The answer read again: `birthOwed` follows it (§958).
             _ = await you.loadActivation()
             return true
         } catch {
@@ -921,7 +921,7 @@ struct IdentityView: View {
     @ViewBuilder
     private var ambassadorBlock: some View {
         if !ambassadorOpen && ambassadorCode.isEmpty {
-            // Behind its link (§961, D16): the same field and the same
+            // Behind its link (§962, D16): the same field and the same
             // `saveAmbassador` once opened.
             Button { ambassadorOpen = true } label: {
                 Text("Have a FAM Ambassador code?")
@@ -972,7 +972,7 @@ struct IdentityView: View {
             Text("Account").monoLabel(10, color: FAMColor.copper, tracking: 1.6)
                 .padding(.top, 22)
                 .padding(.bottom, 8)
-            // A relay address reads "Apple · private email" (§959, D10).
+            // A relay address reads "Apple · private email" (§960, D10).
             SetRow(label: "Signed in as", value: model.listener?.shownEmail ?? "")
             SetRow(label: PasswordChange.label(you.account)) {
                 PasswordChange.open(model: model, account: you.account, ask: $textAsk)
@@ -1004,7 +1004,7 @@ struct IdentityView: View {
         }
     }
 
-    /// The Terms' tick (§961, D15): `TermsSentence`, the card's words and
+    /// The Terms' tick (§962, D15): `TermsSentence`, the card's words and
     /// links, refused by Next as a missing name is, sent before leaving.
     private var termsTick: some View {
         Button {
@@ -1038,7 +1038,7 @@ struct IdentityView: View {
         handle = p?.handle ?? ""
         place = PlaceDraft(saved: you.prefs?.location)
         // Read fresh when the date may be owed; the field, its help and its
-        // notice then follow `you.activation` (§957).
+        // notice then follow `you.activation` (§958).
         if !editing && model.dateOwed { _ = await you.loadActivation() }
         if !editing, let owed = you.activation, owed.needed == true {
             if let b = owed.birthDate, !b.isEmpty,
@@ -1065,7 +1065,7 @@ struct IdentityView: View {
         }
         options = rows
         picked = Array(shown.map(\.id).prefix(maxInterests))
-        // The keyboard only for an empty name (D19, §959): a name Apple sent
+        // The keyboard only for an empty name (D19, §960): a name Apple sent
         // or one saved before is there to read, and a keyboard over a
         // filled form hides the fields that are not.
         if !editing && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -1105,7 +1105,7 @@ struct IdentityView: View {
                 saving = false
                 return
             }
-            // The Terms agreed before the step is left (§961, D15): the
+            // The Terms agreed before the step is left (§962, D15): the
             // tick sent with the version owed, as the card's Continue does.
             if termsOwed {
                 guard await model.acceptTerms() else {
@@ -1173,7 +1173,7 @@ struct IdentityView: View {
         }
         Task {
             // The date of birth is not skipped (§950): it is the one answer
-            // the activation step requires. Nor are owed Terms (§961).
+            // the activation step requires. Nor are owed Terms (§962).
             guard await saveBirth() else { return }
             if termsOwed { guard await model.acceptTerms() else { return } }
             // A failed save is said and the step stays (`skipIdentity`).
@@ -2310,7 +2310,7 @@ struct InterestsView: View {
     }
 }
 
-/// The date of birth on wheels (§961, D18): month, day and year, opening on
+/// The date of birth on wheels (§962, D18): month, day and year, opening on
 /// a year in the middle of FAM's audience rather than today - a calendar
 /// that opens on today is the slowest way to enter a birth year. Nothing is
 /// set until Done: an untouched picker is not an answer.

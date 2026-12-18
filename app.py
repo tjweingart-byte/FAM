@@ -2262,11 +2262,11 @@ def _link_sent_words(sent: bool) -> str:
             "your \"you're in\" email and you're signed in.")
 
 
-# --- one person, one account (§960, D13) ----------------------------------
+# --- one person, one account (§961, D13) ----------------------------------
 
 def _account_empty_reason(user_id: str) -> str:
     """"" when this account holds nothing of anybody's, else what it holds,
-    as a phrase for the refusal (§960): the one test "empty" means, so the
+    as a phrase for the refusal (§961): the one test "empty" means, so the
     move from a new Apple or Google account onto an older one never merges
     or loses anything. No plays, no topics chosen, no follows or friends
     beyond the inviter's own, no messages beyond the inviter, no purchase,
@@ -2319,7 +2319,7 @@ def _not_movable_words(reason: str) -> str:
             f"to another one here. {_help_words()}")
 
 
-#: "Find my account" (§960, D13), per account an hour: an address is asked
+#: "Find my account" (§961, D13), per account an hour: an address is asked
 #: about a few times, never tried down a list.
 FIND_ACCOUNT_PER_HOUR = 5
 _find_account_asked: dict[str, list[float]] = {}
@@ -2345,7 +2345,7 @@ def _may_find_account(user_id: str) -> str:
 
 @app.post("/api/auth/find-account")
 async def auth_find_account(req: FindAccount, request: Request) -> dict:
-    """"Already joined with an email? Find my account" (§960, D13): from a
+    """"Already joined with an email? Find my account" (§961, D13): from a
     new account made by Apple or Google, and empty, mail the address's
     existing one-tap link (`_email_sign_in_link`). Opening it on this phone
     moves the sign-in onto that account (`_move_onto`).
@@ -2379,7 +2379,7 @@ async def auth_find_account(req: FindAccount, request: Request) -> dict:
 
 
 def _move_onto(old_user: str, target: str) -> bool:
-    """The move (§960, D13): the empty account's Apple or Google identity,
+    """The move (§961, D13): the empty account's Apple or Google identity,
     its kept refresh token with it, onto the account the link opened, then
     the empty account deleted - nothing is left on it to revoke, and its
     sessions end with it. True when the move was made."""
@@ -2393,7 +2393,7 @@ def _move_onto(old_user: str, target: str) -> bool:
     if not moved:
         return False
     erase_listener(old_user)
-    log.info("moved %d sign-in(s) onto an older account (§960)", moved)
+    log.info("moved %d sign-in(s) onto an older account (§961)", moved)
     return True
 
 
@@ -3376,7 +3376,7 @@ class ProviderRequest(BaseModel):
     #: sends it (`old-clients`).
     invite_visit: str = Field("", max_length=40)
     #: The name Apple hands the app (or the web's Apple page) on the first
-    #: authorization only, as given and family name (§959, D9). Apple's
+    #: authorization only, as given and family name (§960, D9). Apple's
     #: identity token never carries it. Used for a new account, or one with
     #: no name yet; cleaned as a typed name is; never over a name. Optional:
     #: an installed client that does not send it signs in as before.
@@ -3511,7 +3511,7 @@ def _first_run(user_id: str, step: str) -> None:
 
 
 def _email_private_relay(listener) -> bool:
-    """The account's email is an Apple relay address (§959, D10): a client
+    """The account's email is an Apple relay address (§960, D10): a client
     says "Apple · private email" instead of drawing it as theirs. Never
     raises; a guest is False."""
     if listener is None or not listener.is_authenticated or not listener.email:
@@ -3521,10 +3521,10 @@ def _email_private_relay(listener) -> bool:
 
 def _auth_me_body(listener) -> dict:
     return {**listener.as_dict(), "waitlist": settings.waitlist,
-            # Hide My Email (§959, D10): the address reaches them, but is not
+            # Hide My Email (§960, D10): the address reaches them, but is not
             # "your email" to show. An old client ignores it.
             "email_private_relay": _email_private_relay(listener),
-            # Made by Apple or Google with no password (§960, D13): the
+            # Made by Apple or Google with no password (§961, D13): the
             # account "Already joined with an email? Find my account" is
             # offered to. An old client ignores it.
             "joined_with_provider": _joined_with_provider(listener),
@@ -3851,7 +3851,7 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
             # the app was handed (D9).
             display_name=verified.name or req.full_name,
             private_email=verified.is_private_relay,
-            # D12 (§960): only an address Apple verified may find an account.
+            # D12 (§961): only an address Apple verified may find an account.
             email_verified=verified.email_verified,
             current_user_id=_require_listener(request))
     except accounts_mod.AuthError as exc:
@@ -3886,9 +3886,9 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
             # switched off by its owner tomorrow, so nothing should promise to
             # reach somebody there.
             "private_relay": verified.is_private_relay,
-            # The account's address, which may not be this token's (§959).
+            # The account's address, which may not be this token's (§960).
             "email_private_relay": _email_private_relay(listener),
-            # "Find my account" is offered on the next screen (§960).
+            # "Find my account" is offered on the next screen (§961).
             "joined_with_provider": _joined_with_provider(listener),
             **_maybe_token(request, token, req.want_token)}
 
@@ -4505,7 +4505,7 @@ async def account_read(request: Request) -> dict:
     return {
         "user_id": user,
         "email": account.get("email", ""),
-        # Hide My Email (§959, D10): drawn as "Apple · private email".
+        # Hide My Email (§960, D10): drawn as "Apple · private email".
         "email_private_relay": bool(account.get("email"))
                                and ACCOUNTS.email_private_relay(user),
         "phone": account.get("phone", ""),
@@ -8692,7 +8692,7 @@ async def auth_link(req: LinkSignIn, request: Request) -> dict:
     other account it is no way in, and says how that account signs in. The
     free month is stamped as the link always has (`old-clients`).
 
-    **Opened by a new account made with Apple or Google** (§960, D13, "Find
+    **Opened by a new account made with Apple or Google** (§961, D13, "Find
     my account"): when the link's account is link-only and this one is
     empty, the sign-in moves onto the link's account (`_move_onto`), this
     one is deleted, and the phone is signed in to the older account -
@@ -8752,7 +8752,7 @@ async def claim_free_month(code: str, request: Request):
     claims the month again: it is never a standing way in.
 
     Opened in a browser signed in to a new, empty account made with Google
-    or Apple, it moves that sign-in onto the link's account (§960, D13), as
+    or Apple, it moves that sign-in onto the link's account (§961, D13), as
     `/api/auth/link` does in the app.
     """
     current = _listener(request)
@@ -13130,7 +13130,7 @@ async def write_preferences(req: PreferenceRequest, request: Request):
             EVENTS.record(topics_mod.Event(
                 user, "pick", topic, "",
                 topics_mod.tags_for_id(topic, topic)))
-        # The topics saved (§962): the first time an account saves a list
+        # The topics saved (§963): the first time an account saves a list
         # with something in it, or ends its run (`intro_done`) with the
         # list it has, even none - the topics step passed, from any client.
         # Set once; Settings' editor later moves nothing.
@@ -16738,7 +16738,7 @@ async def set_me(req: PersonRequest, request: Request):
                                   avatar=req.avatar)
     except social_mod.SocialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    # "Who are you?" saved (§962): the first time an account has a name
+    # "Who are you?" saved (§963): the first time an account has a name
     # and an @handle, from any client. Set once, so Edit profile later
     # moves nothing.
     if _has_account(request):
@@ -23102,7 +23102,7 @@ async def admin_waitlist(request: Request) -> dict:
         rows.append({"user_id": row["user_id"], "place": row["place"],
                      "name": profile["name"] or row["display_name"],
                      "handle": profile["handle"], "email": row["email"],
-                     # An Apple relay address (§959, D10): tagged, so the
+                     # An Apple relay address (§960, D10): tagged, so the
                      # name and @handle say who it is.
                      "relay": row["user_id"] in relay,
                      "invites": row["invites"],
@@ -23142,7 +23142,7 @@ async def admin_waitlist(request: Request) -> dict:
 
 @app.get("/api/admin/second-accounts")
 async def admin_second_accounts(request: Request) -> dict:
-    """Likely second accounts (§960): each Apple-made account beside an
+    """Likely second accounts (§961): each Apple-made account beside an
     older one that may be the same person, for the owner to sort out by
     hand. Read-only; nothing is joined or cleaned up. Admin only."""
     _require_admin(request)
@@ -23250,7 +23250,7 @@ def _admin_funnel() -> dict:
                      # steps are unknown, not missing.
                      "untracked": a["let_in_at"] < since,
                      # Let in before the two steps inside the app were
-                     # stamped (§962): those two are unknown, not missing.
+                     # stamped (§963): those two are unknown, not missing.
                      "inside_untracked": a["let_in_at"] < steps_since,
                      "reminder": reminders.get(a["user_id"])})
     open_visits = []
@@ -23287,7 +23287,7 @@ def _admin_funnel() -> dict:
             "app_opened": sum(1 for a in tracked if a["opened_at"]),
             "listen_started": len(started),
             "listen_completed": sum(1 for a in tracked if a["listen_completed_at"]),
-            # The two inside the app (§962), over those let in since then.
+            # The two inside the app (§963), over those let in since then.
             "profile_saved": sum(1 for a in tracked
                                  if a["let_in_at"] >= steps_since and a["profile_saved_at"]),
             "topics_saved": sum(1 for a in tracked
@@ -23317,7 +23317,7 @@ def _admin_funnel() -> dict:
 
 def _cohort(accounts: list[dict], steps_since: float) -> dict:
     """One window's let-in accounts: how far they got, and the median time
-    from first open to first listen (§962). The two steps inside the app
+    from first open to first listen (§963). The two steps inside the app
     are counted over the accounts let in since they were stamped."""
     started = [a for a in accounts if a["listen_started_at"]]
     inside = [a for a in accounts if a["let_in_at"] >= steps_since]
@@ -23340,7 +23340,7 @@ def _cohort(accounts: list[dict], steps_since: float) -> dict:
 
 
 def _funnel_releases(tracked: list[dict], steps_since: float) -> dict:
-    """Before and after each release the admin marked (§962, the spec's
+    """Before and after each release the admin marked (§963, the spec's
     phase 6): the stamped let-in accounts cut into windows by the date each
     was let in, one cohort per window. A window is the people let in while
     that release was the newest; somebody let in just before a release and
@@ -23371,7 +23371,7 @@ class ReleaseMark(BaseModel):
 
 @app.post("/api/admin/waitlist/release")
 async def admin_mark_release(req: ReleaseMark, request: Request) -> dict:
-    """Mark when a release reached people (§962): the funnel compares the
+    """Mark when a release reached people (§963): the funnel compares the
     accounts let in before and after it. The same label moves its date.
     Admin only (404 otherwise)."""
     _require_admin(request)
@@ -23384,7 +23384,7 @@ async def admin_mark_release(req: ReleaseMark, request: Request) -> dict:
 
 @app.delete("/api/admin/waitlist/release")
 async def admin_unmark_release(label: str, request: Request) -> dict:
-    """Take a marked release away (§962). Admin only."""
+    """Take a marked release away (§963). Admin only."""
     _require_admin(request)
     FIRST_RUN.unmark_release(label)
     return {"releases": FIRST_RUN.releases()}

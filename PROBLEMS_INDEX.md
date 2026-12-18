@@ -946,10 +946,10 @@ and `limit` = Lines.
 | 57283 | 21 | 953. A playlist's page opens on its details (2026-12-18) |
 | 57304 | 84 | 954. The Queue moves by hand: drag to reorder, swipe left to remove, swipe right to queue (2026-12-18) |
 | 57388 | 13 | 955. The lock screen shows the episode's picture (2026-12-18) |
-| 57401 | 27 | 956. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18) |
-| 57428 | 63 | 957. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18) |
-| 57491 | 84 | 958. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18) |
-| 57575 | 62 | 959. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18) |
-| 57637 | 101 | 960. Signup streamlining, phase 4: no second accounts (2026-12-18) |
-| 57738 | 107 | 961. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18) |
-| 57845 | 60 | 962. Signup streamlining, phase 6: measure (2026-12-18) |
+| 57401 | 27 | 957. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18) |
+| 57428 | 63 | 958. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18) |
+| 57491 | 84 | 959. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18) |
+| 57575 | 62 | 960. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18) |
+| 57637 | 101 | 961. Signup streamlining, phase 4: no second accounts (2026-12-18) |
+| 57738 | 107 | 962. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18) |
+| 57845 | 60 | 963. Signup streamlining, phase 6: measure (2026-12-18) |

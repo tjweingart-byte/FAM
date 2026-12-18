@@ -726,7 +726,7 @@ class SocialStore:
         return out
 
     def people_named(self, names) -> dict[str, list[str]]:
-        """lower(name) -> the ids whose profile carries that name (§960, the
+        """lower(name) -> the ids whose profile carries that name (§961, the
         admin's likely second accounts). Names asked about only."""
         wanted = sorted({str(n).strip().lower() for n in names if str(n or "").strip()})
         out: dict[str, list[str]] = {}

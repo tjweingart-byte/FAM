@@ -82,7 +82,7 @@ def test_sign_up_has_three_steps_and_find_your_friends_is_not_one():
     # first run. Who you are goes straight on to the interests.
     assert "static let count = 3" in swift("Views/YouParts.swift")
     edit = swift("Views/ProfileEdit.swift")
-    # §958: "Who are you?" counts from the run (`FirstRunHeader`), not a
+    # §959: "Who are you?" counts from the run (`FirstRunHeader`), not a
     # fixed "Step 2 of 3"; `InterestsView` keeps its own marks.
     assert "StepMarks(step: 2)" not in edit and "StepMarks(step: 3)" in edit
     assert "FirstRunHeader(steps: run, at: run.firstIndex(of: .profile)," in edit

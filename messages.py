@@ -411,7 +411,7 @@ class MessageStore:
         return [Message(*r) for r in rows]
 
     def talked_with(self, user_id: str) -> set[str]:
-        """Everybody this listener has a message to or from (§960, the
+        """Everybody this listener has a message to or from (§961, the
         "empty" test), a group counted by its id. Raises on a store that
         fails, so the caller refuses rather than moves."""
         if not user_id:

@@ -42,7 +42,7 @@ def test_first_run_stamps_each_step_once(tmp_path):
     # A fresh store on the same database still keeps the first time.
     again = invites_mod.FirstRun(store.accounts)
     assert not again.stamp("u1", "opened", at=40)
-    # §962 added the two steps inside the app.
+    # §963 added the two steps inside the app.
     assert again.get("u1") == {"opened_at": 10, "profile_saved_at": 0, "topics_saved_at": 0,
                                "listen_started_at": 30, "listen_completed_at": 0}
     assert not store.stamp("u1", "nonsense")
@@ -277,7 +277,7 @@ def test_the_run_ends_on_the_welcome_screen_and_its_one_button():
 
 def test_owed_cards_still_come_before_the_first_brief():
     model = _swift("AppModel.swift")
-    # §957: the guard is `!inFirstRun`, which leaves `.welcome` outside the
+    # §958: the guard is `!inFirstRun`, which leaves `.welcome` outside the
     # first run, so the card is still the backstop before the first brief.
     assert "activationOwed && stage == .ready && !inFirstRun && owedActivation == nil" in model
     assert "case .welcome, nil: return false" in model

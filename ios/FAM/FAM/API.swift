@@ -156,7 +156,7 @@ final class FAMAPI: @unchecked Sendable {
         return who
     }
 
-    /// "Already joined with an email? Find my account" (§960, D13): from an
+    /// "Already joined with an email? Find my account" (§961, D13): from an
     /// account made with Apple or Google, the address's own one-tap link is
     /// mailed to it. The server's one sentence comes back whether or not
     /// the address has an account; an account that is not empty is a 409
@@ -200,7 +200,7 @@ final class FAMAPI: @unchecked Sendable {
                                    "accept_terms": acceptTerms, "want_token": true]
         if !authorizationCode.isEmpty { body["authorization_code"] = authorizationCode }
         // The name Apple hands the app on the first authorization only
-        // (`full_name`, §959, D9): its token never carries one.
+        // (`full_name`, §960, D9): its token never carries one.
         if !fullName.isEmpty { body["full_name"] = String(fullName.prefix(200)) }
         // The invite code a waitlist link carried (`referral_code`).
         if !referral.isEmpty { body["referral_code"] = String(referral.prefix(64)) }
@@ -1039,20 +1039,20 @@ struct Listener: Decodable, Equatable {
     /// A table demo's dummy account (§847): the simplified app. nil from an
     /// older server.
     let demo: Bool?
-    /// The email is an Apple relay address, Hide My Email (§959, D10):
+    /// The email is an Apple relay address, Hide My Email (§960, D10):
     /// `/api/auth/me` and a sign-in's answer. nil from an older server.
     let emailPrivateRelay: Bool?
-    /// Made by Apple or Google with no password (§960, D13): offered "Find
+    /// Made by Apple or Google with no password (§961, D13): offered "Find
     /// my account". `/api/auth/me` only; nil from an older server.
     let joinedWithProvider: Bool?
     /// The let-in link moved this phone's new Apple or Google sign-in onto
-    /// the link's older account (§960): `/api/auth/link` only.
+    /// the link's older account (§961): `/api/auth/link` only.
     let moved: Bool?
 
     /// Waiting for a place while the waitlist runs (`waitlist.WAITLISTED`).
     var waitlisted: Bool { status == "waitlisted" }
 
-    /// The email as "Signed in as" draws it (§959, D10): a relay address
+    /// The email as "Signed in as" draws it (§960, D10): a relay address
     /// reaches the account but is nobody's own, so it reads "Apple · private
     /// email". The suffix answers for an older server's reply.
     var shownEmail: String {
@@ -2273,7 +2273,7 @@ struct AccountInfo: Decodable {
     /// Settings' rows: "Signed in as", the first run's name, and the
     /// activation answers (§411) - theirs, shown to them only.
     let email: String?
-    /// Hide My Email (§959, D10). nil from an older server.
+    /// Hide My Email (§960, D10). nil from an older server.
     let emailPrivateRelay: Bool?
     let phone: String?
     let displayName: String?
@@ -5262,7 +5262,7 @@ struct FollowMixAnswer: Decodable {
     let made: Bool?
 }
 
-/// `/api/auth/find-account`'s answer (§960): the one sentence it says.
+/// `/api/auth/find-account`'s answer (§961): the one sentence it says.
 struct FoundAccount: Decodable {
     let detail: String
 }

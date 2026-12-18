@@ -90,7 +90,7 @@ struct FirstBriefView: View {
     private var inviter: EntryPerson? { answer?.inviter }
     private var brief: EntryBrief? { answer?.brief }
 
-    /// The run that ended here (§958): its marks, all full, and its back.
+    /// The run that ended here (§959): its marks, all full, and its back.
     private var run: [DoorModel.Step] {
         model.door.finished.map(DoorModel.steps(for:)) ?? []
     }
@@ -107,7 +107,7 @@ struct FirstBriefView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // The first run's one header (D3, §958): no forward - Play is the
+            // The first run's one header (D3, §959): no forward - Play is the
             // only action here (the owner 12.16).
             FirstRunHeader(steps: run, at: nil, back: back)
                 .padding(.horizontal, -22)

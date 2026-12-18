@@ -1,4 +1,4 @@
-"""§962 - Phase 6 of the sign-up streamlining: measure.
+"""§963 - Phase 6 of the sign-up streamlining: measure.
 
 `invites.FirstRun` gains two stamps inside the app, "Who are you?" saved
 (`/api/me`) and the topics saved (`/api/preferences` with a list), so the

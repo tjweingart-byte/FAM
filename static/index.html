@@ -3390,7 +3390,7 @@
   .entry-lede{ font-size:13px; line-height:1.55; color:var(--text-muted);
     margin:14px 0 26px; }
   .entry-h.id-no-lede{ margin-bottom:14px; }
-  /* Shorter while the date is owed (§961): the counting notice's room. */
+  /* Shorter while the date is owed (§962): the counting notice's room. */
   .id-card.id-card-tight{ min-height:68px; padding:9px 12px; margin-bottom:12px; }
   .entry-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:20px;
     color:var(--text); line-height:1.2; }
@@ -3500,7 +3500,7 @@
     background:var(--copper); color:var(--ink); display:flex; align-items:center; justify-content:center;
     font-family:'Bricolage Grotesque', sans-serif; font-weight:700; font-size:21px; }
   .id-card-av:empty{ background:var(--border); }
-  /* The face is the photo control (§961, D16): 50px, a camera badge. */
+  /* The face is the photo control (§962, D16): 50px, a camera badge. */
   .id-card-face{ position:relative; flex:none; cursor:pointer; border-radius:50%; }
   .id-card-face .pf-cam{ width:20px; height:20px; right:-4px; bottom:-2px; }
   .id-card-face:focus-visible{ outline:2px solid var(--copper); outline-offset:3px; }
@@ -3579,7 +3579,7 @@
     min-height:44px; min-width:44px; display:flex; align-items:center; justify-content:center;
     font:600 12.5px 'Geist', sans-serif; padding:0; }
   .ob-back[hidden], .ob-skip[hidden]{ visibility:hidden; display:flex; pointer-events:none; }
-  /* Skip or forward, one corner (§958): the hidden one takes no room. */
+  /* Skip or forward, one corner (§959): the hidden one takes no room. */
   .ob-corner{ display:flex; justify-content:flex-end; min-width:44px; min-height:44px; }
   .ob-corner .ob-skip[hidden], .ob-fwd[hidden]{ display:none; }
   .ob-fwd{ background:none; border:0; color:var(--text); cursor:pointer; padding:0;
@@ -5992,7 +5992,7 @@
           </div>
           <div class="ob-corner">
             <button type="button" class="ob-skip" id="obSkip" onclick="Onboarding.skip()">Skip</button>
-            <!-- Forward (§958, D4): the step's own big button by another
+            <!-- Forward (§959, D4): the step's own big button by another
                  route, shown only when the step may go on; it takes Skip's place. -->
             <button type="button" class="ob-fwd" id="obFwd" onclick="Onboarding.forward()" aria-label="Next" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
           </div>
@@ -6330,7 +6330,7 @@
             <!-- How friends will see them, drawn from what they type and
                  nothing else (sign-up motion 10A, §723): the first run only. -->
             <div class="id-card-kicker" data-first-run>How friends will see you</div>
-            <!-- One avatar (§961, D16): the card's face is the photo control on
+            <!-- One avatar (§962, D16): the card's face is the photo control on
                  the first run; the separate picture row below is Edit
                  profile's alone. -->
             <div class="id-card" id="identityCard" data-first-run>
@@ -6387,7 +6387,7 @@
               <div class="id-note" id="identityBirthHelp"></div>
               <div class="id-note" id="identityBirthNotice"></div>
             </div>
-            <!-- Where they are (after the date of birth since §961, D16:
+            <!-- Where they are (after the date of birth since §962, D16:
                  name, @handle, date of birth, place): one box (§704, a tester's ask - "so you don't
                  have to type in three boxes"). Typing a town lists the places
                  it could be (`/api/places/suggest`); picking one fills the
@@ -6430,7 +6430,7 @@
             <!-- A FAM Ambassador code (§648, the owner's 11.17 notes): the
                  first run after being let in is where a new ambassador says
                  so. Optional; Settings has the same row for later. -->
-            <!-- Behind a link since §961 (D16): the same field, opened by it. -->
+            <!-- Behind a link since §962 (D16): the same field, opened by it. -->
             <div class="entry-skip id-amb-link" id="identityAmbassadorLink" role="button" tabindex="0"
                  onclick="openIdentityAmbassador()" hidden>Have a FAM Ambassador code?</div>
             <div class="auth-field" id="identityAmbassadorField" hidden>
@@ -6476,7 +6476,7 @@
           </div>
         </div>
         <div class="entry-dock">
-          <!-- Owed Terms on the first run (§961, D15): a tick here, above
+          <!-- Owed Terms on the first run (§962, D15): a tick here, above
                Next (in the dock; the door carries it into its own dock while
                it hosts the form), instead of a card over the step. Next refuses without
                it as it refuses a missing name; the words are the Terms
@@ -6489,7 +6489,7 @@
                   onclick="saveIdentity()">Next</button>
           <div class="entry-skip" id="identitySkip" role="button" aria-disabled="true"
                onclick="skipIdentity()">Skip for now</div>
-          <!-- D13 (§960): an account made by Google or Apple only. -->
+          <!-- D13 (§961): an account made by Google or Apple only. -->
           <div class="entry-skip" id="identityFindAccount" role="button" hidden
                onclick="findMyAccount()">Already joined with an email? <b>Find my account</b></div>
           <div class="id-note" id="identityFindNote" role="status" aria-live="polite" hidden></div>
@@ -11560,7 +11560,7 @@
     if(id === "myfam") setTimeout(leaveHeardTiles, how === "tab" || !Motion.on() ? 0 : Motion.DUR.flight);
     // The activation step held through sign-up's steps opens after them.
     releaseActivation(id);
-    // And the Terms card, held the same way (§961, D15).
+    // And the Terms card, held the same way (§962, D15).
     releaseTerms(id);
   }
 
@@ -13104,7 +13104,7 @@
   // Sign-up ticks the box. An account that never did (Google or Apple, an
   // older release) or agreed to an older version is asked once here.
   var TERMS = null;            // `/api/consent`'s "terms" block
-  //: Owed, but held while the first run is under way (§961, D15): the
+  //: Owed, but held while the first run is under way (§962, D15): the
   //: tick on "Who are you?" asks it there, and the card opens only if the
   //: run ends with it still owed - never on top of a first-run step.
   var termsHeld = false;
@@ -13182,7 +13182,7 @@
     if(!(AUTH && AUTH.authenticated && AUTH.activation_needed)) return Promise.resolve(null);
     if(inFirstRun()){ activationPending = true; return Promise.resolve(null); }
     return loadActivation().then(function(d){
-      // Tested again after the read (§957, D2): a first-run screen opened
+      // Tested again after the read (§958, D2): a first-run screen opened
       // while it was out holds the card, as one open before it would.
       if(d && d.needed && inFirstRun()){ activationPending = true; return d; }
       if(d && d.needed) openActivation(false);
@@ -25932,7 +25932,7 @@
       + '</div>';
   }
 
-  // The email as "Signed in as" draws it (§959, D10): an Apple relay
+  // The email as "Signed in as" draws it (§960, D10): an Apple relay
   // address reaches the account but is nobody's own address to show.
   function shownEmail(){
     var e = (AUTH && AUTH.email) || "";
@@ -25970,7 +25970,7 @@
       if(okMessage) toast(okMessage);
       return refreshAuth().then(function(){
         loadProfile();
-        // Waited for (§961, D15): what comes next decides from it whether
+        // Waited for (§962, D15): what comes next decides from it whether
         // "Who are you?" asks the Terms.
         return checkTerms().then(function(){ checkActivation(); return d; });
       });
@@ -31465,7 +31465,7 @@
       document.getElementById("identityName").focus();
     }, 80);
   }
-  // "Already joined with an email? Find my account" (§960, D13): the address
+  // "Already joined with an email? Find my account" (§961, D13): the address
   // the person joined with gets its own one-tap link; opened in this
   // browser, it moves this sign-in onto that account (`/claim/<code>`). The
   // answer is the server's one sentence, known address or not.
@@ -31490,14 +31490,14 @@
     document.getElementById("identitySkip").hidden = editing;
     Array.prototype.forEach.call(document.querySelectorAll("#screen-identity [data-first-run]"),
       function(el){ el.hidden = editing; });
-    // "Find my account" (§960, D13): the first run of an account made by
+    // "Find my account" (§961, D13): the first run of an account made by
     // Google or Apple (`joined_with_provider`), nobody else.
     document.getElementById("identityFindAccount").hidden =
       editing || !(AUTH && AUTH.joined_with_provider);
     document.getElementById("identityFindNote").hidden = true;
-    // One avatar on the first run (§961, D16): the card's face.
+    // One avatar on the first run (§962, D16): the card's face.
     document.getElementById("identityPicRow").hidden = !editing;
-    // The ambassador code behind its link (§961); already one (§648):
+    // The ambassador code behind its link (§962); already one (§648):
     // nothing to enter, so neither shows.
     document.getElementById("identityAmbassadorField").hidden = true;
     document.getElementById("identityAmbassador").value = "";
@@ -31505,7 +31505,7 @@
     document.getElementById("identityTermsAgree").checked = false;
     drawIdentityTerms();
     drawIdentityBirth(editing);
-    // No lede while the date is owed (§961, the owner: "Hide lede when date
+    // No lede while the date is owed (§962, the owner: "Hide lede when date
     // owed"): its room keeps the help and the counting notice in view.
     document.getElementById("identityLede").hidden = identityAsksBirth();
     document.getElementById("identityHeading").classList.toggle("id-no-lede", identityAsksBirth());
@@ -31764,7 +31764,7 @@
     }
     return missing;
   }
-  // **The Terms on the profile step** (§961, D15): owed Terms are a tick
+  // **The Terms on the profile step** (§962, D15): owed Terms are a tick
   // above Next on the first run, sent with the accept call the Terms card
   // uses, for the version owed.
   function identityAsksTerms(){
@@ -37362,7 +37362,7 @@
             : ["topics", "moments", "alerts", "account", "profile"];
       // Set up already, and no date of birth owed (the profile step asks it
       // now, §950): nothing for the step to ask.
-      // Nor Terms owed (§961, D15): the step's tick is where they are agreed.
+      // Nor Terms owed (§962, D15): the step's tick is where they are agreed.
       if(kind === "member" && identitySetUp() && !(AUTH && AUTH.activation_needed) && !termsOwed()){
         s = s.filter(function(x){ return x !== "profile"; });
       }
@@ -37652,7 +37652,7 @@
       }
       paintCorner();
     }
-    // Forward (§958, D4): shown only when the step may go on, and then in
+    // Forward (§959, D4): shown only when the step may go on, and then in
     // Skip's place; never greyed (`no-dead-controls`). The account is the big
     // button's alone, and alerts' button asks the browser, so neither has one.
     function mayGoOn(){
@@ -38702,7 +38702,7 @@
       prepareIdentity("first-run", "myfam");
       $("identityHeading").hidden = true;
       slot.appendChild(form);
-      // The Terms tick sits above the door's own button while it hosts (§961).
+      // The Terms tick sits above the door's own button while it hosts (§962).
       var tick = $("identityTerms");
       if(tick) $("obDock").insertBefore(tick, $("obPrimary"));
       hosted = true;

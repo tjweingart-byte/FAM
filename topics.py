@@ -3661,7 +3661,7 @@ class EventStore:
         return [(r[0], r[1]) for r in rows]
 
     def has_played(self, user_id: str) -> bool:
-        """Whether this listener has played anything (§960, the "empty"
+        """Whether this listener has played anything (§961, the "empty"
         test): a play or a finish in the log, or a heard rail tile. Raises
         on a store that fails, so the caller refuses rather than moves."""
         if not user_id:

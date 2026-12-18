@@ -129,7 +129,7 @@ class VerifiedIdentity:
     email: str = ""
     email_verified: bool = False
     name: str = ""
-    #: Apple's own `is_private_email` claim (§959): the address is a Hide My
+    #: Apple's own `is_private_email` claim (§960): the address is a Hide My
     #: Email relay. Preferred over the address's suffix where the token says
     #: so; the suffix still answers for a token that does not.
     private_email: bool = False

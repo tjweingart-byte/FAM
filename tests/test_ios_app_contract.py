@@ -105,8 +105,8 @@ def test_the_listener_fields_are_sent(monkeypatch):
     fields = _fields("Listener")
     # `activation_needed`, `waitlist` and `home` are `/me`'s alone (§411);
     # a sign-up decodes them nil.
-    # `email_private_relay` (§959) is `/me`'s and a provider sign-in's, as
-    # `joined_with_provider` is (§960); `moved` is the let-in link's alone.
+    # `email_private_relay` (§960) is `/me`'s and a provider sign-in's, as
+    # `joined_with_provider` is (§961); `moved` is the let-in link's alone.
     mine = {"activation_needed", "waitlist", "home", "password_needed", "email_private_relay",
             "joined_with_provider", "moved"}
     assert fields - mine <= set(signup), sorted(fields - mine - set(signup))
@@ -376,7 +376,7 @@ def test_provider_sign_in_sends_what_the_server_reads():
     fields = set(appmod.ProviderRequest.model_fields)
     assert sent <= fields, sorted(sent - fields)
     assert {"provider", "id_token", "nonce", "accept_terms", "authorization_code", "want_token",
-            # Apple's name, handed to the app once (§959, D9).
+            # Apple's name, handed to the app once (§960, D9).
             "full_name"} <= sent
     swift = (SWIFT / "Views" / "ProviderSignIn.swift").read_text()
     # Apple is sent the hash of the nonce; the server gets the raw value.
@@ -1007,7 +1007,7 @@ def test_the_let_in_link_opens_the_app_signed_in_950():
     assert opened.index("if case .signIn(let code) = link") < opened.index("pendingLink = url")
     assert 'send("POST", "api/v1/auth/link"' in _api()
     model = _swift("AppModel.swift")
-    # The whole function (§960 made it longer: it clears a signed-in phone).
+    # The whole function (§961 made it longer: it clears a signed-in phone).
     signin = model[model.index("func signInWithLink(code: String) async {"):].split("\n    func ", 1)[0]
     assert "arrive(who)" in signin and "afterSignIn" in signin
     # Held until launch has asked who this is, as the demo link is.
@@ -1258,7 +1258,7 @@ def test_the_iphone_asks_the_date_of_birth_on_who_are_you_950():
     skip = edit[edit.index("private func skip() {"):][:900]
     assert "guard await saveBirth() else { return }" in skip
     you = _swift("YourFAM.swift")
-    # §957: read live (`dateOwed`), so a date already answered is not asked again.
+    # §958: read live (`dateOwed`), so a date already answered is not asked again.
     assert "named && hasPlace && !dateOwed" in you
 
 
@@ -1271,7 +1271,7 @@ def test_the_iphone_asks_free_ears_after_the_first_listen_950():
     heard - never a card as well."""
     door = _swift("Views", "Door.swift")
     assert "case .member: return [.profile, .topics]" in door
-    # §958: the signed-in topics go back to "Who are you?".
+    # §959: the signed-in topics go back to "Who are you?".
     assert "DoorTopicsStep(door: door, back: { backToIdentity() }, next: { arrive() })" in door
     assert "TimesCard" not in door and "oweTimesCard" not in door
     assert "TimesCard" not in _swift("Views", "DailyView.swift")
@@ -1280,8 +1280,8 @@ def test_the_iphone_asks_free_ears_after_the_first_listen_950():
     assert "timesCard" not in model and "onFinished = { [weak self] in self?.times" not in model
 
 
-def test_the_first_run_holds_the_activation_card_by_state_957():
-    """§957 (signup streamlining, phase 1, D1 and D2): during the first run
+def test_the_first_run_holds_the_activation_card_by_state_958():
+    """§958 (signup streamlining, phase 1, D1 and D2): during the first run
     "Who are you?" is the one place the date of birth is asked. The gate is
     set before `askWho` can queue `checkActivation`, the check is tested
     again after its read, and the form reads whether the date is owed live."""
@@ -1331,8 +1331,8 @@ def test_the_first_run_holds_the_activation_card_by_state_957():
     assert "if let found = you.activation { return found.needed == true }" in model
 
 
-def test_every_first_run_screen_draws_one_header_958():
-    """§958 (signup streamlining, phase 2, D3-D8): one header on every
+def test_every_first_run_screen_draws_one_header_959():
+    """§959 (signup streamlining, phase 2, D3-D8): one header on every
     first-run screen, counted from the run; forward only when the step may
     go on; edge swipes; back where the spec's table gives one; a way out."""
     shell = _swift("Views", "FirstRun.swift")
@@ -1348,11 +1348,11 @@ def test_every_first_run_screen_draws_one_header_958():
     assert ".opacity(0.4)" not in shell
     # Edges only (D6), and VoiceOver's escape runs back.
     assert "static let edge: CGFloat = 18" in shell and ".accessibilityAction(.escape)" in shell
-    # Review (§958): escape is attached only where it runs back, never on a
+    # Review (§959): escape is attached only where it runs back, never on a
     # sheet (Edit profile, the free ears), where it must close the sheet.
     assert "var escapes = true" in shell and "if escapes {" in shell
     assert '"Not you? Log out"' in shell and "model.signOut()" in shell
-    # The relay address's words live on `Listener.shownEmail` since §959.
+    # The relay address's words live on `Listener.shownEmail` since §960.
     assert "listener.shownEmail" in shell
     assert '"Apple \\u{00B7} private email"' in (SWIFT / "API.swift").read_text()
     door = _swift("Views", "Door.swift")
@@ -1368,7 +1368,7 @@ def test_every_first_run_screen_draws_one_header_958():
     # A run come back from the welcome screen replaces, never merges.
     assert "if memberRead {" in door and "func backFromWelcome(_ model: AppModel)" in door
     edit = _swift("Views", "ProfileEdit.swift")
-    first = edit[edit.index("// The first run's one header (D3, §958)"):][:600]
+    first = edit[edit.index("// The first run's one header (D3, §959)"):][:600]
     assert "back: nil, forward: mayGoOn ? goOn : nil" in first
     assert "FirstRunSignedInAs()" in edit
     assert "escapes: step != nil && !editing)" in door and "escapes: false)" in edit

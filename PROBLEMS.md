@@ -57398,7 +57398,7 @@ the written title once it lands, and a card's picture as it settles. A
 picture that does not arrive leaves the square empty, as before. Only iOS;
 the web app has no Media Session code.
 
-## 956. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18)
+## 957. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18)
 
 **Asked.** The owner (12.17, with a TestFlight shot of "Who are you?"): the
 birthday is asked in two places, steps cannot be swiped or stepped back, and
@@ -57425,9 +57425,9 @@ done by reading `Main` at f18aa20. No code changed.
 * Phase 1's first-run gate is proposed in the spec, with every call site of
   `checkActivation`, `noteActivation` and `beginEntry`. It waits for review.
 
-## 957. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18)
+## 958. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18)
 
-**Asked.** The owner, after §956: "Build Phase 1." The fault (§956, F1): a
+**Asked.** The owner, after §957: "Build Phase 1." The fault (§957, F1): a
 let-in account opening the app before its first run was finished could be
 asked its date of birth, and its place, twice - the activation card over
 "Who are you?". The rule (D1) was already §950's; nothing enforced it but
@@ -57464,13 +57464,13 @@ the order tasks happened to run in.
   unreadable, the field would have shown with no counting notice, and
   finishing the step records a yes to being counted *because the screen
   showed the notice* (D17). The field now opens only on the activation
-  answer, as it did before §957; a failed read leaves it to the welcome
+  answer, as it did before §958; a failed read leaves it to the welcome
   screen's card. Left as it is: if the save succeeds but the read after it
   fails, the field stays and Next sends the same date again, which the
   server takes as the same answer.
 * **The web** re-tests `inFirstRun()` after `loadActivation()` and holds the
   card (`activationPending`) if a first-run screen opened meanwhile.
-* Review questions from §956 taken at their defaults: `.password` counts as
+* Review questions from §957 taken at their defaults: `.password` counts as
   first run (as the web's `screen-password-first` does), and an account let
   straight in may see the card before the Terms card.
 
@@ -57478,7 +57478,7 @@ Pinned strings changed on purpose: the guard line in
 `tests/test_entry_phase2.py`, and `activationNeeded != true` in
 `tests/test_build29_ios.py` and `tests/test_ios_app_contract.py` (now
 `!dateOwed`). And `guard await ask.value else { return }` in
-`tests/test_build18_ios.py`: its `else` now clears the gate first. New: `test_the_first_run_holds_the_activation_card_by_state_957`
+`tests/test_build18_ios.py`: its `else` now clears the gate first. New: `test_the_first_run_holds_the_activation_card_by_state_958`
 (`tests/test_ios_app_contract.py`); in `tests/test_activation_411.py`, a date
 alone finishes the step and records the yes, and the web's second look.
 
@@ -57488,11 +57488,11 @@ card; killing the app on "Who are you?" and reopening still shows one; an
 account from before §411 with no date gets the card once; an under-13 date
 still asks to confirm and deletes on yes.
 
-## 958. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18)
+## 959. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18)
 
 **Asked.** The owner (12.17): steps should go back and forward by a swipe or
 by buttons in the top corners. Then (12.18): ship phases 1 and 2 as one
-TestFlight build; re-check phase 1 first (§957); "Build Phase 2".
+TestFlight build; re-check phase 1 first (§958); "Build Phase 2".
 
 The fault (spec F2, F3): "Who are you?" was outside the door's shell, so it
 had no back or forward and a fixed "Step 2 of 3" (`StepMarks`), wrong on two
@@ -57533,21 +57533,21 @@ back, nothing swiped, and no first-run screen offered a way out.
 * **The web's door** gains forward in Skip's corner (`#obFwd`,
   `Onboarding.forward`, `mayGoOn`: topics with a pick, free ears, the
   profile step once its fields are complete); no swipe.
-* `two-doors` gains a Current note; its CLAUDE.md line cites §958.
+* `two-doors` gains a Current note; its CLAUDE.md line cites §959.
   `ios/FAM/PARITY.md` has the row.
 
 Pinned strings changed on purpose: `DoorTopicsStep(door: door, back: nil,
 next: { arrive() })` in `tests/test_ios_app_contract.py`, `StepMarks(step:
 2)` in `tests/test_build10_find_friends_ios.py`, and `if flow == .member &&
 memberRead {` in `tests/test_build15_ios.py`. New:
-`test_every_first_run_screen_draws_one_header_958`.
+`test_every_first_run_screen_draws_one_header_959`.
 
 Written without a compiler. Still the owner's, on a phone (the spec's done
 line): every screen from topics to welcome left backward and re-entered
 forward by button and by edge swipe, nothing lost or asked twice; the count
 right on all three runs; the tray still scrolls sideways under a thumb.
 
-**Review of the whole branch (§956-958, 12.18, the owner: "Double check all
+**Review of the whole branch (§957-959, 12.18, the owner: "Double check all
 changes made in this branch").** Every Swift and web change read again
 against its callers. One fault, fixed: `FirstRunSwipes` attached VoiceOver's
 escape action on every screen it wrapped, and two of them are sheets with no
@@ -57558,7 +57558,7 @@ that does nothing instead of closing the sheet. `escapes:` (fixed per
 screen, so no view identity is swapped) is now false on "Who are you?"/Edit
 profile and on a `DoorShell` with no step or in Settings' topic editor; the
 welcome screen and the door's steps keep it. Pinned in
-`test_every_first_run_screen_draws_one_header_958`.
+`test_every_first_run_screen_draws_one_header_959`.
 Read and found sound: phase 1's hold (`firstRunPending` cleared on every exit
 of `open`, `joinWaitlist`, `afterSignIn`, `passwordSet` and `beginEntry`;
 `checkActivation` tested before and after its read; the web's matching
@@ -57572,7 +57572,7 @@ it afresh; the 18 pt edge strips take touches at the screen's very edge
 while they are up - nothing on these screens is drawn there, which the phone
 check should confirm.
 
-## 959. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18)
+## 960. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18)
 
 **Asked.** The owner (12.18): "Build Phase 3" (signup-streamlining-spec.md).
 
@@ -57625,7 +57625,7 @@ private-email words moved from `FirstRun.swift` to `API.swift`
 (`Listener.shown`), `test_provider_sign_in_sends_what_the_server_reads` now
 requires `full_name`, and `test_the_listener_fields_are_sent` lists
 `email_private_relay` with `/me`'s own fields (a sign-up's answer leaves it
-out). New: `tests/test_apple_accounts_959.py`.
+out). New: `tests/test_apple_accounts_960.py`.
 
 Not done, and why: testers who already signed in with Apple keep no name -
 Apple sends it once - unless they stop using Sign in with Apple for FAM in
@@ -57634,7 +57634,7 @@ without a Swift compiler. On a phone: a new Apple sign-up lands on "Who are
 you?" with its name filled and no keyboard; Settings never shows a
 `privaterelay` string.
 
-## 960. Signup streamlining, phase 4: no second accounts (2026-12-18)
+## 961. Signup streamlining, phase 4: no second accounts (2026-12-18)
 
 **Asked.** The owner (12.18): "D14 yes, build Phase 4"
 (signup-streamlining-spec.md). D12 and D13 were decided on 12.17.
@@ -57713,7 +57713,7 @@ Pinned strings changed on purpose: `tests/test_ios_app_contract.py`'s
 `/me`'s own fields and `moved` as the link's alone; and
 `test_the_let_in_link_opens_the_app_signed_in_950` reads the whole of
 `signInWithLink`, not its first 500 characters, which it outgrew. New:
-`tests/test_second_accounts_960.py`.
+`tests/test_second_accounts_961.py`.
 
 **Review (the owner: "Double check Phase 4").** Three fixes. (1) "Empty"
 missed two things a waitlisted Apple account can already hold: a FAM
@@ -57735,11 +57735,11 @@ join by email, then Continue with Apple sharing the email - you are in the
 first account; again hiding it - "Find my account" on "Who are you?",
 open the mail on the phone, and the first account opens with Apple on it.
 
-## 961. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18)
+## 962. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18)
 
 **Asked.** The owner (12.18): "Build Phase 5" (signup-streamlining-spec.md).
 D15 was decided on 12.17; D16-D18 are the phase's own boxes; D19 shipped
-with phase 3 (§959).
+with phase 3 (§960).
 
 The fault (spec F9, F10): a new Apple account reached "Who are you?" and the
 Terms card opened over it; the step showed two avatars (the card's and a
@@ -57790,7 +57790,7 @@ Pinned strings changed on purpose: `tests/test_build14_ios.py`'s
 `tests/test_ambassadors_648.py`'s
 `test_settings_sign_up_and_both_profiles_carry_it` looks for the web field
 behind its link (`hidden`, `openIdentityAmbassador()`) instead of
-`data-first-run`. New: `tests/test_first_run_961.py`.
+`data-first-run`. New: `tests/test_first_run_962.py`.
 
 Shots: the web's "Who are you?" with Terms owed at 320x568 and 375x667 -
 the tick sits above Next in view, and Next without it raises the required
@@ -57842,7 +57842,7 @@ changed on purpose: `tests/test_build14_ios.py`'s
 `.frame(minHeight: ledeShown ? 76 : 68)`. Test:
 `test_no_card_label_and_a_shorter_card_while_the_date_is_owed`.
 
-## 962. Signup streamlining, phase 6: measure (2026-12-18)
+## 963. Signup streamlining, phase 6: measure (2026-12-18)
 
 **Asked.** The owner (12.18): "Build Phase 6" (signup-streamlining-spec.md).
 
@@ -57880,7 +57880,7 @@ admin routes, no client change - no iPhone build needed.
 
 Pinned strings changed on purpose: `tests/test_entry_phase2.py`'s
 `test_first_run_stamps_each_step_once` reads the two new steps in `get`
-and `counts`. New: `tests/test_first_run_measure_962.py`.
+and `counts`. New: `tests/test_first_run_measure_963.py`.
 
 Not done, and why: the five over-the-shoulder sessions (the third box) are
 the owner's to run; the numbers need real let-in accounts and a marked

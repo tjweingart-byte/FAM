@@ -1,4 +1,4 @@
-"""§959 (signup-streamlining-spec.md, phase 3): Apple accounts are whole.
+"""§960 (signup-streamlining-spec.md, phase 3): Apple accounts are whole.
 
 Apple hands its name to the app once, never in the token (F5): the app sends
 it as `full_name`, and it names a new account, or one with no name yet, and
