@@ -95,8 +95,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   say the day made, a date past six days. [dailyfam-catalogue]
 - **Explore is a tab**: myFAM is Explore | Playlists (§691); trending
   first; chips; cache. [your-categories] [explore-live-rails]
-- **A queue**: Add to / Go to Queue from the player's and a DailyFAM
-  tile's ⋯; client state; plays before the grid; a mix survives Go Deeper. [queue]
+- **A queue**: Add to / Go to Queue, player's and tile's ⋯; client state;
+  before the grid; a mix survives Go Deeper; drag, swipes §951. [queue]
 
 - **exploreFAM is out of the app**: no reel, pill or swipe; a
   category plays in the player; `/api/explore`, comments kept for old

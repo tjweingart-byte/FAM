@@ -941,3 +941,4 @@ and `limit` = Lines.
 | 56869 | 90 | 948. Episode quality, phase 6: keep it fixed (2026-12-16) |
 | 56959 | 82 | 949. iOS build 29: the audit of Main since build 28 (2026-12-16) |
 | 57041 | 163 | 950. Let in: one tap from the email, and the dead steps cut (2026-12-16) |
+| 57204 | 65 | 951. The Queue moves by hand: drag to reorder, swipe left to remove, swipe right to queue (2026-12-18) |

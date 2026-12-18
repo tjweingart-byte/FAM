@@ -57200,3 +57200,68 @@ read the sign-up's number back out of that box. It stopped there with its
 account signed in, and the next four (the tour, Search friends, the front
 door, Go Deeper's playlist) met that account's follower popup over the
 page. The check now waits for the hidden phone field instead; all pass.
+
+## 951. The Queue moves by hand: drag to reorder, swipe left to remove, swipe right to queue (2026-12-18)
+
+**Asked.** The owner's plan "Spotify queue matching": a three-line handle
+that reorders in place of the x; swipe left in the Queue to remove; swipe
+right on a vertical list of episodes to queue, with "Added to Queue /
+Open". Numbers given: queue at 105pt (8pt of hysteresis, travel capped at
+118pt, gray to gold); remove at 100pt or a flick past 800pt/s, the red
+expanding 150ms, holding 120ms, folding 200ms; a swipe locks after 12pt
+sideways with under 8pt up or down; the left ~20pt stays the back swipe's;
+one gesture at a time; neighbours move by measured height in 180ms; the
+drop settles in 200ms; auto-scroll within 60pt of an edge; haptics;
+VoiceOver actions; a one-time hint; Reduce Motion. Step 0 (discovery) was
+reported first; the owner answered "iOS then web".
+
+**Decided here, said to the owner.**
+* *Undo is kept.* The plan said a swipe removes with no undo; "Removed from
+  Queue · Undo" was already the promise of §291, and a swipe is the easier
+  of the two to do by accident. Taking it back is one line per client.
+* *A listener's pick goes ahead of a Play all's rest* (plan §4.3): after the
+  last entry they queued themselves, before what a category or rail put in.
+* *Where swipe right lives:* the A to Z catalogue, Save for Later and the
+  listening history - the vertical lists of episodes. Never a DailyFAM tile:
+  its shelves scroll sideways.
+* *The armed colour is FAM's gold* (`deeper`, #FFD23F) with ink on it; the
+  rest colour is a new muted token (`swipeRest` / `--swipe-rest`), the
+  remove red `destructive` / `--destructive` (#E5484D). No Spotify colour or
+  asset.
+
+**Done - iOS** (`4393a00`; the Xcode build ran green).
+* `NowPlayingModel`: entries already had their own `UUID`; added
+  `moveInQueue(_:to:)`, `removeFromQueue(id:)` (Undo reinserts only what is
+  missing), `queuedEntry(topicID:)`, `manualEnd`; `addToQueue` can skip the
+  flight and say its line a beat late; `say()` keeps one toast for a run of
+  adds rather than restarting it.
+* `Views/QueueGestures.swift`: `RowGestureLock` (one owner, no tap for 0.35s
+  after a swipe), `SwipeRow` with both specs, the handle glyph, the
+  auto-scroller (`CADisplayLink` on the list's `UIScrollView`), measured row
+  heights, the hint's counter, `swipeToQueue`.
+* `QueueSheet` rewritten around the handle; the catalogue (with its own
+  toast and Queue sheet, being a cover), Saved and History swipe right; a
+  queued tile's menu says Remove from Queue.
+
+**Done - web** (`static/index.html`).
+* `QUEUE` entries get a `qid` when queued; `queueManualEnd`, `moveInQueue`,
+  `removeFromQueue(q, how)` by qid or index; the Queue sheet draws
+  `.q-item` rows with a 48px `.q-handle` (`touch-action: none`), arrow keys
+  and Delete on the focused handle, an `aria-live` line, and the hint
+  (localStorage, three opens).
+* `RowGesture` (one owner; a click inside a row right after a gesture is
+  swallowed in capture), the swipe engine (pointer events on `document`,
+  rows `touch-action: pan-y`, `user-select: none` - a first mouse swipe's
+  selected text started a native drag that cancelled the second), the
+  drag (lift, neighbours by `offsetHeight`, edge scroll, settle animated
+  from where it was drawn), `swipeSvRow` for the three lists with a
+  focus-only "Add <title> to queue" button.
+* Smoke: "The queue moves by hand" drags a handle, swipes short and long
+  left, and swipes a history row right.
+
+**Not verified.** How either client feels under a finger: the thresholds,
+the haptics (iOS `UIImpactFeedbackGenerator`; web `navigator.vibrate`,
+which iOS Safari ignores), 60fps while dragging, auto-scroll speed, and
+VoiceOver on a device. The iOS code is checked only by the Xcode build and
+source-pinned tests - there is no simulator here. The web gestures were
+driven with a mouse in headless Chromium, not touch.
