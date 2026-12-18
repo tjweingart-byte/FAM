@@ -57826,3 +57826,18 @@ was measured with a placeholder notice half the real one's length; the
 real shortfall was about 85 px, and without the lede the notice still ends
 35 px under the dock's top. D17's box stays open: what else gives way is
 the owner's call. Test: `test_no_lede_while_the_date_is_owed`.
+
+**The card's label (the owner: "Drop the card's label").** While the
+date is owed, "How friends will see you" goes too, and the card is a
+little shorter (a 68 floor instead of 76, 9 instead of 12 above and
+below, 12 under it; the heading's gap 14): iOS by `ledeShown`, the web by
+`.id-card-tight`. Measured on the web at 375x667 with the server's words
+and the Terms owed: the notice now ends 3 px above the dock's top, so
+the web meets D17; its box stays open until the iPhone is checked. The
+iPhone is not measured here (no
+simulator), and its dock is taller (the tick, Next, "Signed in as", Find
+my account): the owner's check on an SE-sized phone. Pinned string
+changed on purpose: `tests/test_build14_ios.py`'s
+`test_the_identity_card_is_the_first_runs_alone` now reads
+`.frame(minHeight: ledeShown ? 76 : 68)`. Test:
+`test_no_card_label_and_a_shorter_card_while_the_date_is_owed`.

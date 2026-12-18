@@ -417,10 +417,14 @@ struct IdentityView: View {
         let avatar = pendingAvatar ?? you.avatar
         let soft = developing && !reduceMotion
         return VStack(alignment: .leading, spacing: 0) {
-            Text("How friends will see you")
-                .monoLabel(9.5, color: FAMColor.textMuted, tracking: 1.33)
-                .padding(.top, 4)
-                .padding(.bottom, 7)
+            // Its label goes with the lede while the date is owed (§961, the
+            // owner: "Drop the card's label"): the notice's room.
+            if ledeShown {
+                Text("How friends will see you")
+                    .monoLabel(9.5, color: FAMColor.textMuted, tracking: 1.33)
+                    .padding(.top, 4)
+                    .padding(.bottom, 7)
+            }
             HStack(spacing: 12) {
                 // The one avatar (§961, D16): a tap is `pickAvatar`, as the
                 // picture row's is on Edit profile.
@@ -473,12 +477,15 @@ struct IdentityView: View {
                 // A preview of the fields below, read there (VoiceOver).
                 .accessibilityHidden(true)
             }
-            .padding(12)
+            .padding(.horizontal, 12)
+            // Shorter while the date is owed (§961), as the web's
+            // `.id-card-tight`: the counting notice's room.
+            .padding(.vertical, ledeShown ? 12 : 9)
             // A floor, never a height: large text grows it (`large-text`).
-            .frame(minHeight: 76)
+            .frame(minHeight: ledeShown ? 76 : 68)
             .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(FAMColor.border))
-            .padding(.bottom, 16)
+            .padding(.bottom, ledeShown ? 16 : 12)
         }
     }
 
@@ -564,7 +571,7 @@ struct IdentityView: View {
                 // No lede while the date is owed (§961, the owner: "Hide
                 // lede when date owed"): its room keeps the help line and
                 // the counting notice in view on the smallest phone.
-                .padding(.bottom, ledeShown ? 0 : 20)
+                .padding(.bottom, ledeShown ? 0 : 14)
             if ledeShown {
             Text(editing ? "This is how your friends see you."
                          : "Your name and @handle are how friends find you. You can change them any time.")
@@ -578,7 +585,8 @@ struct IdentityView: View {
         }
     }
 
-    /// The lede, except on a first run that owes the date of birth.
+    /// The lede and the card's label, except on a first run that owes the
+    /// date of birth.
     private var ledeShown: Bool { editing || !birthOwed }
 
     /// `.id-pic-row`: the 78 pt picture with the copper camera badge, and

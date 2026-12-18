@@ -141,7 +141,9 @@ def test_the_identity_card_is_the_first_runs_alone():
     card = _func(edit, "private var idCard: some View", 4400)
     assert 'Text("How friends will see you")' in card
     assert '"Your name"' in card
-    assert ".frame(minHeight: 76)" in card
+    # §961: 76 still, but 68 while the date of birth is owed (the owner:
+    # "Drop the card's label").
+    assert ".frame(minHeight: ledeShown ? 76 : 68)" in card
     assert "How friends will see you" in HTML
 
 

@@ -164,3 +164,14 @@ def test_no_lede_while_the_date_is_owed():
     assert "private var ledeShown: Bool { editing || !birthOwed }" in EDIT
     assert "if ledeShown {" in EDIT
     assert 'document.getElementById("identityLede").hidden = identityAsksBirth();' in INDEX
+
+
+def test_no_card_label_and_a_shorter_card_while_the_date_is_owed():
+    # The owner: "Drop the card's label" - with a shorter card, the notice
+    # fits above the dock at 375x667 on the web.
+    card = EDIT[EDIT.index("private var idCard: some View"):]
+    card = card[:card.index("    private var screen: some View")]
+    assert card.index("if ledeShown {") < card.index('Text("How friends will see you")')
+    assert ".frame(minHeight: ledeShown ? 76 : 68)" in card
+    assert ".id-card-kicker\").hidden = editing || identityAsksBirth();" in INDEX
+    assert ".id-card.id-card-tight{ min-height:68px;" in INDEX

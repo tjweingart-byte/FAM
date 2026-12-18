@@ -3389,7 +3389,9 @@
     min-height:100%; }
   .entry-lede{ font-size:13px; line-height:1.55; color:var(--text-muted);
     margin:14px 0 26px; }
-  .entry-h.id-no-lede{ margin-bottom:18px; }
+  .entry-h.id-no-lede{ margin-bottom:14px; }
+  /* Shorter while the date is owed (§961): the counting notice's room. */
+  .id-card.id-card-tight{ min-height:68px; padding:9px 12px; margin-bottom:12px; }
   .entry-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:20px;
     color:var(--text); line-height:1.2; }
   /* The waitlist, in the app (§743): the iPhone's status page. */
@@ -31507,6 +31509,9 @@
     // owed"): its room keeps the help and the counting notice in view.
     document.getElementById("identityLede").hidden = identityAsksBirth();
     document.getElementById("identityHeading").classList.toggle("id-no-lede", identityAsksBirth());
+    // The card's label too (the owner: "Drop the card's label").
+    document.querySelector("#screen-identity .id-card-kicker").hidden = editing || identityAsksBirth();
+    document.getElementById("identityCard").classList.toggle("id-card-tight", identityAsksBirth());
     document.getElementById("identityEditOnly").hidden = !editing;
     document.getElementById("identityNextBtn").textContent =
       editing ? "Save" : "Next";
