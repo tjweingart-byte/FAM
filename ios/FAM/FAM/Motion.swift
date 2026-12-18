@@ -1636,7 +1636,7 @@ struct EdgeSwipeBack: UIViewControllerRepresentable {
     }
 }
 
-// MARK: - A profile picture, held (§954)
+// MARK: - A profile picture, held (§956)
 
 /// A profile picture, a friend's or yours: pressed, it gives (0.96, the
 /// press); held `hold` seconds it grows from its top edge to 2.25x - the

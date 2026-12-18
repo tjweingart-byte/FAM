@@ -31,7 +31,7 @@ struct PersonView: View {
     @State private var mutualsOpen = false
     @State private var qr: QRSubject?
     /// Their picture, pressed and held, enlarged in place (2.25x, the same
-    /// circle) until a tap lands outside it (§954, the owner 18.12.26);
+    /// circle) until a tap lands outside it (§956, the owner 18.12.26);
     /// held down before it grows; where it sits on the screen.
     @State private var photoZoomed = false
     @State private var photoPressed = false

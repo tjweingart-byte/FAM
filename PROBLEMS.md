@@ -57301,7 +57301,104 @@ iOS: `MixView`'s full branch is `hero`, `actions`, `playSection`,
 `test_explore_playlists_691.py`) now pin this one; the rule's text is in
 `docs/claude/open-problems.md` under `rule:mix-made-by-naming`.
 
-## 954. A friend's picture enlarges on tap (2026-12-18)
+## 954. The Queue moves by hand: drag to reorder, swipe left to remove, swipe right to queue (2026-12-18)
+
+**Asked.** The owner's plan "Spotify queue matching": a three-line handle
+that reorders in place of the x; swipe left in the Queue to remove; swipe
+right on a vertical list of episodes to queue, with "Added to Queue /
+Open". Numbers given: queue at 105pt (8pt of hysteresis, travel capped at
+118pt, gray to gold); remove at 100pt or a flick past 800pt/s, the red
+expanding 150ms, holding 120ms, folding 200ms; a swipe locks after 12pt
+sideways with under 8pt up or down; the left ~20pt stays the back swipe's;
+one gesture at a time; neighbours move by measured height in 180ms; the
+drop settles in 200ms; auto-scroll within 60pt of an edge; haptics;
+VoiceOver actions; a one-time hint; Reduce Motion. Step 0 (discovery) was
+reported first; the owner answered "iOS then web".
+
+**Decided here, said to the owner.**
+* *Undo is kept.* The plan said a swipe removes with no undo; "Removed from
+  Queue · Undo" was already the promise of §291, and a swipe is the easier
+  of the two to do by accident. Taking it back is one line per client.
+* *A listener's pick goes ahead of a Play all's rest* (plan §4.3): after the
+  last entry they queued themselves, before what a category or rail put in.
+* *Where swipe right lives:* the A to Z catalogue, Save for Later and the
+  listening history - the vertical lists of episodes. Never a DailyFAM tile:
+  its shelves scroll sideways.
+* *The armed colour is FAM's gold* (`deeper`, #FFD23F) with ink on it; the
+  rest colour is a new muted token (`swipeRest` / `--swipe-rest`), the
+  remove red `destructive` / `--destructive` (#E5484D). No Spotify colour or
+  asset.
+
+**Done - iOS** (`4393a00`; the Xcode build ran green).
+* `NowPlayingModel`: entries already had their own `UUID`; added
+  `moveInQueue(_:to:)`, `removeFromQueue(id:)` (Undo reinserts only what is
+  missing), `queuedEntry(topicID:)`, `manualEnd`; `addToQueue` can skip the
+  flight and say its line a beat late; `say()` keeps one toast for a run of
+  adds rather than restarting it.
+* `Views/QueueGestures.swift`: `RowGestureLock` (one owner, no tap for 0.35s
+  after a swipe), `SwipeRow` with both specs, the handle glyph, the
+  auto-scroller (`CADisplayLink` on the list's `UIScrollView`), measured row
+  heights, the hint's counter, `swipeToQueue`.
+* `QueueSheet` rewritten around the handle; the catalogue (with its own
+  toast and Queue sheet, being a cover), Saved and History swipe right; a
+  queued tile's menu says Remove from Queue.
+
+**Done - web** (`static/index.html`).
+* `QUEUE` entries get a `qid` when queued; `queueManualEnd`, `moveInQueue`,
+  `removeFromQueue(q, how)` by qid or index; the Queue sheet draws
+  `.q-item` rows with a 48px `.q-handle` (`touch-action: none`), arrow keys
+  and Delete on the focused handle, an `aria-live` line, and the hint
+  (localStorage, three opens).
+* `RowGesture` (one owner; a click inside a row right after a gesture is
+  swallowed in capture), the swipe engine (pointer events on `document`,
+  rows `touch-action: pan-y`, `user-select: none` - a first mouse swipe's
+  selected text started a native drag that cancelled the second), the
+  drag (lift, neighbours by `offsetHeight`, edge scroll, settle animated
+  from where it was drawn), `swipeSvRow` for the three lists with a
+  focus-only "Add <title> to queue" button.
+* Smoke: "The queue moves by hand" drags a handle, swipes short and long
+  left, and swipes a history row right.
+
+**Not verified.** How either client feels under a finger: the thresholds,
+the haptics (iOS `UIImpactFeedbackGenerator`; web `navigator.vibrate`,
+which iOS Safari ignores), 60fps while dragging, auto-scroll speed, and
+VoiceOver on a device. The iOS code is checked only by the Xcode build and
+source-pinned tests - there is no simulator here. The web gestures were
+driven with a mouse in headless Chromium, not touch.
+
+**Review before the merge into Main (same day).** A review of the whole
+branch found four things, fixed here:
+* *iOS swipes were refused unless the finger started perfectly level.*
+  `SwipeRow.decide` judged the gesture's first sample, which comes at 12 pt
+  in any direction, so any vertical drift left `abs(dx)` under 12 and the
+  touch was refused for good. It now waits, as the web's `deciding` does.
+* *An iOS drag measured slots that had moved.* The queue changing under a
+  drag (the playing episode ended and the first entry began) left
+  `dragFrom` / `target` pointing one slot off. Any change to the queue's
+  ids now puts the row back where it was, nothing moved.
+* *The catalogue's Queue dismissed two covers at once.* A queued row played
+  from the Queue opened over Search DailyFAM now closes the list in the
+  Queue's `onDismiss`, once its cover has gone.
+* *A web catalogue row redrawn mid-swipe queued another episode.* The
+  dimmed rows stay while a search runs; its reply redraws the list and the
+  row's `cat:3` named a different episode. A row no longer in the page
+  queues nothing.
+Not verified on a phone, as above.
+
+## 955. The lock screen shows the episode's picture (2026-12-18)
+
+On iPhone, the lock screen and Control Center showed the title and "FAM"
+next to an empty grey square: `StreamPlayer.nowPlaying()` never set
+`MPMediaItemPropertyArtwork`. Now `NowPlayingModel` sends its title and
+picture (`$title.combineLatest($picture)`) to
+`StreamPlayer.showOnLockScreen`. The player fetches each picture address
+once, crops it square from the middle (the player's picture is 4:3), and
+publishes it as the artwork. The lock screen follows the in-app player:
+the written title once it lands, and a card's picture as it settles. A
+picture that does not arrive leaves the square empty, as before. Only iOS;
+the web app has no Media Session code.
+
+## 956. A profile picture enlarges when pressed and held (2026-12-18)
 
 The owner's screenshot (12.18) of a friend's profile: "When you tap on
 the profile picture, make it enlarge" - in the same circle, to 2.25x
@@ -57348,3 +57445,10 @@ The picture opts out of the app-wide squeeze (`data-no-squeeze`) - two
 transforms on one element would fight. iOS: one `FaceZoom` modifier in
 `Motion.swift` (the same timings, a medium haptic), on `PersonView` and
 `YouView`; your picture's two Buttons became `FaceZoom`'s tap.
+
+Before the merge into Main: renumbered from §954 (Main's Queue took it,
+and §955). Two fixes from reading the whole diff: a picture left
+enlarged on a screen no longer shown (a swipe back) is put back quietly
+and the next tap is the new screen's own, not swallowed (iOS: `YouView`
+resets on disappear); and the web picture carries `role="button"` beside
+its `aria-expanded`.

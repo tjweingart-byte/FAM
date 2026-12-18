@@ -17,6 +17,9 @@
     --page-bg:#1E1B27; --bg:#2A2733; --surface:#38334A; --surface-2:#423C56;
     --copper:#E0B563; --coral:#E2694F; --sage:#8FAE9A; --gold:#E0B563;
     --deeper:#FFD23F;
+    /* §954's swipes: the panel behind a row swiped right before it counts,
+       and the red behind a queued row swiped left (ink on it). */
+    --swipe-rest:#57506B; --destructive:#E5484D;
     /* What changed since you last listened (§545): trending gold, a major
        update coral, each with the ink a filled pill takes. Lighter than
        --copper/--coral in dark so small text on a card reads. */
@@ -47,6 +50,7 @@
     --border:rgba(30,27,39,0.12); --border-strong:rgba(30,27,39,0.22);
     --muted:rgba(30,27,39,0.60); --ink-muted:#5E5770;
     --fg-rgb:30,27,39; --bg-rgb:255,255,255;
+    --swipe-rest:#CFC7B6;
     color-scheme:light;
   }
   /* The surfaces that stay dark in both keep dark's gold: light's deeper
@@ -2157,9 +2161,53 @@
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .q-row.now .q-title{ color:var(--copper); }
   .q-row.now .q-pic-empty{ color:var(--copper); font-size:12px; }
-  .q-rm{ flex:none; border:0; background:none; color:var(--text-muted); font-size:20px;
-    width:40px; height:40px; cursor:pointer; border-radius:50%; }
   .q-empty{ font-size:12.5px; color:var(--text-faint); padding:6px 22px 8px; line-height:1.5; }
+  /* **Spotify's queue** (§954, the owner's plan of 12.17). Each queued row
+     has a three-line handle at its right (15 x 9, its centre 24px in from
+     the edge, a 48px target the row's full height) in place of the x; a
+     drag from it moves the row, at once. The row's body still scrolls. A
+     row swiped left shows red with a bin and goes on release; Now playing
+     and a playlist's rows never move. */
+  .q-list{ position:relative; }
+  .q-list .q-row{ padding-right:0; background:var(--surface); position:relative; }
+  .q-handle{ flex:none; align-self:stretch; width:48px; margin:-7px 0; display:flex;
+    align-items:center; justify-content:center; cursor:grab; touch-action:none;
+    color:var(--text); background:none; border:0; padding:0; }
+  .q-handle svg{ width:15px; height:9px; display:block; }
+  .q-handle:focus-visible{ outline:2px solid var(--deeper); outline-offset:-4px; border-radius:8px; }
+  .q-item{ position:relative; }
+  .q-list.sorting .q-item:not(.lifted){ transition:transform 180ms var(--ease-in-out); }
+  .q-item.lifted{ z-index:2; box-shadow:0 0 8px rgba(0,0,0,0.35);
+    transition:box-shadow 120ms var(--ease-out); }
+  .q-item.lifted .q-row{ background:var(--surface-2); transition:background 120ms var(--ease-out); }
+  .q-hint{ font-size:11.5px; color:var(--text-faint); padding:0 22px 6px; }
+  /* A swipeable row (§954): the row slides 1:1 over a panel the row's
+     height, square, as wide as it has travelled, its icon centred in what
+     shows. `pan-y` leaves the page's own scroll to the browser. */
+  /* Not selectable: with a mouse, a swipe selected the title and the next
+     press dragged the selection instead of the row. */
+  .sw-row{ position:relative; overflow:hidden; touch-action:pan-y; user-select:none;
+    -webkit-user-select:none; -webkit-user-drag:none; }
+  .sw-row img{ -webkit-user-drag:none; }
+  .sw-panel{ position:absolute; top:0; bottom:0; width:0; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; pointer-events:none;
+    background:var(--swipe-rest); color:var(--text); transition:background 70ms linear, color 70ms linear; }
+  .sw-panel svg{ flex:none; width:24px; height:24px; }
+  .sw-row[data-swipe="add"] > .sw-panel{ left:0; }
+  .sw-row[data-swipe="add"] > .sw-panel.armed{ background:var(--deeper); color:var(--ink); }
+  .sw-row[data-swipe="remove"] > .sw-panel{ right:0; background:var(--destructive); color:var(--ink); }
+  .sw-body{ position:relative; will-change:transform; }
+  .sw-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);
+    white-space:nowrap; border:0; padding:0; }
+  .sw-sr:focus-visible{ width:auto; height:auto; clip:auto; right:12px; top:50%; transform:translateY(-50%);
+    padding:6px 10px; border-radius:999px; background:var(--deeper); color:var(--ink);
+    font:600 12px 'Geist', sans-serif; z-index:1; }
+  .sw-row[data-swipe="add"] > .sw-body{ background:var(--bg); }
+  .sv-row.sw-row{ display:block; padding:0; }
+  .sv-row.sw-row:active{ background:none; }
+  .sv-row-in{ display:flex; align-items:center; gap:12px; padding:10px 18px; }
+  .sv-row.sw-row:active > .sv-row-in{ background:var(--surface); }
+  .sw-row[data-swipe="remove"] > .sw-body{ background:var(--surface); }
   /* The menu's rows carry Spotify's icons (§190). */
   .menu-row{ display:flex; align-items:center; gap:14px; }
   .menu-row svg{ flex:none; color:var(--text-muted); }
@@ -5045,7 +5093,7 @@
   .yf-hero{ display:flex; flex-direction:column; align-items:center; text-align:center;
     margin-top:8px; }
   .yf-hero .yf-photo{ width:92px; height:92px; font-size:28px; }
-  /* A profile picture enlarged in place (§954): held, it gives under the
+  /* A profile picture enlarged in place (§956): held, it gives under the
      finger (0.96, the press), then grows from its top edge (so the page's
      top never clips it) over the name and numbers, lifting on a shadow;
      an outside tap sets it back on a shorter, quieter curve. */
@@ -15607,6 +15655,7 @@
     block: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
     addq: '<path d="M4 6h10M4 11h10M4 16h6"/><path d="M18 13v6M15 16h6"/>',
     queue: '<path d="M4 6h16M4 11h16M4 16h10"/>',
+    trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>',
     notint: '<circle cx="12" cy="12" r="9"/><path d="M8.5 15.5c1-1.2 2.2-1.8 3.5-1.8s2.5.6 3.5 1.8"/><path d="M9 9.5h.01M15 9.5h.01"/>',
     comment: '<path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.5-4.6a8.4 8.4 0 1 1 15.5-4.3z"/>'
   };
@@ -15757,23 +15806,65 @@
              bankTopicId: tile.id || "", cachedOnly: false, thumb: tile.thumb || "",
              logos: tile.logos || [], playable: tile.playable, titleOverridden: true };
   }
-  function addToQueue(entry){
+  // Each entry's own id (§954): the list key, a drag's identity and the
+  // target of every operation - never its place in line, which a move, a
+  // Play all or the same episode queued twice changes. Given on first sight,
+  // so every way into the queue (a Play all's pushes too) has one.
+  var queueIdSeq = 0;
+  function queueId(e){
+    if(e && !e.qid) e.qid = "q" + (++queueIdSeq);
+    return e ? e.qid : "";
+  }
+  // Its place now; a number is taken as a place (installed smoke checks).
+  function queueIndex(q){
+    if(typeof q === "number") return q >= 0 && q < QUEUE.length ? q : -1;
+    for(var i = 0; i < QUEUE.length; i++) if(queueId(QUEUE[i]) === q) return i;
+    return -1;
+  }
+  // Where the listener's own pick goes (§954): after the last one they
+  // queued, ahead of a Play all's rest; at the front when they have none.
+  function queueManualEnd(){
+    for(var i = QUEUE.length - 1; i >= 0; i--){
+      if(!QUEUE[i].fromCategory && !QUEUE[i].fromRail) return i + 1;
+    }
+    return 0;
+  }
+  function addToQueue(entry, how){
     if(!entry || !entry.prompt){ toast("Nothing to queue"); return; }
     if(entry.attach){ toast("An episode about an attachment can\u2019t be queued"); return; }
     if(playRefused(entry)){ refusePlay(); return; }
-    QUEUE.push(entry);
+    var swiped = !!(how && how.swipe);
+    queueId(entry);
+    QUEUE.splice(queueManualEnd(), 0, entry);
     drawMixSkip(!!mixPlay);
     // It flies from wherever it was: the player's picture, or the tile
-    // whose three dots queued it.
-    var from = document.querySelector(".screen.active #playerBg");
-    if(entry.bankTopicId && !(from && from.closest(".screen.active"))){
-      from = null;
-      document.querySelectorAll(".screen.active [data-topic]").forEach(function(el){
-        if(!from && el.getAttribute("data-topic") === entry.bankTopicId) from = el;
-      });
+    // whose three dots queued it. A swiped row said where it went itself.
+    if(!swiped){
+      var from = document.querySelector(".screen.active #playerBg");
+      if(entry.bankTopicId && !(from && from.closest(".screen.active"))){
+        from = null;
+        document.querySelectorAll(".screen.active [data-topic]").forEach(function(el){
+          if(!from && el.getAttribute("data-topic") === entry.bankTopicId) from = el;
+        });
+      }
+      Motion.toQueue(entry.thumb ? 'url("' + entry.thumb + '")' : "", from);
     }
-    Motion.toQueue(entry.thumb ? 'url("' + entry.thumb + '")' : "", from);
-    snack("Added to Queue", { label: "Open", run: openQueue });
+    // One line however many go in a row: `snack` keeps the bar up and
+    // restarts its clock. A swipe's rises a beat after the release.
+    var line = function(){ snack("Added to Queue", { label: "Open", run: openQueue }); };
+    if(swiped){ setTimeout(line, 250); queueSay("Added to queue"); } else line();
+  }
+  // Moves one entry to `to` among what is still to come (§954); false when
+  // it is gone or already there.
+  function moveInQueue(qid, to){
+    var from = queueIndex(qid);
+    if(from < 0) return false;
+    to = Math.max(0, Math.min(to, QUEUE.length - 1));
+    if(to === from) return false;
+    var entry = QUEUE.splice(from, 1)[0];
+    QUEUE.splice(to, 0, entry);
+    drawMixSkip(!!mixPlay);
+    return true;
   }
   function playQueueNext(){
     var entry = QUEUE.shift();
@@ -15794,23 +15885,40 @@
     generate(key);
     return true;
   }
-  function removeFromQueue(i){
-    var gone = QUEUE.splice(i, 1)[0];
+  function queueSheetOpen(){
+    return document.getElementById("sheetOverlay").classList.contains("active")
+      && !!document.querySelector("#sheetCard .q-group");
+  }
+  function queueRowEl(qid){
+    return document.querySelector('#sheetCard .q-item[data-qid="' + qid + '"]');
+  }
+  // Taken out at once - a swipe's release, before its row has gone, so an
+  // episode ending meanwhile never plays it - with Undo, as the x had.
+  // `how.swiped`: the row is already leaving by itself.
+  function removeFromQueue(q, how){
+    var i = queueIndex(q);
+    if(i < 0) return;
+    var gone = QUEUE.splice(i, 1)[0], id = queueId(gone);
     drawMixSkip(!!mixPlay);
-    // It slides out and the queue closes up behind it (§298).
-    var x = document.querySelector('#sheetCard [onclick="removeFromQueue(' + i + ')"]');
-    Motion.removeRow(x && x.closest(".q-row"), openQueue, "#sheetCard .q-row");
-    if(gone) snack("Removed from Queue", { label: "Undo", run: function(){
+    if(!(how && how.swiped)){
+      // It slides out and the queue closes up behind it (§298).
+      Motion.removeRow(queueRowEl(id), function(){ if(queueSheetOpen()) redrawQueue(); }, "#sheetCard .q-item");
+    }
+    queueHintDone();
+    queueSay("Removed from queue");
+    snack("Removed from Queue", { label: "Undo", run: function(){
+      if(queueIndex(id) >= 0) return;
       QUEUE.splice(Math.min(i, QUEUE.length), 0, gone);
       drawMixSkip(!!mixPlay);
       // Redrawn only while the queue is still the open sheet.
       if(document.getElementById("sheetOverlay").classList.contains("active")
-         && document.querySelector("#sheetCard .q-group")) openQueue();
+         && document.querySelector("#sheetCard .q-group")) redrawQueue();
     } });
   }
-  function playFromQueue(i){
+  function playFromQueue(q){
+    var i = queueIndex(q);
+    if(i < 0 || !RowGesture.tapAllowed()) return;
     var entry = QUEUE.splice(i, 1)[0];
-    if(!entry) return;
     QUEUE.unshift(entry);
     closeSheet();
     if(mixPlay) endMixQueue();
@@ -15830,6 +15938,55 @@
     return '<span class="q-text"><span class="q-title">' + escapeHtml(title) + '</span>'
       + (sub ? '<span class="q-sub">' + escapeHtml(sub) + '</span>' : '') + '</span>';
   }
+  // §954's three glyphs: the handle (three square-ended lines, 15 x 9), the
+  // bin and Add to Queue's list-and-plus.
+  var QUEUE_GLYPHS = {
+    handle: '<svg viewBox="0 0 15 9" fill="currentColor" aria-hidden="true"><rect y="0" width="15" height="1.7"/>'
+      + '<rect y="3.65" width="15" height="1.7"/><rect y="7.3" width="15" height="1.7"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"'
+      + ' stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'
+      + 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>',
+    addq: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"'
+      + ' stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 11h10M4 16h6"/><path d="M18 13v6M15 16h6"/></svg>'
+  };
+  function queueItemHTML(e, i){
+    var id = queueId(e);
+    return '<div class="sw-row q-item" data-swipe="remove" data-qid="' + id + '">'
+      + '<div class="sw-panel" aria-hidden="true">' + QUEUE_GLYPHS.trash + '</div>'
+      + '<div class="q-row sw-body"><span class="q-tap" role="button" tabindex="0" onclick="playFromQueue(\'' + id + '\')">'
+      + queuePic(e.thumb || "", String(i + 1)) + queueRow(e.title, "Queued") + '</span>'
+      + '<button type="button" class="q-handle" aria-label="Reorder ' + escapeHtml(e.title)
+      + '" aria-describedby="queueKeys" onpointerdown="queueDragStart(event, this)"'
+      + ' onkeydown="queueHandleKey(event, \'' + id + '\')">' + QUEUE_GLYPHS.handle + '</button>'
+      + '</div></div>';
+  }
+  // The one-time hint (§954): under "Next in queue" with two or more
+  // queued, until the first reorder or swipe-out, or three openings.
+  var QUEUE_HINT_DONE = "fam.queueHint.done", QUEUE_HINT_OPENS = "fam.queueHint.opens";
+  function queueHintDue(){
+    try { return !localStorage.getItem(QUEUE_HINT_DONE) && (+localStorage.getItem(QUEUE_HINT_OPENS) || 0) < 3; }
+    catch(e){ return false; }
+  }
+  function queueHintDone(){
+    try { localStorage.setItem(QUEUE_HINT_DONE, "1"); } catch(e){}
+    var h = document.querySelector("#sheetCard .q-hint");
+    if(h) h.remove();
+  }
+  // What happened, for a screen reader ("Moved to position 2 of 6").
+  function queueSay(text){
+    var live = document.getElementById("queueLive");
+    if(!live){
+      live = document.createElement("div");
+      live.id = "queueLive";
+      live.setAttribute("role", "status");
+      live.setAttribute("aria-live", "polite");
+      live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap";
+      document.body.appendChild(live);
+    }
+    live.textContent = "";
+    setTimeout(function(){ live.textContent = text; }, 30);
+  }
+  var queueRedrawing = false;
   function openQueue(){
     var card = document.getElementById("sheetCard");
     var t = TOPICS[currentPlayingTopicKey];
@@ -15851,20 +16008,384 @@
       });
     }
     html += '<div class="q-group">Next in queue</div>';
-    if(!QUEUE.length){
-      html += '<div class="q-empty">Your queue is empty. Add episodes from the three dots on the player or on a DailyFAM tile.</div>';
+    var hint = QUEUE.length >= 2 && queueHintDue();
+    if(hint){
+      html += '<div class="q-hint">Drag \u2261 to reorder \u00b7 Swipe left to remove</div>';
+      if(!queueRedrawing){
+        try { localStorage.setItem(QUEUE_HINT_OPENS, String((+localStorage.getItem(QUEUE_HINT_OPENS) || 0) + 1)); } catch(e){}
+      }
     }
-    QUEUE.forEach(function(e, i){
-      html += '<div class="q-row"><span class="q-tap" role="button" tabindex="0" onclick="playFromQueue(' + i + ')">'
-        + queuePic(e.thumb || "", String(i + 1)) + queueRow(e.title, "Queued")
-        + '</span><button type="button" class="q-rm" aria-label="Take '
-        + escapeHtml(e.title) + ' out of the queue" onclick="removeFromQueue(' + i + ')">×</button></div>';
-    });
+    if(!QUEUE.length){
+      html += '<div class="q-empty">Your queue is empty. Add episodes from the three dots on the player or on a DailyFAM tile, or swipe one right in a list.</div>';
+    }
+    html += '<div class="q-list">' + QUEUE.map(queueItemHTML).join("") + '</div>';
+    html += '<span id="queueKeys" hidden>Up and down arrows move it; Delete takes it out.</span>';
     html += '</div><div class="sheet-cancel" onclick="closeSheet()">Close</div>';
     card.innerHTML = html;
     document.getElementById("sheetOverlay").classList.add("active");
   }
+  // Drawn again where it was scrolled to (a move, a swipe-out, an Undo).
+  function redrawQueue(){
+    var sc = document.querySelector("#sheetCard .q-sheet"), top = sc ? sc.scrollTop : 0;
+    queueRedrawing = true;
+    try { openQueue(); } finally { queueRedrawing = false; }
+    sc = document.querySelector("#sheetCard .q-sheet");
+    if(sc) sc.scrollTop = top;
+  }
+  // The handle from the keyboard: arrows move it, Delete takes it out.
+  function queueHandleKey(e, qid){
+    var i = queueIndex(qid);
+    if(i < 0) return;
+    if(e.key === "ArrowUp" || e.key === "ArrowDown"){
+      e.preventDefault();
+      if(!moveInQueue(qid, i + (e.key === "ArrowUp" ? -1 : 1))) return;
+      queueHintDone();
+      redrawQueue();
+      var row = queueRowEl(qid), h = row && row.querySelector(".q-handle");
+      if(h) h.focus();
+      queueSay("Moved to position " + (queueIndex(qid) + 1) + " of " + QUEUE.length);
+    } else if(e.key === "Delete" || e.key === "Backspace"){
+      e.preventDefault();
+      removeFromQueue(qid);
+    }
+  }
 
+  // ---- One row moving at a time (§954) ----
+  // A row swiping or being dragged owns the gesture until it lets go; a
+  // second touch is ignored. A swipe that ends over its own row is never
+  // also a tap on it: the click that follows is swallowed.
+  var RowGesture = (function(){
+    var owner = null, quietUntil = 0;
+    function take(el){
+      if(owner && owner !== el && owner.isConnected) return false;
+      owner = el;
+      return true;
+    }
+    function release(el){
+      if(owner !== el && owner && owner.isConnected) return;
+      owner = null;
+      quietUntil = Date.now() + 350;
+    }
+    function tapAllowed(){ return !(owner && owner.isConnected) && Date.now() > quietUntil; }
+    document.addEventListener("click", function(e){
+      if(tapAllowed() || !e.target.closest || !e.target.closest(".sw-row, .q-item")) return;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+    return { take: take, release: release, tapAllowed: tapAllowed };
+  })();
+  function swipeHaptic(ms){ try { if(navigator.vibrate) navigator.vibrate(ms || 8); } catch(e){} }
+
+  // ---- The swipes (§954's B and C) ----
+  // A row in `.sw-row[data-swipe]` slides 1:1 with the finger over its
+  // panel. "remove" (a queued row): left, red from the first point, decided
+  // on release - 100px or a flick faster than 800px/s - then the red fills
+  // the row (150ms), holds (120ms) and the row folds away (200ms). "add" (an
+  // episode row in a list): right, gray until 105px, gold past it (with a
+  // tick, 8px of hysteresis), stopping at 118px; released past it, queued,
+  // and it springs back. A swipe starts only after 12px sideways with under
+  // 8px up or down; the first 24px from the left are the back swipe's.
+  (function(){
+    var SPEC = { add: { threshold: 105, cap: 118, flick: 0 }, remove: { threshold: 100, cap: 0, flick: 800 } };
+    var EDGE = 24;
+    var s = null;
+    document.addEventListener("pointerdown", function(e){
+      if(s || e.button > 0 || e.isPrimary === false || !e.target.closest) return;
+      var row = e.target.closest(".sw-row[data-swipe]");
+      // The handle only reorders; a row already leaving is done.
+      if(!row || e.target.closest(".q-handle") || row.classList.contains("leaving")) return;
+      var fr = row.getBoundingClientRect();
+      s = { row: row, kind: row.getAttribute("data-swipe"), id: e.pointerId, x0: e.clientX, y0: e.clientY,
+            fromEdge: e.clientX - fr.left < EDGE, state: "deciding", d: 0, armed: false,
+            lx: e.clientX, lt: performance.now(), v: 0, width: fr.width };
+    }, true);
+    document.addEventListener("pointermove", function(e){
+      if(!s || e.pointerId !== s.id) return;
+      var dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+      if(s.state === "deciding"){
+        if(Math.abs(dy) >= 8){ s = null; return; }          // a scroll keeps the touch
+        if(Math.abs(dx) < 12) return;
+        var right = s.kind === "add";
+        if((right ? dx < 0 : dx > 0) || (right && s.fromEdge) || !RowGesture.take(s.row)){ s = null; return; }
+        s.state = "tracking";
+        s.body = s.row.querySelector(":scope > .sw-body");
+        s.panel = s.row.querySelector(":scope > .sw-panel");
+        try { s.row.setPointerCapture(e.pointerId); } catch(err){}
+      }
+      if(e.cancelable) e.preventDefault();
+      var t = performance.now();
+      s.v = s.v * 0.4 + ((e.clientX - s.lx) / Math.max(1, t - s.lt) * 1000) * 0.6;
+      s.lx = e.clientX;
+      s.lt = t;
+      follow(s, dx);
+    }, { capture: true, passive: false });
+    document.addEventListener("pointerup", function(e){
+      if(!s || e.pointerId !== s.id) return;
+      var g = s;
+      s = null;
+      if(g.state === "tracking") release(g);
+    }, true);
+    document.addEventListener("pointercancel", function(e){
+      if(!s || e.pointerId !== s.id) return;
+      var g = s;
+      s = null;
+      if(g.state === "tracking") back(g, false);
+    }, true);
+
+    function follow(g, dx){
+      var spec = SPEC[g.kind], d = g.kind === "add" ? Math.max(0, dx) : Math.max(0, -dx);
+      if(spec.cap && d > spec.threshold){
+        var room = spec.cap - spec.threshold, over = d - spec.threshold;
+        d = Math.min(spec.cap, spec.threshold + room * (1 - 1 / (over / room * 1.6 + 1)));
+      }
+      g.d = d;
+      draw(g, g.kind === "add" ? d : -d, d);
+      var armed = g.armed ? d >= spec.threshold - 8 : d >= spec.threshold;
+      if(armed !== g.armed){
+        g.armed = armed;
+        if(g.kind === "add"){ g.panel.classList.toggle("armed", armed); swipeHaptic(); }
+      }
+    }
+    function draw(g, x, w){
+      g.body.style.transform = x ? "translateX(" + x + "px)" : "";
+      g.panel.style.width = w + "px";
+    }
+    function release(g){
+      var spec = SPEC[g.kind];
+      var counts = g.kind === "add" ? g.armed : (g.d >= spec.threshold || g.v < -spec.flick);
+      if(!counts){ back(g, false); return; }
+      if(g.kind === "add"){
+        // A row the list redrew under the finger (a search's reply, a
+        // history tab) is no longer the episode its place now names: the
+        // swipe queues nothing rather than whatever sits there now.
+        if(!g.row.isConnected){ back(g, false); return; }
+        queueFromRow(g.row);
+        back(g, true);
+      } else {
+        removeSwiped(g);
+      }
+    }
+    // Back to rest: about 250ms with a few px of overshoot; with reduced
+    // motion a 150ms straight return. The panel keeps its colour as it closes.
+    function back(g, keepColour){
+      var x = g.kind === "add" ? g.d : -g.d;
+      var done = function(){
+        draw(g, 0, 0);
+        g.panel.classList.remove("armed");
+        RowGesture.release(g.row);
+      };
+      if(!x){ done(); return; }
+      var calm = !Motion.on(), over = x > 0 ? -5 : 5;
+      var frames = calm ? [{ transform: "translateX(" + x + "px)" }, { transform: "translateX(0px)" }]
+        : [{ transform: "translateX(" + x + "px)" }, { transform: "translateX(" + over + "px)", offset: 0.72 },
+           { transform: "translateX(0px)" }];
+      var widths = calm ? [{ width: g.d + "px" }, { width: "0px" }]
+        : [{ width: g.d + "px" }, { width: "0px", offset: 0.72 }, { width: "0px" }];
+      var opts = { duration: calm ? 150 : 250, easing: calm ? "linear" : "cubic-bezier(.2,.8,.2,1)" };
+      draw(g, 0, 0);
+      if(keepColour && g.armed) g.panel.classList.add("armed");
+      var a = g.body.animate(frames, opts);
+      g.panel.animate(widths, opts);
+      a.finished.then(done, done);
+    }
+    // Out of the queue at the release; then the red fills the row, holds,
+    // and the row folds as the rows below come up (§954's half second).
+    function removeSwiped(g){
+      var qid = g.row.getAttribute("data-qid");
+      g.row.classList.add("leaving");
+      removeFromQueue(qid, { swiped: true });
+      swipeHaptic();
+      var finish = function(){ RowGesture.release(g.row); if(queueSheetOpen()) redrawQueue(); };
+      if(!Motion.on()){
+        g.row.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" }).finished.then(finish, finish);
+        return;
+      }
+      var w = g.width, h = g.row.offsetHeight;
+      var ease = "cubic-bezier(.32,.72,0,1)";
+      g.body.animate([{ transform: "translateX(" + (-g.d) + "px)" }, { transform: "translateX(" + (-w) + "px)" }],
+                     { duration: 150, easing: ease, fill: "forwards" });
+      g.panel.animate([{ width: g.d + "px" }, { width: w + "px" }], { duration: 150, easing: ease, fill: "forwards" })
+        .finished.then(function(){
+          setTimeout(function(){
+            g.row.animate([{ height: h + "px", opacity: 1 }, { height: "0px", opacity: 0 }],
+                          { duration: 200, easing: "cubic-bezier(.77,0,.175,1)", fill: "forwards" })
+              .finished.then(finish, finish);
+          }, 120);
+        }, finish);
+    }
+  })();
+
+  // ---- Drag to reorder (§954's A) ----
+  // Pressing the handle lifts the row at once (no long press); it follows
+  // the finger up and down only, held between the first slot and the last,
+  // and each neighbour it passes the middle of steps aside (180ms), by its
+  // real height. Near the list's top or bottom the list scrolls under it.
+  // Letting go sets the order there and then; the row eases into its slot.
+  var qDrag = null;
+  function queueDragStart(e, handle){
+    if(qDrag || e.button > 0 || e.isPrimary === false) return;
+    var item = handle.closest(".q-item"), list = handle.closest(".q-list");
+    if(!item || !list || item.classList.contains("leaving") || !RowGesture.take(item)) return;
+    e.preventDefault();
+    var items = Array.prototype.slice.call(list.querySelectorAll(":scope > .q-item"));
+    var hs = items.map(function(r){ return r.offsetHeight; }), tops = [], y = 0;
+    hs.forEach(function(h){ tops.push(y); y += h; });
+    var from = items.indexOf(item), sc = handle.closest(".q-sheet");
+    qDrag = { item: item, list: list, sc: sc, items: items, hs: hs, tops: tops, total: y,
+              from: from, to: from, y0: e.clientY, cy: e.clientY, s0: sc ? sc.scrollTop : 0,
+              id: e.pointerId, raf: 0, last: 0, qid: item.getAttribute("data-qid"), handle: handle,
+              order: items.map(function(r){ return r.getAttribute("data-qid"); }) };
+    try { handle.setPointerCapture(e.pointerId); } catch(err){}
+    item.classList.add("lifted");
+    list.classList.add("sorting");
+    handle.onpointermove = queueDragMove;
+    handle.onpointerup = queueDragEnd;
+    handle.onpointercancel = queueDragCancel;
+    swipeHaptic(12);
+  }
+  function queueDragOffset(d){
+    var y = d.cy - d.y0 + (d.sc ? d.sc.scrollTop - d.s0 : 0);
+    var lo = -d.tops[d.from], hi = d.total - d.hs[d.from] - d.tops[d.from];
+    return Math.max(lo, Math.min(hi, y));
+  }
+  function queueDragDraw(d){
+    var off = queueDragOffset(d);
+    d.item.style.transform = "translateY(" + off + "px)";
+    var centre = d.tops[d.from] + off + d.hs[d.from] / 2, to = 0;
+    d.items.forEach(function(r, i){ if(i !== d.from && d.tops[i] + d.hs[i] / 2 < centre) to++; });
+    if(to !== d.to){ d.to = to; swipeHaptic(4); }
+    var h = d.hs[d.from];
+    d.items.forEach(function(r, i){
+      if(i === d.from) return;
+      var o = 0;
+      if(d.from < to && i > d.from && i <= to) o = -h;
+      if(to < d.from && i >= to && i < d.from) o = h;
+      r.style.transform = o ? "translateY(" + o + "px)" : "";
+    });
+  }
+  function queueDragMove(e){
+    var d = qDrag;
+    if(!d || e.pointerId !== d.id) return;
+    d.cy = e.clientY;
+    queueDragDraw(d);
+    queueAutoScroll(d);
+  }
+  // Within 60px of the list's top or bottom it scrolls, faster nearer.
+  function queueAutoScroll(d){
+    if(!d.sc || d.raf) return;
+    var step = function(t){
+      d.raf = 0;
+      if(qDrag !== d) return;
+      var r = d.sc.getBoundingClientRect(), E = 60, v = 0;
+      if(d.cy < r.top + E) v = -900 * Math.min(1, 1 - Math.max(0, d.cy - r.top) / E);
+      else if(d.cy > r.bottom - E) v = 900 * Math.min(1, 1 - Math.max(0, r.bottom - d.cy) / E);
+      if(!v){ d.last = 0; return; }
+      var dt = d.last ? (t - d.last) / 1000 : 1 / 60;
+      d.last = t;
+      var before = d.sc.scrollTop;
+      d.sc.scrollTop = before + v * dt;
+      if(d.sc.scrollTop !== before) queueDragDraw(d);
+      d.raf = requestAnimationFrame(step);
+    };
+    d.raf = requestAnimationFrame(step);
+  }
+  function queueDragStop(d){
+    qDrag = null;
+    if(d.raf) cancelAnimationFrame(d.raf);
+    d.handle.onpointermove = d.handle.onpointerup = d.handle.onpointercancel = null;
+  }
+  function queueDragEnd(e){
+    var d = qDrag;
+    if(!d || (e && e.pointerId !== d.id)) return;
+    queueDragStop(d);
+    var off = queueDragOffset(d), shownTop = d.tops[d.from] + off;
+    // Where it lands, anchored on the row drawn before it - right even if
+    // the first of them began to play while the finger was down.
+    var order = d.order.slice();
+    order.splice(d.from, 1);
+    order.splice(d.to, 0, d.qid);
+    var rest = QUEUE.map(queueId).filter(function(q){ return q !== d.qid; }), to = 0;
+    for(var j = d.to - 1; j >= 0; j--){
+      var p = rest.indexOf(order[j]);
+      if(p >= 0){ to = p + 1; break; }
+    }
+    var moved = queueIndex(d.qid) >= 0 && moveInQueue(d.qid, to);
+    var hsRest = d.hs.filter(function(h, i){ return i !== d.from; }), land = 0;
+    for(var k = 0; k < d.to; k++) land += hsRest[k] || 0;
+    redrawQueue();
+    if(moved){
+      queueHintDone();
+      queueSay("Moved to position " + (queueIndex(d.qid) + 1) + " of " + QUEUE.length);
+    }
+    swipeHaptic(6);
+    var item = queueRowEl(d.qid), dy = shownTop - land;
+    var done = function(){ RowGesture.release(d.item); };
+    if(!item || !dy || !Motion.on()){ done(); return; }
+    item.animate([{ transform: "translateY(" + dy + "px)" }, { transform: "translateY(0px)" }],
+                 { duration: 200, easing: "cubic-bezier(.32,.72,0,1)" }).finished.then(done, done);
+  }
+  // The system took the touch: back to its own slot, nothing changed.
+  function queueDragCancel(e){
+    var d = qDrag;
+    if(!d || (e && e.pointerId !== d.id)) return;
+    queueDragStop(d);
+    d.items.forEach(function(r){ r.style.transform = ""; });
+    var off = queueDragOffset(d);
+    var done = function(){
+      d.item.classList.remove("lifted");
+      d.list.classList.remove("sorting");
+      RowGesture.release(d.item);
+    };
+    if(!Motion.on() || !off){ done(); return; }
+    d.item.animate([{ transform: "translateY(" + off + "px)" }, { transform: "translateY(0px)" }],
+                   { duration: 200, easing: "cubic-bezier(.32,.72,0,1)" }).finished.then(done, done);
+  }
+
+  // ---- Swipe right to queue, on a list's episode rows (§954's C) ----
+  // Only in vertical lists - Search DailyFAM's A to Z, Save for Later and
+  // the listening history - never on a tile in a sideways shelf, where a
+  // sideways swipe scrolls the shelf. Each row says what it is
+  // (`data-qadd`): "cat:3", "saved:<id>", "hist:4".
+  // The row stays a `.sv-row` (its removal, its smoke checks and its
+  // styles read it so); its contents slide in `.sv-row-in` over the panel.
+  // Without a gesture (a screen reader, a keyboard), the row carries an
+  // "Add to queue" button that shows only when it has focus.
+  function swipeSvRow(qadd, label, attrs, inner){
+    return '<div class="sv-row sw-row" data-swipe="add" data-qadd="' + escapeHtml(qadd) + '"' + (attrs || "") + '>'
+      + '<div class="sw-panel" aria-hidden="true">' + QUEUE_GLYPHS.addq + '</div>'
+      + '<div class="sw-body sv-row-in">' + inner + '</div>'
+      + '<button type="button" class="sw-sr" onclick="event.stopPropagation(); queueFromRow(this.closest(\'.sw-row\'))">Add '
+      + escapeHtml(label) + ' to queue</button></div>';
+  }
+  function queueFromRow(row){
+    var tag = row.getAttribute("data-qadd") || "", cut = tag.indexOf(":");
+    var kind = tag.slice(0, cut), key = tag.slice(cut + 1), entry = null;
+    if(kind === "cat"){
+      var ep = mfsResults[+key];
+      if(ep) entry = { title: ep.title || ep.query, prompt: ep.query, minutes: ep.minutes || BROWSE_MINUTES,
+                       source: "Search DailyFAM", surface: "", cachedOnly: true, thumb: ep.thumb || "",
+                       logos: ep.logos || [], titleOverridden: true };
+    } else if(kind === "saved"){
+      var item = savedItem(key);
+      if(item) entry = { title: item.title || item.query, prompt: item.query, minutes: item.minutes || 0,
+                         source: "Saved for later", surface: "other", episode: item.episode || "",
+                         titleOverridden: true };
+    } else if(kind === "hist"){
+      var h = historyItems[+key];
+      if(h) entry = { title: h.title || h.query, prompt: h.query, minutes: h.minutes || 0,
+                      source: "Your listening history", surface: h.surface || "",
+                      parentTopic: h.context || "", episode: h.episode || "", titleOverridden: !!h.title };
+    }
+    if(entry) addToQueue(entry, { swipe: true });
+  }
+
+  // The last entry queued for a tile, by its id ("" when none).
+  function queuedFor(topicId){
+    for(var i = QUEUE.length - 1; i >= 0; i--){
+      if(topicId && QUEUE[i].bankTopicId === topicId) return queueId(QUEUE[i]);
+    }
+    return "";
+  }
   // A DailyFAM tile's three dots (§190): the player's menu, for a tile.
   function openTileMenu(topicId){
     var tile = myFamTopics[topicId];
@@ -15877,7 +16398,11 @@
                                              minutes: BROWSE_MINUTES }); } },
       { label: addToPlaylistLabel(),
         action: function(){ openAddToMix(tile.query, tile.title); } },
-      { label: menuLabel("addq", "Add to Queue"), action: function(){ addToQueue(entry); } },
+      // A tile already queued offers the way out instead (§954): with the
+      // x gone from the Queue, a swipe is not the only one.
+      queuedFor(topicId)
+        ? { label: menuLabel("trash", "Remove from Queue"), action: function(){ removeFromQueue(queuedFor(topicId)); } }
+        : { label: menuLabel("addq", "Add to Queue"), action: function(){ addToQueue(entry); } },
       { label: menuLabel("queue", "Go to Queue"), action: openQueue },
       { label: menuLabel("notint", "Not interested"), action: function(){ tileNotInterested(topicId); } }
     ]);
@@ -21915,8 +22440,10 @@
     el.innerHTML = mfsResults.map(myFamSearchRow).join("");
   }
   function myFamSearchRow(ep, i){
-    return '<div class="sv-row" onclick="playMyFamSearch(' + i + ')">'
-      + '<div class="sv-art' + (ep.thumb ? ' has-img' : '') + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
+    // Swiped right, it is queued (§954).
+    return swipeSvRow("cat:" + i, ep.title || ep.query,
+      ' onclick="if(RowGesture.tapAllowed()) playMyFamSearch(' + i + ')"',
+      '<div class="sv-art' + (ep.thumb ? ' has-img' : '') + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
       + (ep.thumb ? '<img src="' + escapeHtml(ep.thumb) + '" alt="" loading="lazy" decoding="async"'
         + ' onerror="this.parentNode.classList.remove(\'has-img\'); this.remove()">' : '')
       + tileLogosHTML(ep, "corner-logos")
@@ -21927,8 +22454,9 @@
       + (ep.plays ? ' \u00b7 ' + ep.plays + (ep.plays === 1 ? ' PLAY' : ' PLAYS') : '')
       + (typeof ep.sourced_age_seconds === "number"
          ? ' \u00b7 ' + escapeHtml(episodeDayLabel(ep.sourced_age_seconds).toUpperCase()) : '')
-      + '</div></div></div>';
+      + '</div></div>');
   }
+
   // **When an episode is from** (the 11.3 packet #3): beside its length and
   // plays, the day it was made, by the listener's own calendar - "Today",
   // "Yesterday", "2 days ago" up to "6 days ago", then the date itself
@@ -26446,7 +26974,7 @@
     // The hero (§341, the owner's pick from the layout deck: option 4's
     // header, option 2's numbers and grid): your picture large and centred,
     // your name, where you are and your handle, over a gold wash.
-    // Pressed and held, your picture enlarges like a friend's (§954, the
+    // Pressed and held, your picture enlarges like a friend's (§956, the
     // owner 18.12.26); a tap still does what it did - your story when
     // ringed (10.06), else a note.
     var html = '<div class="yf-hero" data-part="hero"><div class="yf-photo-wrap'
@@ -29487,13 +30015,13 @@
     patchParts(body, html, patchPersonPart);
     showPersonShelf(personShelf);
   }
-  //: A profile picture, a friend's or yours (§954): pressed and held for
+  //: A profile picture, a friend's or yours (§956): pressed and held for
   //  `HOLD_MS` it gives a little under the finger, then grows in place to
   //  2.25x - the same circle - and stays when the finger lifts. A tap
   //  anywhere outside puts it back and presses nothing else; a tap on it
   //  does nothing. A quick tap is still the picture's own tap (your story,
   //  a note). Keyboard: Enter or Space enlarges, Escape or Enter shrinks.
-  var FACE_ZOOM_ATTRS = ' can-zoom" data-no-squeeze aria-label="Picture. Press and hold to enlarge"'
+  var FACE_ZOOM_ATTRS = ' can-zoom" role="button" data-no-squeeze aria-label="Picture. Press and hold to enlarge"'
     + ' aria-expanded="false" tabindex="0"';
   var FaceZoom = (function(){
     var HOLD_MS = 400, SLOP = 10;
@@ -29519,8 +30047,11 @@
     function swallow(){ swallowUntil = Date.now() + 600; }
     document.addEventListener("pointerdown", function(e){
       var big = zoomed();
+      // Left behind enlarged on a screen no longer shown (a swipe back):
+      // put back quietly, and this press is the new screen's own.
+      if(big && !big.closest(".screen.active")){ close(big); big = null; }
       if(big){
-        if(!(big.isConnected && big.contains(e.target))) close(big);
+        if(!big.contains(e.target)) close(big);
         swallow();
         return;
       }
@@ -29550,6 +30081,7 @@
     }, true);
     document.addEventListener("keydown", function(e){
       var big = zoomed();
+      if(big && !big.closest(".screen.active")){ close(big); big = null; }
       if(big && (e.key === "Escape" || ((e.key === "Enter" || e.key === " ") && document.activeElement === big))){
         close(big); e.preventDefault(); return;
       }
@@ -33170,17 +33702,17 @@
     document.getElementById("svBody").innerHTML = folderChipsHtml("saved")
       + (shown.length ? shown.map(function(i){
       var where = folderName("saved", i.folder_id);
-      return '<div class="sv-row" data-key="s:' + escapeHtml(i.id) + '">'
-        + '<div class="sv-art" onclick="playSaved(\'' + i.id + '\')">'
+      // Swiped right, it is queued (§954); its folder and X slide with it.
+      return swipeSvRow("saved:" + i.id, i.title || i.query, ' data-key="s:' + escapeHtml(i.id) + '"',
+        '<div class="sv-art" onclick="if(RowGesture.tapAllowed()) playSaved(\'' + i.id + '\')">'
         + '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M8.2 4.9v14.2L18.6 12z"/></svg></div>'
-        + '<div class="sv-main" onclick="playSaved(\'' + i.id + '\')">'
+        + '<div class="sv-main" onclick="if(RowGesture.tapAllowed()) playSaved(\'' + i.id + '\')">'
         + '<div class="sv-title">' + escapeHtml(i.title || i.query) + '</div>'
         + '<div class="sv-meta">' + i.minutes + ' MIN' + (where ? ' · ' + escapeHtml(where) : '') + '</div></div>'
         + '<div class="sv-x shelf-fold" role="button" aria-label="Choose a folder for this episode"'
         + ' onclick="chooseFolderFor(\'saved\', \'' + i.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></div>'
         + '<div class="sv-x" onclick="removeSaved(\'' + i.id + '\')">'
-        + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>'
-        + '</div>';
+        + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>');
     }).join("") : '<div class="sv-empty">Nothing in this folder yet.<br>Tap the folder on any episode to put it here.</div>');
   }
 
@@ -33502,12 +34034,14 @@
       }
       var meta = item.minutes + " MIN \u00b7 " + escapeHtml(yfWhen(item.at))
         + (historyTab ? "" : " \u00b7 " + escapeHtml(HISTORY_LABELS[item.surface] || ""));
-      return head + '<div class="sv-row" onclick="playHistory(' + i + ')">'
-        + '<div class="sv-art">'
+      // Swiped right, it is queued (§954).
+      return head + swipeSvRow("hist:" + i, item.title || item.query,
+        ' onclick="if(RowGesture.tapAllowed()) playHistory(' + i + ')"',
+        '<div class="sv-art">'
         + '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M8.2 4.9v14.2L18.6 12z"/></svg></div>'
         + '<div class="sv-main"><div class="sv-title">'
         + escapeHtml(item.title || item.query) + '</div>'
-        + '<div class="sv-meta">' + meta + '</div></div></div>';
+        + '<div class="sv-meta">' + meta + '</div></div>');
     }).join("");
   }
 

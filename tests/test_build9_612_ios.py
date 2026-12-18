@@ -55,7 +55,9 @@ def test_the_player_sends_the_episode_it_served():
 
 def test_saved_vibes_stories_and_posts_play_by_id():
     you = swift("YourFAM.swift")
-    assert 'ep.episodeID = item.episode ?? ""' in func(you, "func playSaved(")
+    # Played and queued alike from one builder (§954's swipe to queue).
+    assert "play(savedEpisode(item))" in func(you, "func playSaved(")
+    assert 'ep.episodeID = item.episode ?? ""' in func(you, "func savedEpisode(")
     assert "ep.episodeID = episode" in func(you, "func playOwnVibe(")
     assert 'episode: v.episode ?? ""' in swift("Views/Shelves.swift")
     assert 'ep.episodeID = story.episode ?? ""' in swift("Views/Stories.swift")

@@ -20,7 +20,7 @@ struct YouView: View {
     /// The note composer, from your picture or its (+) (§297).
     @State private var composing: StoryEditorSubject?
     /// Your picture, pressed and held, enlarged in place as a friend's is
-    /// (§954); held down before it grows; where it sits on screen.
+    /// (§956); held down before it grows; where it sits on screen.
     @State private var photoZoomed = false
     @State private var photoPressed = false
     @State private var photoFrame: CGRect = .zero
@@ -114,6 +114,8 @@ struct YouView: View {
                     }
             }
         }
+        // Left enlarged for another tab or screen: back at rest on return.
+        .onDisappear { photoZoomed = false; photoPressed = false }
         .background(FAMColor.background, ignoresSafeAreaEdges: [])
         .background(Self.wash)
     }
@@ -229,7 +231,7 @@ struct YouView: View {
         let account = model.listener?.authenticated == true
         return ZStack(alignment: .bottomTrailing) {
             if !avatar.isEmpty {
-                // A picture: held, it enlarges (§954); a tap does what it
+                // A picture: held, it enlarges (§956); a tap does what it
                 // always did - your story when ringed, else a note.
                 Group {
                     if mine.isEmpty {

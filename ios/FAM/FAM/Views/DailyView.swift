@@ -1095,7 +1095,13 @@ struct TileMenu: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.press)
-            row("Add to Queue", Icons.addQueue) { dismiss(); model.addToQueue(tile) }
+            // A tile already queued offers the way out instead (§954): with
+            // the × gone from the Queue, a swipe is not the only one.
+            if let queued = model.nowPlaying.queuedEntry(topicID: tile.id) {
+                row("Remove from Queue", Icons.trash) { dismiss(); model.nowPlaying.removeFromQueue(queued) }
+            } else {
+                row("Add to Queue", Icons.addQueue) { dismiss(); model.addToQueue(tile) }
+            }
             row("Go to Queue", Icons.queue) {
                 if let then { dismiss(); then(.queue) } else { queue = true }
             }

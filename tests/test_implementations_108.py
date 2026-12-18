@@ -142,5 +142,5 @@ def test_undo_puts_back_what_was_taken_off_not_what_is_playing_now():
     assert "run: saveForLater" not in unsave
     assert "JSON.stringify({ query: ep.query, minutes: ep.minutes," in undo
     # The queue's Undo redraws the queue only while it is still open.
-    queue = INDEX.split("  function removeFromQueue(i){", 1)[1].split("\n  }\n", 1)[0]
+    queue = INDEX.split("  function removeFromQueue(q, how){", 1)[1].split("\n  }\n", 1)[0]
     assert 'getElementById("sheetOverlay").classList.contains("active")' in queue
