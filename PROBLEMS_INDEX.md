@@ -950,3 +950,4 @@ and `limit` = Lines.
 | 57456 | 87 | 957. The documentation audit: every number checked against the code (2026-12-13) |
 | 57543 | 58 | 958. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18) |
 | 57601 | 29 | 959. The category calls refuse a moving or unpriced model before they spend (2026-12-18) |
+| 57630 | 29 | 960. CLAUDE.md's voice and interface rules say what is true now (2026-12-18) |

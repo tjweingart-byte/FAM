@@ -76,10 +76,10 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - Typing-pause prefetch is gone; never re-add. [no-typing-prefetch]
 - **A rail tile is a title and a direction, written on tap** (§706;
   `RAILS_EDITION=1`: whole); draws warm briefs [myfam-warms-briefs] [rails-edition]
-- **9.30 interface packet**: sign-up rotates today's top three kept
-  episodes; myFAM's header button (a bookshelf, §203) opens the A-Z of others'
-  cached episodes; Messages is a tab where Explore was; the player's (+) adds
-  the episode's topic to a mix. [interface-181]
+- **9.30 interface packet**: today's top three kept episodes play on the
+  website, not sign-up (§735); search's bookshelf (§255) opens the A-Z of
+  others' cached episodes; Messages is a tab where Explore was; the player's
+  (+) adds the episode's topic to a mix. [interface-181]
 - **Two doors** §735,919,922; tour once [two-doors] [tour]
 - Game card opens matchup page §865; price card, stock page §892 [matchup-page]
 
@@ -169,8 +169,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 ## Open problems (`open-problems.md`)
 
 - **Voice**: Chatterbox is the only voice: it speaks, or a
-  placeholder **tone** plays and everything says so. No hosted voices. Nobody has heard an episode in it; that listening test
-  is next (`RUNPOD_PRODUCTION.md`, `verify_voice.py`). Hard names are
+  placeholder **tone** plays and everything says so. No hosted voices. The owner hears episodes in it (§635, §678); a recorded
+  listening test is still owed (`verify_voice.py`). Hard names are
   respelled: EI's brief, the writer's `<<SAY:>>` lines,
   Wikipedia (§289, over both) and seeded famous names (Iran, §663) feed a lexicon (rules: `pronunciation` skill); an
   admin fix is never overridden; only the voice's text changes;

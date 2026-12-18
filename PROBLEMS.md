@@ -57626,3 +57626,32 @@ tests fail.
 Not done: routing these three calls through `agents/models.py` itself (pinned
 `vendor:model-id`, consent, owner-signed rules). That is a design change for the
 owner, not a fix.
+
+## 960. CLAUDE.md's voice and interface rules say what is true now (2026-12-18)
+
+The owner asked to fix the two stale rule lines that the §957 audit found and
+left alone. §635 had already said that [op-voice]'s wording was the owner's to
+change.
+
+- **[op-voice]** said "Nobody has heard an episode in it; that listening
+  test is next". That has not been true for weeks. Production speaks in
+  Chatterbox on RunPod (§651). The owner had heard about thirty episodes by
+  §635, and has tuned the voice by ear: the respellings (§678-679), the
+  feeling (§812, §854) and a preview's length (§861). The core line now says
+  that the owner hears episodes in the voice, and that a recorded listening
+  test is still owed. No such test is written down anywhere, so it stays
+  open. A `> **Current:**` note in `docs/claude/open-problems.md` gives the
+  history.
+- **[interface-181]** said that sign-up rotates today's top three episodes,
+  and that myFAM's header holds the bookshelf. §735 took the samples off the
+  app's sign-up; they play on the website's pages. §255 moved the bookshelf
+  to search's top left, which is where `static/index.html` (`#myfamSearchBtn`
+  on `screen-home`) and iOS (`SearchView`) draw it today. Checked and still
+  true: Messages is a tab, and the player's (+) adds the episode's topic to a
+  mix. The topic file already had the §735 note; it now has a §255 one.
+
+The core is at its 40,000-byte budget exactly: the new wording is no longer
+than the old.
+
+Not changed: `[provenance-all-paths]` still says "the Exa packet" (§957); the
+owner did not ask about it.
