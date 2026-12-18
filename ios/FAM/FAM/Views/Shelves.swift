@@ -121,6 +121,8 @@ struct SavedView: View {
     @State private var filing: SavedItem?
     @State private var deleting: SavedFolder?
     @State private var textAsk: TextAsk?
+    /// One row swiping at a time; the list stands still under it (§951).
+    @StateObject private var swipes = RowGestureLock()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -131,6 +133,7 @@ struct SavedView: View {
                 VStack(spacing: 0) { content }
                     .padding(.bottom, 18)
             }
+            .scrollDisabled(swipes.busy)
         }
         .background(FAMColor.background)
         .famSheet(item: $filing) { item in folderSheet(item) }
@@ -177,7 +180,10 @@ struct SavedView: View {
         let place = folderName(item.folderId)
         let meta = FAMAPI.minutes(item.minutes) + " MIN" + (place.isEmpty ? "" : " \u{00B7} " + place)
         return HStack(spacing: 11) {
-            Button { model.playSaved(item) } label: {
+            Button {
+                guard swipes.tapAllowed else { return }
+                model.playSaved(item)
+            } label: {
                 HStack(spacing: 11) {
                     PlayArt()
                     VStack(alignment: .leading, spacing: 3) {
@@ -220,6 +226,10 @@ struct SavedView: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
+        // Swiped right, it is queued (§951); its folder and X slide off with it.
+        .swipeToQueue(id: item.rowID, lock: swipes, ground: FAMColor.background) {
+            model.queueSwiped(model.savedEpisode(item))
+        }
         // `removeRow`: left 45 % and faded, then folded.
         .transition(.rowRemoval)
     }
@@ -374,6 +384,8 @@ struct HistoryView: View {
     @State private var tab = ""
     @State private var items: [HistoryItem] = []
     @State private var state: LoadState = .idle
+    /// One row swiping at a time; the list stands still under it (§951).
+    @StateObject private var swipes = RowGestureLock()
 
     struct HistTab: Hashable {
         let id: String
@@ -395,6 +407,7 @@ struct HistoryView: View {
                 VStack(alignment: .leading, spacing: 0) { content }
                     .padding(.bottom, 18)
             }
+            .scrollDisabled(swipes.busy)
         }
         .background(FAMColor.background)
         .task(id: tab) { await load(tab) }
@@ -446,17 +459,20 @@ struct HistoryView: View {
                             .padding(.top, 14)
                             .padding(.bottom, 4)
                     }
-                    row(item)
+                    row(item, at: i)
                 }
             }
         }
     }
 
-    private func row(_ item: HistoryItem) -> some View {
+    private func row(_ item: HistoryItem, at index: Int) -> some View {
         let title = (item.title ?? "").isEmpty ? item.query : (item.title ?? "")
         var meta = FAMAPI.minutes(item.minutes) + " MIN \u{00B7} " + Self.when(item.at)
         if tab.isEmpty { meta += " \u{00B7} " + (Self.labels[item.surface ?? ""] ?? "") }
-        return Button { model.playHistory(item) } label: {
+        return Button {
+            guard swipes.tapAllowed else { return }
+            model.playHistory(item)
+        } label: {
             HStack(spacing: 11) {
                 PlayArt()
                 VStack(alignment: .leading, spacing: 3) {
@@ -479,6 +495,10 @@ struct HistoryView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.press)
+        // Swiped right, it is queued (§951).
+        .swipeToQueue(id: "h\(index)", lock: swipes, ground: FAMColor.background) {
+            model.queueSwiped(model.historyEpisode(item))
+        }
     }
 
     /// A reply for a tab left mid-flight is dropped.

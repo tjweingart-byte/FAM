@@ -432,17 +432,11 @@ extension AppModel {
     /// A saved episode (`playSaved`): a pointer, so it plays by its question
     /// and length, and the shelf is told it was played.
     func playSaved(_ item: SavedItem) {
-        let title = (item.title ?? "").isEmpty ? item.query : (item.title ?? "")
         // The web's `playSaved` plays it by setting the chosen length
         // (`selectedLengthMinutes = item.minutes`), so searchFAM's Length
         // follows it until the next return to the app puts it back to 1.5.
         if item.minutes > 0 { searchLength = item.minutes }
-        var ep = Episode(key: EpisodeKey(query: item.query, minutes: item.minutes),
-                         title: title, surface: "other", titleOverridden: false)
-        // The saved episode by its id (§612); a 409 (no longer kept) asks
-        // the question instead (`onGenerationFailed`).
-        ep.episodeID = item.episode ?? ""
-        play(ep)
+        play(savedEpisode(item))
         if let id = item.id, !id.isEmpty {
             let api = self.api
             Task { await api.playedSaved(id) }
@@ -452,13 +446,38 @@ extension AppModel {
     /// A history row (`playHistory`): the episode that was heard, by its id
     /// (§173) - never written again; under the tab it was first heard on.
     func playHistory(_ item: HistoryItem) {
+        play(historyEpisode(item))
+    }
+
+    /// A saved episode as played or queued: a pointer, by its question and
+    /// length; the saved episode by its id (§612), and a 409 (no longer
+    /// kept) asks the question instead (`onGenerationFailed`).
+    func savedEpisode(_ item: SavedItem) -> Episode {
+        let title = (item.title ?? "").isEmpty ? item.query : (item.title ?? "")
+        var ep = Episode(key: EpisodeKey(query: item.query, minutes: item.minutes),
+                         title: title, surface: "other", titleOverridden: false)
+        ep.episodeID = item.episode ?? ""
+        return ep
+    }
+
+    /// A history row as played or queued: the episode that was heard, by
+    /// its id, under the tab it was first heard on.
+    func historyEpisode(_ item: HistoryItem) -> Episode {
         let title = item.title ?? ""
         var ep = Episode(key: EpisodeKey(query: item.query, minutes: item.minutes, context: item.context ?? ""),
                          title: title.isEmpty ? item.query : title,
                          surface: item.surface ?? "other",
                          titleOverridden: !title.isEmpty)
         ep.episodeID = item.episode ?? ""
-        play(ep)
+        return ep
+    }
+
+    /// An episode row swiped right in a list (§951's Feature C): queued at
+    /// once, the line a beat later. `open` is Open's where the root's Queue
+    /// cannot show.
+    func queueSwiped(_ ep: Episode, open: (() -> Void)? = nil) {
+        nowPlaying.addToQueue(ep, open: open, fly: false, sayAfter: 0.25)
+        voiceOverSays("Added to queue")
     }
 
     /// One of your own vibes (`playOwnVibe`): the vibed episode by its id

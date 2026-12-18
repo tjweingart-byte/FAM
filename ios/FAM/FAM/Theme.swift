@@ -34,6 +34,12 @@ enum FAMColor {
     /// YourFAM's and a friend's hero wash at its top (`.screen-top`,
     /// `.yf-bar`: `color-mix(in srgb, var(--copper) 24%, var(--bg))`).
     static let wash = Color(light: 0xEADEC9, dark: 0x56493E)
+    /// The panel behind a row swiped right before it counts (§951): a
+    /// neutral step lighter than any list it sits in.
+    static let swipeRest = Color(light: 0xCFC7B6, dark: 0x57506B)
+    /// Taking something out (§951's swipe on a queued row): the panel's red,
+    /// the same in both themes, `ink` drawn on it.
+    static let destructive = Color(hex: 0xE5484D)
 }
 
 /// The theme this device chose (Settings, "Dark mode"): the web's
@@ -602,6 +608,25 @@ enum Icons {
         p.move(to: CGPoint(x: 4, y: 16)); p.addLine(to: CGPoint(x: 10, y: 16))
         p.move(to: CGPoint(x: 18, y: 13)); p.addLine(to: CGPoint(x: 18, y: 19))
         p.move(to: CGPoint(x: 15, y: 16)); p.addLine(to: CGPoint(x: 21, y: 16))
+        return p
+    }()
+
+    /// Take out of the Queue: an outlined bin (`MENU_ICONS.trash`, §951).
+    static let trash: Path = {
+        var p = Path()
+        p.move(to: CGPoint(x: 3, y: 6)); p.addLine(to: CGPoint(x: 21, y: 6))
+        p.move(to: CGPoint(x: 19, y: 6)); p.addLine(to: CGPoint(x: 19, y: 20))
+        p.addQuadCurve(to: CGPoint(x: 17, y: 22), control: CGPoint(x: 19, y: 22))
+        p.addLine(to: CGPoint(x: 7, y: 22))
+        p.addQuadCurve(to: CGPoint(x: 5, y: 20), control: CGPoint(x: 5, y: 22))
+        p.addLine(to: CGPoint(x: 5, y: 6))
+        p.move(to: CGPoint(x: 8, y: 6)); p.addLine(to: CGPoint(x: 8, y: 4))
+        p.addQuadCurve(to: CGPoint(x: 10, y: 2), control: CGPoint(x: 8, y: 2))
+        p.addLine(to: CGPoint(x: 14, y: 2))
+        p.addQuadCurve(to: CGPoint(x: 16, y: 4), control: CGPoint(x: 16, y: 2))
+        p.addLine(to: CGPoint(x: 16, y: 6))
+        p.move(to: CGPoint(x: 10, y: 11)); p.addLine(to: CGPoint(x: 10, y: 17))
+        p.move(to: CGPoint(x: 14, y: 11)); p.addLine(to: CGPoint(x: 14, y: 17))
         return p
     }()
 

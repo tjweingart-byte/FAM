@@ -16,6 +16,11 @@ struct CatalogView: View {
     @State private var slowSearch = false
     @State private var searchFailed = false
     @State private var searchTask: Task<Void, Never>?
+    /// One row swiping at a time; the list stands still under it (§951).
+    @StateObject private var swipes = RowGestureLock()
+    /// The Queue, opened here by "Added to Queue · Open": the root's
+    /// cannot show over this screen.
+    @State private var queueOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -56,8 +61,20 @@ struct CatalogView: View {
                     }
                 }
             }
+            .scrollDisabled(swipes.busy)
         }
         .background(FAMColor.background)
+        // "Added to Queue · Open" over this screen (the root's line is
+        // under it).
+        .overlay(alignment: .bottom) { ToastView().padding(.bottom, 24) }
+        .famSheet(isPresented: $queueOpen) {
+            // A queued episode played from here closes the list for the
+            // player, as a row's tap does, and it comes back after.
+            QueueSheet(beforePlay: { model.catalogReturn = true; dismiss() })
+                .environmentObject(model)
+                .environmentObject(model.nowPlaying)
+                .famThemed()
+        }
         .task { await loadAll() }
     }
 
@@ -128,7 +145,10 @@ struct CatalogView: View {
         // time), so the list closes for it and comes back when the player
         // or the loading screen goes - back and Cancel land on this list,
         // as on the web, where the catalogue stays under the player.
-        Button { model.catalogReturn = true; dismiss(); model.playCatalog(ep) } label: {
+        Button {
+            guard swipes.tapAllowed else { return }
+            model.catalogReturn = true; dismiss(); model.playCatalog(ep)
+        } label: {
             // `.sv-row`'s gap 11.
             HStack(spacing: 11) {
                 ZStack {
@@ -171,6 +191,9 @@ struct CatalogView: View {
             .padding(.horizontal, 18)
         }
         .buttonStyle(.press)
+        .swipeToQueue(id: ep, lock: swipes, ground: FAMColor.background) {
+            model.queueSwiped(model.catalogEpisode(ep), open: { queueOpen = true })
+        }
     }
 
     /// `.sv-empty`: centred, Geist 11, faint, 30 pt above and below; a

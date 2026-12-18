@@ -846,16 +846,69 @@ final class NowPlayingModel: ObservableObject {
     /// `mixDetourFor`), "" when none.
     var detourFor: ((Episode) -> String)?
 
-    func addToQueue(_ ep: Episode, from: CGRect? = nil) {
+    /// Queues `ep` and says so ("Added to Queue · Open"). It goes after
+    /// whatever the listener queued themselves and ahead of the rest of a
+    /// Play all (§951, the Spotify queue: `manualEnd`). `open` is what Open
+    /// does where the root's Queue cannot show (a screen cover, the
+    /// catalogue); nil opens the root's. Returns the new entry's id.
+    /// A swipe (§951's Feature C) passes `fly: false` - the row itself
+    /// said where it went - and `sayAfter` 0.25, the line rising a beat after
+    /// the release, as Spotify's does.
+    @discardableResult
+    func addToQueue(_ ep: Episode, from: CGRect? = nil, open: (() -> Void)? = nil,
+                    fly: Bool = true, sayAfter: Double = 0) -> UUID? {
         // Never stored, so there is nothing to play later (`queueable`).
         guard ep.attach.isEmpty else {
             say("An episode about an attachment can\u{2019}t be queued")
-            return
+            return nil
         }
-        queue.append(QueueEntry(episode: ep))
+        let entry = QueueEntry(episode: ep)
+        queue.insert(entry, at: manualEnd)
         // It flies from wherever it was to the Queue (`Motion.toQueue`).
-        queueFlight = QueueFlight(picture: ep.picture, from: from)
-        say("Added to Queue", action: "Open") { [weak self] in self?.showQueue = true }
+        if fly { queueFlight = QueueFlight(picture: ep.picture, from: from) }
+        // Several adds in a row keep one line up, its clock restarted
+        // (`say` keeps a line that reads the same).
+        let line: () -> Void = { [weak self] in
+            self?.say("Added to Queue", action: "Open") { [weak self] in
+                if let open { open() } else { self?.showQueue = true }
+            }
+        }
+        if sayAfter > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + sayAfter) { line() }
+        } else {
+            line()
+        }
+        return entry.id
+    }
+
+    /// Where the listener's own next pick goes (§951): just after the last
+    /// entry they queued themselves, so a Play all's rest stays behind
+    /// everything they chose; at the front when they have queued nothing.
+    private var manualEnd: Int {
+        let auto = categoryQueued.union(railQueued)
+        guard let last = queue.lastIndex(where: { !auto.contains($0.id) }) else { return 0 }
+        return last + 1
+    }
+
+    /// Moves one entry to `index` among what is still to come (§951, the
+    /// Queue's handle). `index` is where it ends up, clamped to the list;
+    /// false when it is not queued or already there (nothing changed).
+    /// Now playing is never in `queue`, so it can never be moved past.
+    @discardableResult
+    func moveInQueue(_ id: UUID, to index: Int) -> Bool {
+        guard let from = queue.firstIndex(where: { $0.id == id }) else { return false }
+        let to = max(0, min(index, queue.count - 1))
+        guard to != from else { return false }
+        let entry = queue.remove(at: from)
+        queue.insert(entry, at: to)
+        return true
+    }
+
+    /// The last entry the listener queued for this tile (its ⋯ says
+    /// "Remove from Queue" while there is one).
+    func queuedEntry(topicID: String) -> QueueEntry? {
+        guard !topicID.isEmpty else { return nil }
+        return queue.last { $0.episode.topicID == topicID }
     }
 
     /// Something else started (§500 review): the rest of a category's list
@@ -907,11 +960,21 @@ final class NowPlayingModel: ObservableObject {
     }
 
     func removeFromQueue(_ entry: QueueEntry) {
-        guard let i = queue.firstIndex(of: entry) else { return }
-        queue.remove(at: i)
+        removeFromQueue(id: entry.id)
+    }
+
+    /// Takes one entry out at once - a swipe's commit, before its row has
+    /// finished leaving, so an episode ending meanwhile never plays it
+    /// (§951) - and offers Undo, which puts it back where it was.
+    @discardableResult
+    func removeFromQueue(id: UUID) -> Bool {
+        guard let i = queue.firstIndex(where: { $0.id == id }) else { return false }
+        let entry = queue.remove(at: i)
         say("Removed from Queue", action: "Undo") { [weak self] in
-            self?.queue.insert(entry, at: min(i, self?.queue.count ?? 0))
+            guard let self, !self.queue.contains(where: { $0.id == entry.id }) else { return }
+            self.queue.insert(entry, at: min(i, self.queue.count))
         }
+        return true
     }
 
     func playFromQueue(_ entry: QueueEntry) {
@@ -1043,16 +1106,25 @@ final class NowPlayingModel: ObservableObject {
         // (`flushSnackCommit(true)`).
         flushCommit()
         toastAction = perform
-        let t = Toast(text: text, action: action)
+        // The same words again while they are up (four episodes swiped into
+        // the Queue in a row, §951) keep the line where it is - no second
+        // card rising - and restart its clock.
+        let t: Toast
+        if let up = toast, up.text == text, up.action == action { t = up } else { t = Toast(text: text, action: action) }
         toast = t
+        toastRun += 1
+        let mine = toastRun
         // A plain toast 2.2 s, one with an action (Undo, Open) 5 s
         // (`toast`, `snack`, `SNACK_ACTION_MS`, §640).
         let wait: UInt64 = action == nil ? 2_200_000_000 : 5_000_000_000
         Task {
             try? await Task.sleep(nanoseconds: wait)
-            if toast?.id == t.id { toast = nil }
+            if toast?.id == t.id && toastRun == mine { toast = nil }
         }
     }
+
+    /// Each line's clock: one that a repeat restarted does nothing.
+    private var toastRun = 0
 
     /// What an action did, with nothing to tap (`snack(msg)` with no
     /// action): the same line for 2.4 s, where a plain toast is 2.2.
