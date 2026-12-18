@@ -400,9 +400,14 @@
       var token = res && res.authorization && res.authorization.id_token;
       if (!token) throw new Error("Apple didn't send a sign-in. Please try again.");
       say($("claimSay"), "Claiming your spot…");
+      // The name Apple hands the page on the first authorization only
+      // (`full_name`, §960, D9): its token never carries one.
+      var nm = (res.user && res.user.name) || {};
+      var fullName = [nm.firstName, nm.lastName].filter(function (x) { return x && String(x).trim(); })
+        .map(function (x) { return String(x).trim(); }).join(" ").slice(0, 200);
       return post("/api/auth/provider", {
         provider: "apple", id_token: token, nonce: nonce,
-        referral_code: data.code || "", invite_visit: visit
+        referral_code: data.code || "", invite_visit: visit, full_name: fullName
       });
     }).then(afterClaim).catch(function (err) {
       // Closing Apple's window is not an error worth a red line.

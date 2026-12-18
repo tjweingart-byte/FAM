@@ -70,6 +70,12 @@ final class DoorModel: ObservableObject {
     /// A member's saved topics were read: only then may the run's list
     /// replace them (a failed read must not erase them, as on the web).
     var memberRead = false
+    /// The flow of the run that just ended on the welcome screen (§959): its
+    /// marks, and where the welcome screen's back returns. nil otherwise.
+    private(set) var finished: Flow?
+    /// Back from the welcome screen (§959): the signed-in topics read the
+    /// saved list again rather than starting empty (`DoorSignedIn.begin`).
+    var returning = false
     /// A member's saved topics' stored ids by their label (review, §747,
     /// the web's `storedIds`): saving the label in the id's place would turn
     /// a catalogue entry into typed words.
@@ -240,7 +246,11 @@ final class DoorModel: ObservableObject {
     /// you have a free ear?" is no step of any of them: it is asked after
     /// the first listen (the beta invite spec's phase 2, the owner 12.16:
     /// "topics before listen", "alerts after listen"), by `FreeEarsSheet`.
-    var steps: [Step] {
+    var steps: [Step] { Self.steps(for: flow) }
+
+    /// Each flow's steps; one list, so the header cannot disagree with the
+    /// run (F3, §959).
+    static func steps(for flow: Flow) -> [Step] {
         switch flow {
         case .fresh: return [.topics, .account, .profile]
         case .invite: return [.account, .profile, .topics]
@@ -258,6 +268,8 @@ final class DoorModel: ObservableObject {
         guestStepsDone = false
         memberRead = false
         storedIDs = [:]
+        finished = nil
+        returning = false
         if let inviter {
             for t in inviter.topics where !picked(t) { picks.append(entry(t)) }
         }
@@ -386,7 +398,10 @@ final class DoorModel: ObservableObject {
         let api = model.api
         let labels = picks.map(\.label)
         var body: [String: Any] = ["intro_done": true]
-        if flow == .member && memberRead {
+        // Saved topics read first (a member's run, or any run come back from
+        // the welcome screen, §959): the run's list is the whole answer, so
+        // a pick taken out on the way back stays out.
+        if memberRead {
             body["topics"] = labels.map { storedIDs[$0.lowercased()] ?? $0 }
         } else if let prefs = try? await api.preferences(), prefs.saved == true {
             let existing = prefs.topics ?? []
@@ -398,12 +413,34 @@ final class DoorModel: ObservableObject {
         if !labels.isEmpty { Task { _ = try? await api.followMix() } }
         saveMoments(api)
         model.forgetInvite()
+        let run = flow
         if welcome {
             model.toWelcome()
         } else {
             model.finishEntry()
         }
         reset(.fresh)
+        if welcome { finished = run }
+    }
+
+    /// The welcome screen's back (§959, the spec's table): to the run's
+    /// last step - the topics, or "Who are you?" for a fresh download, whose
+    /// topics came before its account. The topics and `intro_done` are
+    /// already saved: the topics step reads them again (`returning`), and
+    /// saving the same list twice is the same list. Quitting on the welcome
+    /// screen and reopening still goes straight in, as before.
+    func backFromWelcome(_ model: AppModel) {
+        guard let run = finished else { return }
+        flow = run
+        finished = nil
+        if run == .fresh {
+            // Its topics are done; "Who are you?" then arrives again at once.
+            guestStepsDone = true
+            model.entry = .identity
+        } else {
+            returning = true
+            model.entry = .interests
+        }
     }
 
     /// The free ears as the daily reminder's time, and the listener's zone
@@ -429,6 +466,9 @@ struct DoorShell<Page: View>: View {
     let step: DoorModel.Step?
     var back: (() -> Void)?
     var skip: (() -> Void)?
+    /// The big button's own action by another route (D4, §959): passed only
+    /// when the step may go on; it then takes Skip's corner.
+    var forward: (() -> Void)?
     var showTray = false
     let primary: String
     var primaryDisabled = false
@@ -442,7 +482,12 @@ struct DoorShell<Page: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let step { header(step) }
+            if let step {
+                // One header for every first-run screen (D3, §959).
+                FirstRunHeader(steps: door.steps, at: door.steps.firstIndex(of: step),
+                               back: back, forward: forward, skip: skip, editing: editing)
+                    .animation(.easeOut(duration: 0.15), value: forward == nil)
+            }
             ScrollViewReader { proxy in
                 ScrollView { page().padding(.horizontal, 22).padding(.top, 6).padding(.bottom, 18) }
                     .scrollDismissesKeyboard(.interactively)
@@ -478,43 +523,11 @@ struct DoorShell<Page: View>: View {
         }
         .background(DoorBackground().ignoresSafeArea())
         .environment(\.colorScheme, .dark)
-    }
-
-    private func header(_ step: DoorModel.Step) -> some View {
-        let all = door.steps
-        let at = all.firstIndex(of: step) ?? 0
-        return HStack {
-            Button { back?() } label: {
-                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold))
-                    .frame(width: 44, height: 44)
-            }
-            .opacity(back == nil ? 0 : 1).disabled(back == nil)
-            .accessibilityLabel("Back")
-            Spacer()
-            if !editing {
-            VStack(spacing: 6) {
-                HStack(spacing: 5) {
-                    ForEach(all.indices, id: \.self) { i in
-                        Capsule().fill(i <= at ? FAMColor.copper : FAMColor.borderStrong)
-                            .frame(width: 26, height: 3)
-                            .animation(.easeOut(duration: 0.26).delay(0.12), value: at)
-                    }
-                }
-                Text("STEP \(at + 1) OF \(all.count)")
-                    .font(FAMFont.mono(9)).tracking(1.4).foregroundStyle(FAMColor.textFaint)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Step \(at + 1) of \(all.count)")
-            }
-            Spacer()
-            Button("Skip") { skip?() }
-                .font(FAMFont.body(12.5, .semibold))
-                .frame(width: 44, height: 44)
-                .opacity(skip == nil || editing ? 0 : 1).disabled(skip == nil || editing)
-        }
-        .foregroundStyle(FAMColor.textMuted)
-        .padding(.horizontal, 10)
-        .padding(.top, 4)
+        // The edges swipe back and forward, as the header's buttons (D6).
+        .firstRunSwipes(back: step == nil ? nil : back, forward: step == nil ? nil : forward,
+                        enabled: !working && !editing,
+                        // The free ears' sheet and Settings' topics: escape closes them.
+                        escapes: step != nil && !editing)
     }
 }
 
@@ -642,7 +655,8 @@ struct DoorFront: View {
     let logIn: () -> Void
     @State private var page: DoorModel.Step?
     @State private var askingCode = false
-    @State private var lastMove = Date.distantPast
+    /// The last move went back (§959): pages come in from the leading edge.
+    @State private var backward = false
 
     var body: some View {
         ZStack {
@@ -650,19 +664,19 @@ struct DoorFront: View {
             case nil:
                 if let inviter = door.inviter, door.flow == .invite {
                     InviterPage(inviter: inviter, join: { start(.invite) }, logIn: logIn)
-                        .transition(Self.push)
+                        .transition(Self.slide(back: backward))
                 } else {
                     PromisePage(getStarted: { start(.fresh) }, invite: { askingCode = true }, logIn: logIn)
-                        .transition(Self.push)
+                        .transition(Self.slide(back: backward))
                 }
             case .topics?, .moments?:
                 // No free ears before the account (phase 2): they follow
                 // the first listen.
                 DoorTopicsStep(door: door, back: { go(nil) }, next: { go(.account) })
-                    .transition(Self.push)
+                    .transition(Self.slide(back: backward))
             case .account?, .profile?:
                 DoorAccountStep(door: door, back: { go(door.flow == .invite ? nil : .topics) })
-                    .transition(Self.push)
+                    .transition(Self.slide(back: backward))
             }
         }
         .task { await openInvite() }
@@ -682,6 +696,15 @@ struct DoorFront: View {
         insertion: .move(edge: .trailing).combined(with: .opacity),
         removal: .move(edge: .leading).combined(with: .opacity))
 
+    /// Back is the push reversed, in from the leading edge (§959); Reduce
+    /// Motion fades either way.
+    static func slide(back: Bool) -> AnyTransition {
+        if Motion.reduced { return .opacity }
+        return back ? .asymmetric(insertion: .move(edge: .leading).combined(with: .opacity),
+                                  removal: .move(edge: .trailing).combined(with: .opacity))
+                    : push
+    }
+
     private func start(_ flow: DoorModel.Flow) {
         Task {
             // While the waitlist runs, joining is the waitlist's
@@ -697,10 +720,22 @@ struct DoorFront: View {
     }
 
     private func go(_ next: DoorModel.Step?) {
-        // A fast double tap never moves twice.
-        guard Date().timeIntervalSince(lastMove) > 0.3 else { return }
-        lastMove = Date()
+        // A fast double tap or swipe never moves twice (shared, §959).
+        guard FirstRunPace.allow() else { return }
         if next == .account { door.guestStepsDone = true }
+        let order = { (s: DoorModel.Step?) in s.flatMap { door.steps.firstIndex(of: $0) } ?? -1 }
+        let back = order(next) < order(page)
+        if back != backward {
+            // The page on screen takes the new direction before it leaves,
+            // so it goes out the way the next one comes in.
+            backward = back
+            DispatchQueue.main.async { move(next) }
+        } else {
+            move(next)
+        }
+    }
+
+    private func move(_ next: DoorModel.Step?) {
         withAnimation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.34)) { page = next }
     }
 
@@ -799,6 +834,13 @@ struct PromisePage: View {
             Spacer(minLength: 24)
             ProviderButtons(making: false, problem: $problem, working: $working,
                             showGoogle: false, continues: true)
+            // D14 (§961): the line, as the caption of the button it names.
+            Text("Joined with your email?")
+                .font(FAMFont.body(12.5, .semibold))
+                .foregroundStyle(FAMColor.textMuted)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 12)
+                .accessibilityHidden(true)
             Button("Log in with email", action: logIn)
                 .buttonStyle(EntryButtonStyle(primary: false))
                 .disabled(working)
@@ -830,6 +872,27 @@ struct PromisePage: View {
         .background(DoorBackground().ignoresSafeArea())
         .environment(\.colorScheme, .dark)
         .onAppear { shown = true }
+    }
+}
+
+/// D14 (§961, the owner's yes): one line under the first screen's buttons,
+/// for somebody who joined with their email and would otherwise press the
+/// biggest button and make a second account (§744). It opens Log in with
+/// email. On `PromisePage` that is the button straight under Continue with
+/// Apple, so the line is drawn there as its caption, not as a second door.
+struct JoinedWithEmailLine: View {
+    let logIn: () -> Void
+
+    var body: some View {
+        Button(action: logIn) {
+            (Text("Joined with your email? ").foregroundColor(FAMColor.textMuted)
+             + Text("Log in with email.").foregroundColor(FAMColor.copper))
+                .font(FAMFont.body(12.5, .semibold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -884,6 +947,7 @@ struct InviterPage: View {
             }
             Spacer(minLength: 24)
             Button("Join \(inviter.first) on FAM", action: join).buttonStyle(EntryButtonStyle(primary: true))
+            JoinedWithEmailLine(logIn: logIn).padding(.top, 6)
         }
         .padding(.horizontal, 22)
         .padding(.top, 8)
@@ -1103,7 +1167,9 @@ struct DoorTopicsStep: View {
     }
 
     var body: some View {
-        DoorShell(door: door, step: .topics, back: back, skip: next, showTray: true,
+        DoorShell(door: door, step: .topics, back: back, skip: next,
+                  // Forward once something is picked: Continue by another route (D4).
+                  forward: !editing && !door.picks.isEmpty ? next : nil, showTray: true,
                   primary: editing ? "Save"
                       : door.picks.isEmpty ? "Continue" : "Continue \u{00B7} \(door.picks.count) picked",
                   primaryDisabled: !editing && door.picks.isEmpty, onPrimary: next, editing: editing) {
@@ -1845,7 +1911,8 @@ struct DoorMomentsStep: View {
     @State private var editing: String?
 
     var body: some View {
-        DoorShell(door: door, step: alone ? nil : .moments, back: back, skip: next, showTray: !alone,
+        DoorShell(door: door, step: alone ? nil : .moments, back: back, skip: next,
+                  forward: alone ? nil : next, showTray: !alone,
                   primary: alone ? "Done" : "Continue", onPrimary: next,
                   secondary: alone ? "Not now" : nil, onSecondary: alone ? notNow : nil) {
             VStack(alignment: .leading, spacing: 9) {
@@ -2124,8 +2191,9 @@ struct DoorSignedIn: View {
             switch step {
             case .topics?:
                 // Then the welcome screen and the first brief (phase 2); the
-                // free ears follow the first listen.
-                DoorTopicsStep(door: door, back: nil, next: { arrive() })
+                // free ears follow the first listen. Back is "Who are you?"
+                // (§959): its answers are saved, so it shows them again.
+                DoorTopicsStep(door: door, back: { backToIdentity() }, next: { arrive() })
                     .transition(DoorFront.push)
             default:
                 DoorBackground().ignoresSafeArea()
@@ -2143,18 +2211,35 @@ struct DoorSignedIn: View {
             // Let in off the waitlist, or signed in on a phone that never
             // finished: the member's steps, from their saved topics.
             door.reset(.member)
-            if let prefs = try? await model.api.preferences(), prefs.saved == true {
-                door.memberRead = true
-                let chosen = prefs.topicsChosen ?? []
-                door.picks = chosen.map { door.entry($0.label ?? $0.id) }
-                door.storedIDs = [:]
-                for t in chosen {
-                    let key = (t.label ?? t.id).lowercased()
-                    if !key.isEmpty, door.storedIDs[key] == nil { door.storedIDs[key] = t.id }
-                }
-            }
+            await readSaved()
+        } else if door.returning {
+            // Back from the welcome screen (§959): what was saved, not an
+            // empty list.
+            door.returning = false
+            await readSaved()
         }
         go(.topics)
+    }
+
+    /// The saved topics as the run's picks, with their stored ids (§747).
+    private func readSaved() async {
+        guard let prefs = try? await model.api.preferences(), prefs.saved == true else { return }
+        door.memberRead = true
+        let chosen = prefs.topicsChosen ?? []
+        door.picks = chosen.map { door.entry($0.label ?? $0.id) }
+        door.storedIDs = [:]
+        for t in chosen {
+            let key = (t.label ?? t.id).lowercased()
+            if !key.isEmpty, door.storedIDs[key] == nil { door.storedIDs[key] = t.id }
+        }
+    }
+
+    /// Topics' back (§959): "Who are you?" again, its answers read back
+    /// from what was saved; the date of birth is gone once answered (D8).
+    /// The picks stay on `door` for the way forward again.
+    private func backToIdentity() {
+        guard !arriving, FirstRunPace.allow() else { return }
+        model.entry = .identity
     }
 
     private func go(_ next: DoorModel.Step) {

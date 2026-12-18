@@ -102,6 +102,45 @@ Two consequences worth stating plainly:
 * **An Apple address may be a private relay.** It forwards today and its owner
   can switch it off tomorrow, so nothing may promise to reach somebody there.
   The provider endpoint returns `private_relay` so the interface can say so.
+  Since §960 the account says so too: `email_private_relay` on
+  `/api/auth/me`, `/api/account` and the provider sign-in's answer, from
+  Apple's own `is_private_email` claim (kept on `identities.private_email`
+  at sign-in) or, for accounts made before, the address's suffix. Clients
+  draw such an address as "Apple · private email", never as "your email";
+  the waitlist admin tags it "Apple relay" beside the name and @handle, and
+  counts the relay accounts and their let-in mail (Part A step 8 of
+  `APP_STORE.md` is what makes that mail arrive).
+* **Apple's name comes once, to the app, never in the token.** The app and
+  the web's Apple page send it as `full_name` on `/api/auth/provider`
+  (§960). It names a new account, or one with no name yet - cleaned as a
+  typed name is, and never over a name somebody chose. A tester who signed
+  in with Apple before this will not be sent it again unless they stop
+  using Sign in with Apple for FAM in their Apple Account settings and sign
+  in afresh; "Who are you?" asks them, as before.
+* **An address is never a key - with one exception (§961, D12, the owner's
+  yes).** Continue with Apple, with an address Apple says it verified, that
+  is not a relay, and that belongs to an account whose only way in is the
+  emailed one-tap link (no password, no Google or Apple, not a demo; a
+  waitlisted account counts), signs in to that account and adds Apple to it.
+  The bar does not drop: whoever reads that mailbox can already open the
+  account with the link (§950), and Apple verified the same mailbox. An
+  account with a password is left alone (log in, then link Apple in
+  Settings), and Google is not matched.
+* **A hidden address cannot be matched, so the person says (§961, D13).**
+  An account made by Apple or Google, with no password, is offered
+  "Already joined with an email? Find my account" (`joined_with_provider`
+  on `/api/auth/me`): `POST /api/auth/find-account` mails that address's
+  own one-tap link, answering the same sentence whether or not the address
+  has an account (five asks an hour per account). Opening the link on that
+  phone, or in that browser, moves the Apple or Google identity - its kept
+  refresh token with it - onto the link's account, deletes the new one
+  (`erase_listener`; nothing left on it to revoke) and signs in to the
+  older account (`moved: true`). Only an **empty** account moves
+  (`app._account_empty_reason`: no plays, topics, friends or messages
+  beyond the inviter, plan, @handle, saves, vibes or playlists); anything
+  else is refused with a sentence and the help address, and nothing is
+  merged. `/api/admin/second-accounts` lists likely second accounts for the
+  owner to sort out by hand.
 
 ### After the credentials: who they are
 
@@ -409,6 +448,7 @@ is not a browser, sends no `Origin`, and needs nothing here.
     POST   /api/auth/signup           email or phone, + want_token
     POST   /api/auth/login            email or phone, + want_token
     POST   /api/auth/provider         a verified Google or Apple identity token
+    POST   /api/auth/find-account     mail an address its one-tap link (§961)
     POST   /api/auth/password/set     a first password, for a provider account
     GET    /api/auth/reset            whether this server can email a reset code
     POST   /api/auth/reset/start      email a 6-digit code to the account's address
