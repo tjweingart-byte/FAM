@@ -284,7 +284,7 @@ def _overtime(period: int, shape: Shape) -> int:
     return period - regulation if regulation and period > regulation else 0
 
 
-#: A clock field or status that says the game is at half time (§951):
+#: A clock field or status that says the game is at half time (§952):
 #: BALLDONTLIE's NBA row at the break is `period` 2, `time` "Half", status
 #: "Halftime" - read as a clock it became "the 2nd quarter, Half left", and an
 #: episode put the half-time score "halfway through the second half".
@@ -302,7 +302,7 @@ def _clock_field(row: dict) -> str:
 
 def at_break(row: dict) -> str:
     """"halftime" or "end" when the provider's own fields say the game is
-    between parts, else "" (§951). Halftime from the clock field or the
+    between parts, else "" (§952). Halftime from the clock field or the
     status; the end of a part from a run-out clock, an intermission flag or a
     status saying "End of"."""
     row = row or {}
@@ -321,7 +321,7 @@ def at_break(row: dict) -> str:
 
 def game_time(row: dict, shape: Shape) -> str:
     """The moment of the game a score belongs to, as a phrase that follows
-    "the score" (§951): "at halftime", "at the end of the 3rd quarter", "with
+    "the score" (§952): "at halftime", "at the end of the 3rd quarter", "with
     5:21 left in the 2nd quarter", "in the 7th inning"; a provider's own
     words where no part can be read in them ("at ..."). "" when the
     provider does not say -
@@ -434,7 +434,7 @@ def game_facts(league: League, row: dict, status: str,
         else:
             said.append(f"{first} lead {second} {lead} to {trail}.")
     if status == live_facts.IN_PROGRESS:
-        # The score and the moment it belongs to, in one sentence (§951):
+        # The score and the moment it belongs to, in one sentence (§952):
         # never a score here and a clock there for the writer to pair up.
         when = game_time(row, shape)
         if when and hs is not None and as_ is not None:

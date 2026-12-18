@@ -40,7 +40,7 @@ def test_a_built_clock_reads_as_the_provider_s_own_does():
     # A clock field that names the quarter itself, or is a word, not a time.
     assert _detail("nba", period=2, time="Q2 5:21") == "5:21 - 2nd Quarter"
     assert _detail("nba", period=4, time="38.4") == "38.4 - 4th Quarter"
-    # The break, not a clock (§951): "Half" in the clock field is halftime.
+    # The break, not a clock (§952): "Half" in the clock field is halftime.
     assert _detail("nba", period=2, time="Half") == "Halftime"
     assert _detail("nhl", period=2, in_intermission=True) == "End of 2nd Period"
     assert _detail("mlb", period=7, time="x") == "7th Inning"
@@ -53,7 +53,7 @@ def test_no_card_says_the_before_a_period():
 
 
 def test_the_spoken_sentence_is_untouched():
-    # The card's form never reaches the spoken sentence; since §951 that
+    # The card's form never reaches the spoken sentence; since §952 that
     # sentence ties the score to its moment of the game.
     said = bs.game_facts(balldontlie.LEAGUES["nba"], _row(period=2, time="5:21"),
                          live_facts.IN_PROGRESS)

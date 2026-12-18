@@ -196,7 +196,7 @@ def _pairs_in_facts(sentences) -> set:
     is vouch for a number the scoreboard did not say."""
     pairs = set()
     for sentence in sentences:
-        # A clock is not a score (§951): "with 5:21 left" shares a sentence
+        # A clock is not a score (§952): "with 5:21 left" shares a sentence
         # with the score now, and its numbers paired with the score's would
         # vouch for "60 to 21".
         sentence = _CLOCK_LEFT.sub(" ", sentence)
@@ -548,7 +548,7 @@ def _periods_in(text: str) -> list:
 
 
 def _halves_of(periods: list, term: str) -> list:
-    """The half a quarter or a half-time break is in (§951), so a game the
+    """The half a quarter or a half-time break is in (§952), so a game the
     board puts at halftime, or in its 2nd quarter, has not reached "the
     second half": an episode said "halfway through the second half" over a
     half-time score, and a half is not a quarter, so nothing caught it. A

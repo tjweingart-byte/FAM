@@ -4204,6 +4204,10 @@
   .sf-mark-4{ font-size:16px; }
   .sf-logo img{ width:68%; height:68%; object-fit:contain; display:block; }
   .sf-light{ background:#F4EFE4 !important; }
+  /* All sports (12.17.26): the four biggest leagues' marks, two by two. */
+  .sf-mark.sf-all{ grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:6px; padding:14px;
+    box-sizing:border-box; }
+  .sf-all img{ width:100%; height:100%; object-fit:contain; display:block; min-width:0; min-height:0; }
   .sf-tile.on .sf-mark{ box-shadow:inset 0 0 0 3px var(--copper); }
   .sf-tile:active .sf-mark{ transform:scale(.96); }
   .sf-name{ font:500 12.5px/1.25 'Geist', sans-serif; text-align:center; max-width:100%;
@@ -22923,7 +22927,19 @@
         + '" style="background:' + colour + (key ? '' : ';color:var(--sig-ink)') + '" aria-hidden="true">' + inner + '</span>'
         + '<span class="sf-name">' + escapeHtml(name) + '</span></button>';
     };
-    var html = tile("", "All sports", "ALL", "var(--copper)", !sportsFilter.keys.length)
+    // **All sports** (the owner 12.17.26: "The all sports sign should look
+    // better"): the cream square every league has, holding the four
+    // biggest leagues' marks two by two; until all four are in hand, the
+    // gold square with its lettering.
+    var mosaic = ["nfl", "nba", "mlb", "nhl"].map(function(k){ return marks[k] && marks[k].logo; });
+    var allTile = mosaic.every(Boolean)
+      ? '<button type="button" class="sf-tile' + (!sportsFilter.keys.length ? ' on' : '') + '" data-league=""'
+        + ' aria-pressed="' + (!sportsFilter.keys.length ? 'true' : 'false') + '">'
+        + '<span class="sf-mark sf-logo sf-light sf-all" aria-hidden="true">'
+        + mosaic.map(function(l){ return '<img src="' + escapeHtml(teamLogoSrc(l)) + '" alt="" loading="lazy" decoding="async">'; }).join("")
+        + '</span><span class="sf-name">All sports</span></button>'
+      : tile("", "All sports", "ALL", "var(--copper)", !sportsFilter.keys.length);
+    var html = allTile
       + SPORT_LEAGUES.map(function(l){ return tile(l[0], l[1], l[3], l[4], picked === l[0]); }).join("");
     var menu = document.createElement("div");
     menu.id = "sfMenu";

@@ -1,4 +1,4 @@
-"""§951: a kept score carries the moment of the game it belongs to.
+"""§952: a kept score carries the moment of the game it belongs to.
 
 The owner, 12.17.26: a Warriors game was at halftime and the episode said
 it was "halfway through the second half" while giving the halftime score.

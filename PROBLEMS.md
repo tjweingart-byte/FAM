@@ -57201,7 +57201,25 @@ account signed in, and the next four (the tour, Search friends, the front
 door, Go Deeper's playlist) met that account's follower popup over the
 page. The check now waits for the hidden phone field instead; all pass.
 
-## 951. A live score said at the wrong moment of the game (2026-12-17)
+## 951. The sport filter: the All sports square, and a pick cut to "N..." (2026-12-17)
+
+The owner, with two iPhone screenshots of Explore's sport filter: "The all
+sports sign should look better. Also, for some reason some of the leagues
+are getting cutoff when you select them" - NHL picked, the pill read "N...".
+
+**The cut pill (iOS):** §853 gave the pill `layoutPriority(1)` so it is sized
+before the heading and the spacer, yet the label still kept the width it had
+before the pick. `sportsPill` now asks `ViewThatFits` for the label at its
+own width first (`fixedSize`) and shortens it only when the row cannot hold
+it at all, at the largest text sizes (`large-text`).
+
+**All sports (iOS and web):** the gold square with "ALL" became the cream
+square every league has, holding the NFL, NBA, MLB and NHL marks two by two
+(`LeagueGrid.allTile`, `allMosaic`; the web's `.sf-all` in
+`openSportsFilter`). Until all four marks are in hand, iOS draws a copper
+sports-court glyph and the web keeps its lettered square.
+
+## 952. A live score said at the wrong moment of the game (2026-12-17)
 
 **Asked.** The owner: "For sports episode, it gets the time that it actually
 is in the game wrong a lot of the time, and a lot of the time it doesn't
@@ -57252,7 +57270,7 @@ was never compared.
   "with 5:21 left" would have vouched for "60 to 21". Time left on the clock
   (`score_guard._CLOCK_LEFT`) is taken out before pairing; a test pins it.
 
-Tests: `tests/test_game_time_951.py` (the moment from every provider shape,
+Tests: `tests/test_game_time_952.py` (the moment from every provider shape,
 the Warriors halftime case through the guard, a kept reading, the card, the
 writer's line). §757's and §277's pinned sentences now carry the moment.
 
