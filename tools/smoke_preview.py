@@ -3825,6 +3825,14 @@ def main() -> int:
             rows = page.eval_on_selector_all(
                 "#mixBody .pl-rows .pl-row-title", "els => els.map(e => e.textContent)")
             assert "Daily positive story" in rows and typed not in rows, rows
+            # §953: a playlist with stories opens on its details; the
+            # stories and Add topics come under them.
+            assert page.evaluate("""() => {
+              var hero = document.querySelector('#mixBody .mix-hero').getBoundingClientRect();
+              var rows = document.querySelector('#mixBody .pl-rows').getBoundingClientRect();
+              var add = document.querySelector('#mixBody .mix-add-topics').getBoundingClientRect();
+              return hero.bottom <= rows.top && rows.bottom <= add.top; }"""), \
+                "the playlist's picture and name are not above its stories"
 
         def a_new_mix_follows_narrowed_subjects():
             """The 11.7 flow end to end: name it on its own screen, Create
