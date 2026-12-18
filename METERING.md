@@ -60,8 +60,9 @@ at $13.75-14.00 a day for one (§784) - and a flex worker beside it bills per
 second while it works. Two consequences, both counterintuitive:
 
 * **Marginal audio cost is small but not nothing.** Chatterbox synthesises at
-  ~4.6× realtime (§75), so a three-minute episode is about 39 seconds of card —
-  under a cent at the default $0.69/h (39 s × $0.69 ÷ 3,600 ≈ $0.0075). (This
+  ~2.75× realtime on the 16 GB card (an estimate, §651; the 4090 measured
+  4.6×, §75), so a three-minute episode is about 65 seconds of card — about a
+  cent at the default $0.58/h (65 s × $0.58 ÷ 3,600 ≈ $0.0105; §957). (This
   used to say ~330× and $0.0001: the old CPU voices' speed, which left every
   GPU figure ~70× low until §207.) It is why cached episodes keep their audio
   (§132), and why anything voiced ahead - the editions and, since §783,
@@ -184,8 +185,8 @@ number that excluded most of them.
 | `METERING_DB` | `metering.db` | where the ledger lives. **Not regenerable** — in Postgres wherever `DATABASE_URL` is set (production, §243, `data_path`); otherwise pin it to the mounted disk, as both Dockerfiles do |
 | `FAM_ADMIN_TOKEN` | unset | gates `/api/usage`; unset means the endpoint 404s |
 | `FAM_ADMIN_ACCOUNTS` | unset | the accounts (email, phone or listener id) that are admins while signed in - `/admin`, the live tracker, and every admin endpoint (PROBLEMS.md §150) |
-| `GPU_USD_PER_HOUR` | `0.69` | RunPod serverless flex, 24 GB class. Production's 16 GB cards list at $0.58/h flex and $0.40/h active (checked 2026-12-13); RunPod billed the always-on worker at $0.58/h (§784); a 16 GB pod is $0.25-0.28/h (§784) |
-| `SYNTHESIS_REALTIME_FACTOR` | `4.6` | how much faster than realtime Chatterbox synthesises, measured on an RTX 4090 (§75; was 330, the old CPU voices', §207). Not yet re-measured on the 16 GB cards in use since §651 |
+| `GPU_USD_PER_HOUR` | `0.58` | RunPod serverless, the 16 GB cards production runs on (§651): RunPod billed the always-on worker at $0.58/h, $13.75-14.00 a day (§784), and 24 × 0.58 = $13.92. It was 0.69, the 24 GB flex rate, until §957. A 16 GB pod is $0.25-0.28/h (§784) |
+| `SYNTHESIS_REALTIME_FACTOR` | `2.75` | how much faster than realtime Chatterbox synthesises. **An estimate**: the middle of §651's ~2.5-3x for the 16 GB cards (about 60% of a 4090's memory bandwidth). It was 4.6, measured on an RTX 4090 (§75), until §957, and 330 (the old CPU voices') until §207. `python verify_voice.py` on the card measures it |
 | `GPU_HOURS_PER_DAY` | `24` | hours the card is actually paid for |
 
 Rates live in `metering.PRICES`, checked against the published card on

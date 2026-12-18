@@ -76,7 +76,7 @@ listeners (`demo_data.LISTENERS`) having played them at plausible times across
 the last few days, and adds vibes. It costs one model call per episode and no
 speech synthesis at all. Since §132 a played episode keeps its audio, but
 synthesis needs the GPU voice (Chatterbox measured about 4.6x realtime on an
-RTX 4090, §75), so a seeded episode is voiced the first time somebody plays it
+RTX 4090, §75; ~2.5-3x estimated on the 16 GB cards production uses, §651), so a seeded episode is voiced the first time somebody plays it
 and kept from then on.
 
 It **refuses to run without an API key**. The server happily falls back to a

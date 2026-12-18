@@ -76,13 +76,15 @@ def test_a_cache_hit_costs_only_what_it_actually_spent():
 
 
 def test_synthesis_is_priced_at_the_measured_speed():
-    """Chatterbox runs at ~4.6x realtime (§75), so a three-minute episode is
-    about 40 seconds of card: under a cent on serverless flex. The old default
-    of 330x - the CPU voices' speed - priced it at a fortieth of a cent and
-    under-reported every GPU line about 70x (§207). Prefetch warms text, never
-    audio, so this number does not touch its premise."""
-    assert metering.gpu_cost(180) == pytest.approx(180 / 4.6 / 3600 * 0.69)
-    assert 0.005 < metering.gpu_cost(180) < 0.01
+    """Chatterbox ran at a measured ~4.6x realtime on a 4090 (§75); on the
+    16 GB cards production moved to (§651) it is ~2.5-3x by estimate, at
+    $0.58/h (§784, §957). So a three-minute episode is about 65 seconds of
+    card, about a cent. The old default of 330x - the CPU voices' speed -
+    priced it at a fortieth of a cent and under-reported every GPU line about
+    70x (§207). Prefetch warms text, never audio, so this number does not
+    touch its premise."""
+    assert metering.gpu_cost(180) == pytest.approx(180 / 2.75 / 3600 * 0.58)
+    assert 0.005 < metering.gpu_cost(180) < 0.02
 
 
 def test_usage_from_a_missing_field_is_zero_not_a_crash():

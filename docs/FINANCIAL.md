@@ -54,21 +54,24 @@ medium, the writer's output is assumed at ~3.5k (not measured). Search is $1 per
 1,000 requests on Perplexity and on Parallel (`research.SEARCH_COSTS`, 0.001
 each), about 1.5 requests an episode. The voice is a 1.5-minute episode
 (`BROWSE_MINUTES`; a browse episode is content-driven up to a 135 s ceiling,
-§836, §882; search offers 1-5 minutes, §219) at 4.6x realtime
-(`SYNTHESIS_REALTIME_FACTOR`), ~20 GPU seconds at $0.69/h (`GPU_USD_PER_HOUR`).
+§836, §882; search offers 1-5 minutes, §219) at ~2.75x realtime on the 16 GB
+card (`SYNTHESIS_REALTIME_FACTOR`; an estimate, §651 - the 4090 measured 4.6x),
+~33 GPU seconds at $0.58/h (`GPU_USD_PER_HOUR`, RunPod's bill, §784; §957).
 
 | Step | Who | Model or service | On demand (searchFAM, Go Deeper, a rail tap) | Written ahead (Trending, Start here, mixes, prefetch) |
 |---|---|---|---|---|
 | Brief | EI, with C3P0 and Nando | Haiku 5.5 | 12.6k × $0.10 + 3.6k × $0.50 ≈ **$0.003** | ≈ $0.003 (at high effort, likely a little more) |
 | Research | plugins, Sonic's recall | Perplexity, Parallel; the rest free | 1.5 × $0.001 ≈ **$0.0015** | ≈ $0.0015 |
 | Write | writer | Haiku 5.5 | 12.2k × $0.10 + 2k × $0.50 ≈ **$0.002** | (12.2k × $0.10 + 3.5k × $0.50) ÷ 2 ≈ **$0.0015** |
-| Voice | - | Chatterbox on RunPod, first play only | 90 s ÷ 4.6 = 19.6 s × $0.69/h ≈ **$0.004** | ≈ $0.004 as metered; voiced on the always-on worker's idle time (§610, §783), so no extra GPU bill while it is idle |
-| **Total** | | | **≈ $0.0105, about 1.1¢** | **≈ $0.006 written, ≈ 1.0¢ voiced** |
+| Voice | - | Chatterbox on RunPod, first play only | 90 s ÷ 2.75 = 32.7 s × $0.58/h ≈ **$0.0053** | ≈ $0.0053 as metered; voiced on the always-on worker's idle time (§610, §783), so no extra GPU bill while it is idle |
+| **Total** | | | **≈ $0.0118, about 1.2¢** | **≈ $0.006 written, ≈ 1.1¢ voiced** |
 | Replay of a kept episode | | R2, $0 egress | ≈ $0 | ≈ $0 |
 
-So a new episode is about **1.1¢** and a replay costs nothing measurable.
-`financials.NEW_EPISODE_USD` (0.011) is the Projections tab's figure until
-recorded spend replaces it. The voice line is an allocation: while one
+So a new episode is about **1.2¢** (1.1¢ until §957 priced the voice on the
+16 GB card) and a replay costs nothing measurable. `financials.NEW_EPISODE_USD`
+(0.012) is the Projections tab's figure until recorded spend replaces it; with
+the GPU paid around the clock it uses `NEW_EPISODE_TEXT_USD` (0.0065, the words
+alone), because the always-on worker is already a fixed row. The voice line is an allocation: while one
 always-on worker is paid for by the day (0.4), the first ~24 card-hours a day
 are already bought, and only voicing beyond it (a flex worker, billed per
 second) is marginal.
@@ -87,7 +90,7 @@ $0.0045 in every column.
 |---|---|---|---|
 | Writer | $0.0015 | $0.0019 | $0.022-0.030 |
 | Script written (brief + search + writer) | $0.0060 | $0.0064 | $0.027-0.034 |
-| Whole episode, voiced (+$0.004) | ≈ 1.0¢ | ≈ 1.0¢ | ≈ 3.1-3.8¢ |
+| Whole episode, voiced (+$0.0053) | ≈ 1.1¢ | ≈ 1.2¢ | ≈ 3.2-3.9¢ |
 | Trending + Start here, ~1,080 scripts a month (10 × 2 × 30 + 8 × 2 × 30) | $6.5 | $6.9 | $29-37 |
 | Each 100 active mix subjects a day (~3,000 a month) | $18 | $19 | $81-103 |
 
@@ -136,9 +139,10 @@ endpoint taking overflow; it ships off because no such pod had capacity on
 runpod.io blog "RunPod slashes GPU prices"): 16 GB flex $0.58/h, active
 $0.40/h; 24 GB flex $0.69/h, active $0.48/h. RunPod's bill (§784) charged the
 always-on worker at $0.58/h, not the active list rate - the bill wins.
-`metering.GPU_USD_PER_HOUR` (0.69, the 24 GB flex rate) and
-`SYNTHESIS_REALTIME_FACTOR` (4.6, an RTX 4090) are still the 24 GB card's;
-the 16 GB card in use is estimated at ~2.5-3x realtime (§651, not measured).
+`metering.GPU_USD_PER_HOUR` is 0.58 (since §957; it was 0.69, the 24 GB flex
+rate), so 24 × 0.58 = $13.92 a day matches the bill. `SYNTHESIS_REALTIME_FACTOR`
+is 2.75, the middle of §651's ~2.5-3x estimate for the 16 GB card (it was 4.6,
+measured on an RTX 4090); `python verify_voice.py` on the card would measure it.
 
 ### 0.5 Shared background work a month
 
@@ -171,7 +175,7 @@ not re-checked). The 100-listener column is today's deployment, before launch.
 | | **100 MAU** | **1,000 MAU** | **10,000 MAU** | **100,000 MAU** |
 |---|---|---|---|---|
 | New episodes on demand (searches × miss rate + rail taps) | 1,575 | 12,000 | 85,500 | 680,000 |
-| ... at $0.011 each | $17 | $132 | $940 | $7,480 |
+| ... at $0.012 each | $19 | $144 | $1,026 | $8,160 |
 | Written ahead (Trending 600 + Start here 480 + 30 per subject) | 1,680 | 4,080 | 31,080 | 91,080 |
 | ... at $0.006 each | $10 | $24 | $186 | $546 |
 | Prefetch (ceiling) | $60 | $60 | $60 | $60 |
@@ -182,8 +186,15 @@ not re-checked). The 100-listener column is today's deployment, before launch.
 | Data plans (0.4) | $63 (GNews, TheSportsDB) | $641 | $641 | $641 |
 | Viral Loops | $49 | $0 | $0 | $0 |
 | Voice: always-on worker (Measured, §784) | $420 | $420 | $420 | $420 + flex workers (in the episode $) |
-| **Total (estimate)** | **≈ $756** | **≈ $1,456** | **≈ $2,517** | **≈ $9,919** |
-| **Per MAU** | **≈ $7.56** | **≈ $1.46** | **≈ $0.25** | **≈ $0.10** |
+| **Total (estimate)** | **≈ $758** | **≈ $1,468** | **≈ $2,603** | **≈ $10,599** |
+| **Per MAU** | **≈ $7.58** | **≈ $1.47** | **≈ $0.26** | **≈ $0.11** |
+
+The on-demand line's $0.012 includes each episode's voice share ($0.0053), which
+overlaps the always-on worker's $420 until that one card is full - about 79,000
+1.5-minute episodes a month at 2.75x (2.75 × 86,400 s ÷ 90 s × 30). So through
+10,000 listeners these totals are an upper bound by up to ~$0.005 an episode
+(~$8, ~$64, ~$450). The figures moved in §957, when the voice was priced on the
+16 GB card: they were ≈ $756 / $1,456 / $2,517 / $9,919 at $0.011.
 
 What it shows: **fixed lines - the voice worker and the data plans, about
 $1,060 a month together - are most of the bill until about 10,000 listeners**;
@@ -218,12 +229,12 @@ unlimited. Every account has a free month from launch (`free-month`).
 Paid plans, all `plus` (`billing.PLANS`; prices are Stripe's and App Store
 Connect's, not in the repo; the owner's prices, §656): **Student $3.99**
 (.edu-verified, §658), **Single $9.99**, **FAM plan $14.99** (up to four, by
-invite). Before payment fees, 1,000 listeners' ~$1,456 a month is covered by
-about 146 Single plans (1,456 ÷ 9.99), and 10,000 listeners' ~$2,517 by about
-252.
+invite). Before payment fees, 1,000 listeners' ~$1,468 a month is covered by
+about 147 Single plans (1,468 ÷ 9.99), and 10,000 listeners' ~$2,603 by about
+261.
 
 **The worst unlimited listener** is paced by `RATE_LIMIT_SECONDS`=3.0 with a
-burst of 3 (`RATE_LIMIT_BURST`): ~20 new episodes a minute at ~$0.011-0.02
+burst of 3 (`RATE_LIMIT_BURST`): ~20 new episodes a minute at ~$0.012-0.02
 each (1.5 to 5 minutes) is **~$0.2-0.4 a minute** (estimate). `--flagged` in
 `tools/usage_report.py` reports such a listener; nothing blocks one while
 quotas are off.
@@ -606,7 +617,7 @@ should be replaced from `usage_report.py` once there is traffic.
 
 ### 4.2 Monthly cost by audience size (estimate)
 
-> **Current (§423):** replaced by §423's ≈ $150 / $1,300 / $2,350 / $9,700 a month, and now by section 0.6 (≈ $756 / $1,456 / $2,517 / $9,919). The table below is the Sonnet writer's.
+> **Current (§423):** replaced by §423's ≈ $150 / $1,300 / $2,350 / $9,700 a month, and now by section 0.6 (≈ $758 / $1,468 / $2,603 / $10,599). The table below is the Sonnet writer's.
 
 | | **100 MAU** | **1,000 MAU** | **10,000 MAU** | **100,000 MAU** |
 |---|---|---|---|---|

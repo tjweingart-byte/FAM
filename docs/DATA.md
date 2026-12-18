@@ -315,8 +315,9 @@ that changes a paid plan.
 **metering.db**: `usage`, one row per episode: tokens (including
 `cache_read_tokens`/`cache_write_tokens`, §179), web searches (`web_searches`; renamed from the first vendor's name in §279), live calls,
 `audio_seconds`, `cache_hit`, and cost split `claude_usd` / `web_search_usd` /
-`gpu_usd`. Since §207 the GPU line uses the measured Chatterbox speed
-(`SYNTHESIS_REALTIME_FACTOR` 4.6) at `GPU_USD_PER_HOUR` 0.69.
+`gpu_usd`. Since §957 the GPU line uses the 16 GB card's estimated speed
+(`SYNTHESIS_REALTIME_FACTOR` 2.75, §651) at its billed `GPU_USD_PER_HOUR` 0.58
+(§784); from §207 it was the 4090's measured 4.6 at 0.69.
 `agent_calls` (§347), one row per agent request that got past its
 switches: agent, task, surface, status, vendor, the model asked and the one
 that answered, rule-book version and SHA-256, prompt fingerprint, tokens,

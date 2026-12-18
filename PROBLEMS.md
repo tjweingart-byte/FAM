@@ -57539,3 +57539,61 @@ ALL-ACCESS and the Tiingo licence are bought; RunPod's console today;
 production table sizes; the ~200 new history rows were written from
 section titles and owner quotes, with ~30 sections read in full. No
 Swift was compiled.
+
+## 958. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18)
+
+The owner, after §957's audit: "fix the GPU price and Render plan in the code".
+
+**The GPU.** `metering.GPU_USD_PER_HOUR` was 0.69, the 24 GB card's flex
+rate (§207); production has run on 16 GB cards since §651, and RunPod billed
+the always-on worker $13.75-14.00 a day (§784). It is now **0.58**: 24 × 0.58
+= $13.92, inside the bill, so `metering.fixed_costs` now reads as the
+invoice. The price alone would have moved the per-episode allocation the
+wrong way, because the 16 GB card is also slower: `SYNTHESIS_REALTIME_FACTOR`
+was the 4090's measured 4.6 (§75) and is now **2.75**, the middle of §651's
+~2.5-3x. **That is an estimate, not a measurement**; `verify_voice.py` on the
+card would replace it. A minute of audio is now ~22 card-seconds, ~0.35¢ (was
+~13 s, ~0.25¢).
+
+So a new episode's estimate is **~1.2¢** (`financials.NEW_EPISODE_USD`
+0.011 -> 0.012): words $0.0065 (`NEW_EPISODE_TEXT_USD`: brief $0.003, search
+$0.0015, writer $0.002) + 90 s voiced ÷ 2.75 × $0.58/h = $0.0053.
+`docs/FINANCIAL.md` 0.6's totals move by the on-demand episodes × $0.001:
+≈ $758 / $1,468 / $2,603 / $10,599 a month at 100 / 1k / 10k / 100k
+listeners (were $756 / $1,456 / $2,517 / $9,919). Through 10,000 listeners
+those are an upper bound: the episode's voice share overlaps the always-on
+worker until its one card is full (~79,000 1.5-minute episodes a month at
+2.75x), now said beside the table.
+
+**The finance sheet** (`financials.catalogue`, `/admin`'s workbook):
+- Production `fam` was Starter $7; it is **Standard $25** (`render.yaml`,
+  since §339). Added `fam-worker` (Standard $25, §795), Render Postgres
+  (Basic-1gb $19, §763), R2 (~$1, estimate), MongoDB Atlas Flex (up to $30,
+  estimate, §484) and TheSportsDB ($9 with `SPORTSDB_API_KEY`, §816). The
+  production disk row is gone (Postgres since §339). Prices are render.com's,
+  checked 2026-12-13.
+- The voice: an endpoint with active workers (`REMOTE_VOICE_ACTIVE_WORKERS`,
+  1 on production) was priced as pure per-use allocation, so the sheet showed
+  a few dollars where the bill is ~$420. It is now a fixed monthly row
+  (workers × rate × 730 = $423.40), and, as a pod already was, its ledger
+  share is not added again in Projections. The before-traffic fallback is
+  then the words alone (`NEW_EPISODE_TEXT_USD`), which also removes a double
+  count a pod already had.
+- Projections' hosting assumed Starter until 1,000 listeners and $32.50 on
+  Standard after - less than production pays today. It is now the Costs
+  sheet's Render rows (~$76) until `pro_at` (10,000, estimate), then those
+  plus Pro over Standard (~$60, Pro not re-checked).
+- Bandwidth per play was $0.0008 (2 minutes of PCM at 2.65 MB/min); first
+  plays stream as Opus by default (`AUDIO_STREAM_OPUS=1`, 24 kbps), so it is
+  1.5 min × 0.18 MB at $0.15/GB ≈ $0.00004.
+
+Tests: `tests/test_financials_gpu_render_957.py` pins the rate against the
+bill, the speed inside §651's range, the always-on row and its single count,
+the fallback's parts, and each Render row against the plan its Blueprint
+declares - read from `render.yaml` / `render-worker.yaml`, so a plan change
+there fails the test until it is priced. `test_metering`'s speed test and
+`test_financials`' episode figure moved with the constants.
+
+Not verified: the 16 GB card's real speed (the one estimate here); Render Pro's
+price; Atlas's actual monthly charge; whether a production environment
+variable overrides either GPU constant (neither is in `render.yaml`).

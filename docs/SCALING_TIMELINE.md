@@ -61,7 +61,7 @@ pod for the steady voice, the endpoint for overflow - is built and off
 
 | When | Trigger | Action | Cost change |
 |---|---|---|---|
-| **Stage 0 · now** | The 16 GB card's speed is an estimate (~2.5-3x realtime, §651) | Measure it: `python verify_voice.py` and `--fingerprint` on the card; set `SYNTHESIS_REALTIME_FACTOR` (and `GPU_USD_PER_HOUR`, still the 24 GB flex 0.69) to what the card is | $0 |
+| **Stage 0 · now** | The 16 GB card's speed is an estimate (~2.5-3x realtime, §651) | Measure it: `python verify_voice.py` and `--fingerprint` on the card; set `SYNTHESIS_REALTIME_FACTOR` to what the card is (2.75 is §651's estimate, set in §957; `GPU_USD_PER_HOUR` is the billed 0.58 since §957) | $0 |
 | **Done (§578, §651)** | One active worker on a 4090 cost ~$40 a day | Moved to 16 GB cards, Max workers 2 | ~$40 → ~$14 a day |
 | **As soon as a pod has capacity** | A 16 GB pod is $0.25-0.28/h against $0.58/h for the always-on worker (§784) | `REMOTE_VOICE_HYBRID=1` with the pod pinned or registered (`docs/operations/HYBRID_VOICE_PLAN.md`) | ~$420 → ~$183-204 a month (× 730 h), plus overflow seconds |
 | **Stage 2 · launch** | `/admin`'s GPU panel: slow starts (queue + boot over 15 s) or "waiting for the worker" rows | FlashBoot on and a ~30 s idle timeout in the console (§783); raise Max workers by one | flex seconds only |
@@ -77,7 +77,7 @@ pod for the steady voice, the endpoint for overflow - is built and off
 the writer at low on a tap and medium ahead through the Batch API (§654). The
 story composer, thumbnails' prompts and the quality grader
 follow `MODEL` (`claude-sonnet-5`, $2 / $10); the category calls are on Haiku
-since §900. About 1.1¢ per new episode,
+since §900. About 1.2¢ per new episode (§957),
 $0 per replay. Prompt caching on the writer and batch pricing for everything
 written ahead are on.
 
@@ -215,7 +215,7 @@ marks `outcome_dependent` (a forecast, never evidence, §211).
 
 ## Launch checklist (stage 1, all of it)
 
-1. Hear an episode in the production voice; measure the speed on the rented card (`verify_voice.py`) and set `SYNTHESIS_REALTIME_FACTOR` and `GPU_USD_PER_HOUR` to it.
+1. Hear an episode in the production voice; measure the speed on the rented card (`verify_voice.py`) and set `SYNTHESIS_REALTIME_FACTOR` to it (the price is already the bill's, §957).
 2. RunPod: FlashBoot on, idle timeout ~30 s; turn the hybrid pod on as soon as one has capacity.
 3. Anthropic: next usage tier requested.
 4. Parallel and Perplexity: card on file, auto top-up.

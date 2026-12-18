@@ -110,14 +110,29 @@ def _has_key(name: str) -> bool:
 
 
 def _gpu() -> tuple[float, bool]:
-    """(USD per GPU hour, whether the card is an always-on pod)."""
+    """(USD per GPU hour, whether the card is paid for around the clock).
+
+    Around the clock is an always-on pod (`REMOTE_VOICE_TRANSPORT=http`) or a
+    serverless endpoint with active workers (`REMOTE_VOICE_ACTIVE_WORKERS`,
+    1 on production since §651): either way the invoice is the hours, and
+    the ledger's per-episode GPU share would count it twice."""
     try:
         import metering
         rate = float(metering.GPU_USD_PER_HOUR)
     except Exception:  # noqa: BLE001
-        rate = 0.69
+        rate = 0.58
     pod = str(_setting("remote_voice_transport", "runpod") or "").strip() == "http"
-    return rate, pod
+    return rate, pod or _active_workers() > 0
+
+
+def _active_workers() -> int:
+    """Always-on workers on the serverless endpoint (0 on a pod or none)."""
+    if str(_setting("remote_voice_transport", "runpod") or "").strip() == "http":
+        return 0
+    try:
+        return max(0, int(_setting("remote_voice_active_workers", 0) or 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 #: GNews' paid plans by `GNEWS_PLAN`, EUR a month (gnews.io/pricing,
@@ -130,11 +145,21 @@ GNEWS_PLANS = {"essential": 49.99}
 BALLDONTLIE_ALL_ACCESS_USD = 299.99
 TIINGO_REDISTRIBUTION_USD = 249
 
-#: The cost of one new episode before there is traffic: the Haiku brief
-#: (~$0.003), search (~$0.0015), the Haiku writer (~$0.002) and its first
-#: voicing (~$0.004) - docs/FINANCIAL.md 0.1 (§423). The Sonnet writer's $0.06
-#: was the figure until the writer moved to Haiku (§272, §286).
-NEW_EPISODE_USD = 0.011
+#: The cost of one new episode before there is traffic - an estimate,
+#: docs/FINANCIAL.md 0.2 (§423, §957). Its words: the Haiku brief (~$0.003),
+#: search (~$0.0015) and the Haiku writer (~$0.002). Its first voicing: 90 s
+#: (`BROWSE_MINUTES`) / 2.75x realtime x $0.58/h ~ $0.0053 (`metering`'s
+#: speed and rate; it was ~$0.004 at the 4090's 4.6x and $0.69/h). The Sonnet
+#: writer's $0.06 was the figure until the writer moved to Haiku (§272, §286).
+NEW_EPISODE_TEXT_USD = 0.0065
+NEW_EPISODE_USD = 0.012
+
+
+def _fallback_episode(always_on: bool) -> float:
+    """The before-traffic episode cost the Projections sheet uses. With the
+    GPU paid around the clock (a pod, or active workers) its voicing is the
+    fixed row on Costs, so only the words are per episode."""
+    return NEW_EPISODE_TEXT_USD if always_on else NEW_EPISODE_USD
 
 
 def _claude_plan(model: str) -> str:
@@ -156,29 +181,59 @@ def catalogue() -> list[dict]:
     model = _setting("model", "claude-sonnet-5") or "claude-sonnet-5"
     rows = [
         _row(HOSTING, "Render", "Production web service (fam)",
-             "Runs the app and API listeners talk to", "Starter (512 MB, 0.5 CPU)",
-             "Paying", 7, "/month",
-             "Standard $25/mo (2 GB) at ~20-40 simultaneous streams",
-             "render.yaml; render.com/pricing (2026-09-25)"),
+             "Runs the app and API listeners talk to",
+             "Standard (1 CPU, 2 GB), one instance (§764)",
+             "Paying", 25, "/month",
+             "Pro (~$85/mo, not re-checked) past one instance's load",
+             "render.yaml (plan: standard); render.com/pricing (2026-12-13)"),
+        _row(HOSTING, "Render", "Background worker (fam-worker)",
+             "Runs the timed jobs: editions, sweeps, the watcher (§795)",
+             "Standard (1 CPU, 2 GB)", "Paying", 25, "/month", "",
+             "render-worker.yaml (plan: standard); render.com/pricing (2026-12-13)"),
         _row(HOSTING, "Render", "Staging web service (fam-staging)",
              "Where every merge is tried first, zero spend",
              "Starter", "Paying", 7, "/month", "",
-             "render.yaml; render.com/pricing (2026-09-25)"),
-        _row(HOSTING, "Render", "Production disk (1 GB)",
-             "Holds the 18 SQLite stores and kept audio", "1 GB at $0.25/GB",
-             "Paying", 0.25, "/month",
-             "Grow with AUDIO_CACHE_MAX_MB; $0.25 per extra GB",
-             "render.yaml; render.com/pricing (2026-09-25)"),
+             "render.yaml (plan: starter); render.com/pricing (2026-12-13)"),
+        _row(HOSTING, "Render", "Postgres (production database)",
+             "Every store on production (§243, §339)",
+             "Basic-1gb (1 GB memory, 5 GB disk, §763)", "Paying", 19, "/month",
+             "A larger plan when /api/health's database fit says so (§764)",
+             "DATABASE_URL; render.com/pricing (2026-12-13)"),
         _row(HOSTING, "Render", "Staging disk (1 GB)",
              "Staging's own stores", "1 GB at $0.25/GB", "Paying", 0.25, "/month",
-             "", "render.yaml; render.com/pricing (2026-09-25)"),
+             "", "render.yaml; render.com/pricing (2026-09-25, not re-checked)"),
+        _row(HOSTING, "Cloudflare", "R2 object storage",
+             "Kept audio and pictures (§237, §800)",
+             "$0.015 per GB-month, no egress fee", "Estimate, confirm", 1, "/month",
+             "A few dollars as kept audio grows",
+             "AUDIO_STORE.md; developers.cloudflare.com/r2/pricing (2026-12-13)"),
+        _row(HOSTING, "MongoDB Atlas", "Flex cluster (fam-archive)",
+             "The history archive and the matchup pages' figures (§876)",
+             "Flex, $8-30 a month by operations a second",
+             "Estimate, confirm", 30, "/month",
+             "M10 (from $60/mo) at about 1,000 monthly listeners",
+             "ARCHIVE_* / MATCHUP_STORE; MongoDB's pages read 2026-11-06 (§484)"),
         _row(HOSTING, "Render bandwidth", "Outbound bandwidth",
-             "Streaming audio to listeners (2.65 MB per minute of PCM)",
+             "Streaming audio to listeners (2.88 MB a minute as PCM, about "
+             "0.18 MB as Opus at 24 kbps)",
              "Included allowance, then $0.15/GB", "Enter from invoice", 0,
-             "/month", "Opus transport cuts this ~13x before 10k MAU",
+             "/month", "",
              "Not metered by FAM: copy the line from Render's invoice"),
     ]
-    if pod:
+    active = _active_workers()
+    if active:
+        flex = int(_setting("remote_voice_flex_workers", 0) or 0)
+        rows.append(_row(
+            VOICE, "RunPod", "Serverless endpoint, always-on worker (Chatterbox)",
+            "Speaks every new episode",
+            f"{active} active worker{'s' if active != 1 else ''} at "
+            f"${gpu_rate:.2f}/h, 24/7" + (f", up to {flex} flex" if flex else ""),
+            "Paying", round(active * gpu_rate * 730, 2), "/month",
+            "Flex workers bill per second on top, while more than "
+            f"{active} listener{'s are' if active != 1 else ' is'} voiced at once",
+            "REMOTE_VOICE_ACTIVE_WORKERS; metering.GPU_USD_PER_HOUR; "
+            "RunPod's bill, $13.75-14.00 a day (§784)"))
+    elif pod:
         rows.append(_row(
             VOICE, "RunPod", "Always-on GPU pod (Chatterbox)",
             "Speaks every new episode", f"Pod at ${gpu_rate:.2f}/h, 24/7",
@@ -191,7 +246,7 @@ def catalogue() -> list[dict]:
             "Speaks every new episode; replays cost nothing",
             f"Serverless flex, ${gpu_rate:.2f}/h while working",
             "Usage-billed", None, "usage",
-            "Active worker ~$343/mo removes cold starts (at launch)",
+            f"An active worker (~${gpu_rate * 730:,.0f}/mo) removes cold starts",
             "Recorded per episode in metering.db (gpu_usd)", ledger="gpu"))
     rows.append(_row(
         VOICE, "RunPod", "Network volume (model weights, 20 GB)",
@@ -271,6 +326,16 @@ def catalogue() -> list[dict]:
         else f"Redistribution licence, ${TIINGO_REDISTRIBUTION_USD:g}/mo all in",
         "TIINGO_PLAN; tiingo.com/about/pricing"))
 
+    # §816: the premium key the owner bought for team logos.
+    sdb_paid = _has_key("SPORTSDB_API_KEY")
+    rows.append(_row(
+        DATA, "TheSportsDB", "Team logos",
+        "The badges on score cards, matchup pages and tiles (§816, §819)",
+        "Premium key" if sdb_paid else "Not bought (no logos are fetched)",
+        "Paying" if sdb_paid else "Not connected", 9 if sdb_paid else 0, "/month",
+        "" if sdb_paid else "Premium key, $9/mo",
+        "SPORTSDB_API_KEY; §816"))
+
     meteo_paid = _has_key("OPEN_METEO_API_KEY")
     rows.append(_row(
         DATA, "Open-Meteo", "Weather outside the US, place lookup",
@@ -288,7 +353,7 @@ def catalogue() -> list[dict]:
             ("Local outlets (RSS)", "Town and county feeds", "Local news")):
         rows.append(_row(DATA, vendor, item, purpose, "Free, keyless",
                          "Free", 0, "/month", "No paid plan exists or is needed",
-                         "docs/FINANCIAL.md 3.2"))
+                         "docs/FINANCIAL.md 0.4"))
 
     vl = _has_key("VIRAL_LOOPS_API_TOKEN") and bool(
         (os.environ.get("VIRAL_LOOPS_CAMPAIGN_ID") or "").strip())
@@ -750,7 +815,9 @@ def build(now: Optional[float] = None) -> bytes:
         ("Share of searches that are sports", 0.40, PCT, "Raise it if sports leads the launch."),
         ("New episodes per search, general", 0.70, PCT, "The rest replay a kept episode for almost nothing."),
         ("New episodes per search, sports", 0.90, PCT, "Higher: a game in progress is never replayed from the cache."),
-        ("Cost of one new episode", None, MONEY, f"Recorded average once there are episodes; ${NEW_EPISODE_USD} until then."),
+        ("Cost of one new episode", None, MONEY,
+         f"Recorded average once there are episodes; ${_fallback_episode(pod)} until then"
+         + (" (words only: the always-on GPU is a fixed row on Costs)." if pod else ".")),
     ]
     A = {}
     for i, (label, value, fmt, note) in enumerate(assumptions):
@@ -764,7 +831,7 @@ def build(now: Optional[float] = None) -> bytes:
                           # Costs; its per-episode share would count it twice.
                           f"({last30('C')}+{last30('D')}"
                           f"{'' if pod else '+' + last30('E')}+{last30('F')})"
-                          f"/SUMIFS({rng('B')},{rng('A')},\">\"&({AS_OF}-30)),{NEW_EPISODE_USD})")
+                          f"/SUMIFS({rng('B')},{rng('A')},\">\"&({AS_OF}-30)),{_fallback_episode(pod)})")
             cell.font = f(color=GREEN)
             cell.number_format = fmt
         else:
@@ -785,22 +852,24 @@ def build(now: Optional[float] = None) -> bytes:
     purchases = launch_purchases(rows)
     licences = purchases
     rates = [
-        ("fallback", "Cost of one new episode before there is traffic", NEW_EPISODE_USD, MONEY,
-         "Estimate, docs/FINANCIAL.md 0.1: Haiku brief and writer, search, voice"),
+        ("fallback", "Cost of one new episode before there is traffic", _fallback_episode(pod), MONEY,
+         "Estimate, docs/FINANCIAL.md 0.2: Haiku brief and writer, search"
+         + ("; the voice is the always-on GPU's fixed row" if pod else ", voice")),
         ("bdl_launch", "BALLDONTLIE plan from launch, per month", BALLDONTLIE_ALL_ACCESS_USD,
          MONEY, "ALL-ACCESS (§419): one flat rate, every league"),
-        ("std_at", "Render Standard from this many listeners", 1000, COUNT,
-         "docs/FINANCIAL.md 5.1"),
-        ("std", "Render on Standard, per month", 32.5, MONEY,
-         "render.com: $25 production + $7 staging + disks"),
-        ("pro_at", "Render Pro from this many listeners", 10000, COUNT, "docs/FINANCIAL.md 5.1"),
-        ("rpro", "Render on Pro, per month", 87.5, MONEY,
-         "render.com: $80 production + $7 staging + disks"),
-        ("bw", "Bandwidth per play", 0.0008, "$0.0000",
-         "Estimate: 2 min at 2.65 MB/min, $0.15/GB (Render)"),
+        ("pro_at", "Production (fam) on Render Pro from this many listeners", 10000, COUNT,
+         "Estimate, docs/FINANCIAL.md 0.6: one Standard instance's load (§764)"),
+        ("pro_up", "Render Pro over Standard for fam, per month", 60, MONEY,
+         "render.com: Pro ~$85 less Standard $25 (Pro not re-checked 2026-12-13); "
+         "below it, Render is the Costs sheet's own rows"),
+        ("bw", "Bandwidth per play", 0.00004, "$0.00000",
+         "Estimate: 1.5 min (BROWSE_MINUTES) streamed as Opus at 24 kbps "
+         "(AUDIO_STREAM_OPUS, ~0.18 MB/min), $0.15/GB (Render); PCM, the "
+         "fallback, is 2.88 MB/min"),
         ("bg_base", "Background writing: base per month", 60, MONEY,
-         "Estimate, docs/FINANCIAL.md 0.4: rails ~$20, Trending ~$4, pool and "
-         "categories ~$25-55 on the Haiku writer (§423)"),
+         "Estimate, docs/FINANCIAL.md 0.5: Trending ~$4, Start here ~$3, the "
+         "composer and categories ~$25-55 (rails off since §706), prefetch "
+         "under its $2/day ceiling"),
         ("bg_per", "Background writing: per listener per month", 0.21, MONEY,
          "Estimate, docs/FINANCIAL.md 4.2"),
         ("bg_cap", "Background writing: ceiling per month", 700, MONEY,
@@ -856,7 +925,7 @@ def build(now: Optional[float] = None) -> bytes:
         f"=IF({live(L)},MAX({cs_vendor('BALLDONTLIE')},{t('bdl_launch')}),"
         f"{cs_vendor('BALLDONTLIE')})"))
     prow("hosting", "Hosting (Render)", lambda m, L: (
-        f"=IF({L}{R['mau']}<{t('std_at')},{cs_vendor('Render')},IF({L}{R['mau']}<{t('pro_at')},{t('std')},{t('rpro')}))"))
+        f"=IF({L}{R['mau']}<{t('pro_at')},{cs_vendor('Render')},{cs_vendor('Render')}+{t('pro_up')})"))
     prow("bandwidth", "Bandwidth", lambda m, L: (
         f"={L}{R['mau']}*{a('Plays per listener per month')}*{t('bw')}"))
     prow("subs", "Other subscriptions and background writing", lambda m, L: (

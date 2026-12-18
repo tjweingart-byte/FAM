@@ -191,7 +191,7 @@ those would rank a blank-slate feed on subjects learned from episodes nobody
 can play any more, and nothing on the outside would say so (§124). That is
 the true blank slate and it takes real listening with it. It costs nothing
 that cannot be regenerated - a script is a cent or two (`docs/FINANCIAL.md`:
-about 1.1¢ estimated, 1.47¢ of Claude per episode measured on 2026-11-18,
+about 1.2¢ estimated with its voice, 1.47¢ of Claude per episode measured on 2026-11-18,
 §654; it was about three cents when this was written), and the audio kept
 beside it since §132 goes with it and is synthesised again the next time the
 episode is written - and the taste model

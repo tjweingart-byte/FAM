@@ -948,3 +948,4 @@ and `limit` = Lines.
 | 57388 | 13 | 955. The lock screen shows the episode's picture (2026-12-18) |
 | 57401 | 55 | 956. A profile picture enlarges when pressed and held (2026-12-18) |
 | 57456 | 87 | 957. The documentation audit: every number checked against the code (2026-12-13) |
+| 57543 | 58 | 958. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18) |
