@@ -57200,3 +57200,30 @@ read the sign-up's number back out of that box. It stopped there with its
 account signed in, and the next four (the tour, Search friends, the front
 door, Go Deeper's playlist) met that account's follower popup over the
 page. The check now waits for the hidden phone field instead; all pass.
+
+## 951. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18)
+
+**Asked.** The owner (12.17, with a TestFlight shot of "Who are you?"): the
+birthday is asked in two places, steps cannot be swiped or stepped back, and
+an Apple sign-up got an account under a random `@...appleid...` address.
+`signup-streamlining-spec.md` (added at the root, beside
+`beta-invite-onboarding-spec.md`) is the plan; this section is its phase 0,
+done by reading `Main` at f18aa20. No code changed.
+
+* **F1, the date of birth twice: confirmed by reading.** `AppModel` is
+  `@MainActor`. At a cold launch on a phone whose first run is not finished,
+  `askWho`'s `noteActivation` queues `checkActivation` before `open()` can
+  resume, so it runs first, finds `entry == nil`, and suspends on
+  `/api/activation`. `open()` then sets `.checking` and `.identity`, and the
+  answer opens the activation card over "Who are you?" with no second look.
+  The sign-in paths win the race only because `beginEntry` sets `.checking`
+  before its first `await`. The place is asked twice on the same path.
+* **F7, a second account from Continue with Apple: confirmed in code** and
+  on a scratch store: an Apple sign-in carrying an existing email account's
+  address makes a new account with an empty email. Whether it caused the
+  report needs production: four read-only queries for `/admin`'s SQL box are
+  in the spec, tested there through `admin_tracker.run_query`.
+* Gender is asked only by the card, so holding the card during the first
+  run (D1) leaves it to Settings, as every other path already does since §950.
+* Phase 1's first-run gate is proposed in the spec, with every call site of
+  `checkActivation`, `noteActivation` and `beginEntry`. It waits for review.
