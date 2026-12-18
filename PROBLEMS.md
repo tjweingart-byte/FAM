@@ -57255,11 +57255,22 @@ the order tasks happened to run in.
 * **A card already open when the run starts goes**, and the step stays
   owed.
 * **"Who are you?" reads the date live.** `birthOwed` was `@State`, copied
-  once in `fill()`. It is now `!editing && model.dateOwed`, which follows
-  `you.activation` once read and `/api/auth/me` before that. The card and
-  `saveBirth` both read `/api/activation` again after saving, so a date
-  answered anywhere makes the field go. `beginEntry` routes on `dateOwed`
-  too. `Listener` is unchanged.
+  once in `fill()`. It is now `!editing && you.activation?.needed == true`,
+  and the help line and counting notice are read from the same answer. The
+  card and `saveBirth` both read `/api/activation` again after saving, so a
+  date answered anywhere makes the field go. `beginEntry` routes on
+  `AppModel.dateOwed` (that answer once read, `/api/auth/me` before it).
+  `Listener` is unchanged.
+* **Found re-reviewing before phase 2 (the owner: "double check all
+  changes made for phase 1").** The first cut opened the field on
+  `dateOwed`, which falls back to `/api/auth/me`: with `/api/activation`
+  unreadable, the field would have shown with no counting notice, and
+  finishing the step records a yes to being counted *because the screen
+  showed the notice* (D17). The field now opens only on the activation
+  answer, as it did before §952; a failed read leaves it to the welcome
+  screen's card. Left as it is: if the save succeeds but the read after it
+  fails, the field stays and Next sends the same date again, which the
+  server takes as the same answer.
 * **The web** re-tests `inFirstRun()` after `loadActivation()` and holds the
   card (`activationPending`) if a first-run screen opened meanwhile.
 * Review questions from §951 taken at their defaults: `.password` counts as

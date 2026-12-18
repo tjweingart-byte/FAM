@@ -353,13 +353,17 @@ struct IdentityView: View {
     /// The date of birth, asked here on the first run while the activation
     /// step is owed (§950, the web's `#identityBirthField`): one screen, not
     /// "A few things before you start" after DailyFAM.
-    /// Read live, never copied (§952): a date answered anywhere - here or
-    /// on the card - makes the field go and unblocks Next.
-    private var birthOwed: Bool { !editing && model.dateOwed }
+    /// Read live from `/api/activation`'s answer, never copied (§952): a
+    /// date answered anywhere - here or on the card - makes the field go
+    /// and unblocks Next. Only that answer opens the field, never
+    /// `/api/auth/me`'s flag alone: the field and the counting notice it
+    /// must show (D17) come from the same read, so a failed read shows
+    /// neither and the welcome screen's card asks instead, as before.
+    private var birthOwed: Bool { !editing && you.activation?.needed == true }
     @State private var birthDate = Date()
     @State private var birthSet = false
-    @State private var birthHelp = ""
-    @State private var birthNotice: CountingNotice?
+    private var birthHelp: String { you.activation?.help?.birthDate ?? "" }
+    private var birthNotice: CountingNotice? { you.activation?.counting?.notice }
     /// An under-13 date, asked to be confirmed (`confirm`), and the account
     /// deleted after a yes (`deleted`): the activation card's own answers.
     @State private var birthAsk: String?
@@ -894,10 +898,10 @@ struct IdentityView: View {
         name = p?.name ?? ""
         handle = p?.handle ?? ""
         place = PlaceDraft(saved: you.prefs?.location)
-        if !editing && model.dateOwed,
-           let owed = await you.loadActivation(), owed.needed == true {
-            birthHelp = owed.help?.birthDate ?? ""
-            birthNotice = owed.counting?.notice
+        // Read fresh when the date may be owed; the field, its help and its
+        // notice then follow `you.activation` (§952).
+        if !editing && model.dateOwed { _ = await you.loadActivation() }
+        if !editing, let owed = you.activation, owed.needed == true {
             if let b = owed.birthDate, !b.isEmpty,
                let d = ActivationCard.day.date(from: String(b.prefix(10))) {
                 birthDate = d

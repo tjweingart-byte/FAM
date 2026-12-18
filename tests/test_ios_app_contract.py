@@ -1315,6 +1315,10 @@ def test_the_first_run_holds_the_activation_card_by_state_952():
     # The form reads the date live: no copy made once in `fill()`.
     edit = _swift("Views", "ProfileEdit.swift")
     assert "@State private var birthOwed" not in edit
-    assert "private var birthOwed: Bool { !editing && model.dateOwed }" in edit
+    assert "private var birthOwed: Bool { !editing && you.activation?.needed == true }" in edit
     assert "birthOwed = " not in edit
+    # The field and its counting notice come from the same read (D17): a
+    # failed read shows neither, never the field without the notice.
+    assert "private var birthNotice: CountingNotice? { you.activation?.counting?.notice }" in edit
+    assert "@State private var birthNotice" not in edit and "@State private var birthHelp" not in edit
     assert "if let found = you.activation { return found.needed == true }" in model
