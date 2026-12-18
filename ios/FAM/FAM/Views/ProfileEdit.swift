@@ -493,7 +493,9 @@ struct IdentityView: View {
         // The trailing edge goes on, as forward does (D6); no back here.
         .firstRunSwipes(back: nil, forward: !editing && mayGoOn ? goOn : nil,
                         enabled: !saving && !asking && birthAsk == nil && textAsk == nil
-                            && flow.editing == nil && !flow.menu && !flow.sources)
+                            && flow.editing == nil && !flow.menu && !flow.sources,
+                        // No back here, and Edit profile is a sheet: escape closes it.
+                        escapes: false)
     }
 
     /// Forward may show (D4): everything Next checks before it saves is

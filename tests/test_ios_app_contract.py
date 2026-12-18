@@ -1342,6 +1342,9 @@ def test_every_first_run_screen_draws_one_header_953():
     assert ".opacity(0.4)" not in shell
     # Edges only (D6), and VoiceOver's escape runs back.
     assert "static let edge: CGFloat = 18" in shell and ".accessibilityAction(.escape)" in shell
+    # Review (§953): escape is attached only where it runs back, never on a
+    # sheet (Edit profile, the free ears), where it must close the sheet.
+    assert "var escapes = true" in shell and "if escapes {" in shell
     assert '"Not you? Log out"' in shell and "model.signOut()" in shell
     assert '"Apple \\u{00B7} private email"' in shell
     door = _swift("Views", "Door.swift")
@@ -1360,6 +1363,7 @@ def test_every_first_run_screen_draws_one_header_953():
     first = edit[edit.index("// The first run's one header (D3, §953)"):][:600]
     assert "back: nil, forward: mayGoOn ? goOn : nil" in first
     assert "FirstRunSignedInAs()" in edit
+    assert "escapes: step != nil && !editing)" in door and "escapes: false)" in edit
     go_on = edit[edit.index("private func goOn()"):][:200]
     assert "save()" in go_on and "FirstRunPace.allow()" in go_on
     welcome = _swift("Views", "FirstListen.swift")

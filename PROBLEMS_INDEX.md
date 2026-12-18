@@ -943,4 +943,4 @@ and `limit` = Lines.
 | 57041 | 163 | 950. Let in: one tap from the email, and the dead steps cut (2026-12-16) |
 | 57204 | 27 | 951. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18) |
 | 57231 | 63 | 952. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18) |
-| 57294 | 59 | 953. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18) |
+| 57294 | 84 | 953. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18) |

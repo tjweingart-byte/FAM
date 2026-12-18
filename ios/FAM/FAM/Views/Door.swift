@@ -525,7 +525,9 @@ struct DoorShell<Page: View>: View {
         .environment(\.colorScheme, .dark)
         // The edges swipe back and forward, as the header's buttons (D6).
         .firstRunSwipes(back: step == nil ? nil : back, forward: step == nil ? nil : forward,
-                        enabled: !working && !editing)
+                        enabled: !working && !editing,
+                        // The free ears' sheet and Settings' topics: escape closes them.
+                        escapes: step != nil && !editing)
     }
 }
 

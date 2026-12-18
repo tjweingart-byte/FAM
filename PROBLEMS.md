@@ -57349,3 +57349,28 @@ Written without a compiler. Still the owner's, on a phone (the spec's done
 line): every screen from topics to welcome left backward and re-entered
 forward by button and by edge swipe, nothing lost or asked twice; the count
 right on all three runs; the tray still scrolls sideways under a thumb.
+
+**Review of the whole branch (§951-953, 12.18, the owner: "Double check all
+changes made in this branch").** Every Swift and web change read again
+against its callers. One fault, fixed: `FirstRunSwipes` attached VoiceOver's
+escape action on every screen it wrapped, and two of them are sheets with no
+back - Edit profile (`IdentityView(mode: .edit)` in a `pageSheetCover`) and
+the free ears after the first listen (`FreeEarsSheet`, a `DoorShell` with no
+step). There escape's two-finger scrub would have been caught by an action
+that does nothing instead of closing the sheet. `escapes:` (fixed per
+screen, so no view identity is swapped) is now false on "Who are you?"/Edit
+profile and on a `DoorShell` with no step or in Settings' topic editor; the
+welcome screen and the door's steps keep it. Pinned in
+`test_every_first_run_screen_draws_one_header_953`.
+Read and found sound: phase 1's hold (`firstRunPending` cleared on every exit
+of `open`, `joinWaitlist`, `afterSignIn`, `passwordSet` and `beginEntry`;
+`checkActivation` tested before and after its read; the web's matching
+re-test); the welcome screen's back on all three runs (fresh: `DoorSignedIn`
+with `guestStepsDone` arrives at once after "Who are you?"; invite and
+member: `returning` read once, the picks then kept on `door`); `DoorFront`'s
+direction; the web's corner (Skip's rule copied from `paintHead` exactly).
+Left as they are: `DoorModel.finished` outlives Play until the next
+`reset`, but the welcome screen is reached only through `arrive`, which sets
+it afresh; the 18 pt edge strips take touches at the screen's very edge
+while they are up - nothing on these screens is drawn there, which the phone
+check should confirm.

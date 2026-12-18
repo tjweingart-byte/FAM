@@ -111,6 +111,12 @@ struct FirstRunSwipes: ViewModifier {
     var back: (() -> Void)?
     var forward: (() -> Void)?
     var enabled = true
+    /// Whether VoiceOver's escape runs back here. False on a screen that is
+    /// presented as a sheet or has no back (Edit profile, the free ears after
+    /// the first listen): there escape must still close the sheet, not be
+    /// caught by an action that does nothing (§953 review). Fixed per screen,
+    /// so the branch below never swaps the view's identity.
+    var escapes = true
     /// The header's height: the strips start under it, so its buttons keep
     /// their whole target.
     var top: CGFloat = 56
@@ -119,11 +125,15 @@ struct FirstRunSwipes: ViewModifier {
     /// and dock are inset, so nothing that scrolls sideways sits under it.
     static let edge: CGFloat = 18
 
-    func body(content: Content) -> some View {
-        content
+    @ViewBuilder func body(content: Content) -> some View {
+        let swiped = content
             .overlay(alignment: .topLeading) { strip(back, leading: true) }
             .overlay(alignment: .topTrailing) { strip(forward, leading: false) }
-            .accessibilityAction(.escape) { if enabled, let back { back() } }
+        if escapes {
+            swiped.accessibilityAction(.escape) { if enabled, let back { back() } }
+        } else {
+            swiped
+        }
     }
 
     @ViewBuilder private func strip(_ action: (() -> Void)?, leading: Bool) -> some View {
@@ -149,8 +159,9 @@ struct FirstRunSwipes: ViewModifier {
 
 extension View {
     /// `FirstRunSwipes`.
-    func firstRunSwipes(back: (() -> Void)?, forward: (() -> Void)?, enabled: Bool = true) -> some View {
-        modifier(FirstRunSwipes(back: back, forward: forward, enabled: enabled))
+    func firstRunSwipes(back: (() -> Void)?, forward: (() -> Void)?, enabled: Bool = true,
+                        escapes: Bool = true) -> some View {
+        modifier(FirstRunSwipes(back: back, forward: forward, enabled: enabled, escapes: escapes))
     }
 }
 
