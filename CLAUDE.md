@@ -496,8 +496,8 @@ Operations and honesty
 - **The voice address is discovered** (`voice_control.ladder()`): verified by a
   real call, failing over is not falling back, every switch recorded, worker
   registers itself (host and port), direct TCP preferred behind
-  `VOICE_ALLOW_PLAIN_HTTP`, contract version reported never refused, nothing
-  starts/stops a pod (runs continuously), `available()` asks the ladder, refusals
+  `VOICE_ALLOW_PLAIN_HTTP`, contract version reported never refused, only a
+  watchdog starts/stops pods (§889), `available()` asks the ladder, refusals
   are logged; never substitute a port the pod does not expose; a sample-rate
   mismatch is refused; registration exists only with `VOICE_REGISTRY_TOKEN`. [voice-address-discovered]
 - **A server says whether a redeploy erases its listeners** (`storage` in health,

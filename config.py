@@ -2109,6 +2109,28 @@ class Settings:
     # What a cold endpoint worker is assumed to cost until enough slow starts
     # have been measured to replace it (§329 measured ~73 s before §783).
     hybrid_cold_start_seconds: float = _env_float("HYBRID_COLD_START_SECONDS", 73.0)
+    # The pod watchdog (§889, docs/operations/POD_WATCHDOG_PLAN.md): with the
+    # hybrid on, a pod gone for POD_WATCHDOG_MINUTES (two witnesses) is
+    # replaced from the owner's template, the endpoint holding one warm worker
+    # meanwhile. The only code that writes to RunPod. Off by default.
+    pod_watchdog: bool = field(
+        default_factory=lambda: os.environ.get(
+            "POD_WATCHDOG", "0").strip().lower()
+        not in ("0", "false", "no", "off", ""))
+    pod_watchdog_minutes: float = _env_float("POD_WATCHDOG_MINUTES", 10.0)
+    pod_watchdog_cooldown_hours: float = _env_float("POD_WATCHDOG_COOLDOWN_HOURS", 6.0)
+    pod_bridge_hours: float = _env_float("POD_BRIDGE_HOURS", 12.0)
+    pod_template_id: str = field(
+        default_factory=lambda: os.environ.get("POD_TEMPLATE_ID", "").strip())
+    # RunPod's GPU type ids, tried in order (a v2 create takes one type).
+    pod_gpu_types: str = field(
+        default_factory=lambda: os.environ.get(
+            "POD_GPU_TYPES",
+            "NVIDIA GeForce RTX 3090,NVIDIA GeForce RTX 4090").strip())
+    # Only pods whose name starts with this are ever counted, made or ended.
+    pod_name_prefix: str = field(
+        default_factory=lambda: os.environ.get(
+            "POD_NAME_PREFIX", "fam-voice").strip())
     # Just-in-time voicing on a shared worker (§614): an episode waits while
     # its listener already has this many seconds of audio in hand, so the
     # worker serves somebody else, and an episode left part-way voices no

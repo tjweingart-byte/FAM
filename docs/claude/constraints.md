@@ -2778,6 +2778,20 @@
   and says so on every tab. Anything that reports readiness must perform the
   real action, not confirm that it was configured.
 <!-- rule:voice-address-discovered -->
+> **Current (PROBLEMS.md §889):** at the owner's direction (2026-12-18) one
+> module may write to RunPod: `pod_watchdog.py`, off unless `POD_WATCHDOG=1`
+> with the hybrid on. A pod gone for `POD_WATCHDOG_MINUTES` by two witnesses
+> (the lane does not answer; RunPod lists it not running, or the endpoint
+> answers from the same server) is replaced from `POD_TEMPLATE_ID`, the
+> endpoint held at one Active worker meanwhile (at most `POD_BRIDGE_HOURS`,
+> once per incident), and the old `POD_NAME_PREFIX*` pod is terminated only
+> after the new one registers ready at an address RunPod lists for it. One
+> replacement per `POD_WATCHDOG_COOLDOWN_HOURS` (kept in the database), never
+> a third pod, never on staging, nothing more on an answer it cannot read.
+> Everything else still never starts, stops, resizes or pays for a worker; a
+> test holds the other voice modules to reads. A worker with no reference
+> fetches it from the app (`/api/voice/reference`, the minimal record only).
+
 > **Current (PROBLEMS.md §793):** a check nobody answered (a timeout, no
 > connection) is not a worker saying no. It does not drop an endpoint whose
 > verification is inside `VOICE_VERIFY_TTL`, and it is a notice on /admin

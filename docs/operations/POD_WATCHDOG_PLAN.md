@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Proposed, not built.** Waiting for the owner's decision (asked 2026-12-18) |
+| **Status** | **Built, off** (§889, `POD_WATCHDOG=0`). The owner said build it on 2026-12-18. Not yet tried against RunPod |
 | **Written** | 2026-12-18, before the §784 hybrid is switched on with an RTX 3090 pod |
 | **Reverses** | §118 and `[voice-address-discovered]`: "FAM never starts, stops or pays for a worker". Only the owner can agree to that |
 | **Saves** | the owner's time and the listeners' cold starts when the pod's machine dies; no money per day |
@@ -129,13 +129,21 @@ writes nothing; staging cannot load the module.
 
 ## The console and Render (the owner, once; ~15 minutes)
 
-1. **Save the pod as a template** (the setup already says to). Copy its
-   template id.
+0. **Keep the voice on the app**, from the Mac, once:
+   `FAM_APP_URL=https://familiarize.net VOICE_REGISTRY_TOKEN=<Render's> python tools/upload_reference.py`.
+   Every pod after that fetches it at boot - no `runpodctl`.
+
+1. **Save the pod as a template** (the setup already says to) and name the
+   pod `fam-voice`. Copy the template id. The watchdog only ever counts,
+   makes or ends pods whose name starts with `fam-voice`.
 2. RunPod → Settings → **API Keys**: a key with write access to pods and
    endpoints, for Render only.
 3. Render → `fam` → Environment: `POD_WATCHDOG=1`, `POD_TEMPLATE_ID=<id>`,
    `POD_GPU_TYPES=NVIDIA GeForce RTX 3090,NVIDIA GeForce RTX 4090`, and the
    new key as `RUNPOD_API_KEY`.
+4. **Test it once, on purpose:** terminate the pod in the console, and watch
+   /admin: about 10 minutes later the endpoint goes warm and a new pod is
+   made; when it answers, the endpoint goes back to 0.
 
 **Rollback:** `POD_WATCHDOG=0`. Nothing else changes.
 
@@ -144,8 +152,8 @@ writes nothing; staging cannot load the module.
 - **How often a pod's machine actually dies.** RunPod does not publish it,
   and none of the earlier outages (§112, §117, §318) were this. If it never
   happens, this is insurance that is never used.
-- **RunPod's create-pod and terminate calls** are written from their public
-  API documentation and have not been called from FAM; the first real use
+- **RunPod's create-pod and terminate calls** are written from RunPod's v2
+  API reference (v1 was retired on 2026-11-15) and have not been called from FAM; the first real use
   should be a deliberate test (kill the pod by hand, watch it replaced).
 - **How long a replacement takes.** Estimated 15-25 minutes: 10 to decide,
   then pulling a ~10 GB image on a new machine, loading the model and the

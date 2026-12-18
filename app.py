@@ -2652,6 +2652,74 @@ async def voice_register(request: Request) -> dict:
             "ttl_seconds": settings.voice_registry_ttl}
 
 
+def _voice_token_or_raise(request: Request) -> None:
+    """The worker's secret (`VOICE_REGISTRY_TOKEN`), or no such route."""
+    expected = (settings.voice_registry_token or "").strip()
+    if not expected:
+        raise HTTPException(status_code=404, detail="Not found.")
+    sent = (request.headers.get("authorization") or "")
+    if sent.lower().startswith("bearer "):
+        sent = sent[len("bearer "):]
+    if not hmac.compare_digest(sent.strip(), expected):
+        log.warning("voice reference request refused: the bearer token does "
+                    "not match this app's VOICE_REGISTRY_TOKEN")
+        raise HTTPException(status_code=401, detail="Bad voice token.")
+
+
+@app.get("/api/voice/reference")
+async def voice_reference(request: Request) -> dict:
+    """The recording a new voice worker clones, for a pod with none (§889).
+
+    The pod watchdog makes pods nobody copies a voice onto, so a worker that
+    has no reference asks here at boot. Behind the worker's own secret; the
+    rights record is the minimal one (three answers, no identity).
+    """
+    import base64
+
+    import worker_reference
+
+    _voice_token_or_raise(request)
+    ref = await asyncio.to_thread(worker_reference.get)
+    if ref is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No reference recording is kept. Run "
+                   "tools/upload_reference.py once from the owner's machine.")
+    return {"name": ref.name, "sha256": ref.sha256,
+            "recording": base64.b64encode(ref.recording).decode("ascii"),
+            "rights": ref.rights}
+
+
+@app.put("/api/voice/reference")
+async def voice_reference_store(request: Request) -> dict:
+    """The owner keeps the reference here once (`tools/upload_reference.py`).
+
+    Refused: a record that does not clear all three answers, a file that is
+    not a WAV, and a recording that is not `VOICE_REFERENCE_FINGERPRINT`.
+    Only the three answers are stored; anything else sent is dropped.
+    """
+    import base64
+    import binascii
+
+    import worker_reference
+
+    _voice_token_or_raise(request)
+    try:
+        payload = await request.json()
+        recording = base64.b64decode(str(payload.get("recording") or ""),
+                                     validate=True)
+    except (ValueError, binascii.Error, AttributeError) as exc:
+        raise HTTPException(status_code=400,
+                            detail=f"Expected JSON with a base64 recording: {exc}") from exc
+    try:
+        ref = await asyncio.to_thread(
+            worker_reference.store, str(payload.get("name") or ""), recording,
+            payload.get("rights"), settings.voice_reference_sha256)
+    except worker_reference.ReferenceError_ as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"ok": True, **ref.summary()}
+
+
 def _tracking_health() -> dict:
     """`/api/health`'s `tracking` (§480, §482): how the records Keith reads are
     being kept. Never raises; reads memory only, never a store."""
@@ -8714,6 +8782,8 @@ WAITLIST_OPEN_PREFIXES = ("/api/auth/", "/api/waitlist/", "/api/admin/",
                           "/api/team-logo/")
 WAITLIST_OPEN_PATHS = frozenset({
     "/api/health", "/api/alive", "/api/voice/register", "/api/client-status",
+    # A new voice worker's recording (§889), behind the worker's own secret.
+    "/api/voice/reference",
     "/api/me", "/api/preferences",
     # The sign-up samples the landing page rotates (§190); their audio is
     # `_welcome_sample_request`.
