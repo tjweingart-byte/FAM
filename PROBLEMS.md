@@ -57218,3 +57218,64 @@ square every league has, holding the NFL, NBA, MLB and NHL marks two by two
 (`LeagueGrid.allTile`, `allMosaic`; the web's `.sf-all` in
 `openSportsFilter`). Until all four marks are in hand, iOS draws a copper
 sports-court glyph and the web keeps its lettered square.
+
+## 952. A live score said at the wrong moment of the game (2026-12-17)
+
+**Asked.** The owner: "For sports episode, it gets the time that it actually
+is in the game wrong a lot of the time, and a lot of the time it doesn't
+match the score (for example, the warriors game was at half time, and the
+episode said it was half way through the second half while saying the
+halftime score). Each kept score should be attached to the time of the game
+so the scriptwriter can accurately identify it in the script."
+
+**Cause.** Two, both in what the writer was handed, not in its prompt:
+* BALLDONTLIE's NBA row at the break is `period` 2, `time` "Half", status
+  "Halftime". `where_said` read the clock field as a clock and gave the
+  writer "They are in the 2nd quarter, Half left." The card's `where_shown`
+  already refused a word as a time but then said "2nd Quarter", not
+  Halftime. A run-out clock ("0.0") at the end of a quarter was said as time
+  left too, and a status "End of 1st Qtr" was ignored whenever a period
+  number was present.
+* The score and the clock were two sentences ("X lead Y 60 to 55." / "They
+  are in ..."), so the score was not attached to its moment anywhere -
+  not for the writer, and not in the readings kept from each sweep
+  (`_keep_readings`), which are a score series with only the sweep's time.
+ScoreGuard did not catch the spoken sentence either: the board's periods
+were quarters, "the second half" is a half, and a period of another unit
+was never compared.
+
+**Done.**
+* `balldontlie_scores.at_break` reads halftime (clock "Half", status or
+  detail "Halftime") and the end of a part (run-out clock, intermission,
+  "End of" in status or detail); `game_time` gives the moment as a phrase
+  from the provider's fields only: "at halftime", "at the end of the 3rd
+  quarter", "with 5:21 left in the 2nd quarter", "in the intermission after
+  the 2nd period", "in the 7th inning". A word is never said as time left.
+  `where_said` is gone (`game_time` replaced it).
+* `game_facts` for a game under way now says the score and its moment in one
+  sentence: "The score of 60 to 55 is the score at halftime, which is where
+  the game stands now." The first sentence ("X lead Y 60 to 55.") is
+  unchanged because ScoreGuard reads its shape. Every kept reading is built
+  from `game_facts`, so each kept mid-game score now carries its moment.
+* The card says "Halftime" (short form "Half") and "End of 3rd Quarter".
+* `score_guard._halves_of`: the board's quarter implies its half (Q1-2 the
+  first, Q3-4 the second) and halftime implies the first half and, in a
+  quarters league, the 2nd quarter. "Halfway through the second half" or
+  "in the third quarter" over a halftime board is now "a half the game has
+  not reached" and is mended; "at halftime" and "into the break" stand.
+* The live block tells the writer a score comes with its moment and is said
+  with that moment and no other.
+* Found in the branch review: with the clock now in the score's sentence,
+  `_pairs_in_facts` paired the clock's numbers with the score's, so
+  "with 5:21 left" would have vouched for "60 to 21". Time left on the clock
+  (`score_guard._CLOCK_LEFT`) is taken out before pairing; a test pins it.
+
+Tests: `tests/test_game_time_952.py` (the moment from every provider shape,
+the Warriors halftime case through the guard, a kept reading, the card, the
+writer's line). §757's and §277's pinned sentences now carry the moment.
+
+**Not verified.** BALLDONTLIE's exact clock value at the end of an NBA
+quarter is not in any fixture here; "0.0", "0:00", empty-with-"End of"
+status and an intermission flag are all read as the end, a guess from the
+API's documented shapes. No episode was written (no key here): whether the
+writer now keeps the moment is unheard until the next live game.
