@@ -561,6 +561,11 @@ struct IdentityView: View {
             Text(editing ? "Edit profile" : "Who are you?")
                 .font(FAMFont.heading(20, .semibold))
                 .foregroundStyle(FAMColor.text)
+                // No lede while the date is owed (§961, the owner: "Hide
+                // lede when date owed"): its room keeps the help line and
+                // the counting notice in view on the smallest phone.
+                .padding(.bottom, ledeShown ? 0 : 20)
+            if ledeShown {
             Text(editing ? "This is how your friends see you."
                          : "Your name and @handle are how friends find you. You can change them any time.")
                 .font(FAMFont.body(13))
@@ -569,8 +574,12 @@ struct IdentityView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 14)
                 .padding(.bottom, 26)
+            }
         }
     }
+
+    /// The lede, except on a first run that owes the date of birth.
+    private var ledeShown: Bool { editing || !birthOwed }
 
     /// `.id-pic-row`: the 78 pt picture with the copper camera badge, and
     /// "TAP TO CHANGE" / "ADD A PHOTO". A tap is `pickAvatar`.

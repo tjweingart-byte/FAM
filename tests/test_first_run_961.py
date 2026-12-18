@@ -157,3 +157,10 @@ def test_the_web_order_avatar_and_link():
     assert 'id="identityCardFace" role="button"' in form
     assert 'onclick="openIdentityAmbassador()"' in form
     assert 'document.getElementById("identityPicRow").hidden = !editing;' in INDEX
+
+
+def test_no_lede_while_the_date_is_owed():
+    # The owner: "Hide lede when date owed" - its room is the notice's.
+    assert "private var ledeShown: Bool { editing || !birthOwed }" in EDIT
+    assert "if ledeShown {" in EDIT
+    assert 'document.getElementById("identityLede").hidden = identityAsksBirth();' in INDEX

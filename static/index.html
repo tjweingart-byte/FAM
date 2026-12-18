@@ -3389,6 +3389,7 @@
     min-height:100%; }
   .entry-lede{ font-size:13px; line-height:1.55; color:var(--text-muted);
     margin:14px 0 26px; }
+  .entry-h.id-no-lede{ margin-bottom:18px; }
   .entry-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:20px;
     color:var(--text); line-height:1.2; }
   /* The waitlist, in the app (§743): the iPhone's status page. */
@@ -31502,6 +31503,10 @@
     document.getElementById("identityTermsAgree").checked = false;
     drawIdentityTerms();
     drawIdentityBirth(editing);
+    // No lede while the date is owed (§961, the owner: "Hide lede when date
+    // owed"): its room keeps the help and the counting notice in view.
+    document.getElementById("identityLede").hidden = identityAsksBirth();
+    document.getElementById("identityHeading").classList.toggle("id-no-lede", identityAsksBirth());
     document.getElementById("identityEditOnly").hidden = !editing;
     document.getElementById("identityNextBtn").textContent =
       editing ? "Save" : "Next";

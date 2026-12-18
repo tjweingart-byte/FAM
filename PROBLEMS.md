@@ -57815,3 +57815,14 @@ unmeasured. At 375x667 on the web, with the date and Terms owed, the
 counting notice ends 50 px under the dock's top; the iPhone's dock is
 taller, so it is very likely short there too. Left for the owner, since
 meeting it means taking something off the screen or moving it.
+
+**The lede (the owner: "Hide lede when date owed").** "Who are you?"
+drops its lede on a first run that owes the date of birth (iOS
+`ledeShown`, the web's `#identityLede` hidden with the heading's gap kept
+by `.id-no-lede`). Measured again on the web at 375x667, with the server's
+own help line and counting notice (`activation.HELP`,
+`consent.DEMOGRAPHICS_NOTICE`) and the Terms owed: the review's "50 px"
+was measured with a placeholder notice half the real one's length; the
+real shortfall was about 85 px, and without the lede the notice still ends
+35 px under the dock's top. D17's box stays open: what else gives way is
+the owner's call. Test: `test_no_lede_while_the_date_is_owed`.

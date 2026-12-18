@@ -509,7 +509,7 @@ Done when a new account goes from the Apple sheet to topics through exactly one 
 
 **Built (§961).** As the boxes say, on iOS and the web: the tick above Next, held Terms card, Terms read before the run is decided, one avatar, name/@handle/date/place, the code behind its link, `BirthWheelSheet`. Tests: `tests/test_first_run_961.py`. The phone's shots and the "done when" walk are the owner's.
 
-**Review (§961).** D17's box is open again: the wheels and the words under the field are built, but "visible without scrolling on the smallest phone" is not met. Measured on the web at 375x667 with the date and the Terms owed, the counting notice ends 50 px under the top of the dock; the iPhone's dock is taller (the tick, Next, "Signed in as", Find my account), so it is very likely short there too. Meeting it needs a layout decision (the owner's).
+**Review (§961).** D17's box is open again: the wheels and the words under the field are built, but "visible without scrolling on the smallest phone" is not met. Measured on the web at 375x667 (the smallest phone iOS 17 runs on) with the date and the Terms owed and the server's own words, the counting notice ended about 85 px under the top of the dock (the first measure, 50 px, used a placeholder notice half the real one's length). The owner: "Hide lede when date owed" - done on both clients; it now ends 35 px under the dock. The iPhone's dock is taller (the tick, Next, "Signed in as", Find my account), so it is very likely further short there. Still open: what else gives way (the owner's).
 
 ### Phase 6: Measure
 
