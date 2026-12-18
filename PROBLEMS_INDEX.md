@@ -942,3 +942,4 @@ and `limit` = Lines.
 | 56959 | 82 | 949. iOS build 29: the audit of Main since build 28 (2026-12-16) |
 | 57041 | 163 | 950. Let in: one tap from the email, and the dead steps cut (2026-12-16) |
 | 57204 | 27 | 951. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18) |
+| 57231 | 52 | 952. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18) |

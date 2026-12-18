@@ -353,7 +353,9 @@ struct IdentityView: View {
     /// The date of birth, asked here on the first run while the activation
     /// step is owed (§950, the web's `#identityBirthField`): one screen, not
     /// "A few things before you start" after DailyFAM.
-    @State private var birthOwed = false
+    /// Read live, never copied (§952): a date answered anywhere - here or
+    /// on the card - makes the field go and unblocks Next.
+    private var birthOwed: Bool { !editing && model.dateOwed }
     @State private var birthDate = Date()
     @State private var birthSet = false
     @State private var birthHelp = ""
@@ -796,7 +798,7 @@ struct IdentityView: View {
                 birthGone = answer.message ?? "We've deleted your account."
                 return false
             }
-            birthOwed = false
+            // The answer read again: `birthOwed` follows it (§952).
             _ = await you.loadActivation()
             return true
         } catch {
@@ -892,9 +894,8 @@ struct IdentityView: View {
         name = p?.name ?? ""
         handle = p?.handle ?? ""
         place = PlaceDraft(saved: you.prefs?.location)
-        if !editing && model.listener?.activationNeeded == true,
+        if !editing && model.dateOwed,
            let owed = await you.loadActivation(), owed.needed == true {
-            birthOwed = true
             birthHelp = owed.help?.birthDate ?? ""
             birthNotice = owed.counting?.notice
             if let b = owed.birthDate, !b.isEmpty,

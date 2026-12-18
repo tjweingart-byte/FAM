@@ -13058,6 +13058,9 @@
     if(!(AUTH && AUTH.authenticated && AUTH.activation_needed)) return Promise.resolve(null);
     if(inFirstRun()){ activationPending = true; return Promise.resolve(null); }
     return loadActivation().then(function(d){
+      // Tested again after the read (§952, D2): a first-run screen opened
+      // while it was out holds the card, as one open before it would.
+      if(d && d.needed && inFirstRun()){ activationPending = true; return d; }
       if(d && d.needed) openActivation(false);
       return d;
     });

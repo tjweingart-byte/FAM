@@ -1252,7 +1252,8 @@ def test_the_iphone_asks_the_date_of_birth_on_who_are_you_950():
     skip = edit[edit.index("private func skip() {"):][:900]
     assert "guard await saveBirth() else { return }" in skip
     you = _swift("YourFAM.swift")
-    assert "named && hasPlace && listener?.activationNeeded != true" in you
+    # §952: read live (`dateOwed`), so a date already answered is not asked again.
+    assert "named && hasPlace && !dateOwed" in you
 
 
 def test_the_iphone_asks_free_ears_after_the_first_listen_950():
@@ -1270,3 +1271,50 @@ def test_the_iphone_asks_free_ears_after_the_first_listen_950():
     model = _swift("AppModel.swift")
     assert "nowPlaying.onHeard = { [weak self] in self?.firstListenHeard() }" in model
     assert "timesCard" not in model and "onFinished = { [weak self] in self?.times" not in model
+
+
+def test_the_first_run_holds_the_activation_card_by_state_952():
+    """§952 (signup streamlining, phase 1, D1 and D2): during the first run
+    "Who are you?" is the one place the date of birth is asked. The gate is
+    set before `askWho` can queue `checkActivation`, the check is tested
+    again after its read, and the form reads whether the date is owed live."""
+    model = _swift("AppModel.swift")
+    # Set in `open()` before the task that asks who this is.
+    opening = model[model.index("func open() async"):model.index("private func askWho")]
+    gate = opening.index("firstRunPending = !UserDefaults.standard.bool(forKey: Self.entryKey)")
+    assert gate < opening.index("let ask = Task {")
+    # ...and on every sign-in, before `/api/auth/me` is asked again.
+    signed = model[model.index("private func afterSignIn("):][:400]
+    assert signed.index("firstRunPending = true") < signed.index("await refreshWho()")
+    joined = model[model.index("func joinWaitlist("):][:900]
+    assert joined.index("firstRunPending = true") < joined.index("await refreshWho()")
+    password = model[model.index("func passwordSet() async"):][:500]
+    assert password.index("firstRunPending =") < password.index("await refreshWho()")
+    # The first run, as the web's `inFirstRun()` reads it: `.welcome` is outside.
+    first = model[model.index("var inFirstRun: Bool {"):][:400]
+    assert "case .checking, .identity, .interests, .password: return true" in first
+    assert "case .welcome, nil: return false" in first
+    # Tested before the read and again after it.
+    check = model.split("func checkActivation() async {", 1)[1].split("\n    }\n", 1)[0]
+    read = check.index("await you.loadActivation()")
+    assert check.count("guard may() else { return }") == 2
+    assert check.index("guard may() else { return }", read) > read
+    assert check.index("owedActivation = found") > check.rindex("guard may()")
+    # A card open as the run starts goes, and the step stays owed.
+    entry = model[model.index("@Published var entry: EntryStep? {"):][:1200]
+    assert "if inFirstRun && owedActivation != nil {" in entry
+    # Signing out forgets the gate.
+    forget = model[model.index("func forgetEverything()"):][:3000]
+    assert "firstRunPending = false" in forget
+    # `beginEntry` clears it on every exit, and before `entry = nil` on the
+    # straight-in exits, so the `didSet` asks an old account once by the card.
+    you = _swift("YourFAM.swift")
+    begin = you[you.index("func beginEntry("):you.index("func finishEntry()")]
+    assert "defer { firstRunPending = false }" in begin
+    assert begin.count("firstRunPending = false\n            entry = nil") == 2
+    # The form reads the date live: no copy made once in `fill()`.
+    edit = _swift("Views", "ProfileEdit.swift")
+    assert "@State private var birthOwed" not in edit
+    assert "private var birthOwed: Bool { !editing && model.dateOwed }" in edit
+    assert "birthOwed = " not in edit
+    assert "if let found = you.activation { return found.needed == true }" in model

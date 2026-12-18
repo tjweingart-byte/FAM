@@ -4,6 +4,8 @@ Dec 17, 2026 · audited at `Main` f18aa20 (PR #559, Dec 16) · companion to `bet
 
 **Revision 2 (Dec 17):** the owner signed off D12, D13 and D15 ("Yes" to each). D14 is the one decision still open.
 
+**Revision 4 (Dec 18):** the owner said "Build Phase 1". Built as proposed below (§952), with the two review questions taken at their defaults: `.password` stays inside the first run, and an account let straight in may see the card before the Terms card. One change from the proposal: `beginEntry` does not call `checkActivation` itself. It clears the gate *before* setting `entry = nil`, and `entry`'s `didSet` already runs the check on that change, so a second call would only start a second, concurrent read. Swift parsed by eye, not compiled; the phone checks are the owner's.
+
 **Revision 3 (Dec 18):** Phase 0 done by reading `Main` (still f18aa20, so the line numbers hold). F1 is confirmed by reading, F7 is confirmed in code with its production check written but not run. See "Phase 0 results" and "Phase 1 proposal: the first-run gate" after the findings. Phase 1 waits for review of that proposal.
 
 ## Summary
@@ -380,18 +382,20 @@ Done when F1 and F7 are each marked confirmed or corrected in this file, and the
 
 ### Phase 1: One birthday
 
-- [ ] Add a first-run gate the app sets synchronously, before `askWho` can start `checkActivation`: true from launch on a phone that has not finished the first run (`entryKey` unset), and through `.checking`, `.identity` and `.interests`. `checkActivation` refuses while it is set. The welcome screen keeps today's behaviour as a backstop: if a date is somehow still owed there, the card opens before the first brief (owner, Dec 16: "keep them before audio").
-- [ ] `checkActivation` tests its whole guard again after `await you.loadActivation()` and only then sets `owedActivation`.
-- [ ] When `beginEntry` lets an account straight in (`entry = nil`: `intro_done`, or preferences unreadable), it clears the gate and calls `checkActivation`, so an old account that owes the step is still asked once, by the card.
-- [ ] If the card is somehow open when `entry` becomes `.identity`, close it and leave the step owed.
-- [ ] `IdentityView` reads whether the date is owed from `you.activation` live, not from a copy made in `fill()`. A date answered anywhere makes the field go and unblocks Next.
-- [ ] After `saveBirth` succeeds, the app's copy of `activation_needed` is refreshed, so `beginEntry` and `fill()` never route on a stale `true`.
-- [ ] The place: on any path where the card does open, it is filled from the saved place (it already reads `activation.location`); confirm no path asks for a place the account already has.
-- [ ] Check the web again against D1 and D2. By reading it already holds the card (`inFirstRun()`); add a test if it has none.
+- [x] Add a first-run gate the app sets synchronously, before `askWho` can start `checkActivation`: true from launch on a phone that has not finished the first run (`entryKey` unset), and through `.checking`, `.identity` and `.interests`. `checkActivation` refuses while it is set. The welcome screen keeps today's behaviour as a backstop: if a date is somehow still owed there, the card opens before the first brief (owner, Dec 16: "keep them before audio").
+- [x] `checkActivation` tests its whole guard again after `await you.loadActivation()` and only then sets `owedActivation`.
+- [x] When `beginEntry` lets an account straight in (`entry = nil`: `intro_done`, or preferences unreadable), it clears the gate and calls `checkActivation`, so an old account that owes the step is still asked once, by the card.
+- [x] If the card is somehow open when `entry` becomes `.identity`, close it and leave the step owed.
+- [x] `IdentityView` reads whether the date is owed from `you.activation` live, not from a copy made in `fill()`. A date answered anywhere makes the field go and unblocks Next.
+- [x] After `saveBirth` succeeds, the app's copy of `activation_needed` is refreshed, so `beginEntry` and `fill()` never route on a stale `true`.
+- [x] The place: on any path where the card does open, it is filled from the saved place (it already reads `activation.location`); confirm no path asks for a place the account already has.
+- [x] Check the web again against D1 and D2. By reading it already holds the card (`inFirstRun()`); add a test if it has none.
 
 Tests: `tests/test_ios_app_contract.py` gains checks that `checkActivation` re-tests after its `await`, that the gate is set in `open()` before `askWho`, and that `IdentityView` does not copy `needed` once. `tests/test_activation_411.py` already covers the server; add a case that a `POST /api/activation` carrying only `birth_date` leaves `needed` false (consent recorded).
 
-Done when, on a phone: a let-in account cold-launched before its first run is finished sees one date field and no card; killing the app on "Who are you?" and reopening still shows one; an account that finished its first run before §411 and has no date still gets the card once; an under-13 date still asks to confirm and deletes on yes.
+Built (§952): the gate is `firstRunPending` plus `inFirstRun` on `AppModel`; `checkActivation` tests `may()` before and after its read; "Who are you?" reads `model.dateOwed`, which follows `you.activation` once read (so `saveBirth`'s re-read is the refresh; `Listener` stays immutable); the web re-tests `inFirstRun()` after `loadActivation()`. Tests: `tests/test_ios_app_contract.py::test_the_first_run_holds_the_activation_card_by_state_952`, two new cases in `tests/test_activation_411.py`; the pinned strings in `test_entry_phase2.py`, `test_build29_ios.py` and `test_ios_app_contract.py` changed on purpose.
+
+Not yet done (owner, on a phone): Done when, on a phone: a let-in account cold-launched before its first run is finished sees one date field and no card; killing the app on "Who are you?" and reopening still shows one; an account that finished its first run before §411 and has no date still gets the card once; an under-13 date still asks to confirm and deletes on yes.
 
 ### Phase 2: One shell, back and forward
 

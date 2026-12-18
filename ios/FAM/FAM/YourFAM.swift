@@ -479,6 +479,9 @@ extension AppModel {
     /// from the app's own opening, where the intro has already played
     /// (`afterAccount({fromBoot: true})`).
     func beginEntry(handoff: Bool = true) async {
+        // The run is decided here, on every exit (§952): from here `entry`
+        // says whether the first run holds the activation card.
+        defer { firstRunPending = false }
         guard stage == .ready else { return }
         // A table demo is past every first-run step (§847): no profile, no
         // interests, no tour.
@@ -491,6 +494,11 @@ extension AppModel {
         // want one. `.password` stays for nothing but an old route.
         entry = .checking
         guard let prefs = try? await api.preferences() else {
+            // Let straight in: the gate goes *before* `entry` does, so the
+            // `didSet`'s `checkActivation` asks an account that still owes
+            // the date of birth (one from before §411) once, by the card
+            // (§952).
+            firstRunPending = false
             entry = nil
             if handoff { playIntro() }
             // `finishEntry`'s offer: owed from a first run, or once for an
@@ -500,6 +508,7 @@ extension AppModel {
         }
         if prefs.introDone == true {
             UserDefaults.standard.set(true, forKey: AppModel.entryKey)
+            firstRunPending = false
             entry = nil
             if handoff { playIntro() }
             tour.offerOnce()
@@ -513,8 +522,9 @@ extension AppModel {
         // Already set up: on to the interests (`afterIdentity`). Find
         // your friends is not a sign-up step any more: it is the Friends
         // page, found from the app.
-        // A date of birth still owed is asked on Who are you? (§950).
-        entry = (named && hasPlace && listener?.activationNeeded != true) ? .interests : .identity
+        // A date of birth still owed is asked on Who are you? (§950), read
+        // live so a date already answered is not asked again (§952).
+        entry = (named && hasPlace && !dateOwed) ? .interests : .identity
     }
 
     /// The first run finished or skipped (`finishEntry`): into DailyFAM.

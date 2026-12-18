@@ -57227,3 +57227,55 @@ done by reading `Main` at f18aa20. No code changed.
   run (D1) leaves it to Settings, as every other path already does since §950.
 * Phase 1's first-run gate is proposed in the spec, with every call site of
   `checkActivation`, `noteActivation` and `beginEntry`. It waits for review.
+
+## 952. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18)
+
+**Asked.** The owner, after §951: "Build Phase 1." The fault (§951, F1): a
+let-in account opening the app before its first run was finished could be
+asked its date of birth, and its place, twice - the activation card over
+"Who are you?". The rule (D1) was already §950's; nothing enforced it but
+the order tasks happened to run in.
+
+* **A gate set by state, not timing (D2).** `AppModel.firstRunPending` is
+  set synchronously before anything can ask whether the date is owed: in
+  `open()` before `askWho`'s task (on a phone without `fam.entryDone`), and
+  before `refreshWho` in `afterSignIn`, `joinWaitlist` and `passwordSet`.
+  `beginEntry` clears it on every exit (`defer`); from there `entry` says
+  whether the run is under way. `inFirstRun` is the two together, with
+  `.welcome` outside, so the card stays the backstop before the first
+  brief (the owner 12.16). Signing out, waiting, offline and a finished
+  phone clear it too.
+* **`checkActivation` looks again after its read.** Its guard is a nested
+  `may()`, tested before `you.loadActivation()` and after it. A failed
+  guard leaves `activationOwed` true, so `entry`'s `didSet` tries again on
+  reaching `nil` or `.welcome`. `beginEntry` clears the gate before setting
+  `entry = nil` on its straight-in exits, so the `didSet` asks an account
+  from before §411 that has no date once, by the card. It does not call the
+  check itself: that would start a second read beside the `didSet`'s.
+* **A card already open when the run starts goes**, and the step stays
+  owed.
+* **"Who are you?" reads the date live.** `birthOwed` was `@State`, copied
+  once in `fill()`. It is now `!editing && model.dateOwed`, which follows
+  `you.activation` once read and `/api/auth/me` before that. The card and
+  `saveBirth` both read `/api/activation` again after saving, so a date
+  answered anywhere makes the field go. `beginEntry` routes on `dateOwed`
+  too. `Listener` is unchanged.
+* **The web** re-tests `inFirstRun()` after `loadActivation()` and holds the
+  card (`activationPending`) if a first-run screen opened meanwhile.
+* Review questions from §951 taken at their defaults: `.password` counts as
+  first run (as the web's `screen-password-first` does), and an account let
+  straight in may see the card before the Terms card.
+
+Pinned strings changed on purpose: the guard line in
+`tests/test_entry_phase2.py`, and `activationNeeded != true` in
+`tests/test_build29_ios.py` and `tests/test_ios_app_contract.py` (now
+`!dateOwed`). And `guard await ask.value else { return }` in
+`tests/test_build18_ios.py`: its `else` now clears the gate first. New: `test_the_first_run_holds_the_activation_card_by_state_952`
+(`tests/test_ios_app_contract.py`); in `tests/test_activation_411.py`, a date
+alone finishes the step and records the yes, and the web's second look.
+
+Swift parsed by eye, not compiled here. Still the owner's, on a phone: a
+let-in account cold-launched before its first run sees one date field and no
+card; killing the app on "Who are you?" and reopening still shows one; an
+account from before §411 with no date gets the card once; an under-13 date
+still asks to confirm and deletes on yes.

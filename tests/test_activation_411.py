@@ -117,6 +117,26 @@ def test_finishing_the_step_keeps_the_answers_and_counts_by_default(world):
         "1990-05-04", "woman", True)
 
 
+def test_a_date_alone_finishes_the_step_and_records_the_yes_952(world):
+    """§952: "Who are you?" sends the date of birth alone during the first
+    run. That alone finishes the step - the counting yes is recorded, since
+    the screen showed the notice - so the card is never owed after it."""
+    c = _member()
+    body = c.post("/api/activation", json={"birth_date": "1990-05-04"}).json()
+    assert body["needed"] is False and body["counting"]["counted"] is True
+    assert c.get("/api/activation").json()["needed"] is False
+    assert c.get("/api/auth/me").json()["activation_needed"] is False
+
+
+def test_the_web_tests_the_first_run_again_after_its_read_952():
+    page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    check = page.split("function checkActivation(){", 1)[1].split("\n  }\n", 1)[0]
+    before, after = check.split("loadActivation().then(", 1)
+    assert "if(inFirstRun()){ activationPending = true;" in before
+    assert "d.needed && inFirstRun()){ activationPending = true;" in after
+    assert after.index("inFirstRun()") < after.index("openActivation(false)")
+
+
 def test_the_place_and_gender_are_optional_and_a_date_is_not(world):
     c = _member()
     assert c.post("/api/activation", json={"gender": "man"}).status_code == 422
