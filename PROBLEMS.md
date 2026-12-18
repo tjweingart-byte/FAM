@@ -57614,11 +57614,13 @@ model they were given. Setting `CATEGORY_SCREEN_MODEL=claude-sonnet-latest`, or
 a misspelt id, would have been sent as is, and its spend metered at no price.
 
 Fix: `metering.model_refusal(model)` applies the agent layer's own test. It
-refuses an empty model, a moving alias (`agents.models.MOVING`) and a model
+refuses an empty model, a moving alias (`MOVING_ALIASES`, a copy of
+`agents.models.MOVING`: `metering` is on the listener's path, which never
+imports `agents/`, and a test pins the copy) and a model
 `metering.PRICES` does not price. All three calls ask it first. On a refusal they
 log a warning that names the variable, build no client, and return what a failed
 call returns (None, None, 0), so the batch waits. Tests:
-`tests/test_category_model_guard_959.py`. With the guard disabled, 8 of its 9
+`tests/test_category_model_guard_959.py`. With the guard disabled, 8 of its
 tests fail.
 
 Not done: routing these three calls through `agents/models.py` itself (pinned

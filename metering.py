@@ -340,20 +340,22 @@ def fold_call(notes, model: str, usage: object, batched: bool = False) -> None:
         count_call(current_source(), model, usage, batched)
 
 
+# The agent layer's moving-alias suffixes, copied: `metering` is on the
+# listener's path, which never imports `agents/` (§369). A test pins the copy
+# to `agents.models.MOVING`.
+MOVING_ALIASES = ("latest",)
+
+
 def model_refusal(model: str) -> str:
     """Why a background call outside the agent layer must not use `model`,
     or "" when it may (§959). The layer's own test, for the calls that reach
     Claude directly - the category placer, auditor and screen: one exact
-    model, never a moving alias (`agents.models.MOVING`), and one this table
+    model, never a moving alias (`MOVING_ALIASES`), and one this table
     prices, so its spend is counted at a real rate rather than nothing."""
     model = (model or "").strip()
     if not model:
         return "no model is set"
-    try:
-        from agents.models import MOVING
-    except Exception:  # noqa: BLE001 - the check outlives an import problem
-        MOVING = ("latest",)
-    if any(model.lower().endswith(m) for m in MOVING):
+    if any(model.lower().endswith(m) for m in MOVING_ALIASES):
         return f"{model!r} is a moving alias; set one exact model"
     if model not in PRICES:
         return f"{model!r} has no price in metering.PRICES"

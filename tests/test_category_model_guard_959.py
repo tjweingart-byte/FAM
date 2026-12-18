@@ -11,6 +11,11 @@ import config
 import metering
 
 
+def test_the_alias_list_is_the_agent_layers():
+    from agents.models import MOVING
+    assert tuple(metering.MOVING_ALIASES) == tuple(MOVING)
+
+
 def test_the_defaults_pass():
     s = config.settings
     assert metering.model_refusal(s.category_screen_model) == ""
