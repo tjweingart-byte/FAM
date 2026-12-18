@@ -4,6 +4,8 @@ Dec 17, 2026 · audited at `Main` f18aa20 (PR #559, Dec 16) · companion to `bet
 
 **Revision 2 (Dec 17):** the owner signed off D12, D13 and D15 ("Yes" to each). D14 is the one decision still open.
 
+**Revision 6 (Dec 18):** the owner: the build is compiled on another branch, so this one is made ready to merge into it. Main had taken §951-955 for other work, so this plan's log entries are now §956 (phase 0), §957 (phase 1) and §958 (phase 2), everywhere they are cited. Main merged in; see "Into a TestFlight build" under Phase 2.
+
 **Revision 5 (Dec 18):** the owner: bundle phases 1 and 2 into one TestFlight build (no build 30 for phase 1 alone), re-check phase 1 first (one fix, §957), then "Build Phase 2". Phase 2 built (§958); see its "Built" note. Swift not compiled here.
 
 **Revision 4 (Dec 18):** the owner said "Build Phase 1". Built as proposed below (§957), with the two review questions taken at their defaults: `.password` stays inside the first run, and an account let straight in may see the card before the Terms card. One change from the proposal: `beginEntry` does not call `checkActivation` itself. It clears the gate *before* setting `entry = nil`, and `entry`'s `didSet` already runs the check on that change, so a second call would only start a second, concurrent read. Swift parsed by eye, not compiled; the phone checks are the owner's.
@@ -432,6 +434,23 @@ Built (§958): `Views/FirstRun.swift` holds `FirstRunHeader`, `FirstRunSwipes` (
 - The log-out line's confirm says "You can sign in again from the first screen." (new words; the waitlist page's own warning stays for an account in line with no password).
 
 Done when, on a phone, every screen from topics to welcome can be left backward and re-entered forward by button and by edge swipe, with nothing lost and nothing asked twice; the count is right on all three runs; and the tray still scrolls sideways under a thumb.
+
+### Into a TestFlight build (phases 1 and 2)
+
+The owner compiles builds on other branches, so phases 1 and 2 ship by merging this branch into the one that cuts the build. What that branch needs to know:
+
+- **Merge, don't cherry-pick**: `claude/gracious-mendel-blpbuo` has Main merged into it (Main at d69c1f6, the lock-screen picture, §955), so it merges cleanly into anything built on Main. The Swift, web and tests merged with no conflicts into each open branch tried on Dec 18; only `PROBLEMS.md`, `PROBLEMS_INDEX.md` and the two generated preview files conflict. For those: keep both sets of log sections in number order, run `python3 tools/problems_index.py`, and rebuild the preview (`python preview/build_live_preview.py`).
+- **The build number is not raised here**: `project.yml` stays at 29, so the build branch sets it.
+- **No API change**: phases 1 and 2 call only endpoints build 29 already calls (`/api/activation`, `/api/preferences`, `/api/auth/me`, sign-out), so `releases/contracts/ios-1.0.0.json` and `releases/registry.json` need no recut for them.
+- **One new Swift file**: `ios/FAM/FAM/Views/FirstRun.swift`. XcodeGen adds files by folder, so regenerating the project picks it up; a hand-kept `.xcodeproj` would need it added.
+- **Not compiled here**: no Swift compiler in this environment. The first compile is the build branch's. The new Swift uses only APIs the app already uses elsewhere (`accessibilityAction(.escape)` in `Tour.swift`, `DragGesture`, `ViewModifier`).
+- **On a phone, before testers** (the done lines of phases 1 and 2, gathered):
+  1. A let-in account that owes its date of birth, cold-launched: the date is asked once, on "Who are you?", with the counting notice under it; no card over it, and none again on the welcome screen.
+  2. The step count on all three runs: a fresh download (topics 1 of 3, account 2 of 3, "Who are you?" 3 of 3), an invite (1-3 of 3) and a let-in member ("Who are you?" 1 of 2, topics 2 of 2).
+  3. Every screen from topics to the welcome screen left backward and re-entered forward, by the header's buttons and by an edge swipe; nothing typed or picked is lost, and nothing answered is asked again.
+  4. The topic tray still scrolls sideways under a thumb, and nothing at the very edge of "Who are you?" stops answering a tap while forward shows.
+  5. VoiceOver: the header reads "Back", "Step n of m", "Next"; the two-finger scrub goes back on the door and the welcome screen, and closes Edit profile and the free-ears sheet.
+  6. "Not you? Log out" signs out after its confirm; an Apple private-relay account reads "Apple · private email".
 
 ### Phase 3: Apple accounts are whole
 

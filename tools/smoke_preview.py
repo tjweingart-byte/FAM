@@ -2350,9 +2350,63 @@ def main() -> int:
             assert page.evaluate("QUEUE.length") == 1, "the tile was not queued"
             page.evaluate("openQueue()")
             page.wait_for_timeout(200)
-            listed = page.eval_on_selector_all("#sheetCard .q-row .q-rm", "e => e.length")
+            # Each queued row has the three-line handle in place of the x (§954).
+            listed = page.eval_on_selector_all("#sheetCard .q-item .q-handle", "e => e.length")
             assert listed == 1, f"the queue sheet lists {listed}"
+            assert page.eval_on_selector_all("#sheetCard .q-rm", "e => e.length") == 0, "the x is back"
             page.evaluate("removeFromQueue(0); closeSheet(); QUEUE = []; drawMixSkip(false)")
+
+        def the_queue_moves_by_hand():
+            """§954: the queue reorders by its handle, a row swiped left is
+            gone at release, a short swipe springs back, and a history row
+            swiped right is queued - each gesture once, with nothing left
+            moved or held when it ends."""
+            def drag(x, y, dx, dy, steps=15):
+                page.mouse.move(x, y)
+                page.mouse.down()
+                for k in range(1, steps + 1):
+                    page.mouse.move(x + dx * k / steps, y + dy * k / steps)
+                    page.wait_for_timeout(16)
+                page.mouse.up()
+            page.evaluate("QUEUE = [{query: 'a', minutes: 2, title: 'A'}, {query: 'b', minutes: 2, title: 'B'},"
+                          " {query: 'c', minutes: 2, title: 'C'}]; drawMixSkip(false); openQueue()")
+            page.wait_for_timeout(400)
+            h = page.query_selector_all("#sheetCard .q-handle")[0].bounding_box()
+            drag(h["x"] + h["width"] / 2, h["y"] + h["height"] / 2, 0, 150, 20)
+            page.wait_for_timeout(400)
+            order = page.evaluate("QUEUE.map(e => e.query).join('')")
+            assert order != "abc" and order[0] == "b", f"the handle did not move the row: {order}"
+            moved = page.evaluate("Array.from(document.querySelectorAll('#sheetCard .q-item'))"
+                                  ".filter(e => e.style.transform).length")
+            assert moved == 0, f"{moved} rows were left shifted after the drop"
+            r = page.query_selector_all("#sheetCard .q-item")[0].bounding_box()
+            sx, sy = r["x"] + r["width"] * 0.6, r["y"] + r["height"] / 2
+            drag(sx, sy, -50, 0, 7)
+            page.wait_for_timeout(500)
+            assert page.evaluate("QUEUE.length") == 3, "a short swipe removed the row"
+            drag(sx, sy, -140, 0)
+            page.wait_for_timeout(60)
+            assert page.evaluate("QUEUE.length") == 2, "a long swipe left did not remove the row at release"
+            page.wait_for_timeout(700)
+            left = page.eval_on_selector_all("#sheetCard .q-item", "e => e.length")
+            assert left == 2, f"the queue sheet shows {left} rows, not 2"
+            page.evaluate("closeSheet(); QUEUE = []; drawMixSkip(false)")
+            page.wait_for_timeout(400)
+            page.evaluate("navigate('history'); historyTab = '';"
+                          " historyItems = [{at: Date.now() / 1000, title: 'Heard', query: 'h', minutes: 3,"
+                          " surface: 'search', episode: 'e1'}]; renderHistory()")
+            page.wait_for_timeout(400)
+            r = page.query_selector("#histBody .sw-row").bounding_box()
+            drag(r["x"] + 60, r["y"] + r["height"] / 2, 60, 0)
+            page.wait_for_timeout(450)
+            assert page.evaluate("QUEUE.length") == 0, "a short swipe right queued the row"
+            drag(r["x"] + 60, r["y"] + r["height"] / 2, 160, 0)
+            page.wait_for_timeout(600)
+            got = page.evaluate("QUEUE.map(e => e.episode).join(',')")
+            assert got == "e1", f"a swipe right did not queue the heard episode: {got!r}"
+            assert page.evaluate("document.querySelector('#histBody .sw-body').style.transform") in ("", "translateX(0px)"), \
+                "the row did not spring back"
+            page.evaluate("QUEUE = []; drawMixSkip(false)")
 
         def round_two_motion_holds_nothing():
             """§298: every round-two movement is drawn over a change that has
@@ -2381,10 +2435,10 @@ def main() -> int:
             assert page.evaluate("QUEUE.length") == 1, "the queue still held the removed episode"
             # The row on its way out is an inert copy (aria-hidden); the list
             # itself already holds only what is left.
-            live = page.eval_on_selector_all("#sheetCard .q-row:not([aria-hidden]) .q-rm", "e => e.length")
-            assert live == 1, f"the queue sheet lists {live} with buttons, not 1"
+            live = page.eval_on_selector_all("#sheetCard .q-item:not([aria-hidden]) .q-handle", "e => e.length")
+            assert live == 1, f"the queue sheet lists {live} with handles, not 1"
             page.wait_for_timeout(600)
-            copies = page.eval_on_selector_all("#sheetCard .q-row[aria-hidden]", "e => e.length")
+            copies = page.eval_on_selector_all("#sheetCard .q-item[aria-hidden]", "e => e.length")
             assert copies == 0, f"{copies} copies of the removed row were left in the queue"
             page.evaluate("setTab('home')")
             page.wait_for_timeout(400)
@@ -3825,6 +3879,14 @@ def main() -> int:
             rows = page.eval_on_selector_all(
                 "#mixBody .pl-rows .pl-row-title", "els => els.map(e => e.textContent)")
             assert "Daily positive story" in rows and typed not in rows, rows
+            # §953: a playlist with stories opens on its details; the
+            # stories and Add topics come under them.
+            assert page.evaluate("""() => {
+              var hero = document.querySelector('#mixBody .mix-hero').getBoundingClientRect();
+              var rows = document.querySelector('#mixBody .pl-rows').getBoundingClientRect();
+              var add = document.querySelector('#mixBody .mix-add-topics').getBoundingClientRect();
+              return hero.bottom <= rows.top && rows.bottom <= add.top; }"""), \
+                "the playlist's picture and name are not above its stories"
 
         def a_new_mix_follows_narrowed_subjects():
             """The 11.7 flow end to end: name it on its own screen, Create
@@ -5763,6 +5825,7 @@ def main() -> int:
         check("The search bar is one line with its buttons on the right",
               the_search_bar_is_one_line_with_its_buttons_on_the_right)
         check("The player's menu and the queue", the_player_menu_and_the_queue)
+        check("The queue moves by hand", the_queue_moves_by_hand)
         check("Round-two motion holds nothing and leaves nothing behind",
               round_two_motion_holds_nothing)
         check("Round-three motion holds nothing and leaves nothing behind",

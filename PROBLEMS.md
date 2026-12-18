@@ -57201,6 +57201,203 @@ account signed in, and the next four (the tour, Search friends, the front
 door, Go Deeper's playlist) met that account's follower popup over the
 page. The check now waits for the hidden phone field instead; all pass.
 
+## 951. The sport filter: the All sports square, and a pick cut to "N..." (2026-12-17)
+
+The owner, with two iPhone screenshots of Explore's sport filter: "The all
+sports sign should look better. Also, for some reason some of the leagues
+are getting cutoff when you select them" - NHL picked, the pill read "N...".
+
+**The cut pill (iOS):** §853 gave the pill `layoutPriority(1)` so it is sized
+before the heading and the spacer, yet the label still kept the width it had
+before the pick. `sportsPill` now asks `ViewThatFits` for the label at its
+own width first (`fixedSize`) and shortens it only when the row cannot hold
+it at all, at the largest text sizes (`large-text`).
+
+**All sports (iOS and web):** the gold square with "ALL" became the cream
+square every league has, holding the NFL, NBA, MLB and NHL marks two by two
+(`LeagueGrid.allTile`, `allMosaic`; the web's `.sf-all` in
+`openSportsFilter`). Until all four marks are in hand, iOS draws a copper
+sports-court glyph and the web keeps its lettered square.
+
+## 952. A live score said at the wrong moment of the game (2026-12-17)
+
+**Asked.** The owner: "For sports episode, it gets the time that it actually
+is in the game wrong a lot of the time, and a lot of the time it doesn't
+match the score (for example, the warriors game was at half time, and the
+episode said it was half way through the second half while saying the
+halftime score). Each kept score should be attached to the time of the game
+so the scriptwriter can accurately identify it in the script."
+
+**Cause.** Two, both in what the writer was handed, not in its prompt:
+* BALLDONTLIE's NBA row at the break is `period` 2, `time` "Half", status
+  "Halftime". `where_said` read the clock field as a clock and gave the
+  writer "They are in the 2nd quarter, Half left." The card's `where_shown`
+  already refused a word as a time but then said "2nd Quarter", not
+  Halftime. A run-out clock ("0.0") at the end of a quarter was said as time
+  left too, and a status "End of 1st Qtr" was ignored whenever a period
+  number was present.
+* The score and the clock were two sentences ("X lead Y 60 to 55." / "They
+  are in ..."), so the score was not attached to its moment anywhere -
+  not for the writer, and not in the readings kept from each sweep
+  (`_keep_readings`), which are a score series with only the sweep's time.
+ScoreGuard did not catch the spoken sentence either: the board's periods
+were quarters, "the second half" is a half, and a period of another unit
+was never compared.
+
+**Done.**
+* `balldontlie_scores.at_break` reads halftime (clock "Half", status or
+  detail "Halftime") and the end of a part (run-out clock, intermission,
+  "End of" in status or detail); `game_time` gives the moment as a phrase
+  from the provider's fields only: "at halftime", "at the end of the 3rd
+  quarter", "with 5:21 left in the 2nd quarter", "in the intermission after
+  the 2nd period", "in the 7th inning". A word is never said as time left.
+  `where_said` is gone (`game_time` replaced it).
+* `game_facts` for a game under way now says the score and its moment in one
+  sentence: "The score of 60 to 55 is the score at halftime, which is where
+  the game stands now." The first sentence ("X lead Y 60 to 55.") is
+  unchanged because ScoreGuard reads its shape. Every kept reading is built
+  from `game_facts`, so each kept mid-game score now carries its moment.
+* The card says "Halftime" (short form "Half") and "End of 3rd Quarter".
+* `score_guard._halves_of`: the board's quarter implies its half (Q1-2 the
+  first, Q3-4 the second) and halftime implies the first half and, in a
+  quarters league, the 2nd quarter. "Halfway through the second half" or
+  "in the third quarter" over a halftime board is now "a half the game has
+  not reached" and is mended; "at halftime" and "into the break" stand.
+* The live block tells the writer a score comes with its moment and is said
+  with that moment and no other.
+* Found in the branch review: with the clock now in the score's sentence,
+  `_pairs_in_facts` paired the clock's numbers with the score's, so
+  "with 5:21 left" would have vouched for "60 to 21". Time left on the clock
+  (`score_guard._CLOCK_LEFT`) is taken out before pairing; a test pins it.
+
+Tests: `tests/test_game_time_952.py` (the moment from every provider shape,
+the Warriors halftime case through the guard, a kept reading, the card, the
+writer's line). §757's and §277's pinned sentences now carry the moment.
+
+**Not verified.** BALLDONTLIE's exact clock value at the end of an NBA
+quarter is not in any fixture here; "0.0", "0:00", empty-with-"End of"
+status and an intermission flag are all read as the end, a guess from the
+API's documented shapes. No episode was written (no key here): whether the
+writer now keeps the moment is unheard until the next live game.
+
+## 953. A playlist's page opens on its details (2026-12-18)
+
+The owner's screenshot (12.18): the "Morning" block - cover, name and
+Change, the owner's face, "8 BRIEFINGS · DAILY · PUBLIC", share and invite -
+sat at the bottom of the playlist's page, under the stories and Add
+topics; "move this to the top of the playlist so the episodes are
+displayed below it".
+
+§691 had put the details under the stories so the page opened on what
+plays; §694 already reversed that for an empty playlist. Now every
+playlist opens the same way: details, then the Play pill and today's
+stories, then Add topics, then Recommended topics and the settings.
+Edit topics is unchanged (edit bar and list only).
+
+Web: `renderMixBody` prepends `details` whenever it is not editing.
+iOS: `MixView`'s full branch is `hero`, `actions`, `playSection`,
+`playlistRows`, `addTopicsPill`. Tests that pinned the old order
+(`test_packet_1125*.py`, `test_build12_ios.py`,
+`test_explore_playlists_691.py`) now pin this one; the rule's text is in
+`docs/claude/open-problems.md` under `rule:mix-made-by-naming`.
+
+## 954. The Queue moves by hand: drag to reorder, swipe left to remove, swipe right to queue (2026-12-18)
+
+**Asked.** The owner's plan "Spotify queue matching": a three-line handle
+that reorders in place of the x; swipe left in the Queue to remove; swipe
+right on a vertical list of episodes to queue, with "Added to Queue /
+Open". Numbers given: queue at 105pt (8pt of hysteresis, travel capped at
+118pt, gray to gold); remove at 100pt or a flick past 800pt/s, the red
+expanding 150ms, holding 120ms, folding 200ms; a swipe locks after 12pt
+sideways with under 8pt up or down; the left ~20pt stays the back swipe's;
+one gesture at a time; neighbours move by measured height in 180ms; the
+drop settles in 200ms; auto-scroll within 60pt of an edge; haptics;
+VoiceOver actions; a one-time hint; Reduce Motion. Step 0 (discovery) was
+reported first; the owner answered "iOS then web".
+
+**Decided here, said to the owner.**
+* *Undo is kept.* The plan said a swipe removes with no undo; "Removed from
+  Queue · Undo" was already the promise of §291, and a swipe is the easier
+  of the two to do by accident. Taking it back is one line per client.
+* *A listener's pick goes ahead of a Play all's rest* (plan §4.3): after the
+  last entry they queued themselves, before what a category or rail put in.
+* *Where swipe right lives:* the A to Z catalogue, Save for Later and the
+  listening history - the vertical lists of episodes. Never a DailyFAM tile:
+  its shelves scroll sideways.
+* *The armed colour is FAM's gold* (`deeper`, #FFD23F) with ink on it; the
+  rest colour is a new muted token (`swipeRest` / `--swipe-rest`), the
+  remove red `destructive` / `--destructive` (#E5484D). No Spotify colour or
+  asset.
+
+**Done - iOS** (`4393a00`; the Xcode build ran green).
+* `NowPlayingModel`: entries already had their own `UUID`; added
+  `moveInQueue(_:to:)`, `removeFromQueue(id:)` (Undo reinserts only what is
+  missing), `queuedEntry(topicID:)`, `manualEnd`; `addToQueue` can skip the
+  flight and say its line a beat late; `say()` keeps one toast for a run of
+  adds rather than restarting it.
+* `Views/QueueGestures.swift`: `RowGestureLock` (one owner, no tap for 0.35s
+  after a swipe), `SwipeRow` with both specs, the handle glyph, the
+  auto-scroller (`CADisplayLink` on the list's `UIScrollView`), measured row
+  heights, the hint's counter, `swipeToQueue`.
+* `QueueSheet` rewritten around the handle; the catalogue (with its own
+  toast and Queue sheet, being a cover), Saved and History swipe right; a
+  queued tile's menu says Remove from Queue.
+
+**Done - web** (`static/index.html`).
+* `QUEUE` entries get a `qid` when queued; `queueManualEnd`, `moveInQueue`,
+  `removeFromQueue(q, how)` by qid or index; the Queue sheet draws
+  `.q-item` rows with a 48px `.q-handle` (`touch-action: none`), arrow keys
+  and Delete on the focused handle, an `aria-live` line, and the hint
+  (localStorage, three opens).
+* `RowGesture` (one owner; a click inside a row right after a gesture is
+  swallowed in capture), the swipe engine (pointer events on `document`,
+  rows `touch-action: pan-y`, `user-select: none` - a first mouse swipe's
+  selected text started a native drag that cancelled the second), the
+  drag (lift, neighbours by `offsetHeight`, edge scroll, settle animated
+  from where it was drawn), `swipeSvRow` for the three lists with a
+  focus-only "Add <title> to queue" button.
+* Smoke: "The queue moves by hand" drags a handle, swipes short and long
+  left, and swipes a history row right.
+
+**Not verified.** How either client feels under a finger: the thresholds,
+the haptics (iOS `UIImpactFeedbackGenerator`; web `navigator.vibrate`,
+which iOS Safari ignores), 60fps while dragging, auto-scroll speed, and
+VoiceOver on a device. The iOS code is checked only by the Xcode build and
+source-pinned tests - there is no simulator here. The web gestures were
+driven with a mouse in headless Chromium, not touch.
+
+**Review before the merge into Main (same day).** A review of the whole
+branch found four things, fixed here:
+* *iOS swipes were refused unless the finger started perfectly level.*
+  `SwipeRow.decide` judged the gesture's first sample, which comes at 12 pt
+  in any direction, so any vertical drift left `abs(dx)` under 12 and the
+  touch was refused for good. It now waits, as the web's `deciding` does.
+* *An iOS drag measured slots that had moved.* The queue changing under a
+  drag (the playing episode ended and the first entry began) left
+  `dragFrom` / `target` pointing one slot off. Any change to the queue's
+  ids now puts the row back where it was, nothing moved.
+* *The catalogue's Queue dismissed two covers at once.* A queued row played
+  from the Queue opened over Search DailyFAM now closes the list in the
+  Queue's `onDismiss`, once its cover has gone.
+* *A web catalogue row redrawn mid-swipe queued another episode.* The
+  dimmed rows stay while a search runs; its reply redraws the list and the
+  row's `cat:3` named a different episode. A row no longer in the page
+  queues nothing.
+Not verified on a phone, as above.
+
+## 955. The lock screen shows the episode's picture (2026-12-18)
+
+On iPhone, the lock screen and Control Center showed the title and "FAM"
+next to an empty grey square: `StreamPlayer.nowPlaying()` never set
+`MPMediaItemPropertyArtwork`. Now `NowPlayingModel` sends its title and
+picture (`$title.combineLatest($picture)`) to
+`StreamPlayer.showOnLockScreen`. The player fetches each picture address
+once, crops it square from the middle (the player's picture is 4:3), and
+publishes it as the artwork. The lock screen follows the in-app player:
+the written title once it lands, and a card's picture as it settles. A
+picture that does not arrive leaves the square empty, as before. Only iOS;
+the web app has no Media Session code.
+
 ## 956. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18)
 
 **Asked.** The owner (12.17, with a TestFlight shot of "Who are you?"): the

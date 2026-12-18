@@ -941,6 +941,11 @@ and `limit` = Lines.
 | 56869 | 90 | 948. Episode quality, phase 6: keep it fixed (2026-12-16) |
 | 56959 | 82 | 949. iOS build 29: the audit of Main since build 28 (2026-12-16) |
 | 57041 | 163 | 950. Let in: one tap from the email, and the dead steps cut (2026-12-16) |
-| 57204 | 27 | 956. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18) |
-| 57231 | 63 | 957. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18) |
-| 57294 | 84 | 958. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18) |
+| 57204 | 18 | 951. The sport filter: the All sports square, and a pick cut to "N..." (2026-12-17) |
+| 57222 | 61 | 952. A live score said at the wrong moment of the game (2026-12-17) |
+| 57283 | 21 | 953. A playlist's page opens on its details (2026-12-18) |
+| 57304 | 84 | 954. The Queue moves by hand: drag to reorder, swipe left to remove, swipe right to queue (2026-12-18) |
+| 57388 | 13 | 955. The lock screen shows the episode's picture (2026-12-18) |
+| 57401 | 27 | 956. Signup streamlining, phase 0: the date asked twice, and Apple's second account, confirmed (2026-12-18) |
+| 57428 | 63 | 957. Signup streamlining, phase 1: one asker of the date of birth (2026-12-18) |
+| 57491 | 84 | 958. Signup streamlining, phase 2: one header, back and forward, and edge swipes (2026-12-18) |

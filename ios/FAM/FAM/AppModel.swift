@@ -2175,11 +2175,16 @@ final class AppModel: ObservableObject {
     /// A replay (`cachedOnly`, so no history row, as `historySurface`),
     /// titled by its question when it has no title (`playMyFamSearch`).
     func playCatalog(_ item: CatalogEpisode) {
+        startPlaying(catalogEpisode(item), cachedOnly: true)
+    }
+
+    /// A catalogue row as played or queued: a replay only (`cachedOnly`).
+    func catalogEpisode(_ item: CatalogEpisode) -> Episode {
         var ep = Episode(key: EpisodeKey(query: item.query, minutes: item.minutes),
                          title: item.title.isEmpty ? item.query : item.title, surface: "",
                          picture: api.picture(item.thumb ?? ""))
         ep.cachedOnly = true
-        startPlaying(ep, cachedOnly: true)
+        return ep
     }
 
     /// Search DailyFAM's tap closed the list for the player: it comes back

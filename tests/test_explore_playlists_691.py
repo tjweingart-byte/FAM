@@ -256,7 +256,7 @@ def test_a_playlist_can_still_be_given_its_own_cover():
     assert "coverTapped('new')" in HTML.split('id="screen-newmix"', 1)[1].split("</section>", 1)[0]
     body = _fn("renderMixBody")
     assert "coverTapped(" in body and "nm-cam" in body
-    assert "if(!editing) html += details;" in body
+    assert "html = details + html + addTopics;" in body
     menu = _fn("openMixMenu")
     assert '"Change cover" : "Add a cover photo"' in menu and "coverTapped(m.id)" in menu
     assert "{ cover: dataUrl }" in _fn("applyCover")
