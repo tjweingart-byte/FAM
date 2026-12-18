@@ -57204,7 +57204,7 @@ page. The check now waits for the hidden phone field instead; all pass.
 ## 951. A playlist's page opens on its details (2026-12-18)
 
 The owner's screenshot (12.18): the "Morning" block - cover, name and
-Change, Ian's face, "8 BRIEFINGS · DAILY · PUBLIC", share and invite -
+Change, the owner's face, "8 BRIEFINGS · DAILY · PUBLIC", share and invite -
 sat at the bottom of the playlist's page, under the stories and Add
 topics; "move this to the top of the playlist so the episodes are
 displayed below it".
