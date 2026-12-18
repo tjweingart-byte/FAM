@@ -410,6 +410,23 @@ class MessageStore:
             return []
         return [Message(*r) for r in rows]
 
+    def talked_with(self, user_id: str) -> set[str]:
+        """Everybody this listener has a message to or from (§960, the
+        "empty" test), a group counted by its id. Raises on a store that
+        fails, so the caller refuses rather than moves."""
+        if not user_id:
+            return set()
+        rows = self._conn().execute(
+            "SELECT sender, recipient FROM messages WHERE sender = ?"
+            " OR recipient = ?"
+            " OR recipient IN (SELECT gid FROM group_members WHERE user_id = ?)",
+            (user_id, user_id, user_id)).fetchall()
+        out = set()
+        for sender, recipient in rows:
+            out.add(recipient if sender == user_id else sender)
+        out.discard(user_id)
+        return out
+
     def latest_id(self, user_id: str) -> int:
         """The newest message id addressed to this listener, or 0.
 

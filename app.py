@@ -2262,6 +2262,144 @@ def _link_sent_words(sent: bool) -> str:
             "your \"you're in\" email and you're signed in.")
 
 
+# --- one person, one account (§960, D13) ----------------------------------
+
+def _account_empty_reason(user_id: str) -> str:
+    """"" when this account holds nothing of anybody's, else what it holds,
+    as a phrase for the refusal (§960): the one test "empty" means, so the
+    move from a new Apple or Google account onto an older one never merges
+    or loses anything. No plays, no topics chosen, no follows or friends
+    beyond the inviter's own, no messages beyond the inviter, no purchase,
+    no @handle chosen, no saves, vibes or playlists of its own. A store that
+    fails counts as not empty: refused, never moved."""
+    try:
+        account = ACCOUNTS.account(user_id) or {}
+        if not account or account.get("demo"):
+            return "a demo"
+        inviter = {WAITLIST.inviter_of(user_id)} - {""}
+        if EVENTS.has_played(user_id):
+            return "listening"
+        prefs = PREFS.get(user_id)
+        if prefs.topics or prefs.interests:
+            return "topics you chose"
+        people = ({f.get("user_id") for f in SOCIAL.following(user_id)}
+                  | {f.get("user_id") for f in SOCIAL.followers(user_id)})
+        if people - inviter - {"", None}:
+            return "friends"
+        if MESSAGES.talked_with(user_id) - inviter:
+            return "messages"
+        if BILLING.subscription(user_id) or BILLING.paid(user_id):
+            return "a plan"
+        if SOCIAL.person(user_id).get("handle"):
+            return "a username"
+        if SAVED.items(user_id, limit=1):
+            return "saved episodes"
+        if SOCIAL.echoes_by(user_id, limit=1):
+            return "vibes"
+        if MIXES.list_for_user(user_id):
+            return "playlists"
+        return ""
+    except Exception:  # noqa: BLE001 - doubt refuses; it never moves
+        log.exception("could not read whether an account is empty")
+        return "something we couldn't check"
+
+
+def _help_words() -> str:
+    address = settings.support_email
+    return (f"Write to {address} and we'll join them for you." if address else
+            "Report it from Settings and we'll join them for you.")
+
+
+def _not_movable_words(reason: str) -> str:
+    return (f"This account already has {reason} on it, so it can't be joined "
+            f"to another one here. {_help_words()}")
+
+
+#: "Find my account" (§960, D13), per account an hour: an address is asked
+#: about a few times, never tried down a list.
+FIND_ACCOUNT_PER_HOUR = 5
+_find_account_asked: dict[str, list[float]] = {}
+
+FIND_ACCOUNT_WORDS = ("If that address has a FAM account, we've emailed it a "
+                      "link. Open it on this phone and that account opens "
+                      "here, with this sign-in added to it.")
+
+
+class FindAccount(BaseModel):
+    email: str = Field(..., min_length=3, max_length=320)
+
+
+def _may_find_account(user_id: str) -> str:
+    """"" when this account may ask "Find my account", else the sentence
+    that refuses it: made by Apple or Google with no password, and empty."""
+    if not ACCOUNTS.made_by_provider(user_id):
+        return ("Find my account is for an account made with Apple or Google. "
+                "Log in with your email instead.")
+    reason = _account_empty_reason(user_id)
+    return _not_movable_words(reason) if reason else ""
+
+
+@app.post("/api/auth/find-account")
+async def auth_find_account(req: FindAccount, request: Request) -> dict:
+    """"Already joined with an email? Find my account" (§960, D13): from a
+    new account made by Apple or Google, and empty, mail the address's
+    existing one-tap link (`_email_sign_in_link`). Opening it on this phone
+    moves the sign-in onto that account (`_move_onto`).
+
+    The same sentence whether or not the address has an account, or one the
+    link can open: it never says who is a member. Per account
+    `FIND_ACCOUNT_PER_HOUR`, beside the per-address limit."""
+    _rate_limit(request)
+    user = _require_account(request)
+    refusal = await asyncio.to_thread(_may_find_account, user)
+    if refusal:
+        raise HTTPException(status_code=409, detail=refusal)
+    now = time.time()
+    asked = [t for t in _find_account_asked.get(user, []) if now - t < 3600]
+    if len(asked) >= FIND_ACCOUNT_PER_HOUR:
+        raise HTTPException(status_code=429,
+                            detail="That's a lot of tries. Wait an hour and "
+                                   "try again. " + _help_words())
+    _find_account_asked[user] = asked + [now]
+    try:
+        target = ACCOUNTS.account_for_email(req.email)
+    except Exception:  # noqa: BLE001 - the same answer, whatever happened
+        log.exception("could not look up an address for find-account")
+        target = ""
+    if target and target != user and ACCOUNTS.link_only(target):
+        await asyncio.to_thread(_email_sign_in_link, target)
+    return {"ok": True, "detail": FIND_ACCOUNT_WORDS}
+
+
+def _move_onto(old_user: str, target: str) -> bool:
+    """The move (§960, D13): the empty account's Apple or Google identity,
+    its kept refresh token with it, onto the account the link opened, then
+    the empty account deleted - nothing is left on it to revoke, and its
+    sessions end with it. True when the move was made."""
+    if not old_user or not target or old_user == target:
+        return False
+    if not ACCOUNTS.made_by_provider(old_user) or not ACCOUNTS.link_only(target):
+        return False
+    if _account_empty_reason(old_user):
+        return False
+    moved = ACCOUNTS.move_identities(old_user, target)
+    if not moved:
+        return False
+    erase_listener(old_user)
+    log.info("moved %d sign-in(s) onto an older account (§960)", moved)
+    return True
+
+
+def _link_move_refusal(old_user: str, target: str) -> str:
+    """The sentence a link opened by a provider-made account says when it
+    will not move it (§960): "" when the move applies or was never asked."""
+    if (not old_user or old_user == target or not ACCOUNTS.link_only(target)
+            or not ACCOUNTS.made_by_provider(old_user)):
+        return ""
+    reason = _account_empty_reason(old_user)
+    return _not_movable_words(reason) if reason else ""
+
+
 def _quota_snapshot(user: str, tier_name: str) -> dict:
     """Where this listener stands against every countable resource.
 
@@ -3389,6 +3527,10 @@ def _auth_me_body(listener) -> dict:
             # Hide My Email (§959, D10): the address reaches them, but is not
             # "your email" to show. An old client ignores it.
             "email_private_relay": _email_private_relay(listener),
+            # Made by Apple or Google with no password (§960, D13): the
+            # account "Already joined with an email? Find my account" is
+            # offered to. An old client ignores it.
+            "joined_with_provider": _joined_with_provider(listener),
             "home": settings.app_home_url,
             # Whether the activation step is still to do (§411): read here,
             # because this is what every open asks first. An old client
@@ -3406,6 +3548,18 @@ def _auth_me_body(listener) -> dict:
             # The free month somebody let off the waitlist may claim (§593),
             # drawn as a card on DailyFAM; absent for everyone else.
             "free_month": _free_month_offer(listener)}
+
+
+def _joined_with_provider(listener) -> bool:
+    """Never raises: a guest, a demo or a store that fails says False."""
+    if listener is None or not listener.is_authenticated:
+        return False
+    if getattr(listener, "demo", False):
+        return False
+    try:
+        return ACCOUNTS.made_by_provider(listener.user_id)
+    except Exception:  # noqa: BLE001 - the open never fails on this
+        return False
 
 
 def _free_month_offer(listener) -> Optional[dict]:
@@ -3700,6 +3854,8 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
             # the app was handed (D9).
             display_name=verified.name or req.full_name,
             private_email=verified.is_private_relay,
+            # D12 (§960): only an address Apple verified may find an account.
+            email_verified=verified.email_verified,
             current_user_id=_require_listener(request))
     except accounts_mod.AuthError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -8535,8 +8691,27 @@ async def auth_link(req: LinkSignIn, request: Request) -> dict:
     way in (`_password_needed`: no password, no Google or Apple) - it
     reached their own address or number, as a reset code would. For any
     other account it is no way in, and says how that account signs in. The
-    free month is stamped as the link always has (`old-clients`)."""
+    free month is stamped as the link always has (`old-clients`).
+
+    **Opened by a new account made with Apple or Google** (§960, D13, "Find
+    my account"): when the link's account is link-only and this one is
+    empty, the sign-in moves onto the link's account (`_move_onto`), this
+    one is deleted, and the phone is signed in to the older account -
+    `moved: true`. An account that is not empty is refused with a sentence
+    and the help contact; nothing is merged."""
     _rate_limit(request)
+    current = _listener(request)
+    target = await asyncio.to_thread(WAITLIST.user_for_claim, req.code)
+    refusal = await asyncio.to_thread(_link_move_refusal, current, target)
+    if refusal:
+        raise HTTPException(status_code=409, detail=refusal)
+    if target and await asyncio.to_thread(_move_onto, current, target):
+        listener = _admit_admin(ACCOUNTS.listener_of(target))
+        token, _user_id = ACCOUNTS.new_session(target)
+        request.state.set_session = token
+        return {**listener.as_dict(), "admin": _allowed_admin(listener),
+                "password_needed": False, "moved": True,
+                **_maybe_token(request, token, req.want_token)}
     user = await asyncio.to_thread(WAITLIST.claim_free_month, req.code)
     if not user:
         raise HTTPException(status_code=404,
@@ -8578,8 +8753,22 @@ async def claim_free_month(code: str, request: Request):
     (`applinks`, `/api/auth/link`). It arrived at their own address or
     number, as a reset code would. Once a password is set the link only
     claims the month again: it is never a standing way in.
+
+    Opened in a browser signed in to a new, empty account made with Google
+    or Apple, it moves that sign-in onto the link's account (§960, D13), as
+    `/api/auth/link` does in the app.
     """
+    current = _listener(request)
+    target = await asyncio.to_thread(WAITLIST.user_for_claim, code)
+    refusal = await asyncio.to_thread(_link_move_refusal, current, target)
+    if not refusal and target and await asyncio.to_thread(_move_onto, current, target):
+        token, _user_id = ACCOUNTS.new_session(target)
+        request.state.set_session = token
+        return RedirectResponse(APP_PATH, status_code=303,
+                                headers={"Cache-Control": "no-store"})
     user = await asyncio.to_thread(WAITLIST.claim_free_month, code)
+    if refusal:
+        user = ""  # the page below says the refusal, not the month
     if user and await asyncio.to_thread(_password_needed, user):
         old = _session_token(request)
         token, _user_id = ACCOUNTS.new_session(user)
@@ -8592,7 +8781,11 @@ async def claim_free_month(code: str, request: Request):
                                 headers={"Cache-Control": "no-store"})
     # "Open FAM" opens the app: the bare address is the website (§719).
     home = html.escape(settings.app_home_url + APP_PATH)
-    if not user:
+    if refusal:
+        title = "This account can't be joined here"
+        words = refusal
+        status = 409
+    elif not user:
         title = "That link doesn't work"
         words = ("This free-month link isn't one we recognise. Check you "
                  "copied all of it, or contact support.")
@@ -22943,6 +23136,34 @@ async def admin_waitlist(request: Request) -> dict:
                     "relay": WAITLIST.relay_notices(relay)},
         "rows": rows,
     }
+
+
+@app.get("/api/admin/second-accounts")
+async def admin_second_accounts(request: Request) -> dict:
+    """Likely second accounts (§960): each Apple-made account beside an
+    older one that may be the same person, for the owner to sort out by
+    hand. Read-only; nothing is joined or cleaned up. Admin only."""
+    _require_admin(request)
+
+    def names_of(ids) -> dict:
+        return {u: p.get("name", "") for u, p in SOCIAL.people_many(ids).items()}
+
+    def read() -> list:
+        try:
+            return ACCOUNTS.likely_second_accounts((SOCIAL.people_named, names_of))
+        except Exception:  # noqa: BLE001 - say so on the page, never 500
+            log.exception("could not read likely second accounts")
+            return None
+
+    rows = await asyncio.to_thread(read)
+    if rows is None:
+        return {"rows": [], "error": "The accounts could not be read."}
+    names = names_of({r["apple_account"] for r in rows}
+                     | {r["older_account"] for r in rows}) if rows else {}
+    for r in rows:
+        r["apple_name"] = names.get(r["apple_account"], "")
+        r["older_name"] = names.get(r["older_account"], "")
+    return {"rows": rows}
 
 
 def _relay_ids() -> set:

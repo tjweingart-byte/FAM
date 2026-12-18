@@ -1608,6 +1608,125 @@ class AccountStore:
             return []
         return [(r[0], r[1]) for r in rows]
 
+    def link_only(self, user_id: str) -> bool:
+        """Whether the emailed one-tap link (§950) is this account's only way
+        in (§960): an account with an address, no password, no Google or
+        Apple, and not a table demo. Its status is not asked: a waitlisted
+        account is reached the same way. Never raises: a store that fails
+        says False, which links and moves nothing."""
+        try:
+            row = self._conn().execute(
+                "SELECT email, password, COALESCE(demo_at, 0) FROM accounts"
+                " WHERE user_id = ?", (user_id,)).fetchone()
+            if not row or not (row[0] or "") or (row[1] or "") or row[2]:
+                return False
+            if self.is_demo(user_id):
+                return False
+            return not self._conn().execute(
+                "SELECT 1 FROM identities WHERE user_id = ?"
+                " AND provider IN ('apple', 'google')", (user_id,)).fetchone()
+        except Exception:
+            log.exception("could not read whether an account is link-only")
+            return False
+
+    def made_by_provider(self, user_id: str) -> bool:
+        """Whether this account was made by Google or Apple (§960, D13): a
+        provider identity and no password. The accounts "Find my account"
+        is offered to. Never raises."""
+        try:
+            row = self._conn().execute(
+                "SELECT password FROM accounts WHERE user_id = ?",
+                (user_id,)).fetchone()
+            if not row or (row[0] or ""):
+                return False
+            return bool(self._conn().execute(
+                "SELECT 1 FROM identities WHERE user_id = ?"
+                " AND provider IN ('apple', 'google')", (user_id,)).fetchone())
+        except Exception:
+            log.exception("could not read how an account was made")
+            return False
+
+    def account_for_email(self, email: str) -> str:
+        """The account holding this address, or ""."""
+        email = clean_email(email) if email else ""
+        if not email:
+            return ""
+        row = self._conn().execute(
+            "SELECT user_id FROM accounts WHERE email = ?", (email,)).fetchone()
+        return row[0] if row else ""
+
+    def move_identities(self, from_user: str, to_user: str,
+                        providers: tuple = ("apple", "google")) -> int:
+        """Move these providers' identities - their kept refresh tokens with
+        them - from one account to another (§960, D13). What the move from
+        an empty Apple account onto the person's older one does; the empty
+        account is deleted after, with nothing left on it to revoke."""
+        if not from_user or not to_user or from_user == to_user:
+            return 0
+        marks = ",".join("?" * len(providers))
+        cur = self._conn().execute(
+            f"UPDATE identities SET user_id = ? WHERE user_id = ?"
+            f" AND provider IN ({marks})", (to_user, from_user, *providers))
+        return cur.rowcount or 0
+
+    def likely_second_accounts(self, profile_names=None,
+                               limit: int = 200) -> list[dict]:
+        """Each Apple-made account beside an older account that plausibly
+        belongs to the same person (§960; the spec's Q4), for the owner to
+        sort out by hand - read-only, nothing is joined. `profile_names` is
+        a pair of callables from the social store, or None to leave profile
+        names out: names -> {lower(name): [ids]} (`people_named`), and ids
+        -> {id: profile name}.
+
+        "same address Apple asserted" is near-certain; the rest are leads."""
+        conn = self._conn()
+        apple = conn.execute(
+            "SELECT i.user_id, i.email, a.created, a.status, a.display_name,"
+            " a.referred_by FROM identities i JOIN accounts a"
+            " ON a.user_id = i.user_id WHERE i.provider = 'apple'"
+            " ORDER BY a.created DESC LIMIT ?", (int(limit),)).fetchall()
+        if not apple:
+            return []
+        named_ids, names_of = (profile_names or (None, None))
+        own_names = names_of([r[0] for r in apple]) if names_of else {}
+        same_name = named_ids(own_names.values()) if named_ids else {}
+        out: list[dict] = []
+        seen: set = set()
+
+        def older(where: str, args: tuple, created: float) -> list:
+            return conn.execute(
+                "SELECT user_id, email, status, created FROM accounts"
+                " WHERE created < ? AND " + where, (created, *args)).fetchall()
+
+        for uid, ident_email, created, status, display, referred in apple:
+            found: list[tuple[tuple, str]] = []
+            if ident_email:
+                found += [(r, "same address Apple asserted") for r in older(
+                    "lower(email) = lower(?) AND user_id != ?",
+                    (ident_email, uid), created)]
+            name = (own_names.get(uid) or "").strip().lower()
+            for other in (same_name.get(name, []) if name else []):
+                if other != uid:
+                    found += [(r, "same profile name") for r in older(
+                        "user_id = ?", (other,), created)]
+            if display:
+                found += [(r, "same display name") for r in older(
+                    "lower(display_name) = lower(?) AND user_id != ?",
+                    (display, uid), created)]
+            if referred:
+                found += [(r, "same inviter, within a day") for r in older(
+                    "referred_by = ? AND user_id != ? AND created > ?",
+                    (referred, uid, created - 86400), created)]
+            for row, why in found:
+                if (uid, row[0]) in seen:
+                    continue
+                seen.add((uid, row[0]))
+                out.append({"apple_account": uid, "apple_status": status,
+                            "apple_created": created, "older_account": row[0],
+                            "older_email": row[1], "older_status": row[2],
+                            "older_created": row[3], "why": why})
+        return out[:limit]
+
     def user_for_identity(self, provider: str, subject: str) -> str:
         row = self._conn().execute(
             "SELECT user_id FROM identities WHERE provider = ? AND subject = ?",
@@ -1617,7 +1736,8 @@ class AccountStore:
 
     def sign_in_with(self, provider: str, subject: str, *, email: str = "",
                      display_name: str = "", current_user_id: str = "",
-                     at: float = 0.0, private_email: bool = False) -> tuple[Listener, bool]:
+                     at: float = 0.0, private_email: bool = False,
+                     email_verified: bool = False) -> tuple[Listener, bool]:
         """Sign in - or sign up - with a verified provider identity.
 
         Returns (listener, is_new). The caller has already *verified* the
@@ -1641,6 +1761,16 @@ class AccountStore:
         hard that is. So the address is a detail here, never a key: the account
         is reached by `(provider, subject)`, which is the only field either
         provider guarantees.
+
+        **One exception** (§960, D12, the owner's yes): Apple, an address
+        Apple says it verified (`email_verified`), not a relay address, and
+        an existing account holding it whose only way in is the emailed
+        one-tap link (`link_only`: no password, no Google or Apple). Then the
+        identity is linked to that account and signs in to it. The bar does
+        not drop: whoever reads that mailbox can already open the account
+        with the link (§950), and Apple has verified the same mailbox. An
+        account with a password is left alone - its owner logs in and links
+        Apple in Settings - and Google is left out until asked for.
 
         The name (§959, D9) is the token's, or the one Apple handed the app on
         the first authorization: it names a new account, and an existing one
@@ -1670,6 +1800,18 @@ class AccountStore:
             raise AuthError("No listener to attach an account to.")
 
         if not self.account(current_user_id):
+            # D12 (§960): the one address that is a key - see the docstring.
+            if (provider == "apple" and email and email_verified
+                    and not private_email and not is_relay_address(email)):
+                match = self.account_for_email(email)
+                if match and match != current_user_id and self.link_only(match):
+                    self._link(match, provider, subject, email, now, False)
+                    self._conn().execute(
+                        "UPDATE accounts SET last_login = ? WHERE user_id = ?",
+                        (now, match))
+                    self._fill_display_name(match, display_name)
+                    return self.listener_of(match), False
+
             taken = bool(email) and bool(self._conn().execute(
                 "SELECT 1 FROM accounts WHERE email = ?", (email,)).fetchone())
             self._conn().execute(
