@@ -953,10 +953,6 @@ and `limit` = Lines.
 | 57630 | 62 | 960. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18) |
 | 57692 | 101 | 961. Signup streamlining, phase 4: no second accounts (2026-12-18) |
 | 57793 | 107 | 962. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18) |
-<<<<<<< HEAD
-| 57900 | 59 | 963. Signup streamlining, phase 6: measure (2026-12-18) |
-| 57959 | 76 | 964. iOS build 30: the audit of Main since build 29 (2026-12-18) |
-=======
 | 57900 | 60 | 963. Signup streamlining, phase 6: measure (2026-12-18) |
 | 57960 | 19 | 964. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18) |
 | 57979 | 73 | 965. The pod watchdog: a dead voice pod is replaced without the owner - built, off (2026-12-18) |
@@ -966,4 +962,4 @@ and `limit` = Lines.
 | 58234 | 29 | 969. CLAUDE.md's voice and interface rules say what is true now (2026-12-18) |
 | 58263 | 21 | 970. [provenance-all-paths] no longer names the Exa packet (2026-12-18) |
 | 58284 | 47 | 971. The stale tool and code comments the audit found, fixed (2026-12-19) |
->>>>>>> origin/Main
+| 58331 | 75 | 972. iOS build 30: the audit of Main since build 29 (2026-12-18) |
