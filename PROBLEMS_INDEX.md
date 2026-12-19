@@ -952,3 +952,4 @@ and `limit` = Lines.
 | 57601 | 29 | 959. The category calls refuse a moving or unpriced model before they spend (2026-12-18) |
 | 57630 | 29 | 960. CLAUDE.md's voice and interface rules say what is true now (2026-12-18) |
 | 57659 | 21 | 961. [provenance-all-paths] no longer names the Exa packet (2026-12-18) |
+| 57680 | 47 | 962. The stale tool and code comments the audit found, fixed (2026-12-19) |

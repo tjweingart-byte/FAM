@@ -1,26 +1,26 @@
 """Fill a fresh install with real episodes, so every page has something to play.
 
-Four of the five tabs work off state that a new install does not have:
+Two surfaces work off state that a new install does not have:
 
-    explore   reads finished scripts out of the shared cache and, by design,
-              can never generate one. On a fresh database it is empty, and no
-              amount of tapping will fill it.
-    myFAM     ranks the shared topic bank by trending and by co-listener
-              overlap. Both are global signals over an event log, so with no
-              other listeners on record two of its three rails have nothing
-              to rank and fall back to the bank.
-    DailyFAM  works cold - the starter mixes are built in - but its tiles play
-              instantly rather than waiting when their scripts are cached.
-    profile   shows what the event log holds, which on a fresh install is
-              nothing.
+    the library   the A-Z behind search's bookshelf (`/api/myfam/catalog`)
+                  lists cached episodes and, by design, can never generate
+                  one. On a fresh database it is empty, and no amount of
+                  tapping will fill it.
+    myFAM rails   "Most played episodes today" holds plays only
+                  ([op-empty-deployment]), and the friends rail reads the
+                  follow graph; with nobody on record both are empty.
+
+dailyFAM's mixes and Made for you work cold; their tiles just start sooner
+when a script is already cached.
 
 So a demo of the product needs a product that has been used. This writes that
 history: it generates a handful of real episodes, puts them in the shared cache
-where Explore reads from, and records other listeners having played them.
+the library reads from, and records other listeners having played them.
 
 It costs one model call per episode and no speech synthesis at all: each
-episode is voiced on its first play (Chatterbox, ~4.6x realtime) and its audio
-is kept beside the script from then on (§132), so seeding audio would only
+episode is voiced on its first play (Chatterbox; about 2.75x realtime on the
+16 GB card, an estimate - `metering.SYNTHESIS_REALTIME_FACTOR`) and its audio is
+kept from then on (§132), so seeding audio would only
 spend GPU time on episodes nobody may play.
 
     python tools/seed_demo.py --dry-run     what it would do, spends nothing
@@ -48,8 +48,8 @@ from script_generator import ScriptGenerator, ScriptNotes, count_words, plan_epi
 import social as social_mod
 import topics as topics_mod
 
-#: Other people, so co-listener overlap has someone to overlap with and an
-#: Explore card can say who sent it. Invented listeners are fine; invented
+#: Other people, so the crowd rows have someone's plays to count and a vibe
+#: has someone to have posted it. Invented listeners are fine; invented
 #: *episodes* would not be, which is why every script below is really written.
 #:
 #: Declared in `demo_data.py` rather than here, because `tools/wipe_demo_data.py`
@@ -125,7 +125,7 @@ async def main() -> int:
     rng = random.Random(args.seed)
 
     print(f"Seeding {len(chosen)} episode(s) at {args.minutes} min, "
-          f"model {settings.model}, search {'on' if args.search else 'off'}")
+          f"writer {settings.writer_model or settings.model}, search {'on' if args.search else 'off'}")
 
     if args.dry_run:
         for topic in chosen:
@@ -141,14 +141,14 @@ async def main() -> int:
               "  Set it in .env or the environment and run this again.\n"
               "  (The server itself still runs without one - it falls back to a\n"
               "   canned demo script - but seeding the cache with that would put\n"
-              "   fake episodes behind Explore, which is worse than an empty one.)",
+              "   fake episodes in the library, which is worse than an empty one.)",
               file=sys.stderr)
         return 2
 
     store = build_cache()
     if store is None:
         print("\nThe script cache is switched off (CACHE_ENABLED=0), and it is what\n"
-              "Explore reads from. Turn it on and run this again.", file=sys.stderr)
+              "the library reads from. Turn it on and run this again.", file=sys.stderr)
         return 2
 
     events = topics_mod.EventStore()
@@ -176,8 +176,8 @@ async def main() -> int:
         elapsed = time.perf_counter() - started
         words = count_words(" ".join(sentences))
         key = cache_key(topic.query, args.minutes, searched=plan.search)
-        # As a search: Explore holds searched episodes only (§147), and a
-        # seed exists to fill it.
+        # As a search, the origin a typed question stores: the library lists
+        # every cached episode, and a seed exists to fill it.
         store.put(key, sentences, ttl_for(topic.query), topic.query,
                   notes.thread, args.minutes, origin="search")
         logged = record_history(events, topic, args.minutes, notes.thread, rng)
@@ -186,12 +186,11 @@ async def main() -> int:
               f"{elapsed:>5.1f}s  {logged} event(s)")
 
     if not written:
-        print("\nNothing was written. Explore will still be empty.", file=sys.stderr)
+        print("\nNothing was written. The library will still be empty.", file=sys.stderr)
         return 1
 
-    # An echo changes what an Explore card says - "Rachel sent you this" rather
-    # than "someone asked this" - and costs nothing, because the script it
-    # points at already exists.
+    # A vibe (`echo` in code) puts the episode on a seeded listener's story,
+    # and costs nothing, because the script it points at already exists.
     for topic in chosen[:2]:
         user_id, name, _ = LISTENERS[0] if topic is chosen[0] else LISTENERS[1]
         try:
@@ -201,13 +200,9 @@ async def main() -> int:
             print(f"  could not echo {topic.id}: {exc}", file=sys.stderr)
 
     print(f"\n{written} episode(s) in the shared cache.")
-    print("  explore   has cards now, and plays them without spending anything")
-    print("  myFAM     'Most played episodes today' ranks these immediately,")
-    print("            and leads with the ones already written. The friends rail")
-    print("            stays empty until you follow somebody, and 'Trending' stays")
-    print("            empty until a live source is configured (MYFAM.md). Both are")
-    print("            honest rather than broken, and both say so on the page.")
-    print("  DailyFAM  starter-mix tiles that hit a seeded topic start instantly")
+    print("  library   search's bookshelf lists these, and plays them without spending")
+    print("  myFAM     'Most played episodes today' ranks these immediately. The friends")
+    print("            rail stays empty until you follow somebody - honest, not broken.")
     print("  search    still writes fresh episodes for anything not seeded")
     return 0
 

@@ -70,7 +70,7 @@ def test_importing_it_without_locust_defines_no_users():
 
 def test_the_app_it_opens_is_still_in_static():
     for path in LT.ASSETS:
-        name = "index.html" if path == "/" else path.lstrip("/")
+        name = "index.html" if path == "/app" else path.lstrip("/")
         assert os.path.isfile(os.path.join(ROOT, "static", name)), path
 
 

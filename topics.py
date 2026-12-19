@@ -372,10 +372,12 @@ RANKED_BY_LISTENS = ("most_played", "missed")
 #: global story is trending *for* them whether or not their press has it.
 COUNTRY_WEIGHT = 1.0
 
-#: How many tiles one facet may take on the Trending rail. One, which on a
-#: four-tile row is the most variety the row can have ("there should be more
-#: variety in the recommended episodes"). A cap, never a quota: a pool that is
-#: all one subject still fills the row, from the tiles the cap passed over.
+#: How many tiles one facet may take on the Trending rail before every other
+#: facet has had its turn. One - written for a four-tile row; rails show eight
+#: since §803, so a row of eight takes one of each facet the pool has, then
+#: fills ("there should be more variety in the recommended episodes"). A cap,
+#: never a quota: a pool that is all one subject still fills the row, from the
+#: tiles the cap passed over.
 WORLD_MAX_PER_FACET = 1
 
 #: How much the press's coverage lifts a story on the Trending rail (§135).
@@ -9627,8 +9629,9 @@ def _empty_reason(key: str, has_circle: bool = False) -> str:
     }.get(key, "")
 
 
-#: How many tiles the post-episode popup shows. Four, because the design is a
-#: 2x2 grid and the first one starts itself.
+#: How many tiles `/api/next` ranks after an episode. Four, the count of the
+#: old 2x2 grid; since §886 the Go Deeper sheet draws the lead one as its
+#: suggestion, and nothing starts itself (§686).
 NEXT_UP_SIZE = 4
 
 #: What the episode they *just heard* is worth when choosing the next one.

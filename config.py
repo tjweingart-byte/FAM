@@ -2499,9 +2499,9 @@ class Settings:
     it_agent: bool = field(
         default_factory=lambda: os.environ.get("IT_AGENT", "0")
         not in ("0", "false", "False", ""))
-    # Egan, the outreach agent (§580, `/admin/groups`). Waiting for the
-    # owner's signature on his rule book: until it is signed his calls are
-    # refused whatever this says, and the page composes in code.
+    # Egan, the outreach agent (§580, `/admin/groups`). His rule book was
+    # signed in §583 (manifest version 9); off until this and AGENTS are set,
+    # and while off the page composes in code.
     outreach_agent: bool = field(
         default_factory=lambda: os.environ.get("OUTREACH_AGENT", "0")
         not in ("0", "false", "False", ""))

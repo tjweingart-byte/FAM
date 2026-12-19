@@ -57676,3 +57676,50 @@ note now lists what provenance is really built from:
 
 The one-line rule in CLAUDE.md, "Every research path records who it read",
 was still true and is unchanged.
+
+## 962. The stale tool and code comments the audit found, fixed (2026-12-19)
+
+The owner asked to fix the stale tool comments from §957. Each one below was
+checked against the code before it was rewritten.
+
+- `tools/load_test.py` opened `/` as the app shell. `/` has been the
+  website since the waitlist, and the app is `/app`. The load test now fetches
+  `/app` (`ASSETS`, the page name, the compression count), and
+  `tests/test_load_test.py` maps `/app` to `index.html`. `browse_explore`
+  still asks `/api/explore`, because it is the only route that returns
+  (query, minutes) pairs to replay. Its docstring now says this models an old
+  client's browse: today's Explore tab asks `/api/explore/live`, and that
+  request is not in the load mix.
+- `tools/shots.py` had a `recap` surface that called `openRecapFromTile`,
+  which no longer exists. The surface is removed. Every other surface's
+  function was checked and exists in `static/index.html`.
+- `tools/seed_demo.py` described five old tabs and Explore, and gave the
+  voice speed as 4.6x. It now says what the seed fills:
+  - the library behind search's bookshelf (`/api/myfam/catalog`, every
+    cached episode);
+  - "Most played episodes today";
+  - the friends rail, which still needs a follow.
+
+  The voice speed is now 2.75x, marked as an estimate (§958). The writing
+  model it prints is `writer_model`, not `model`.
+- `tools/build_loading_demo.py` said every step is held two seconds, and that
+  a replay is a 450 ms cache hit. The first step is held 0.5 s (§263,
+  `GEN_STEP_FIRST_MIN_MS`). A replay shows all five done and starts, never
+  held. The button is now "Show a replay", and `preview/loading-screen.html`
+  is rebuilt.
+- `topics.py`:
+  - `NEXT_UP_SIZE`: the 2x2 grid whose first tile "starts itself" is now the
+    Go Deeper sheet. It draws the lead tile, and nothing starts itself
+    (§686, §886).
+  - `WORLD_MAX_PER_FACET`: the comment said rows hold four tiles; they hold
+    eight (§803).
+- `render.yaml`: What you missed does not draw on the live pool. It is
+  cached episodes only (§141).
+- `config.py`: Egan's rule book was signed in §583. The comment no longer
+  says it waits for the signature.
+- `docs/build_agents_html.py`: the rule books are signed (`MANIFEST.json.sig`),
+  not drafts.
+
+Checked and left alone: `docs/agent_rules/README.md`, which already lists
+every manifest version up to 10. Not changed: §865's "12 teams a sweep" while
+`MAX_TEAMS_PER_SWEEP` is 30. That is history in the log, not a comment.

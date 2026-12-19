@@ -8,7 +8,7 @@ before its first `### ` is the Overview sub-tab, and each `### ` is a sub-tab.
 A `<!-- stages: ... -->` line under the `## ` names the pipeline stages the
 agent works in; the diagram at the top of its tab lights those up. A
 `<!-- rules: name -->` line adds a "Rule book" sub-tab from
-`docs/agent_rules/<name>.md` (drafts; the owner holds the governing copies).
+`docs/agent_rules/<name>.md` (signed by the owner: `MANIFEST.json.sig`).
 """
 import html, pathlib, re, sys
 import markdown
