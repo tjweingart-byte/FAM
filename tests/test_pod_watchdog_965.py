@@ -329,6 +329,31 @@ def test_the_bridge_never_outlives_its_hours(armed):
     assert fake.min_workers == 0
 
 
+def test_a_refused_lowering_is_said_once_not_every_beat(armed):
+    full = (400, {"detail": "no capacity"})
+    fake = FakeRunPod([dead_old_pod()],
+                      create_status={"RTX 3090": full, "RTX 4090": full})
+    for i in range(11):
+        beat(fake, T0 + i * MIN)
+    assert fake.min_workers == 1
+    real = fake.__call__
+
+    async def refuse_patch(method, url, key, body):
+        if method == "PATCH":
+            fake.calls.append((method, url, body))
+            return 403, {"detail": "forbidden"}
+        return await real(method, url, key, body)
+
+    for i in range(10):  # the bridge expired; every beat tries to lower it
+        asyncio.run(wd.beat(ask=refuse_patch, now=T0 + 13 * 3600 + i * MIN))
+    assert armed["said"].count("could not lower the endpoint") == 1
+    assert armed["said"].count("gave up keeping the endpoint warm") == 1
+    assert wd.load().get("bridge_raised_at")  # still owed: tried again later
+    beat(fake, T0 + 14 * 3600)  # RunPod takes it now
+    assert fake.min_workers == 0
+    assert not wd.load().get("bridge_raised_at")
+
+
 def test_an_owner_set_active_worker_is_never_lowered(armed):
     armed["endpoint_min"] = 1  # the owner raised it in the console
     fake = FakeRunPod([dead_old_pod()])

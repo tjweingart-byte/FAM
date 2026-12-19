@@ -58039,4 +58039,12 @@ no-capacity answer (documented as a 400), `runtime.ports` on a single-pod
 read, and the serverless PATCH body. The first real use must be the owner's
 deliberate test: terminate the pod by hand and watch it replaced.
 
-Tests: `tests/test_pod_watchdog_965.py` (35).
+**Review before merging (same day).** A refusal to lower the endpoint back
+to 0 was said - and emailed - on every supervisor beat, once a minute, and
+after the bridge's hours the "gave up" email repeated too, saying the
+endpoint was back to 0 when RunPod had refused. Both are now said once per
+incident (`lower_failed_said`, `bridge_spent`), and "gave up" says what
+actually happened; the lowering is still tried every beat until RunPod
+takes it.
+
+Tests: `tests/test_pod_watchdog_965.py` (36).

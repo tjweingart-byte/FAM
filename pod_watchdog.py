@@ -397,10 +397,16 @@ async def _lower_bridge(ask: Ask, key: str, state: dict, why: str) -> str:
         return ""
     problem = await set_active_workers(ask, key, 0)
     if problem:
-        _say("could not lower the endpoint", f"Active workers is still 1 ({problem}). "
-             "Set it to 0 in RunPod's console.", "error")
+        # Said once per refusal, not once per beat: the supervisor beats
+        # every minute and each failed try would otherwise be an email.
+        if not state.get("lower_failed_said"):
+            state["lower_failed_said"] = True
+            save(state)
+            _say("could not lower the endpoint", f"Active workers is still 1 "
+                 f"({problem}). Set it to 0 in RunPod's console.", "error")
         return f"bridge not lowered: {problem}"
     state.pop("bridge_raised_at", None)
+    state.pop("lower_failed_said", None)
     save(state)
     _say("endpoint back to 0", f"Active workers set back to 0: {why}.", email=False)
     return "bridge lowered"
@@ -411,13 +417,20 @@ async def _step(ask: Ask, key: str, state: dict, now: float) -> str:
     raised = float(state.get("bridge_raised_at") or 0)
     if raised and now - raised > settings.pod_bridge_hours * 3600:
         # One bridge per incident: not raised again until a pod answers.
+        first = not state.get("bridge_spent")
         state["bridge_spent"] = True
-        await _lower_bridge(ask, key, state, f"no pod was verified in "
-                            f"{settings.pod_bridge_hours:g} hours")
-        _say("gave up keeping the endpoint warm",
-             f"No replacement pod was verified within {settings.pod_bridge_hours:g} "
-             "hours, so the endpoint is back to Active workers 0 (cold starts). "
-             "Deploy a pod from the template by hand.", "error")
+        save(state)
+        problem = await _lower_bridge(ask, key, state, f"no pod was verified in "
+                                      f"{settings.pod_bridge_hours:g} hours")
+        if first:
+            back = ("the endpoint is back to Active workers 0 (cold starts)"
+                    if problem == "bridge lowered" else
+                    "lowering the endpoint's Active workers was refused (see "
+                    "the next message)")
+            _say("gave up keeping the endpoint warm",
+                 f"No replacement pod was verified within "
+                 f"{settings.pod_bridge_hours:g} hours, so {back}. Deploy a pod "
+                 "from the template by hand.", "error")
 
     if state.get("replacing"):
         return await _follow(ask, key, state, now)
