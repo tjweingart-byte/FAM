@@ -76,8 +76,9 @@ and the second-last defender at the moment a teammate plays it forward...
 Two or three good ones shift the output a lot. Past about five, returns drop
 off for *voice* - but since the writer moved to Haiku (PROBLEMS.md §286-287)
 the folder also teaches *length* and *range*: one example at each length (1,
-2, 4 and 5 minutes) and a two-minute one per facet (sport, money, health,
-tech, culture, world, science). All of them are in the writer's cached
+2, 4 and 5 minutes) and a two-minute one per facet (`topics.FACETS`: sports,
+money, business, health, tech, culture, world, science). Twelve files as of
+2026-12-13; eight have a worked plan in `plans/`. All of them are in the writer's cached
 instructions, so each one costs a few hundred cached tokens a call; prefer
 replacing a weak one to adding another. `2-singapore-sprint` is the one
 built on a dated result: it was written from its sources, and is here for
@@ -85,6 +86,12 @@ the recap's shape, not its facts.
 
 Anything in here is loaded automatically at startup — no code change needed. An
 empty folder simply means no examples, and the prompt is unchanged.
+
+**Since §882 these are the plain-text writer's examples** (searchFAM and Go
+Deeper). A structured writer - the browse kinds that answer in JSON
+(`episode_length.structured_output`, on unless `STRUCTURED_SCRIPTS=0`) - is
+shown `structured/*.json` instead (`script_generator.STRUCTURED_EXAMPLES`;
+`structured/README.md` says how they are cut).
 
 ## Facets and worked plans (§521)
 
@@ -98,6 +105,9 @@ empty folder simply means no examples, and the prompt is unchanged.
   sentence number. `python tools/editor_teaching.py --check` checks them;
   `--draft <example>` (with the key) drafts one for a new example. Read a
   draft before committing it.
+- **`pairs/` holds the before-and-after pairs** the writer is shown
+  (`script_generator.TEACHING_PAIRS`, at most `MAX_TEACHING_PAIRS` = 6);
+  none is committed now (`pairs/README.md`).
 - **`candidates/` is not loaded** (§625-§630): a three-minute example and
   six before-and-after pairs that were adopted, measured, and taken back
   out. Read `candidates/README.md` before moving anything from it.

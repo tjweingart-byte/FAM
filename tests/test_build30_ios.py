@@ -1,4 +1,4 @@
-"""iOS build 30 (PROBLEMS.md §964): the audit of Main since build 29
+"""iOS build 30 (PROBLEMS.md §972): the audit of Main since build 29
 (#559-#566, §951-§963). These pin the build - its number, its contract, its
 notes - the iPhone work build 29 did not carry, and the privacy manifest's
 three types found unmerged and brought in. The Swift is read as text: the
@@ -34,7 +34,7 @@ def test_the_registry_keeps_its_notes():
     registry = json.loads((ROOT / "releases/registry.json").read_text())
     ios = [r for r in registry["releases"] if r["platform"] == "ios"][0]
     assert int(ios["build"]) >= 30
-    for section in ("§537", "§949", "§950", "§964"):
+    for section in ("§537", "§949", "§950", "§972"):
         assert section in ios["notes"], section
 
 

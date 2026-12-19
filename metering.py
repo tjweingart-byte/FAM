@@ -139,17 +139,24 @@ def cache_write_multiplier() -> float:
 #: cache reads and writes included (§179). Published, not measured here.
 BATCH_DISCOUNT = 0.5
 
-#: What a synthesis GPU costs per hour. Default is RunPod's serverless flex
-#: rate for the 24 GB class production runs on (§207; was 0.60, the middle of
-#: the L4 on-demand range). Only ever used for an *allocation* - see the
-#: module docstring on why this is not a price.
-GPU_USD_PER_HOUR = float(os.environ.get("GPU_USD_PER_HOUR", "0.69"))
+#: What a synthesis GPU costs per hour: RunPod's serverless rate for the
+#: 16 GB cards production has run on since §651 (RTX A4500 / RTX 4000 Ada,
+#: $0.58/h), confirmed by the bill - $13.75-14.00 a day for one always-on
+#: worker, 24 x 0.58 = $13.92 (§784). It was 0.69, the 24 GB card's flex rate
+#: (§207), and 0.60 before that. Per episode it is only ever an *allocation* -
+#: see the module docstring on why this is not a price; `fixed_costs` is
+#: what the always-on worker bills.
+GPU_USD_PER_HOUR = float(os.environ.get("GPU_USD_PER_HOUR", "0.58"))
 
-#: How much faster than realtime Chatterbox synthesises: 4.6x, measured on an
-#: RTX 4090 (PROBLEMS.md §75). It was 330 - a figure measured on espeak and
-#: Piper, the old CPU voices - which under-reported every GPU line about 70x
-#: (§207). Re-measure on the rented card with `python verify_voice.py`.
-SYNTHESIS_REALTIME_FACTOR = float(os.environ.get("SYNTHESIS_REALTIME_FACTOR", "4.6"))
+#: How much faster than realtime Chatterbox synthesises on the card it runs
+#: on. **2.75 is an estimate, not a measurement**: 4.6x was measured on an
+#: RTX 4090 (PROBLEMS.md §75), and the 16 GB cards production moved to in
+#: §651 have about 60% of its memory bandwidth, which Chatterbox's
+#: autoregressive token stage follows - "roughly 2.5-3x realtime", the middle
+#: of which is taken here. It was 330 before §207 - espeak and Piper, the old
+#: CPU voices - which under-reported every GPU line about 70x. Measure it on
+#: the rented card with `python verify_voice.py` and set it.
+SYNTHESIS_REALTIME_FACTOR = float(os.environ.get("SYNTHESIS_REALTIME_FACTOR", "2.75"))
 
 #: Hours per day the card is actually paid for. 24 is the honest default for a
 #: service that answers at any hour; scale-to-zero would lower it and add cold
@@ -331,6 +338,28 @@ def fold_call(notes, model: str, usage: object, batched: bool = False) -> None:
         folded.add_model_call(model, usage, batched)
     else:
         count_call(current_source(), model, usage, batched)
+
+
+# The agent layer's moving-alias suffixes, copied: `metering` is on the
+# listener's path, which never imports `agents/` (§369). A test pins the copy
+# to `agents.models.MOVING`.
+MOVING_ALIASES = ("latest",)
+
+
+def model_refusal(model: str) -> str:
+    """Why a background call outside the agent layer must not use `model`,
+    or "" when it may (§968). The layer's own test, for the calls that reach
+    Claude directly - the category placer, auditor and screen: one exact
+    model, never a moving alias (`MOVING_ALIASES`), and one this table
+    prices, so its spend is counted at a real rate rather than nothing."""
+    model = (model or "").strip()
+    if not model:
+        return "no model is set"
+    if any(model.lower().endswith(m) for m in MOVING_ALIASES):
+        return f"{model!r} is a moving alias; set one exact model"
+    if model not in PRICES:
+        return f"{model!r} has no price in metering.PRICES"
+    return ""
 
 
 def count_call(source: str, model: str, usage: object,

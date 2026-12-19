@@ -172,8 +172,9 @@ branch anywhere, check:
 ## Task 3. The Anthropic API key (Claude inside FAM)
 
 This is separate from Claude Code. Production uses an Anthropic API key to
-write every episode: the setting `ANTHROPIC_API_KEY` on Render `fam`.
-Staging has none.
+write every episode: the setting `ANTHROPIC_API_KEY` on Render `fam`
+(`FAM` in the dashboard). `fam-worker` reads the same setting from `FAM`
+(`render-worker.yaml`). Staging has none.
 
 ### Check the key works (daily, part of 10's routine)
 
@@ -212,9 +213,10 @@ Do this with nobody watching your screen and no screen-sharing.
 1. Console → **API Keys** → **Create Key**. If it asks for a workspace,
    choose **TODO(owner):** (the workspace name). Name the key
    `fam-production-<today's date>`. Copy it. **Paste it nowhere except step 3.**
-2. Render → **fam** → **Environment** → **Edit**.
+2. Render → **FAM** → **Environment** → **Edit**.
 
-   > **Check:** the page title says `fam`, not `fam-staging`.
+   > **Check:** the page title says `FAM`, not `fam-staging` or
+   > `fam-worker`.
 
 3. Find `ANTHROPIC_API_KEY`. Delete the **whole** old value, then paste the
    new key. Click **Save, rebuild, and deploy** (not **Save only**).
@@ -230,7 +232,16 @@ Do this with nobody watching your screen and no screen-sharing.
    > from the Console, with no space at either end, and repeat step 3.
    > `absent` means the value was saved empty.
 
-5. Back in the Console → **API Keys** → the **old** key (the one *not* named
+5. Render → **fam-worker** → **Environment**. `ANTHROPIC_API_KEY` there is
+   read from `FAM`.
+
+   > **Check:** it shows the new key (compare the last four characters).
+   >
+   > **If not:** do not type the key here. Tell the owner: until the worker
+   > has the new key, Trending and the agents' rounds still use the old one,
+   > so do not do step 6 yet.
+
+6. Back in the Console → **API Keys** → the **old** key (the one *not* named
    with today's date) → **Disable** (or **Delete**). If you cannot tell which
    is old, or the Console will not let you, ask the owner.
 

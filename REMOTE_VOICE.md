@@ -11,7 +11,8 @@ which `DEPLOY.md` names as the constraint to plan around:
 
 This splits them. The app runs on Render; the voice runs on RunPod; between
 them is one JSON contract. **The audio is unchanged** — same weights, same
-`reference_3.wav`, same six generation settings — because the worker imports
+`reference_3.wav`, same six generation settings (`tts.CHATTERBOX_GENERATION`;
+exaggeration 0.7 and cfg weight 0.35 since §854) — because the worker imports
 the real `ChatterboxEngine` rather than reimplementing it. What changes is
 where the card is and what it costs.
 
@@ -77,14 +78,14 @@ network volume `safe_peach_goat_volume` (EU-RO-1).
    |---|---|---|
    | GPUs | **Previous generation**: 16 GB RTX A4500 and RTX 4000 Ada; 24 GB RTX A5000 and RTX 3090 (§651). Not 24 GB PRO (RTX 4090), RTX 2000 Ada, RTX A4000 or L4 | "Latest generation" needs a CUDA 12.8 image; this one is CUDA 12.4 with torch 2.6. The 4090 is the card Chatterbox was measured on, and at $1.34/h as an active worker it was most of a $40 day; the A4500 is about 60% of its memory bandwidth, still well above realtime, at $0.58/h. The 2000 Ada, A4000 and L4 are left out as too slow |
    | Network volume | the one from step 2 | the voice and the weights |
-   | Active workers | 0 for now | billed only while voicing; ~$343/month for 1, which buys no cold starts - revisit at launch |
-   | Max workers | 4 | more listeners at once get more cards, billed only while busy |
-   | Idle timeout | 180 s | idle seconds are billed, but a listener who browses before tapping meets a warm worker (§329) |
+   | Active workers | **1** since 11.18 (§651; still one on 12.10, §847) | billed around the clock: $0.58/h × 24 ≈ $14 a day, which RunPod's bill showed (§784), ≈ $420 a month (× 730 h; list price of 11.18, not re-checked 2026-12-13). It removes the cold start for one listener at a time. Was 0 when this endpoint was made |
+   | Max workers | **2** (§651; was 4) | the one always-on worker plus one flex worker, billed only while busy. FAM reads both numbers from here (§783) |
+   | Idle timeout | **5 s** as last recorded (§651); ~30 s advised for flex workers (§783) | applies to flex workers only; the always-on worker never idles out. Was 180 s while every worker was flex (§329) |
    | FlashBoot | on | shorter cold starts |
    | Execution timeout | 600 s | the first job downloads the weights |
    | Container disk | 20 GB or more | the image is large |
    | Env `FAM_VOICES_DIR` | `/runpod-volume` | Serverless mounts the volume at `/runpod-volume`; the files are at its top |
-   | Env `HF_HOME` | `/runpod-volume/hf` | the weights, downloaded once and kept |
+   | Env `HF_HOME` | `/runpod-volume/hf` | the weights, downloaded once and kept. Since §783 the image carries its own copy and `voice_worker/start.py` points `HF_HOME` there when every file is present; this setting is then the fallback (`VOICE_WEIGHTS=volume` uses it on purpose) |
 
    The mode needs no variable: the image sees `RUNPOD_ENDPOINT_ID` and runs
    the handler. Deploy, and watch the **Builds** tab (10-20 minutes the first
@@ -96,7 +97,7 @@ network volume `safe_peach_goat_volume` (EU-RO-1).
    `{"input": {"text": "Testing the FAM voice."}}` answered with 1.92 s of
    24 kHz audio in 0.8 s from a warm worker.
 
-**Once, on Render** (the `fam` service → Environment):
+**Once, on Render** (the `fam` service, `FAM` in the dashboard → Environment):
 
 - Set `RUNPOD_ENDPOINT_ID` to the id and `REMOTE_VOICE_TRANSPORT=runpod`.
   `RUNPOD_API_KEY` is already there. Optionally pin the recording with
@@ -160,6 +161,11 @@ makes serverless viable at all.
 | Env | nothing | the image sees `RUNPOD_ENDPOINT_ID` and runs the handler |
 
 Copy the **endpoint id**.
+
+> **Current (§783):** FAM now reads Active and Max workers from the
+> endpoint itself every minute, so the two settings below are only a floor
+> for when RunPod cannot be read ("Scaling is the console's job", below).
+> Production's `FAM` service had neither set on 12.7.
 
 *With an active (always-on) worker:* set `REMOTE_VOICE_ACTIVE_WORKERS` on
 the server to the console's Active workers (§578). FAM then sends no wake
@@ -463,7 +469,10 @@ And, so that this is the last time an address is typed anywhere:
 `FAM_SECRETS` works instead and is better: rotating the key stops being an edit
 to a dashboard. See `CREDENTIALS.md`.
 
-Render redeploys on push, so there is nothing else to do.
+Saving the settings deploys the service. (Production no longer redeploys on
+push: since §762 it is deployed by hand, Render → `FAM` → Manual Deploy.
+`fam-worker` copies these settings from `FAM` through `render-worker.yaml`;
+a voice setting added to `FAM` must be added there too.)
 
 ## Before you trust it
 
@@ -655,8 +664,9 @@ If measurement says the wake is not covering it, in order of preference:
 1. **Raise the idle timeout.** The cheapest fix by far: it only bills while a
    worker is up, and a listener who plays two episodes gets the second warm.
    Raised from 60 s to 180 s with the wake on open (PROBLEMS.md §329).
-2. **One active worker during peak hours.** This is a pod wearing a different
-   hat — it is billed continuously — so price it as one.
+2. **One active worker.** This is a pod wearing a different hat — it is
+   billed continuously — so price it as one. In place around the clock since
+   11.18 (§651); the hybrid plan (§784, below) is the cheaper way to keep it.
 3. **Switch to `REMOTE_VOICE_TRANSPORT=http`.** At that point you are paying
    for an always-on card and should compare against `Dockerfile.gpu` directly.
 
@@ -671,11 +681,14 @@ attempt no longer runs in front of the retry.
 What to check in the RunPod console (runpod.io → **Serverless** → the FAM
 voice endpoint), in this order:
 
-1. **Idle timeout.** Endpoint → **Manage** → **Edit Endpoint** → *Idle
-   Timeout*. It should read **180** seconds (§329). If it reads 5 (RunPod's
-   default), the worker the app-open wake boots shuts down seconds after it
-   loads, and almost every episode meets a cold one. Save; it takes effect
-   for the next worker.
+1. **Active workers and idle timeout.** Endpoint → **Manage** → **Edit
+   Endpoint**. With an always-on worker (Active workers 1, §651) a single
+   listener never meets a cold start, and the idle timeout only decides how
+   long a flex worker stays up after an overlap: 5 s as last recorded,
+   ~30 s advised (§783). With Active workers 0 it should read **180**
+   seconds (§329): at 5 (RunPod's default), the worker the app-open wake
+   boots shuts down seconds after it loads, and almost every episode meets a
+   cold one. Save; it takes effect for the next worker.
 2. **Whether jobs wait for a worker.** Endpoint → **Requests**. Open a
    recent job: *Delay Time* is time in the queue (the cold start), *Execution
    Time* is the speaking. A delay of 60-90 s means a normal cold start; several
@@ -684,8 +697,10 @@ voice endpoint), in this order:
 3. **GPU supply.** Endpoint → **Workers**. Workers shown as *Throttled*, or
    none starting while jobs are queued, mean no card of the chosen types is
    free in the network volume's data center - the volume pins every worker
-   there. Edit Endpoint → *GPU Configuration*: tick more than one GPU type
-   (24 GB: RTX 4090, RTX A5000, RTX 3090, with the order as a priority).
+   there. Edit Endpoint → *GPU Configuration*: more than one GPU type should
+   be ticked - the owner's set is 16 GB RTX A4500 and RTX 4000 Ada, 24 GB RTX
+   A5000 and RTX 3090 (§651), not the RTX 4090 ($1.34/h on 11.18). Worker
+   priority is Availability, so the ticked cards are a set, not an order.
    Storage → the network volume shows which data center it is in; a volume
    in a busier one is the longer fix.
 4. **A fresh build.** Endpoint → **Builds**. RunPod rebuilds the image on
@@ -693,13 +708,49 @@ voice endpoint), in this order:
    image, which is minutes, not 73 s. Several stalls right after a merge are
    this, and they stop once one worker has booted on the new build.
 5. **FlashBoot and max workers.** Edit Endpoint: *FlashBoot* **on**; *Max
-   Workers* **4** (one card speaks one chunk at a time; the app sends up to
-   `REMOTE_VOICE_CONCURRENCY` chunks at once).
+   Workers* **2** as last recorded (§651; one card speaks one chunk at a
+   time, and the app sends at most Max workers chunks at once, capped by
+   `REMOTE_VOICE_CONCURRENCY`, 4). `/api/health` → `tts.remote.workers`
+   shows the numbers FAM read (`runpod_min`, `runpod_max`).
 6. **Execution timeout.** Edit Endpoint → *Execution Timeout* **600** s, so
    a first job that downloads the weights is not killed.
 
 Then, on FAM's side, `/api/health` → `tts.remote.reachable` should be `ok`
 and `tts.control.held.rung` `serverless`; `/admin` lists any voice failures.
+
+## How it sounds: the settings, and the notes it sometimes sings
+
+**Expression.** Exaggeration and cfg weight are two of the six numbers in
+`tts.CHATTERBOX_GENERATION`, held by the worker: 0.7 and 0.35 since 12.10
+(§854), after Lively (0.75 / 0.3, §812) was "a little too excited". Every
+voice and category reads at them. `/admin` → **How much feeling** is a
+listening trial within `tts.GENERATION_BOUNDS`; an episode never asks for
+other values. `VOICE_REGISTER` (§792, a livelier reading for sport and
+entertainment) stays off. A change reaches listeners when RunPod rebuilds
+from `Main`; then `python verify_voice.py --fingerprint` and /admin's
+**Hear every name**. Kept audio plays as it was voiced.
+
+**A sung note after the words** (§856, §879). Chatterbox 0.1.7 has nothing
+that ends its speech when the words are done, and sometimes runs on into a
+held, high vowel. `squeal.py` finds the longest run of voiced, nearly pure
+tone (`TONAL` 0.9) at least `PITCH_RATIO` (1.7) times the chunk's own
+speaking pitch and `MIN_SECONDS` (0.2 s) long, including a note broken by
+short gaps (a strict core of `CORE_SECONDS`, 0.08 s, grown through frames at
+least `LOOSE`, 0.6, tonal, across breaks up to `GAP_SECONDS`, 0.1 s; §879).
+`ChatterboxEngine._retake_if_squealed` takes such a chunk again from a
+second seed and keeps the cleaner take; if both sing, the note is replaced
+by silence of the same length, so nothing is said in its place and the
+captions stay measured. One retake at most; it never raises.
+`CHATTERBOX_SQUEAL_RETAKE=0`, on the endpoint, turns it off. Each catch is
+logged on the worker (`sang a held note`); an HTTP worker's `/health` also
+counts `squeal_retakes` and `squeals_silenced` (a Serverless worker has no
+`/health` to read, so its log is the record). A written sound - a line that
+is only "Hmm." - is a different fault, removed before the voice by
+`script_generator.drop_sounds` on the server (§879).
+
+The thresholds come from two phone recordings, not the worker's own output
+(§856): watch the log after a rebuild. If notes keep coming at 0.7 / 0.35,
+the settings are what to revisit with the owner, not the thresholds.
 
 ## What this does *not* do
 
@@ -723,10 +774,11 @@ machine exists, and what it costs, is still a decision somebody makes - and
 with no schedule, that decision is now made once in RunPod's console rather
 than twice a day by a clock.
 
-**Bandwidth is unchanged and still the thing that bites at scale**: 2.65 MB/min
-per listener at 22050 Hz, more at Chatterbox's 24000. Opus over the stream is
-the fix and is compatible with the no-audio-files rule — compression is fine,
-writing a *file* is not.
+**Bandwidth is unchanged and still the thing that bites at scale**: 2.88 MB/min
+per listener of 16-bit mono PCM at Chatterbox's 24,000 Hz (24,000 × 2 × 60
+bytes; the 2.65 once written here was 22,050 Hz). Opus is the fix and is
+compatible with the no-audio-files rule — compression is fine, writing a
+*file* is not. Kept audio is already Opus at 24 kbps (`[no-audio-files]`).
 
 ## Going back to a single GPU box
 

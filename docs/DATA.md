@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Official documentation, v2 |
-| **As of** | 2026-10-05 (code at `Main` after PR #103, plus PROBLEMS.md §207) |
+| **As of** | 2026-12-13 (code at `Main`, PROBLEMS.md §1-§888) |
 | **Audience** | Engineers new to FAM, and anyone answering a privacy, retention or capacity question |
 | **Companion docs** | [`FINANCIAL.md`](FINANCIAL.md), [`BACKEND.md`](BACKEND.md), [`algorithm/ALGORITHM.md`](algorithm/ALGORITHM.md) (generated), `DATABASE.md` (the design reasoning) |
 
@@ -12,19 +12,13 @@ Every number here is labelled the way [`README.md`](README.md) requires:
 or **estimate** (with the working shown). Where this document and the code
 disagree, the code wins: fix this document.
 
-`DATABASE.md` is out of date in these places, and where it disagrees with this
-document, this document follows the code:
-
-- It says "fourteen" stores. There are **twenty-four** (§2). It is missing
-  `voice_bank.db`, `trending_bank.db`, `thumbnails.db`, `provider_usage.db`,
-  `feedback.db`, `local_news.db`, `gdelt_export.db` (§211),
-  `live_routing.db` (§264), `story_pool.db` (§267) and
-  `pipeline_errors.db` (§269).
-- It says the `share` event is dropped. It is not; it is an event with a
-  taste weight.
-- It says location is not stored. It is (`preferences.city/region/country`).
-- It says the embedding model is never run. It is (the ranker's semantic
-  term, §7.3).
+`DATABASE.md` is the design record of the store layer and the ranker (written
+around §127-§202). Where it and this document disagree, this document
+follows the code. In particular: there are **thirty-seven** stores (§2), not
+fourteen; in production they are schemas in Postgres, not files (§243,
+§339); the `share` event carries a taste weight; location is stored
+(`preferences.city/region/country`); and the embedding model is run (the
+ranker's semantic term, §7.3).
 
 ---
 
@@ -36,61 +30,81 @@ flowchart TB
     C1[HttpOnly cookie fam_session<br/>or Keychain bearer token]
     C2[localStorage: fam.prefs, fam.avatar.source,<br/>famSignedIn, famLastFeed, famStoriesSeen]
     C3[IndexedDB fam-offline:<br/>finished episodes as PCM, ≤ 40 / 250 MB]
-    C4[Service-worker cache fam-shell-v1:<br/>the app shell only]
+    C4[Service-worker cache fam-shell-v2:<br/>the app shell only]
     C5[Page memory: the playing PCM,<br/>the queue, a guest's interests]
   end
-  subgraph Render["Render web service (fam, and fam-staging separately)"]
-    subgraph Disk["Persistent disk /data — 1 GB — survives deploys"]
-      D1[(21 SQLite files)]
-    end
+  subgraph Render["Render: fam (web, FAM_ROLE=web) and fam-worker (FAM_ROLE=worker)"]
     subgraph Image["Container image — replaced every deploy"]
       I1[Code, local_outlets.json seed]
       I2[/opt/fam/embed — MiniLM model/]
     end
-    subgraph Mem["Process memory — lost on restart"]
-      M1[Story pool, trending edition, brief store,<br/>live captions, live facts, engagement table,<br/>vector LRU, sports sweep cards]
+    subgraph Local["fam's own local disk — not kept across a deploy"]
+      L1[(gdelt_export.db — GDELT's copy, §763)]
     end
+    subgraph Mem["Process memory — lost on restart"]
+      M1[Story pool, brief store, live captions,<br/>live facts, matchup figures, stock closes,<br/>engagement table, vector LRU, sports cards]
+    end
+  end
+  subgraph PG["Render Postgres fam-db"]
+    P1[(36 stores, one schema each)]
+  end
+  subgraph Cloud["Other managed stores"]
+    R2[(Cloudflare R2 fam-audio:<br/>kept audio, pictures)]
+    AT[(MongoDB Atlas: history archive,<br/>matchup figures §876)]
   end
   subgraph RunPod
     subgraph Vol["Network volume /state — persistent"]
       R1[/state/hf — Chatterbox weights/]
-      R2[/state/voices — reference recordings/]
+      RV[/state/voices — reference recordings/]
     end
     R3[Container disk — ephemeral]
   end
   Client <-- "text, JSON, raw PCM stream" --> Render
+  Client -- "replays and pictures by signed link" --> R2
+  Render <--> PG
+  Render <--> R2
+  Render <--> AT
   Render -- "text + voice id" --> RunPod
   RunPod -- "PCM, kept by neither side of RunPod" --> Render
 ```
 
 | Location | Holds | Survives a deploy? |
 |---|---|---|
-| **Render persistent disk** `/data` (disk `fam-data`, **1 GB**, code: `render.yaml:299-302`; staging has its own `fam-staging-data`, also 1 GB, `render.yaml:54-57`) | All 21 SQLite databases, including the kept episode audio, the voice-bank recordings and the tile pictures | **Yes.** `/api/health` → `storage` measures this with `st_dev` rather than trusting config (`storage-durability`). |
-| **Render container image** | Code; the all-MiniLM-L6-v2 embedding model at `/opt/fam/embed` (`Dockerfile:53-57`); the seed list of local outlets (`local_outlets.json`) | Rebuilt every deploy. Nothing is written there. |
-| **Render process memory** | Every cache in §3 | **No.** Lost on restart or deploy, by design |
+| **Render Postgres** `fam-db` (production, `DATABASE_URL`; §243, §339) | Every store but one (§2), each a schema named after its file (`POSTGRES.md`). The owner's plan, 12.3: 1 GB of memory and 5 GB of disk (§763); measured **888 MB of data** on 2026-12-03, before GDELT's copy moved out (§761). | **Yes.** |
+| **fam's local disk** (production) | `gdelt_export.db` only (`GDELT_EXPORT_LOCAL=1`, `gdelt.local()`, §763): a day of GDELT headlines nothing loses by losing, re-downloaded at boot (`GDELT_EXPORT_BACKFILL_FILES`) | No, and it need not |
+| **Render persistent disk** `/data` (staging only: `fam-staging-data`, **1 GB**, `render.yaml`) | Staging's stores as SQLite files, until it runs on its own Postgres (`POSTGRES.md`). Production has **no disk** since §339. | Yes. `/api/health` → `storage` measures this with `st_dev` rather than trusting config (`storage-durability`). |
+| **Cloudflare R2** bucket `fam-audio` (production, `AUDIO_STORE=r2`; §237, §293, §330) | Kept audio (Opus, `recent/` a week, `kept/` while saved, shared or vibed) and every picture (`images/`: profile and group photos, mix covers, tile pictures). The rows keep only the object's name. | Yes (`AUDIO_STORE.md`) |
+| **MongoDB Atlas** (production, `ARCHIVE_BACKEND=atlas`; §308, §876) | The history archive (`intake`, `episode_sources`, `facts`, `live_series`) and the matchup pages' figures (`matchup`, TTL 36 h, the NFL's sums 200 days) | Yes (`ARCHIVE.md`) |
+| **Render container image** | Code; the all-MiniLM-L6-v2 embedding model at `/opt/fam/embed` (`Dockerfile`, `FAM_EMBED_MODEL`); the seed list of local outlets (`local_outlets.json`) | Rebuilt every deploy. Nothing is written there. |
+| **Render process memory** (fam and fam-worker, each its own) | Every cache in §3 | **No.** Lost on restart or deploy, by design |
 | **RunPod network volume** `/state` | Chatterbox weights (`/state/hf`), `reference_3.wav` and its rights file (`/state/voices`), bank voices materialised after a SHA and rights check | Yes |
 | **RunPod container disk** | Nothing that matters | No |
 | **The listener's device** | See §4: session credential, device-only settings, an offline shelf of finished episodes (IndexedDB), the app shell (service worker) | Until cleared, or until log-out, which empties the shelf |
 | **The browser vendor's speech service** | The audio of a voice search (§151). Chrome sends it to Google, Safari to Apple. FAM never receives or stores the audio; it gets only the recognised words. | Under the vendor's policy, not FAM's |
-| **Outside services** | Viral Loops holds a waitlisted account's email and referral code once the outbox has sent it (§183). The let-in notice (§587) leaves the address and its email with the mail provider, and the number and its one text with Twilio, in their message logs. Nothing else FAM sends out is stored by FAM's choice. | Under Viral Loops' policy. Deleting an FAM account does **not** tell Viral Loops (known, §183). |
+| **Outside services** | Viral Loops holds a waitlisted account's email and referral code once the outbox has sent it (§183). The let-in notice (§587) and the password reset (`mail.py`) leave the address and its email with the mail provider, and the number and its one text with Twilio, in their message logs. Stripe and Apple hold a paying account's subscription (§656, §657). Nothing else FAM sends out is stored by FAM's choice. | Under each provider's policy. Deleting an FAM account does **not** tell Viral Loops (known, §183). |
 | **`~/.fam/`** (dev machines only) | `env` (API keys), `voices/`, `embed/` | n/a on Render |
 
 **No listener data is stored on RunPod.** The worker receives text and a voice
 id and returns PCM, and it keeps neither. The exception is the all-in-one
 `Dockerfile.gpu` image, which puts SQLite on `/state/data`. It is not the
-Render deployment; since §208 it pins every store there (21 since §211), as the Render
-`Dockerfile` does to `/data` (`tests/test_data_paths.py` checks both).
+Render deployment; since §208 it pins every store there, as the Render
+`Dockerfile` does to `/data` (`tests/test_data_paths.py` checks both against
+the stores the code declares).
 
 ---
 
-## 2. The twenty-four SQLite databases
+## 2. The thirty-seven stores
 
-- **Files:** each database is one SQLite file, opened through
-  `paths.data_path(ENV_VAR, filename)`. Unset, the file lands in the project
-  root. Some files are shared by more than one module (`mixes.db`,
-  `local_news.db`, `accounts.db`).
-- **Location on Render:** the `Dockerfile` (lines 78-98) pins all twenty-four to
-  `/data`.
+- **Files:** each store is named by `paths.data_path(ENV_VAR, filename)` and
+  opened through `db.connect` (§243). With no `DATABASE_URL` that is one
+  SQLite file; unset, the file lands in the project root. With
+  `DATABASE_URL` (production) each store is a Postgres schema named after
+  its file (`POSTGRES.md`) - except `gdelt_export.db`, a file on the web
+  machine (§763). Some stores are shared by more than one module
+  (`mixes.db`, `local_news.db`, `accounts.db`, `provider_usage.db`,
+  `agents.db`, `thumbnails.db`, `pipeline_errors.db`).
+- **Location without Postgres:** the `Dockerfile` pins all thirty-seven to
+  `/data` (staging's disk).
 - **Joins:** there are no cross-file foreign keys. `user_id` is joined in
   Python.
 - **Adding a store:** `tests/test_data_paths.py` derives the list of stores
@@ -106,40 +120,43 @@ Render deployment; since §208 it pins every store there (21 since §211), as th
 
 | File (env var) | Owner module(s) | Main tables | Per-listener? | Retention | Erase / Wipe |
 |---|---|---|---|---|---|
-| **scripts.db** (`CACHE_PATH`) | `cache.py` | `scripts`, `episode_audio` | **No, shared** (`author` is provenance) | 7 days per row; with R2 the audio is in the bucket only (§293), else capped at 512 MB. Nando's node (`category_node`) travels to the bucket: each audio object carries `x-amz-meta-category-node` and `x-amz-meta-episode` when he filed it (§404), and `category_tag.retag` moves row, objects and archive together; `tag_sync` checks nightly that they agree (§405) | `author` cleared on erase (§208) · **Wiped** |
-| **myfam.db** (`MYFAM_DB`) | `topics.py`, `learned_rank.py` | `events`, `learned_rank` | Yes | Forever (impressions 30 days) | Erased · **Wiped** (events and the model) |
+| **scripts.db** (`CACHE_PATH`) | `cache.py` | `scripts`, `episode_audio`, `audio_deletes` | **No, shared** (`author` is provenance) | 7 days per row (a sent, saved or vibed episode is held, §612; expiry runs hourly, §763); with R2 the audio is in the bucket only (§293), else capped at 512 MB on a disk, 128 MB in Postgres (`cache.audio_ceiling_mb`, `AUDIO_CACHE_MAX_MB` unset). Nando's node (`category_node`) travels to the bucket: each audio object carries `x-amz-meta-category-node` and `x-amz-meta-episode` when he filed it (§404), and `category_tag.retag` moves row, objects and archive together; `tag_sync` checks nightly that they agree (§405) | `author` cleared on erase (§208) · **Wiped** |
+| **myfam.db** (`MYFAM_DB`) | `topics.py`, `learned_rank.py` | `events`, `learned_rank`, `heard_days`, `heard_listens`, `listen_clock`, `listen_time`, `rail_heard` | Yes | Forever (impressions 14 days, `IMPRESSION_KEEP_DAYS`, written at most once an hour per tile, §764) | Erased · **Wiped** (events and the model) |
 | **preferences.db** (`PREFS_DB`) | `preferences.py` | `preferences` | Yes | 1 row per listener | Erased · kept |
-| **accounts.db** (`ACCOUNTS_DB`) | `accounts.py`, `waitlist.py` | `accounts`, `sessions`, `identities`, `waitlist_settings`, `waitlist_outbox` | Yes | Sessions 90 days | Erased · **never wiped** |
-| **social.db** (`SOCIAL_DB`) | `social.py` | `people`, `follows`, `echoes`, `ratings`, `comments`, `comment_likes`, `announced` | Yes | Forever | Erased · kept |
-| **messages.db** (`MESSAGES_DB`) | `messages.py` | `messages`, `reads`, `clears` | Yes | Forever | Erased (sent messages) · kept |
+| **accounts.db** (`ACCOUNTS_DB`) | `accounts.py`, `waitlist.py` | `accounts`, `sessions`, `identities`, `password_resets`, `ambassadors`, `demos` (§847), `waitlist_settings`, `waitlist_outbox` | Yes | Sessions 90 days; a table demo's account erased when it ends or after `DEMO_IDLE_HOURS` = 2 h idle | Erased · **never wiped** |
+| **social.db** (`SOCIAL_DB`) | `social.py` | `people`, `follows`, `echoes`, `vibe_likes`, `notes`, `story_views`, `close_friends`, `ratings`, `comments`, `comment_likes`, `announced`, `joined_notices` | Yes | Forever | Erased · kept |
+| **messages.db** (`MESSAGES_DB`) | `messages.py` | `messages`, `reads`, `clears`, `groups`, `group_members` | Yes | Forever | Erased (sent messages) · kept |
 | **saved.db** (`SAVED_DB`) | `saved.py` | `folders`, `items`, `vibe_files`, `progress`, `history`, `dismissed` | Yes | History 14 days | Erased · kept |
 | **shares.db** (`SHARES_DB`) | `sharing.py` | `shares` | Yes | Forever | Erased · kept |
 | **feedback.db** (`FEEDBACK_DB`) | `feedback.py` | `reports` | Account id only | Forever | **Anonymised** · kept |
 | **surveys.db** (`SURVEYS_DB`) | `surveys.py` | `responses`, `offers` | Account id only (guests are never surveyed) | Forever | Answers **anonymised**, offers erased · kept |
 | **consent.db** (`CONSENT_DB`) | `consent.py` | `consents` | Yes | 1 row per listener per scope (`ai`, `terms`, and since §411 `demographics` - being counted in the totals, a yes recorded when the activation step is finished, a no from Settings) | Erased · kept |
 | **moderation.db** (`MODERATION_DB`) | `moderation.py` | `reports`, `blocks`, `suspended`, `hidden_episodes` | Yes | Forever | Erased (blocks, suspension) · reports **anonymised** · kept |
-| **mixes.db** (`MIXES_DB`) | `mixes.py`, `push.py`, `daily_edition.py` | `mixes`, `push_subscriptions`, `push_sent`, `daily_editions` | Yes (mixes, push) | ≤ 30 mixes per listener | Erased · `daily_editions` **wiped** |
+| **mixes.db** (`MIXES_DB`) | `mixes.py`, `push.py`, `push_stories.py`, `daily_edition.py`, `watch.py` | `mixes`, `mix_members`, `push_subscriptions`, `push_prefs`, `push_log`, `push_stories`, `daily_editions`, the watcher's `watch_events`, `watch_listings`, `watch_looks`, `watch_specs`, `watch_state` | Yes (mixes, push) | ≤ 30 mixes per listener; edition reports 30 days, newest two always (`daily_edition.EDITIONS_KEEP_DAYS`, §763) | Erased · `daily_editions` **wiped** |
 | **quotas.db** (`QUOTAS_DB`) | `quotas.py` | `counters`, `charges` | Yes | 60 days | Erased · kept |
-| **agents.db** (`AGENTS_DB`, §349) | `agents/tasks.py`, `agents/training.py` | `tasks`, `holds`, `nando_labels`, `nando_asked`, `nando_tree`, `nando_model` | No | Tasks and labels until a wipe; holds kept | A wipe empties `tasks`, `nando_labels`, `nando_asked`, `nando_tree` and `nando_model` |
+| **agents.db** (`AGENTS_DB`, §349) | `agents/tasks.py`, `agents/training.py`, `agents/nando_model.py`, `agents/supervisor_training.py` | `tasks`, `holds`, `nando_labels`, `nando_asked`, `nando_tree`, `nando_model`, `nando_batches`, `nando_calibration`, `nando_calibration_run`, `nando_owner`, `mclovin_episodes`, `mclovin_flags`, `mclovin_reviews` | No | Tasks and labels until a wipe; holds kept | A wipe empties `tasks`, `nando_labels`, `nando_asked`, `nando_tree` and `nando_model` |
 | **metering.db** (`METERING_DB`) | `metering.py` | `usage`, `agent_calls` | Yes, until anonymised | Forever | **Anonymised** · **never wiped** |
 | **attachments.db** (`ATTACHMENTS_PATH`) | `attachments.py` | `attachments` | Yes | 6 hours | Erased · kept |
 | **voice_registry.db** (`VOICE_REGISTRY_DB`) | `voice_registry.py` | `workers` | No | ≤ 20 rows | n/a |
-| **voice_bank.db** (`VOICE_BANK_DB`) | `voice_bank.py`, `pronunciation.py` | `voices`, `choices`, `pronunciations` | `choices` only | Forever | `choices` erased · kept |
-| **categories.db** (`CATEGORIES_DB`) | `categories.py` | `categories` | No, shared | ≤ 4,000 nodes; 180 days unseen | n/a · **Wiped and re-seeded** |
-| **trending_bank.db** (`TRENDING_BANK_DB`) | `trending_bank.py` | `editions`, `spend` | No, shared | 2 editions per day (+ startup slots) | n/a · **Wiped** |
-| **provider_usage.db** (`PROVIDER_USAGE_DB`) | `provider_usage.py` | `calls` | No, shared | Forever | n/a · **never wiped** (like metering) |
+| **voice_bank.db** (`VOICE_BANK_DB`) | `voice_bank.py`, `pronunciation.py` | `voices`, `choices`, `deals`, `pronunciations`, `pronunciation_checks`, `pronunciation_flags`, `pronunciation_verdicts`, `hard_words`, `hard_words_ok`, `voice_checks` | `choices` only | Forever | `choices` erased · kept |
+| **categories.db** (`CATEGORIES_DB`) | `categories.py`, `category_migration.py` | `categories`, `category_candidates`, `category_gate`, `category_declined`, `category_owner`, `category_labels`, `category_audit`, `picture_fit`, `category_migrations` | No, shared | ≤ 4,000 nodes (`MAX_NODES`); 180 days unseen; 1,043 nodes measured 2026-12-08 (§826), 336 added 12.9 (§834) | n/a · **Wiped and re-seeded** |
+| **trending_bank.db** (`TRENDING_BANK_DB`) | `trending_bank.py` | `editions`, `spend` | No, shared | 2 editions per day (+ startup slots), kept 30 days, newest two always (`EDITIONS_KEEP_DAYS`, §763) | n/a · **Wiped** |
+| **provider_usage.db** (`PROVIDER_USAGE_DB`) | `provider_usage.py`, `gpu_busy.py`, `ahead_budget.py` | `calls`, `spend`, `monitor_readings`, `gpu_busy`, `gpu_lanes`, `gpu_taps`, `ahead_spend` | No, shared | Forever (`monitor_readings` 90 days, `READINGS_DAYS`) | n/a · **never wiped** (like metering) |
 | **live_routing.db** (`LIVE_ROUTING_DB`, §264) | `live_routing.py` | `episodes` | No `user_id`; holds the typed question | 14 days (`KEEP_DAYS`) | n/a · kept |
-| **pipeline_errors.db** (`PIPELINE_ERRORS_DB`, §269) | `pipeline_errors.py`; `incidents.py` (§488) | `errors`, `steps`, `refusals`; Keith's `incidents` (one row per cause, kept 90 days after closing) and `incident_fixes` (the fix report, §490: every fix and every "would", kept 90 days) | No `user_id`; holds the typed question | 14 days (`KEEP_DAYS`) | n/a · kept |
-| **episode_quality.db** (`EPISODE_QUALITY_DB`, §309) | `episode_quality.py` (`QualityStore`) | `episodes`, `listens`, `labels` | `listens` only (the account that listened); `episodes` holds the typed question | 180 days (`KEEP_DAYS`); the evidence text until graded, at most 14 days (`EVIDENCE_DAYS`) | `listens` erased · **Wiped** |
+| **pipeline_errors.db** (`PIPELINE_ERRORS_DB`, §269) | `pipeline_errors.py`; `incidents.py` (§488) | `errors`, `steps`, `refusals`; Keith's `incidents` (one row per cause, kept 90 days after closing), `incident_fixes` (the fix report, §490: every fix and every "would", kept 90 days) and `incident_emails` | No `user_id`; holds the typed question | 14 days (`KEEP_DAYS`) | n/a · kept |
+| **episode_quality.db** (`EPISODE_QUALITY_DB`, §309) | `episode_quality.py` (`QualityStore`) | `episodes`, `listens`, `labels` | `listens` only (the account that listened); `episodes` holds the typed question | 60 days (`QUALITY_KEEP_DAYS`, §763; was 180); the evidence text until graded, at most 14 days (`QUALITY_EVIDENCE_DAYS`) | `listens` erased · **Wiped** |
 | **communities.db** (`COMMUNITIES_DB`, §579) | `communities.py` (`Store`) | `leads`, `runs` | No listener; holds public community pages, a contact a community publishes, and the admin's notes | Untouched leads 30 days (`KEEP_DAYS`); a lead a person moved is kept; runs 30 days | n/a · kept |
-| **thumbnails.db** (`THUMBNAILS_DB`) | `thumbnails.py` | `thumbnails`, `spend`, `runs` | No, shared | ≤ 1 picture per tree node | n/a · kept |
-| **local_news.db** (`LOCAL_NEWS_DB`) | `local_news.py`, `places.py`, `weather.py` | `outlets`, `items`, `demand`, `excluded`, `places`, `weather` | No (no `user_id`) | Items pruned daily past 30 days (`LOCAL_NEWS_KEEP_DAYS`, never below the 14-day window; each outlet keeps its newest 200, §208); demand 30 days | n/a · kept |
-| **gdelt_export.db** (`GDELT_EXPORT_DB`, §211) | `gdelt.py` (`ExportStore`) | `files`, `articles`, `theme_counts`, `domains`, `meta` | No, shared | 24 hours of GDELT's 15-minute export files (`GDELT_EXPORT_KEEP_HOURS`), ≤ 1,500 articles per file | n/a · kept |
+| **thumbnails.db** (`THUMBNAILS_DB`) | `thumbnails.py`, `team_logos.py` | `thumbnails`, `spend`, `runs`, `team_logos` (§816) | No, shared | One picture per tree node, plus extras for the most searched subjects (§778) and a person's own (§813); the bytes are in R2 with a bucket (§330) | n/a · kept |
+| **local_news.db** (`LOCAL_NEWS_DB`) | `local_news.py`, `places.py`, `weather.py` | `outlets`, `items`, `demand`, `excluded`, `places`, `place_suggestions`, `weather` | No (no `user_id`) | Items pruned daily past 30 days (`LOCAL_NEWS_KEEP_DAYS`, never below the 14-day window; each outlet keeps its newest 200, §208); demand 30 days | n/a · kept |
+| **gdelt_export.db** (`GDELT_EXPORT_DB`, §211) | `gdelt.py` (`ExportStore`) | `files`, `articles`, `theme_counts`, `domains`, `meta` | No, shared | 24 hours of GDELT's 15-minute export files (`GDELT_EXPORT_KEEP_HOURS`), ≤ 1,500 articles per file. **Always a file**, on the web machine, even with Postgres (§763) | n/a · kept |
 | **story_pool.db** (`STORY_POOL_DB`, §267) | `story_store.py` (`StoryStore`), `stories.py` | `snapshots` | No, shared | One row each for the pool (≤ 96 stories) and its ledgers, rewritten every refresh | n/a · **Emptied** |
-| **archive.db** (`ARCHIVE_DB`, §308) | `history_archive.py` (`SQLiteBackend`) | `intake`, `episode_sources`, `facts`, `live_series`, `withdrawn` | No, shared | The history archive when it is not on MongoDB Atlas (tests, staging, a fresh clone; production until `ARCHIVE_BACKEND=atlas`). Only approved providers' material is kept, whether or not Consuela runs (§429). Intake's passages kept until Consuela consolidates the article, then cleared at once (§400) - the record keeps its link, title, outlet, grade, date and nodes; at most `ARCHIVE_INTAKE_MAX` = 500,000 articles, oldest dropped; links and facts kept. `withdrawn` holds readings taken out by `tools/withdraw_refused.py` (§430) for 30 days, restorable, then purged | n/a · kept |
+| **archive.db** (`ARCHIVE_DB`, §308) | `history_archive.py` (`SQLiteBackend`) | `intake`, `episode_sources`, `facts`, `live_series`, `withdrawn` | No, shared | The history archive when it is not on MongoDB Atlas (tests, staging, a fresh clone). Production is on Atlas (`ARCHIVE_BACKEND=atlas`, seen on `/api/health` 12.10, §844). Only approved providers' material is kept, whether or not Consuela runs (§429). Intake's passages kept until Consuela consolidates the article, then cleared at once (§400) - the record keeps its link, title, outlet, grade, date and nodes; at most `ARCHIVE_INTAKE_MAX` = 500,000 articles, oldest dropped; links and facts kept. `withdrawn` holds readings taken out by `tools/withdraw_refused.py` (§430) for 30 days, restorable, then purged | n/a · kept |
 | **housekeeper.db** (`HOUSEKEEPER_DB`, §399) | `agents/housekeeper.py` (`ReportStore`) | `consolidations`, `merges`, `evals`, `jobs`, `refiles`, `state`, `recall_evals` | No, shared | What Consuela chose for each intake article - the chosen sentences and each figure's status, or why it was held - in her dry run and her live runs; every merge her dedupe made or would make and every conflict it flagged, with both texts and both models' answers (§401); every run of her dedupe eval (`tools/consuela_report.py`, `--merges`). No listener, no passage beyond the chosen sentences | n/a · kept |
 | **demographics.db** (`DEMOGRAPHICS_DB`, §415) | `demographic_totals.py` (`TotalsStore`) | `totals` | No: groups only | One row per kept cell - a week, a kind of story, a breakdown (none, age group, gender, region) and its group, with listeners, searches and plays - only for groups of 100 or more, and a breakdown kept whole or not at all. Recomputed nightly for this week and last from the accounts, the `demographics` consent, the place and the event log, read in place; never a row per person, never a guest or a Private search. Kept indefinitely, reviewed at two years | n/a · **Wiped** (from the log) |
-| **wikimedia.db** (`WIKIMEDIA_DB`, §278) | `wikimedia.py` (`ReferenceStore`) | `answers`, `enterprise` | No, shared | Each name's reference answer for 24 hours (read as a miss after that, overwritten on the next look); one Enterprise request count per month | n/a · kept |
+| **wikimedia.db** (`WIKIMEDIA_DB`, §278) | `wikimedia.py` (`ReferenceStore`) | `answers`, `enterprise` | No, shared | Each name's reference answer for 24 hours, deleted past that by the hourly tidy (§763); one Enterprise request count per month | n/a · kept |
+| **billing.db** (`BILLING_DB`, §656-§658) | `billing.py`, `apple_iap.py` | `subscriptions`, `stripe_events`, `apple_tokens`, `students`, `fam_members`, `fam_invites`, `mix_listens` | Yes | While the account is; Stripe's events kept so each is applied once | Erased · **never wiped** |
+| **episode_logos.db** (`EPISODE_LOGOS_DB`, §819) | `episode_logos.py` | `episode_logos`, `runs` | No, shared | TheSportsDB's badge per team, re-read weekly (`REFRESH_DAYS` = 7), each waiting for a person's approval | n/a · kept |
+| **worker.db** (`WORKER_DB`, §795, §844) | `worker_role.py` (`BeatStore`) | `beats`, `follows` | No | One heartbeat row per role (every `BEAT_SECONDS` = 60 s); one row per commit fam asked fam-worker to follow | n/a · kept |
 
 ### 2.2 Each store: what it holds, who writes it, who reads it
 
@@ -154,9 +171,13 @@ Render deployment; since §208 it pins every store there (21 since §211), as th
   `author` (the first writer's listener id, provenance only), `origin`
   (`search`, a browse surface, or `archive`), `voice`, `sourced_at`,
   `fresh_until`, `expires`, `ttl`, `plays`, `hits`.
-- `episode_audio`, keyed `(key, voice)`: zlib PCM, `sample_rate`, sentence
-  `starts`, `bytes`, `played` (the LRU clock). Production voice and whole
-  episodes only (`keeps_audio`).
+- `episode_audio`, keyed `(key, voice)`: with a bucket (production) only the
+  R2 object's name, `tier` (`kept` once saved, shared or vibed, §237),
+  sentence `starts` and length - never the bytes (§293); without one, the
+  audio itself packed as Opus at 24 kbps (`AUDIO_CODEC`, §237; `zlib` restores
+  §132's packing), with `sample_rate`, `bytes` and `played` (the LRU clock).
+  Production voice and whole episodes only (`keeps_audio`). `audio_deletes`
+  queues bucket objects to delete.
 - **Heard-episode archive (§173).** Every served episode has an id,
   `cache.episode_id(key, sourced)`, sent as `X-FAM-Episode`. When a key is
   written again with *different* words, the old row and its audio move to
@@ -175,10 +196,20 @@ Render deployment; since §208 it pins every store there (21 since §211), as th
 **myfam.db — the event log and the learned model** (`topics.EventStore`)
 
 - `events`: `user_id`, `kind`, `topic_id`, `text`, `tags`, `thread`,
-  `section` (which rail it was on), `algo` (`ALGO_VERSION`, now
-  `2026-10-05.1`), `at`. Kinds: search, play, complete, skip, pick, share,
-  vibe, save, `mix_add` (new in §202, logged by `app._record_mix_adds`), and
+  `section` (which rail it was on), `algo` (`topics.ALGO_VERSION`, now
+  `2026-12-03.1`, §764), `at`. Kinds (`topics.EVENT_KINDS`): search, play,
+  complete, skip, pick, share, vibe, save, `mix_add` (§202, logged by
+  `app._record_mix_adds`), `not_interested` (a tile's ⋯ only, §499) and
   impression. `hide` is no longer accepted (§171); old rows are ignored.
+  Impressions are written at most once an hour per listener and tile and
+  kept 14 days (§764).
+- `heard_listens` (§433): who heard which question, the latest listen past
+  the heard threshold (30 s / 30% or a finish), kept apart from `events` so
+  taste never reads it; `heard_days`: one row per listener a day, for
+  `/admin`'s return counts; `rail_heard` (§837): half an episode heard, which
+  takes the tile off the rails; `listen_clock` and `listen_time`: the last
+  reported position and the listening time it credits (never more than the
+  wall clock allows).
 - `learned_rank`: the fitted re-ranking model, one active row.
 - **Only accounts are logged.** A guest's events are never written
   (`app._remembers`, `account-gates-kept`).
@@ -206,6 +237,11 @@ live in page memory (§4).
   anyone; erased with the account.
 - `sessions`: the **hash** of each session token, `expires` (90 days,
   `accounts.SESSION_TTL`). `identities`: Google/Apple subject per account.
+  `password_resets`: the hash of each emailed reset code (§244).
+  `ambassadors`: admin-made codes, who holds each and since when.
+  `demos` (§847): a table demo's exit PIN and one-use hand-off code, both as
+  hashes; the demo's account row is marked `demo_at`, has no credentials and
+  is erased when the demo ends.
 - `waitlist_settings` (the admin's `access_cutoff`) and `waitlist_outbox`:
   every Viral Loops call to make, with `attempts`, `next_at`, `last_error`,
   `done_at`. Retries at 60 s, 5 min, 15 min, 1 h (`waitlist.RETRY_DELAYS`); a
@@ -222,12 +258,16 @@ live in page memory (§4).
   Kept indefinitely (§162); the story ring shows the last 24 h.
 - `ratings`: likes (and old dislikes from installed clients), keyed
   `(user_id, query, minutes)`.
+- `vibe_likes`, `notes` (words on a story with no episode, ≤ 280 chars),
+  `story_views` (who watched which story item, §803), `close_friends`,
+  `joined_notices` (one "just joined" notice per contact match, §669).
 - `comments` and `comment_likes` (§203): keyed `(query, minutes)` so every
   listener reads one thread; one level of replies (`parent_id`); text ≤ 500
   (`MAX_COMMENT`), slurs removed. Read by anyone, written with an account.
 
 **messages.db** (`messages.py`): `messages` (text ≤ 1,000 chars, or an
-episode), `reads` (read marks), `clears` (per-side "Delete chat", as a row id).
+episode), `reads` (read marks), `clears` (per-side "Delete chat", as a row id),
+`groups` and `group_members` (group chats, a `g:` thread, ≤ 32 people).
 
 **saved.db** (`saved.py`): `items` (Save for later pointers; the old
 `downloaded`/`bytes` columns are unused), `folders` (kind `saved` or `vibe`,
@@ -244,24 +284,40 @@ shared episode through the waitlist gate.
 was playing: transcript ≤ 30,000 chars, ≤ 30 sources, §175), `resolved_at`,
 `note`.
 
-**mixes.db** (`mixes.py`, `push.py`, `daily_edition.py`)
+**mixes.db** (`mixes.py`, `push.py`, `push_stories.py`, `daily_edition.py`, `watch.py`)
 
 - `mixes`: `name`, `items` (followed subjects such as `f:nfl~Eagles`, typed
-  topics, picks; never audio), `public` (new mixes public), `cover`
-  (≤ 200,000 chars), `source_id`/`source_user` (copies), `listen_at` and
-  `listen_tz` (§184, when the "ready" push is sent).
-- `push_subscriptions` (endpoint, keys) and `push_sent` (one row per mix per
-  day).
-- `daily_editions`: the 05:00 Eastern edition's build ledger (claimed, built).
+  topics, picks; never audio), `public` (new mixes public), `cover` (a
+  bucket path since §330), `source_id`/`source_user` (copies), `listen_at`
+  and `listen_tz` (§184). `mix_members`: a joint mix's collaborators.
+- `push_subscriptions` (endpoint, keys), `push_prefs` (what each listener is
+  told and when, §562), `push_log` (what was sent, so "myFAM is ready" goes
+  once a day per person) and `push_stories` (big stories found, and the
+  admin's decision).
+- `daily_editions`: the 05:00 Eastern edition's build ledger (claimed, built),
+  30 days.
+- `watch_*` (§706): the watcher's followed subjects, what it looked at, the
+  events it found and its state.
 
-**quotas.db**: `counters` and per-episode `charges` per window. Enforced in
-production from §207 until §519, which set `ENFORCE_QUOTAS=0` on `fam` (everyone unlimited for now).
+**quotas.db**: `counters` and per-episode `charges` per window, kept 60 days
+(`quotas.KEEP_SECONDS`). Enforced in production from §207 until §519, which
+set `ENFORCE_QUOTAS=0` on `fam` (everyone unlimited for now; every account's
+free month starts at launch, `rule:free-month`).
+
+**billing.db** (`billing.py`, §656-§658): a paying account's subscription
+(Stripe on the web, Apple's StoreKit 2 on the iPhone), each Stripe event's id
+so it is applied once, Apple's `appAccountToken` per account, `.edu`
+verification codes for the Student plan, the FAM plan's members and invite
+codes, and `mix_listens` (how far a free listener got into each mix: half of
+any mix is free). Signed events from Stripe and Apple are the only thing
+that changes a paid plan.
 
 **metering.db**: `usage`, one row per episode: tokens (including
 `cache_read_tokens`/`cache_write_tokens`, §179), web searches (`web_searches`; renamed from the first vendor's name in §279), live calls,
 `audio_seconds`, `cache_hit`, and cost split `claude_usd` / `web_search_usd` /
-`gpu_usd`. Since §207 the GPU line uses the measured Chatterbox speed
-(`SYNTHESIS_REALTIME_FACTOR` 4.6) at `GPU_USD_PER_HOUR` 0.69.
+`gpu_usd`. Since §966 the GPU line uses the 16 GB card's estimated speed
+(`SYNTHESIS_REALTIME_FACTOR` 2.75, §651) at its billed `GPU_USD_PER_HOUR` 0.58
+(§784); from §207 it was the 4090's measured 4.6 at 0.69.
 `agent_calls` (§347), one row per agent request that got past its
 switches: agent, task, surface, status, vendor, the model asked and the one
 that answered, rule-book version and SHA-256, prompt fingerprint, tokens,
@@ -306,8 +362,9 @@ over it (`topics.taste_tree`, served by `/api/profile`) but is **never
 stored**; it is computed from `events` and `preferences` on each request.
 
 **trending_bank.db**: `editions` (one per slot, 05:00 and 17:00 ET, plus
-`startup:` slots for Start here; `payload` is the written edition) and
-`spend` (GNews requests per day).
+`startup:` slots for Start here; `payload` is the written edition; 30 days,
+newest two always) and `spend` (GNews requests per day, shared with the
+watcher, which spends only after Trending's reserve, §848).
 
 **provider_usage.db** (`provider_usage.py`, §179): `calls` per UTC day per
 provider: `balldontlie` (and `balldontlie/<league>` per league, §275, §280), `parallel`, `perplexity`,
@@ -327,14 +384,29 @@ calls, tokens, dollars at `metering.PRICES`, and calls with no price
 (`metering.Usage.add_model_call`, `metering.count_call`); no listener id.
 Its third, `monitor_readings` (§483), is Keith's usage monitors' readings of
 each service's own figures (RunPod's spend so far), one row per reading as
-JSON, kept 90 days. Since §211 `gdelt` counts the export-file downloads (~200 a day,
+JSON, kept 90 days. `gpu_busy`, `gpu_lanes` and `gpu_taps` (`gpu_busy.py`,
+§783) count the voice GPU's busy hours for `/admin`; `ahead_spend`
+(`ahead_budget.py`) is what work done ahead of the tap spent per day. Since §211 `gdelt` counts the export-file downloads (~200 a day,
 whatever the traffic), never a listener's request. The licence check (§207, `provider_usage.licences()`) stores
-nothing: it reads `GNEWS_PLAN`, `FINNHUB_PLAN` and whether an Open-Meteo key
+nothing: it reads the providers' plan settings and whether an Open-Meteo key
 is set, and reports `commercial_ready` on `/api/health`.
 
-**thumbnails.db** (§160): one tile picture per category-tree node (a ~30 KB
-WebP **BLOB**), its scene, prompt, the checker's verdict, status; `spend`
-(one row per image requested) and `runs`.
+**thumbnails.db** (§160): one tile picture per category-tree node (a WebP of
+about 30 KB - 32 KB measured for `sports`, §800), its scene, prompt, the
+checker's verdict, status; `spend` (one row per image requested) and `runs`.
+With a bucket the bytes are in R2 and the row keeps the object's name
+(§330); a tile is sent by a signed link (§800). `team_logos` (§816) keeps
+each team's score-card badge.
+
+**episode_logos.db** (§819-§823): TheSportsDB's badge for each team and
+league, matched to FAM's teams, with its status (waiting, approved, rejected,
+blocked) for `/admin/episode-logos`; `runs` records each weekly refresh. An
+episode wears a logo only once a person approved it.
+
+**worker.db** (§795, §844): `beats`, one row per role - fam-worker's last
+heartbeat, its build and any loop that stopped - read by `/api/health` on the
+web; `follows`, one row per fam commit for which fam asked Render to deploy
+fam-worker at that commit, claimed so two web instances never both ask.
 
 **local_news.db** (§194; three modules, one file)
 
@@ -431,6 +503,16 @@ or "" for no match, read for 24 hours - and `enterprise`, the calendar month's
 count of Wikimedia Enterprise requests, so `WIKIMEDIA_MONTHLY_REQUESTS` holds
 across restarts.
 
+**The matchup figures** (`matchup_store.py`, §876): the second store kept
+on Atlas, beside the archive, in collection `matchup` of the archive's
+database, written through `MONGODB_URI`. One document per figure (a team's
+season figures, a game's teams, baseball's starters, a team's NFL defence, a
+league's standings) as tagged JSON, each with `expires` and a TTL index: 36
+hours (`matchup.MAX_AGE`), the NFL's sums 200 days. Written behind memory in
+batches, read back at boot (`restore_from_store`) and for a page memory does
+not hold (`restore_pair`). Only where the archive is on Atlas; elsewhere off
+(`MATCHUP_STORE=0` on staging), and the pages keep to memory. No listener.
+
 **story_pool.db** (`story_store.StoryStore`, §267): the live story pool and
 its ledgers (`_FIRST_SEEN`, `_RETIRED`), as two JSON rows in `snapshots`,
 rewritten after every refresh and read back at boot (`stories.restore`), so a
@@ -481,24 +563,36 @@ flowchart LR
 
 ### 2.4 How much data: size estimates
 
-These are **estimates** from the schema and constants. There is no production
-database to measure.
+**Measured:** production's database held **888 MB of data** on 2026-12-03,
+behind 256 MB of memory, before GDELT's copy moved out of it (§761, §763);
+the owner then moved `fam-db` to 1 GB of memory and 5 GB of disk. Everything
+else below is an **estimate**, recomputed 2026-12-13 from the schema and the
+constants named; `/api/health` → `database.tables` (the fifteen biggest
+tables) and `database.fit` (§764) give the real numbers.
 
-| Item | Size per unit | At 10k listeners |
+| Item | Working (estimate unless labelled) | Where it lives |
 |---|---|---|
-| Kept audio | ~0.18 MB per minute (Opus 24 kbps, §237) | **None here with R2** - the bucket holds it (§293); without one, capped at 512 MB (`AUDIO_CACHE_MAX_MB`) |
-| Tile pictures | ~30 KB per node | ≤ 4,000 nodes ≈ **≤ 120 MB** |
-| Script row, including the 1 KB vector | ~5-15 KB | 100k rows ≈ 1 GB |
-| Event row | ~200-400 bytes | 45 events/listener/month ≈ 150 MB/month |
-| Local news item (with body) | ~2-5 KB | Grows with every polled outlet; no pruning |
-| Metering row | ~300 bytes | 1 row per episode |
-| Everything else | Small | < 100 MB |
+| Kept audio | Opus at 24,000 bit/s (`AUDIO_OPUS_BITRATE`, code) = 3,000 B/s = **0.18 MB a minute**. A browse episode measured 67 s on average (§882) ≈ 0.2 MB; a 5-minute search ≈ 0.9 MB | **R2, not the database** (§293); without a bucket, under 512 MB on a disk or 128 MB in Postgres (`cache.audio_ceiling_mb`) |
+| Tile pictures | ~30 KB a WebP (32 KB measured, §800). 382 pictures (§800) × 32 KB ≈ **12 MB**; the ceiling is `MAX_NODES` 4,000 × 30 KB ≈ 120 MB plus extras | **R2** (§330); the row keeps a name |
+| A script row | ~1.4 KB of words for a 225-word browse script (§882's target; 4.5 KB for 750 words) + ~3 KB of sources + 1 KB vector (256 × float32, `embeddings.DIMS`) + ~1 KB of title, summary and clocks ≈ **5-10 KB**, kept 7 days (`CACHE_LIFE_SECONDS`) | Postgres |
+| A quality record | The script again (~1.5-4.5 KB) + scores, plus the evidence until graded (5 sources × 3 passages × ~600 chars ≈ 9 KB) ≈ **~20 KB for 14 days** (`QUALITY_EVIDENCE_DAYS`), **~10 KB to day 60** (`QUALITY_KEEP_DAYS`) | Postgres |
+| Per 1,000 episodes written a day | scripts 1,000 × 7 d × 10 KB = 70 MB; quality 1,000 × 14 d × 20 KB + 1,000 × 46 d × 10 KB = 280 + 460 = **~0.8 GB in all**. The quality records, not the scripts, are the larger part | Postgres |
+| Episodes written ahead each day (code) | Trending 10 × 2 slots = 20; Start here 8 × 2 = 16; the rails edition every pool story twice a day, ≤ `POOL_STORE` 96 × 2 = 192; DailyFAM one per distinct subject in an active mix. Searches add one each | - |
+| Impressions per listener | 18 rows a page load (§763), at most once an hour per tile (§764), kept 14 days (`IMPRESSION_KEEP_DAYS`). A daily listener opening in 3 different hours: 18 × 3 × 14 = 756 rows × ~400 B with three indexes ≈ **0.3 MB**. (Before §764 - every load written, 30 days, say 5 loads a day: 2,700 rows ≈ 1.1 MB, which is §763's "about 1 MB".) | Postgres |
+| Other events per listener | ~45 a month (plays, searches, picks...) × ~400 B ≈ 18 KB a month, kept for ever ≈ **0.2 MB a year** | Postgres |
+| At 10,000 daily listeners | impressions 10,000 × 0.3 MB ≈ **3 GB**, plus events ~2 GB a year, plus episodes (above) | Postgres |
+| Local news item (with body) | ~2-5 KB; pruned daily past 30 days, each outlet keeping its newest 200 (§208) | Postgres |
+| Metering row | ~300 bytes, one per episode, kept for ever | Postgres |
+| GDELT's copy | ≤ 1,500 articles a file × 96 files a day (24 h at 15 min); `/api/health` reports `copy_mb` (not measured, §763) | fam's local disk |
 
-**The 1 GB disk is the first capacity limit.** Audio (512 MB) and pictures
-(≤ 120 MB) together can take ~630 MB by themselves; script rows, events,
-messages, comments, local news items and metering have no cap. Grow the disk
-($0.25/GB/month) *before* it fills. A full disk stops every write in the app,
-not just the cache.
+**Postgres's memory is the first limit, then its disk.** §761 measured a
+database slowed by 888 MB of data behind 256 MB of memory. On the 1 GB / 5 GB
+plan the estimates above put impressions at about 3 GB at 10,000 daily
+listeners, so impressions are still the first thing to shrink (§763). A
+DELETE does not shrink a Postgres table: run `tools/db_compact.py`
+(`POSTGRES.md`). Move up a plan when `database.fit` says so - prices are in
+`FINANCIAL.md`. Staging's 1 GB disk holds its SQLite files; a full disk there
+stops every write in staging.
 
 ---
 
@@ -528,9 +622,16 @@ source of truth.
 | Sign-up samples | `app._WELCOME_MEMO` | The three samples on the sign-up screen | 60 s (`WELCOME_MEMO_SECONDS`) |
 | Picture memos | `thumbnails._MEMO`, `_ASKED` | Which picture a tile uses, recent requests | Process lifetime |
 | Typing indicator | `typing_indicator._TYPING` | "Is typing" flags | 5 s |
+| Matchup figures (§865-§876) | `matchup.TEAMS_HELD`, `GAMES`, `PITCHERS`, `NHL_LEADERS`, `NFL_DEFENSE` | Each game page's records, leaders and team stats, read by the sports sweep | 36 h (`matchup.MAX_AGE`); copied to Atlas and read back at boot where the archive is on Atlas (§876) |
+| Stock closes (§887) | `live_sources.HISTORY` | A month of daily closes per followed company, for the stock page | Until restart; refilled by the next markets sweep |
+| DailyFAM in flight | `daily_edition._IN_PROGRESS` | Editions' episodes being written, so a tap waits on the edition rather than writing twice | While writing |
+| Reads being built (§794) | `app._READS_IN_FLIGHT` | The same GET from the same session answered by the build already running | Until answered |
+| Request timings (§782) | `request_times.py` | Every route's timings, what is in flight, the last slow ones | Process lifetime |
 
-This state is per process, which is why FAM cannot simply run more than one
-worker (see `FINANCIAL.md` §5.1).
+This state is per process, which is why `fam` runs one instance
+(`numInstances: 1`, §764). The background jobs that hand nothing to a
+request in memory run on `fam-worker` instead (`worker_role.WORKER_LOOPS`,
+§795); everything in this table stays with the web process.
 
 ---
 
@@ -550,7 +651,7 @@ device keeps only conveniences, and log-out (`forgetOfflineCopies`,
 | localStorage | `famLastFeed` | The last myFAM page drawn, for an offline open | Log-out |
 | localStorage | `famStoriesSeen` | Which friends' vibe stories were watched | Log-out |
 | IndexedDB `fam-offline` | stores `meta`, `audio` (`OfflineShelf`) | **Finished episodes as raw PCM** (not a file, not MP3), for offline listening. ≤ 40 episodes, ≤ 250 MB, oldest-played out first. | Log-out; eviction |
-| Cache Storage `fam-shell-v1` | `sw.js` | The app shell only (`/`, `/index.html`, `/fam-audio.js`). Network first; nothing under `/api/` and no audio. | Next service-worker version |
+| Cache Storage `fam-shell-v2` | `sw.js` | The app shell only (`/app`, `/fam-audio.js`; `sw.js` `FILES`). Network first; nothing under `/api/` and no audio. | Next service-worker version |
 | Page memory | — | The playing episode's PCM; the queue (client state only, §190); a guest's interests and chosen subjects (gone when the page closes) | Page close |
 
 The legacy `fam_uid` key (a client-made id) is removed on load: a listener id
@@ -564,37 +665,37 @@ is never accepted from the client (`listener-id-server`).
 
 | Field | Cap | Code |
 |---|---|---|
-| Message text / title / attached query | 1,000 / 200 / 500 chars | `messages.py:63-65` |
-| Comment / vibe caption | 500 / 150 chars | `social.py:112-114` |
-| Attachment upload / extracted text | 8 MiB / 24,000 chars | `attachments.py:38-41` |
-| Display name / handle / avatar | 40 / 24 chars / 96,000 bytes | `social.py:47-57` |
-| Mix name / typed subject / subjects per mix / mixes per listener | 60 / 200 / 20 / **30** | `mixes.py:50-53` |
-| Mix cover | 200,000 chars | `mixes.py:63` |
-| Saved folders / title / query | 40 / 200 / 500 | `saved.py:53-58` |
-| Feedback text / per listener per hour | 4,000 chars / 30 | `feedback.py:37-43` |
-| Email / phone / password | 254 / 20 / 8-1,024 chars | `accounts.py:92-96` |
-| Voice reference recording | 8 MiB | `voice_bank.py:76` |
-| One RunPod synthesis request | 4,000 characters | `voice_worker/synth.py:75` |
+| Message text / title / attached query / group name / group members | 1,000 / 200 / 500 / 60 chars / 32 | `messages.MAX_TEXT`, `MAX_TITLE`, `MAX_QUERY`, `MAX_GROUP_NAME`, `MAX_GROUP_MEMBERS` |
+| Comment / vibe caption / story note | 500 / 150 / 280 chars | `social.MAX_COMMENT`, `MAX_CAPTION`, `MAX_NOTE` |
+| Attachment upload / extracted text | 8 MiB / 24,000 chars | `attachments.MAX_BYTES`, `MAX_TEXT_CHARS` |
+| Display name / handle / avatar | 40 / 24 chars / 96,000 bytes | `social.MAX_NAME`, `MAX_HANDLE`, `MAX_AVATAR` |
+| Mix name / typed subject / subjects per mix / mixes per listener / collaborators | 60 / 200 / 20 / **30** / 10 | `mixes.MAX_NAME`, `MAX_QUERY`, `MAX_TOPICS`, `MAX_MIXES_PER_USER`, `MAX_COLLABORATORS` |
+| Mix cover | 200,000 chars | `mixes.MAX_COVER_CHARS` |
+| Saved folders / title / query | 40 / 200 / 500 | `saved.MAX_NAME`, `MAX_TITLE`, `MAX_QUERY` |
+| Feedback text / per listener per hour / everyone per hour | 4,000 chars / 30 / 500 | `feedback.MAX_TEXT`, `PER_LISTENER`, `GLOBAL_PER_WINDOW` |
+| Email / phone / password | 254 / 20 / 8-1,024 chars | `accounts.MAX_EMAIL`, `MAX_PHONE`, `MIN_PASSWORD`, `MAX_PASSWORD` |
+| Voice reference recording | 8 MiB | `voice_bank.MAX_REFERENCE_BYTES` |
+| One RunPod synthesis request | 4,000 characters | `voice_worker/synth.py` `MAX_CHARACTERS` |
 
 ### 5.2 Capacity and spend guardrails
 
 | Guardrail | Value | Code |
 |---|---|---|
-| Kept audio | 512 MB, least-recently-played evicted first, **audio only**: the script stays | `config.py:1225`, `cache._evict_audio` |
-| Near-match scan | 400 rows | `config.py:1236` (`CACHE_VECTOR_SCAN`) |
-| Vocabulary | 4,000 nodes, ≤ 40 new per sweep, a phrase needs ≥ 3 listeners and ≥ 2 wordings, sweep every 2 h | `categories.py:120-178` |
-| Story pool | 40 offered / 96 kept / ≤ 5 per facet / ≤ 8 per source | `stories.py:152-176` |
-| Writer output | 16,000 tokens | `config.py:291` |
-| Episode length | 1-5 min offered for search (`SEARCH_LENGTHS`; the server accepts 1-10); every other surface 2 (a Go Deeper follow-up 1-5) | `config.py:1239-1240` |
-| Prefetch | 6 per cycle, 50 episodes, 400 briefs, **$2** per day | `config.py:1065-1077` |
-| DailyFAM edition | 300 episodes, **$15** per day, 3 at a time | `config.py:890-891`, `daily_edition.py:91` |
-| GNews | 90 requests per day | `config.py:967` |
+| Kept audio | With R2 (production): the bucket only, a week, then `kept/` while saved, shared or vibed (§237, §293). Without: 512 MB on a disk, 128 MB in Postgres, least-recently-played evicted first, **audio only**: the script stays | `AUDIO_CACHE_MAX_MB` (unset = `cache.audio_ceiling_mb`), `cache._evict_audio` |
+| Near-match scan | 400 rows | `CACHE_VECTOR_SCAN` (`config.py`) |
+| Vocabulary | 4,000 nodes, ≤ 40 new per sweep, a phrase needs ≥ 3 listeners and ≥ 2 wordings, sweep every 2 h; since §826 a new node is a candidate the owner decides | `categories.MAX_NODES`, `MAX_NEW_PER_SWEEP`, `MIN_LISTENERS`, `SWEEP_INTERVAL` |
+| Story pool | 40 offered / 96 kept / ≤ 5 per facet / ≤ 8 per source | `stories.POOL_SIZE`, `POOL_STORE`, `MAX_PER_FACET`, `MAX_PER_SOURCE` |
+| Writer output | 16,000 tokens | `MAX_OUTPUT_TOKENS` (`config.py`) |
+| Episode length | 1-5 min offered for search (`SEARCH_LENGTHS` in `static/index.html`; the server accepts 1-10, `max_minutes`); every browse surface keyed at 1.5 (`BROWSE_MINUTES`) and written to its content under a hard cap of 2:15 (§836, §882); a playlist topic's daily top five 90 s (§877); a Go Deeper follow-up 1-5 | `config.py`, `episode_length_config.json` |
+| Prefetch | 6 per cycle, 50 episodes, 400 briefs, **$2** per day | `PREFETCH_PER_CYCLE`, `PREFETCH_DAILY_EPISODES`, `PREFETCH_DAILY_BRIEFS`, `PREFETCH_DAILY_DOLLARS` |
+| DailyFAM edition | No ceiling by default (`DAILY_EDITION_MAX_EPISODES` / `_MAX_DOLLARS` = 0, §359); 6 at a time | `config.py`, `EDITION_CONCURRENCY` |
+| GNews | 90 requests per day, shared by Trending and the watcher, Trending first (§848) | `GNEWS_DAILY_REQUESTS` |
 | BALLDONTLIE | Per minute, from the plan (`BALLDONTLIE_TIER`: free 5, all-star 60, goat 600) | `balldontlie.PER_MINUTE` |
-| GDELT export copy | 24 hours kept, 1,500 articles per file, 8 files backfilled, polled every 900 s; stale after 1 h (§211; the breaker is deleted) | `config.py:820-831`, `gdelt.STALE_AFTER_SECONDS` |
-| Pace per listener | 1 generation per 3 s, burst 3; 60 reads per window | `config.py:1456-1466` |
-| Tier quotas | free 5 episodes/day (`FREE_EPISODES_PER_DAY`). **Off in production for now** (`ENFORCE_QUOTAS=0` in `render.yaml`, §519; on from §207), off by default in code. Admins are `unlimited`. | `config.py:1487`, `entitlements.py:224` |
+| GDELT export copy | 24 hours kept, 1,500 articles per file, 8 files backfilled, polled every 900 s; stale after 1 h (§211; the breaker is deleted) | `GDELT_EXPORT_*` (`config.py`), `gdelt.STALE_AFTER_SECONDS` |
+| Pace per listener | 1 generation per 3 s, burst 3; 60 reads per window | `RATE_LIMIT_SECONDS`, `RATE_LIMIT_BURST`, `READ_LIMIT_PER_WINDOW` |
+| Tier quotas | free: 1 search or Go Deeper a week (`FREE_ASKS_PER_WEEK`, §656), tiles free, half of any mix; every paid plan unlimited. **Off in production for now** (`ENFORCE_QUOTAS=0` in `render.yaml`, §519), off by default in code. Admins are `unlimited`. | `entitlements._build_tiers`, `ENFORCE_QUOTAS` |
 | Waitlist referrals | ≤ 20 credited per code per hour | `WAITLIST_REFERRALS_PER_HOUR` |
-| Admin SQL | Read-only SELECT, 500 rows, 4 s | `admin_tracker.py:62-64` |
+| Admin SQL | Read-only SELECT, 500 rows, 4 s; off on Postgres (`POSTGRES.md`) | `admin_tracker.MAX_ROWS`, `QUERY_SECONDS` |
 | Account visibility | A listener id is only ever taken from the server-minted session, never from a parameter | `app._listener` |
 
 ---
@@ -603,25 +704,30 @@ is never accepted from the client (`listener-id-server`).
 
 | Data | Kept for | Mechanism |
 |---|---|---|
-| **Episode script** | **7 days** from `sourced_at` (`CACHE_LIFE_SECONDS`, `config.py:1139`). A play slides an evergreen row forward, up to **30 days** from the write (`CACHE_MAX_AGE_SECONDS`, `config.py:1162`). | `cache._clocks`, `_slide`. Expired rows and their audio are deleted at startup (`purge_expired`). |
-| **When a script can be served to a new request** (`fresh_until`) | Game in progress: **0** (never). A sports score or update (`recap`/`update`) short of `final`: **0** (§182). Weather: **1 h** (`WEATHER_TTL_SECONDS`, §194). Scheduled game, result-dependent question, evidence window ≤ 1 day, or volatile keyword: **2 h** (`CACHE_TTL_VOLATILE` 7,200, `config.py:1151`, since §173). Otherwise the whole 7 days. | `cache.ttl_for` (precedence: live status → weather → sports update → outcome-dependent → recency window → keywords) |
+| **Episode script** | **7 days** from `sourced_at` (`CACHE_LIFE_SECONDS`). A play slides an evergreen row forward, up to **30 days** from the write (`CACHE_MAX_AGE_SECONDS`). A sent, saved or vibed episode is held while its row is (§612). | `cache._clocks`, `_slide`. Expired rows and their audio are deleted **hourly** (`app._tidy_stores_forever`, §763), no longer at startup. |
+| **When a script can be served to a new request** (`fresh_until`) | Game in progress: **0** (never). A sports score or update (`recap`/`update`) short of `final`: **0** (§182). Weather: **1 h** (`WEATHER_TTL_SECONDS`, §194). Scheduled game, result-dependent question, evidence window ≤ 1 day, or volatile keyword: **2 h** (`CACHE_TTL_VOLATILE` 7,200, since §173). Otherwise the whole 7 days. | `cache.ttl_for` (precedence: live status → weather → sports update → outcome-dependent → recency window → keywords) |
 | **A heard episode** | 14 days while the listening history shows it | `app._pin_heard` → `cache.keep_until`; a rewritten key's old episode is archived, not overwritten (§173) |
-| **Kept audio** | As long as its script, unless evicted by the 512 MB cap; moved with its script to the archive on a rewrite | `cache.put_audio`, `_evict_audio` |
-| **Trending episodes** | Until the edition expires, ≤ 36 h | `TRENDING_BANK_MAX_AGE_HOURS` (`config.py:934`) |
+| **Kept audio** | With R2: a week for every episode (`AUDIO_RECENT_DAYS`), then only what was saved, shared or vibed, in `kept/`, while somebody holds it (§237). Without: as long as its script, unless evicted by the ceiling (512 MB disk, 128 MB Postgres). Moved with its script to the archive on a rewrite | `cache.put_audio`, `app._sweep_audio_forever` (hourly), `_evict_audio` |
+| **Trending episodes** | Until the edition expires, ≤ 36 h | `TRENDING_BANK_MAX_AGE_HOURS`; the edition rows themselves 30 days (§763) |
 | **Events** (plays, searches, …) | **Indefinitely.** Taste weights them with a **14-day half-life**; chosen interests never decay. | `topics.HALF_LIFE` |
-| **Impressions** | 30 days, pruned at most hourly | `topics.IMPRESSION_TTL` |
+| **Impressions** | 14 days (§764; was 30), pruned at most hourly; written at most once an hour per tile | `IMPRESSION_KEEP_DAYS` → `topics.IMPRESSION_TTL` |
 | **Listening history** | 14 days, pruned on write | `saved.HISTORY_SECONDS` |
 | **Vibes** | Indefinitely (the story ring shows 24 h) | §162 |
 | **Comments, likes** | Indefinitely, until deleted by the author or account deletion | `social.py` |
 | **Sessions** | 90 days | `accounts.SESSION_TTL` |
 | **Waitlist outbox** | Done rows kept; failing rows retried on `RETRY_DELAYS` | `waitlist.py` |
 | **Quota ledger** | 60 days | `quotas.KEEP_SECONDS` |
-| **Attachments** | 6 hours, purged at startup | `attachments.TTL_SECONDS` |
+| **Attachments** | 6 hours, purged hourly (§763) | `attachments.TTL_SECONDS` |
 | **Vocabulary nodes** | 180 days since last seen. Parents and seeded nodes are exempt. | `categories.NODE_TTL` |
 | **Live stories in the pool** | Sports 8 h, markets 18 h, attention 20 h, prediction 4 d from `first_seen`; then a 36 h cooldown | `stories.DOMAIN_SHELF_LIFE` |
 | **Warmed briefs** | 1 hour, in memory | `PREFETCH_BRIEF_TTL_SECONDS` |
 | **Local news demand / weather sweeps** | Towns asked about in the last 30 days are polled and swept | `local_news.DEMAND_SECONDS`, `weather.DEMAND_SECONDS` |
-| **Local news items** | **Indefinitely** (only 14 days count as evidence) | No pruning |
+| **Local news items** | 30 days, pruned daily, each outlet keeping its newest 200 (§208); only 14 days count as evidence | `LOCAL_NEWS_KEEP_DAYS`, `LOCAL_NEWS_WINDOW_DAYS` |
+| **Quality records** | 60 days; evidence until graded, ≤ 14 days (§763) | `QUALITY_KEEP_DAYS`, `QUALITY_EVIDENCE_DAYS` |
+| **Trending and DailyFAM edition rows** | 30 days, the newest two always (§763) | `EDITIONS_KEEP_DAYS` in `trending_bank.py`, `daily_edition.py` |
+| **Reference answers** | Read 24 h, deleted hourly past that (§763) | `wikimedia.py` |
+| **A table demo's account** | Erased on exit, when the next demo starts, or after 2 h idle (swept every 10 min) | `DEMO_IDLE_HOURS`, `app.DEMO_SWEEP_SECONDS` |
+| **Matchup figures (Atlas)** | 36 h; the NFL's season sums 200 days (TTL index) | `matchup.MAX_AGE`, `matchup_store.py` |
 | **Places** | Permanently | `places.py` |
 | **Device offline shelf** | ≤ 40 episodes / 250 MB, until log-out | `OfflineShelf` |
 | **Metering, provider counts, messages, shares, social, mixes, feedback** | **Indefinitely.** No automatic pruning. | — |
@@ -641,7 +747,10 @@ worked example (a Bengals fan), is
 from the code by `tools/algorithm_docs.py` (also as a PDF and a PPTX), and
 `tests/test_algorithm_docs.py` fails when the code moves without it. **Read
 it rather than copying numbers from here.** This section shows only which
-stores feed which step.
+stores feed which step. Since §705 Made for you ranks on chosen topics alone
+(no listening, place, crowd or learned order; `rule:mfy-chosen-only`), with
+the watcher's events first (§706); the chain below is the general ranker the
+other choosing rails and the semantic term still use.
 
 ```mermaid
 flowchart TB
@@ -656,7 +765,7 @@ flowchart TB
   EV --> SEM["taste_vectors.scores() — numpy<br/>tiles @ history.T · discount → max"]
   SEM --> SCORE
   AFF --> SCORE["score = (affinity + semantic)<br/>× fatigue × freshness × local × engagement"]
-  IMP[(impressions, 30 d)] --> FAT[fatigue per tile] --> SCORE
+  IMP[(impressions, 14 d)] --> FAT[fatigue per tile] --> SCORE
   IMP --> ENG[engagement: global CTR] --> SCORE
   SCORE --> FLOOR{"score > 0.12?"}
   FLOOR -->|no| DROP[not offered]
@@ -664,8 +773,8 @@ flowchart TB
   LR --> READY["ready_first: scripts.db hits first"]
   READY --> DIV[diversify: ≤ 2 per heading]
   DIV --> REP["drop repeats: is_repeat<br/>(saved.db history, events)"]
-  REP --> MIN[top up to 4 from the evergreen bank]
-  MIN --> TILE[[4 tiles on screen]]
+  REP --> MIN[top up to 8 from the evergreen bank]
+  MIN --> TILE[[8 tiles on screen]]
 ```
 
 ### 7.1 Inputs, by store
@@ -703,7 +812,7 @@ category tree for `/api/profile`, recomputed on each request.
 
 There are two nearest-neighbour searches in FAM. **Only one uses numpy.**
 
-**(a) Ranker semantic term: numpy matrix multiply** (`taste_vectors.py:325-332`)
+**(a) Ranker semantic term: numpy matrix multiply** (`taste_vectors.scores`)
 
 | Array | Shape | Contents |
 |---|---|---|
@@ -767,7 +876,11 @@ searches, the story pool's subjects and typed interests:
 
 - A phrase is promoted when **≥ 3 listeners** used it in **≥ 2 wordings**.
 - A fragment whose support equals a longer phrase containing it is dropped.
-- One Claude call per sweep places new nodes under parents.
+- One Claude call per sweep places new nodes under parents. **Since §826 nothing
+  grows the tree on its own**: every would-be node goes through one resolver
+  (`category_resolve.py`), becomes a candidate an agent screens, and reaches
+  the tree only when the owner adds it (`/admin` categories; §829, §834). No
+  new pictures are painted for new nodes.
 - The seed (`category_seed.py`) is a floor: broad headings plus, since §202,
   most NFL/NBA/MLB/NHL teams. A team whose name is also weather, nature, a
   place or the news is left to grow (`LEFT_TO_GROW`).

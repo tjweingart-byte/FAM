@@ -3,6 +3,16 @@
 Paste everything below the line into a new Claude Code session on the
 `tjweingart-byte/FAM` repository.
 
+> **Status, 2026-12-13 (PROBLEMS.md through §888): this prompt has been
+> run.** Phases 0-4 below are built (§347-§496), and two agents were added
+> after it was written - Egan, outreach (§580-§583), and Hermione,
+> pronunciation (§707-§708, nightly since §860) - so FAM has ten agents, all
+> off by default in code. Finnhub and API-Sports are gone from the code
+> (`api_sports.py` no longer exists). Polymarket's material is still not
+> approved for the archive (`HOUSEKEEPER_APPROVED_PROVIDERS`). The prompt is
+> kept as the record of what was asked; for the agents as they are, read
+> `docs/FAM_AGENTS.md`.
+
 ---
 
 You are picking up FAM, an app that turns what people care about into short

@@ -1,21 +1,28 @@
-# 7. MongoDB Atlas: the history archive
+# 7. MongoDB Atlas: the history archive, and the game pages' figures
 
 After every episode, FAM files the news articles it used in an archive on
 **MongoDB Atlas**. When someone searches, FAM looks in the archive for
 earlier reporting on the subject and gives it to the writer, clearly dated.
+Since 12.11 the same database also keeps the figures behind the game pages
+(records, leaders, team stats), so a deploy no longer empties them
+([below](#the-game-pages-figures), §876).
 
 **If the archive breaks, episodes still work.** FAM waits for it at most
-half a second, then carries on without it. So an archive problem is never
-an emergency. It just makes episodes slightly less informed.
+half a second beyond the rest of the research (`ARCHIVE_GRACE_SECONDS`, 0.5),
+then carries on without it. So an archive problem is never an emergency. It
+just makes episodes slightly less informed.
 
 | | |
 |---|---|
 | Where | `https://cloud.mongodb.com` → project **FAM** → the cluster (the database server) |
-| Two logins ("database users") | One that can **read and write**, stored on Render as `MONGODB_URI`. One that can **only read**, used by the retriever agent Sonic, stored as `MONGODB_READ_URI`. |
-| Staging | Never uses Atlas |
+| The cluster | `fam-archive`, on the **Flex** tier (§484, 11.6) |
+| Two logins ("database users") | One that can **read and write**, stored on Render as `MONGODB_URI` (the archive and the game pages' figures). One that can **only read**, user `sonic`, used by the retriever agent Sonic, stored as `MONGODB_READ_URI` (added on `FAM` on 12.10, §844). |
+| Which services use it | `FAM`, and `fam-worker` (which reads `MONGODB_URI` from `FAM`) |
+| Staging | Never uses Atlas (`spend_guard.py` removes both settings and turns the game-page store off) |
 
-**TODO(owner):** confirm production has `ARCHIVE_BACKEND` = `atlas` on
-Render, and write the cluster's name and tier here.
+Production was on Atlas, with no errors, on 12.10 (`archive → backend`
+`atlas`, §844). **TODO(owner):** confirm the cluster's name and tier
+above are still right.
 
 ---
 
@@ -49,9 +56,9 @@ Render, and write the cluster's name and tier here.
 Atlas only accepts connections from a list of approved internet addresses
 (IP addresses). If Render's address changes, it must be added.
 
-1. Render → **fam** → **Settings** (or **Connect**) → find **Outbound IP
+1. Render → **FAM** → **Settings** (or **Connect**) → find **Outbound IP
    Addresses**. Copy each line exactly as shown, including any `/32` at the
-   end.
+   end. Do the same on **fam-worker**: it writes to Atlas too.
 2. Atlas → **Security** (left menu) → **Network Access**.
 3. Compare the lists. For each Render address that is missing: **Add IP
    Address** → paste it → **Confirm**.
@@ -83,7 +90,7 @@ your screen.
    read/write one, or the read-only one) → **Edit** → **Edit Password** →
    **Autogenerate Secure Password** → **Copy**. Do not click **Update
    User** yet.
-2. In another tab: Render → **fam** → **Environment** → **Edit**. Click the
+2. In another tab: Render → **FAM** → **Environment** → **Edit**. Click the
    eye icon on `MONGODB_URI` (for the read/write user) or `MONGODB_READ_URI`
    (for the read-only one). The value looks like
    `mongodb+srv://username:OLDPASSWORD@cluster.xxxxx.mongodb.net/?…`
@@ -112,10 +119,39 @@ your screen.
 
 ---
 
+<a id="the-game-pages-figures"></a>
+## The game pages' figures (§876)
+
+A game card opens a page with the teams' records, the betting line, the
+leaders and team stats. FAM keeps those figures in memory and, behind
+memory, in a collection called `matchup` in the same Atlas database, so a
+deploy does not empty them. Each figure is deleted by Atlas itself after 36
+hours (`matchup.MAX_AGE`), the NFL's season sums after 200 days.
+
+**Check it** (production health page, filter `store`, under `matchup`):
+
+> **Check:** `backend` is `atlas`, `errors` is `0` or low, and `written`
+> rises during the day. After a deploy, `restored` is above `0`.
+>
+> **If `backend` is `off`:** `detail` says why in one sentence. Tell the
+> owner.
+>
+> **If `errors` keeps rising:** read `last_error` beside it. A refused connection
+> or a timeout is [Task 2](#task-2-atlas-refuses-the-connection); a password
+> is [Task 3](#task-3-change-a-database-password). Meanwhile the game pages
+> still work from memory: listeners notice only after the next deploy,
+> when pages are briefly empty until the next sports sweep.
+
+**Its switch:** `MATCHUP_STORE` = `0` on **FAM** keeps the figures in
+memory only (as before 12.11). Use it only if the store itself is causing
+errors, and tell the owner.
+
+---
+
 ## Emergency switches
 
 You may use these without asking. Tell the owner afterwards. Set them on
-Render **fam** → **Environment** ([how](04_RENDER.md#task-4-change-a-setting-environment-variable)).
+Render **FAM** → **Environment** ([how](04_RENDER.md#task-4-change-a-setting-environment-variable)).
 
 | Set | Result |
 |---|---|
@@ -128,9 +164,13 @@ When the problem is fixed, delete the setting again.
 
 ## Scaling
 
-The cluster is on the small **Flex** tier. At about 1,000 monthly listeners,
-or if Atlas emails that the cluster is near its limits, it should move to
-**M10** (about $57 a month). Forward the email to the owner: it is their
+The cluster is on the small **Flex** tier: $8-30 a month by operations a
+second, at most 5 GB of data and 500 connections (MongoDB's own pages, read
+2026-11-06, §484; not re-checked 2026-12-13). At about 1,000 monthly
+listeners (an estimate, `ARCHIVE.md`), or if Atlas emails that the cluster
+is near its limits, it should move to **M10** (from $60 a month at the same
+reading). The game pages' figures add well under a megabyte (227 games and
+112 teams on 12.11, §876). Forward the email to the owner: it is their
 decision. **Do not click any "Upgrade" button** in Atlas or its emails.
 
 ## Never

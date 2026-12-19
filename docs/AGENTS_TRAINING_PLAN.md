@@ -1,6 +1,10 @@
 # Training Consuela and Sonic - a plan
 
-**Status: C1 and S1 built (§407); the C3 and S4 rules signed (§462, §464); the rest is a plan for the owner.** Written 2026-11-02 at the
+**Status (2026-12-13, PROBLEMS.md through §888): C1 and S1 built (§407); C2
+measured on production's first three nights - the thresholds stand (§465);
+the C3 and S4 rules signed (§462, §464); Consuela's consolidation reworked
+to whole key sentences (§466-§467). Nothing later in the log moves a piece;
+the rest is a plan for the owner.** Written 2026-11-02 at the
 owner's request, after Phase 2 built Consuela (the housekeeper, §399-§402)
 and Sonic (the retriever, §403). PROBLEMS.md §406 records it. Each piece
 below says what it needs from the owner before it starts.
@@ -21,7 +25,7 @@ change in behaviour is measured before it is trusted**.
 | Already built | Where | Use in training |
 |---|---|---|
 | Nando's answer key, memory, examples, small model | `agents/training.py`, `agents/memory.py`, `category_examples.py`, `agents/nando_model.py` (§381-§387) | The pattern and much of the code |
-| Consuela's dedupe eval: 21 pairs built in code; passed with Haiku and Sonnet, 0 wrong merges | `agents/dedupe_eval.py` (§401) | The seed of a larger eval |
+| Consuela's dedupe eval: 21 pairs built in code at §401 (24 in `dedupe_eval.CASES` now), grown by C1 to at most `dedupe_cases.MAX_CASES` = 80 more; passed with Haiku and Sonnet, 0 wrong merges (104 cases on production, §465) | `agents/dedupe_eval.py`, `agents/dedupe_cases.py` (§401, §407) | The seed of a larger eval |
 | Consuela's report of every choice and merge, dry run included | `housekeeper.db` (`consolidations`, `merges`, `evals`) | Material for new eval cases and examples |
 | Sonic's counts: lookups, who chose them, empties, fallbacks | `agents/retriever.py` `STATS`, `/api/health` | The first measures |
 | The task table and nightly schedule | `agents/tasks.py`, `agents/netenyahu.py` | Where the training jobs run |
@@ -60,7 +64,8 @@ lets her dedupe leave its dry run.* **Built (§407)**: `agents/dedupe_cases.py`;
   runs - a few cents a run at today's size.
 
 **C2. Thresholds measured, not guessed.** The dedupe's similarity cut-offs
-(0.80 to be looked at, 0.90 for code to call two figures one fact) and the
+(0.80 to be looked at, 0.90 for code to call two figures one fact:
+`agents/dedupe.py` `CANDIDATE_SIMILARITY`, `FIGURE_SIMILARITY`) and the
 hedge word list are tuned on C1's eval. Each proposed change is shown to the
 owner as before and after: wrong merges, missed repeats, pairs sent to a
 model.

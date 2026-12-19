@@ -1,6 +1,6 @@
 # One-command deploy: `render blueprint launch` (or point Render at this repo
-# and it reads this file). Chosen because it deploys from a Dockerfile and
-# redeploys on every push - which is the part that matters for a fast loop.
+# and it reads this file). Chosen because it deploys from a Dockerfile.
+# Production (`fam`) has autoDeploy: false and is deployed by hand (§762).
 # Production keeps nothing on Render's disk (§339): every store is in
 # Postgres (`DATABASE_URL`, POSTGRES.md), kept audio and pictures are in R2
 # (AUDIO_STORE.md), and the history archive is in MongoDB Atlas.
@@ -406,8 +406,9 @@ services:
       # one: GNEWS_PLAN=essential, TIINGO_PLAN=redistribution. Unset means free.
       - key: GNEWS_PLAN
         sync: false
-      # The live story pool's news source - what Made for you and What you
-      # missed draw on (Trending is GNews since §139, above). GDELT is keyless
+      # The live story pool's news source - what Made for you draws on when a
+      # story names something followed (What you missed is cached episodes
+      # only, §141; Trending is GNews since §139, above). GDELT is keyless
       # and measures what worldwide news is covering, including which
       # countries the coverage comes from. `python tools/stories_report.py`
       # against the running service is what says it is actually answering.

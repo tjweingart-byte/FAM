@@ -2119,6 +2119,28 @@ class Settings:
     # What a cold endpoint worker is assumed to cost until enough slow starts
     # have been measured to replace it (§329 measured ~73 s before §783).
     hybrid_cold_start_seconds: float = _env_float("HYBRID_COLD_START_SECONDS", 73.0)
+    # The pod watchdog (§965, docs/operations/POD_WATCHDOG_PLAN.md): with the
+    # hybrid on, a pod gone for POD_WATCHDOG_MINUTES (two witnesses) is
+    # replaced from the owner's template, the endpoint holding one warm worker
+    # meanwhile. The only code that writes to RunPod. Off by default.
+    pod_watchdog: bool = field(
+        default_factory=lambda: os.environ.get(
+            "POD_WATCHDOG", "0").strip().lower()
+        not in ("0", "false", "no", "off", ""))
+    pod_watchdog_minutes: float = _env_float("POD_WATCHDOG_MINUTES", 10.0)
+    pod_watchdog_cooldown_hours: float = _env_float("POD_WATCHDOG_COOLDOWN_HOURS", 6.0)
+    pod_bridge_hours: float = _env_float("POD_BRIDGE_HOURS", 12.0)
+    pod_template_id: str = field(
+        default_factory=lambda: os.environ.get("POD_TEMPLATE_ID", "").strip())
+    # RunPod's GPU type ids, tried in order (a v2 create takes one type).
+    pod_gpu_types: str = field(
+        default_factory=lambda: os.environ.get(
+            "POD_GPU_TYPES",
+            "NVIDIA GeForce RTX 3090,NVIDIA GeForce RTX 4090").strip())
+    # Only pods whose name starts with this are ever counted, made or ended.
+    pod_name_prefix: str = field(
+        default_factory=lambda: os.environ.get(
+            "POD_NAME_PREFIX", "fam-voice").strip())
     # Just-in-time voicing on a shared worker (§614): an episode waits while
     # its listener already has this many seconds of audio in hand, so the
     # worker serves somebody else, and an episode left part-way voices no
@@ -2312,8 +2334,8 @@ class Settings:
     # a burst throttles correct use. 0 switches it off.
     read_limit_per_window: int = _env_int("READ_LIMIT_PER_WINDOW", 60)
     # --- Public API -------------------------------------------------------
-    # Tier quotas. **Off by default, on in production** (§207: `render.yaml`
-    # sets `ENFORCE_QUOTAS=1` on `fam`; admin accounts are unlimited in
+    # Tier quotas. **Off by default and in production** (§519 turned them off;
+    # `render.yaml` sets `ENFORCE_QUOTAS=0` on `fam`; admin accounts are unlimited in
     # `app._tier`, and `/api/admin/plan` moves anyone else). The whole mechanism stays - tiers, limits, counters,
     # reservations, refunds, the refusal and the screen it raises - and
     # `ENFORCE_QUOTAS=1` turns it on in one place on the day the product
@@ -2499,9 +2521,9 @@ class Settings:
     it_agent: bool = field(
         default_factory=lambda: os.environ.get("IT_AGENT", "0")
         not in ("0", "false", "False", ""))
-    # Egan, the outreach agent (§580, `/admin/groups`). Waiting for the
-    # owner's signature on his rule book: until it is signed his calls are
-    # refused whatever this says, and the page composes in code.
+    # Egan, the outreach agent (§580, `/admin/groups`). His rule book was
+    # signed in §583 (manifest version 9); off until this and AGENTS are set,
+    # and while off the page composes in code.
     outreach_agent: bool = field(
         default_factory=lambda: os.environ.get("OUTREACH_AGENT", "0")
         not in ("0", "false", "False", ""))

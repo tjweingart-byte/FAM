@@ -3,16 +3,21 @@
 The myFAM row backed by an outside feed, and why it is a separate subsystem
 from live facts.
 
+> **As of 2026-12-13 (PROBLEMS.md §1-§888).**
+>
 > **Since PROBLEMS.md §139 the row is an *edition*.** Built at 05:00 and
-> 17:00 Eastern from GNews (`gnews.py`, `trending_bank.py`), ten stories,
-> with their ten episodes written into the shared cache before anybody taps.
+> 17:00 Eastern from GNews (`gnews.py`, `trending_bank.py`), ten stories
+> (`TRENDING_BANK_SIZE`), with their ten episodes written into the shared
+> cache before anybody taps; each slot also writes the eight Start here
+> questions ahead (`STARTUP_WRITE_AHEAD`, §174). The rail shows eight of them
+> (`topics.SECTION_SIZE`) and has no View more (§803).
 > GNews is the only source - there is no fallback. **The live pool never
 > reaches this row**: it is Made for you's, and with no edition Trending is
 > empty and says why. See **The trending bank** at the end of this file.
 
 > **Since PROBLEMS.md §102 this registry is one source among several rather
-> than the row's whole supply.** myFAM's two outward-facing rails are now fed
-> by the story pool (`stories.py`, `MYFAM.md`), which sweeps four live sources
+> than the row's whole supply** (and since §139 it no longer reaches the
+> Trending row at all). Made for you is fed by the story pool (`stories.py`, `MYFAM.md`), which sweeps four live sources
 > and composes a title and an angle for each; `story_sources.TrendingRegistrySignals`
 > reads whatever `TRENDING_SOURCE` installed and hands it over as attention
 > signals. Everything below still holds - the contract a source keeps, the
@@ -25,8 +30,8 @@ from live facts.
 
 | row | key | answers | comes from |
 |---|---|---|---|
-| **Trending** | `world_trending` | what is the world talking about | `trending.py` → an outside feed |
-| **What FAM can't stop listening to** | `most_played` | what are *FAM's* listeners playing | `topics.rank_most_played` → the event log |
+| **Trending** | `world_trending` | what is the world talking about | `trending_bank.py` → GNews (§139; `trending.py`'s registry before it) |
+| **Most played episodes today** | `most_played` | what are *FAM's* listeners playing, last 24 hours (§181) | `topics.rank_most_played` → the event log |
 
 The second already existed under the key `trending`, which is why it was
 renamed: it was always FAM's own popularity, never the world's.
@@ -45,7 +50,7 @@ signals, so they are two rows.
 
     trending     "what is the world paying attention to"
                  no entity, no status
-                 minutes of freshness
+                 hours of freshness (an edition twice a day, §139)
                  changes what is OFFERED
 
 Forcing trending through `LiveSource.resolve/fetch` would mean inventing a fake
@@ -182,8 +187,10 @@ judge whether generated tiles belong beside the hand-written ones.
 
 ## Status
 
-**No real source is connected.** The row is empty and says so. That is not a
-statement about the world.
+**No registry source is shipped** (`TRENDING_SOURCE` is empty by default).
+Since §139 the Trending row does not depend on it: the row is the GNews
+edition below, and with no `GNEWS_KEY` it is empty and says so. That is not
+a statement about the world.
 
 ---
 
@@ -207,9 +214,10 @@ hottest ones and under **each region's own press** (`gdelt.discover`,
 `geography.GDELT_SOURCES`), groups the headlines into the actual stories
 (`news_clusters`), and counts the distinct outlets running each - the
 popularity the row is ranked on. Every story knows where it is trending
-(`geography.scope_for`): worldwide, a region, or a country. The rail keeps
-two of its four places for the listener's own part of the world and "View
-more" groups everything by place (`topics.rank_world`, `trending_groups`).
+(`geography.scope_for`): worldwide, a region, or a country. Since §139 the
+Trending row reads the GNews edition rather than this pool; `rank_world`
+still keeps up to `WORLD_LOCAL_SLOTS` (2) of its eight places for the
+listener's own part of the world, and there is no View more (§803).
 `GdeltTrendingSource` below is the older registry feed and still templates
 themes; it is what `TRENDING_SOURCE=gdelt` installs, and the story pool no
 longer depends on it.
@@ -226,8 +234,9 @@ section once said was deliberately not taken. One background job
 15-minute GKG 2.1 file into a 24-hour copy on the data disk
 (`GDELT_EXPORT_DB`), and every GDELT reader asks that copy. The DOC API allowed
 one request per five seconds per address, Render's address is shared, and on
-1/10 384 of 384 requests failed; the export files cost ~200 requests a day
-whatever the traffic. The registry feed still measures a fixed list of themes;
+1/10 384 of 384 requests failed (measured, §211); the export files cost ~200
+requests a day whatever the traffic (estimate: 96 fifteen-minute files a day,
+plus a poll of GDELT's update list for each). The registry feed still measures a fixed list of themes;
 open-ended discovery from the copy is the story pool's job (above).
 
 ## What is still templated
@@ -270,14 +279,14 @@ one background job, and the sweep reads the local copy.)*
 | | |
 |---|---|
 | When | 05:00 and 17:00, `America/New_York` (`TRENDING_BANK_HOURS`, `TRENDING_BANK_TIMEZONE`). A named zone, so 5am survives daylight saving. |
-| From | GNews `top-headlines`: one call per category worldwide, one per country (`GNEWS_CATEGORIES`, `GNEWS_COUNTRIES`), then one `search` per leading candidate to count how widely it runs (`GNEWS_CORROBORATE`). About 26 requests an edition. |
+| From | GNews `top-headlines`: one call per category worldwide, one per country (`GNEWS_CATEGORIES`, `GNEWS_COUNTRIES`), then one `search` per leading candidate to count how widely it runs (`GNEWS_CORROBORATE`). 26 requests an edition with the `config.py` defaults: 9 categories + 5 countries + 12 searches. |
 | Ranked on | how many articles run it (`totalArticles`, log-scaled), how many top-story feeds lead with it, and how high. At most three from one section. |
 | Holds | `TRENDING_BANK_SIZE` stories (10), composed into tiles by `stories.compose` exactly as the pool's are. |
-| Writes | one episode per story, at `TRENDING_BANK_MINUTES` (2, the myFAM default), into the shared script cache under `pipeline.key_for` - the key a tap computes - kept for as long as the edition can be on the row (`TRENDING_BANK_MAX_AGE_HOURS`, 36) plus an hour. |
-| Shown | by the Trending rail and its "View more", through `topics.world_inventory` - and nothing else: with no edition the row is empty and says why, never filled from the live pool. |
-| Kept apart | GNews is called only by `trending_bank`; the live pool (BALLDONTLIE's sports on demand while a followed game is on and Finnhub every two hours since §191; GDELT and Polymarket every two hours since §156) never spends a GNews request, and a test scans the modules to keep it so. |
+| Writes | one episode per story, at `config.BROWSE_MINUTES` (1.5, the myFAM length, §147), into the shared script cache under `pipeline.key_for` - the key a tap computes - kept for as long as the edition can be on the row (`TRENDING_BANK_MAX_AGE_HOURS`, 36) plus an hour. |
+| Shown | by the Trending rail (eight tiles, no View more since §803), through `topics.world_inventory` - and nothing else: with no edition the row is empty and says why, never filled from the live pool. |
+| Kept apart | The live pool (BALLDONTLIE's sports on demand while a followed game is on and Tiingo every two hours since §191; GDELT and Polymarket every two hours since §156) never spends a GNews request, and a test scans the modules to keep it so. The only other GNews asker is the watcher (`watch.py`, §712), and since §848 it spends inside the same day's allowance only after Trending's reserve (`GNEWS_TRENDING_RESERVE` = 80: three editions of 26, the day's two and one rebuilt; `trending_bank.gnews_room_outside`, `GNEWS_OUTSIDE`). |
 | Order | Heard stories still become follow-ups (`trending_for`); order is still popularity and the listener's country (`rank_world`). |
-| Stored | `TRENDING_BANK_DB` on the mounted disk, with the GNews request ledger (`GNEWS_DAILY_REQUESTS`). |
+| Stored | `TRENDING_BANK_DB` on the mounted disk, with the GNews request ledger (`GNEWS_DAILY_REQUESTS`: 90 by default, under the free plan's 100; set to 950 on production under Essential's 1,000, §848). |
 
 **No fallback, at the owner's direction.** GNews is the only source; if it
 cannot answer, the fix is the plan, not a second source. A failed build
@@ -288,18 +297,20 @@ the row says "FAM isn't connected to a live news source yet"; a slot that
 failed only for want of a key is built the moment one is set.
 
 **The one rule it bends, at the owner's direction.** `cache.ttl_for` gives a
-news episode fifteen minutes (`CACHE_TTL_VOLATILE`), which would expire a
-5am edition before anybody woke. A bank episode keeps for as long as its
+volatile news episode two hours (`CACHE_TTL_VOLATILE` = 7200; fifteen
+minutes when this was written), which would expire a 5am edition before most
+people woke. A bank episode keeps for as long as its
 edition can be shown - normally until the next edition replaces it, and up
 to 36 hours if a build fails and the old edition stays up.
 It still never keeps a score in progress, and never writes ahead a question
 whose answer is a result (`outcome_dependent`) - that tile is offered and
 the tap writes it.
 
-**The two inventories do not cross.** Made for you and What you missed read
-the live pool (GDELT, BALLDONTLIE, Finnhub, Polymarket, every fifteen
-minutes) and never the bank; Trending reads the bank and never the pool; and
-GNews is spent by the bank alone.
+**The two inventories do not cross.** Made for you reads the live pool
+(GDELT, BALLDONTLIE, Tiingo, Polymarket, on the intervals above) and never
+the bank; What you missed holds cached episodes only (§141); Trending reads
+the bank and never the pool; and GNews is spent by the bank first and the
+watcher only from what the reserve leaves (§848).
 
 **Operating it.** `python tools/trending_bank.py` prints the schedule and the
 edition; `--verify` makes one real GNews request; `--dry` collects and ranks

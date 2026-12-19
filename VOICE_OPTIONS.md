@@ -2,7 +2,13 @@
 
 > History. Piper has since been deleted outright; Chatterbox is the only
 > voice, and without it FAM plays a placeholder tone and says so (`README.md`,
-> `RUNPOD_PRODUCTION.md`).
+> `RUNPOD_PRODUCTION.md`). Hosted voices are ruled out (`CLAUDE.md`,
+> `[op-voice]`), so the hosted rows below are not options. Two premises below
+> have also moved (2026-12-13): the voice is no longer free per play - it
+> runs on a rented GPU (`REMOTE_VOICE.md`; one always-on worker, about $14 a
+> day on RunPod's bill, §784) - and a script costs about a cent or two, not
+> ~$0.03 (`docs/FINANCIAL.md`). The per-episode table keeps its 2026 list
+> prices and its old $0.03 script, so read its last column as history.
 
 Piper's problem is that it sounds flat. That is still true and still worth
 fixing. But the first attempt at fixing it failed on something else entirely,
@@ -49,7 +55,8 @@ Here is what each option does to that premise, per 3-minute episode:
 | Google Chirp3 HD / Polly generative / Deepgram Aura-2 | $30 | $0.078 | $0.108 | 3.6x |
 | ElevenLabs Flash / Cartesia Sonic | $50 | $0.131 | $0.161 | 5.4x |
 
-Prices as published in 2026; verify before committing to one.
+Prices as published in 2026 (not re-checked 2026-12-13); verify before
+committing to one.
 
 **Read the last column, not the third.** The best-sounding hosted voices make
 the audio *more* expensive than the writing - five times the script cost - and

@@ -1,7 +1,7 @@
 """A standalone page for looking at the loading screen.
 
-The screen only exists while an episode is being written, which on a cache
-hit is 450ms and against fixtures is less. That is correct behaviour and
+The screen only exists while an episode is being written; a replay shows
+all five done and starts at once, and against fixtures it is gone sooner. That is correct behaviour and
 useless for judging how it looks, so this lifts it out and holds it still.
 
 Everything here is *extracted* from static/index.html rather than copied:
@@ -125,15 +125,16 @@ def build() -> str:
   <div class="controls" id="controls">
 {buttons}
       <button onclick="walk()">Play a real-looking wait</button>
-      <button onclick="flash()">Show a cache hit (450ms)</button>
+      <button onclick="flash()">Show a replay</button>
   </div>
 
   <div class="note">
     Each circle is checked off when the server says that step has finished
-    (<b>PROBLEMS.md §148</b>), and each is on screen for at least two seconds,
-    so a slow step reads as slow and a fast one still reads. The real-looking
-    wait uses uneven step times on purpose. A replay has nothing to write: it
-    shows all five done and lasts 450ms.
+    (<b>PROBLEMS.md §148</b>), and each is on screen for at least two seconds -
+    the first for half a second (<b>§263</b>) - so a slow step reads as slow
+    and a fast one still reads. The real-looking wait uses uneven step times on
+    purpose. A replay has nothing to write: it shows all five done and starts,
+    never held.
   </div>
 
 <script>
@@ -179,8 +180,8 @@ def build() -> str:
     }});
   }}
 
-  // What a replay actually looks like: all five done, held to the floor, and
-  // cleared. Anything shorter is the flash the floor exists to prevent.
+  // What a replay looks like: all five done, then cleared as its audio
+  // starts. Nothing holds it; the 450ms here only keeps it visible to judge.
   function flash(){{
     stopWalk();
     el.classList.remove("active");

@@ -2730,6 +2730,13 @@ async def place(store: "CategoryStore", subjects: list[str],
     if not subjects or not settings.categories_place:
         return 0
 
+    import metering
+
+    why = metering.model_refusal(settings.categories_model)
+    if why:
+        log.warning("category placer: CATEGORIES_MODEL refused (%s); "
+                    "nothing is placed", why)
+        return 0
     facets = sorted(_facet_slugs())
     try:
         client = build_async_client(credentials.active("ANTHROPIC_API_KEY"))

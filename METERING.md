@@ -1,5 +1,9 @@
 # What each listener costs
 
+*Checked against the code 2026-12-13 (PROBLEMS.md up to §888). The costs
+themselves - per episode, per listener, by audience - are in
+`docs/FINANCIAL.md` section 0; this file is how they are recorded.*
+
 Anthropic bills this organisation. The search vendors bill their keys. The GPU bills by the
 hour. **None of them can say which listener produced which request** — so if
 that question is not answered at the moment of spend it cannot be answered
@@ -28,8 +32,10 @@ It prints four things in this order, and the order is the argument.
 ### 1. What was billed — real, marginal, per listener
 
 Claude tokens (input, output, cache reads and writes at the published
-multipliers) and web searches (Parallel, Perplexity), from the providers' own usage figures rather
-than estimated from the script. A word count could have guessed output tokens;
+multipliers, less the Batch API's half off where a call was batched -
+`batch_discount`) and web searches (Parallel, Perplexity), from the providers' own usage figures rather
+than estimated from the script. Calls to the flat-rate live-data providers
+(sports, markets) are counted apart (`live_calls`, `live_usd`). A word count could have guessed output tokens;
 it could never have seen the prompt, the examples, an evidence packet, or a
 cache read — and it would have been wrong in the direction that flatters the
 bill.
@@ -48,15 +54,22 @@ fraction of a search-heavy one.
 
 ### 3. What the machine costs anyway — fixed, and nothing to do with listeners
 
-Chatterbox runs in-process on a GPU that costs the same whether it is
-synthesising or idle. Two consequences, both counterintuitive:
+Chatterbox runs on a RunPod worker, not in this process. An always-on
+(active) worker costs the same whether it is synthesising or idle - measured
+at $13.75-14.00 a day for one (§784) - and a flex worker beside it bills per
+second while it works. Two consequences, both counterintuitive:
 
 * **Marginal audio cost is small but not nothing.** Chatterbox synthesises at
-  ~4.6× realtime (§75), so a three-minute episode is about 39 seconds of card —
-  under a cent at the default $0.69/h. (This used to say ~330× and $0.0001: the
-  old CPU voices' speed, which left every GPU figure ~70× low until §207.) It is
-  why prefetch warms text and never audio, and why cached episodes keep their
-  audio (§132).
+  ~2.75× realtime on the 16 GB card (an estimate, §651; the 4090 measured
+  4.6×, §75), so a three-minute episode is about 65 seconds of card — about a
+  cent at the default $0.58/h (65 s × $0.58 ÷ 3,600 ≈ $0.0105; §966). (This
+  used to say ~330× and $0.0001: the old CPU voices' speed, which left every
+  GPU figure ~70× low until §207.) It is why cached episodes keep their audio
+  (§132), and why anything voiced ahead - the editions and, since §783,
+  prefetch's scripts - is voiced only in the always-on worker's idle time
+  (§610), where it costs no extra GPU. Both defaults are the 24 GB card's;
+  production has run on 16 GB cards since §651 (~2.5-3× realtime, an
+  estimate), so re-measure with `verify_voice.py` and set them.
 * **The real GPU cost is a floor that exists before the first listener.** It is
   reported beside the marginal total and **never folded into a per-listener
   average**, because an average that includes it says more about how many
@@ -143,13 +156,17 @@ anyone who can read the file has already won.
 
 `accounts` carries a `plan` column, default `free`.
 
-There is still no payment route. Since §207 an admin moves an account with
+Payment is built (§656, §657): Stripe on the web and Apple in-app purchase
+on the iPhone (`billing.py`, `apple_iap.py`), whose signed events raise an
+account to `plus` while its subscription, or a FAM-plan seat, is live
+(Student, Single and the FAM plan are all `plus`). Since §207 an admin also
+moves an account with
 `POST /api/admin/plan {"who": email | phone | id, "plan": ...}`, which calls
 `ACCOUNTS.set_plan`; the plans are `entitlements.TIERS` — `free`, `plus`,
 `unlimited` — and admin accounts are `unlimited`. `paid` is the legacy name for
 `plus` (`entitlements.LEGACY_TIERS`), still accepted and normalised. The column
-exists so the split is available from the day something does take payment,
-rather than being backfilled out of a log that never recorded it.
+existed before payment did, so the split is there from the first paid day
+rather than backfilled out of a log that never recorded it.
 
 The plan is **stamped on each row at write time**. Someone who upgrades on the
 20th did not cost paid-plan money on the 5th, and joining to today's plan would
@@ -165,15 +182,16 @@ number that excluded most of them.
 
 | variable | default | what it changes |
 |---|---|---|
-| `METERING_DB` | `metering.db` | where the ledger lives. **Not regenerable** — pin it to the mounted disk, as both Dockerfiles do |
+| `METERING_DB` | `metering.db` | where the ledger lives. **Not regenerable** — in Postgres wherever `DATABASE_URL` is set (production, §243, `data_path`); otherwise pin it to the mounted disk, as both Dockerfiles do |
 | `FAM_ADMIN_TOKEN` | unset | gates `/api/usage`; unset means the endpoint 404s |
 | `FAM_ADMIN_ACCOUNTS` | unset | the accounts (email, phone or listener id) that are admins while signed in - `/admin`, the live tracker, and every admin endpoint (PROBLEMS.md §150) |
-| `GPU_USD_PER_HOUR` | `0.69` | RunPod serverless flex, 24 GB class. An active worker (~0.47) or a pod is cheaper |
-| `SYNTHESIS_REALTIME_FACTOR` | `4.6` | how much faster than realtime Chatterbox synthesises, measured on an RTX 4090 (§75; was 330, the old CPU voices', §207) |
+| `GPU_USD_PER_HOUR` | `0.58` | RunPod serverless, the 16 GB cards production runs on (§651): RunPod billed the always-on worker at $0.58/h, $13.75-14.00 a day (§784), and 24 × 0.58 = $13.92. It was 0.69, the 24 GB flex rate, until §966. A 16 GB pod is $0.25-0.28/h (§784) |
+| `SYNTHESIS_REALTIME_FACTOR` | `2.75` | how much faster than realtime Chatterbox synthesises. **An estimate**: the middle of §651's ~2.5-3x for the 16 GB cards (about 60% of a 4090's memory bandwidth). It was 4.6, measured on an RTX 4090 (§75), until §966, and 330 (the old CPU voices') until §207. `python verify_voice.py` on the card measures it |
 | `GPU_HOURS_PER_DAY` | `24` | hours the card is actually paid for |
 
 Rates live in `metering.PRICES`, checked against the published card on
-2026-10-08 (§227). Each Claude call is priced at its own model's rates as it
+2026-10-08 (§227) and again on 2026-12-13 (unchanged: Haiku 5.5 $0.10 / $0.50,
+Sonnet 5 and 5.5 $2 / $10, Opus 5.5 $4 / $20 per million tokens). Each Claude call is priced at its own model's rates as it
 is recorded, because one episode's calls can run on different models (any
 `*_MODEL` set apart from `MODEL`); `CACHE_READ_PER_MTOK` holds the
 models whose cache reads are not a tenth of input. Update them there when the card changes; past rows keep what they
@@ -187,20 +205,26 @@ cost.
   `quotas.py` and `entitlements.py`, switched on by `ENFORCE_QUOTAS=1` — set on
   the production service from §207, set back to `0` there by §519 (everyone unlimited for now), off by default for local
   runs, tests and staging.
-* **It does not bill anyone.** There is no payment processor, no invoice, no
-  Stripe. `plan` decides limits, not charges.
-* **It does not track bandwidth.** 2.65 MB/min uncompressed per listener is a
-  real cost at scale (CLAUDE.md) and is not in these numbers. `audio_seconds`
+* **It does not bill anyone.** Charges are Stripe's and Apple's
+  (`billing.py`, `apple_iap.py`); `plan` is stamped here so cost can be split
+  by it, and decides limits once `ENFORCE_QUOTAS=1`.
+* **It does not track bandwidth.** A first play streams as Opus at 24 kbps
+  (~0.18 MB a minute, §237) and a replay is a signed R2 link with $0 egress
+  (`no-audio-files`), so it is small, but it is not in these numbers. `audio_seconds`
   is the quantity it would be computed from when there is a CDN bill to
   compare against.
-* **It does not see speculative spend.** Prefetch warms briefs before anybody
-  taps (PROBLEMS.md §105), and that spend belongs to no listener by
-  construction - attributing a shared warm to whoever was browsing would be
-  the same mistake as putting a listener id near the cache key. It is bounded
-  and reported separately: `PREFETCH_DAILY_DOLLARS`, and the budget block
-  `/api/health` prints. A month reconciled against the invoice has to add the
-  two.
+* **It does not put speculative spend on a listener.** Prefetch warms briefs
+  and, with `PREFETCH_LEVEL=script` (production, §568), whole scripts before
+  anybody taps (PROBLEMS.md §105); the editions write ahead for everyone. That
+  spend belongs to no listener by construction - attributing a shared warm to
+  whoever was browsing would be the same mistake as putting a listener id near
+  the cache key. Since §481 every Claude call is still counted in the day's
+  spend by its source (`provider_usage.spend`, /admin "Claude's spend, by what
+  spent it"), and the ahead writers' dollars are kept in `ahead_spend` under
+  one budget (`AHEAD_DAILY_DOLLARS`, §568). A month reconciled against the
+  invoice adds those to this ledger.
 * **It has never run against a real bill.** Every figure in this document comes
   from the published rate card and a synthetic ledger. The first month of real
-  usage should be reconciled against the Anthropic, Parallel and Perplexity invoices, and this
-  file corrected where they disagree.
+  usage should be reconciled against the Anthropic, Parallel, Perplexity and
+  RunPod invoices, and this file corrected where they disagree. RunPod's bill
+  has been read once (§784): $13.75-14.00 a day with one always-on worker.

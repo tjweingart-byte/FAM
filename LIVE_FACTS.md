@@ -1,5 +1,11 @@
 # Live facts — rapidly changing information
 
+> **As of 2026-12-13 (PROBLEMS.md §1-§888).** Sports are BALLDONTLIE's and
+> markets Tiingo's, each switched on by its key (see **Configured
+> providers**); weather is NWS then Open-Meteo (`LOCAL_NEWS_AND_WEATHER.md`).
+> The first half of this file is the seam as designed in §88-§93 and still
+> holds; where a number moved, it is the code's below.
+
 Everything about the subsystem that answers questions an article index is
 structurally too slow for: scores, prices, vote counts.
 
@@ -47,10 +53,14 @@ A closed vocabulary, in `live_facts.STATUSES`:
 
 | status | means | a result may be spoken? | cacheable? |
 |---|---|---|---|
-| `scheduled` | has not started | no | briefly (30 min) |
-| `in_progress` | under way | **no** | **never** |
-| `final` | finished | yes | normally (24h) |
+| `scheduled` | has not started | no | the volatile window (`CACHE_TTL_VOLATILE`, 2h; 30 min until §173) |
+| `in_progress` | under way | **no** | **never** current (a game card's own episode: §859, below) |
+| `final` | finished | yes | the ordinary ceiling (`CACHE_TTL_SECONDS`, a week) |
 | `unknown` | nobody established it | **no** | volatile only |
+
+"Cacheable" here means *current* - served to a new request as the answer.
+Since §143 every episode is kept a week whatever its window, and replay
+surfaces play anything kept (`rule:cache-week`).
 
 Closed because downstream *switches* on it. A free string means a provider
 returning `"In Progress"`, `"live"` or `"1H"` silently misses every comparison
@@ -77,8 +87,8 @@ rather than to a confident wrong tense.
 
 ## Freshness
 
-`MAX_AGE_SECONDS` per domain: sports 120s, markets 3600s (§266; was 300s), elections 1800s. With the market closed (Finnhub's own status), a closing price stays fresh up to 96h and is said as the last close (§267). One
-universal threshold would be wrong for at least two of the three — a score is
+`live_facts.MAX_AGE_SECONDS` per domain: sports 120s, markets 3600s (§266; was 300s), elections 1800s, weather 18h (§194). With the market closed (since §418 the session is computed by `tiingo.session`; Finnhub's own status before that), a closing price stays fresh up to 96h and is said as the last close (§267). One
+universal threshold would be wrong for at least two of the domains — a score is
 stale in two minutes, a vote count published in hourly batches is not.
 
 Checked in code before the writer sees anything. A timestamp the model is
@@ -118,10 +128,12 @@ domain, so the question does not turn on a live state.
 `cache.ttl_for(query, *, live_status, outcome_dependent, recency_days)`.
 **Zero means do not cache.** Precedence, most authoritative first:
 
-1. **Live status.** `in_progress` → 0. `scheduled` → 30 min. `final` → normal.
-2. **`outcome_dependent`** → volatile (15 min). *This is the half that works
-   with no provider configured, and it is what actually fixes the reported
-   bug today.*
+1. **Live status.** `in_progress` → 0. `scheduled` → volatile (2h).
+   `final` → normal. Weather → an hour (`WEATHER_TTL_SECONDS`, §194). A
+   sports `recap` or `update` that is not `final` → 0 (10.1 #3).
+2. **`outcome_dependent`** → volatile (`CACHE_TTL_VOLATILE` = 7200 s; 15 min
+   when this was written). *This is the half that works with no provider
+   configured.*
 3. **`recency_days <= 1`** → volatile.
 4. **The keyword list**, unchanged, as the floor for paths with none of the
    above (`EPISODE_INTELLIGENCE=0`, offline `write.py`, `seed_demo`).
@@ -132,9 +144,15 @@ misses is already written. `"Chiefs game"` has no volatile word in it and was
 cached for 24 hours; `"Chiefs"`, `"game"` and `"score"` would all have missed
 `"how is the match going"`.
 
-`in_progress` is uncacheable rather than briefly cached because `cache.recent()`
-is the Explore feed — a cached in-progress episode is not merely re-served, it
-is *published* as a finished episode.
+`in_progress` is never current rather than briefly current because
+`cache.recent()` fed the Explore feed — a cached in-progress episode was not
+merely re-served, it was *published* as a finished episode.
+
+**One reversal, for a game card's tap only** (§859, `cache.game_ttl`): the
+card's episode is written once per phase - a preview current until the
+start, a game under way current for `GAME_LIVE_CACHE_SECONDS` (900), a
+final for the ordinary ceiling. Decided by the scoreboard, never by the
+question's words.
 
 The volatility facts reach the write site on `ScriptNotes`, not on the plan:
 the caller holds the **unprepared** plan (`stream_sentences` rebinds it via
@@ -155,8 +173,10 @@ Resolutions cache separately and for an hour: a game id does not change.
 
 * A provider **never** prevents an episode. Everything is caught.
 * Per-provider timeout `LIVE_TIMEOUT_SECONDS` (1.5s), whole-lookup
-  `LIVE_TOTAL_TIMEOUT_SECONDS` (2.5s). This sits in front of the first word;
-  the one-sentence spec was amended once for EI and not again.
+  `LIVE_TOTAL_TIMEOUT_SECONDS` (2.5s); since §265 the lookup may run up to
+  `LIVE_PATIENT_SECONDS` (8s) while the search beside it is still running,
+  and past the evidence it is given only what is left of the ceiling. This
+  sits in front of the first word.
 * One provider failing does not stop the next being tried.
 * A failure outranks a missing provider in what gets reported — it is the more
   informative thing to tell the writer and the log.
@@ -199,6 +219,7 @@ Two rules, both in `prefetch.Prefetcher._warm`:
     LIVE_FAKE_SPORTS_STATUS=in_progress
     LIVE_TIMEOUT_SECONDS=1.5
     LIVE_TOTAL_TIMEOUT_SECONDS=2.5
+    LIVE_PATIENT_SECONDS=8.0          # while the search beside it still runs (§265)
     LIVE_CACHE_IN_PROGRESS_SECONDS=10.0
     LIVE_CACHE_SCHEDULED_SECONDS=300.0
     LIVE_CACHE_FINAL_SECONDS=900.0
@@ -278,12 +299,13 @@ that name reaches the prompt, the log and the health report.
 
 ## Status of this subsystem
 
-**No real provider is connected.** The architecture is ready for one; live
-world data is not available. `/api/health` says so, `tools/verify_live.py`
-says so, and the writer is told so on every live question.
-
-Do not describe FAM as supporting live scores until a real provider is
-configured and returning them.
+*Historical (§91):* this said "no real provider is connected". Since §135 a
+key is the switch, and BALLDONTLIE (sports) and Tiingo (markets) serve
+wherever their keys are set - see **Configured providers** below. A
+deployment without them is still told so on `/api/health`, by
+`tools/verify_live.py`, and in the writer's block on every live question.
+Nothing in this build container has made a real request to either (no keys
+here; not re-checked 2026-12-13).
 
 ---
 
@@ -309,8 +331,25 @@ score, both teams' records and places from the league's own standings, their
 last and next games, a Formula 1 weekend and a UFC card; player figures and
 injury reports are `balldontlie.PlayerReports` (§275), beside it.
 A lookup reads the sweep's card first (`balldontlie_scores.CARDS`): finding
-the game is free when the sweep listed it in the last ten minutes, and a
-score read off it is as old as the sweep.
+the game is free when the sweep listed it within `CARD_REUSE_SECONDS`
+(`MAX_AGE_SECONDS["sports"]` less 20 s = 100 s, §281), and a score read off
+it is as old as the sweep.
+
+**A named league has a scoreboard too** (§883). `live_route.leagues_in`
+routes a league named by its own words to `sports`, and
+`ScoreBoard.resolve` with no team gives the league (`<key>:league`): its
+finals of the last `RECENT_DAYS` (7), newest `RECENT_FINALS` (12) first, then
+the top `TABLE_TOP` (4) of its table, all as `final`. A team's lookup adds
+its `EARLIER_FINALS` (3) before the last.
+
+**Pages, not episodes** (§865-§876, §887). A game card opens its matchup
+page (`/api/live/matchup`, `matchup.py`; figures read inside the sports
+sweep, per team at most every `TEAM_SECONDS`, kept on Atlas where the
+archive is, §876); a price card opens its stock page (`/api/live/stock`,
+a month of daily closes read inside the Tiingo sweep, at most
+`STOCK_HISTORY_PER_SWEEP` (8) companies a sweep). Neither is ever read by a
+page from the provider, and neither writes an episode until its one button
+is pressed (`rule:player-no-autogen`).
 
 Added in PROBLEMS.md §91. **None has been verified against its live service
 from this build** — the container's egress proxy blocks every host below, so
@@ -407,7 +446,7 @@ wrong tense.
     BALLDONTLIE    status_state: scheduled -> scheduled, in_progress ->
                    in_progress, final -> final; anything else (postponed,
                    cancelled, ...) -> unknown
-    Finnhub        always unknown — a price is not an event
+    Tiingo         always unknown — a price is not an event
     Polymarket     always unknown — a forecast is not an event
 
 
@@ -435,10 +474,12 @@ The entity id carries its league (`nfl:game:9`) because a bare game id is
 meaningless without knowing which league issued it, and `fetch` gets only the
 entity.
 
-## Finnhub knows whether the market is open
+## The market's session changes the sentence
 
-One extra call per lookup, and it changes the sentence because it changes the
-fact:
+Written for Finnhub, which asked for the market's status with one extra call
+per lookup. Since §418 Tiingo has no status endpoint, so the session is
+computed (`tiingo.session`: the weekday session on the exchange's clock). It
+changes the sentence because it changes the fact:
 
 | session | the episode says |
 |---|---|
@@ -450,7 +491,7 @@ A closing price described as "is trading at" is a small lie a listener catches
 immediately — and `None` for an unknown session is reported as "most recently"
 rather than asserted either way.
 
-Its symbol resolution prefers ordinary common stock over the warrants, units
+Symbol resolution (`tiingo.pick_listing`) prefers ordinary common stock over the warrants, units
 and foreign listings that share a prefix, so "Apple" finds `AAPL` and not
 `AAPL.SW`. Never a guessed ticker: a hallucinated symbol returns somebody
 else's price, fresh and confident and wrong.

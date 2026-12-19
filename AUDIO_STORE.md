@@ -1,5 +1,9 @@
 # Kept audio in Cloudflare R2
 
+*As of 2026-12-13 (PROBLEMS.md §1-§888). Production runs with
+`AUDIO_STORE=r2`; its stores are in Postgres (§339), where kept audio would
+otherwise be database storage.*
+
 PROBLEMS.md §237. Kept audio is packed as Opus at 24 kbps and, with
 `AUDIO_STORE=r2`, lives in a Cloudflare R2 bucket - **and only there**
 (§293): `scripts.db` keeps each object's name, sentences and length, never
@@ -11,15 +15,19 @@ still packed as Opus.
 **Pictures share the bucket** (§330, `image_store.py`): profile and group
 photos, mix covers and category pictures under `images/`, which no
 lifecycle rule touches - FAM deletes one when no row names it. The rows keep
-`/api/image/...` paths; what was inline moves at boot
-(`tools/images_to_r2.py` counts what is left).
+`/api/image/...` paths; what was inline moves at boot, on fam-worker
+(`app._move_images_to_bucket`, 200 a batch; `tools/images_to_r2.py` counts
+what is left). Since §800 a picture is not sent through the server:
+`/api/image/...` and `/api/thumb/...` answer with a redirect to a signed R2
+link and R2 sends the bytes (`image_store.link`; `PICTURE_LINKS=0` sends
+bytes as before).
 
 ## What is kept, and for how long
 
 | Audio | Where | How long |
 |---|---|---|
-| Every episode, first week | `recent/` (Standard) | 7 days (`AUDIO_RECENT_DAYS`); the bucket deletes it at 8 as a backstop |
-| Saved, shared or vibed, after a week | `kept/` (Infrequent Access) | Until nobody holds it, checked daily |
+| Every episode, first week | `recent/` (Standard) | 7 days (`AUDIO_RECENT_DAYS`); the bucket deletes it at 8 as a backstop (`deploy/r2-lifecycle.json`, `maxAge` 691,200 s) |
+| Saved, shared or vibed, after a week | `kept/` (Infrequent Access after a day there) | Until nobody holds it, checked by the hourly sweep (`app._sweep_audio_forever`, on fam-worker, §795) |
 | Everything else, after a week | - | Deleted |
 
 The script is not affected: a script lives by its own rules, and a kept
@@ -67,7 +75,8 @@ episode's script is pinned for as long as its audio is kept.
 
 7. **Check `/api/health` → `audio`**: `store: r2`, `codec: opus`,
    `check.ok: true`, and after an hour a `sweep` with an `at`. Existing audio
-   is uploaded 200 rows per hourly sweep (`sweep.uploaded`). After a few
+   is uploaded 200 rows per hourly sweep (`sweep.uploaded`,
+   `cache._upload_strays`). After a few
    replays, `links.issued` grows and `links.fallbacks` stays near 0; if
    fallbacks match issued, the CORS policy is missing an address.
 
@@ -76,8 +85,8 @@ episode's script is pinned for as long as its audio is kept.
 A first play streams through the server as it is voiced. A **replay** -
 any play of an episode whose audio is already kept - is answered with a
 link to its file in R2, signed for `AUDIO_LINK_SECONDS` (300), and the
-player reads the file itself: R2 charges nothing to send it, where Render
-charges $0.15 a GB. Sign-up, plan limits, the play and the ledger are all
+player reads the file itself: R2 charges nothing to send it, where Render charges $0.15 a GB (Render's list price as first
+written here, not re-checked 2026-12-13). Sign-up, plan limits, the play and the ledger are all
 applied before the link is made. `AUDIO_LINKS=0` turns it off. Older
 installed clients never ask for a link and keep streaming.
 
@@ -96,10 +105,16 @@ already written keep playing.
 
 ## What it costs
 
-At 0.36 MB per two-minute episode, 10,000 new episodes a day kept a week is
-about 25 GB in `recent/`, roughly $0.38 a month, with uploads and reads inside
-R2's free operations at that volume. Reading back out is free - by the server
-or, for a replay, by the listener's device (§252) - except that Infrequent
-Access (`kept/`) charges $0.01 per GB read. Kept audio costs $0.01 per GB a
-month, with a 30-day minimum per object. Prices are list prices;
-check Cloudflare's R2 pricing page.
+An **estimate**. Opus at 24 kbps (`AUDIO_OPUS_BITRATE` = 24,000, code) is
+24,000 / 8 = 3,000 bytes a second, 0.18 MB a minute, so 0.36 MB per
+two-minute episode. 10,000 new episodes a day kept a week is 10,000 × 7 ×
+0.36 MB ≈ 25 GB in `recent/`; at R2 Standard's $0.015 per GB a month that is
+25 × 0.015 ≈ $0.38 a month, with uploads and reads inside R2's free
+operations at that volume. Browse episodes are now shorter - keyed at 1.5
+minutes and measured at 67 s on average (§882) - so at 0.2 MB each the same
+10,000 a day is about 14 GB and $0.21. Reading back out is free - by the
+server or, for a replay, by the listener's device (§252) - except that
+Infrequent Access (`kept/`) charges $0.01 per GB read. Kept audio costs $0.01
+per GB a month, with a 30-day minimum per object. These are Cloudflare's list
+prices as first written here (§237), not re-checked 2026-12-13; check R2's
+pricing page.

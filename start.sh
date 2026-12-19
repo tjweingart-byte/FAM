@@ -92,7 +92,7 @@ say "Ready"
 from config import settings
 from tts import default_voice, list_voices
 
-print(f"  Episodes written by : {settings.model}")
+print(f"  Episodes written by : {settings.writer_model}")
 print(f"  Default voice       : {default_voice()}")
 print( "  Voices you can pick :")
 for v in list_voices():
@@ -101,20 +101,18 @@ PYEOF
 
 cat <<EOM
 
-  Open  http://localhost:${PORT}  - it should open by itself in a moment.
+  Open  http://localhost:${PORT}/app  - it should open by itself in a moment.
 
-  To hear the same episode in a different voice:
-    search for something, wait for it to play, then tap the pill under
-    the play button -> Voice. The words are identical - only the speaker
-    changes, and it costs no extra Claude call.
+  To pick a voice: on search, tap the Voice bubble under the bar before
+    you send. The player never changes the voice (§693).
 
   Press Control-C to stop.
 
 EOM
 
 ( sleep 2
-  if command -v open >/dev/null 2>&1; then open "http://localhost:${PORT}"
-  elif command -v xdg-open >/dev/null 2>&1; then xdg-open "http://localhost:${PORT}"
+  if command -v open >/dev/null 2>&1; then open "http://localhost:${PORT}/app"
+  elif command -v xdg-open >/dev/null 2>&1; then xdg-open "http://localhost:${PORT}/app"
   fi ) >/dev/null 2>&1 &
 
 exec "$PY" -m uvicorn app:app --host 0.0.0.0 --port "$PORT" --workers 1

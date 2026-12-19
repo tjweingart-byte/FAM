@@ -345,9 +345,15 @@ async def claude_screen(prompt: str) -> Optional[list]:
     """One call for the batch. None for every way it can fail - no key, a
     timeout, a refusal, unreadable JSON - and then nothing is screened."""
     import credentials
+    import metering
     from anthropic_client import build_async_client
     from config import settings
 
+    why = metering.model_refusal(settings.category_screen_model)
+    if why:
+        log.warning("category screen: CATEGORY_SCREEN_MODEL refused (%s); "
+                    "the batch waits", why)
+        return None
     try:
         client = build_async_client(credentials.active("ANTHROPIC_API_KEY"))
         response = await asyncio.wait_for(

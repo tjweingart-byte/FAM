@@ -14,16 +14,16 @@ Every word on these screens - the notice, the reasons, the "we review within
 24 hours" - is the server's, so the app and the web cannot say different
 things.
 
-**Status: written, not yet compiled.** The session that wrote it ran on Linux
-with no Swift toolchain (the download was blocked), so the first `swift build`
-happens on a Mac. `tests/test_ios_safety_contract.py` checks, in CI, that every
+**Status (2026-12-13): in the app.** Written on Linux (§222-§223) and first
+compiled on a Mac; `ios/FAM/project.yml` links it as a local package, so the
+iOS workflow compiles it with the app on every change. `tests/test_ios_safety_contract.py` checks, in CI, that every
 path here is a route and every field these types decode is in the server's
 answer - the part a compiler could not check anyway.
 
 ## Wiring it into the app
 
-There is no Xcode project in this repository yet (`IOS_APP.md`: the
-lock-screen audio spike comes first). When there is:
+Done in `ios/FAM` (the package is listed under `packages:` in
+`ios/FAM/project.yml`). The steps, as they were followed:
 
 1. **File > Add Package Dependencies > Add Local...**, pick `ios/FAMSafety`.
 2. Make one `SafetyAPI` with the server, `ios/<version>+<build>`, and the
@@ -37,7 +37,8 @@ lock-screen audio spike comes first). When there is:
    `consent.forget()`, then `if await consent.ensure() { retry }` - the web's
    `onGenerationFailed` does exactly this.
 6. Add **Report** to the ⋯ of a comment, a chat, a profile, a story vibe, the
-   player and the Explore reel (`ReportSheet` with the matching
+   player and an Explore card - the Explore reel is gone, `explore-reel` -
+   (`ReportSheet` with the matching
    `ReportSubject`); remove the item when the receipt says `hidden`.
 7. Add **Block** to a profile, a chat and a story (`.blockConfirmation`).
 8. Put `PrivacyAndSafetySection` in Settings.
@@ -50,5 +51,5 @@ lock-screen audio spike comes first). When there is:
    or Google that may create an account too. After sign-in, read
    `terms` from `GET /api/v1/consent`; when `accepted` is false, show a sheet
    with the same box and `POST /api/v1/consent {"scope":"terms","allow":true,
-   "version": terms.version}` (the web's `checkTerms`). No Swift for this
-   yet - it belongs with the sign-up screen, which is not in this package.
+   "version": terms.version}` (the web's `checkTerms`). The Swift for this
+   is in the app's sign-up screen (`ios/FAM`), not in this package.

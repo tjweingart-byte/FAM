@@ -663,6 +663,7 @@
   packet exists *before the first sentence*, so keeping it only in the cache
   meant a panel that could not appear until the episode had finished.
 <!-- rule:provenance-all-paths -->
+> **Current (PROBLEMS.md §258, §279; recorded in §970):** there is no Exa packet - §258 replaced Exa with Parallel and Perplexity, and §279 removed the last of it from the code. Provenance is built from the search packet, whichever rung of `research.ladder()` answered (Perplexity, Parallel, GDELT; `provenance.from_results`, which records the rung as the retriever), the archive recall, the Wikipedia and Wikidata reference (`from_reference`, §278), a town's local news, the live lookups - scores, players and the forecast (`from_live`) - and attachments (`from_attachments`).
 - **Every way an episode is researched records who it read.** *(§107.)*
   Provenance is built from the Exa packet, the GDELT packet, live facts and
   attachments - which since §135 is every way there is. §107's
@@ -2919,6 +2920,20 @@
   and says so on every tab. Anything that reports readiness must perform the
   real action, not confirm that it was configured.
 <!-- rule:voice-address-discovered -->
+> **Current (PROBLEMS.md §965):** at the owner's direction (2026-12-18) one
+> module may write to RunPod: `pod_watchdog.py`, off unless `POD_WATCHDOG=1`
+> with the hybrid on. A pod gone for `POD_WATCHDOG_MINUTES` by two witnesses
+> (the lane does not answer; RunPod lists it not running, or the endpoint
+> answers from the same server) is replaced from `POD_TEMPLATE_ID`, the
+> endpoint held at one Active worker meanwhile (at most `POD_BRIDGE_HOURS`,
+> once per incident), and the old `POD_NAME_PREFIX*` pod is terminated only
+> after the new one registers ready at an address RunPod lists for it. One
+> replacement per `POD_WATCHDOG_COOLDOWN_HOURS` (kept in the database), never
+> a third pod, never on staging, nothing more on an answer it cannot read.
+> Everything else still never starts, stops, resizes or pays for a worker; a
+> test holds the other voice modules to reads. A worker with no reference
+> fetches it from the app (`/api/voice/reference`, the minimal record only).
+
 > **Current (PROBLEMS.md §793):** a check nobody answered (a timeout, no
 > connection) is not a worker saying no. It does not drop an endpoint whose
 > verification is inside `VOICE_VERIFY_TTL`, and it is a notice on /admin

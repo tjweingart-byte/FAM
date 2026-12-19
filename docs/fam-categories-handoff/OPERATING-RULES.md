@@ -2,6 +2,8 @@
 
 Status: proposal, 2026-12-08. This file is meant to live in the repo next to the tree and be kept current. It describes how nodes are named, created, matched and retired after the migration in `SPEC.md`.
 
+> **As of 2026-12-13:** in force in the code (PROBLEMS.md §826, §829; `CLAUDE.md` `tree-candidates`, `tree-reviewed`, `candidate-queue`): one resolver (`category_resolve.py`), nothing grows the tree on its own (`CATEGORIES_GROW=0`), an agent screens candidates and the owner decides (`category_screen.py`, /admin "Proposed categories"), the health checks on /admin (`category_health.py`), eight top-level categories rather than eleven. Not built: personal topics for unmatched follows (section 5, item 1; §826). The owner's names may hold short words, numbers and a tag's slug (§827, §834), which section 3's naming rules did not foresee.
+
 Each rule has a reason. If a rule has to bend for the code, change the rule here in the same commit and say why.
 
 ## The problem these rules fix

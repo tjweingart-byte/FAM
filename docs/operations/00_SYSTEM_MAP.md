@@ -12,35 +12,42 @@ FAM is one web server program plus a few rented services around it.
      |
      |-- branch "staging" --> Render: fam-staging   (the TEST copy: cannot spend money)
      |
-     |-- branch "Main" -----> Render: fam           (PRODUCTION: real listeners)
+     |-- branch "Main" -----> Render: fam           (PRODUCTION: real listeners. Deployed BY HAND:
+     |                           |                    a merge into Main waits for Manual Deploy)
+     |                           |-- Render: fam-worker  (production's background jobs; moves to
+     |                           |                    fam's version by itself after each deploy)
      |                           |-- Render Postgres     (the database: accounts, episodes, messages...)
      |                           |-- Cloudflare R2       (audio files and pictures)
-     |                           |-- MongoDB Atlas       (the history archive)
+     |                           |-- MongoDB Atlas       (the history archive, and the game pages' figures)
      |                           |-- Anthropic / Claude  (writes the episodes)
      |                           |-- research, news, sports, markets, weather services
      |
      |-- branch "Main" -----> RunPod: the voice      (turns scripts into speech on a GPU;
-                                                       rebuilt after every merge into Main)
+                                                       rebuilt by itself after every merge into Main)
 ```
 
 | Piece | In one sentence | You will use it to |
 |---|---|---|
 | **GitHub** | Where the code lives. The branch called `Main` is what production runs. | Move changes into `staging`, then `Main`. Undo changes. |
 | **Render `fam-staging`** | A test copy of FAM. You can open it in your browser like the real app, but it has no paid keys and the server cannot call outside services, so it cannot spend money. | Try out changes before production. |
-| **Render `fam`** | Production: the FAM real listeners use. | Watch deploys, roll back, change settings. |
+| **Render `fam`** (named **`FAM`** in the dashboard) | Production: the FAM real listeners use. Deployed by hand (PROBLEMS.md §762). | Deploy, watch deploys, roll back, change settings. |
+| **Render `fam-worker`** | Production's background jobs (Trending, the hourly tidy, the agents' rounds, audio clean-up, the waitlist's outbox), on a processor of their own so listeners are never kept waiting by them (§795). It follows `fam`'s version by itself (§844). | Check it is alive and on the same version. |
 | **Render Postgres** | Production's database. | Check it is healthy. You should almost never touch it. |
 | **RunPod** | Rents a GPU (a graphics card) to make the voice. | Check the voice when episodes go silent. |
 | **Cloudflare R2** | Stores audio files and pictures. | Check it when replays or pictures fail. |
-| **MongoDB Atlas** | Stores past news articles so episodes can mention earlier reporting. | Check it when the health page says the archive has errors. |
+| **MongoDB Atlas** | Stores past news articles so episodes can mention earlier reporting, and keeps the game pages' figures across deploys (§876). | Check it when the health page says the archive has errors. |
 | **Anthropic** | Claude. It writes every episode, and Claude Code writes FAM's code. | Ask Claude Code to make changes. Watch API spend. |
 
-**TODO(owner):** the exact names, on Render, of production's database and
-of any staging database, so the operator never opens the wrong one.
+Production's database was `fam-db` on 12.3, with 1 GB of memory and 5 GB
+of disk (PROBLEMS.md §763). **TODO(owner):** confirm that name, and name any
+staging database, so the operator never opens the wrong one.
 
 **How a change travels:** a Claude session pushes it to its own branch →
 you merge it into `staging` → Render updates `fam-staging` → you test →
-you merge `staging` into `Main` → Render updates production, and RunPod
-rebuilds the voice. [02_GITHUB.md](02_GITHUB.md) gives every step.
+you merge `staging` into `Main` → RunPod rebuilds the voice by itself →
+**you press Manual Deploy on `fam`** → production updates, and about two
+minutes later `fam-worker` follows it. [02_GITHUB.md](02_GITHUB.md) gives
+every step.
 
 ## A quick tour of the app
 
@@ -56,6 +63,7 @@ tile, Go Deeper, DailyFAM and creating a mix, messages, and Profile.
 | What you notice | Look at first | Then |
 |---|---|---|
 | The app does not load at all | Render `fam` | [10: The site is down](10_RUNBOOKS.md#the-site-is-down) |
+| Trending, the agents or audio clean-up have stopped, but the app works | Render `fam-worker` | [04: fam-worker](04_RENDER.md#fam-worker-the-background-jobs) |
 | The app loads, but nobody can sign in, or accounts look empty | The database | [10: Accounts missing](10_RUNBOOKS.md#accounts-look-missing-or-sign-in-fails-for-everyone) |
 | Episodes are a beeping tone, or stuck on "Generating the audio" | RunPod | [05_RUNPOD.md](05_RUNPOD.md) |
 | Every episode is the same canned sample | The Anthropic key setting is empty | [10: Sample script / episodes fail](10_RUNBOOKS.md#every-episode-is-the-same-sample-or-new-episodes-fail) |
@@ -68,17 +76,20 @@ tile, Go Deeper, DailyFAM and creating a mix, messages, and Profile.
 
 ## What the server does on a timer
 
-These run inside the production server. If the server is down, they do
-not run.
+Most of these run on `fam-worker`; the rest on `fam` itself (marked
+"fam"). If the service a job runs on is down, it does not run. The full
+list of what moved to `fam-worker` is `worker_role.WORKER_LOOPS` in the
+code.
 
 | When (US Eastern) | When (UTC, which Render's logs use) | What |
 |---|---|---|
-| 05:00 and 17:00 | 10:00 and 22:00 in winter; 09:00 and 21:00 in summer | Trending row rebuilt (from GNews); myFAM rows rebuilt |
-| 05:00 | 10:00 winter / 09:00 summer | Every active DailyFAM mix written (one played in the last 48 hours) |
-| Every 15 minutes | | World news files downloaded (GDELT) |
-| Every 2 hours | | Market prices, news story pool |
-| While a followed game is on | | Sports scores |
-| Every hour | | Old audio files tidied in Cloudflare R2 |
+| 05:00 and 17:00 | 10:00 and 22:00 in winter; 09:00 and 21:00 in summer | Trending row rebuilt (from GNews; fam-worker); myFAM rows rebuilt (fam) |
+| 05:00 | 10:00 winter / 09:00 summer | Every active DailyFAM mix written (one played in the last 48 hours) (fam) |
+| Every 15 minutes | | World news files downloaded (GDELT) (fam) |
+| Every 2 hours | | Market prices, news story pool (fam) |
+| Every 15 minutes while one of the covered leagues has a game on | | Sports scores (fam) |
+| Every hour | | Expired rows tidied out of the database; old audio files tidied in Cloudflare R2 (fam-worker) |
+| Every 5 minutes, if the agents are on | | Keith, the IT agent, checks for problems (fam-worker) |
 
 A failed Trending build is retried every 30 minutes, and the row keeps the
 last good edition for up to 36 hours. So **an empty Trending row at any
@@ -89,7 +100,7 @@ day and a half ([10 → Trending is empty](10_RUNBOOKS.md#the-trending-row-is-em
 
 | What | Address |
 |---|---|
-| Production app (this is `<production address>`) | **TODO(owner):** the public address, e.g. `https://familiarize.net`. (Render also gives it an `https://….onrender.com` address; use the public one.) |
+| Production app (this is `<production address>`) | `https://familiarize.net` (production's health page was read there on 12.10, PROBLEMS.md §844). The app itself is at `<production address>/app`; `/` is the website. (Render also gives it an `https://….onrender.com` address; use the public one.) |
 | Staging app (this is `<staging address>`) | Probably `https://fam-staging.onrender.com` (the load-test workflow uses it). **TODO(owner):** confirm. |
 | Health page | `<production address>/api/health` or `<staging address>/api/health` |
 | Admin page | `<production address>/admin` (asks for an admin email and password every time) |
