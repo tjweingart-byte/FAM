@@ -1,6 +1,7 @@
 # The loop
 
-The goal is one command here, and one tap on your phone.
+The goal is one command here, and one tap on your phone. As of 2026-12-13
+(through PROBLEMS.md §888).
 
 ## Every change
 
@@ -8,9 +9,19 @@ The goal is one command here, and one tap on your phone.
 ./dev.sh
 ```
 
-Runs the test suite, checks the interface parses, builds the phone preview,
-smoke-tests it in a real browser, then serves the app and prints **the address
-to open on your phone** — same wifi, real audio, real generation.
+Rebuilds the algorithm documents if they are stale, runs the test suite,
+checks the interface parses and is styled, checks speed leaves the voice
+alone, builds both phone previews, the share landing page and the
+loading-screen demo, drives them in a real browser, then serves the app and
+prints **the address to open on your phone** — same wifi, real audio, real
+generation. The app is at `/app`; the bare address is the website (§701).
+
+Counts, measured 2026-12-13: 564 test files (`ls tests/test_*.py | wc -l`),
+8,513 test functions (`grep -c 'def test_' tests/*.py`, summed) which
+parametrize into 10,157 collected tests (`pytest --collect-only -q`), and 117
+smoke behaviours (`grep -c '^        check(' tools/smoke_preview.py`). The tests
+run on every core when `pytest-xdist` is installed; §797 measured the suite at
+6 min 4 s on four cores (9,291 passed then). Not re-timed 2026-12-13.
 
 ```
   On this machine   http://localhost:8000/app
@@ -20,8 +31,8 @@ to open on your phone** — same wifi, real audio, real generation.
 Two shorter forms:
 
 ```sh
-./dev.sh check     # tests + checks, no server
-./dev.sh preview   # rebuild the preview file only
+./dev.sh check     # tests + checks + previews + browser smoke runs, no server
+./dev.sh preview   # rebuild the previews and run the smoke runs, no tests
 ```
 
 ## Showing the product (`./demo.sh`)
@@ -41,7 +52,8 @@ to start quietly broken; `./demo.sh --anyway` overrides that when you only want
 to look at the interface.
 
 Then it offers to seed, and prints where to press on each tab and what that
-proves.
+proves. (That printed tour still describes the old explore reel and tab
+names; `START_HERE.md` has the current one.)
 
 ### Seeding, and why a demo needs it
 
@@ -50,33 +62,37 @@ python tools/seed_demo.py --dry-run   # what it would write, spends nothing
 python tools/seed_demo.py             # 8 real episodes, 8 model calls, no audio
 ```
 
-**Explore cannot fill itself.** It replays episodes other listeners generated
-and refuses to generate — that guarantee lives in the pipeline, not in the
-interface's good intentions — so on a fresh database it is an empty reel no
-matter how much you open it (Explore is the exploreFAM pill now, not a tab,
-§203). myFAM's "Most played" rail has the same problem from the other
-direction: it holds plays only, and an empty log ranks nothing.
+**The crowd rows cannot fill themselves.** "Most played episodes today" on
+dailyFAM holds plays only, the episode library (the bookshelf on search,
+`/api/myfam/catalog`) lists other listeners' cached episodes, and myFAM's
+Explore cards are the Trending edition then today's most played. None of
+them generates anything, so on a fresh database they are empty however often
+you open them. (The old swiping Explore reel is gone from the app,
+`explore-reel`.)
 
 The seeder writes that history. It generates real scripts into the shared
-cache, records three other listeners having played them at plausible times
-across the last few days, and adds two echoes so an Explore card can say who
-sent it. It costs one model call per episode and no speech synthesis at all.
-Since §132 a played episode keeps its audio beside the script, but synthesis
-needs the GPU voice (Chatterbox runs at about 4.6× realtime, not in
-milliseconds), so a seeded episode is voiced the first time somebody plays it
+cache (8 by default, `--episodes`; at `BROWSE_MINUTES`), records other
+listeners (`demo_data.LISTENERS`) having played them at plausible times across
+the last few days, and adds vibes. It costs one model call per episode and no
+speech synthesis at all. Since §132 a played episode keeps its audio, but
+synthesis needs the GPU voice (Chatterbox measured about 4.6x realtime on an
+RTX 4090, §75; ~2.5-3x estimated on the 16 GB cards production uses, §651), so a seeded episode is voiced the first time somebody plays it
 and kept from then on.
 
 It **refuses to run without an API key**. The server happily falls back to a
 canned script, and a cache seeded with that looks exactly like a cache of real
-episodes until you press play, which is worse than an empty Explore.
+episodes until you press play, which is worse than an empty row.
 
-After seeding, "What FAM can't stop listening to" ranks immediately and leads
-with the episodes that are already written. "What your friends are listening
-to" stays empty until you follow somebody, and "Trending" is unaffected by the
-seed: since §139 it is its own GNews edition, ten stories written at 05:00 and
-17:00 Eastern, and it stays empty until `GNEWS_KEY` is set and an edition has
-run (`MYFAM.md`). Both are the feature working rather
-than a seed that failed, and both say which on the page.
+After seeding, "Most played episodes today" ranks immediately. "What your
+friends are listening to" stays empty until you follow somebody (it reads the
+follow graph and is empty rather than strangers), and "Trending" is unaffected
+by the seed: since §139 it is its own GNews edition, ten stories written at
+05:00 and 17:00 Eastern, and it stays empty until `GNEWS_KEY` is set and an
+edition has run (`MYFAM.md`). Both are the feature working rather than a seed
+that failed, and both say which on the page.
+
+`tools/wipe_demo_data.py` removes exactly what the seeder wrote, and never
+accounts, credentials or metering (`wipe-derived`).
 
 ## Three ways to look at it, and what each one proves
 
@@ -88,7 +104,8 @@ than a seed that failed, and both say which on the page.
 | **Hosted deploy** | anywhere | yes | a host + API key |
 
 The preview is the interface running for real against fake data: taps, swipes,
-transport controls, the topic picker, mixes and the reels are all live code.
+transport controls, the topic picker, playlists and the Go Deeper sheet are
+all live code.
 What it cannot tell you is anything about writing quality or time-to-first-audio
 — those need the server.
 
@@ -99,8 +116,10 @@ python tools/stories_report.py --dry   # sweep the live sources, spend nothing
 python tools/stories_report.py         # one model call; print the tiles
 ```
 
-myFAM's two outward rails are filled from a live story pool rather than from
-the topic bank (`MYFAM.md`). Nothing about it is visible in the preview, which
+dailyFAM's Made for you (where a story names something followed) and the
+live sports and markets cards are filled from a live story pool rather than
+from the topic bank (`MYFAM.md`; Trending is its own GNews edition, never the
+pool). Nothing about it is visible in the preview, which
 has no server and therefore no pool — the rails fall back and say why, which is
 also what a deployment with no live source shows. This is how you see the real
 thing without opening the app, and `--dry` is the version that costs nothing.
@@ -127,72 +146,105 @@ red.
 ## Preview builds
 
 ```sh
-python preview/build_preview.py
+python preview/build_preview.py        # the fixture preview
+python preview/build_live_preview.py   # the live-database preview (the published one)
 ```
 
-Produces two files, both gitignored because they are build output:
+Four files, all gitignored because they are build output:
 
-- `preview/fam-preview.html` — a complete page. Open it from anywhere, email
-  it to yourself, drop it in a Slack message. No server, no install, no network.
-- `preview/fam-artifact.html` — the same page minus the outer document tags,
-  for publishing as an artifact.
+- `preview/fam-preview.html` — the fixture build as a complete page. Open it
+  from anywhere, email it to yourself. No server, no install, no network.
+- `preview/fam-artifact.html` — the same page minus the outer document tags.
+  `tools/shots.py` photographs this one.
+- `preview/fam-live.html` and `preview/fam-live-artifact.html` — the app
+  against a small API on the Artifact `db` capability, so state persists and is
+  shared. The second is what is **republished to the same URL on every change**
+  (`ship-loop`): <https://claude.ai/code/artifact/c8bd86aa-e61e-4262-a1c8-b9c8d8d6645e>,
+  with `capabilities: {"db": {}, "downloads": true}` (`db` alone revokes
+  `downloads`).
 
 Fixtures are built by importing `topics.py` and `mixes.py`, not by copying
 them, so a preview cannot drift from the real bank.
+`preview/build_share_preview.py` builds the share landing page
+(`preview/fam-share-landing.html`) and `tools/build_loading_demo.py` the
+loading-screen demo (`SEE_THE_LOADING_SCREEN.md`).
 
 ## Hosted deploy (the only part that needs your account)
-
-Once, to get a URL that works off your wifi and stays up:
 
 ```sh
 # 1. Check the image builds (this repo has no other build step)
 docker build -t fam .
-docker run --rm -p 8000:8000 -e DEMO_MODE=1 fam        # then open localhost:8000/app
+docker run --rm -p 8000:8000 fam      # no key: demo mode; then open localhost:8000/app
 
-# 2. Deploy. render.yaml is committed, so this is the whole thing:
+# 2. Deploy from the Blueprint:
 render blueprint launch          # or: point Render at the repo in the dashboard
 ```
 
-Then set `ANTHROPIC_API_KEY` in the Render dashboard — never in the repo.
-`autoDeploy: true` means every push redeploys, so after the first setup there
-is nothing to run.
+`render.yaml` defines two web services, `fam` (branch `Main`) and `fam-staging`
+(branch `staging`), and `render-worker.yaml` the background worker
+`fam-worker` (§795). They share nothing (`staging-flow`). Set the keys in the
+Render dashboard or through `FAM_SECRETS` — never in the repo
+(`credentials-fetched`).
 
-Any container host works; Render is in the repo because it reads a Dockerfile,
-offers a persistent disk, and redeploys on push. Fly and Railway need only a
-different config file.
+- **`fam-staging` deploys itself** on every merge into `staging`
+  (`autoDeploy: true`) and spends nothing whatever it is given
+  (`zero-spend-staging`, `STAGING.md`).
+- **`fam` is deployed by hand** (`autoDeploy: false`, §762): Render -> fam ->
+  Manual Deploy -> "Deploy latest commit". A merge into `Main` is not a
+  release.
 
-**The disk matters.** `/data` holds the script cache, myFAM history and your
-mixes. Without a mounted disk every deploy is a fresh start — fine for a
-preview, wrong once anyone is actually listening.
+**Where the data lives matters.** Production keeps its stores in Postgres
+(`DATABASE_URL`, §339, `POSTGRES.md`) and kept audio and pictures in R2;
+staging keeps them on its `/data` disk. A service created by hand in the
+dashboard gets neither, and every deploy then erases its accounts.
+`/api/health`'s `storage` block says which stores a redeploy would erase
+(`storage-durability`); `python tools/storage_doctor.py --url <host>` exits 1
+when one would be.
 
 ## What runs in CI
 
-`.github/workflows/ci.yml`, on every push:
+`.github/workflows/ci.yml`, on every push and pull request, on Python 3.12
+(`python-version: "3.12"`; this container runs 3.13, so reproduce a
+3.12-only failure in 3.12, `ci-python`):
 
-1. `pytest tests/` — no API key, no speech engine needed
+1. `pytest tests/ -n auto --dist loadfile` — no API key, no speech engine
+   needed
 2. `tools/check_js.py` — the interface is one large HTML file with inline
-   script, and a stray brace there is invisible to pytest and fatal on a phone
-3. `tools/check_css.py` — the same file's styles. Fails when a class is used
+   script, and a stray brace there is invisible to pytest and fatal on a
+   phone. It also fails on a top-level name declared twice (`js-dup-names`)
+3. `node tools/check_stretch.js` — speed changes leave the voice's pitch alone
+4. `tools/check_css.py` — the same file's styles. Fails when a class is used
    with no rule behind it, or when an element with `hidden` wears a class that
    forces it visible. Deleting a block of CSS breaks nothing that fails; it
    just makes the page wrong, which is how a lost stylesheet reached a phone
    twice
-4. `preview/build_preview.py` — the preview must always build
-5. `tools/smoke_preview.py` — drives the built preview in a browser: every
-   tab renders, and Explore actually plays and advances
+5. `preview/build_preview.py`, `preview/build_live_preview.py`,
+   `preview/build_share_preview.py` — every preview must build
+6. The browser smoke runs, in headless Chromium: `tools/smoke_preview.py`
+   against both the fixture and the live preview (117 behaviours each,
+   measured 2026-12-13), `tools/smoke_landing.py` (the share page, 15
+   behaviours), `tools/smoke_opus.py` (Opus through `FamAudio` against a
+   zero-spend server, §242), `tools/smoke_activation.py` (§414) and
+   `tools/smoke_reconnect.py` (a stream that breaks part-way, §685)
 
-The built preview is attached to each run for 30 days.
+The built previews are attached to each run for 30 days
+(`retention-days: 30`). A second job, `postgres`, runs the suite with every
+store in Postgres (§243). A check added to `dev.sh` must be added to `ci.yml`
+by hand (`landing-smoke`). Check CI on `Main` before starting work
+(`ci-green-first`).
 
-Step 5 is the one that earns its place: all three Explore bugs — the infinite
-auto-advance, the demo-mode cache, the play button that resumed instead of
-pausing — were invisible to the Python tests and obvious in a browser.
+The browser runs earn their place: all three bugs of the old Explore reel —
+the infinite auto-advance, the demo-mode cache, the play button that resumed
+instead of pausing — were invisible to the Python tests and obvious in a
+browser.
 
 
 ## Proving a change did not move anything (`tools/shots.py`)
 
 Everything above asks whether the app *works*. None of it can see a page that
-looks wrong. `tools/shots.py` is the missing half: it photographs all nine
-surfaces so a refactor can be shown to change nothing.
+looks wrong. `tools/shots.py` is the missing half: it photographs every
+surface in its `SURFACES` list (21, measured 2026-12-13) from
+`preview/fam-artifact.html`, so a refactor can be shown to change nothing.
 
     python tools/shots.py before
     # make the change, then rebuild:
@@ -203,9 +255,9 @@ surfaces so a refactor can be shown to change nothing.
 This is what made it safe to delete 8.5 KB of unreferenced CSS: eight surfaces
 came back byte-identical.
 
-Two surfaces move on their own — Explore rotates its reel, and the player's
-scrubber advances — so a difference there is not by itself a regression.
-Settle it by capturing the *same* build twice: if the unchanged build produces
-the same difference, it is the clock, not the change.
+Some surfaces move on their own — the player's scrubber advances, and rails
+fed by the clock change — so a difference there is not by itself a
+regression. Settle it by capturing the *same* build twice: if the unchanged
+build produces the same difference, it is the clock, not the change.
 
 It is deliberately not in CI, for that reason.

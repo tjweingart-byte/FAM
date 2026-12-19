@@ -4,13 +4,28 @@ Paste the text below into a new session once the Phase 2 branch
 (`claude/upbeat-allen-kv6633`) has been merged into Main. Delete this file
 when C2, S3 and the two answer-key proposals are done.
 
+**Status, 2026-12-13 (checked against PROBLEMS.md to §888).** Three of the
+four pieces are done; only **S3** is left, so the prompt below is still
+usable for it alone:
+
+| Piece | Done in | Result |
+|---|---|---|
+| 1. The answer-key rules, as proposals | §462; signed §464 (manifest v4: Consuela "always" 12, Sonic "always" 8) | `tests/test_consuela_proposal_398.py` retired |
+| 2. The attribution case | §463 | The owner chose the neutral rewording |
+| 3. C2, Consuela's thresholds | §465-§467 | Thresholds stand (`agents/dedupe.py`: `CANDIDATE_SIMILARITY` 0.80, `FIGURE_SIMILARITY` 0.90, `WINDOW_DAYS` 3); "chance" is a hedge; whole sentences offered once; key sentences only |
+| 4. S3, Sonic's thresholds | - | **Not done**: no section records `sonic_recall_eval.py` from production. Values unchanged (`agents/retriever.py` `ENOUGH` 2, `ROUTER_FLOOR` 0.55; `config.py` `ARCHIVE_MIN_SIMILARITY` 0.45) |
+
+Production step 3 below (`HOUSEKEEPER_DRY_RUN=0`) is what S3 waits on;
+`config.py` still defaults `HOUSEKEEPER=0`, `HOUSEKEEPER_DRY_RUN=1` and
+`HOUSEKEEPER_DEDUPE_DRY_RUN=1`.
+
 **Alongside it (the owner), on production once the merge is deployed** - the
 session's first piece needs none of this; its tuning pieces need it:
 
 1. In Render, on the **fam** service's **Environment** page, set `AGENTS=1`
    and `HOUSEKEEPER=1`, and leave `HOUSEKEEPER_DRY_RUN` and
    `HOUSEKEEPER_DEDUPE_DRY_RUN` at `1`. Consuela then chooses, deduplicates
-   and reports, but writes nothing (Haiku, about a cent per 8 articles).
+   and reports, but writes nothing (Haiku, `HOUSEKEEPER_BATCH_ARTICLES` 8 articles a call; "about a cent" a call is an estimate from when this was written, its working not recorded and not re-derived 2026-12-13).
 2. After a few nights, in the service's **Shell** tab, run and save:
    `python tools/consuela_report.py --merges` and
    `python tools/consuela_dedupe_eval.py`.

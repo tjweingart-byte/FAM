@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | **Built, off** (§784, `REMOTE_VOICE_HYBRID=0`). The owner said yes on 2026-12-05; it is switched on the day a $0.25-0.28/h pod has capacity |
-| **Written** | 2026-12-05, after §783 |
-| **Saves** | about **$8 a day (~$240 a month)** for each always-on card, at the prices the console showed that day |
+| **Status** | **Built, off** (§784, `REMOTE_VOICE_HYBRID=0`; nothing in PROBLEMS.md up to §888 switches it on). The owner said yes on 2026-12-05; it is switched on the day a $0.25-0.28/h pod has capacity |
+| **Written** | 2026-12-05, after §783. Checked against the code 2026-12-13 |
+| **Saves** | about **$7-8 a day ($216-238 a month)** for each always-on card: 24 h × ($0.58 - $0.28 to $0.25), at the prices the console showed on 12.5 (list prices, not re-checked 2026-12-13) |
 | **Size** | one session of code; about an hour in the RunPod console and on Render |
 
 ## The idea in one paragraph
@@ -120,9 +120,12 @@ GitHub user and a token that has `read:packages`.
   `scp -P <port> reference_3.wav reference_3.rights.json root@<ip>:/workspace/`
   then restart the pod.
 
-**3. Render** (`fam` → Environment): `REMOTE_VOICE_HYBRID=1`,
-`VOICE_ALLOW_PLAIN_HTTP=1`, `REMOTE_VOICE_TOKEN=<the pod's>`. Keep
-`RUNPOD_ENDPOINT_ID`. Redeploy. Check `/api/health` → `tts.remote.lanes`: the
+**3. Render** (`FAM` → Environment): `REMOTE_VOICE_HYBRID=1`,
+`VOICE_ALLOW_PLAIN_HTTP=1`, `REMOTE_VOICE_TOKEN=<the pod's>` (the last two
+were already on `FAM` on 12.7). Keep `RUNPOD_ENDPOINT_ID`. **Save and
+deploy** (production deploys by hand, §762). Add `REMOTE_VOICE_HYBRID` to
+`render-worker.yaml` in the same change, or `fam-worker` will not see it
+(04_RENDER.md, the note on `fam-worker`). Check `/api/health` → `tts.remote.lanes`: the
 pod is `base`, verified; the endpoint is `overflow`. Play a new episode;
 `/admin` shows it on the pod lane.
 
@@ -130,8 +133,9 @@ pod is `base`, verified; the endpoint is `overflow`. Play a new episode;
 workers 2, idle timeout ~30 s, FlashBoot on. FAM reads this within a minute
 (§783). From here the always-on card is the pod.
 
-**Rollback**, any time: Render `REMOTE_VOICE_HYBRID=0`; endpoint Active
-workers 1; then terminate the pod. Nothing else changes.
+**Rollback**, any time: endpoint Active workers 1 first; then Render
+`REMOTE_VOICE_HYBRID=0` on `FAM`; then terminate the pod. Nothing else
+changes.
 
 ## Watching it
 
@@ -149,7 +153,7 @@ workers 1; then terminate the pod. Nothing else changes.
 - **The price is real.** RunPod's billing, Nov 22 - Dec 4: Serverless
   $13.75-14.00 every day, which is $0.58 x 24 for the one always-on worker
   and almost nothing for flex. A pod at $0.28/h is $6.72 a day: about $7 a
-  day, ~$215 a month, saved.
+  day, ~$216 a month (30 days), saved; $7.92 a day at $0.25/h.
 - **Capacity is the blocker.** On 2026-12-05, RTX 4000 Ada, A4500, A4000 and
   A5000 pods were out of capacity in North America, Europe, Asia and
   Oceania (one 4000 Ada showed under "Any region" earlier that day and was

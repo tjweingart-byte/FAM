@@ -1,5 +1,18 @@
 # The real-world validation gate
 
+> **Where the voice is now (2026-12-13).** Production does not run on a pod
+> like the one below. The app is on Render and the voice is a RunPod
+> Serverless endpoint, `FAM` (`g65qlmwz4sc02u`), rebuilt from `Main`
+> (`Dockerfile.voice`) on every push, with one always-on worker
+> (`REMOTE_VOICE.md`, `docs/operations/05_RUNPOD.md`). Every episode reads at
+> exaggeration 0.7 and cfg weight 0.35 (`tts.CHATTERBOX_GENERATION`, §854),
+> and the worker retakes or silences a sung note after the words
+> (`squeal.py`, `CHATTERBOX_SQUEAL_RETAKE`, §856, §879). After a rebuild
+> that changes the voice, `python verify_voice.py --fingerprint` on a pod
+> with the same image confirms the voice did not drift (`[op-voice]`). This
+> file is still the way to hear the whole server end to end on a rented
+> card, which is the listening test CLAUDE.md names as next.
+
 Everything about FAM's voice up to this point has been measured in pieces: a
 bakeoff that chose `reference_3`, a stage split that found where the time goes,
 a Phase 6 experiment that proved Claude and the voice can run at once. None of

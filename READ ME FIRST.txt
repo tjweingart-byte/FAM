@@ -2,8 +2,10 @@ FAM
 ===
 
 WHAT YOU NEED
-  A Mac (or Linux) with Python 3.10 or newer.
-  Your Anthropic API key — this writes the episodes.
+  A Mac (or Linux) with Python 3.10 or newer  (start.sh refuses anything
+  older).
+  Your Anthropic API key - this writes the episodes.
+  For the real voice: a machine with a GPU (see THE VOICE below).
 
 
 HOW TO RUN IT  (one command)
@@ -15,11 +17,14 @@ HOW TO RUN IT  (one command)
 
          ./start.sh
 
-  That's it. The first run takes a minute: it installs what it needs,
-  then asks you to paste your key, then downloads a voice, then opens
-  the app in your browser.
+  That's it. The first run takes a minute: it installs what it needs into
+  .fam-venv inside this folder, asks you to paste your key, checks whether
+  this machine has a voice, then starts the server and opens your browser.
 
   Later runs skip all of that and just start the app.
+
+  The app itself is at  http://localhost:8000/app . The bare address
+  (http://localhost:8000) is the website, not the app (PROBLEMS.md §701).
 
   Mac shortcut: you can double-click START.command in Finder instead.
   If macOS says it cannot be opened, right-click it and choose Open.
@@ -27,28 +32,27 @@ HOW TO RUN IT  (one command)
 
 WHERE YOU PASTE THE ANTHROPIC KEY
 
-  start.sh asks you. Paste it and press Return.
-  Your typing stays hidden — that is deliberate, not a bug.
+  start.sh asks you (it runs  setup_key.py ). Paste it and press Return.
+  Your typing stays hidden - that is deliberate, not a bug.
 
-  It is checked before it is saved, and stored in  ~/.fam/env  — outside
+  It is checked before it is saved, and stored in  ~/.fam/env  - outside
   this folder, readable only by you, and never inside the code. Replacing
   this folder with a newer copy will not lose it.
 
 
-CHANGING THE VOICE
+THE VOICE
 
-  1. Search for anything and let it start playing.
-  2. Tap the pill under the play button — it reads like  1.2x · 3 min · Lessac
-  3. Tap  Voice  and choose one.
+  There is one voice, Chatterbox. Nothing is downloaded by start.sh: it
+  only reports whether this machine can speak. Chatterbox needs a GPU,
+  pip install -r requirements-chatterbox.txt , and a reference recording
+  with its rights record (RUNPOD_PRODUCTION.md). Without them you hear a
+  placeholder tone instead, and the app says so rather than letting you
+  mistake it for the real thing.
 
-  The episode restarts in the new voice in about a second, with the SAME
-  words — the script is cached, so switching voice costs no extra Claude
-  call.
-
-  The voice runs on your machine: no per-word cost, no monthly quota, and
-  nothing leaves the computer to make it. It needs a graphics card; without
-  one you hear a placeholder tone instead, and the app says so rather than
-  letting you mistake it for the real thing.
+  You choose a voice for your searches before you search: the Voice
+  bubble under the search bar, or Settings -> Voice for your searches.
+  The player has no voice picker (PROBLEMS.md §693). Every other episode
+  is spoken in the voice the server keeps for it.
 
 
 IF SOMETHING GOES WRONG
@@ -59,5 +63,6 @@ IF SOMETHING GOES WRONG
   "permission denied"
       Run:  chmod +x start.sh START.command
 
-  You hear a beep instead of speech
-      No voice model was downloaded. Run  ./start.sh  again.
+  You hear a tone instead of speech
+      This machine has no working voice. Run  python verify_voice.py
+      to see why.

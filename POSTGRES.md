@@ -1,5 +1,8 @@
 # The stores in Postgres (option B)
 
+*As of 2026-12-13 (PROBLEMS.md §1-§888). Production runs on Postgres
+(`fam-db`, since §339) with no disk; staging still runs on its disk.*
+
 PROBLEMS.md §243. Every store opens through `db.connect(path)`. With no
 `DATABASE_URL` that is exactly `sqlite3.connect(path)`, as it always was;
 with one, each store is a schema in Postgres, and its SQLite is translated
@@ -18,7 +21,9 @@ outage on each one).
 | A store | `/data/<name>.db` | schema `<name>_<8 hex of the directory>` |
 | Connections | one per store per thread | one pool per process, shared by every store (`DATABASE_MAX_CONNECTIONS`, 20) |
 | Writes | one writer per file | one writer per store, by an advisory lock held to commit |
-| Kept audio | with a bucket, none - the row names the object in R2 (§293); with none, a column in `scripts.db` under 512 MB (`AUDIO_CACHE_MAX_MB`) | with a bucket, none (§293); the object is in R2 either way |
+| Kept audio | with a bucket, none - the row names the object in R2 (§293); with none, a column in `scripts.db` under 512 MB | with a bucket, none (§293); with none, a column under 128 MB, because it is database storage at the database's price (`cache.audio_ceiling_mb`; `AUDIO_CACHE_MAX_MB` set wins) |
+| GDELT's copy | `/data/gdelt_export.db` | still a SQLite file, on the web machine's own disk (`GDELT_EXPORT_LOCAL=1`, §763) |
+| The history archive, matchup figures | `/data/archive.db`; matchup figures in memory only | MongoDB Atlas either way, once `ARCHIVE_BACKEND=atlas` (`ARCHIVE.md`, §876) |
 | `/api/health` → `database` | `{"backend": "sqlite", "size_mb": ..., "largest": [...]}` (§252) | `{"backend": "postgres", "private": true, "size_mb": ..., "largest": [...], ...}`, measured by Postgres at most every five minutes |
 | `/api/health` → `storage` | measured per file (`st_dev`) | `persistence: "database"` for every store |
 
@@ -100,13 +105,17 @@ WHERE datname = current_database() GROUP BY 1, 2 ORDER BY 3 DESC;
 
 ## Production: the switch-over
 
-Do this in a quiet hour. It takes a maintenance window of roughly ten to
+**Done for production (§339);** kept as the procedure for staging or any
+future move. Do this in a quiet hour. It takes a maintenance window of roughly ten to
 thirty minutes, depending on the size of `/data`.
 
 1. **Create the database** (Render dashboard or the blueprint, *without*
    wiring `DATABASE_URL` to `fam` yet): Postgres 16, **the same region as
-   `fam`**. Basic-1gb ($19) is enough today; Pro-4gb ($55/mo plus $0.30/GB)
-   is what the cost analysis recommends for ~100k listeners. Copy its
+   `fam`**. Basic-1gb ($19) was enough at the time; Pro-4gb ($55/mo plus
+   $0.30/GB) is what the cost analysis recommends for ~100k listeners
+   (Render list prices as first written here, not re-checked 2026-12-13;
+   `FINANCIAL.md`). Production's `fam-db` was moved to 1 GB of memory and
+   5 GB of disk on 2026-12-03 (§763). Copy its
    **Internal Database URL** (Connect menu); it is used twice below.
 2. **Stop listeners writing**: turn on **Maintenance Mode** for `fam`
    (service Settings). Visitors get a maintenance page, but the instance
@@ -151,13 +160,15 @@ is what allows a second instance - but read the next section first.
 
 ## Not yet done
 
-* **More than one instance.** Postgres removes the disk's one-instance
-  limit, but eight pieces of state still live in each process's memory: the
-  story pool and its clocks, the sports sweep's cards and clocks, prefetch's ledgers,
-  the spend limiter, live captions and search progress, the typing
-  indicator, the DailyFAM in-flight guard, and the background jobs, which
-  would run once per process. Until they are shared (step A in the cost
-  analysis), run **one** instance, on Postgres or not.
+* **More than one web instance.** Postgres removes the disk's one-instance
+  limit, but state still lives in each process's memory: the story pool and
+  its clocks, the sports sweep's cards and clocks, the matchup figures and
+  stock closes, prefetch's ledgers, the spend limiter, live captions and
+  search progress, the typing indicator, the DailyFAM in-flight guard. The
+  background jobs that hand nothing to a request in memory moved to
+  `fam-worker` (§795, `worker_role.WORKER_LOOPS`); the rest would run once
+  per process. Until they are shared, `fam` runs **one** instance
+  (`numInstances: 1`, §764), and the worker is a second service, not a copy.
 * **The admin question box** is off on Postgres: SQLite's authorizer is what
   keeps a question read-only and hides password hashes and tokens, and
   Postgres has no such hook. The dashboard and the schema work. The fix is a
@@ -167,11 +178,16 @@ is what allows a second instance - but read the next section first.
   tile; batch those before production carries real traffic, and run the load
   test against staging on Postgres first.
 
-## Keeping it small (§763)
+## Keeping it small (§763, §764)
 
 - `/api/health` -> `database.tables` lists the fifteen biggest tables with
   their megabytes, rows and dead rows; `database.tidy` says when the hourly
-  expiry last ran and what each store gave up.
+  expiry last ran and what each store gave up; `database.fit` compares what
+  is stored with the plan's memory (`DATABASE_MEMORY_MB`, 1024) and says
+  `compact`, "near the plan's memory" or `fits` (§764).
+- What one listener costs, and the estimates behind it: `docs/DATA.md` §2.4.
+  Impressions are most of it; they are kept 14 days and written at most once
+  an hour per tile (§764).
 - GDELT's copy is not here: it is a file on the web machine
   (`GDELT_EXPORT_LOCAL=1`). The first boot after that change drops the old
   schema.

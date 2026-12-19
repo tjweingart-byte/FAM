@@ -1,5 +1,13 @@
 # Friends, sharing, and keeping an episode
 
+> **As of 2026-12-13 (PROBLEMS.md §1-§888).** Changed since the last sweep:
+> a send carries the copy the sender is hearing (§868); group chats exist
+> (`g:` threads, `rule:group-chats`); push exists (`push.py`, §562) but does
+> not announce messages; finished episodes are kept on the device
+> (`OfflineShelf`, `rule:no-audio-files`); playlists are public by default
+> (`rule:op-dailyfam-mixes`); a profile's vibes and interests show to
+> friends only (`locked`, §747).
+
 Four capabilities that look like one feature and are not: **following**
 somebody, **sending** them an episode, **posting** one outside FAM, and
 **keeping** one — either as a pointer or as audio on the device.
@@ -47,12 +55,13 @@ A message carries the **question and the length** and never a script or audio.
 Those two fields are exactly the script cache's key, so the recipient's play is
 a cache hit.
 
-What is deliberately not here: **group threads** (a share to a group is closer
-to an echo, and that is a decision to make when somebody wants one) and
-**delivery receipts** (a promise about somebody else's attention, and this app
+What is deliberately not here: **delivery receipts** (a promise about somebody else's attention, and this app
 has a rule against inventing state it does not have). *(Typing indicators were
 on this list and have existed since §127: held in memory for a few seconds,
-never written anywhere - `typing_indicator.py`.)*
+never written anywhere - `typing_indicator.py`.)* *(Group threads were on
+this list too; they now exist: one row per message to a `g:` thread,
+membership from the graph only - `messages.GROUP_PREFIX`,
+`rule:group-chats`.)*
 
 **A message keeps its line breaks** *(§142)*. The box is multi-line - return is
 a new line, the arrow sends - and `messages.clean_text` tidies spaces within a
@@ -243,9 +252,12 @@ are read and written by nothing. Dropping a column is a migration with no
 benefit, and an existing shelf is not worth rewriting to delete three numbers
 nothing asks for.
 
-The settled "no MP3, no audio files" constraint is *simpler* for this, not
-weaker: the server never wrote a file for a download either, and now nothing
-anywhere keeps audio.
+The settled "no MP3, no audio files" constraint was *simpler* for this, not
+weaker: the server never wrote a file for a download. Both halves have since
+moved: kept audio is Opus in R2 on the server (replays may be a signed
+link), and the web's `OfflineShelf` keeps finished episodes on the device
+(`rule:no-audio-files`). Neither is the old download, and save stays a
+pointer.
 
 ### Folders
 
@@ -259,13 +271,17 @@ stops people using a feature. *(No interface exposes folders any more — see
 `GET /api/person?handle=…` returns **only what they chose to publish**, and
 that is the whole specification:
 
-* **public mixes** — private by default, so anything here is a mix its owner
-  switched on;
+* **public mixes** — a mix somebody *makes* is public by default and a copy
+  of somebody else's is private (`MixStore.create`, `rule:op-dailyfam-mixes`);
 * **vibes** — a vibe *is* the act of showing somebody an episode, so a list of
   them is a list of things they published;
 * **the interests they pinned**, or failing that the ones they declared and
   have not hidden — at most five (four until §133), the same number their own
   profile draws.
+
+Since §747 a profile's vibes and interests show to its friends only
+(`locked` for anyone else); the response also carries their place, friend
+count and friends in common (`rule:op-friend-profile`).
 
 There is no play count, no completion total, no subjects inferred from
 behaviour and no history. What somebody has listened to is theirs. The
@@ -324,9 +340,10 @@ swallowing followers they were never told about.
 button. Offering "Follow back" to somebody who is already a friend is a control
 that cannot do anything.
 
-There is no push and will not be until the app exists, so the honest moment to
-say "___ started following you" is the next time this listener's own app asks —
-on open, and when the profile loads.
+Push exists since §562 (`push.py`), but it carries only the daily "myFAM is
+ready", big stories and a followed team's final - never a follower - so the
+honest moment to say "___ started following you" is still the next time this
+listener's own app asks: on open, and when the profile loads.
 
 **Each follower is announced once, ever** *(§142)*. That is a second question
 from the badge's - not "who is new since you looked" but "who have you been
@@ -503,7 +520,16 @@ draws this page's preview card and leaves the typing line for the sender.
 
 ### Tracing a link back to its episode
 
-There is no episode id in this product, and this did not add one. An episode is
+> **Current (§868, 2026-12-11):** a send carries the **episode id** the
+> sender's player holds (`_shared_episode`), whenever that id is theirs -
+> this question's, or in their own listening history under any wording - so
+> the link plays the copy they were hearing, not whatever the question's key
+> holds now. With no id of theirs it falls back to the question, as below.
+> Since §173 an episode has an id (`episode_id`, `X-FAM-Episode`,
+> `?episode=`); the paragraphs below describe the question path, which is
+> still the fallback.
+
+When this was written there was no episode id. An episode is
 identified by its cache key, and `pipeline.key_for` builds that key from the
 question and the length - so a share row holding `query` and `minutes` **is** a
 pointer at the episode, resolved the way every other surface resolves one.
@@ -598,15 +624,14 @@ still refused, as any message to somebody who does not follow you back is.
 
 ## What is not built
 
-* **Group threads**, and the decision about what a share to a group means.
-* **Universal links.** `/s/<id>` now serves a landing page rather than
-  redirecting into the web app (below), and `/api/share/<id>` resolves the same
-  share for a native client - but the `apple-app-site-association` file that
-  makes iOS open the app instead of the browser is app-side work, and needs a
-  bundle id that does not exist yet.
-* **Notifications.** A share arrives silently until somebody opens Messages.
-  Push is an App Store capability and a permission prompt, and it belongs with
-  the app rather than ahead of it.
-* **Offline listening of any kind.** The download feature that provided it is
-  removed (above), so nothing plays without the network. If it comes back it
-  is a new design, not the old one switched on.
+* **Notifications for a share.** A share arrives silently until somebody
+  opens Messages. Push exists (`push.py`) but sends only the daily reminder,
+  big stories and a followed team's final.
+* **Download.** Removed (above). What plays offline now is the web's
+  `OfflineShelf` of finished episodes, a new design rather than the old one
+  switched on.
+
+*Built since this list was written:* group threads (`g:`), and universal
+links - `/.well-known/apple-app-site-association` (`app.apple_app_site_association`)
+claims `/s/*`, `/m/*`, `/j/*` and `/app?invite=` for the bundle id
+`net.familiarize.fam` when `APPLE_TEAM_ID` and the bundle id are set.

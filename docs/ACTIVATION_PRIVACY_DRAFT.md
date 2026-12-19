@@ -1,13 +1,15 @@
 # Draft: Privacy Policy and consent wording for the activation step
 
-**Status: the wording the owner approved on 2026-11-03 (PROBLEMS.md §410).
-In `pages/privacy.html` and `consent.py` with the activation step's API
-(§411) and its web screen and Settings rows (§414).** They changed with the step that uses them,
-never before it. Nothing asks for or
-collects a date of birth, location or gender until then
-(`docs/AGENTS_BUILD_PROMPT.md`, Phase 2, the activation step; decided items 2
-and 11; PROBLEMS.md §395). Delete this file once the approved wording is in
-`pages/privacy.html` and the app.
+**Status (checked 2026-12-13): live.** The wording the owner approved on
+2026-11-03 (PROBLEMS.md §410) is in `pages/privacy.html` and `consent.py`,
+with the activation step's API (`activation.py`, §411), its web screen and
+Settings rows (§414) and the iPhone's step (`activationNeeded` on
+`/api/auth/me`, `ios/FAM/FAM/API.swift`). The figures below are the code's:
+`demographic_totals.MIN_GROUP` = 100, `demographic_totals.AGE_BANDS`,
+`consent.TERMS_VERSION` = 2. This file said to delete it once the wording was
+in `pages/privacy.html` and the app; that condition is met, so it is kept
+only as the record of what was approved (decided items 2 and 11;
+PROBLEMS.md §395).
 
 Not legal advice. The Terms already name the points a lawyer should confirm
 before launch; this draft adds to that list (the end of this file).

@@ -7,8 +7,9 @@ episode, FAM sends each sentence to RunPod and gets audio back.
 | | |
 |---|---|
 | Where | `https://console.runpod.io/serverless` → the endpoint called **FAM** (id `g65qlmwz4sc02u`). If you see other endpoints, leave them alone. |
-| How it updates | RunPod rebuilds it from `Main` **by itself** after every merge into `Main`. It takes up to 30 minutes. |
-| When it costs money | Only while a "worker" (a rented GPU) is running: while speaking, and for up to 3 minutes after |
+| How it updates | RunPod rebuilds it from `Main` **by itself** after every merge into `Main`. It takes up to 30 minutes. This does **not** wait for production's Manual Deploy (§762): a voice change reaches listeners when RunPod's build finishes. |
+| When it costs money | All the time, for the one **always-on worker** (a rented GPU kept running: about $14 a day, measured on RunPod's bill 22 Nov-4 Dec, §784). Extra ("flex") workers cost only while they run: while speaking, and for their idle timeout after. |
+| How many workers | Set in RunPod's console, and nowhere else: FAM reads the console's numbers every minute (§783). The last recorded setting was **Active workers 1, Max workers 2** (§651, 11.18; still one always-on worker on 12.10, §847). |
 | Alerts | FAM emails `SUPPORT_EMAIL` within minutes if the voice stops, daily while it is down, and when it is back |
 
 The owner's standing instruction: **nothing about the voice should need
@@ -36,15 +37,15 @@ doing by hand.** Day to day, you only look at it when something is wrong.
 
 3. Play a new episode in the production app.
 
-   > **Check:** it speaks in the normal voice. After a quiet spell, the first
-   > episode can take 60-90 seconds to start while a GPU wakes up. That is
-   > normal.
+   > **Check:** it speaks in the normal voice. If the always-on worker is
+   > busy with another listener, an extra worker starts, which can take
+   > 60-90 seconds (a cold start was ~73 s, §329). That is normal.
    >
    > **If not:** nothing after 2 minutes: go to [Task 2](#task-2-episodes-are-stuck-on-generating-the-audio-or-very-slow-to-start).
 
 **The full test**, from the Render Shell ([04 → Task 5](04_RENDER.md#using-the-shell)).
-`--speak` makes it produce real audio, which wakes a GPU (a few cents) and
-can take 90 seconds:
+`--speak` makes it produce real audio on the GPU (a few cents); if it has
+to start an extra worker it can take 90 seconds:
 
     python tools/voice_doctor.py --speak
 
@@ -83,26 +84,32 @@ the first thing that is wrong.
    > **Check:** workers show as running or idle, not **Throttled**.
    >
    > **If not:** RunPod has no free GPUs of our type right now. Click
-   > **Manage** → **Edit Endpoint** → **GPU Configuration**. Make sure all
-   > three 24 GB types are ticked: **RTX 4090, RTX A5000, RTX 3090**.
-   > **Only if one was unticked:** tick it and **Save**. Saving restarts the
-   > voice for about a minute. If all were already ticked, it is a RunPod
-   > shortage. Wait, and tell the owner if it lasts over an hour.
+   > **Manage** → **Edit Endpoint** → **GPU Configuration**. The ticked
+   > types should be the four the owner chose (§651): **16 GB RTX A4500,
+   > RTX 4000 Ada; 24 GB RTX A5000, RTX 3090**. **Not** the RTX 4090 (24 GB
+   > PRO): it costs more than twice as much per hour. If one of the four is
+   > unticked, tell the owner rather than ticking it yourself. If all four
+   > are ticked, it is a RunPod shortage. Wait, and tell the owner if it
+   > lasts over an hour.
 
-4. **Are the settings right?** **Manage** → **Edit Endpoint**. Compare:
+4. **Are the settings right?** **Manage** → **Edit Endpoint**. Compare with
+   the last settings on record:
 
-   | Setting | Should be |
+   | Setting | Last on record |
    |---|---|
-   | Active workers | `0` |
-   | Max workers | `4` |
-   | Idle timeout | `180` seconds |
+   | Active workers | `1` (§651) |
+   | Max workers | `2` (§651) |
+   | Idle timeout | `5` seconds (§651), or about `30` if the owner has taken §783's advice for extra workers |
    | FlashBoot | On |
    | Execution timeout | `600` seconds |
 
-   > **If one is different:** change it back and **Save** (the voice
-   > restarts for about a minute). Tell the owner what you found. Idle timeout
-   > at `5`, RunPod's default, is the usual culprit: the GPU goes back to
-   > sleep seconds after waking.
+   FAM reads Active and Max workers from here every minute; the health
+   page's `tts → remote → workers` shows what it read (`runpod_min` is
+   Active, `runpod_max` is Max, `from` is `runpod`).
+
+   > **If one is different:** **do not change it.** These are the owner's
+   > cost decisions, and the owner may have changed them since. Write down
+   > what you see and tell the owner.
 
 5. **Has the account run out of money?** Click **Billing** in the left menu.
 
@@ -136,7 +143,7 @@ You got the "voice down" email, or `tts → interim` is `true`.
      > Otherwise RunPod rebuilds the broken version at the next merge.
 
 3. **Is RunPod itself down?** Look at `https://status.runpod.io`.
-4. **Are the settings on Render still there?** Render → **fam** →
+4. **Are the settings on Render still there?** Render → **FAM** →
    **Environment**.
 
    > **Check:** `RUNPOD_ENDPOINT_ID` and `RUNPOD_API_KEY` both exist.
@@ -196,14 +203,47 @@ did not change.
   "network volume"). It holds `reference_3.wav` and its consent record: a
   real person's voice, used under a signed consent. You never need to open
   it.
-- **Raise Active workers above 0.** Each one costs about $343 a month. That
-  is the owner's decision. When it changes, `REMOTE_VOICE_ACTIVE_WORKERS` on
-  `fam` must change to the same number (PROBLEMS.md §578): left at 0 beside
-  an active worker, every episode boots billed flex workers too.
-- **Start a "Pod".** The old always-on setup is history.
+- **Change Active workers, Max workers or the GPU types.** Each always-on
+  worker costs about $420 a month (an estimate: RunPod's list price for the
+  16 GB class, $0.58 an hour on 11.18, §651, × 730 hours; the bill showed
+  $13.75-14.00 a day, §784). That is the owner's decision. FAM follows the
+  console by itself within a minute (§783); nothing on Render needs
+  changing.
+- **Start a "Pod".** A pod for the always-on voice is planned and switched
+  off ([HYBRID_VOICE_PLAN.md](HYBRID_VOICE_PLAN.md)); the owner does it.
 
 ## Cost
 
 RunPod → **Billing** shows daily spend. Look at it weekly
-([10 → weekly](10_RUNBOOKS.md#routine-every-week-about-20-minutes)). A big
-jump goes to the owner.
+([10 → weekly](10_RUNBOOKS.md#routine-every-week-about-20-minutes)). About
+$14 a day is the always-on worker alone (§784); more than that is extra
+workers. A big jump goes to the owner.
+
+`/admin` → **The voice GPU, hours worked a day** (§783) shows how many hours
+the GPU worked for listeners and in the background, and says in one sentence
+when another always-on worker would pay for itself. That is information for
+the owner, not an instruction to change the console.
+
+---
+
+## How the voice sounds: the settings, and the loud notes
+
+**The voice's expression is set in the code, not the console.** Every
+episode reads at exaggeration `0.7` and cfg weight `0.35`
+(`tts.CHATTERBOX_GENERATION`, the owner's choice on 12.10, §854). A change
+to them is a code change like any other, and listeners hear it once RunPod
+has rebuilt from `Main`. `/admin` → **How much feeling** lets the owner
+listen to other values; it changes nothing for listeners.
+
+**A loud, high note after the words.** Chatterbox sometimes runs on past
+its sentence and sings a held note (§856, §879). The voice worker now finds
+such a note, takes the sentence again, and, if the second take sings too,
+replaces the note with silence of the same length. It is on by default
+(`CHATTERBOX_SQUEAL_RETAKE`, set on the RunPod endpoint, never on Render).
+Each catch is logged on the worker: RunPod → FAM → **Logs**, search for
+`sang a held note`. A few a day is the check working. **If listeners still
+report loud noises:** note the episode's title and roughly where in it, and
+send them to the owner. Do not change the voice's settings yourself; the
+owner decided that the settings, not the check, are what to revisit (§856).
+
+Audio kept from before a fix plays as it was for its week (§856).

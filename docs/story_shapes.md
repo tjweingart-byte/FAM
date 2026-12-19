@@ -5,11 +5,12 @@ comparison, let Shakespeare change the shape" (§524), then "Keep the list as
 drafted and sign the wording" (§525). The wording is the signed playbook's
 Part 3, "Story shapes" (`docs/journalism_playbook.md` v2, manifest version
 8), and word for word `episode_intelligence.STRUCTURES`, which the writer
-reads. This file stays as the reasoning behind it.
+reads (`tests/test_story_shapes_525.py` pins the two together). This file
+stays as the reasoning behind it. Checked against the code 2026-12-13.
 
-## What exists today
+## What existed before (§523)
 
-FAM already has a closed list of shapes: `episode_intelligence.STRUCTURES`.
+FAM already had a closed list of shapes: `episode_intelligence.STRUCTURES`.
 The brief (C3P0) picks one per episode inside its existing call, so choosing
 costs no wait. If it picks one outside the list, the intent decides
 (`INTENT_STRUCTURE`). `in_progress` is never picked: the writer reaches it
@@ -152,7 +153,8 @@ nothing stored changes; two keys are new.
 - **Example:** none - a gap.
 
 ### 10. One against the other - `comparison` (new)
-- **Chosen:** X versus Y (intent `comparison`, today filed under explainer).
+- **Chosen:** X versus Y (intent `comparison`; before §524 it was filed
+  under explainer).
 - **Opens on:** the difference that decides it.
 - **Moves:** each side in its own terms → *but* where they actually differ →
   *because* why the difference exists.
@@ -167,38 +169,35 @@ Kept as today: when nothing fits, the house voice carries it.
 already composed in code (§194: the town's news, then the weather, then the
 county), and a shape would compete with it.
 
-## How it would work once signed
+## How it works now (as of 2026-12-13)
 
-1. **The signed text is the source.** Each shape's six parts go into the
-   playbook's Part 3. `STRUCTURES` is read from the signed text (or pinned to
-   it by a test), so the two cannot drift apart.
-2. **Choosing stays where it is, at no wait.** The brief keeps picking from
-   the closed list inside its call. `profile` and `comparison` join the list
-   it may pick from, and intent `comparison` defaults to `comparison`. `in_progress`
-   stays downstream only.
-3. **Shakespeare may correct it ahead of the tap.** His answer gains a
-   `shape` field, an enum of the same keys (no fact can be written into it),
-   for when the packets show a better fit, for example a recap whose packet
-   shows no final result → `in_progress`. On searchFAM the brief's pick stands.
-4. **The writer reads more than a line.** `build_structure_note` gives the
-   shape's opening, moves and landing, with the same "drop a part with
-   nothing behind it" sentence. A shape's text sits in the writer's request,
-   never the cached system block ([writer-savings]).
-5. **One example per shape.** `examples/facets.json` gains a shape per
-   example, and the writer's request names the example of its shape as well
-   as its facet (§521). The gaps above are filled from listening
-   (`tools/example_candidates.py`) or pairs made before launch
-   (`tools/teaching_pairs.py`), approved by hand.
-6. **Measured per shape:** `tools/editor_eval.py` before and after on the
-   frozen packets; `tools/drop_off.py` grouped by shape (`structure` is
-   already on every quality row).
+1. **The signed text is the source.** Each shape's parts are in the
+   playbook's Part 3; `STRUCTURES` holds the same words, pinned by
+   `tests/test_story_shapes_525.py`. Built.
+2. **Choosing stays where it is, at no wait.** The brief picks from the
+   closed list inside its call; `profile` and `comparison` are on it, and
+   `INTENT_STRUCTURE` sends intent `comparison` to `comparison`. `in_progress`
+   is reached only downstream. Built.
+3. **Shakespeare may correct it ahead of the tap.** His answer has a `shape`
+   field from the same closed list (`agents/editor.py`, `SHAPES`,
+   `shape_change`), used ahead of the tap only; on searchFAM the brief's pick
+   stands. Built.
+4. **The writer reads one line, not the six parts.** `build_structure_note`
+   still gives "A ... story usually goes: <shape>" with the "drop a part with
+   nothing behind it" sentence. The fuller note proposed here was not built.
+5. **One example per shape: not built.** `examples/facets.json` names each
+   example's facet only (§521); the gaps above are still gaps (`comparison`'s
+   example was tried and taken back out, §630).
+6. **Browse episodes are also framed lede / nut graf / body / close** under a
+   2:15 cap since §882 (`episode_length.SECTIONS`); the shape says what the
+   parts hold, the frame how long each may be.
+7. **Measuring per shape:** `tools/editor_eval.py` and `tools/drop_off.py`
+   exist (`structure` is on every quality row); no per-shape result is
+   recorded yet.
 
-## For the owner to decide
+## What the owner decided
 
-1. The list: keep, cut, rename or add (for example, a separate "why it
-   matters" shape instead of keeping it under explainer).
-2. Whether `profile` and `comparison` are added.
-3. Whether Shakespeare may change the shape ahead of the tap (point 3), or
-   only the brief chooses.
-4. The wording of each shape's opening, moves and landing. It becomes
-   signed text the writer reads word for word.
+1. The list: kept as drafted (§525).
+2. `profile` and `comparison`: added (§524).
+3. Shakespeare may change the shape ahead of the tap (§524).
+4. The wording: signed as the playbook's Part 3 (manifest version 8, §534).

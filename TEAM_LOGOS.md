@@ -1,11 +1,15 @@
 # Team logos on episode pictures - the plan
 
-Status: **steps 1-5 built** - the data layer (PROBLEMS.md §819:
-`episode_logos.py`, `/admin/episode-logos`, the key wiring), the decision (§820:
-`episode_logos.for_episode`), the API (§821: `logos` on every picture-bearing
-response, `/api/logo/`) and the player, the share cards and the topic picker
-(§822), and tiles (§823: a badge on each tile's own picture). Push and
-lock-screen artwork (step 6) are not built. PROBLEMS.md §818 is the plan's log entry.
+Status, **as of 2026-12-13 (PROBLEMS.md §1-§888): steps 1-5 built** - the
+data layer (PROBLEMS.md §819: `episode_logos.py`, `/admin/episode-logos`, the
+key wiring), the decision (§820: `episode_logos.for_episode`), the API (§821:
+`logos` on every picture-bearing response, `/api/logo/`) and the player, the
+share cards and the topic picker (§822), and tiles (§823: a badge on each
+tile's own picture). Since then: the score cards' logos on the iPhone and
+league marks (§830, §842), nothing left out (§845), Approve all per league
+(§846), and the league picker in the leagues' own logos (§870). The rule is
+`rule:logos` (`docs/claude/constraints.md`). Push and lock-screen artwork
+(step 6) are not built. PROBLEMS.md §818 is the plan's log entry.
 
 ## What the owner decided (2026-12-08)
 
@@ -53,7 +57,8 @@ says whose story it is. So:
     `/medium` 350.
 
   It runs in the background on a schedule
-  (weekly, plus an admin "refresh now") - **never on a tap, a page load or a
+  (weekly, `episode_logos.REFRESH_DAYS` = 7, checked every six hours; plus
+  an admin "refresh now") - **never on a tap, a page load or a
   share** (`sweep-on-demand`, `tile-title-angle`: nothing on the page-load
   path awaits).
 - **We download the file and serve it ourselves**, never hotlink
@@ -67,9 +72,12 @@ says whose story it is. So:
   under `fam` with `sync: false`; `.env.example` has it commented
   (`settings-copied`). v2 sends it as the `X-API-KEY` header; never logged
   (`log_redaction.py`), never in a feedback report.
-- Ceilings: premium is about 100 requests a minute. A full refresh of every
-  league is a few hundred requests - spread it, record it in
-  `provider_usage`, and a refused endpoint is not re-asked that day.
+- Ceilings: premium is about 100 requests a minute (TheSportsDB's stated
+  limit, as of 2026-12-08); the refresh pauses
+  `EPISODE_LOGOS_PAUSE_SECONDS` (0.7 s) between requests, about 86 a
+  minute. A full refresh of every league is a few hundred requests - spread
+  it, record it in `provider_usage`, and a refused endpoint is not re-asked
+  that day.
 - **No key, no logos**: every surface draws exactly what it draws today. A
   test pins that.
 
@@ -164,8 +172,8 @@ same reason `pick_for_player` is shared today).
 **Built (§821).** Where `logos` is: every rail tile (`topics.Topic.as_dict`,
 from the tile's words and category), every screen of tiles
 (`thumbnails.spread` calls `episode_logos.attach`, which gives a game card its
-two sides and a row without logos its own - the rails page, View more,
-Explore New, the A-Z catalogue), a written tile's redraw, the player's
+two sides and a row without logos its own - the rails page, View more (gone
+since §803), Explore New, the A-Z catalogue), a written tile's redraw, the player's
 `/api/episode/card`, and the rows built with `_picture_url` (a profile's
 vibes and playlists' episodes, posts). Always a list, `[]` when none. The
 endpoint is `/api/logo/<league>/<key-with-dashes>.png?v=<crc>`, approved
@@ -185,9 +193,9 @@ the share page's JSON:
 - Additive, so every installed client keeps working (`old-clients`); a
   contract for the new release pins it.
 - Served at `/api/logo/<league>/<team>.png?v=<crc>`, cacheable for a year
-  (the crc changes the URL). Add `/api/logo/` to `PICTURE_PREFIXES` so
-  vibes, feedback reports, share pages and the iPhone accept it like
-  `/api/thumb/`.
+  (the crc changes the URL). `/api/logo/` (and the score cards'
+  `/api/team-logo/`) are in `app.PICTURE_PREFIXES`, so vibes, feedback
+  reports, share pages and the iPhone accept them like `/api/thumb/`.
 - `logos` is empty for a blocked team, with `EPISODE_LOGOS=0`, or with no key.
 
 ## 5. Drawing it
@@ -222,9 +230,11 @@ lock-screen artwork, which take a single picture:
   in FAM's branding, the website's marketing, ads, App Store screenshots or
   the waitlist landing page's art. A test asserts `/api/logo/` is not
   referenced by `pages/` or the website's static marketing.
-- **No league or NCAA marks** (the NFL shield, the NCAA disc) in the first
-  version: their owners enforce hardest and they add little - the facet
-  word already says SPORTS.
+- *(Superseded by §842.)* **No league or NCAA marks** (the NFL shield, the
+  NCAA disc) in the first version: their owners enforce hardest and they add
+  little. Since §842 a league's own mark is a row of the same review and is
+  drawn - on the picker's circle and a profile's interest pill only - once
+  the owner approves it (see "League marks" below).
 - **Kill switch**: `EPISODE_LOGOS` (default `1` once built, `0` turns every
   surface back to today's pictures), in `/api/health` alongside the other
   settings (`server-says-build`).
@@ -251,7 +261,7 @@ lock-screen artwork, which take a single picture:
    teams a grid of logos with each name under it (the owner, 12.9: "If
    people are selecting sports teams, it should show the logo, and the name
    of the team below the logo").
-5. **Tiles** (built, §823): rails, View more, the welcome samples, Explore,
+5. **Tiles** (built, §823): rails, View more (since removed, §803), the welcome samples, Explore,
    the catalogue - switched on together. A badge on the tile's own picture,
    bottom left over its subject chip; never the picture, never a tile of its
    own (the owner, 12.9: "The logos shouldn't populate the rails or replace
@@ -259,9 +269,8 @@ lock-screen artwork, which take a single picture:
 6. **Later**: push images, iOS lock-screen artwork.
 
 Each step ends with `./dev.sh check` and the preview republished
-(`ship-loop`). When step 1 lands, a `logos` rule goes into
-`docs/claude/constraints.md` with one line in CLAUDE.md, and the player-layout
-and §742 rules get a `> **Current:**` note naming the logo exception.
+(`ship-loop`). The `logos` rule is in `docs/claude/constraints.md`, cited
+beside `player-layout` in CLAUDE.md.
 
 ## Open questions
 
@@ -297,13 +306,14 @@ is left out." Two causes, both fixed in `episode_logos`:
   never Miami (OH)'s), and two sides reaching one school are ambiguous
   unless one dropped fewer words ("Southern Jaguars" is Southern).
 - **A club its league no longer lists is searched by name.** TheSportsDB's
-  lists are this season's: West Ham, Burnley and Wolves are in the
+  lists are this season's (as of 2026-12-10): West Ham, Burnley and Wolves are in the
   Championship, Girona, Mallorca and Oviedo in La Liga 2, Heidenheim, St Pauli
   and Wolfsburg in 2. Bundesliga. A missing pro team or club is looked up
   with `/search/team/<name>` and taken only when it is the same sport, a
   current first team (never `_Defunct`, an under-21 or a women's side) and
   one of its names (`pick_searched`). "Alavés" is "Deportivo Alavés" in
-  TheSportsDB's list (`ALSO_CALLED`). A miss is not searched again for 30 days.
+  TheSportsDB's list (`ALSO_CALLED`). A miss is not searched again for 30 days
+  (`SEARCH_AGAIN_DAYS`), and a run searches at most `SEARCHES_PER_RUN` (400).
 
 What stays missing is not on TheSportsDB: the provider's catalogue also
 holds opponents outside Division I, which TheSportsDB does not list. A

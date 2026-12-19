@@ -1,5 +1,16 @@
 # Load testing: will FAM hold 1,000 listeners?
 
+> **Status, 2026-12-13 (PROBLEMS.md up to §888).** The runs in §5 and §5b
+> are a dated record (§240, §241, 2026-10) of a single process on SQLite.
+> Since then: production `fam` is on Render **Standard** (1 CPU, 2 GB, §339)
+> while staging stays on **Starter**, so staging is no longer the same
+> machine; the stores are in Postgres (§243, §339); the background jobs run on
+> `fam-worker` (§795); pictures are sent by a signed R2 link (§800); a replay
+> is a signed R2 link and a first play streams Opus at 24 kbps
+> (`no-audio-files`), not raw PCM; and the bare address `/` is the website,
+> the app shell being `/app` (about 2.1 MB of `static/index.html`). The ramp
+> has not been re-run since. §5c marks what is done.
+
 The question is "will FAM fail, or get slower, with 1,000 people using it at
 once?". Nobody can answer that by looking. So this is a test that gives a
 yes or a no: `tools/load_test.py` (Locust). It ends every run with **PASS**
@@ -47,7 +58,9 @@ first; see §4.)
 Each simulated user is one person with their own session cookie. The weights
 come from the client code, not from a guess:
 
-1. **Opens the app**: `/` (the 1 MB `index.html`) and `/fam-audio.js`, with
+1. **Opens the app**: `/` and `/fam-audio.js` (`ASSETS` in `tools/load_test.py`;
+   `/` was the 1 MB `index.html` when this was written - it is now the website,
+   and the app shell is `/app`, ~2.1 MB), with
    `Accept-Encoding: gzip, br`. The run reports whether the shell arrived
    compressed.
 2. **Keeps it open**: `/api/notifications?bootstrap=1`, then
@@ -96,10 +109,13 @@ Use **staging, never production.** Staging spends nothing (`FAM_ENV=staging`,
 `spend_guard.py`). The test reads `/api/health` and won't start against a
 server that doesn't report `zero_spend` (`LOAD_TEST_ALLOW_SPEND=1` overrides
 that, deliberately). Production would also pay for every new episode, and
-its waitlist and quotas would turn the crowd away. Staging and production
-use the same Render plan (`starter` in `render.yaml`), so staging's limit is
-production's limit. **If either plan changes, change both, or the test
-measures the wrong machine.**
+its waitlist and quotas would turn the crowd away. **Staging and production
+are no longer the same machine**: `render.yaml` has `fam-staging` on
+`starter` (0.5 CPU, 512 MB) and `fam` on `standard` (1 CPU, 2 GB, §339), and
+production reads Postgres and R2 where staging reads its disk. A pass on
+staging understates production's headroom; a fail on staging is not
+production's limit. Move staging to production's plan for the run, or
+judge it as a lower bound.
 
 First, give staging something to play. Explore only lists cached episodes,
 and an empty Explore means no audio, which means a FAIL:
@@ -314,17 +330,22 @@ Throughput now grows in step with listeners instead of flattening at about
 Each step lifts a ceiling the one before it leaves. Re-run `ramp` and
 `breakpoint` on staging after each one: the number is the point.
 
-1. **A bigger plan for both services** (staging and production together, or
+1. **A bigger plan for both services** - *production done (§339: Standard,
+   one full CPU); staging is still Starter* (staging and production together, or
    the test measures the wrong machine). One process uses one core, so go to
    a plan with **one full CPU** first. A second core helps only the work that
    already runs in threads (password hashing, file reads) until step 2.
-2. **Background jobs out of the web process.** The 05:00/17:00 editions,
+2. **Background jobs out of the web process** - *done (§795: `fam-worker`,
+   `FAM_ROLE`; the story pool, rails and mixes' editions, the watcher, GDELT's
+   download, prefetch and voice ahead stay on the web process because a request
+   reads their memory).* The 05:00/17:00 editions,
    GDELT downloads, live-pool sweeps, prefetch and the weather sweep all run
    in the same process that serves listeners, on the same core. A separate
    worker service stops them competing. On Render a disk attaches to one
    service, so this needs step 3, or a job runner that reaches the stores
    through the web service's API.
-3. **A database server (Postgres) instead of SQLite on one disk.** This is
+3. **A database server (Postgres) instead of SQLite on one disk** - *done in
+   production (§243, §339).* This is
    the "know the ceiling going in" in STAGING.md. It is what allows more
    than one process and more than one machine to share the stores.
 4. **Shared state out of process memory** (Redis or the database): the rate
@@ -333,14 +354,18 @@ Each step lifts a ceiling the one before it leaves. Re-run `ramp` and
    Render's load balancer. That is the step that multiplies capacity, not
    just raises it.
 5. **A CDN in front** (for example Cloudflare) for the page, scripts, icons
-   and tile pictures. App opens then cost the server nothing.
+   and tile pictures - *tile pictures done: a 302 to a signed R2 link with a
+   year-long cache header (§800).* App opens then cost the server nothing.
 6. **Push instead of the 3-second poll** (SSE or WebSocket, with a pub/sub
    channel once there are several processes). That removes about 75% of all
    requests. It's a product change (§127).
-7. **Audio**: Opus over the stream (`ios-pressures`) for about a tenth of the
-   bandwidth. The owner's call.
+7. **Audio**: Opus over the stream for about a tenth of the bandwidth - *done:
+   kept audio is Opus 24 kbps in R2 and a replay is a signed R2 link, so the
+   server no longer sends replays (`no-audio-files`).* The load test still
+   plays through `/api/audio`.
 8. **Generation, separately**: real episodes are limited by the GPU voice
-   workers (Chatterbox, about 4.6× realtime per worker) and by model rate
+   workers (Chatterbox, 4.6× realtime measured on a 4090; ~2.5-3× estimated on
+   the 16 GB cards in use since §651) and by model rate
    limits, not by this server. Scale RunPod workers with demand and test
    with a capped key (§4).
 

@@ -1,12 +1,19 @@
 # FAM on iOS — the building blocks
 
-This file exists before the app does. Its job is to record which of FAM's
-settled decisions survive contact with iOS, which ones iOS breaks, and what
-has to be true before a build can go to TestFlight — so that work done between
-now and then is app-shaped by default rather than retrofitted.
+This file was written before the app existed. Its job is to record which of
+FAM's settled decisions survive contact with iOS, which ones iOS breaks, and
+what has to be true before a build can go to TestFlight — so that work is
+app-shaped by default rather than retrofitted.
 
-Nothing here asks for the app to be built yet. It asks for every change from
-here on to be made as though it will be.
+> **Status, as of 2026-12-13 (PROBLEMS.md through §888).** The app exists:
+> `ios/FAM` (XcodeGen spec `ios/FAM/project.yml`), bundle id
+> `net.familiarize.fam`, version 1.0.0, build **25**
+> (`CURRENT_PROJECT_VERSION`, §875; the last full audit of Main was build 23,
+> §873), iOS 17.0 and later, iPhone only, on TestFlight. Stages 1-3 and 5 below
+> are built; stage 4 is the app, tracked row by row in `ios/FAM/PARITY.md`;
+> stage 6 (TestFlight) is running. The App Store submission is
+> `APP_STORE.md`. What stays current here is the reasoning and the standing
+> rules at the end.
 
 ## What an app version is, and is not
 
@@ -75,8 +82,10 @@ a parameter — and make sure `_listener` can be satisfied by a header.**
 
 ### 3. Bandwidth stops being a footnote
 
-2.65 MB/min uncompressed. A ten-minute episode is 26 MB, on a cell connection,
-with no file to resume from if it drops. CLAUDE.md already lists compression as
+2.88 MB/min uncompressed (16-bit mono PCM at Chatterbox's 24 kHz,
+`REMOTE_VOICE_SAMPLE_RATE`: 24,000 x 2 bytes x 60). A five-minute episode,
+the longest a listener can pick, is about 14 MB on a cell connection, with no
+file to resume from if it drops. CLAUDE.md already lists compression as
 "the right answer at scale"; the app is what turns *at scale* into *now*.
 
 The settled constraint survives intact: **no MP3, no audio files.** Opus in an
@@ -111,7 +120,8 @@ them are hard rejections rather than notes.
   develops holes.
 * **Generated and other-listener content (1.2) — hard.** FAM speaks an answer
   to an arbitrary typed question, and **Explore replays episodes other
-  listeners generated**, with echoes carrying names. That is squarely the
+  listeners generated** (now the Explore tab and the A-Z catalogue), with
+  vibes carrying names. That is squarely the
   user-generated-content rule however the text was written. Needed: a way to
   report an episode from the player and from an Explore card, a way to block a
   listener whose echoes you keep seeing, a filter on the generation path, and a
@@ -125,11 +135,12 @@ them are hard rejections rather than notes.
   is unset, a reviewer hears the placeholder tone — and the placeholder tone is
   deliberately indistinguishable from a broken app, because that is what it is
   for. Reviewing FAM requires a warm, keyed, funded backend for the duration.
-* **In-app purchase (3.1.1)** the moment anything is charged for. `metering.py`
-  knows what a listener costs; it deliberately has no quota and no billing.
-  Nothing needs to change until there is a price, but the shape of the answer
-  is: the ledger is already per-listener, so entitlement is a lookup, not a
-  rebuild.
+* **In-app purchase (3.1.1)** the moment anything is charged for. *Built*
+  (§657): plans are sold on the iPhone through StoreKit 2
+  (`ios/FAM/FAM/Store.swift`), checked by the server (`apple_iap.py`,
+  `POST /api/v1/billing/apple`); Stripe sells them on the web
+  (`billing.py`). Tiers exist but are not enforced (`ENFORCE_QUOTAS=0`,
+  `tiers-off`).
 * **Privacy nutrition labels, and the ledger.** The metering ledger is
   per-listener cost data, which METERING.md already calls the most sensitive
   thing the app stores after the password hashes. It gets declared.
@@ -142,7 +153,9 @@ them are hard rejections rather than notes.
 heard a FAM episode in the production voice. Everything below is scaffolding
 around a product nobody has listened to. `RUNPOD_PRODUCTION.md`, then judge the
 writing with `write.py`. Do not start Stage 1 until an episode has been heard
-end to end and the endings are known to be good.
+end to end and the endings are known to be good. *(Met, the owner said in
+§537: the production voice had been heard many times. CLAUDE.md's `op-voice`
+still lists the listening test as next.)*
 
 **Stage 1 — the server becomes a public API rather than a localhost app.**
 *Mostly built* (ACCOUNTS.md): bearer sessions beside the cookie, CORS for named
@@ -151,19 +164,22 @@ real per-tier quotas — `RATE_LIMIT_SECONDS=3.0` was a debounce, not a budget.
 Sign-in with Google and Apple, email-or-phone accounts, settings and deletion
 came with it.
 
-What remains in this stage is **deployment, not code**: a stable host with TLS
-and a name that does not change, and a GPU that is up when a phone asks.
+What remained in this stage was **deployment, not code**: a stable host with
+TLS and a name that does not change (now `https://familiarize.net`, the
+build's `FAM_API_BASE`), and a GPU that is up when a phone asks.
 
 **Stage 2 — the audio spike, and it is the go/no-go.** One throwaway Swift app
 that plays one episode from the real server, from PCM over a live stream, and
 keeps playing with the phone locked and the app backgrounded for ten minutes.
 No screens, no login, no design. If this does not work, nothing above it
-matters; if it does, everything else is ordinary app work.
+matters; if it does, everything else is ordinary app work. *Passed*
+(`ios/FAMSpike`, written in §537, passed before §538).
 
 **Stage 3 — compression.** Opus over the stream, both clients, measured against
-the 0.5s to first audio that the one-sentence spec protects. If it costs
+the first word within about a second that the one-sentence spec protects. If it costs
 first-word latency it is wrong and gets reverted.
-*The server and the web player do it (PROBLEMS.md §242):* ask for
+*Built.* *The server and the web player do it (PROBLEMS.md §242), and the
+app reads it (`ios/FAM/FAM/OpusStream.swift`):* ask for
 `/api/audio?fmt=opus` and read "fam-opus v1" - u16 big-endian length then one
 Opus packet, repeated, then u16 0 and a u32 big-endian length in samples -
 with `X-Sample-Rate`, `X-FAM-Audio-Format: opus` and `X-FAM-Opus-Preskip`
@@ -174,8 +190,10 @@ unchanged (24 ms vs 25 ms locally), 12.9x fewer bytes.
 
 **Stage 4 — the app proper.** Every screen already has an endpoint:
 search → `/api/audio`, myFAM → `/api/myfam`, DailyFAM → `/api/mixes`,
-Explore → `/api/explore` with `cached_only`, Go Deeper → `/api/next`, profile →
-`/api/profile`. That mapping is the reason this is a shell rather than a
+Explore → `/api/categories/episodes` and `/api/explore/live` (the old
+`/api/explore` reel is kept only for old clients, `explore-reel`), Go Deeper →
+`/api/next` and `/api/godeeper`, profile → `/api/profile`. (Code names; the
+listener sees myFAM and DailyFAM swapped, `names-swapped`.) That mapping is the reason this is a shell rather than a
 rewrite, and keeping it true is the standing instruction below.
 
 **Stage 5 — the compliance work above**, which is real feature work and not
@@ -183,7 +201,8 @@ paperwork: delete, report, block, filter. *Built on the server and the web*
 (§222, `APP_STORE.md` Part B): the app draws the same menus, the same notice
 and handles `X-FAM-Consent` from the same endpoints.
 
-**Stage 6 — TestFlight.** Internal testers first (no review), then external
+**Stage 6 — TestFlight.** *Running* (build 25 is the latest, §875).
+Internal testers first (no review), then external
 (reviewed, and the 1.2 items must be in by then). Budget the beta as GPU-hours
 against tester count, because concurrency is bounded by the card, not by the
 API key — CREDENTIALS.md already says so.
@@ -211,5 +230,7 @@ API key — CREDENTIALS.md already says so.
    `/api/client-status` at launch and handle a `426` with an update screen.
    That screen cannot be added to builds that have already shipped. Each App
    Store submission is recorded with `tools/cut_release.py --platform ios`
-   from the commit it was built from. The API base URL is a build setting:
-   `fam-staging` for TestFlight, `fam` for the App Store.
+   from the commit it was built from (`releases/registry.json`). The API base
+   URL is a build setting (`FAM_API_BASE` in `ios/FAM/project.yml`):
+   production by default, and the "FAM Staging" scheme's Staging
+   configuration for `fam-staging`; the owner chooses per archive.

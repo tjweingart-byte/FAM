@@ -1,7 +1,19 @@
 # Categories tree: what the code holds, and the migration plan
 
-Status: discovery done 2026-12-09, **nothing written to any database, no
-node-creation code changed**. Waiting on the owner's answers in section 4.
+Status (2026-12-13, PROBLEMS.md through §888): **built.** The owner answered
+section 4 (decision A: eight top-level categories, so the handoff's eleven are
+folded back, `category_migration.py`). Stages 1 and 2 are built (§826, §829):
+one resolver (`category_resolve.py`), candidates instead of minting
+(`CATEGORIES_GROW=0`), the agent's screen (`category_screen.py`), the health
+check (`category_health.py`), no first picture for a new node
+(`THUMBNAILS_NEW_NODES=0`). Stage 3 is built as `category_migration.py`
+behind /admin's "Move to the reviewed tree" (Preview, then Run with the word
+`migrate`; §827) - not `tools/categories_migrate.py` as planned below - and
+the owner's 336 added nodes as `category_additions.py` behind "Add new
+categories" (or `tools/add_category_nodes.py`; §834). Whether each run has
+been made on staging and production is the owner's and is not recorded in
+this repository. The rest of this file is the plan as written on 2026-12-09,
+when discovery was done and nothing had been written.
 
 Inputs: the handoff bundle in this folder (validator: 23/23 pass against the
 2026-12-08 export), and the owner's added request of 2026-12-09:

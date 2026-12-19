@@ -5,8 +5,32 @@
 | **Status** | Research note for the owner (PROBLEMS.md §354, finished in §355; email 3 sharpened in §356). Nothing here changes code or a rule book |
 | **Written** | 2026-10-29 (first pass: no page could be opened); **finished 2026-10-29** from the providers' own pages, every quote below read that day |
 | **Asked** | May FAM store what Parallel, Perplexity, GNews and Polymarket return, for how long, reuse it for another listener's episode, and speak it to the public - and what must be credited |
-| **Settled, not reopened** | GDELT is open for any use with a citation and a link to gdeltproject.org; Tiingo (prices) and BALLDONTLIE (scores) are approved - the owner has agreed redistribution with both; Finnhub and API-Sports are being removed from FAM |
+| **Settled, not reopened** | GDELT is open for any use with a citation and a link to gdeltproject.org; Tiingo (prices) and BALLDONTLIE (scores) are approved - the owner has agreed redistribution with both; Finnhub and API-Sports are removed from FAM (§418) |
+| **Checked against the code** | 2026-12-13 (PROBLEMS.md up to §888); see *Since this was written* below. The quotes were not re-read |
 | **Where the decision goes** | Once the owner decides, the branch that owns `docs/FAM_AGENTS.md` (the Housekeeper tab's table), `docs/AGENTS_BUILD_PROMPT.md` (item 8) and `docs/agent_rules/consuela.md` (never 8) carries it into them. This file does not edit them |
+
+### Since this was written (2026-12-13)
+
+- **GNews:** production is on **Essential** - `render.yaml` sets
+  `GNEWS_DAILY_REQUESTS=950`, Essential's 1,000 a day less a margin (§848) -
+  so finding 4 and the GNews row's "Next" are answered for production. The
+  same allowance now also feeds the watcher (`watch.py`, §712), after
+  Trending's reserve (`GNEWS_TRENDING_RESERVE`, 80; §848); what the watcher
+  keeps of it was not reviewed here.
+- **Parallel** is the backup search only and the archive keeps nothing it
+  returns (`history_archive.NEVER_KEPT`, §366), as finding 1 says.
+- **Tiingo's credit:** every episode that uses its prices ends "Market data
+  powered by Tiingo." and lists Tiingo first among the sources (§566,
+  `tiingo-credit`). The watcher also reads Tiingo's news (§712).
+- **BALLDONTLIE's figures are now stored** beyond the episode: the matchup
+  pages' records, leaders and team stats are kept in MongoDB Atlas for 36
+  hours (the NFL's sums 200 days, §876). This is within the owner's
+  redistribution agreement as far as this note knows; the agreement itself
+  is not in the repository.
+- **Not reviewed here, and new since:** TheSportsDB (team logos, a paid
+  premium key, §816, §819), and the services that are not data providers -
+  Stripe, Apple in-app purchase, Twilio and the SMTP mail provider. Ask for
+  their terms if anything they return is to be kept.
 
 **This is not legal advice.** It reads what the providers publish, quotes the
 clauses that decide each question, and lists what a lawyer should confirm; it

@@ -2334,8 +2334,8 @@ class Settings:
     # a burst throttles correct use. 0 switches it off.
     read_limit_per_window: int = _env_int("READ_LIMIT_PER_WINDOW", 60)
     # --- Public API -------------------------------------------------------
-    # Tier quotas. **Off by default, on in production** (§207: `render.yaml`
-    # sets `ENFORCE_QUOTAS=1` on `fam`; admin accounts are unlimited in
+    # Tier quotas. **Off by default and in production** (§519 turned them off;
+    # `render.yaml` sets `ENFORCE_QUOTAS=0` on `fam`; admin accounts are unlimited in
     # `app._tier`, and `/api/admin/plan` moves anyone else). The whole mechanism stays - tiers, limits, counters,
     # reservations, refunds, the refusal and the screen it raises - and
     # `ENFORCE_QUOTAS=1` turns it on in one place on the day the product
@@ -2521,9 +2521,9 @@ class Settings:
     it_agent: bool = field(
         default_factory=lambda: os.environ.get("IT_AGENT", "0")
         not in ("0", "false", "False", ""))
-    # Egan, the outreach agent (§580, `/admin/groups`). Waiting for the
-    # owner's signature on his rule book: until it is signed his calls are
-    # refused whatever this says, and the page composes in code.
+    # Egan, the outreach agent (§580, `/admin/groups`). His rule book was
+    # signed in §583 (manifest version 9); off until this and AGENTS are set,
+    # and while off the page composes in code.
     outreach_agent: bool = field(
         default_factory=lambda: os.environ.get("OUTREACH_AGENT", "0")
         not in ("0", "false", "False", ""))

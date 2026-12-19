@@ -9,9 +9,10 @@ to every client version still installed. PROBLEMS.md §172 has the history.
 ```
 feature branch --PR--> staging --(batched PR)--> Main
                           |                        |
-                    fam-staging (Render)      fam (Render, production)
-                    zero spend                real keys
-                    TestFlight builds         App Store builds
+                    fam-staging (Render)      fam (Render, production; `FAM` in
+                    deploys itself            the dashboard), deployed by hand,
+                    zero spend                and fam-worker, which follows it
+                    TestFlight builds         real keys, App Store builds
 ```
 
 ## Setting it up (once)
@@ -67,6 +68,16 @@ database `durable`.
 
 **What that means:** neither service follows `render.yaml`. A change to
 either block there does nothing until it is made in the dashboard as well.
+
+**`fam-worker` is the exception (§795, 12.7).** Production's background jobs
+run on a third service, made from its own Blueprint, `render-worker.yaml`,
+which names only the worker and copies every setting from the existing
+service by `fromService`. That service is named `FAM` in the dashboard, in
+capitals, and the file must say so. A key added to `FAM` and not listed
+there is unseen by the worker; a key the file names that `FAM` lacks fails
+the Blueprint sync. `FAM_ROLE` is `web` on `FAM` and `worker` on
+`fam-worker`. Staging has no worker and runs everything in one process
+(`FAM_ROLE` unset, `all`).
 `WAITLIST` is unset on staging, so the app is open there; set `WAITLIST=1` to
 test the closed app as production runs it. Staging's accounts are its own:
 sign up there once (Sign Up goes to `/waitlist`; an admin email is never put
@@ -78,10 +89,15 @@ in line).
 off. It works in two layers:
 
 1. **Every paid credential is removed** and every paid switch is forced off,
-   before settings are read. The removed credentials are Anthropic, Parallel, Perplexity, GNews,
-   BALLDONTLIE, Tiingo, Gemini and RunPod. The switches forced off are GDELT,
-   Polymarket, the live-facts providers, thumbnails, prefetch and the remote
-   voice. `FAM_SECRETS` is never consulted. A key that reaches staging anyway
+   before settings are read (`spend_guard.PAID_CREDENTIALS` and `FORCED`).
+   The removed credentials include Anthropic, Parallel, Perplexity, GNews,
+   BALLDONTLIE, TheSportsDB, Tiingo, Wikimedia Enterprise, Open-Meteo,
+   Gemini, RunPod, R2, MongoDB Atlas, Stripe, Twilio, SMTP, X, Reddit,
+   Viral Loops and `fam-worker`'s deploy hook. The switches forced off
+   include GDELT, the watcher, Polymarket, the live-facts providers, the game
+   pages' odds, stats and Atlas store, local news, weather, thumbnails,
+   prefetch, the remote voice, the audio bucket and the Atlas archive.
+   `FAM_SECRETS` is never consulted. A key that reaches staging anyway
    is removed and named in `/api/health` under `credentials_removed`.
 2. **No connection leaves the machine.** Python's socket refuses every address
    that is not loopback, whatever library asks. This catches a provider added
@@ -177,19 +193,24 @@ Contracts are never overwritten without `--force`.
 
 1. Merge feature PRs into `staging`. Each one deploys to `fam-staging`.
 2. Test there: the checklist below, plus whatever the changes touch.
-3. **Back up production's `/data`** (Render → `fam` → Disks → snapshot) before
-   any change that alters a database. Render can roll back the code in one
-   click; it cannot roll back a changed database.
+3. **Back up production's database** (Render → the Postgres database →
+   its backups; production has no disk since §339) before any change that
+   alters a table. Render can roll back the code in one click; it cannot
+   roll back a changed database.
 4. Open one PR from `staging` into `Main`, which is the batch. CI must be green,
    including the client contracts.
-5. Deploy it by hand (Render → `fam` → Manual Deploy → "Deploy latest
+5. Deploy it by hand (Render → `FAM` → Manual Deploy → "Deploy latest
    commit"), then check production's `/api/health` → `build.commit`, which
-   should be the merge commit.
+   should be the merge commit. About two minutes after it starts, `FAM`
+   moves `fam-worker` to the same commit through `WORKER_DEPLOY_HOOK`
+   (§844); `/api/health` → `worker_role.worker.in_step` turns `true` once the
+   worker is live there.
 
 Production is deployed by hand (the owner, 12.3, §762): `autoDeploy: false`
-on `fam` in `render.yaml`, so a merge and a release are separate decisions.
-After the batch merges: Render -> `fam` -> Manual Deploy -> "Deploy latest
-commit". Only `fam-staging` deploys itself.
+on `fam` in `render.yaml` and on `fam-worker` in `render-worker.yaml`, so a
+merge and a release are separate decisions. Only `fam-staging` deploys
+itself. RunPod's voice endpoint is the exception on the production side: it
+rebuilds from `Main` on every push, without waiting for the deploy.
 
 ### Staging checklist
 
@@ -199,7 +220,8 @@ commit". Only `fam-staging` deploys itself.
   until FAM is public, §197.)
 * Search: the loading steps, the sample script plays, the transport works,
   captions follow.
-* myFAM rails draw; a tile plays; Go Deeper; the post-episode grid.
+* myFAM rails draw; a tile plays; Go Deeper; the Go Deeper sheet after an
+  episode (§886).
 * DailyFAM: create a mix, copy a public one.
 * Social: follow, message, VIBE!, share link `/s/<id>`.
 * Each supported kept web release at `/v/<version>/` loads and plays.

@@ -40,10 +40,11 @@ messaging app, and what is worth interrupting for.
 
 ## Routine: every working day (about 10 minutes)
 
-**1. Find the latest production code.** Open
+**1. Find the latest code on `Main`.** Open
 `https://github.com/tjweingart-byte/fam`. Make sure the branch button (top
 left of the file list) says `Main`. At the top right of the file list is a
-7-character code, the latest commit. Write it down.
+7-character code, the latest commit. Write it down. Production runs it only
+once someone has pressed Manual Deploy (§762).
 
 **2. The health page.** Open `<production address>/api/health` in Firefox.
 Filter for each of these ([how](README.md#reading-the-health-page)):
@@ -59,12 +60,17 @@ Filter for each of these ([how](README.md#reading-the-health-page)):
 | `check` | `audio` | `ok` is `true` |
 | `archive` | `archive` | `enabled` is `true`, and `last_error` is empty |
 | `lock` | `agents → lock` | `signed` is `true`, `held` is `{}` |
+| `alive` | `worker_role → worker` | `true` |
+| `in_step` | `worker_role → worker` | `true` |
+| `store` | `matchup` | `backend` is `atlas`, `errors` `0` or low |
 
 > **If any differs:** find that symptom in the list at the top of this page.
-> **If `build → short` differs from step 1:** the latest merge has not
-> deployed. Render → **fam** → **Events** says why
-> ([04 Task 1](04_RENDER.md#task-1-watch-a-deploy)), and check Auto-Deploy
-> ([04 Task 3 step 6](04_RENDER.md#roll-back-to-the-last-good-version)).
+> **If `build → short` differs from step 1:** merges into `Main` are waiting
+> for a Manual Deploy. That is normal if nobody has deployed them yet. If you
+> did press Manual Deploy, Render → **FAM** → **Events** says why it did not
+> finish ([04 Task 1](04_RENDER.md#task-1-watch-a-deploy)).
+> **If `worker_role → worker` is wrong:**
+> [04 → fam-worker](04_RENDER.md#fam-worker-the-background-jobs).
 
 **3. Reports from listeners: answer within 24 hours** (Apple requires it).
 `<production address>/admin` → in the menu (down the left side; in a narrow
@@ -98,14 +104,15 @@ replay from your history.
 ## Routine: every week (about 20 minutes)
 
 1. **Spending.** Open the billing or usage page of Anthropic, RunPod,
-   Render, Cloudflare and MongoDB Atlas. Write each week's figure in the
+   Render (`FAM`, `fam-worker`, `fam-staging` and the database are each
+   billed), Cloudflare and MongoDB Atlas. Write each week's figure in the
    spending log (**TODO(owner):** where it is, and the normal figure for
    each).
 
    > **Check:** each is close to last week. **Anything that has doubled goes
    > to the owner.**
 
-2. **Heavy users.** Render → **fam** → **Shell**
+2. **Heavy users.** Render → **FAM** → **Shell**
    ([how](04_RENDER.md#using-the-shell)), and run:
 
        python tools/usage_report.py --days 7 --flagged
@@ -135,8 +142,18 @@ replay from your history.
 
 1. Check it is not you: try the address again, and on your phone with Wi-Fi
    off.
-2. Render → **fam** → **Events**. Read the top few lines.
-   - **A merge deployed shortly before it broke?** Probably that. Go to
+
+   Then open `<production address>/api/alive`. It is answered from memory,
+   without the database (§794).
+
+   > **If `/api/alive` answers but `/api/health` does not:** the server is
+   > running but jammed. Copy the whole `/api/alive` page (it names what the
+   > waiting requests are stuck on, under `threads`, `database_pool` and
+   > `slow_stacks`; it holds no keys) and send it to the owner, or paste it
+   > into a Claude session with the "Find out what is wrong in production"
+   > prompt ([03](03_CLAUDE.md#prompts-to-copy)). Then go on with step 2.
+2. Render → **FAM** → **Events**. Read the top few lines.
+   - **A deploy went live shortly before it broke?** Probably that. Go to
      step 3.
    - **A setting was saved shortly before it broke?** Put that setting back
      as it was ([04 Task 4](04_RENDER.md#task-4-change-a-setting-environment-variable)).
@@ -145,12 +162,12 @@ replay from your history.
      is not the cause. Go to step 4.
    - **Nothing recent?** Go to step 4.
 3. **Roll back** ([04 Task 3](04_RENDER.md#roll-back-to-the-last-good-version),
-   all six steps, including the revert and the Auto-Deploy check).
+   all seven steps, including the revert).
 
    > **Check:** within 5 minutes, `/api/health` loads and shows the older
    > code, and the app works.
 
-4. Render → **fam** → **Logs**. Scroll to the bottom.
+4. Render → **FAM** → **Logs**. Scroll to the bottom.
 
    > **Look for:** `Traceback`, `ERROR`, or anything about the database.
    > Copy the last 50 lines.
@@ -174,7 +191,9 @@ Listeners are fine: the previous version keeps running. Follow
 ## Episodes are a beeping tone, or stuck on "Generating the audio"
 
 The voice. **First:** was there a merge into `Main` in the last 30 minutes?
-Then wait until 30 minutes have passed since the merge, and try again.
+RunPod rebuilds the voice after every merge, whether or not production was
+deployed. Then wait until 30 minutes have passed since the merge, and try
+again.
 
 Then follow [05 → Task 2](05_RUNPOD.md#task-2-episodes-are-stuck-on-generating-the-audio-or-very-slow-to-start),
 and [05 → Task 3](05_RUNPOD.md#task-3-the-voice-is-completely-down) if it
@@ -195,7 +214,7 @@ These are two different problems. Both are about the Anthropic key.
 | `mode` = `live`, `credentials → state` = `rejected` | The key is set, but the start-up check failed: usually Anthropic **refused** it, sometimes Anthropic was down at that moment (`detail` says which). New episodes fail. | step 3 |
 | `mode` = `live`, `credentials → state` = `ok`, but episodes still fail | The key worked at start-up, and has since been disabled, run out of spend, or Anthropic is down | step 3 |
 
-**2. The setting is empty.** Render → **fam** → **Environment**. Is
+**2. The setting is empty.** Render → **FAM** → **Environment**. Is
 `ANTHROPIC_API_KEY` there?
 - **It has gone:** someone deleted it. Look at **Events** for when. Tell the
   owner, then put a key back ([03 → Replace the key](03_CLAUDE.md#replace-the-key-only-if-it-leaked-or-the-owner-asks)).
@@ -226,9 +245,12 @@ Look at **Perplexity** and **Parallel** first.
 
 ## The Trending row is empty
 
-1. Trending is rebuilt at **05:00 and 17:00 Eastern**. A failed build is
-   retried every 30 minutes, and the row keeps the last good edition for up
-   to 36 hours. So an empty row is never just "waiting": something is wrong.
+1. Trending is rebuilt at **05:00 and 17:00 Eastern**, on `fam-worker`. A
+   failed build is retried every 30 minutes (`TRENDING_BANK_RETRY_SECONDS`),
+   and the row keeps the last good edition for up to 36 hours
+   (`TRENDING_BANK_MAX_AGE_HOURS`). So an empty row is never just
+   "waiting": something is wrong. First check `fam-worker` is alive
+   (`worker_role → worker → alive`, [04](04_RENDER.md#fam-worker-the-background-jobs)).
 2. Health page → filter for `gnews`. Look under `trending_bank → gnews`.
    (Not the section called just `trending`, which is something else.)
 
@@ -253,12 +275,12 @@ Look at **Perplexity** and **Parallel** first.
    > **Check:** `database → backend` is `postgres`, `database → reachable` is
    > `true`, `storage → ephemeral` is `[]`.
 
-2. Render → **fam** → **Environment**.
+2. Render → **FAM** → **Environment**.
 
    > **Check:** a setting named `DATABASE_URL` is there. (Do not open it or
    > change it.)
 
-3. Render → **fam** → **Events**: did anyone change a setting recently?
+3. Render → **FAM** → **Events**: did anyone change a setting recently?
 4. Render → the database: is it **Available**? Any recent restore or change?
 5. **Call the owner** with what you found, whatever it is. **Do not restore
    anything yourself**: a restore deletes everything written since the
@@ -328,7 +350,7 @@ listed here:
    | `MONGODB_URI` / `MONGODB_READ_URI` | [07 → Task 3](07_MONGODB.md#task-3-change-a-database-password) |
    | Research, news, sports, markets, weather, pictures | [08 → Task 3](08_OTHER_SERVICES.md#task-3-replace-a-services-key) |
    | `FAM_ADMIN_TOKEN` | Make a new random value with your password manager's generator (40 characters, letters and numbers only). Paste it as the new value on Render ([04 Task 4](04_RENDER.md#task-4-change-a-setting-environment-variable)). Production and staging have different tokens: change whichever leaked. |
-   | **Anything else** (`RUNPOD_API_KEY`, `DATABASE_URL`, `VAPID_PRIVATE_KEY`, Apple keys, `SMTP_PASSWORD`, `VOICE_REGISTRY_TOKEN`, a GitHub or vendor password) | **Call the owner now.** Do not change these yourself. |
+   | **Anything else** (`RUNPOD_API_KEY`, `DATABASE_URL`, `VAPID_PRIVATE_KEY`, Apple keys, `SMTP_PASSWORD`, `VOICE_REGISTRY_TOKEN`, Stripe and Twilio keys, `WORKER_DEPLOY_HOOK`, a GitHub or vendor password) | **Call the owner now.** Do not change these yourself. |
 
    > **Check:** the vendor shows the old key as disabled or deleted, and the
    > health page and `/admin` are healthy with the new one.
@@ -372,8 +394,10 @@ listed here:
 
 3. **One or two accounts:** copy that part of the report and send it to the
    owner. The owner can move an account to the limited free plan.
-4. **Everyone:** Render → **fam** → **Environment**: is `ENFORCE_QUOTAS`
-   still `1`? Did a recent merge change something? Tell the owner either way.
+4. **Everyone:** did a recent deploy change something? Tell the owner
+   either way. (Spending per listener is not capped: `ENFORCE_QUOTAS` is `0`
+   on production by the owner's choice, so nobody is held to a plan's
+   limit. Do not change it.)
 
 ---
 
@@ -382,6 +406,10 @@ listed here:
 - **Held** (`agents → lock → held` lists a role): see
   [09 → An agent is held](09_AGENT_RULE_SIGNOFF.md#an-agent-is-held-and-nobody-changed-anything).
   FAM works without it. Not an emergency.
+- **Held after failures** (`agents → held` lists a role, or `/admin` →
+  **Agents** shows "held: 3 failures in a row"): the reason is beside it.
+  Tell the owner, who releases it on `/admin` (§810). Keith emails this as
+  urgent while the agent is switched on.
 - **Behaving badly** (wrong categories, good sentences dropped, wrong facts
   filed): write down three examples, with times. Send them to the owner. If
   it is harming episodes and the owner agrees, its switch on Render can turn

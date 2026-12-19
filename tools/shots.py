@@ -69,7 +69,6 @@ SURFACES = [
     # An ended episode opens the Go Deeper sheet (§886).
     ("nextup", "showScreen('player'); "
                "maybeOfferNextUp('what the fed did to interest rates', '')"),
-    ("recap", "openRecapFromTile()"),
     # The drag state. Held open by hand because it only exists under a finger,
     # which is exactly why it is the one thing here worth a photograph.
     ("player-scrubbing",

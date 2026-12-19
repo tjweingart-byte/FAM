@@ -2,7 +2,7 @@
 
 ## What this is about
 
-FAM has eight AI agents. Each has a **rule book**, a plain-English file
+FAM has ten AI agents. Each has a **rule book**, a plain-English file
 listing what it must always and must never do. They are in
 `docs/agent_rules/`, along with `every-agent.md` (rules for all of them).
 Shakespeare also has a playbook, `docs/journalism_playbook.md`, which is
@@ -18,6 +18,8 @@ signed the same way.
 | Sonic | `retriever` | `sonic.md` |
 | Keith Wong | `it` | `keith.md` |
 | Nando | `categorizer` | `nando.md` |
+| Egan | `outreach` | `egan.md` |
+| Hermione | `pronunciation` | `hermione.md` |
 
 The owner decided that a rule book changes **only when the owner
 deliberately signs the change**. That is enforced by the code:
@@ -67,15 +69,18 @@ That is on purpose.
    > **Check:**
    > - `signed` is `true`
    > - `version` is a number. **Write it down**: you will need it in Step 8.
-   >   It was `7` on 2026-11-09 and goes up by one with each signing.
+   >   It was `10` on 2026-12-08 (`docs/agent_rules/MANIFEST.json`) and
+   >   goes up by one with each signing.
    > - `held` is `{}` (empty): no agent is stopped.
    >
    > **If `held` lists a role** (for example `categorizer`): that agent is
    > stopped. The table above gives its name. See
    > [An agent is held and nobody changed anything](#an-agent-is-held-and-nobody-changed-anything).
    >
-   > (There is a different `held` directly under `agents`, about queued jobs.
-   > Ignore it here.)
+   > (There is a different `held` directly under `agents`: agents stopped
+   > for failing three times in a row, with the reason (§810). It has
+   > nothing to do with rule books. Note it for the owner, who releases
+   > them on `/admin` → **Agents**; do not release one yourself.)
 
 ---
 

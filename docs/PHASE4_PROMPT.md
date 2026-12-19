@@ -6,6 +6,24 @@ pull request is [tjweingart-byte/FAM#224](https://github.com/tjweingart-byte/FAM
 Paste the text below the line into a new session once #224 is merged into
 Main. Delete this file when Phase 4 is finished.
 
+**Status, 2026-12-13: Phase 4 is finished** (PROBLEMS.md §480-§496, all
+2026-11-05/06), so by its own line this file may be deleted; it is kept as
+the record of what was asked. Where each item landed:
+
+| Item | Sections |
+|---|---|
+| 1. Keith's first fixes in error and usage tracking | §480-§482 |
+| 2. Usage monitors (RunPod, Atlas, R2, Render) | §483-§486 |
+| 3. Incidents, the closed list of fixes, alerts on every admin page, urgent email | §488-§490 |
+| 4. Agent conformance checks, and what Phase 3 left him | §491 |
+| 5. Cost per episode against the plan, watched, never capped | §492 (`cost_watch.py`) |
+| 6, 7. `/admin` proposals and figures; the production switches | §493, §494 |
+| Reviews | §487, §495, §496 |
+
+Since then: Keith's emails were cut to only what lasts, once a day a cause,
+four a day at most (§802, rule `[keith-email]`), and held agents are
+released by the owner (§810).
+
 **Before you start (the owner).** The session plans first and asks before
 building; these are what it will ask you for, so have them to hand:
 
@@ -19,8 +37,12 @@ building; these are what it will ask you for, so have them to hand:
 3. **Urgent email**: `IT_ALERT_EMAIL=Admin@familiarize.net` on the `fam`
    service, and working sender credentials for `mail.py`.
 4. **The cost per episode Keith compares against** (the Cost table in
-   `docs/FAM_AGENTS.md` says ~$45 per 10,000 episodes plus ~$30 a month of
-   nightly jobs) and **what "well above" means** before he emails you.
+   `docs/FAM_AGENTS.md` said ~$45 per 10,000 episodes plus ~$30 a month of
+   nightly jobs when this was written; as built, `cost_watch.py` compares
+   the agents against `IT_COST_PLAN_AGENTS_CENTS` 0.45¢ an episode - the same
+   $45 per 10,000 - and all of Claude against `IT_COST_PLAN_CLAUDE_CENTS`
+   1.0¢, over 7 days, 1.5x urgent) and **what "well above" means** before he
+   emails you.
 5. Later, as he proposes them: which of his reversible fixes he may make,
    and your yes or no on each admin change (a before-and-after) or new page
    (a slideshow).

@@ -123,7 +123,7 @@ if [ "$READY" -ge 2 ] && [ "$ANYWAY" -eq 0 ]; then
   exit 1
 fi
 
-# Explore is the one tab that cannot fill itself - it replays other people's
+# Explore (under myFAM) cannot fill itself - it replays other people's
 # episodes and refuses to generate - so an unseeded demo has a dead tab in it.
 if [ "$SEED" -eq 1 ] && [ "$READY" -eq 1 ] && have_key; then
   printf '\033[1mExplore is empty.\033[0m Seeding writes 8 real episodes '
@@ -166,19 +166,16 @@ cat <<'TOUR'
     search     type a question, pick a length, press play.
                This is the surface to judge the writing on. Listen to the
                last two sentences: they should land and stop, never tease.
-    myFAM      tap any tile. Same pipeline, the question comes from a
+    dailyFAM   tap any tile. Same pipeline, the question comes from a
                shared inventory instead of the box, and a tile marked
                "ready" starts instantly - that is the cache, not a trick.
-               "Trending" and half of "Made for you" come from the live
-               story pool; with no live source configured they fall back
-               to the evergreen bank and the row says why (MYFAM.md, and
+               Trending is the GNews edition; Made for you ranks on the
+               topics you chose (MYFAM.md, and
                `python tools/stories_report.py --dry` to see the state).
-    DailyFAM   open a starter mix and play it through. A mix holds topics,
-               never audio, so it is a different set of episodes each day.
-    explore    swipe the feed. Nothing here is written on demand: it replays
-               what other listeners generated, and a card that is no longer
-               cached says so rather than quietly writing a new one.
-    profile    only what the event log actually holds. If it looks thin,
+    myFAM      Explore replays what other listeners generated, by category;
+               nothing there is written on demand. Playlists hold topics,
+               never audio, so a playlist is different episodes each day.
+    yourFAM    only what the event log actually holds. If it looks thin,
                that is honest - play a few episodes and come back.
 
   Go Deeper, after any episode, offers the follow-up the model predicted
@@ -188,9 +185,9 @@ cat <<'TOUR'
 TOUR
 printf '\n'
 
-# Tier limits are on by default, because what is behind them is a GPU and a
-# metered key. They are wrong for a demo: five episodes is not enough to judge
-# the writing, and being told to come back tomorrow halfway through showing
+# Tier limits are off by default (ENFORCE_QUOTAS=0, [tiers-off]); this pins
+# them off in case the shell set them. They are wrong for a demo: one search a
+# week is not enough to judge the writing, and being told to come back tomorrow halfway through showing
 # somebody the product is the worst possible moment to meet a limit.
 #
 # So they are off here, and said out loud - a fallback that does not announce
@@ -200,7 +197,7 @@ printf '\n'
 if [ -z "${ENFORCE_QUOTAS:-}" ]; then
   export ENFORCE_QUOTAS=0
   printf '  \033[2mTier limits are off for this demo (ENFORCE_QUOTAS=0). '
-  printf 'The server enforces them by default.\033[0m\n\n'
+  printf 'They are off by default too.\033[0m\n\n'
 fi
 
 exec $PY -m uvicorn app:app --host "${HOST:-0.0.0.0}" --port "$PORT"

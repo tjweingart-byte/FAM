@@ -29,7 +29,8 @@ base: staging  ←  compare: claude/some-change
 ```
   claude/some-change  ──PR #1──►  staging  ──PR #2──►  Main  ──PR #3──►  staging
                                      │                   │
-                              fam-staging updates   production updates
+                              fam-staging updates   you press Manual Deploy;
+                              by itself             production updates
                               (you test here)       (listeners get it)
 ```
 
@@ -39,15 +40,15 @@ base: staging  ←  compare: claude/some-change
 | 2 | Watch `fam-staging` update | |
 | 3 | Test on staging | |
 | 4 | Open a pull request from `staging` into `Main` | `Main` ← `staging` |
-| 5 | Merge it; watch production update; check it | |
+| 5 | Merge it; **deploy production by hand**; check it | |
 | 6 | Bring `staging` level with `Main` again | `staging` ← `Main` |
 
 Several feature branches can go through Step 1 before you do Steps 4-6
 once for all of them. That is a "batch".
 
-> **TODO(owner):** recent pull requests (#229-#231) went straight from
-> `claude/...` into `Main`. This handbook uses the route above while the
-> owner is away. Confirm.
+> **TODO(owner):** pull requests still go straight from `claude/...` into
+> `Main` (#506-#513, 12.11-12.13, for example). This handbook uses the
+> route above while the owner is away. Confirm.
 
 ### Always merge the same way
 
@@ -273,7 +274,7 @@ The owner's full list is in `STAGING.md` → "Staging checklist".
 
 ---
 
-## Step 5. Merge into `Main`, and check production
+## Step 5. Merge into `Main`, deploy production, and check it
 
 1. On the `staging` → `Main` pull request: **▾** → **Create a merge
    commit** → **Merge pull request** → **Confirm merge**.
@@ -281,15 +282,18 @@ The owner's full list is in `STAGING.md` → "Staging checklist".
    > **Check:** the purple **Merged** badge, and `… merged commit abc1234
    > into Main`. Write down that code.
 
-2. Render → **fam** → **Events**.
+   **Nothing changes for listeners yet.** Production deploys only by hand
+   (the owner's decision, PROBLEMS.md §762): each deploy restarts the
+   server, so a merge and a release are kept apart.
 
-   > **Check:** `Deploy started`, then `Deploy live` within 15 minutes.
-   > Production stays up the whole time.
+2. Render → **FAM** (production) → top right, **Manual Deploy** →
+   **Deploy latest commit**. Then **Events**.
+
+   > **Check:** `Deploy started` for the code from point 1, then
+   > `Deploy live` within 15 minutes. Production stays up the whole time.
    >
    > **If not:** `Deploy failed` means the old version is still serving,
    > so listeners are fine. Go to [04 → Task 2](04_RENDER.md#a-deploy-failed).
-   > Nothing in Events after 10 minutes: see the Auto-Deploy check in
-   > [04 Task 3, step 6](04_RENDER.md#roll-back-to-the-last-good-version).
 
 3. Open `<production address>/api/health` in Firefox and filter for each of
    these ([how](README.md#reading-the-health-page)):
@@ -302,6 +306,17 @@ The owner's full list is in `STAGING.md` → "Staging checklist".
    | `reachable` | `database` | `true` |
    | `interim` | `tts` | `false` |
 
+   About 5-20 minutes later (two minutes' wait, then `fam-worker`'s own
+   deploy), filter for `in_step`:
+
+   | Filter for | Look under | It should say |
+   |---|---|---|
+   | `in_step` | `worker_role → worker` | `true` |
+   | `alive` | `worker_role → worker` | `true` |
+
+   **If `in_step` stays `false`:** see
+   [04 → fam-worker](04_RENDER.md#fam-worker-the-background-jobs).
+
    > **If any is wrong:** if the app is broken, first
    > [roll back](04_RENDER.md#roll-back-to-the-last-good-version), then look
    > up the symptom in [10](10_RUNBOOKS.md).
@@ -310,15 +325,17 @@ The owner's full list is in `STAGING.md` → "Staging checklist".
    you have not searched before) and **one replay** (an episode from your
    listening history).
 
-   > **Check:** both play in the real voice. The first one after a quiet
-   > spell can take up to 90 seconds to start.
+   > **Check:** both play in the real voice. If the voice's always-on card
+   > is busy, a new episode can take up to 90 seconds to start.
    >
    > **If not:** [10 → beeping tone](10_RUNBOOKS.md#episodes-are-a-beeping-tone-or-stuck-on-generating-the-audio),
    > or [10 → replays will not play](10_RUNBOOKS.md#replays-will-not-play-but-new-episodes-do).
 
-5. RunPod rebuilds the voice after every merge into `Main`. If the voice
-   seems slow for the next 30 minutes, that is why
-   ([05 → Task 4](05_RUNPOD.md#after-a-merge-to-main)).
+5. RunPod rebuilds the voice after every merge into `Main`, by itself and
+   **without waiting for your Manual Deploy**: a change to the voice reaches
+   listeners when RunPod's build finishes, whether or not production has
+   been deployed. If the voice seems slow for 30 minutes after the merge,
+   that is why ([05 → Task 4](05_RUNPOD.md#after-a-merge-to-main)).
 
 ---
 
@@ -358,7 +375,8 @@ does not have. Copy it back, so the two branches match again.
 it, and after you have told the owner.**
 
 1. Do Step 1, but in point 3 choose base **`Main`** instead of `staging`.
-2. Wait for green checks. Merge. Check production (Step 5, points 2-4).
+2. Wait for green checks. Merge. Deploy and check production (Step 5,
+   points 2-4).
 3. Then do **Step 6** straight away, so `staging` gets the fix too.
 
    > **Check:** the Step 6 link shows nothing to compare.
@@ -387,15 +405,15 @@ it, and after you have told the owner.**
 
 3. Click **Create pull request**. Wait for green checks. **Create a merge
    commit** → **Merge** → **Confirm merge**.
-4. Check production as in [Step 5](#step-5-merge-into-main-and-check-production), points 2-4.
+4. Deploy and check production as in [Step 5](#step-5-merge-into-main-deploy-production-and-check-it), points 2-4.
 5. Do **[Step 6](#step-6-bring-staging-level-with-main)**, so `staging`
    loses the change too.
 
 If production is broken *right now*, first
 [roll back on Render](04_RENDER.md#roll-back-to-the-last-good-version),
 which takes minutes (the revert's checks take 35-60 minutes). Then do the revert.
-**A rollback alone is not enough**: the next merge into `Main` would bring
-the bad change back.
+**A rollback alone is not enough**: the next Manual Deploy of `Main` would
+bring the bad change back.
 
 **Bringing a reverted change back later is a trap.** Merging the same
 feature branch again brings back nothing, because GitHub thinks it is
@@ -476,5 +494,7 @@ rule-book files need the owner, through Code Owners), or give a second
 person the right to approve.
 
 The other workflows in the **Actions** tab need nothing from you. **Voice
-worker** checks voice changes automatically. **Load test** runs only when
-someone starts it by hand.
+worker** checks voice changes automatically. **iOS build** builds the iPhone app.
+**Writing run** spends the owner's Anthropic key, and runs only when the
+owner starts it.
+**Load test** runs only when someone starts it by hand.

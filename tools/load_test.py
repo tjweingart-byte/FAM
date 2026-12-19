@@ -109,9 +109,11 @@ PATHS = (
 
 #: What opening the app downloads from this server before any /api call:
 #: the page shell and the audio player. Static files, not routes; a test
-#: checks each is still in static/. `/` is index.html - about a megabyte, and
-#: the largest thing most listeners ever fetch except audio.
-ASSETS = ("/", "/fam-audio.js")
+#: checks each is still in static/. `/app` is index.html - about a megabyte,
+#: and the largest thing most listeners ever fetch except audio. (`/` is the
+#: website since the waitlist, not the app, so it is not what a listener
+#: opens.)
+ASSETS = ("/app", "/fam-audio.js")
 
 #: How often an open app asks `/api/notifications` (NOTIF_POLL_MS in
 #: static/index.html, pinned by a test). At a thousand open apps this one
@@ -539,12 +541,12 @@ if HttpUser is not None:  # pragma: no cover - exercised by Locust, not pytest
             them. Content-Encoding is read so a run says whether the megabyte
             travelled compressed."""
             for path in ASSETS:
-                name = "page: " + ("app shell" if path == "/" else path.lstrip("/"))
+                name = "page: " + ("app shell" if path == "/app" else path.lstrip("/"))
                 with self.client.get(path, name=name, catch_response=True,
                                      headers={"Accept-Encoding": "gzip, br"}) as resp:
                     if resp.status_code != 200:
                         resp.failure("HTTP %s" % resp.status_code)
-                    elif path == "/" and not resp.headers.get("Content-Encoding"):
+                    elif path == "/app" and not resp.headers.get("Content-Encoding"):
                         _UNCOMPRESSED["shell"] += 1
 
         def _poll_notifications(self) -> None:
@@ -577,6 +579,13 @@ if HttpUser is not None:  # pragma: no cover - exercised by Locust, not pytest
 
         @task(3)
         def browse_explore(self) -> None:
+            """Explore's cards, the source of the episodes this file replays.
+
+            `/api/explore` is the reel's route, kept for installed clients
+            that still ask it ([explore-reel]); today's Explore tab asks
+            `/api/explore/live`, whose rails carry no (query, minutes) to
+            replay. So this task models an old client's browse, and the
+            current tab's request is not in the mix."""
             with self.client.get("/api/explore?limit=30", name="/api/explore",
                                  catch_response=True) as resp:
                 if resp.status_code != 200:

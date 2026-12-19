@@ -58048,3 +58048,282 @@ actually happened; the lowering is still tried every beat until RunPod
 takes it.
 
 Tests: `tests/test_pod_watchdog_965.py` (36).
+
+## 966. The documentation audit: every number checked against the code (2026-12-13)
+
+The owner asked for every document brought up to date, with every number
+and estimate justified or corrected. Seven auditors each took a set of
+documents (the money docs; server and data; screens and onboarding;
+history and plan; the operations handbook; the feature topic files; iOS,
+App Store and agents) and checked every price, limit, TTL, schedule,
+count, size, model and name against the code, and every estimate's
+arithmetic against its current inputs. About 80 files changed; roughly
+600 corrections. `CLAUDE.md`, `docs/claude/`, this log, the generated
+algorithm docs and the signed rule books were not edited.
+
+What had drifted most:
+
+- **The cost of FAM by audience** (`docs/FINANCIAL.md` §0.6) was the
+  2026-11-03 figure: ~$150 / $1,280 / $2,330 / $9,680 a month at 100 /
+  1k / 10k / 100k listeners. From today's inputs it is ~$756 / $1,456 /
+  $2,517 / $9,919, chiefly the always-on voice worker (~$420 a month,
+  §651, §784) that §423 priced at $0 before launch. A new episode is
+  still ~1.1¢ (`financials.NEW_EPISODE_USD`). Sections 1-6 of that file
+  are now marked as the 2026-09-30 record. `SCALING_TIMELINE.md`'s
+  launch total moved from ~$490 to ~$1,160-1,200 a month.
+- **Tiers**: several documents said free listeners get 5 episodes a day
+  and that `ENFORCE_QUOTAS` is 1 in production. It is 0 (§519); the free
+  tier, when on, is one search or Go Deeper a week (§656).
+- **Deploys**: the operations handbook said a merge deploys production.
+  `fam` is deployed by hand (§762) and `fam-worker` follows it (§844).
+- **RunPod**: Active 0 / Max 4 / idle 180 s on 4090-class cards became
+  Active 1 / Max 2 on 16 GB cards (§651); the always-on cost $343 -> ~$420.
+- **Product history** stopped at §208; it now runs to §888 (~200 rows).
+- **PLAN_2027**: two "derived" targets did not follow their own straight
+  line to 2,500 on Mar 15: Jan 31 is 1,200 (was 800), Feb 28 is 2,050
+  (was 1,700). Nothing the owner said was changed.
+- **FRONTEND.md**: every `index.html:NNNN` citation was stale (the file
+  grew from 18,531 to 38,387 lines); names replace line numbers.
+- Smaller: the live-pool size (24 -> 40), cache windows (15 min -> 2 h),
+  card reuse (10 min -> 100 s), PCM bandwidth (2.65 -> 2.88 MB/min at
+  24 kHz), agent count (eight -> ten), MongoDB M10 (from $60, §484),
+  `HYBRID_VOICE_PLAN`'s header savings, the agents' nightly cost (~$30 ->
+  ~$14-17 a month), thumbnails' daily ceiling (~$2.40 -> ~$4.35).
+
+Fixed outside the documents, because the audit found them:
+
+- `ios/FAM/FAM/PrivacyInfo.xcprivacy` declared neither the optional phone
+  number (§791) nor purchase history (§657), nor the launch report the
+  server keeps per listener (§782). It now declares PhoneNumber,
+  PurchaseHistory and PerformanceData (15 types), and APP_STORE.md's
+  table matches. **App Store Connect's App Privacy answers are set by
+  hand and must be given the same three before the next submission.**
+- `start.sh` opened `/` (now the website) and named `MODEL` as the
+  writer; it opens `/app` and names `WRITER_MODEL`. `demo.sh`'s tour
+  described the Explore reel and said limits are on by default.
+- Comments: `config.py` (quotas on in production), `render.yaml` (redeploys
+  on every push), `app.py` `security_headers` (said it was outermost;
+  `coalesce_reads` is - its load-shed 429 is the one answer without the
+  security headers).
+
+Found and **not** changed (for the owner or a later session):
+
+- `CLAUDE.md` `[op-voice]` says nobody has heard an episode in the voice;
+  the owner has (§678-679, §812, §854, §861), though the formal listening
+  test is not recorded. `[interface-181]` puts the bookshelf in myFAM's
+  header; §255 moved the library to search. `docs/claude/constraints.md`
+  `[provenance-all-paths]` says "the Exa packet".
+- `metering.GPU_USD_PER_HOUR` (0.69) and `SYNTHESIS_REALTIME_FACTOR` (4.6)
+  are the 24 GB card's; production runs 16 GB cards billed at $0.58/h.
+  `metering.CACHE_READ_PER_MTOK` lacks Sonnet 5.5.
+- `financials.catalogue()` lists `fam` as Starter $7 (it is Standard
+  $25) and omits fam-worker, TheSportsDB and Atlas.
+- `category_screen.py` calls `anthropic_client` directly with the moving
+  alias `claude-sonnet-5`, against `[agent-model-layer]`.
+- `tools/load_test.py` fetches `/` and `/api/explore`; `tools/shots.py`'s
+  "recap" surface calls the removed `openRecapFromTile`;
+  `tools/seed_demo.py` and `tools/build_loading_demo.py` describe the old
+  reel and loader. `topics.py` comments on `NEXT_UP_SIZE` and the
+  `WORLD_*` constants describe the old grid and four-tile rows.
+- §865 says 12 teams a sweep; `matchup.MAX_TEAMS_PER_SWEEP` is 30.
+- `docs/ACTIVATION_PRIVACY_DRAFT.md` asks to be deleted now its wording is
+  live: the owner's call.
+
+Not verified: provider prices other than Anthropic, RunPod, Render and R2
+(re-checked on the web today and labelled so); whether BALLDONTLIE
+ALL-ACCESS and the Tiingo licence are bought; RunPod's console today;
+production table sizes; the ~200 new history rows were written from
+section titles and owner quotes, with ~30 sections read in full. No
+Swift was compiled.
+
+## 967. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18)
+
+The owner, after §966's audit: "fix the GPU price and Render plan in the code".
+
+**The GPU.** `metering.GPU_USD_PER_HOUR` was 0.69, the 24 GB card's flex
+rate (§207); production has run on 16 GB cards since §651, and RunPod billed
+the always-on worker $13.75-14.00 a day (§784). It is now **0.58**: 24 × 0.58
+= $13.92, inside the bill, so `metering.fixed_costs` now reads as the
+invoice. The price alone would have moved the per-episode allocation the
+wrong way, because the 16 GB card is also slower: `SYNTHESIS_REALTIME_FACTOR`
+was the 4090's measured 4.6 (§75) and is now **2.75**, the middle of §651's
+~2.5-3x. **That is an estimate, not a measurement**; `verify_voice.py` on the
+card would replace it. A minute of audio is now ~22 card-seconds, ~0.35¢ (was
+~13 s, ~0.25¢).
+
+So a new episode's estimate is **~1.2¢** (`financials.NEW_EPISODE_USD`
+0.011 -> 0.012): words $0.0065 (`NEW_EPISODE_TEXT_USD`: brief $0.003, search
+$0.0015, writer $0.002) + 90 s voiced ÷ 2.75 × $0.58/h = $0.0053.
+`docs/FINANCIAL.md` 0.6's totals move by the on-demand episodes × $0.001:
+≈ $758 / $1,468 / $2,603 / $10,599 a month at 100 / 1k / 10k / 100k
+listeners (were $756 / $1,456 / $2,517 / $9,919). Through 10,000 listeners
+those are an upper bound: the episode's voice share overlaps the always-on
+worker until its one card is full (~79,000 1.5-minute episodes a month at
+2.75x), now said beside the table.
+
+**The finance sheet** (`financials.catalogue`, `/admin`'s workbook):
+- Production `fam` was Starter $7; it is **Standard $25** (`render.yaml`,
+  since §339). Added `fam-worker` (Standard $25, §795), Render Postgres
+  (Basic-1gb $19, §763), R2 (~$1, estimate), MongoDB Atlas Flex (up to $30,
+  estimate, §484) and TheSportsDB ($9 with `SPORTSDB_API_KEY`, §816). The
+  production disk row is gone (Postgres since §339). Prices are render.com's,
+  checked 2026-12-13.
+- The voice: an endpoint with active workers (`REMOTE_VOICE_ACTIVE_WORKERS`,
+  1 on production) was priced as pure per-use allocation, so the sheet showed
+  a few dollars where the bill is ~$420. It is now a fixed monthly row
+  (workers × rate × 730 = $423.40), and, as a pod already was, its ledger
+  share is not added again in Projections. The before-traffic fallback is
+  then the words alone (`NEW_EPISODE_TEXT_USD`), which also removes a double
+  count a pod already had.
+- Projections' hosting assumed Starter until 1,000 listeners and $32.50 on
+  Standard after - less than production pays today. It is now the Costs
+  sheet's Render rows (~$76) until `pro_at` (10,000, estimate), then those
+  plus Pro over Standard (~$60, Pro not re-checked).
+- Bandwidth per play was $0.0008 (2 minutes of PCM at 2.65 MB/min); first
+  plays stream as Opus by default (`AUDIO_STREAM_OPUS=1`, 24 kbps), so it is
+  1.5 min × 0.18 MB at $0.15/GB ≈ $0.00004.
+
+Tests: `tests/test_financials_gpu_render_966.py` pins the rate against the
+bill, the speed inside §651's range, the always-on row and its single count,
+the fallback's parts, and each Render row against the plan its Blueprint
+declares - read from `render.yaml` / `render-worker.yaml`, so a plan change
+there fails the test until it is priced. `test_metering`'s speed test and
+`test_financials`' episode figure moved with the constants.
+
+Not verified: the 16 GB card's real speed (the one estimate here); Render Pro's
+price; Atlas's actual monthly charge; whether a production environment
+variable overrides either GPU constant (neither is in `render.yaml`).
+
+Found after merging `Main` (§964-965): the owner is about to switch on §784's
+hybrid, an RTX 3090 pod with the endpoint as overflow. Neither
+`financials.py` nor `metering`'s rate knows about the hybrid. With it on, the
+Costs sheet still prices the GPU as 16 GB serverless at $0.58/h, with an
+always-on worker if `REMOTE_VOICE_ACTIVE_WORKERS` is still set, and has no
+pod row. Pricing the hybrid is a separate change, made once the pod's rate is
+on a bill.
+
+## 968. The category calls refuse a moving or unpriced model before they spend (2026-12-18)
+
+The owner asked to "fix the category_screen model alias". §966's audit had said
+`category_screen.py` calls Claude with the moving alias `claude-sonnet-5`. That
+was wrong: since §900 `CATEGORY_SCREEN_MODEL` defaults to `SMALL_MODEL`
+(`claude-haiku-5-5`), an exact id with a price, and `.env.example` sets the same.
+`claude-sonnet-5` was never an alias either. It is an exact id in
+`metering.PRICES`.
+
+The real gap was elsewhere. The category placer (`categories.place`), the auditor
+(`category_gate.claude_auditor`) and the screen (`category_screen.claude_screen`)
+reach Claude directly, not through `agents/models.py`. So nothing checked the
+model they were given. Setting `CATEGORY_SCREEN_MODEL=claude-sonnet-latest`, or
+a misspelt id, would have been sent as is, and its spend metered at no price.
+
+Fix: `metering.model_refusal(model)` applies the agent layer's own test. It
+refuses an empty model, a moving alias (`MOVING_ALIASES`, a copy of
+`agents.models.MOVING`: `metering` is on the listener's path, which never
+imports `agents/`, and a test pins the copy) and a model
+`metering.PRICES` does not price. All three calls ask it first. On a refusal they
+log a warning that names the variable, build no client, and return what a failed
+call returns (None, None, 0), so the batch waits. Tests:
+`tests/test_category_model_guard_968.py`. With the guard disabled, 8 of its
+tests fail.
+
+Not done: routing these three calls through `agents/models.py` itself (pinned
+`vendor:model-id`, consent, owner-signed rules). That is a design change for the
+owner, not a fix.
+
+## 969. CLAUDE.md's voice and interface rules say what is true now (2026-12-18)
+
+The owner asked to fix the two stale rule lines that the §966 audit found and
+left alone. §635 had already said that [op-voice]'s wording was the owner's to
+change.
+
+- **[op-voice]** said "Nobody has heard an episode in it; that listening
+  test is next". That has not been true for weeks. Production speaks in
+  Chatterbox on RunPod (§651). The owner had heard about thirty episodes by
+  §635, and has tuned the voice by ear: the respellings (§678-679), the
+  feeling (§812, §854) and a preview's length (§861). The core line now says
+  that the owner hears episodes in the voice, and that a recorded listening
+  test is still owed. No such test is written down anywhere, so it stays
+  open. A `> **Current:**` note in `docs/claude/open-problems.md` gives the
+  history.
+- **[interface-181]** said that sign-up rotates today's top three episodes,
+  and that myFAM's header holds the bookshelf. §735 took the samples off the
+  app's sign-up; they play on the website's pages. §255 moved the bookshelf
+  to search's top left, which is where `static/index.html` (`#myfamSearchBtn`
+  on `screen-home`) and iOS (`SearchView`) draw it today. Checked and still
+  true: Messages is a tab, and the player's (+) adds the episode's topic to a
+  mix. The topic file already had the §735 note; it now has a §255 one.
+
+The core is at its 40,000-byte budget exactly: the new wording is no longer
+than the old.
+
+Not changed: `[provenance-all-paths]` still says "the Exa packet" (§966); the
+owner did not ask about it.
+
+## 970. [provenance-all-paths] no longer names the Exa packet (2026-12-18)
+
+The owner asked to fix the third stale rule the §966 audit found. The full text
+in `docs/claude/constraints.md` said that provenance is built from "the Exa
+packet, the GDELT packet, live facts and attachments". Exa has been gone since
+§258 (replaced) and §279 (removed from the code; `exa` is in
+`RETIRED_RESEARCH_BACKENDS`).
+
+I checked every call to `provenance.from_*` in the code. A `> **Current:**`
+note now lists what provenance is really built from:
+- the search packet, from whichever rung of `research.ladder()` answered
+  (`from_results`, which names the rung as the retriever);
+- the archive recall;
+- Wikipedia and Wikidata (`from_reference`, §278);
+- a town's local news;
+- the live lookups for scores, players and the forecast (`from_live`);
+- attachments.
+
+The one-line rule in CLAUDE.md, "Every research path records who it read",
+was still true and is unchanged.
+
+## 971. The stale tool and code comments the audit found, fixed (2026-12-19)
+
+The owner asked to fix the stale tool comments from §966. Each one below was
+checked against the code before it was rewritten.
+
+- `tools/load_test.py` opened `/` as the app shell. `/` has been the
+  website since the waitlist, and the app is `/app`. The load test now fetches
+  `/app` (`ASSETS`, the page name, the compression count), and
+  `tests/test_load_test.py` maps `/app` to `index.html`. `browse_explore`
+  still asks `/api/explore`, because it is the only route that returns
+  (query, minutes) pairs to replay. Its docstring now says this models an old
+  client's browse: today's Explore tab asks `/api/explore/live`, and that
+  request is not in the load mix.
+- `tools/shots.py` had a `recap` surface that called `openRecapFromTile`,
+  which no longer exists. The surface is removed. Every other surface's
+  function was checked and exists in `static/index.html`.
+- `tools/seed_demo.py` described five old tabs and Explore, and gave the
+  voice speed as 4.6x. It now says what the seed fills:
+  - the library behind search's bookshelf (`/api/myfam/catalog`, every
+    cached episode);
+  - "Most played episodes today";
+  - the friends rail, which still needs a follow.
+
+  The voice speed is now 2.75x, marked as an estimate (§967). The writing
+  model it prints is `writer_model`, not `model`.
+- `tools/build_loading_demo.py` said every step is held two seconds, and that
+  a replay is a 450 ms cache hit. The first step is held 0.5 s (§263,
+  `GEN_STEP_FIRST_MIN_MS`). A replay shows all five done and starts, never
+  held. The button is now "Show a replay", and `preview/loading-screen.html`
+  is rebuilt.
+- `topics.py`:
+  - `NEXT_UP_SIZE`: the 2x2 grid whose first tile "starts itself" is now the
+    Go Deeper sheet. It draws the lead tile, and nothing starts itself
+    (§686, §886).
+  - `WORLD_MAX_PER_FACET`: the comment said rows hold four tiles; they hold
+    eight (§803).
+- `render.yaml`: What you missed does not draw on the live pool. It is
+  cached episodes only (§141).
+- `config.py`: Egan's rule book was signed in §583. The comment no longer
+  says it waits for the signature.
+- `docs/build_agents_html.py`: the rule books are signed (`MANIFEST.json.sig`),
+  not drafts.
+
+Checked and left alone: `docs/agent_rules/README.md`, which already lists
+every manifest version up to 10. Not changed: §865's "12 teams a sweep" while
+`MAX_TEAMS_PER_SWEEP` is 30. That is history in the log, not a comment.

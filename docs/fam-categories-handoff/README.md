@@ -1,5 +1,11 @@
 # FAM categories tree handoff
 
+> **Status (2026-12-13):** this bundle has been used. The migration is built
+> (PROBLEMS.md §826-§829, §834; `PLAN.md`'s status says what, and where);
+> the owner kept eight top-level categories, not the eleven below. The code
+> reads `data/` (`category_migration.py`, `category_additions.py`), so the
+> files stay. Everything below is the bundle as delivered on 2026-12-08.
+
 Everything needed to move the categories audit of 2026-12-08 into Claude Code: the proposed tree, the map from every current node to its new home, the alias table, and two documents that say what to build and why.
 
 The audit doc with the diagrams and the full change log: https://claude.ai/artifact/XkgmRyuWzWxYXQ9wcKqaP1
