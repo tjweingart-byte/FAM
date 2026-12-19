@@ -129,6 +129,10 @@ class VerifiedIdentity:
     email: str = ""
     email_verified: bool = False
     name: str = ""
+    #: Apple's own `is_private_email` claim (§960): the address is a Hide My
+    #: Email relay. Preferred over the address's suffix where the token says
+    #: so; the suffix still answers for a token that does not.
+    private_email: bool = False
     #: The client id the token was minted for (its `aud`): the bundle id from
     #: the app, a services id from the web. Apple's token endpoint wants the
     #: same one back (`apple_tokens.exchange`).
@@ -139,7 +143,7 @@ class VerifiedIdentity:
         """Apple's forwarding alias. True means the address works but is not
         the person's own, and anything that promises to reach them - password
         reset, a receipt - should say so."""
-        return self.email.endswith("@privaterelay.appleid.com")
+        return self.private_email or self.email.endswith("@privaterelay.appleid.com")
 
     def as_dict(self) -> dict:
         return {"provider": self.provider, "subject": self.subject,
@@ -259,6 +263,12 @@ def _matches_nonce(claim: str, expected: str) -> bool:
     return hmac.compare_digest(claim, expected) or hmac.compare_digest(claim, digest)
 
 
+
+def _claim_true(raw) -> bool:
+    """A boolean claim as Apple sends it (the string "true") or Google does
+    (a real boolean). `bool("false")` is True, so neither is trusted raw."""
+    return raw is True or (isinstance(raw, str) and raw.lower() == "true")
+
 def verify(provider: str, id_token: str, nonce: str = "") -> VerifiedIdentity:
     """Check a provider identity token and say who it is.
 
@@ -321,14 +331,14 @@ def verify(provider: str, id_token: str, nonce: str = "") -> VerifiedIdentity:
     # the kind of quiet wrong answer that would mark an unverified address
     # verified.
     raw_verified = claims.get("email_verified", False)
-    verified = (raw_verified is True or
-                (isinstance(raw_verified, str) and raw_verified.lower() == "true"))
+    verified = _claim_true(raw_verified)
 
     return VerifiedIdentity(
         provider=provider,
         subject=subject,
         email=str(claims.get("email") or "").strip().lower(),
         email_verified=verified,
+        private_email=_claim_true(claims.get("is_private_email", False)),
         name=str(claims.get("name") or "").strip()[:120],
         audience=(claims["aud"][0] if isinstance(claims.get("aud"), list)
                   and claims["aud"] else str(claims.get("aud") or "")),

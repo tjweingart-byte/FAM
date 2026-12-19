@@ -105,11 +105,14 @@ def test_the_listener_fields_are_sent(monkeypatch):
     fields = _fields("Listener")
     # `activation_needed`, `waitlist` and `home` are `/me`'s alone (§411);
     # a sign-up decodes them nil.
-    mine = {"activation_needed", "waitlist", "home", "password_needed"}
+    # `email_private_relay` (§960) is `/me`'s and a provider sign-in's, as
+    # `joined_with_provider` is (§961); `moved` is the let-in link's alone.
+    mine = {"activation_needed", "waitlist", "home", "password_needed", "email_private_relay",
+            "joined_with_provider", "moved"}
     assert fields - mine <= set(signup), sorted(fields - mine - set(signup))
     token = signup["session_token"]
     me = c.get("/api/v1/auth/me", headers={**headers, "Authorization": "Bearer " + token}).json()
-    required = fields - {"session_token", "display_name", "status"}
+    required = fields - {"session_token", "display_name", "status", "moved"}
     assert required <= set(me), sorted(required - set(me))
     # A phone that has no session asks too, and must still decode.
     guest = TestClient(appmod.app).get("/api/v1/auth/me", headers=headers).json()
@@ -372,7 +375,9 @@ def test_provider_sign_in_sends_what_the_server_reads():
     sent = set(re.findall(r'"(\w+)":', body)) | set(re.findall(r'body\["(\w+)"\]', body))
     fields = set(appmod.ProviderRequest.model_fields)
     assert sent <= fields, sorted(sent - fields)
-    assert {"provider", "id_token", "nonce", "accept_terms", "authorization_code", "want_token"} <= sent
+    assert {"provider", "id_token", "nonce", "accept_terms", "authorization_code", "want_token",
+            # Apple's name, handed to the app once (§960, D9).
+            "full_name"} <= sent
     swift = (SWIFT / "Views" / "ProviderSignIn.swift").read_text()
     # Apple is sent the hash of the nonce; the server gets the raw value.
     assert "request.nonce = Self.sha256(appleNonce)" in swift
@@ -1002,7 +1007,8 @@ def test_the_let_in_link_opens_the_app_signed_in_950():
     assert opened.index("if case .signIn(let code) = link") < opened.index("pendingLink = url")
     assert 'send("POST", "api/v1/auth/link"' in _api()
     model = _swift("AppModel.swift")
-    signin = model[model.index("func signInWithLink(code: String) async {"):][:500]
+    # The whole function (§961 made it longer: it clears a signed-in phone).
+    signin = model[model.index("func signInWithLink(code: String) async {"):].split("\n    func ", 1)[0]
     assert "arrive(who)" in signin and "afterSignIn" in signin
     # Held until launch has asked who this is, as the demo link is.
     launch = model[model.index("func launch() async {"):][:500]
@@ -1252,7 +1258,8 @@ def test_the_iphone_asks_the_date_of_birth_on_who_are_you_950():
     skip = edit[edit.index("private func skip() {"):][:900]
     assert "guard await saveBirth() else { return }" in skip
     you = _swift("YourFAM.swift")
-    assert "named && hasPlace && listener?.activationNeeded != true" in you
+    # §958: read live (`dateOwed`), so a date already answered is not asked again.
+    assert "named && hasPlace && !dateOwed" in you
 
 
 def test_the_iphone_asks_free_ears_after_the_first_listen_950():
@@ -1264,9 +1271,116 @@ def test_the_iphone_asks_free_ears_after_the_first_listen_950():
     heard - never a card as well."""
     door = _swift("Views", "Door.swift")
     assert "case .member: return [.profile, .topics]" in door
-    assert "DoorTopicsStep(door: door, back: nil, next: { arrive() })" in door
+    # §959: the signed-in topics go back to "Who are you?".
+    assert "DoorTopicsStep(door: door, back: { backToIdentity() }, next: { arrive() })" in door
     assert "TimesCard" not in door and "oweTimesCard" not in door
     assert "TimesCard" not in _swift("Views", "DailyView.swift")
     model = _swift("AppModel.swift")
     assert "nowPlaying.onHeard = { [weak self] in self?.firstListenHeard() }" in model
     assert "timesCard" not in model and "onFinished = { [weak self] in self?.times" not in model
+
+
+def test_the_first_run_holds_the_activation_card_by_state_958():
+    """§958 (signup streamlining, phase 1, D1 and D2): during the first run
+    "Who are you?" is the one place the date of birth is asked. The gate is
+    set before `askWho` can queue `checkActivation`, the check is tested
+    again after its read, and the form reads whether the date is owed live."""
+    model = _swift("AppModel.swift")
+    # Set in `open()` before the task that asks who this is.
+    opening = model[model.index("func open() async"):model.index("private func askWho")]
+    gate = opening.index("firstRunPending = !UserDefaults.standard.bool(forKey: Self.entryKey)")
+    assert gate < opening.index("let ask = Task {")
+    # ...and on every sign-in, before `/api/auth/me` is asked again.
+    signed = model[model.index("private func afterSignIn("):][:400]
+    assert signed.index("firstRunPending = true") < signed.index("await refreshWho()")
+    joined = model[model.index("func joinWaitlist("):][:900]
+    assert joined.index("firstRunPending = true") < joined.index("await refreshWho()")
+    password = model[model.index("func passwordSet() async"):][:500]
+    assert password.index("firstRunPending =") < password.index("await refreshWho()")
+    # The first run, as the web's `inFirstRun()` reads it: `.welcome` is outside.
+    first = model[model.index("var inFirstRun: Bool {"):][:400]
+    assert "case .checking, .identity, .interests, .password: return true" in first
+    assert "case .welcome, nil: return false" in first
+    # Tested before the read and again after it.
+    check = model.split("func checkActivation() async {", 1)[1].split("\n    }\n", 1)[0]
+    read = check.index("await you.loadActivation()")
+    assert check.count("guard may() else { return }") == 2
+    assert check.index("guard may() else { return }", read) > read
+    assert check.index("owedActivation = found") > check.rindex("guard may()")
+    # A card open as the run starts goes, and the step stays owed.
+    entry = model[model.index("@Published var entry: EntryStep? {"):][:1200]
+    assert "if inFirstRun && owedActivation != nil {" in entry
+    # Signing out forgets the gate.
+    forget = model[model.index("func forgetEverything()"):][:3000]
+    assert "firstRunPending = false" in forget
+    # `beginEntry` clears it on every exit, and before `entry = nil` on the
+    # straight-in exits, so the `didSet` asks an old account once by the card.
+    you = _swift("YourFAM.swift")
+    begin = you[you.index("func beginEntry("):you.index("func finishEntry()")]
+    assert "defer { firstRunPending = false }" in begin
+    assert begin.count("firstRunPending = false\n            entry = nil") == 2
+    # The form reads the date live: no copy made once in `fill()`.
+    edit = _swift("Views", "ProfileEdit.swift")
+    assert "@State private var birthOwed" not in edit
+    assert "private var birthOwed: Bool { !editing && you.activation?.needed == true }" in edit
+    assert "birthOwed = " not in edit
+    # The field and its counting notice come from the same read (D17): a
+    # failed read shows neither, never the field without the notice.
+    assert "private var birthNotice: CountingNotice? { you.activation?.counting?.notice }" in edit
+    assert "@State private var birthNotice" not in edit and "@State private var birthHelp" not in edit
+    assert "if let found = you.activation { return found.needed == true }" in model
+
+
+def test_every_first_run_screen_draws_one_header_959():
+    """§959 (signup streamlining, phase 2, D3-D8): one header on every
+    first-run screen, counted from the run; forward only when the step may
+    go on; edge swipes; back where the spec's table gives one; a way out."""
+    shell = _swift("Views", "FirstRun.swift")
+    for name in ("struct FirstRunHeader: View", "struct FirstRunSwipes: ViewModifier",
+                 "enum FirstRunPace", "struct FirstRunSignedInAs: View"):
+        assert name in shell, name
+    # The count is the run's, never a fixed three (F3).
+    assert 'Text("STEP \\(at + 1) OF \\(steps.count)")' in shell
+    assert 'accessibilityLabel("Next")' in shell and 'accessibilityLabel("Back")' in shell
+    # Forward first, else Skip, else room (D4); nothing greyed.
+    corner = shell[shell.index("@ViewBuilder private var corner"):]
+    assert corner.index("if let forward") < corner.index("else if let skip")
+    assert ".opacity(0.4)" not in shell
+    # Edges only (D6), and VoiceOver's escape runs back.
+    assert "static let edge: CGFloat = 18" in shell and ".accessibilityAction(.escape)" in shell
+    # Review (§959): escape is attached only where it runs back, never on a
+    # sheet (Edit profile, the free ears), where it must close the sheet.
+    assert "var escapes = true" in shell and "if escapes {" in shell
+    assert '"Not you? Log out"' in shell and "model.signOut()" in shell
+    # The relay address's words live on `Listener.shownEmail` since §960.
+    assert "listener.shownEmail" in shell
+    assert '"Apple \\u{00B7} private email"' in (SWIFT / "API.swift").read_text()
+    door = _swift("Views", "Door.swift")
+    assert "FirstRunHeader(steps: door.steps, at: door.steps.firstIndex(of: step)," in door
+    assert "private func header(" not in door and "StepMarks(" not in door
+    assert ".firstRunSwipes(" in door
+    assert "forward: !editing && !door.picks.isEmpty ? next : nil" in door
+    # No first-run topics step is built without a back.
+    assert "DoorTopicsStep(door: door, back: nil" not in door
+    # The shared double-tap guard, and back is the push reversed.
+    assert "guard FirstRunPace.allow() else { return }" in door
+    assert "static func slide(back: Bool) -> AnyTransition" in door
+    # A run come back from the welcome screen replaces, never merges.
+    assert "if memberRead {" in door and "func backFromWelcome(_ model: AppModel)" in door
+    edit = _swift("Views", "ProfileEdit.swift")
+    first = edit[edit.index("// The first run's one header (D3, §959)"):][:600]
+    assert "back: nil, forward: mayGoOn ? goOn : nil" in first
+    assert "FirstRunSignedInAs()" in edit
+    assert "escapes: step != nil && !editing)" in door and "escapes: false)" in edit
+    go_on = edit[edit.index("private func goOn()"):][:200]
+    assert "save()" in go_on and "FirstRunPace.allow()" in go_on
+    welcome = _swift("Views", "FirstListen.swift")
+    view = welcome[welcome.index("struct FirstBriefView: View {"):welcome.index("struct FreeEarsSheet: View {")]
+    assert "FirstRunHeader(steps: run, at: nil, back: back)" in view
+    assert "model.door.backFromWelcome(model)" in view
+    # The web's door: forward in Skip's corner, none on the account.
+    page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'id="obFwd" onclick="Onboarding.forward()" aria-label="Next" hidden' in page
+    may = page.split("function mayGoOn(){", 1)[1].split("\n    }\n", 1)[0]
+    assert '"account"' not in may and 'if(name === "topics") return picks.length > 0;' in may
+    assert "back: back, skip: skip, forward: forward," in page

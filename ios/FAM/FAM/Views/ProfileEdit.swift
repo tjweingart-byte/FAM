@@ -348,16 +348,32 @@ struct IdentityView: View {
     @State private var saving = false
     @State private var filled = false
     @State private var textAsk: TextAsk?
-    /// The first run's optional FAM Ambassador code (§648).
+    /// The first run's optional FAM Ambassador code (§648), behind "Have a
+    /// FAM Ambassador code?" (§962, D16): for a few people, so it never
+    /// pushes a required field down for everyone.
     @State private var ambassadorCode = ""
+    @State private var ambassadorOpen = false
+    /// The Terms, owed during the first run (§962, D15): a tick above Next,
+    /// the same sentence and links as the card, never a card over the form.
+    @State private var termsTicked = false
+    @State private var termsMissing = false
+    private var termsOwed: Bool { !editing && model.termsOwed != nil }
+    /// The date's wheels (D18), in a small sheet as a moment's time is.
+    @State private var choosingBirth = false
     /// The date of birth, asked here on the first run while the activation
     /// step is owed (§950, the web's `#identityBirthField`): one screen, not
     /// "A few things before you start" after DailyFAM.
-    @State private var birthOwed = false
+    /// Read live from `/api/activation`'s answer, never copied (§958): a
+    /// date answered anywhere - here or on the card - makes the field go
+    /// and unblocks Next. Only that answer opens the field, never
+    /// `/api/auth/me`'s flag alone: the field and the counting notice it
+    /// must show (D17) come from the same read, so a failed read shows
+    /// neither and the welcome screen's card asks instead, as before.
+    private var birthOwed: Bool { !editing && you.activation?.needed == true }
     @State private var birthDate = Date()
     @State private var birthSet = false
-    @State private var birthHelp = ""
-    @State private var birthNotice: CountingNotice?
+    private var birthHelp: String { you.activation?.help?.birthDate ?? "" }
+    private var birthNotice: CountingNotice? { you.activation?.counting?.notice }
     /// An under-13 date, asked to be confirmed (`confirm`), and the account
     /// deleted after a yes (`deleted`): the activation card's own answers.
     @State private var birthAsk: String?
@@ -399,17 +415,46 @@ struct IdentityView: View {
         let shownHandle = handle.trimmingCharacters(in: .whitespacesAndNewlines)
         let shownPlace = place.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let avatar = pendingAvatar ?? you.avatar
+        let soft = developing && !reduceMotion
         return VStack(alignment: .leading, spacing: 0) {
-            Text("How friends will see you")
-                .monoLabel(9.5, color: FAMColor.textMuted, tracking: 1.33)
-                .padding(.top, 4)
-                .padding(.bottom, 7)
+            // Its label goes with the lede while the date is owed (§962, the
+            // owner: "Drop the card's label"): the notice's room.
+            if ledeShown {
+                Text("How friends will see you")
+                    .monoLabel(9.5, color: FAMColor.textMuted, tracking: 1.33)
+                    .padding(.top, 4)
+                    .padding(.bottom, 7)
+            }
             HStack(spacing: 12) {
-                if shownName.isEmpty && avatar.isEmpty {
-                    Circle().fill(FAMColor.border).frame(width: 50, height: 50)
-                } else {
-                    Face(name: shownName, handle: shownHandle, avatar: avatar, size: 50, initialsSize: 21)
+                // The one avatar (§962, D16): a tap is `pickAvatar`, as the
+                // picture row's is on Edit profile.
+                Button { flow.start(hasPicture: !avatar.isEmpty) } label: {
+                    Group {
+                        if shownName.isEmpty && avatar.isEmpty {
+                            Circle().fill(FAMColor.border).frame(width: 50, height: 50)
+                        } else {
+                            Face(name: shownName, handle: shownHandle, avatar: avatar, size: 50, initialsSize: 21)
+                        }
+                    }
+                    .blur(radius: soft ? 8 : 0)
+                    .scaleEffect(soft ? 1.06 : 1)
+                    .opacity(soft ? 0.4 : 1)
+                    .clipShape(Circle())
+                    .overlay(alignment: .bottomTrailing) {
+                        WebIcon(path: YouIcons.camera, size: 10)
+                            .foregroundStyle(FAMColor.ink)
+                            .frame(width: 18, height: 18)
+                            .background(FAMColor.copper, in: Circle())
+                            .padding(1.5)
+                            .background(FAMColor.surface, in: Circle())
+                            .offset(x: 3, y: 3)
+                    }
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.press)
+                .accessibilityLabel(checkingPhoto ? "Checking photo"
+                                    : avatar.isEmpty ? "Add a photo" : "Change your photo")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(shownName.isEmpty ? "Your name" : shownName)
                         .font(FAMFont.heading(16, shownName.isEmpty ? .medium : .bold))
@@ -429,14 +474,18 @@ struct IdentityView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // A preview of the fields below, read there (VoiceOver).
+                .accessibilityHidden(true)
             }
-            .padding(12)
+            .padding(.horizontal, 12)
+            // Shorter while the date is owed (§962), as the web's
+            // `.id-card-tight`: the counting notice's room.
+            .padding(.vertical, ledeShown ? 12 : 9)
             // A floor, never a height: large text grows it (`large-text`).
-            .frame(minHeight: 76)
+            .frame(minHeight: ledeShown ? 76 : 68)
             .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(FAMColor.border))
-            .padding(.bottom, 16)
-            .accessibilityHidden(true)
+            .padding(.bottom, ledeShown ? 16 : 12)
         }
     }
 
@@ -450,13 +499,20 @@ struct IdentityView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
             } else {
-                StepMarks(step: 2)
+                // The first run's one header (D3, §959): the run's own count,
+                // no back - this is the first signed-in step on every run
+                // (D7) - and forward once the step may go on (D4).
+                let run = model.door.signedInSteps
+                FirstRunHeader(steps: run, at: run.firstIndex(of: .profile),
+                               back: nil, forward: mayGoOn ? goOn : nil)
+                    .animation(.easeOut(duration: 0.15), value: mayGoOn)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     heading
-                    if !editing { idCard }
-                    pictureRow
+                    // One avatar (§962, D16): on the first run the card's
+                    // face is the photo control; Edit profile keeps its row.
+                    if !editing { idCard } else { pictureRow }
                     nameField
                     handleField
                     if editing { interestsBlock }
@@ -471,10 +527,40 @@ struct IdentityView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             dock
+            // The way out (D7, §959): somebody signed in to the wrong
+            // account is not stuck on a required form.
+            if !editing { FirstRunSignedInAs().padding(.bottom, 4) }
+            // D13 (§961): an Apple or Google account that is somebody's
+            // second finds the first, before anything is typed here.
+            if !editing { FindMyAccountLine().padding(.horizontal, 40) }
         }
         // The first run's "Who are you?" is on the door's dark (§747); Edit
         // profile, from Settings, keeps the theme.
         .doorDark(!editing)
+        // The trailing edge goes on, as forward does (D6); no back here.
+        .firstRunSwipes(back: nil, forward: !editing && mayGoOn ? goOn : nil,
+                        enabled: !saving && !asking && birthAsk == nil && textAsk == nil
+                            && flow.editing == nil && !flow.menu && !flow.sources,
+                        // No back here, and Edit profile is a sheet: escape closes it.
+                        escapes: false)
+    }
+
+    /// Forward may show (D4): everything Next checks before it saves is
+    /// there - a name, a handle of three or more, and an owed date of birth.
+    /// Next still checks it all again; this only decides whether to offer.
+    private var mayGoOn: Bool {
+        !editing && !saving
+            && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && Self.cleanHandle(handle).count >= 3
+            && (!birthOwed || birthSet)
+            && (!termsOwed || termsTicked)
+    }
+
+    /// Forward and the edge swipe: Next by another route - the same checks
+    /// and the same save (D4), never twice for a double tap.
+    private func goOn() {
+        guard !saving, FirstRunPace.allow() else { return }
+        save()
     }
 
     private var heading: some View {
@@ -482,6 +568,11 @@ struct IdentityView: View {
             Text(editing ? "Edit profile" : "Who are you?")
                 .font(FAMFont.heading(20, .semibold))
                 .foregroundStyle(FAMColor.text)
+                // No lede while the date is owed (§962, the owner: "Hide
+                // lede when date owed"): its room keeps the help line and
+                // the counting notice in view on the smallest phone.
+                .padding(.bottom, ledeShown ? 0 : 14)
+            if ledeShown {
             Text(editing ? "This is how your friends see you."
                          : "Your name and @handle are how friends find you. You can change them any time.")
                 .font(FAMFont.body(13))
@@ -490,8 +581,13 @@ struct IdentityView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 14)
                 .padding(.bottom, 26)
+            }
         }
     }
+
+    /// The lede and the card's label, except on a first run that owes the
+    /// date of birth.
+    private var ledeShown: Bool { editing || !birthOwed }
 
     /// `.id-pic-row`: the 78 pt picture with the copper camera badge, and
     /// "TAP TO CHANGE" / "ADD A PHOTO". A tap is `pickAvatar`.
@@ -733,31 +829,38 @@ struct IdentityView: View {
     private var birthBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             FieldLabel(text: "Date of birth", required: true)
-            DatePicker("", selection: Binding(get: { birthDate },
-                                              set: { birthDate = $0; birthSet = true }),
-                       in: ...Date(), displayedComponents: .date)
-                .labelsHidden()
-                .datePickerStyle(.compact)
-                .tint(FAMColor.copper)
-                // As the activation card draws it: "Select your birthday"
-                // until a date is picked, the picker under it for the tap.
-                .opacity(birthSet ? 1 : 0.02)
-                .overlay {
-                    if !birthSet {
-                        Text("Select your birthday")
-                            .font(FAMFont.body(13))
-                            .foregroundStyle(FAMColor.textFaint)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .padding(.horizontal, 8)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(FAMColor.background, in: RoundedRectangle(cornerRadius: 6))
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
+            // Wheels in a small sheet (§962, D18), as a moment's time is
+            // picked: "Select your birthday" until one is chosen and Done.
+            Button { choosingBirth = true } label: {
+                HStack {
+                    Text(birthSet ? birthDate.formatted(date: .long, time: .omitted)
+                                  : "Select your birthday")
+                        .foregroundStyle(birthSet ? FAMColor.text : FAMColor.textFaint)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(FAMColor.textFaint)
                 }
-                .accessibilityLabel("Date of birth")
-                .accessibilityValue(birthSet ? "" : "Not set")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .modifier(FieldBox())
+            .accessibilityLabel("Date of birth")
+            .accessibilityValue(birthSet ? birthDate.formatted(date: .long, time: .omitted) : "Not set")
+            .sheet(isPresented: $choosingBirth) {
+                BirthWheelSheet(start: birthSet ? birthDate : BirthWheelSheet.opening()) { day in
+                    birthDate = day
+                    birthSet = true
+                    choosingBirth = false
+                }
+                .presentationDetents([.height(360)])
+                // Its own dark, as `MomentTimeSheet`'s: a sheet does not take
+                // the door's, and the wheels' text would be dark on dark.
+                .environment(\.colorScheme, .dark)
+            }
+            // The help and the counting notice directly under the field,
+            // their words the server's and unchanged (§962, D17).
             if !birthHelp.isEmpty {
                 Text(birthHelp)
                     .font(FAMFont.body(10.5))
@@ -796,7 +899,7 @@ struct IdentityView: View {
                 birthGone = answer.message ?? "We've deleted your account."
                 return false
             }
-            birthOwed = false
+            // The answer read again: `birthOwed` follows it (§958).
             _ = await you.loadActivation()
             return true
         } catch {
@@ -815,7 +918,25 @@ struct IdentityView: View {
 
     /// `#identityAmbassadorField`: what a person let off the waitlist sees,
     /// so a new ambassador can say so. Optional; Settings has the same row.
+    @ViewBuilder
     private var ambassadorBlock: some View {
+        if !ambassadorOpen && ambassadorCode.isEmpty {
+            // Behind its link (§962, D16): the same field and the same
+            // `saveAmbassador` once opened.
+            Button { ambassadorOpen = true } label: {
+                Text("Have a FAM Ambassador code?")
+                    .font(FAMFont.body(12.5, .semibold))
+                    .foregroundStyle(FAMColor.copper)
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, 6)
+        } else {
+            ambassadorField
+        }
+    }
+
+    private var ambassadorField: some View {
         VStack(alignment: .leading, spacing: 0) {
             FieldLabel(text: "FAM Ambassador code", optional: true)
             TextField("", text: $ambassadorCode,
@@ -851,7 +972,8 @@ struct IdentityView: View {
             Text("Account").monoLabel(10, color: FAMColor.copper, tracking: 1.6)
                 .padding(.top, 22)
                 .padding(.bottom, 8)
-            SetRow(label: "Signed in as", value: model.listener?.email ?? "")
+            // A relay address reads "Apple · private email" (§960, D10).
+            SetRow(label: "Signed in as", value: model.listener?.shownEmail ?? "")
             SetRow(label: PasswordChange.label(you.account)) {
                 PasswordChange.open(model: model, account: you.account, ask: $textAsk)
             }
@@ -862,6 +984,7 @@ struct IdentityView: View {
 
     private var dock: some View {
         EntryDock {
+            if termsOwed { termsTick }
             EntryButton(label: editing ? "Save" : "Next", working: saving) { save() }
             // No Skip once let in (§735, the owner 12.2: "that step is
             // important to have a full profile"); the waitlist's profile keeps it.
@@ -881,6 +1004,28 @@ struct IdentityView: View {
         }
     }
 
+    /// The Terms' tick (§962, D15): `TermsSentence`, the card's words and
+    /// links, refused by Next as a missing name is, sent before leaving.
+    private var termsTick: some View {
+        Button {
+            termsTicked.toggle()
+            if termsTicked { termsMissing = false }
+        } label: {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: termsTicked ? "checkmark.square.fill" : "square")
+                    .font(.system(size: 17))
+                    .foregroundStyle(termsTicked ? FAMColor.copper
+                                     : termsMissing ? FAMColor.coral : FAMColor.borderStrong)
+                TermsSentence()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .accessibilityAddTraits(termsTicked ? .isSelected : [])
+        .padding(.bottom, 12)
+    }
+
     // MARK: Filling and saving
 
     private func fill() async {
@@ -892,11 +1037,10 @@ struct IdentityView: View {
         name = p?.name ?? ""
         handle = p?.handle ?? ""
         place = PlaceDraft(saved: you.prefs?.location)
-        if !editing && model.listener?.activationNeeded == true,
-           let owed = await you.loadActivation(), owed.needed == true {
-            birthOwed = true
-            birthHelp = owed.help?.birthDate ?? ""
-            birthNotice = owed.counting?.notice
+        // Read fresh when the date may be owed; the field, its help and its
+        // notice then follow `you.activation` (§958).
+        if !editing && model.dateOwed { _ = await you.loadActivation() }
+        if !editing, let owed = you.activation, owed.needed == true {
             if let b = owed.birthDate, !b.isEmpty,
                let d = ActivationCard.day.date(from: String(b.prefix(10))) {
                 birthDate = d
@@ -921,7 +1065,10 @@ struct IdentityView: View {
         }
         options = rows
         picked = Array(shown.map(\.id).prefix(maxInterests))
-        if !editing {
+        // The keyboard only for an empty name (D19, §960): a name Apple sent
+        // or one saved before is there to read, and a keyboard over a
+        // filled form hides the fields that are not.
+        if !editing && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             try? await Task.sleep(nanoseconds: 80_000_000)
             focus = .name
         }
@@ -932,8 +1079,9 @@ struct IdentityView: View {
         let h = Self.cleanHandle(handle)
         handleBad = false
         handleNote = Self.handleHelp
-        if !editing && (n.isEmpty || (birthOwed && !birthSet)) {
+        if !editing && (n.isEmpty || (birthOwed && !birthSet) || (termsOwed && !termsTicked)) {
             nameMissing = n.isEmpty
+            termsMissing = termsOwed && !termsTicked
             asking = true
             return
         }
@@ -956,6 +1104,14 @@ struct IdentityView: View {
             guard await saveBirth(), await saveAmbassador() else {
                 saving = false
                 return
+            }
+            // The Terms agreed before the step is left (§962, D15): the
+            // tick sent with the version owed, as the card's Continue does.
+            if termsOwed {
+                guard await model.acceptTerms() else {
+                    saving = false
+                    return
+                }
             }
             do {
                 try await model.api.setMe(name: n, handle: h, avatar: nil)
@@ -1009,15 +1165,17 @@ struct IdentityView: View {
     /// name goes on the account and the interests come next.
     private func skip() {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if n.isEmpty || (birthOwed && !birthSet) {
+        if n.isEmpty || (birthOwed && !birthSet) || (termsOwed && !termsTicked) {
             nameMissing = n.isEmpty
+            termsMissing = termsOwed && !termsTicked
             asking = true
             return
         }
         Task {
             // The date of birth is not skipped (§950): it is the one answer
-            // the activation step requires.
+            // the activation step requires. Nor are owed Terms (§962).
             guard await saveBirth() else { return }
+            if termsOwed { guard await model.acceptTerms() else { return } }
             // A failed save is said and the step stays (`skipIdentity`).
             do {
                 try await model.api.updateAccount(["display_name": n])
@@ -2149,5 +2307,38 @@ struct InterestsView: View {
             _ = await you.savePreference(["interests": [String](), "topics": [String](), "intro_done": true])
             model.finishEntry()
         }
+    }
+}
+
+/// The date of birth on wheels (§962, D18): month, day and year, opening on
+/// a year in the middle of FAM's audience rather than today - a calendar
+/// that opens on today is the slowest way to enter a birth year. Nothing is
+/// set until Done: an untouched picker is not an answer.
+struct BirthWheelSheet: View {
+    let done: (Date) -> Void
+    @State private var day: Date
+
+    /// How many years back the wheels open: the middle of the audience.
+    static let openingAge = 30
+
+    static func opening(now: Date = Date()) -> Date {
+        Calendar.current.date(byAdding: .year, value: -openingAge, to: now) ?? now
+    }
+
+    init(start: Date, done: @escaping (Date) -> Void) {
+        self.done = done
+        _day = State(initialValue: start)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Date of birth").font(FAMFont.heading(19, .bold)).foregroundStyle(FAMColor.text)
+            DatePicker("", selection: $day, in: ...Date(), displayedComponents: .date)
+                .datePickerStyle(.wheel).labelsHidden().frame(maxWidth: .infinity)
+            Button("Done") { done(day) }
+                .buttonStyle(EntryButtonStyle(primary: true))
+        }
+        .padding(22)
+        .background(Color(hex: 0x2A2733).ignoresSafeArea())
     }
 }

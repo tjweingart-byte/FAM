@@ -264,7 +264,38 @@ final class AppModel: ObservableObject {
             if (entry == nil || entry == .welcome) && oldValue != entry && activationOwed {
                 Task { [weak self] in await self?.checkActivation() }
             }
+            // Into the first run with the card somehow open (§958, D1): it
+            // goes, and the step stays owed for "Who are you?" or the
+            // welcome screen's backstop.
+            if inFirstRun && owedActivation != nil {
+                owedActivation = nil
+                activationOwed = true
+            }
         }
+    }
+    /// The first run is about to be decided on this phone (§958, D2): set
+    /// synchronously before anything can ask whether the date of birth is
+    /// owed, and cleared when `beginEntry` decides. Read `inFirstRun`.
+    var firstRunPending = false
+    /// The first run is pending or under way on this phone, so the
+    /// activation card is held: "Who are you?" is the one place the date
+    /// of birth is asked (§958, D1). `.welcome` is outside it - the card
+    /// stays the backstop before the first brief (the owner 12.16). The
+    /// web's `inFirstRun()`.
+    var inFirstRun: Bool {
+        if firstRunPending { return true }
+        switch entry {
+        case .checking, .identity, .interests, .password: return true
+        case .welcome, nil: return false
+        }
+    }
+    /// Whether the date of birth is still owed: `/api/activation`'s answer
+    /// once read (read again after every save, here or on the card), else
+    /// `/api/auth/me`'s. A date answered anywhere is answered everywhere
+    /// (§958).
+    var dateOwed: Bool {
+        if let found = you.activation { return found.needed == true }
+        return listener?.activationNeeded == true
     }
     /// The activation step owed at launch (§411, `activation_needed` on
     /// `/api/auth/me`): the web's first-time card, not closable, over the
@@ -746,6 +777,7 @@ final class AppModel: ObservableObject {
             isDemo = false
         }
         guard api.token != nil else {
+            firstRunPending = false
             stage = .signedOut
             playIntro()
             // The waitlist switch and the home address, asked as a guest.
@@ -772,12 +804,19 @@ final class AppModel: ObservableObject {
         // moment this answer is in (§782; the owner, 12.5: yes to asking
         // all tabs at once) - it was "nothing else until the feed is on
         // screen", and a stalled feed held every tab back with it.
+        // Before `askWho` can queue `checkActivation` (§958): a phone that
+        // has not finished the first run holds the card from here, not from
+        // whenever `beginEntry` gets to set `entry`.
+        firstRunPending = !UserDefaults.standard.bool(forKey: Self.entryKey)
         let ask = Task { [weak self] () -> Bool in
             guard let self else { return false }
             return await self.askWho(introPlayed: drawnAhead)
         }
         whoTask = ask
-        guard await ask.value else { return }
+        guard await ask.value else {
+            firstRunPending = false
+            return
+        }
         if stage == .ready { startWarm(reporting: true) }
         // Signed in on a phone that never finished the first run (most
         // often somebody let in off the waitlist): the steps a new account
@@ -787,14 +826,22 @@ final class AppModel: ObservableObject {
         // the first run.
         if stage == .ready && (!UserDefaults.standard.bool(forKey: Self.entryKey)
                                || listener?.passwordNeeded == true) {
+            // Read first (§962, D15): owed Terms keep "Who are you?" in the
+            // run, where its tick asks them.
+            await checkTerms()
             await beginEntry(handoff: false)
-        } else if stage == .ready {
-            // `routeFirstScreen`: a tour owed from sign-up that a relaunch
-            // interrupted before it began, or one owed once to an account
-            // from before the tour (§595).
-            tour.offerOnce()
+        } else {
+            // Waiting, offline, or a first run already finished: no run to
+            // decide, so nothing to hold the card for.
+            firstRunPending = false
+            if stage == .ready {
+                // `routeFirstScreen`: a tour owed from sign-up that a relaunch
+                // interrupted before it began, or one owed once to an account
+                // from before the tour (§595).
+                tour.offerOnce()
+            }
+            await checkTerms()
         }
-        await checkTerms()
     }
 
     /// `/api/auth/me` at launch, and what its answer decides: true when
@@ -968,12 +1015,24 @@ final class AppModel: ObservableObject {
 
     /// The let-in link opened the app (§950): signed in with no Log In and
     /// no password, straight into the first run. Whatever the phone was
-    /// signed in as before is put aside, as a sign-in does.
+    /// signed in as before is put aside, as a sign-in does. Opened from a
+    /// new, empty Apple or Google account after "Find my account" (§961),
+    /// the server moved that sign-in onto the link's account (`moved`) and
+    /// deleted the empty one: another account, so nothing of the old one
+    /// stays on screen or on the phone, as `link` clears it.
     func signInWithLink(code: String) async {
         do {
+            // Only an account that was signed in has anything to clear, as
+            // `link` clears it; a guest's phone opens the link as before.
+            let before = listener?.authenticated == true ? listener?.userId : nil
             let who = try await api.signInWithLink(code: code)
+            if let before, before != who.userId {
+                player.stop()
+                forgetEverything()
+                accountEpoch += 1
+            }
             arrive(who)
-            await afterSignIn(toast: "You're in")
+            await afterSignIn(toast: who.moved == true ? "Found your account" : "You're in")
         } catch {
             nowPlaying.say((error as? LocalizedError)?.errorDescription
                            ?? "That link didn't open FAM. Try it again.")
@@ -999,22 +1058,31 @@ final class AppModel: ObservableObject {
         let who = try await api.joinWaitlist(email: email, password: password, referral: pendingReferral,
                                              phone: phone)
         UserDefaults.standard.removeObject(forKey: Self.referralKey)
+        // `beginEntry` decides the run (§958): the card waits until it has.
+        firstRunPending = true
         arrive(who)
         await refreshWho()
+        if stage != .ready { firstRunPending = false }
         if stage == .ready {
             nowPlaying.say("Welcome to FAM")
-            await beginEntry()
+            // The Terms first (§962, D15): "Who are you?" draws their tick,
+            // and the run is decided knowing they are owed.
             await checkTerms()
+            await beginEntry()
         }
     }
 
     /// After any sign-in (`postAuth`): the toast, `/api/auth/me` (whether
     /// the waitlist runs, the activation step), the first run, the Terms.
     private func afterSignIn(toast: String) async {
+        // Every sign-in runs `beginEntry`, which decides the run (§958).
+        firstRunPending = true
         await refreshWho()
         if stage == .ready && !toast.isEmpty { nowPlaying.say(toast) }
-        await beginEntry()
+        // The Terms before the run is decided (§962, D15): owed, they are a
+        // tick on "Who are you?", and the card holds while the run lasts.
         await checkTerms()
+        await beginEntry()
     }
 
     /// `/api/auth/me` again: the waitlist switch and `activation_needed`
@@ -1022,8 +1090,10 @@ final class AppModel: ObservableObject {
     /// The first password is set (§606): ask who this is again, so
     /// `password_needed` is false, and carry on with the first run.
     func passwordSet() async {
+        firstRunPending = !UserDefaults.standard.bool(forKey: Self.entryKey)
         await refreshWho()
         if UserDefaults.standard.bool(forKey: Self.entryKey) {
+            firstRunPending = false
             entry = nil
             // What launch would have offered behind the password (§595).
             tour.offerOnce()
@@ -1230,14 +1300,17 @@ final class AppModel: ObservableObject {
         termsOwed = terms.accepted ? nil : terms
     }
 
-    /// Continue on the Terms card (`acceptTerms`).
-    func acceptTerms() async {
-        guard let owed = termsOwed else { return }
+    /// Continue on the Terms card, or Next on "Who are you?" with the tick
+    /// (§962, D15): true once the Terms are agreed.
+    @discardableResult
+    func acceptTerms() async -> Bool {
+        guard let owed = termsOwed else { return true }
         if let now = try? await api.acceptTerms(version: owed.version), now.accepted {
             termsOwed = nil
-        } else {
-            nowPlaying.say("Couldn\u{2019}t save that. Try again.")
+            return true
         }
+        nowPlaying.say("Couldn\u{2019}t save that. Try again.")
+        return false
     }
 
     // MARK: - Samples in place (`playWelcomeSample`, the status page's card)
@@ -1296,9 +1369,18 @@ final class AppModel: ObservableObject {
     /// is asked its name and place first); then `/api/activation`, and the
     /// card if it is still owed.
     func checkActivation() async {
-        guard activationOwed, stage == .ready, entry == nil || entry == .welcome, owedActivation == nil,
-              listener?.passwordNeeded != true else { return }
+        // Held through the first run (§958, D1: "Who are you?" asks the date
+        // there) and through "Set your password"; tested before the read
+        // and again after it (D2): a guard read before a network call says
+        // nothing about the moment it returns. Failing, the step stays owed
+        // for the `entry` `didSet` to try again.
+        func may() -> Bool {
+            activationOwed && stage == .ready && !inFirstRun && owedActivation == nil
+                && listener?.passwordNeeded != true
+        }
+        guard may() else { return }
         guard let found = await you.loadActivation() else { return }
+        guard may() else { return }
         activationOwed = false
         if found.needed == true { owedActivation = found }
     }
@@ -1330,10 +1412,11 @@ final class AppModel: ObservableObject {
     }
 
     func signIn(provider: String, idToken: String, nonce: String,
-                authorizationCode: String = "", acceptTerms: Bool) async throws {
+                authorizationCode: String = "", acceptTerms: Bool,
+                fullName: String = "") async throws {
         arrive(try await api.signIn(provider: provider, idToken: idToken, nonce: nonce,
                                     authorizationCode: authorizationCode, acceptTerms: acceptTerms,
-                                    referral: pendingReferral))
+                                    referral: pendingReferral, fullName: fullName))
         UserDefaults.standard.removeObject(forKey: Self.referralKey)
         // A new Apple or Google account made from Log in never ticked the
         // box: `checkTerms` (in `afterSignIn`) asks it once (§228).
@@ -1344,10 +1427,12 @@ final class AppModel: ObservableObject {
     /// case 2). If that Apple ID or Google account already has a FAM account
     /// of its own, the server signs in to that one instead - said plainly.
     func link(provider: String, idToken: String, nonce: String,
-              authorizationCode: String = "") async throws {
+              authorizationCode: String = "", fullName: String = "") async throws {
         let before = listener?.userId
+        // The name names the account only if it has none (§960, D9).
         let who = try await api.signIn(provider: provider, idToken: idToken, nonce: nonce,
-                                       authorizationCode: authorizationCode, acceptTerms: false)
+                                       authorizationCode: authorizationCode, acceptTerms: false,
+                                       fullName: fullName)
         let name = provider == "apple" ? "Apple ID" : "Google account"
         if who.userId != before {
             // Another account: nothing of the old one stays on screen or on
@@ -1472,6 +1557,7 @@ final class AppModel: ObservableObject {
         tour.forget()
         activationOwed = false
         owedActivation = nil
+        firstRunPending = false
         listener = nil
         // No account, no demo (§847); `arrive` says so again for a demo's.
         isDemo = false

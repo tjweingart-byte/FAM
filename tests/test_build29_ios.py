@@ -56,7 +56,7 @@ def test_the_phone_carries_950s_let_in_link_and_one_free_ears_ask():
     links = _swift("AppLinks.swift")
     assert 'case "claim": return .signIn(value)' in links
     assert "api/v1/auth/link" in _swift("API.swift")
-    assert "activationNeeded != true" in _swift("YourFAM.swift")
+    assert "!dateOwed" in _swift("YourFAM.swift")                            # §958
     assert "birthBlock" in _swift("Views/ProfileEdit.swift")
     # §922's sheet is the iPhone's one free-ears ask: no times card as well.
     for name in ("AppModel.swift", "Views/Door.swift", "Views/DailyView.swift"):

@@ -110,6 +110,12 @@ jobs:
           sudo rm -rf /opt/hostedtoolcache/CodeQL
           df -h /
 
+      # GHCR refuses capitals in an image name, and this repository is
+      # tjweingart-byte/FAM, so every tag is built from the lowercased name.
+      - name: Image name
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}/fam-voice" >> "$GITHUB_OUTPUT"
+
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -125,19 +131,19 @@ jobs:
           file: ./Dockerfile.voice
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}/fam-voice:${{ github.sha }}
-            ghcr.io/${{ github.repository }}/fam-voice:latest
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:latest
           # Stamped into the image so the running worker can say which build
           # it is, and `/api/health` on the app can say whether the fix that
           # was pushed is the fix that is speaking (§77 across the split).
           build-args: |
-            VOICE_IMAGE=ghcr.io/${{ github.repository }}/fam-voice:${{ github.sha }}
+            VOICE_IMAGE=${{ steps.name.outputs.image }}:${{ github.sha }}
             FAM_COMMIT=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Say what to do with it
         run: |
-          echo "Pushed ghcr.io/${{ github.repository }}/fam-voice:${{ github.sha }}"
+          echo "Pushed ${{ steps.name.outputs.image }}:${{ github.sha }}"
           echo "Point the RunPod template at it, then check the app with:"
           echo "  python tools/voice_doctor.py --speak"

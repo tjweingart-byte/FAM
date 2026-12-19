@@ -1272,6 +1272,17 @@ async def supervise_once() -> None:
         raise
     except Exception:  # pragma: no cover - must never end the loop
         log.exception("could not read the RunPod endpoint's workers")
+    # The pod watchdog (§965): off unless POD_WATCHDOG=1 with the hybrid on;
+    # the only code that writes to RunPod. Never raises.
+    try:
+        import pod_watchdog
+
+        if settings.pod_watchdog:
+            await pod_watchdog.beat()
+    except asyncio.CancelledError:  # pragma: no cover - shutdown
+        raise
+    except Exception:  # pragma: no cover - must never end the loop
+        log.exception("the pod watchdog failed")
     lapse = registration_lapse()
     if lapse:
         _alert("registration lapsed", lapse, "notice")
