@@ -957,8 +957,8 @@ and `limit` = Lines.
 | 57960 | 19 | 964. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18) |
 | 57979 | 73 | 965. The pod watchdog: a dead voice pod is replaced without the owner - built, off (2026-12-18) |
 | 58052 | 87 | 966. The documentation audit: every number checked against the code (2026-12-13) |
-| 58139 | 58 | 967. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18) |
-| 58197 | 29 | 968. The category calls refuse a moving or unpriced model before they spend (2026-12-18) |
-| 58226 | 29 | 969. CLAUDE.md's voice and interface rules say what is true now (2026-12-18) |
-| 58255 | 21 | 970. [provenance-all-paths] no longer names the Exa packet (2026-12-18) |
-| 58276 | 47 | 971. The stale tool and code comments the audit found, fixed (2026-12-19) |
+| 58139 | 66 | 967. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18) |
+| 58205 | 29 | 968. The category calls refuse a moving or unpriced model before they spend (2026-12-18) |
+| 58234 | 29 | 969. CLAUDE.md's voice and interface rules say what is true now (2026-12-18) |
+| 58263 | 21 | 970. [provenance-all-paths] no longer names the Exa packet (2026-12-18) |
+| 58284 | 47 | 971. The stale tool and code comments the audit found, fixed (2026-12-19) |

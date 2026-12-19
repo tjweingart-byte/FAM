@@ -58194,6 +58194,14 @@ Not verified: the 16 GB card's real speed (the one estimate here); Render Pro's
 price; Atlas's actual monthly charge; whether a production environment
 variable overrides either GPU constant (neither is in `render.yaml`).
 
+Found after merging `Main` (§964-965): the owner is about to switch on §784's
+hybrid, an RTX 3090 pod with the endpoint as overflow. Neither
+`financials.py` nor `metering`'s rate knows about the hybrid. With it on, the
+Costs sheet still prices the GPU as 16 GB serverless at $0.58/h, with an
+always-on worker if `REMOTE_VOICE_ACTIVE_WORKERS` is still set, and has no
+pod row. Pricing the hybrid is a separate change, made once the pod's rate is
+on a bill.
+
 ## 968. The category calls refuse a moving or unpriced model before they spend (2026-12-18)
 
 The owner asked to "fix the category_screen model alias". §966's audit had said
