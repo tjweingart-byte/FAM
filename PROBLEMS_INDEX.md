@@ -951,3 +951,4 @@ and `limit` = Lines.
 | 57543 | 58 | 958. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18) |
 | 57601 | 29 | 959. The category calls refuse a moving or unpriced model before they spend (2026-12-18) |
 | 57630 | 29 | 960. CLAUDE.md's voice and interface rules say what is true now (2026-12-18) |
+| 57659 | 21 | 961. [provenance-all-paths] no longer names the Exa packet (2026-12-18) |

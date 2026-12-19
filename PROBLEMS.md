@@ -57655,3 +57655,24 @@ than the old.
 
 Not changed: `[provenance-all-paths]` still says "the Exa packet" (§957); the
 owner did not ask about it.
+
+## 961. [provenance-all-paths] no longer names the Exa packet (2026-12-18)
+
+The owner asked to fix the third stale rule the §957 audit found. The full text
+in `docs/claude/constraints.md` said that provenance is built from "the Exa
+packet, the GDELT packet, live facts and attachments". Exa has been gone since
+§258 (replaced) and §279 (removed from the code; `exa` is in
+`RETIRED_RESEARCH_BACKENDS`).
+
+I checked every call to `provenance.from_*` in the code. A `> **Current:**`
+note now lists what provenance is really built from:
+- the search packet, from whichever rung of `research.ladder()` answered
+  (`from_results`, which names the rung as the retriever);
+- the archive recall;
+- Wikipedia and Wikidata (`from_reference`, §278);
+- a town's local news;
+- the live lookups for scores, players and the forecast (`from_live`);
+- attachments.
+
+The one-line rule in CLAUDE.md, "Every research path records who it read",
+was still true and is unchanged.

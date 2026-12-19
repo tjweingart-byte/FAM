@@ -663,6 +663,7 @@
   packet exists *before the first sentence*, so keeping it only in the cache
   meant a panel that could not appear until the episode had finished.
 <!-- rule:provenance-all-paths -->
+> **Current (PROBLEMS.md §258, §279; recorded in §961):** there is no Exa packet - §258 replaced Exa with Parallel and Perplexity, and §279 removed the last of it from the code. Provenance is built from the search packet, whichever rung of `research.ladder()` answered (Perplexity, Parallel, GDELT; `provenance.from_results`, which records the rung as the retriever), the archive recall, the Wikipedia and Wikidata reference (`from_reference`, §278), a town's local news, the live lookups - scores, players and the forecast (`from_live`) - and attachments (`from_attachments`).
 - **Every way an episode is researched records who it read.** *(§107.)*
   Provenance is built from the Exa packet, the GDELT packet, live facts and
   attachments - which since §135 is every way there is. §107's
