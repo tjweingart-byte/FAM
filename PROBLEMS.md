@@ -57956,3 +57956,95 @@ the first-open-to-first-listen median, and the funnel's line says the two
 new steps are stamped on any client and that a profile saved while on the
 waitlist is dated before the let-in. Test:
 `test_a_run_ended_with_no_topics_passed_the_step`.
+
+## 964. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18)
+
+**Seen.** The owner, switching on §784's hybrid, needed the pod's image.
+The *Voice worker* workflow, run by hand on `Main` (run 49178463544),
+passed `contract` and failed `image` in seconds: `invalid tag
+"ghcr.io/tjweingart-byte/FAM/fam-voice:<sha>": repository name must be
+lowercase`. Every tag was built from `github.repository`, which is
+`tjweingart-byte/FAM`; GHCR accepts only lowercase names. The image job is
+opt-in and had evidently never run since the repository got its name, so
+the plan's step 1 (`HYBRID_VOICE_PLAN.md`) could not have worked.
+
+**Changed.** One step lowercases the name (`${GITHUB_REPOSITORY,,}`) and
+every tag, build argument and message uses it:
+`ghcr.io/tjweingart-byte/fam/fam-voice:<sha>` and `:latest`.
+
+**Not verified here:** that the rest of the build fits a hosted runner
+(CUDA base, torch, the baked weights); the run started from this branch is
+the check.
+
+## 965. The pod watchdog: a dead voice pod is replaced without the owner - built, off (2026-12-18)
+
+**Asked.** The owner, before switching on §784's hybrid with an RTX 3090
+pod, remembered the October pod "down entirely until we manually fixed it"
+and asked whether it could be automated. The history says those outages
+were the app losing a healthy pod (§112, §117, §318), all since fixed, and
+the endpoint now catches what the pod cannot take. What is left by hand is
+a pod whose machine dies. The proposal (`docs/operations/POD_WATCHDOG_PLAN.md`)
+said building this reverses §118; the owner said build it.
+
+**What it does with `POD_WATCHDOG=1`** (`pod_watchdog.py`, called by the
+voice supervisor's beat). Only with the hybrid on, a template named, a key,
+and not zero-spend. Two witnesses for `POD_WATCHDOG_MINUTES` (10): the pod
+lane is not held and verified, and RunPod lists no running `fam-voice*` pod
+- or lists one while the endpoint answers from this server. A running pod
+with the endpoint unreachable too is this server's network: nothing is done.
+A pod provisioning or starting is given 20 minutes. Then: the endpoint's
+Active workers to 1 (only if it was 0, once per incident, lowered after
+`POD_BRIDGE_HOURS` whatever happens), a pod from `POD_TEMPLATE_ID` on the
+first of `POD_GPU_TYPES` with capacity (a 401/402/403/422 stops the list),
+and only once it registers ready at an address RunPod lists for it are the
+old `fam-voice*` pods terminated and the bridge lowered. A new pod not ready
+in 30 minutes, or in error, is terminated; the owner's old pod is never
+ended by a failure. One replacement per `POD_WATCHDOG_COOLDOWN_HOURS` (6),
+kept in `provider_usage.db` so a restart does not reset it; never a create
+while two prefixed pods exist, counted from RunPod's list; pods without the
+prefix are never touched; a failed create is retried every 30 minutes. Every
+action is a row on /admin and an email; `/api/health` → `tts.remote.watchdog`.
+
+**The voice for a pod nobody copied it onto.** A worker refuses to speak
+without its reference and rights record on disk. `worker_reference.py`
+keeps one copy on the app (in `voice_bank.db`): the recording and the three
+answers only, refused unless they clear, unless it is a WAV, and unless it
+is `VOICE_REFERENCE_FINGERPRINT` when set. The owner puts it there once from
+the Mac (`tools/upload_reference.py`, the same check as `pack_for_pod.py`).
+`GET/PUT /api/voice/reference` sit behind `VOICE_REGISTRY_TOKEN`; a pod with
+no reference fetches it at boot (`voice_worker/reference.py`), checks the
+sha256 and the fingerprint, and starts as before if anything fails. This
+also replaces the hand copy for pods deployed by hand.
+
+**RunPod's REST v1 is gone** (retired 2026-11-15, per its docs). The calls
+are v2 (`https://api.runpod.io/v2`): `GET /pods`, `GET /pods/{id}`, `POST
+/pods` (`name`, `templateId`, `gpu: {id, count}`, `cloud`), `DELETE
+/pods/{id}`, `PATCH /serverless/{id}` (`workers.min`). Not changed here and
+worth a look: `runpod_endpoint.refresh` and `voice_control`'s pod discovery
+still ask `/v2/endpoints/{id}` and `rest.runpod.io/v1`, so they likely
+succeed only through GraphQL; production's read worked on 2026-12-18.
+
+**Found by a test, fixed:** a bridge that ran out was raised again by the
+next retry, so it could stay warm for good. One bridge per incident now.
+
+**The rule.** A Current note at `[voice-address-discovered]` and its core
+line; a test holds `runpod_endpoint`, `voice_control`, `voice_lanes` and
+`remote_voice` to reads.
+
+**Not verified:** no RunPod call was made - this container cannot reach
+RunPod, and the shapes are from RunPod's v2 reference, not observed. In
+particular: the GPU type ids (`NVIDIA GeForce RTX 3090`), whether a
+template-based create needs `ports`/`registry` repeated, the exact
+no-capacity answer (documented as a 400), `runtime.ports` on a single-pod
+read, and the serverless PATCH body. The first real use must be the owner's
+deliberate test: terminate the pod by hand and watch it replaced.
+
+**Review before merging (same day).** A refusal to lower the endpoint back
+to 0 was said - and emailed - on every supervisor beat, once a minute, and
+after the bridge's hours the "gave up" email repeated too, saying the
+endpoint was back to 0 when RunPod had refused. Both are now said once per
+incident (`lower_failed_said`, `bridge_spent`), and "gave up" says what
+actually happened; the lowering is still tried every beat until RunPod
+takes it.
+
+Tests: `tests/test_pod_watchdog_965.py` (36).

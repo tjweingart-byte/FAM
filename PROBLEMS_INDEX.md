@@ -953,4 +953,6 @@ and `limit` = Lines.
 | 57630 | 62 | 960. Signup streamlining, phase 3: Apple accounts are whole (2026-12-18) |
 | 57692 | 101 | 961. Signup streamlining, phase 4: no second accounts (2026-12-18) |
 | 57793 | 107 | 962. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18) |
-| 57900 | 59 | 963. Signup streamlining, phase 6: measure (2026-12-18) |
+| 57900 | 60 | 963. Signup streamlining, phase 6: measure (2026-12-18) |
+| 57960 | 19 | 964. The voice image never built: GHCR refuses a capital in "FAM" (2026-12-18) |
+| 57979 | 73 | 965. The pod watchdog: a dead voice pod is replaced without the owner - built, off (2026-12-18) |
