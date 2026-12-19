@@ -57956,3 +57956,78 @@ the first-open-to-first-listen median, and the funnel's line says the two
 new steps are stamped on any client and that a profile saved while on the
 waitlist is dated before the let-in. Test:
 `test_a_run_ended_with_no_topics_passed_the_step`.
+## 964. iOS build 30: the audit of Main since build 29 (2026-12-18)
+
+**Asked.** The owner: "Ok, time for a new iOS build. Run a full audit of all
+the recent changes and make sure nothing is left out of the build."
+
+**Since build 29** (0dd7058, §949-§950): #559-#566, eight merges, §951-§963.
+No pull request was open, so every session's work is on `Main`. Every
+commit since build 29 that touched `static/index.html` or `app.py` was read
+against the Swift; each web change has its iPhone half.
+
+| Change | On the iPhone |
+|---|---|
+| #559 build 29 itself (§949, §950) | Already build 29 |
+| §951 the sport filter's All sports square, a pick never cut short | Built: `LeagueGrid.allTile` (`LiveCards.swift`) |
+| §952 a live score carries its moment of the game | Nothing: the server's score check; the card's shape is unchanged |
+| §953 a playlist's page opens on its details | Built: `MixView.swift` |
+| §954 the Queue by hand: drag, swipe left to remove, swipe right to queue | Built: `QueueGestures.swift`, `PlayerSheets.swift`, `NowPlaying.swift` (the web followed the phone) |
+| §955 the episode's picture on the lock screen and in Control Center | Built: `Player.swift` (`MPMediaItemArtwork`); iPhone only |
+| §956 a profile picture enlarged on press-and-hold | Built: `Motion.swift`, `PersonView.swift`, `YouView.swift` |
+| §957 phase 0 | Nothing: no code |
+| §958 phase 1, one asker of the date of birth | Built: `YourFAM.swift`, `ProfileEdit.swift`, `AppModel.swift` |
+| §959 phase 2, one first-run header, back and forward, edge swipes | Built: `FirstRun.swift` (`FirstRunHeader`), `Door.swift` |
+| §960 phase 3, Apple accounts whole | Built: `ProviderSignIn.swift` (`full_name`), `API.swift` (`Listener.shown`) |
+| §961 phase 4, no second accounts | Built: `api/v1/auth/find-account`, "Find my account", D14's line |
+| §962 phase 5, one screen, nothing over it | Built: `ProfileEdit.swift` (the Terms tick, one avatar, `BirthWheelSheet`), `FrontDoor.swift` (`TermsLayer` held through the first run) |
+| §963 phase 6, the funnel | Nothing: the server stamps both new steps from calls the phone already makes (`/api/me`, `/api/preferences`) |
+
+**Found outside `Main`.** The remote's branches were read too. Two pushed
+today hold commits `Main` lacks. `claude/sweet-fermat-mcmlod` (the voice
+pod watchdog, off) is server-only - nothing for the build.
+`claude/magical-goodall-sly42f` (the documentation audit, still in
+progress, its own §957-§959 to be renumbered) holds one change the build
+does need: 96a8ccc's privacy manifest, which declares the phone number
+(asked since build 19, §791), purchase history (StoreKit, §657) and
+performance data (the launch report, §782) - none had been declared. Only
+that is brought in: `ios/FAM/FAM/PrivacyInfo.xcprivacy` as the branch has
+it (`Main` never changed the file since they parted; 15 types, none
+tracking), and the same commit's `APP_STORE.md` table rows and purpose
+strings, its one conflict resolved to the branch's wording. The rest of
+that branch is docs and finance, left for its own merge, which will find
+these two files already the same.
+
+**The compile.** `Main`'s `ios/` tree at 0c9e0ce is #566's head 95ee4c3,
+whose iOS run on CI compiled green (push and pull request). The manifest is
+a resource, not Swift; it parses (`plistlib`).
+
+**Build 29 on phones** (`rule:old-clients`): every change since is
+additive - §960's `email_private_relay` and §961's `joined_with_provider`
+are fields build 29 ignores, `/api/auth/find-account` is a route it never
+calls, §962 changes no API (build 29 still gets its Terms card), §963 is
+the admin's. Deploying `Main` before build 30 reaches testers breaks
+nothing; build 29 simply lacks the new screens.
+
+**The build.** `CURRENT_PROJECT_VERSION` 30. The contract is recut from
+`Main` at 0c9e0ce (`tools/cut_release.py --platform ios --version 1.0.0
+--build 30 --source ios/FAM/FAM --force`): it now names
+`/api/auth/find-account`, and `/api/auth/me`'s shape holds
+`email_private_relay` and `joined_with_provider`; nothing removed. This is
+the recut §961 left for the next build. The cut wiped the registry's
+`notes`; they were put back and a line added.
+
+Tests: `tests/test_build30_ios.py` (5).
+
+**Not verified here:** nothing ran on a phone, and the phases' Swift was
+written without Xcode. Look first at the whole first run on an SE-sized
+iPhone - one header with back and forward, Who are you? with the Terms
+tick above Next, the avatar as the card's face, the date on wheels in a
+dark sheet with its notice visible without scrolling (D17 stays open until
+this is seen), the ambassador link - then Continue with Apple on an
+account whose email already joined ("Find my account"), the Queue's
+drag and swipes, a profile picture held, the lock screen's picture, and a
+playlist opening on its details. **App Store Connect's App Privacy answers
+must be given the same three new types** (phone number, purchase history,
+performance data) before the next submission - this repository cannot set
+them. The upload is the owner's (Xcode, Product > Archive).

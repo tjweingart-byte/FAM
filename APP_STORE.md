@@ -355,7 +355,8 @@ Tracking: **No.** FAM shows no ads, shares nothing with data brokers and
 combines nothing with other companies' data. Everything below is linked to
 the user and none of it is used for tracking. It must agree with
 `ios/FAM/FAM/PrivacyInfo.xcprivacy` (build 4 added Customer Support, Other
-Diagnostic Data and Analytics on Other User Content).
+Diagnostic Data and Analytics on Other User Content; it declares the fifteen
+types in the table below, checked 2026-12-13).
 
 | Apple's type | What FAM stores | Purposes |
 |---|---|---|
@@ -371,21 +372,64 @@ Diagnostic Data and Analytics on Other User Content).
 | Location: Coarse location | the typed town or region (never sensed, `preferences.clean_place`) | App functionality, product personalization |
 | Diagnostics: Other diagnostic data | build and device string on a feedback report | App functionality |
 | Other data types | date of birth and gender from the activation step (counting, can be turned off) | App functionality, analytics |
+| Contact Info: Phone number | the optional phone on the waitlist join and the door's account (§791, iPhone since build 19), used for the let-in text (`sms.py`) and as a sign-in name | App functionality |
+| Purchases: Purchase history | the plan, its status and period from an App Store transaction (`apple_iap.py`, `BillingStore.record_apple`, §657) | App functionality |
+| Diagnostics: Performance data | the launch report (`POST /api/client/launch`, §782): each first read's timing with the listener's id, kept in memory for `/api/admin/requests` (`request_times.note_launch`) | App functionality |
 
-Not collected from the app: phone number (off on iPhone sign-up for 1.0),
-precise location, contacts, audio (speech is turned into text on the phone
-where it can be and never stored), purchases, health, financial and browsing
-data, crash data (no crash SDK). Revisit this table whenever a store is added
-(`DATABASE.md`). Purchases is added the day in-app purchase is.
+These three were added to `ios/FAM/FAM/PrivacyInfo.xcprivacy` on 2026-12-13
+(the manifest now declares 15 types, one per row above). **App Store
+Connect's App Privacy answers are set by hand and must be given the same three
+before the next submission** - this repository cannot see them.
 
-### Info.plist purpose strings (drafts)
+Not collected from the app: precise location, contacts (Find your friends
+sends numbers and addresses to be matched and keeps none of them, §665 -
+processed for the request only, which Apple does not count as collected),
+audio (speech is turned into text on the phone where it can be, else by
+Apple's recogniser, and only the words are sent), health, financial and
+browsing data, crash data (no crash SDK). Revisit these tables whenever a
+store is added (`DATABASE.md`).
 
-* `NSMicrophoneUsageDescription`: "FAM listens when you tap the mic so you can
-  ask a question out loud."
-* `NSSpeechRecognitionUsageDescription`: "FAM turns what you say into the
-  question you are asking."
-* Photos: use `PHPickerViewController`, which needs no permission prompt.
-* `UIBackgroundModes`: `audio`.
+### Info.plist purpose strings
+
+As built, in `ios/FAM/project.yml` (`info.properties`, which is where to
+change them):
+
+* `NSMicrophoneUsageDescription`: voice search, a story's Speak, and "Hey FAM"
+  only if turned on, only while FAM is on screen.
+* `NSSpeechRecognitionUsageDescription`: the words of a search or a story,
+  on the phone where it can be; only the finished words are sent.
+* `NSCameraUsageDescription`: a photo for a profile or a group chat.
+* `NSContactsUsageDescription`: Find your friends, only on its tap; FAM keeps
+  none of them.
+* Photos: SwiftUI's `PhotosPicker` (`PHPicker` underneath), which needs no
+  permission prompt.
+* `UIBackgroundModes`: `audio`, and `fetch` for the DailyFAM page's refresh
+  (`FeedRefresh`, §546).
+
+### Plans and prices
+
+What the code sells (`billing.py`, `apple_iap.py`, `entitlements.py`):
+
+| Plan (`billing.PLANS`) | Label | App Store product id (`apple_iap.PRODUCT_ENV`, overridable by `APPLE_PRODUCT_*`) | Tier |
+|---|---|---|---|
+| `student` | FAM Student (a `.edu` address verified, `STUDENT_VERIFIED_SECONDS` a year) | `net.familiarize.fam.student.monthly` | `plus` |
+| `single` | FAM Single | `net.familiarize.fam.single.monthly` | `plus` |
+| `fam` | FAM plan (`FAM_SEATS` = 4, the payer included) | `net.familiarize.fam.famplan.monthly` | `plus` |
+
+Every paid plan buys `plus` (`billing.PAID_TIER`), unlimited
+(`entitlements`: `PLUS_*` default to unlimited); free is one search or Go
+Deeper a week (`FREE_ASKS_PER_WEEK` = 1), tiles free, half a mix
+(`billing.mix_allowance`). None of it is enforced while `ENFORCE_QUOTAS=0`
+(`tiers-off`), and every account gets a free month from launch
+(`free-month`). **Prices are not in the code**: the App Store's are set in App
+Store Connect and shown at Apple's `displayPrice`; the owner's prices in §657
+were $3.99 / $9.99 / $14.99 a month (student / single / FAM plan; the owner's
+figures of 2026-11-18, not re-checked 2026-12-13). The owner's App Store
+Connect steps (§657): three auto-renewable subscriptions in one group with the
+ids above, Family Sharing off (the FAM plan's seats are FAM's), the Server
+Notifications v2 URL `https://<host>/api/billing/apple/notifications` for
+production and sandbox, and the Paid Apps agreement and banking (Part A
+step 6).
 
 ### Review notes (template, updated for build 4)
 

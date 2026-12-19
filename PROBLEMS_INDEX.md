@@ -954,3 +954,4 @@ and `limit` = Lines.
 | 57692 | 101 | 961. Signup streamlining, phase 4: no second accounts (2026-12-18) |
 | 57793 | 107 | 962. Signup streamlining, phase 5: one screen, nothing over it (2026-12-18) |
 | 57900 | 59 | 963. Signup streamlining, phase 6: measure (2026-12-18) |
+| 57959 | 76 | 964. iOS build 30: the audit of Main since build 29 (2026-12-18) |
