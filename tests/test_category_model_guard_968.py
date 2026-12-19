@@ -1,4 +1,4 @@
-"""§959: the category placer, auditor and screen reach Claude directly, not
+"""§968: the category placer, auditor and screen reach Claude directly, not
 through `agents/models.py`, so they carry the agent layer's own test of a
 model - one exact id, never a moving alias, and one `metering.PRICES` prices.
 A refused model costs nothing: the batch waits and no client is built."""

@@ -36,7 +36,7 @@
    GPU, so `RUNPOD_PRODUCTION.md` is the procedure that closes that gap and
    `python verify_voice.py` is the check that says whether a given machine can
    speak at all. **That listening test is the next move.**
-   > **Current (PROBLEMS.md §960, at the owner's direction; §635, §678-679,
+   > **Current (PROBLEMS.md §969, at the owner's direction; §635, §678-679,
    > §812, §854, §861):** the voice has been heard. Production speaks in
    > Chatterbox on RunPod (§651), and the owner has listened to episodes in
    > it - about thirty in two weeks by §635, none stopped early - and tuned

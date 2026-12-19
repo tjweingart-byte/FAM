@@ -146,7 +146,7 @@ BALLDONTLIE_ALL_ACCESS_USD = 299.99
 TIINGO_REDISTRIBUTION_USD = 249
 
 #: The cost of one new episode before there is traffic - an estimate,
-#: docs/FINANCIAL.md 0.2 (§423, §957). Its words: the Haiku brief (~$0.003),
+#: docs/FINANCIAL.md 0.2 (§423, §966). Its words: the Haiku brief (~$0.003),
 #: search (~$0.0015) and the Haiku writer (~$0.002). Its first voicing: 90 s
 #: (`BROWSE_MINUTES`) / 2.75x realtime x $0.58/h ~ $0.0053 (`metering`'s
 #: speed and rate; it was ~$0.004 at the 4090's 4.6x and $0.69/h). The Sonnet

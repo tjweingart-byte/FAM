@@ -947,9 +947,9 @@ and `limit` = Lines.
 | 57304 | 84 | 954. The Queue moves by hand: drag to reorder, swipe left to remove, swipe right to queue (2026-12-18) |
 | 57388 | 13 | 955. The lock screen shows the episode's picture (2026-12-18) |
 | 57401 | 55 | 956. A profile picture enlarges when pressed and held (2026-12-18) |
-| 57456 | 87 | 957. The documentation audit: every number checked against the code (2026-12-13) |
-| 57543 | 58 | 958. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18) |
-| 57601 | 29 | 959. The category calls refuse a moving or unpriced model before they spend (2026-12-18) |
-| 57630 | 29 | 960. CLAUDE.md's voice and interface rules say what is true now (2026-12-18) |
-| 57659 | 21 | 961. [provenance-all-paths] no longer names the Exa packet (2026-12-18) |
-| 57680 | 47 | 962. The stale tool and code comments the audit found, fixed (2026-12-19) |
+| 57456 | 87 | 966. The documentation audit: every number checked against the code (2026-12-13) |
+| 57543 | 58 | 967. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18) |
+| 57601 | 29 | 968. The category calls refuse a moving or unpriced model before they spend (2026-12-18) |
+| 57630 | 29 | 969. CLAUDE.md's voice and interface rules say what is true now (2026-12-18) |
+| 57659 | 21 | 970. [provenance-all-paths] no longer names the Exa packet (2026-12-18) |
+| 57680 | 47 | 971. The stale tool and code comments the audit found, fixed (2026-12-19) |

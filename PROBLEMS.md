@@ -57453,7 +57453,7 @@ and the next tap is the new screen's own, not swallowed (iOS: `YouView`
 resets on disappear); and the web picture carries `role="button"` beside
 its `aria-expanded`.
 
-## 957. The documentation audit: every number checked against the code (2026-12-13)
+## 966. The documentation audit: every number checked against the code (2026-12-13)
 
 The owner asked for every document brought up to date, with every number
 and estimate justified or corrected. Seven auditors each took a set of
@@ -57540,9 +57540,9 @@ production table sizes; the ~200 new history rows were written from
 section titles and owner quotes, with ~30 sections read in full. No
 Swift was compiled.
 
-## 958. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18)
+## 967. The GPU is priced at the 16 GB card, and the finance sheet at the Render plans production runs (2026-12-18)
 
-The owner, after §957's audit: "fix the GPU price and Render plan in the code".
+The owner, after §966's audit: "fix the GPU price and Render plan in the code".
 
 **The GPU.** `metering.GPU_USD_PER_HOUR` was 0.69, the 24 GB card's flex
 rate (§207); production has run on 16 GB cards since §651, and RunPod billed
@@ -57587,7 +57587,7 @@ worker until its one card is full (~79,000 1.5-minute episodes a month at
   plays stream as Opus by default (`AUDIO_STREAM_OPUS=1`, 24 kbps), so it is
   1.5 min × 0.18 MB at $0.15/GB ≈ $0.00004.
 
-Tests: `tests/test_financials_gpu_render_957.py` pins the rate against the
+Tests: `tests/test_financials_gpu_render_966.py` pins the rate against the
 bill, the speed inside §651's range, the always-on row and its single count,
 the fallback's parts, and each Render row against the plan its Blueprint
 declares - read from `render.yaml` / `render-worker.yaml`, so a plan change
@@ -57598,9 +57598,9 @@ Not verified: the 16 GB card's real speed (the one estimate here); Render Pro's
 price; Atlas's actual monthly charge; whether a production environment
 variable overrides either GPU constant (neither is in `render.yaml`).
 
-## 959. The category calls refuse a moving or unpriced model before they spend (2026-12-18)
+## 968. The category calls refuse a moving or unpriced model before they spend (2026-12-18)
 
-The owner asked to "fix the category_screen model alias". §957's audit had said
+The owner asked to "fix the category_screen model alias". §966's audit had said
 `category_screen.py` calls Claude with the moving alias `claude-sonnet-5`. That
 was wrong: since §900 `CATEGORY_SCREEN_MODEL` defaults to `SMALL_MODEL`
 (`claude-haiku-5-5`), an exact id with a price, and `.env.example` sets the same.
@@ -57620,16 +57620,16 @@ imports `agents/`, and a test pins the copy) and a model
 `metering.PRICES` does not price. All three calls ask it first. On a refusal they
 log a warning that names the variable, build no client, and return what a failed
 call returns (None, None, 0), so the batch waits. Tests:
-`tests/test_category_model_guard_959.py`. With the guard disabled, 8 of its
+`tests/test_category_model_guard_968.py`. With the guard disabled, 8 of its
 tests fail.
 
 Not done: routing these three calls through `agents/models.py` itself (pinned
 `vendor:model-id`, consent, owner-signed rules). That is a design change for the
 owner, not a fix.
 
-## 960. CLAUDE.md's voice and interface rules say what is true now (2026-12-18)
+## 969. CLAUDE.md's voice and interface rules say what is true now (2026-12-18)
 
-The owner asked to fix the two stale rule lines that the §957 audit found and
+The owner asked to fix the two stale rule lines that the §966 audit found and
 left alone. §635 had already said that [op-voice]'s wording was the owner's to
 change.
 
@@ -57653,12 +57653,12 @@ change.
 The core is at its 40,000-byte budget exactly: the new wording is no longer
 than the old.
 
-Not changed: `[provenance-all-paths]` still says "the Exa packet" (§957); the
+Not changed: `[provenance-all-paths]` still says "the Exa packet" (§966); the
 owner did not ask about it.
 
-## 961. [provenance-all-paths] no longer names the Exa packet (2026-12-18)
+## 970. [provenance-all-paths] no longer names the Exa packet (2026-12-18)
 
-The owner asked to fix the third stale rule the §957 audit found. The full text
+The owner asked to fix the third stale rule the §966 audit found. The full text
 in `docs/claude/constraints.md` said that provenance is built from "the Exa
 packet, the GDELT packet, live facts and attachments". Exa has been gone since
 §258 (replaced) and §279 (removed from the code; `exa` is in
@@ -57677,9 +57677,9 @@ note now lists what provenance is really built from:
 The one-line rule in CLAUDE.md, "Every research path records who it read",
 was still true and is unchanged.
 
-## 962. The stale tool and code comments the audit found, fixed (2026-12-19)
+## 971. The stale tool and code comments the audit found, fixed (2026-12-19)
 
-The owner asked to fix the stale tool comments from §957. Each one below was
+The owner asked to fix the stale tool comments from §966. Each one below was
 checked against the code before it was rewritten.
 
 - `tools/load_test.py` opened `/` as the app shell. `/` has been the
@@ -57700,7 +57700,7 @@ checked against the code before it was rewritten.
   - "Most played episodes today";
   - the friends rail, which still needs a follow.
 
-  The voice speed is now 2.75x, marked as an estimate (§958). The writing
+  The voice speed is now 2.75x, marked as an estimate (§967). The writing
   model it prints is `writer_model`, not `model`.
 - `tools/build_loading_demo.py` said every step is held two seconds, and that
   a replay is a 450 ms cache hit. The first step is held 0.5 s (§263,

@@ -1,4 +1,4 @@
-"""The finance sheet prices what production runs (§957).
+"""The finance sheet prices what production runs (§966).
 
 What is pinned: the GPU's hourly rate is the 16 GB card's, and 24 hours of it
 is RunPod's measured daily bill (§784); an endpoint with an always-on worker

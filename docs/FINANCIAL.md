@@ -56,7 +56,7 @@ each), about 1.5 requests an episode. The voice is a 1.5-minute episode
 (`BROWSE_MINUTES`; a browse episode is content-driven up to a 135 s ceiling,
 §836, §882; search offers 1-5 minutes, §219) at ~2.75x realtime on the 16 GB
 card (`SYNTHESIS_REALTIME_FACTOR`; an estimate, §651 - the 4090 measured 4.6x),
-~33 GPU seconds at $0.58/h (`GPU_USD_PER_HOUR`, RunPod's bill, §784; §957).
+~33 GPU seconds at $0.58/h (`GPU_USD_PER_HOUR`, RunPod's bill, §784; §966).
 
 | Step | Who | Model or service | On demand (searchFAM, Go Deeper, a rail tap) | Written ahead (Trending, Start here, mixes, prefetch) |
 |---|---|---|---|---|
@@ -67,7 +67,7 @@ card (`SYNTHESIS_REALTIME_FACTOR`; an estimate, §651 - the 4090 measured 4.6x),
 | **Total** | | | **≈ $0.0118, about 1.2¢** | **≈ $0.006 written, ≈ 1.1¢ voiced** |
 | Replay of a kept episode | | R2, $0 egress | ≈ $0 | ≈ $0 |
 
-So a new episode is about **1.2¢** (1.1¢ until §957 priced the voice on the
+So a new episode is about **1.2¢** (1.1¢ until §966 priced the voice on the
 16 GB card) and a replay costs nothing measurable. `financials.NEW_EPISODE_USD`
 (0.012) is the Projections tab's figure until recorded spend replaces it; with
 the GPU paid around the clock it uses `NEW_EPISODE_TEXT_USD` (0.0065, the words
@@ -139,7 +139,7 @@ endpoint taking overflow; it ships off because no such pod had capacity on
 runpod.io blog "RunPod slashes GPU prices"): 16 GB flex $0.58/h, active
 $0.40/h; 24 GB flex $0.69/h, active $0.48/h. RunPod's bill (§784) charged the
 always-on worker at $0.58/h, not the active list rate - the bill wins.
-`metering.GPU_USD_PER_HOUR` is 0.58 (since §957; it was 0.69, the 24 GB flex
+`metering.GPU_USD_PER_HOUR` is 0.58 (since §966; it was 0.69, the 24 GB flex
 rate), so 24 × 0.58 = $13.92 a day matches the bill. `SYNTHESIS_REALTIME_FACTOR`
 is 2.75, the middle of §651's ~2.5-3x estimate for the 16 GB card (it was 4.6,
 measured on an RTX 4090); `python verify_voice.py` on the card would measure it.
@@ -193,7 +193,7 @@ The on-demand line's $0.012 includes each episode's voice share ($0.0053), which
 overlaps the always-on worker's $420 until that one card is full - about 79,000
 1.5-minute episodes a month at 2.75x (2.75 × 86,400 s ÷ 90 s × 30). So through
 10,000 listeners these totals are an upper bound by up to ~$0.005 an episode
-(~$8, ~$64, ~$450). The figures moved in §957, when the voice was priced on the
+(~$8, ~$64, ~$450). The figures moved in §966, when the voice was priced on the
 16 GB card: they were ≈ $756 / $1,456 / $2,517 / $9,919 at $0.011.
 
 What it shows: **fixed lines - the voice worker and the data plans, about

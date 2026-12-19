@@ -78,7 +78,7 @@ def test_a_cache_hit_costs_only_what_it_actually_spent():
 def test_synthesis_is_priced_at_the_measured_speed():
     """Chatterbox ran at a measured ~4.6x realtime on a 4090 (§75); on the
     16 GB cards production moved to (§651) it is ~2.5-3x by estimate, at
-    $0.58/h (§784, §957). So a three-minute episode is about 65 seconds of
+    $0.58/h (§784, §966). So a three-minute episode is about 65 seconds of
     card, about a cent. The old default of 330x - the CPU voices' speed -
     priced it at a fortieth of a cent and under-reported every GPU line about
     70x (§207). Prefetch warms text, never audio, so this number does not

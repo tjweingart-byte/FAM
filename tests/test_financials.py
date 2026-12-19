@@ -272,5 +272,5 @@ def test_tiingo_s_licence_is_priced_and_the_episode_is_haiku_s(stores, monkeypat
     row = [r for r in rows if r["vendor"] == "Tiingo"][0]
     assert row["status"] == "Paying" and row["price"] == 249
     assert not any("Tiingo" in p["item"] for p in financials.launch_purchases(rows))
-    # §957: 0.011 until the voice was priced on the 16 GB card (2.75x, $0.58/h).
+    # §966: 0.011 until the voice was priced on the 16 GB card (2.75x, $0.58/h).
     assert financials.NEW_EPISODE_USD == 0.012

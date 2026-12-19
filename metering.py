@@ -348,7 +348,7 @@ MOVING_ALIASES = ("latest",)
 
 def model_refusal(model: str) -> str:
     """Why a background call outside the agent layer must not use `model`,
-    or "" when it may (§959). The layer's own test, for the calls that reach
+    or "" when it may (§968). The layer's own test, for the calls that reach
     Claude directly - the category placer, auditor and screen: one exact
     model, never a moving alias (`MOVING_ALIASES`), and one this table
     prices, so its spend is counted at a real rate rather than nothing."""
