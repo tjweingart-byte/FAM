@@ -34,12 +34,16 @@ def cfg(live):
     return base
 
 
-def test_it_ships_off():
+def test_it_ships_ellie_on_and_sinco_as_voiced():
+    """§973: the owner heard both (12.21) - ellie at 1.22 is on, sinco at
+    0.87 did not sound good and stays as voiced."""
     shipped = episode_length.config()
-    assert shipped["voice_speed"] == {}
-    assert shipped["voice_speed_proposed"] == PROPOSED
-    assert episode_length.voice_speed("ellie-scottish") == 1.0
-    assert episode_length.voice_speed("ellie-scottish", proposed=True) == 1.22
+    assert shipped["voice_speed"] == {"ellie-scottish": 1.22}
+    assert shipped["voice_speed_proposed"] == {"ellie-scottish": 1.22}
+    assert episode_length.voice_speed("ellie-scottish") == 1.22
+    assert episode_length.voice_speed("remote:ellie-scottish") == 1.22
+    assert episode_length.voice_speed("sinco-aussie") == 1.0
+    assert episode_length.voice_speed("sinco-aussie", proposed=True) == 1.0
 
 
 def test_voice_ids_and_unlisted_voices():
@@ -91,6 +95,9 @@ def test_the_pipeline_asks_for_the_speaking_voice(monkeypatch):
 
 
 def test_admin_lists_the_proposed_speeds(monkeypatch):
+    proposed = cfg({})                       # built before config is patched
+    proposed["voice_speed_proposed"] = PROPOSED
+    monkeypatch.setattr(episode_length, "config", lambda: proposed)
     monkeypatch.setattr(appmod, "_rate_limit", lambda request: None)
     monkeypatch.setattr(appmod, "ADMIN_TOKEN", "secret")
     client = TestClient(appmod.app)

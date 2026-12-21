@@ -4,9 +4,9 @@
  "voice_wpm_by_voice": {},
  "_voice_wpm_by_voice_doc": "Each bank voice's measured words a minute (P2.6, PROBLEMS.md section 929), read by episode_length.voice_rate to keep a kept script's close in a slower voice. Empty until each voice is measured: voice_wpm stands in.",
  "_voice_wpm_doc": "Provisional: TARGET_WPM. Replace with tools/length_calibrate.py's measurement from production episode_audio once the production voice has been heard.",
- "voice_speed": {},
- "voice_speed_proposed": {"ellie-scottish": 1.22, "sinco-aussie": 0.87},
- "_voice_speed_doc": "PROBLEMS.md section 925 (episode quality plan, P2.5; the owner 12.15: 'Speed up ellie's voice to 160 WPM and slow down sinco to 180'). A bank voice's playback speed, applied after synthesis as one WSOLA stretch with the pace leveller's own correction (pitch unchanged, rule speed-pitch), clamped to 0.75-1.35. Empty: off, every voice as voiced. voice_speed_proposed is what /admin's Voice speed card plays beside 1.0; it ships only when the owner has heard both voices at both speeds and copies the numbers into voice_speed. Fixed numbers, never derived: kept audio is already stretched, so a derived factor would chase itself.",
+ "voice_speed": {"ellie-scottish": 1.22},
+ "voice_speed_proposed": {"ellie-scottish": 1.22},
+ "_voice_speed_doc": "PROBLEMS.md section 925 (episode quality plan, P2.5; the owner 12.15: 'Speed up ellie's voice to 160 WPM and slow down sinco to 180'). A bank voice's playback speed, applied after synthesis as one WSOLA stretch with the pace leveller's own correction (pitch unchanged, rule speed-pitch), clamped to 0.75-1.35. Empty: off, every voice as voiced. voice_speed_proposed is what /admin's Voice speed card plays beside 1.0; it ships only when the owner has heard both voices at both speeds and copies the numbers into voice_speed. Fixed numbers, never derived: kept audio is already stretched, so a derived factor would chase itself. The owner 12.21 (PROBLEMS.md section 973): ellie at 1.22 sounds great and is on; sinco slowed to 0.87 did not sound good and stays as voiced (its episodes may run a little short, accepted).",
  "length_mode_by_type": {
   "myfam": "content_driven",
   "dailyfam": "content_driven",

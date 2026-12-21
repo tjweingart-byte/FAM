@@ -58402,3 +58402,26 @@ playlist opening on its details. **App Store Connect's App Privacy answers
 must be given the same three new types** (phone number, purchase history,
 performance data) before the next submission - this repository cannot set
 them. The upload is the owner's (Xcode, Product > Archive).
+
+## 973. Voice speed heard: ellie on at 1.22, sinco left as voiced (2026-12-21)
+
+**Asked.** The owner, after /admin's Voice speed card (§925, P2.5): "the
+voice for Elle that is sped up sounds great and should be implemented. The
+voice for Sinco slowed down does not sound good, and should be left
+unchanged. It is ok if episodes voiced by sinco are a little shorter."
+
+**Done.** `voice_speed` in `episode_length_config.json` is now
+`{"ellie-scottish": 1.22}`; sinco is out of both `voice_speed` and
+`voice_speed_proposed`, so the card offers only ellie, marked live. Nothing
+in code changed: §925 built the stretch, multiplied into the pace leveller's
+correction and applied once at synthesis. Scripts are written to the same
+word counts as before, so an ellie episode now ends a little sooner than it
+did - nearer its minutes, since she read near 131 words a minute against a
+150 budget. The card's heading and words say what is on.
+
+**What it does not touch.** Kept audio is not re-stretched: an ellie episode
+already in R2 plays as it was voiced until it is written again (a week at
+most, `CACHE_LIFE_SECONDS`). sinco's episodes stay near 206 words a minute
+and may run a little under their minutes; the owner accepts that, so the
+length code is left as it is rather than given a sinco-only rate.
+`tests/test_voice_speed_925.py` pins the shipped table.
