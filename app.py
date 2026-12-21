@@ -7730,6 +7730,8 @@ class VoicePauseTrialRequest(BaseModel):
     voice: str = Field("", max_length=60)
     section_gap: float = Field(0.35, ge=0.0, le=2.0)
     tail: float = Field(1.5, ge=0.0, le=8.0)
+    #: Clips trimmed, levelled and faded (§976, `seams.py`).
+    seams: bool = False
 
 
 @app.post("/api/admin/voice/pause")
@@ -7743,7 +7745,8 @@ async def admin_hear_voice_pause(req: VoicePauseTrialRequest, request: Request) 
     import voice_check
 
     try:
-        return await expression_trial.take_pauses(req.section_gap, req.tail, req.voice)
+        return await expression_trial.take_pauses(req.section_gap, req.tail, req.voice,
+                                                  req.seams)
     except expression_trial.TrialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except voice_check.VoiceCheckUnavailable as exc:

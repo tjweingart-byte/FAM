@@ -1047,6 +1047,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <button class="ghost tiny" type="button" data-gap="0.12" data-tail="6">As it was: 0.12 s, 6 s after</button>
         <button class="ghost tiny" type="button" data-gap="0.35" data-tail="1.5">Now: 0.35 s, 1.5 s after</button>
         <button class="ghost tiny" type="button" data-gap="0.5" data-tail="1.5">Longer: 0.5 s, 1.5 s after</button>
+        <button class="ghost tiny" type="button" data-gap="0.5" data-tail="1.5" data-seams="1">New, not on: 0.5 s exactly, clips trimmed</button>
       </div>
       <div id="pauseOut"></div>
       <p class="sub" id="pauseState"></p>
@@ -4316,11 +4317,11 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   // Pauses (§931): the section gap and the silence after the close, heard.
   $("pauseBtns").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-gap]"); if (!b) return;
-    var gap = parseFloat(b.getAttribute("data-gap")), tail = parseFloat(b.getAttribute("data-tail"));
+    var gap = parseFloat(b.getAttribute("data-gap")), tail = parseFloat(b.getAttribute("data-tail")), trimmed = b.hasAttribute("data-seams");
     b.disabled = true; $("pauseState").textContent = "Saying it with " + gap + " s between sections…";
-    api("/api/admin/voice/pause", { section_gap: gap, tail: tail }).then(function (r) {
+    api("/api/admin/voice/pause", { section_gap: gap, tail: tail, seams: trimmed }).then(function (r) {
       $("pauseOut").insertAdjacentHTML("beforeend", '<p class="sub">' + gap + ' s between sections, ' + tail +
-        ' s after: ' + r.seconds + ' s <audio controls src="' + r.audio + '"></audio></p>');
+        ' s after' + (trimmed ? ', trimmed' : '') + ': ' + r.seconds + ' s <audio controls src="' + r.audio + '"></audio></p>');
       $("pauseState").textContent = "";
     }).catch(function (e) { $("pauseState").textContent = e.message; })
       .then(function () { b.disabled = false; });

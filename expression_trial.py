@@ -318,24 +318,31 @@ PAUSE_SECTIONS = (
 )
 
 
-async def take_pauses(section_gap: float, tail: float, voice: str = "") -> dict:
+async def take_pauses(section_gap: float, tail: float, voice: str = "",
+                      seams: bool = False) -> dict:
     """The three sections said as an episode says them: 0.12 s between
     sentences, `section_gap` between sections, `tail` of silence after the
-    close. Changes nothing a listener hears; keeps nothing."""
+    close. With `seams` (§976) every clip is trimmed, levelled and faded, and
+    the gaps are what is heard: `section_gap` between sections, `SEAM_GAP`
+    inside one. Changes nothing a listener hears; keeps nothing."""
+    import seams as seams_mod
     import voice_check
+    from config import settings as config
     from audio_utils import silence
 
     slug = voice_for(voice)
     generation = generation_for()
-    audio, rate = b"", 24000
+    audio, rate, clips = b"", 24000, seams_mod.Seams()
+    between = seams_mod.inserted(config.seam_gap) if seams else 0.12
+    section_gap_put = seams_mod.inserted(section_gap) if seams else section_gap
     for index, section in enumerate(PAUSE_SECTIONS):
         if index:
-            audio += silence(max(0.0, section_gap - 0.12), rate)
+            audio += silence(max(0.0, section_gap_put - between), rate)
         for chunk in chunks(section):
             pcm, rate = await _say(chunk, slug, generation)
-            audio += pcm + silence(0.12, rate)
-    audio += silence(max(0.0, tail - 0.12), rate)
-    return {"voice": slug, "section_gap": section_gap, "tail": tail,
+            audio += (clips.tidy(pcm, rate) if seams else pcm) + silence(between, rate)
+    audio += silence(max(0.0, tail - between - (seams_mod.PAD_SECONDS if seams else 0)), rate)
+    return {"voice": slug, "section_gap": section_gap, "tail": tail, "seams": seams,
             "seconds": round(len(audio) / float(rate * 2), 1),
             "audio": "data:audio/wav;base64," + base64.b64encode(
                 voice_check.wav(audio, rate)).decode("ascii")}

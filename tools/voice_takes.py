@@ -159,6 +159,38 @@ async def make(speaker, out: Path, voices: list, cuts: list, settings: list,
                           flush=True)
 
 
+def rejoin(source: Path, out: Path, bed: float = 0.0) -> None:
+    """Takes already made, joined as `VOICE_SEAMS` would (§976) - the words are
+    not said again, so only the joins differ. `bed` is a room-tone level in
+    dBFS (say -65) laid under everything; 0 leaves digital silence."""
+    import numpy as np
+    import seams
+    from config import settings as config
+    from pipeline import SENTENCE_GAP
+
+    for path in sorted(source.rglob("manifest.json")):
+        made, episode, clips = json.loads(path.read_text()), seams.Seams(), []
+        for row in made["clips"]:
+            with wave.open(str(path.parent / row["file"])) as f:
+                rate, pcm = f.getframerate(), f.readframes(f.getnframes())
+            gap = row["gap_after"] and seams.inserted(
+                config.seam_section_gap if row["gap_after"] > SENTENCE_GAP else config.seam_gap)
+            clips.append((episode.tidy(pcm, rate), rate, row["text"], gap))
+        folder = out / path.parent.name
+        write(folder, clips, {**made["about"], "seams": True, "bed": bed})
+        if bed:
+            with wave.open(str(folder / "joined.wav")) as f:
+                x = np.frombuffer(f.readframes(f.getnframes()), "<i2").astype(np.float32)
+            tone = np.random.default_rng(976).normal(0, 1, len(x))
+            tone = np.convolve(tone, np.ones(12) / 12, "same")      # soft, not hiss
+            x += tone / tone.std() * 32768 * 10 ** (bed / 20)
+            with wave.open(str(folder / "joined.wav"), "wb") as f:
+                f.setnchannels(1)
+                f.setsampwidth(2)
+                f.setframerate(rate)
+                f.writeframes(np.clip(x, -32768, 32767).astype("<i2").tobytes())
+
+
 def _setting(text: str) -> tuple:
     if not re.fullmatch(r"[\d.]+/[\d.]+", text):
         raise argparse.ArgumentTypeError("a setting is exaggeration/cfg_weight, as 0.7/0.35")
@@ -175,7 +207,12 @@ def main(argv=None) -> int:
     parser.add_argument("--built-in", action="store_true")
     parser.add_argument("--seed", choices=("words", "one"), default="words",
                         help="--built-in only: a seed per text, as an episode, or one for all")
+    parser.add_argument("--rejoin", type=Path, help="takes already made: join them as VOICE_SEAMS would")
+    parser.add_argument("--bed", type=float, default=0.0, help="with --rejoin: room tone, dBFS, as -65")
     args = parser.parse_args(argv)
+    if args.rejoin:
+        rejoin(args.rejoin, args.out, args.bed)
+        return 0
     import tts
 
     now = (tts.CHATTERBOX_GENERATION["exaggeration"], tts.CHATTERBOX_GENERATION["cfg_weight"])

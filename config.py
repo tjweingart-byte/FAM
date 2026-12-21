@@ -2773,6 +2773,18 @@ class Settings:
     # delivery as it was.
     section_gap: float = field(
         default_factory=lambda: _env_float("SECTION_GAP", 0.35))
+    # The joins between takes (§976, Packet 3, `seams.py`). Off, a join is the
+    # silence two clips happen to carry plus the gap. On, each clip is
+    # trimmed to its speech, levelled and faded, and the two numbers below are
+    # what is heard, to 0.05 s: `SEAM_GAP` between takes in a section,
+    # `SEAM_SECTION_GAP` before a new one (`SECTION_GAP` is then not read).
+    # **Off until the owner has heard it.**
+    voice_seams: bool = field(
+        default_factory=lambda: os.environ.get("VOICE_SEAMS", "0")
+        in ("1", "true", "True"))
+    seam_gap: float = field(default_factory=lambda: _env_float("SEAM_GAP", 0.30))
+    seam_section_gap: float = field(
+        default_factory=lambda: _env_float("SEAM_SECTION_GAP", 0.50))
     # An episode that came out short or lost its close is continued at the
     # tap, once, from what was said and the same material (PROBLEMS.md
     # §903): the writer's own request with the heard script after it, read

@@ -617,6 +617,12 @@ class StoredAudio:
 AUDIO_COMPRESSION = audio_codec.ZLIB_LEVEL
 
 
+def section_starts(sentences) -> list:
+    """The places in a script whose sentence opens a section (§931, §976)."""
+    return [i for i, s in enumerate(sentences or ())
+            if getattr(s, "starts_section", False)]
+
+
 def explicit_mark(explicit: bool) -> str:
     """What `scripts.explicit_mark` holds for a script (§740): the swearing
     list it was judged by, then 1 or 0. A row judged by an older list - or
@@ -1063,6 +1069,10 @@ class MemoryScriptCache:
             return None
         self.hits += 1
         return list(entry[1])
+
+    def sections(self, key: str) -> list:
+        """See `SqliteScriptCache.sections`."""
+        return section_starts(self.script(key))
 
     def script(self, key: str) -> list[str]:
         """`get(key, current=False)` without counting a hit (§337)."""
@@ -1768,6 +1778,9 @@ class SqliteScriptCache:
                 # (`explicit_mark`), so a shelf of a thousand rows need not
                 # carry a thousand scripts to draw its Es.
                 ("explicit_mark", "ALTER TABLE scripts ADD COLUMN explicit_mark TEXT NOT NULL DEFAULT ''"),
+                # §976: which sentences open a section ("3,7,12"), so a kept
+                # script voiced later pauses and is cut where it was.
+                ("sections", "ALTER TABLE scripts ADD COLUMN sections TEXT NOT NULL DEFAULT ''"),
             ):
                 try:
                     conn.execute(ddl)
@@ -2096,8 +2109,8 @@ class SqliteScriptCache:
                 " (key, expires, created, hits, query, sentences, thread, minutes,"
                 "  bucket, vector, sources, author, title, summary, ttl,"
                 "  sourced_at, fresh_until, origin, voice, category, category_node,"
-                "  threads, explicit_mark)"
-                " VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                "  threads, explicit_mark, sections)"
+                " VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                 " ON CONFLICT(key) DO UPDATE SET"
                 "  expires = excluded.expires, created = excluded.created,"
                 "  ttl = excluded.ttl, sourced_at = excluded.sourced_at,"
@@ -2105,6 +2118,11 @@ class SqliteScriptCache:
                 "  query = excluded.query, sentences = excluded.sentences,"
                 "  thread = excluded.thread, threads = excluded.threads,"
                 "  explicit_mark = excluded.explicit_mark,"
+                # The same words written again without them keep theirs.
+                "  sections = CASE WHEN excluded.sections != ''"
+                "                  THEN excluded.sections"
+                "                  WHEN scripts.sentences = excluded.sentences"
+                "                  THEN scripts.sections ELSE '' END,"
                 "  minutes = excluded.minutes,"
                 "  bucket = excluded.bucket, vector = excluded.vector,"
                 "  sources = excluded.sources,"
@@ -2146,7 +2164,8 @@ class SqliteScriptCache:
                  (category_node or "")[:80],
                  "\n".join(t.replace("\n", " ")[:160]
                            for t in (threads or ())[:4]),
-                 explicit_mark(content_filter.is_explicit(sentences))),
+                 explicit_mark(content_filter.is_explicit(sentences)),
+                 ",".join(map(str, section_starts(sentences)))),
             )
             # New words under this key, so audio kept for the old ones would
             # replay an episode that no longer matches its own captions.
@@ -3069,6 +3088,16 @@ class SqliteScriptCache:
         except Exception:
             log.exception("script cache summary read failed")
             return ""
+
+    def sections(self, key: str) -> list:
+        """Which of `script`'s sentences open a section (§976), or []."""
+        try:
+            row = self._conn().execute(
+                "SELECT sections FROM scripts WHERE key = ?", (key,)).fetchone()
+            return [int(n) for n in row[0].split(",")] if row and row[0] else []
+        except Exception:
+            log.exception("could not read a script's sections")
+            return []
 
     def script(self, key: str) -> list[str]:
         """The kept script's sentences, scrubbed, or [] - `get(key,

@@ -46,6 +46,7 @@ import provenance as provenance_mod
 from pronunciation import respell
 import spoken_text
 from spoken_text import residue as _voice_residue, speakable
+import seams
 from script_buffer import ASSEMBLER_TICK, ScriptBuffer
 from script_generator import (EpisodePlan, ScriptGenerator, ScriptNotes, count_words, starts_section,
                               plan_episode)
@@ -165,6 +166,18 @@ def _kept_length(pace, cache, key: str, sentences) -> None:
             pace.total_words = max(int(pace.total_words or 0), words)
     except Exception:  # noqa: BLE001
         log.debug("could not fit the clock to a kept script", exc_info=True)
+
+
+def _with_sections(cache, key: str, sentences) -> list:
+    """A kept script with its section starts put back (§976), so voiced later
+    it pauses and is cut where it did when it was written. Only for the two
+    voice changes that need them: without either it is what it always was."""
+    if not (settings.voice_seams or settings.voice_chunking == "thought"):
+        return list(sentences or ())
+    from script_generator import SectionStart
+
+    opens = set(getattr(cache, "sections", lambda _k: ())(key))
+    return [SectionStart(s) if i in opens else s for i, s in enumerate(sentences or ())]
 
 
 def _kept_close(pace, cache, key: str, sentences, voice: str, stats=None) -> list:
@@ -476,6 +489,8 @@ class GenerationStats:
     #: Chunks the voice has finished with, said or not (§975): the thought
     #: assembler chooses the next one only when the voice is free for it.
     chunks_taken: int = 0
+    #: The episode's `seams.Seams` (§976), None with `VOICE_SEAMS` off.
+    seams: object = field(default=None, repr=False, compare=False)
     #: Exactly what the voice was sent, a call at a time (§974): `{"at":
     #: seconds, "sentences": how many, "text": as sent}`. Kept with the audio,
     #: so a bad take is traced to its words without guessing.
@@ -1074,7 +1089,7 @@ class PodcastPipeline:
         and `_replay` feeds it back through the speaking path.
         """
         await self._keep_pace(stats, pace)
-        gap = silence(SENTENCE_GAP, self.engine.sample_rate)
+        gap = silence(self._gaps()[0], self.engine.sample_rate)
         # Keep the controller's view of "words left" honest, as `_speak_one`
         # does: the model rarely hits the budget exactly.
         pace.total_words = max(pace.total_words, pace.spoken_words + chunk.words)
@@ -1112,7 +1127,7 @@ class PodcastPipeline:
         tts_done = stats.marks.mark("first_tts_complete")
         if not pcm:
             return
-        pcm = self._level_pace(pcm, voiced, stats)
+        pcm = self._tidy(self._level_pace(pcm, voiced, stats), stats)
         self._note_if_said_twice(voiced, pcm, chunk.index, stats)
 
         audio_seconds = pcm_duration(len(pcm), self.engine.sample_rate)
@@ -1149,13 +1164,32 @@ class PodcastPipeline:
         yield pcm
         yield gap
 
-    @staticmethod
-    def _pause_before(opens: bool, stats: "GenerationStats") -> float:
+    def _seams_on(self) -> bool:
+        """§976: only for a voice that says a clip at a time."""
+        return bool(settings.voice_seams and getattr(self.engine, "levels_pace", False))
+
+    def _gaps(self) -> tuple:
+        """Silence put after a chunk, and before one that opens a section."""
+        if self._seams_on():
+            return seams.inserted(settings.seam_gap), seams.inserted(settings.seam_section_gap)
+        return SENTENCE_GAP, float(getattr(settings, "section_gap", SENTENCE_GAP) or 0.0)
+
+    def _tidy(self, pcm: bytes, stats: "GenerationStats") -> bytes:
+        """The clip trimmed, levelled and faded (`seams`), before anything is
+        measured from it, so captions and the budget see what is heard."""
+        if not self._seams_on():
+            return pcm
+        if stats.seams is None:
+            stats.seams = seams.Seams()
+        return stats.seams.tidy(pcm, self.engine.sample_rate)
+
+    def _pause_before(self, opens: bool, stats: "GenerationStats") -> float:
         """Seconds of silence to add before a sentence or chunk (§931, P5.1,
         rule:section-gap): `SECTION_GAP` in all for one that opens a section,
         the sentence gap already after the last one included. None before
         the first word, none with `SECTION_GAP` at or under the sentence gap."""
-        extra = float(getattr(settings, "section_gap", SENTENCE_GAP) or 0.0) - SENTENCE_GAP
+        between, section = self._gaps()
+        extra = section - between
         if not opens or stats.sentences == 0 or extra <= 0.005:
             return 0.0
         return extra
@@ -1382,7 +1416,7 @@ class PodcastPipeline:
     ) -> AsyncIterator[bytes]:
         """Synthesise one sentence, or stop the episode if it no longer fits."""
         await self._keep_pace(stats, pace)
-        gap = silence(SENTENCE_GAP, self.engine.sample_rate)
+        gap = silence(self._gaps()[0], self.engine.sample_rate)
         words = count_words(sentence)
         # Keep the controller's view of "words left" honest: the model rarely
         # hits the budget exactly, so grow the total when it overshoots rather
@@ -1414,7 +1448,7 @@ class PodcastPipeline:
         tts_done = stats.marks.mark("first_tts_complete")
         if not pcm:
             return
-        pcm = self._level_pace(pcm, voiced, stats)
+        pcm = self._tidy(self._level_pace(pcm, voiced, stats), stats)
 
         # Compare audio produced against wall clock consumed. A listener hears
         # silence exactly when the second overtakes the first, so this is the
@@ -2066,7 +2100,8 @@ class PodcastPipeline:
         pace = PaceController(target_seconds=float(plan.target_seconds),
                               total_words=plan.word_budget, sample_rate=rate)
         _kept_length(pace, self.cache, key, sentences)
-        said = _kept_close(pace, self.cache, key, sentences, self._audio_voice(), stats)
+        said = _kept_close(pace, self.cache, key,
+                           _with_sections(self.cache, key, sentences), self._audio_voice(), stats)
         self.ahead = True
         self._ahead_wait = wait
         pcm = bytearray()
@@ -2265,7 +2300,8 @@ class PodcastPipeline:
                 self._count_play(key)
                 stats.thread = self.cache.thread(key)
                 _kept_length(pace, self.cache, key, cached)
-                said = _kept_close(pace, self.cache, key, cached,
+                said = _kept_close(pace, self.cache, key,
+                                   _with_sections(self.cache, key, cached),
                                    self._audio_voice(), stats)
                 # A replay knows its name before its first word, so the player
                 # can show it from the first frame (§127).
@@ -2580,7 +2616,10 @@ class PodcastPipeline:
         if stats.sentences == 0:
             stats.audio_seconds = pace.elapsed
             return
-        shortfall = min(pace.remaining_seconds, MAX_TAIL_SILENCE)
+        # With seams made on purpose (§976) the gap after the last clip is
+        # part of the silence that ends the episode, not added to it.
+        already = seams.PAD_SECONDS + self._gaps()[0] if self._seams_on() else 0.0
+        shortfall = min(pace.remaining_seconds, MAX_TAIL_SILENCE - already)
         if shortfall > 0.05:
             pad = silence(shortfall, self.engine.sample_rate)
             pace.observe(len(pad), 0)

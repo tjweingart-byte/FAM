@@ -146,6 +146,31 @@ Simulated over the 14 examples, voice at 2.7x real time, one listener:
 - **Not done:** FAM's own voices, both modes, a listen. /admin's How much
   feeling card says the same words each way ("Said").
 
+## Packet 3: built, switched off (§976)
+
+`VOICE_SEAMS=1` trims every clip to its speech, brings it to the level of the
+episode's first, fades both ends over 8 ms, and makes the gaps the ones asked
+for: `SEAM_GAP` 0.30 s, `SEAM_SECTION_GAP` 0.50 s, and 1.5 s after the last
+word. The same 48 takes (built-in voice) joined each way, 39 joins:
+
+| | Before | With it on |
+|---|---|---|
+| Heard gap within 0.05 s of 0.30 or 0.50 | 13 of 39 | 34 of 39 |
+| Furthest from it | 0.35 s | 0.20 s |
+| Loudness, furthest take from its episode's middle | 2.0 dB | 0.3 dB |
+
+- **The five that miss carry sound, not silence**: a breath before "Half the
+  track", or the last click of a consonant. The plan's 40 dB line keeps them on
+  purpose; cutting deeper would cut words.
+- **No words lost at the ends**: across the 38 takes at 0.7/0.35 a recogniser
+  found none missing from either end.
+- **Room tone** (the plan's hypothesis): the pauses inside a clip sit near -58
+  dBFS, close to silence already. `voice_takes.py --rejoin DIR --out DIR --bed
+  -58` makes the version with it, to be compared by ear.
+- A kept script now remembers where its sections start, so one voiced again
+  gets its 0.50 s too. Scripts kept before this have none until rewritten.
+- To hear: /admin's Pauses card, "New, not on".
+
 ## The tools
 
 | | |
@@ -179,8 +204,7 @@ few minutes of the voice worker.
   records. SoFi is done; add Los Angeles only if the owner hears it wrong (a
   respelling that is not needed makes a name worse).
 - **Packet 2**: built both ways, see above.
-- **Packet 3**: as written. Sections are not kept with a script, so one voiced
-  again later loses its section gaps; that needs fixing with it.
+- **Packet 3**: built, see above.
 - **Packet 4**: a seed per episode is possible. Extend the retakes that exist
   rather than add a second gate, and allow for the short-take effect above.
 - **Packets 5, 6, 8**: as written. A 25-word limit and section limits exist.

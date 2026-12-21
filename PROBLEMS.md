@@ -58539,3 +58539,39 @@ Tests: `tests/test_voice_chunking_975.py`.
 **Not verified here:** nobody has heard it, FAM's own voices were not used, and
 the simulation has one listener. A script voiced again from the cache has no
 section starts (§931), so `thought` there may join two paragraphs.
+
+## 976. The joins are made on purpose: Packet 3 of the voice plan (2026-12-21)
+
+The owner: "Double check changes for packet 2, then start packet 3" (§975
+holds what the check found). **Behind `VOICE_SEAMS`, off.** A clip carries its
+own silence at each end and FAM put its gap on top, so 0.12 s asked for was
+0.33-0.75 s heard.
+
+- `seams.py`, on every clip after the pace is levelled and before anything is
+  measured from it (captions, budget): trimmed at 40 dB under its peak with a
+  20 ms pad, brought to the first clip's level (6 dB at most), 8 ms fades.
+- The gaps are heard gaps, the pads taken off: `SEAM_GAP` 0.30, `SEAM_SECTION_GAP`
+  0.50, and the tail's 1.5 s now includes the last gap instead of adding to it.
+- **Section starts are kept with a script** (`scripts.sections`), written by
+  `cache.put` for every writer. Used only with this switch or `thought`, so
+  today's delivery of a kept script does not change. This closes §931's "not
+  stored" and §975's last line, for scripts written from now on.
+- /admin's Pauses card has the new joins; `voice_takes.py --rejoin` joins takes
+  already made again, so before and after are the same words said once.
+
+**Two faults the real takes showed, not the tests.** Chatterbox's clips nearly
+all peak at full scale, so "never louder than the peak allows" left quiet clips
+2 dB down: the peaks are held for a few milliseconds instead (`seams.held`). And
+a clip that starts on its first word had no silence to fade over, so the fade
+ate the word: the pad is always added.
+
+Measured on 48 takes, 39 joins, the built-in voice: 34 within 0.05 s of the
+gap asked for (13 before), takes within 0.3 dB of each other (2.0 before). The
+other five end or begin on a breath or a consonant's release, which is sound.
+**The plan's "every join" is not met for those**, on purpose.
+
+Tests: `tests/test_voice_seams_976.py`.
+
+**Not verified here:** nobody has heard it, FAM's own voices were not used, and
+room tone against digital silence is unjudged. A fixed level across episodes is
+Packet 8's.
