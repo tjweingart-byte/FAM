@@ -160,6 +160,7 @@
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
 <!-- rule:section-gap -->
+> **Current (PROBLEMS.md §975):** with `VOICE_CHUNKING=thought` (off until the owner has compared them) a section is what one call to the voice holds, or takes of 200-350 characters when it is long. It still never crosses a section start, and on a tap the first sentence still goes alone so the first sound is no later.
 - **The structure is heard** *(PROBLEMS.md §931, Phase 5 of
   `docs/EPISODE_QUALITY_PLAN.md`)*. A sentence that opens a section - the nut
   graf, a body paragraph, the close, or after a blank line in a prose script -

@@ -50,7 +50,8 @@ from script_buffer import ASSEMBLER_TICK, ScriptBuffer
 from script_generator import (EpisodePlan, ScriptGenerator, ScriptNotes, count_words, starts_section,
                               plan_episode)
 from speech_assembly import (AssembledChunk, AssemblyPolicy,
-                             SpeechAssembler, fit_to_budget)
+                             SPARE_SECONDS, SpeechAssembler,
+                             ThoughtAssembler, fit_to_budget)
 from tts import TTSEngine, TTSUnavailable, build_engine
 
 log = logging.getLogger(__name__)
@@ -472,6 +473,9 @@ class GenerationStats:
     register: Optional[str] = None
     #: The episode's notes while it is written, for its category.
     register_notes: object = field(default=None, repr=False, compare=False)
+    #: Chunks the voice has finished with, said or not (§975): the thought
+    #: assembler chooses the next one only when the voice is free for it.
+    chunks_taken: int = 0
     #: Exactly what the voice was sent, a call at a time (§974): `{"at":
     #: seconds, "sentences": how many, "text": as sent}`. Kept with the audio,
     #: so a bad take is traced to its words without guessing.
@@ -847,6 +851,8 @@ class PodcastPipeline:
         completion_mark: str = "claude_complete",
         headroom: Optional[Callable[[], Optional[float]]] = None,
         first_sentence_mark: str = "",
+        thoughts: Optional[Callable[[int], tuple]] = None,
+        first_alone: bool = True,
     ) -> "_Pump":
         """`_start`, with the reader decoupled and the sentences assembled.
 
@@ -926,6 +932,32 @@ class PodcastPipeline:
             #: waits on, so an outer cancel passes straight through.
             waiting: Optional[asyncio.Task] = None
             try:
+                if thoughts is not None:
+                    # Packet 2 (§975): the size is chosen when the voice is
+                    # free, not when the sentence arrives.
+                    thinker = ThoughtAssembler(first_alone=first_alone)
+                while thoughts is not None:
+                    if waiting is None and not thinker.ended:
+                        waiting = asyncio.ensure_future(buffer.get())
+                    if waiting is None:
+                        await asyncio.sleep(ASSEMBLER_TICK)
+                    else:
+                        await asyncio.wait({waiting}, timeout=ASSEMBLER_TICK)
+                    while waiting is not None and waiting.done():
+                        sentence, waiting = waiting.result(), None
+                        if sentence is None:
+                            thinker.ended = True
+                        else:
+                            thinker.offer(sentence)
+                            waiting = asyncio.ensure_future(buffer.get())
+                            await asyncio.sleep(0)
+                    free, room = thoughts(thinker.released)
+                    chunk = thinker.next(room) if free else None
+                    if chunk is not None:
+                        await queue.put(chunk)
+                    if thinker.ended and not thinker.pending:
+                        await queue.put(None)
+                        return
                 while True:
                     if waiting is None:
                         waiting = asyncio.ensure_future(buffer.get())
@@ -1005,6 +1037,7 @@ class PodcastPipeline:
                     break
                 async for chunk in self._speak_chunk(item, pace, stats):
                     yield chunk
+                stats.chunks_taken += 1
                 if stats.truncated:
                     break
         finally:
@@ -1451,11 +1484,49 @@ class PodcastPipeline:
         the start of generation rather than from the first byte, so it
         understates the buffer by the time-to-first-audio and therefore ships
         early rather than late.
+
+        **Early is not free** (§975): each sentence shipped alone is a seam,
+        and after an ordinary wait this reads "run out" for the whole
+        episode. With `VOICE_CHUNKING` set, it counts from the first audio,
+        as `note_headroom` has since §602, and is None - no opinion - before
+        there is any and when nobody is listening.
         """
         def probe() -> Optional[float]:
-            return pace.elapsed - (time.perf_counter() - stats.started_at)
+            made = pace.elapsed - (time.perf_counter() - stats.started_at)
+            if settings.voice_chunking == "sentence":
+                return made
+            if stats.ahead or stats.detached or not stats.first_audio_at:
+                return None
+            return made + stats.first_audio_at
 
         return probe
+
+    @staticmethod
+    def _thought_room(pace: PaceController, stats: GenerationStats):
+        """For `ThoughtAssembler` (§975): given how many chunks it has let
+        go, whether the voice is free for another and how many words it may
+        hold. As many as can be made *twice* - the worker retakes a chunk
+        that came out wrong - while the listener hears what they have, and
+        still leave `SPARE_SECONDS`, at the speed the last two chunks of
+        *this* episode were made - queueing behind other listeners and a cold
+        start are in that number. None: nobody is listening."""
+        before = stats.chunks_taken
+
+        def look(released: int) -> tuple:
+            if stats.chunks_taken - before < released:
+                return False, 0.0
+            if stats.ahead or stats.detached:
+                return True, None
+            made = stats.marks.chunks
+            if not stats.first_audio_at or not made:
+                return True, 0.0
+            left = pace.elapsed + stats.first_audio_at - (
+                time.perf_counter() - stats.started_at)
+            speed = min(c.audio_seconds / max(c.generate_seconds, 0.01) for c in made[-2:])
+            a_second = sum(c.words for c in made) / max(sum(c.audio_seconds for c in made), 0.1)
+            return True, max(0.0, left - SPARE_SECONDS) / 2 * speed * a_second
+
+        return look
 
     def _pump_for(self, sentences: AsyncIterator[str],
                   stats: Optional[GenerationStats] = None,
@@ -1477,8 +1548,11 @@ class PodcastPipeline:
                                first_sentence_mark)
         probe = (self._headroom_probe(pace, stats)
                  if pace is not None and stats is not None else None)
+        thoughts = (self._thought_room(pace, stats) if probe is not None
+                    and settings.voice_chunking == "thought" else None)
         return self._start_phase6(sentences, None, marks, completion_mark,
-                                  probe, first_sentence_mark)
+                                  probe, first_sentence_mark, thoughts,
+                                  first_alone=not getattr(stats, "ahead", False))
 
     def _speak_pump(self, pump: "_Pump", pace: PaceController,
                     stats: GenerationStats, fatal: bool = True) -> AsyncIterator[bytes]:

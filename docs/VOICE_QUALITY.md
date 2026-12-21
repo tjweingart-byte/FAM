@@ -57,8 +57,11 @@ the 14 example scripts (230 sentences). Simulated, one listener.
 | Tile written on tap | 59% | 38% |
 | Kept script, voiced again | 53% | 28% |
 
-The least audio in hand stayed at 1.8 s in every case, so the change does not
-by itself make a gap. With several listeners at once it is untested.
+**Corrected by §975.** This said the audio in hand never fell under 1.8 s.
+That number is read after a chunk is added, so it hides a silence shorter than
+the chunk. Counted when a chunk *arrives*, two of the 14 episodes already run
+dry for a moment after the first sentence, and the change here makes it three.
+See Packet 2.
 
 ## Real production audio: three samples, not the baseline
 
@@ -112,6 +115,34 @@ Still to do for the packet's acceptance: twenty episodes made with the switch
 on, none with a label in it, and the owner's ear. Audio already kept with a
 label in it stays as it is until it expires.
 
+## Packet 2: built, switched off (§975)
+
+`VOICE_CHUNKING` has three values. `sentence` is today. `joined` is today's
+chunks with finding 1 put right. `thought` is the plan's: a section is one
+take, or takes of 200-350 characters when it is long, never across a section.
+Simulated over the 14 examples, voice at 2.7x real time, one listener:
+
+| Search, long wait | sentence | joined | thought |
+|---|---|---|---|
+| Sentences said alone | 74% | 38% | 29% |
+| Takes for 230 sentences | 198 | 153 | 129 |
+| Characters a take | 122 | 159 | 199 |
+| Silences, all 14 episodes | 2 | 3 | 2 |
+| Added wait for the first sound | - | none | none |
+
+- **The first sentence still goes alone on a tap**, so the first sound is no
+  later. The plan's "start when the whole lede is ready" would cost about 2 s.
+  Audio made ahead gets the whole lede at once.
+- **A take is sized to the audio in hand**: no bigger than can be made twice
+  (the worker retakes a bad one) with two seconds to spare. On a slow or busy
+  worker the takes shrink back towards today's. `joined` does not do this: at
+  1.2x it makes 21 silences to today's 14.
+- **Nothing was cut off.** A call may run to 40 s; the longest take here was
+  under 20. A recogniser heard every word of the ten long takes at 0.7/0.35 to
+  the last, less its usual slips ("a hundred and" for "one hundred", a name).
+- **Not done:** FAM's own voices, both modes, a listen. /admin's How much
+  feeling card says the same words each way ("Said").
+
 ## The tools
 
 | | |
@@ -144,12 +175,7 @@ few minutes of the voice worker.
 - **Packet 1**: smaller than written. Block the labels, read records as
   records. SoFi is done; add Los Angeles only if the owner hears it wrong (a
   respelling that is not needed makes a name worse).
-- **Packet 2**: start with the clock (finding 1), behind a switch. It is a few
-  lines and uses the chunking FAM already has. Then try thought-sized chunks.
-- **Packet 2, step 5**: sending the whole lede first would add an estimated 2 s
-  to the first sound. Keep the first sentence alone on a tap, and the whole
-  lede for audio made ahead. There is one always-on worker, so making chunks
-  in parallel gains little.
+- **Packet 2**: built both ways, see above.
 - **Packet 3**: as written. Sections are not kept with a script, so one voiced
   again later loses its section gaps; that needs fixing with it.
 - **Packet 4**: a seed per episode is possible. Extend the retakes that exist

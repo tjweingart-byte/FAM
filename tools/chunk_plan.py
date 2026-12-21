@@ -16,20 +16,20 @@ fraction of a second, the same answer every run. No model, no key, no network.
     python tools/chunk_plan.py --realtime 4.6 --wait 5 --json
 
 `--wait` is seconds from the request to the writer's first sentence: the brief
-and the research in front of a search, about none for a kept script. Two
-columns differ in one thing only: what the headroom is counted from.
-
-* `tap`    as production does (`_headroom_probe`): since the request;
-* `audio`  since the first audio, as `note_headroom` has counted since §602.
+and the research in front of a search, about none for a kept script. Each case
+is run once for every value of `VOICE_CHUNKING` (§975).
 
 The scripts are the house examples, cut into sections as the reader cuts them.
-Each row also reports `lowest`: the least audio the listener ever had in hand.
-Below zero is silence, the risk the rule exists for.
+Each row also reports `lowest`, the least audio the listener had left when a
+chunk arrived, and `silences`, how often that was none. Not the app's
+`min_headroom`: that is read after the new chunk is added, so a silence
+shorter than the chunk never shows in it (§975).
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
+import dataclasses
 import functools
 import json
 import logging
@@ -105,23 +105,16 @@ def script(path: Path) -> list:
 
 
 def run(sentences: list, wait: float, every: float, realtime: float,
-        overhead: float, count_from: str, sections: bool = True) -> dict:
+        overhead: float, mode: str, sections: bool = True) -> dict:
     """One episode through the production path; how it was cut."""
     loop = _VirtualLoop()
     real = (time.monotonic, time.perf_counter)
-    probe, assembler = P.PodcastPipeline._headroom_probe, P.SpeechAssembler
+    settings, assembler, thinker = P.settings, P.SpeechAssembler, P.ThoughtAssembler
+    left: list = []            # what the listener still has as each chunk arrives
     engine = _Card(realtime, overhead)
     # Joined again, a sentence is a plain str: the section start is lost, as it
     # is in the cache.
     said = sentences if sections else ["".join(s) for s in sentences]
-
-    def from_audio(pace, stats):
-        def left():
-            if not stats.first_audio_at:
-                return None                 # nothing is playing yet
-            played = time.perf_counter() - stats.started_at - stats.first_audio_at
-            return pace.elapsed - played
-        return left
 
     async def source():
         await asyncio.sleep(wait)
@@ -139,7 +132,11 @@ def run(sentences: list, wait: float, every: float, realtime: float,
         pace = PaceController(target_seconds=600, total_words=1500)
 
         async def synth(text, wpm, stats, pace):
-            return await engine.synth(text, wpm)
+            pcm = await engine.synth(text, wpm)
+            if stats.first_audio_at:
+                left.append(pace.elapsed + stats.first_audio_at
+                            - (loop.time() - stats.started_at))
+            return pcm
 
         pipe._synth = synth
         pump = pipe._pump_for(source(), stats, pace)
@@ -149,22 +146,23 @@ def run(sentences: list, wait: float, every: float, realtime: float,
 
     time.monotonic = time.perf_counter = loop.time
     P.SpeechAssembler = functools.partial(assembler, clock=loop.time)
-    if count_from == "audio":
-        P.PodcastPipeline._headroom_probe = staticmethod(from_audio)
+    P.ThoughtAssembler = functools.partial(thinker, clock=loop.time)
+    P.settings = dataclasses.replace(settings, voice_chunking=mode)
     asyncio.set_event_loop(loop)
     try:
         stats = loop.run_until_complete(episode())
     finally:
         time.monotonic, time.perf_counter = real
-        P.PodcastPipeline._headroom_probe = staticmethod(probe)
-        P.SpeechAssembler = assembler
+        P.settings, P.SpeechAssembler, P.ThoughtAssembler = settings, assembler, thinker
         asyncio.set_event_loop(None)
         loop.close()
     sizes = [len(split_sentences(t)) for t in engine.calls]
     return {"sentences": stats.sentences, "chunks": len(sizes),
             "alone": sum(1 for n in sizes if n == 1),
+            "chars": [len(t) for t in engine.calls],
             "characters": statistics.median(len(t) for t in engine.calls),
-            "lowest": round(stats.min_headroom, 1)}
+            "lowest": round(min(left, default=0.0), 1),
+            "silences": sum(1 for x in left if x < 0)}
 
 
 def table(rows: list) -> dict:
@@ -174,7 +172,8 @@ def table(rows: list) -> dict:
     return {"sentences_a_chunk": round(sentences / chunks, 2),
             "sentences_said_alone": round(sum(r["alone"] for r in rows) / sentences, 2),
             "characters_a_chunk": round(statistics.median(r["characters"] for r in rows)),
-            "lowest_headroom": min(r["lowest"] for r in rows)}
+            "lowest_headroom": min(r["lowest"] for r in rows),
+            "silences": sum(r["silences"] for r in rows)}
 
 
 #: What an episode is, for this question: a name, the wait before the first
@@ -192,6 +191,8 @@ def main(argv=None) -> int:
                              "and 4.6: §651's estimate for today's cards, the 4090)")
     parser.add_argument("--overhead", type=float, default=0.3,
                         help="seconds a request costs besides synthesis")
+    parser.add_argument("--every", type=float, default=0.35,
+                        help="seconds between the writer's sentences")
     parser.add_argument("--wait", type=float, help="one case, waiting this long")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
@@ -205,27 +206,27 @@ def main(argv=None) -> int:
     if not scripts:
         print("no example could be read")
         return 1
-    cases = CASES if args.wait is None else (("asked", args.wait, 0.35, True),)
+    cases = CASES if args.wait is None else (("asked", args.wait, args.every, True),)
     out = []
     for realtime in args.realtime or (2.7, 4.6):
         for name, wait, every, sections in cases:
-            for count_from in ("tap", "audio"):
-                rows = [run(s, wait, every, realtime, args.overhead, count_from, sections)
+            for mode in ("sentence", "joined", "thought"):
+                rows = [run(s, wait, every, realtime, args.overhead, mode, sections)
                         for s in scripts]
                 out.append({"case": name, "realtime": realtime,
-                            "counted_from": count_from, **table(rows)})
+                            "mode": mode, **table(rows)})
     if args.json:
         print(json.dumps({"scripts": len(scripts), "rows": out}, indent=2))
         return 0
     words = [count_words(x) for s in scripts for x in s]
     print(f"{len(scripts)} house examples, {len(words)} sentences, "
           f"{statistics.mean(words):.1f} words a sentence\n")
-    print(f"{'case':<28}{'card':>6} {'headroom from':>14} {'sentences/chunk':>16}"
-          f"{'said alone':>12}{'chars':>7}{'lowest':>8}")
+    print(f"{'case':<28}{'card':>6} {'chunking':>14} {'sentences/chunk':>16}"
+          f"{'said alone':>12}{'chars':>7}{'lowest':>8}{'silences':>10}")
     for r in out:
-        print(f"{r['case']:<28}{r['realtime']:>5}x {r['counted_from']:>14} "
+        print(f"{r['case']:<28}{r['realtime']:>5}x {r['mode']:>14} "
               f"{r['sentences_a_chunk']:>16}{r['sentences_said_alone']:>12.0%}"
-              f"{r['characters_a_chunk']:>7}{r['lowest_headroom']:>8}")
+              f"{r['characters_a_chunk']:>7}{r['lowest_headroom']:>8}{r['silences']:>10}")
     return 0
 
 

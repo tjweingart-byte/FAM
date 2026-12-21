@@ -25,7 +25,7 @@ The cuts:
              today (`tools/chunk_plan.py`);
 * `policy`   `speech_assembly.AssemblyPolicy` with time to spare: sections
              kept apart, the first sentence alone;
-* `thought`  the plan's Packet 2, as a prototype here and nowhere in the app:
+* `thought`  the plan's Packet 2 (`VOICE_CHUNKING=thought`, §975), nobody waiting:
              a section whole, cut at a sentence end near 200-350 characters.
 
 Nothing is kept anywhere but `--out`.
@@ -46,8 +46,6 @@ sys.path.insert(0, str(ROOT))
 
 PASSAGES = Path(__file__).with_name("voice_passages.json")
 CUTS = ("alone", "policy", "thought")
-#: Packet 2's sizes, in characters.
-LEAST, AIM, MOST = 120, 350, 400
 
 
 def passages(only=()) -> dict:
@@ -56,24 +54,10 @@ def passages(only=()) -> dict:
             and (not only or any(k.startswith(o) for o in only))}
 
 
-def by_thought(sentences: list) -> list:
-    """One section's sentences in takes near `AIM` characters: never past
-    `MOST` unless a sentence is, a short last one joined to the one before."""
-    out: list = [[]]
-    for sentence in sentences:
-        if out[-1] and len(" ".join([*out[-1], sentence])) > AIM:
-            out.append([])
-        out[-1].append(sentence)
-    if len(out) > 1 and len(" ".join(out[-1])) < LEAST \
-            and len(" ".join(out[-2] + out[-1])) <= MOST:
-        out[-2] += out.pop()
-    return out
-
-
 def cut(sections: list, how: str) -> list:
     """[(text, opens a section)] - one synthesis call each."""
     from script_generator import SectionStart, split_sentences
-    from speech_assembly import SpeechAssembler
+    from speech_assembly import SpeechAssembler, by_thought
 
     out = []
     if how == "policy":

@@ -7651,6 +7651,8 @@ class ExpressionTrialRequest(BaseModel):
     setting: str = Field("", max_length=20)
     exaggeration: Optional[float] = None
     cfg_weight: Optional[float] = None
+    #: How it is cut for the voice (§975), one of `expression_trial.CUTS`.
+    cut: str = Field("joined", max_length=12)
 
 
 @app.get("/api/admin/voice/expression")
@@ -7676,7 +7678,8 @@ async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -
         return await expression_trial.take(
             passage=req.passage, wording=req.wording, text=req.text,
             voice=req.voice, setting=req.setting,
-            exaggeration=req.exaggeration, cfg_weight=req.cfg_weight)
+            exaggeration=req.exaggeration, cfg_weight=req.cfg_weight,
+            cut=req.cut)
     except expression_trial.TrialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except voice_check.VoiceCheckUnavailable as exc:

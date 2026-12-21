@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 import pipeline as P
+import speech_assembly
 from script_generator import split_sentences
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -154,7 +155,7 @@ def test_every_cut_says_the_same_words_and_keeps_sections_apart(how):
         assert " ".join(t for t, _ in pieces).split() == " ".join(sections).split()
         assert sum(opens for _, opens in pieces) == len(sections) - 1
         if how == "thought":
-            assert max(len(t) for t, _ in pieces) <= takes.MOST
+            assert max(len(t) for t, _ in pieces) <= speech_assembly.MOST_CHARACTERS
 
 
 def test_the_passages_are_the_ones_already_heard():
@@ -182,20 +183,20 @@ def test_takes_are_written_and_measured(tmp_path):
 
 # --- how many sentences travel together --------------------------------------
 
-def _row(count_from, wait, sections=True):
+def _row(mode, wait, sections=True):
     import pipeline_errors  # noqa: F401 - conftest keeps its store in a temp folder
 
     path = ROOT / "examples" / "2-singapore-sprint.txt"
-    return plan.run(plan.script(path), wait, .35, 2.7, .3, count_from, sections)
+    return plan.run(plan.script(path), wait, .35, 2.7, .3, mode, sections)
 
 
 def test_the_wait_before_the_first_word_costs_the_voice_its_sentences():
-    """The finding, pinned: the assembler's headroom is counted from the
-    request, so a long wait sends the voice one sentence at a time, though
-    the listener has audio in hand throughout. When that is fixed (Packet 2)
-    this test is the one to change."""
-    waited, at_once = _row("tap", 18.0), _row("tap", 0.0)
-    fair = _row("audio", 18.0)
+    """The finding, pinned: today's headroom is counted from the request, so
+    a long wait sends the voice one sentence at a time, though the listener
+    has audio in hand throughout. `VOICE_CHUNKING=joined` (§975) puts the
+    clock right."""
+    waited, at_once = _row("sentence", 18.0), _row("sentence", 0.0)
+    fair = _row("joined", 18.0)
     assert waited["alone"] > at_once["alone"] > fair["alone"]
     assert waited["chunks"] > fair["chunks"]
     assert waited["lowest"] > 0 and fair["lowest"] > 0
@@ -204,7 +205,7 @@ def test_the_wait_before_the_first_word_costs_the_voice_its_sentences():
 def test_the_simulation_puts_everything_back():
     was = (time.monotonic, time.perf_counter, P.SpeechAssembler,
            P.PodcastPipeline._headroom_probe)
-    _row("audio", 4.0)
+    _row("thought", 4.0)
     assert was == (time.monotonic, time.perf_counter, P.SpeechAssembler,
                    P.PodcastPipeline._headroom_probe)
 

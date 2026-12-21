@@ -2707,6 +2707,17 @@ class Settings:
     voice_shape: bool = field(
         default_factory=lambda: os.environ.get("VOICE_SHAPE", "0")
         not in ("0", "false", "False", ""))
+    # How many sentences the voice gets at a time (§975, Packet 2). Pitch and
+    # pace carry from one sentence to the next only inside one call, so every
+    # boundary between calls is a seam. `sentence` is how it has always been:
+    # chunks of about 28 words, but any wait before the first word is taken
+    # for the listener running out, and most sentences go alone. `joined` is
+    # the same chunks with that clock put right. `thought` is a section at a
+    # time, 200-350 characters, sized to the audio in hand. An unknown value
+    # is `sentence`. **`sentence` until the owner has compared them by ear.**
+    voice_chunking: str = field(
+        default_factory=lambda: (lambda v: v if v in ("joined", "thought") else "sentence")(
+            os.environ.get("VOICE_CHUNKING", "").strip().lower()))
     # Only speakable text reaches the voice (§974, Packet 1 of the voice
     # quality plan): a section label the writer typed ("The angle.") is
     # never said, and a team's record is read as one ("five and nine", not

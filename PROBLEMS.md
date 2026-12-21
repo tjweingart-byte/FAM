@@ -58492,3 +58492,41 @@ Tests: `tests/test_speakable_text_974.py`.
 
 **Not verified here:** nobody has heard it, and no real writer was run (no
 key), so the twenty episodes the plan asks for are owed.
+
+## 975. The voice is given a thought at a time: Packet 2 of the voice plan (2026-12-21)
+
+The owner: "Start Packet 2", after "Double check packet 1 changes" (§974 holds
+what that found). **Behind `VOICE_CHUNKING`, default `sentence`**: today,
+unchanged. Two changes, apart, so each can be heard alone.
+
+- **`joined`: the clock.** `_headroom_probe` counts from the request, so after
+  an ordinary wait the assembler thinks the listener has run out and sends one
+  sentence at a time for the whole episode. It now counts from the first audio,
+  and says nothing when nobody is listening. Same chunk sizes.
+- **`thought`: the plan's cut.** `speech_assembly.ThoughtAssembler`: a section
+  is a take, a long one is takes near 350 characters, a remainder under 120
+  joins the one before, never over 400, never across a `SectionStart`. The size
+  is chosen when the voice is free, not when the sentence arrives: as many
+  words as can be made **twice** (the worker retakes a bad chunk, §652) while
+  the listener hears what they have, less two seconds. Without the "twice" it
+  joined more (23% alone, not 29%) and left no room for a retake.
+- **The first sentence goes alone on a tap.** The whole lede first would add
+  about 2 s to the first sound. Written ahead, nobody waits: whole lede.
+- /admin's How much feeling card has a "Said" choice: the same words one
+  sentence at a time, as now, or a thought at a time.
+
+**Phase 0 was wrong about silence.** §973 said the audio in hand never fell
+under 1.8 s. `note_headroom` is read after the new chunk is added, so a gap
+shorter than the chunk never shows. `tools/chunk_plan.py` now looks when the
+chunk arrives: over 14 examples at 2.7x, today 2 silences, `joined` 3,
+`thought` 2; at 1.2x, 14, 21 and 14. **`stats.min_headroom` and whatever is
+built on it have the same blind spot in production**: found, not changed.
+
+Bug met on the way: `out[-2] += out.pop()` reads the slot, pops, then writes
+to a list one shorter: IndexError. The simulation found it.
+
+Tests: `tests/test_voice_chunking_975.py`.
+
+**Not verified here:** nobody has heard it, FAM's own voices were not used, and
+the simulation has one listener. A script voiced again from the cache has no
+section starts (§931), so `thought` there may join two paragraphs.

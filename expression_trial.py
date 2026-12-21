@@ -193,22 +193,37 @@ def text_for(passage: str = "", wording: str = "written", text: str = "") -> str
     return found[wording]
 
 
-def chunks(text: str) -> list[str]:
+#: How a passage may be cut (§975), `VOICE_CHUNKING`'s three as they sound at
+#: their best: one sentence at a time (what most of an episode gets today),
+#: about 28 words, or a section at a time. A blank line starts a section.
+CUTS = ("alone", "joined", "thought")
+
+
+def chunks(text: str, cut: str = "joined") -> list[str]:
     """`text` as an episode would hand it to the voice, chunk by chunk: the
     stream's sentence cut, the assembler's sizes (its clock stopped, so the
     wait timer never fires), then the respelling and `speakable`."""
+    if cut not in CUTS:
+        raise TrialError(f"{cut!r} is not a way to cut; use {', '.join(CUTS)}.")
     import pronunciation
     from script_generator import clean_for_speech, split_sentences
-    from speech_assembly import SpeechAssembler
+    from speech_assembly import SpeechAssembler, by_thought
     from spoken_text import speakable
 
-    assembler = SpeechAssembler(clock=lambda: 0.0)
-    made = []
-    for sentence in split_sentences(clean_for_speech(text)):
-        made += assembler.offer(sentence)
-    made += assembler.flush()
+    if cut == "joined":
+        assembler = SpeechAssembler(clock=lambda: 0.0)
+        made = []
+        for sentence in split_sentences(clean_for_speech(text)):
+            made += assembler.offer(sentence)
+        made = [c.text for c in made + assembler.flush()]
+    else:
+        made = []
+        for section in text.split("\n\n"):
+            sentences = split_sentences(clean_for_speech(section))
+            made += (sentences if cut == "alone" else
+                     [" ".join(group) for group in by_thought(sentences)])
     return [said for said in
-            (speakable(pronunciation.respell(c.text)).strip() for c in made) if said]
+            (speakable(pronunciation.respell(c)).strip() for c in made) if said]
 
 
 def voice_for(voice: str = "") -> str:
@@ -246,7 +261,7 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
                voice: str = "", setting: str = "",
                exaggeration: Optional[float] = None,
                cfg_weight: Optional[float] = None,
-               speed: float = 1.0) -> dict:
+               speed: float = 1.0, cut: str = "joined") -> dict:
     """One take: the words, the voice and the two settings, and its audio.
 
     `speed` (§925, P2.5) plays the take as a voice listed in `voice_speed`
@@ -260,7 +275,7 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
     words = text_for(passage, wording, text)
     generation = generation_for(setting, exaggeration, cfg_weight)
     slug = voice_for(voice)
-    said = chunks(words)
+    said = chunks(words, cut)
     if not said:
         raise TrialError("There are no words there to say.")
     leveller = pace_level.PaceLeveller()
@@ -272,7 +287,7 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
     count = len(words.split())
     today = settings()[0]
     return {
-        "voice": slug, "generation": generation, "speed": speed,
+        "voice": slug, "generation": generation, "speed": speed, "cut": cut,
         "today": all(generation[k] == today[k] for k in generation),
         "sent": said, "chunks": len(said), "words": count,
         "seconds": round(seconds, 1),
