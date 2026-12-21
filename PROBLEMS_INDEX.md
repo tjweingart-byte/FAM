@@ -963,3 +963,4 @@ and `limit` = Lines.
 | 58263 | 21 | 970. [provenance-all-paths] no longer names the Exa packet (2026-12-18) |
 | 58284 | 47 | 971. The stale tool and code comments the audit found, fixed (2026-12-19) |
 | 58331 | 75 | 972. iOS build 30: the audit of Main since build 29 (2026-12-18) |
+| 58406 | 41 | 973. The voice quality plan, phase 0: how it sounds, measured (2026-12-21) |

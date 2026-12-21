@@ -1,0 +1,17 @@
+{
+ "_doc": "The three passages every voice test uses, so results compare (PROBLEMS.md section 973; docs/VOICE_QUALITY.md). Do not edit: a changed passage ends the comparison with everything measured before it. A should lift, B must not sound cheerful, C is an explainer with figures and a hard name. A and B are expression_trial.PASSAGES' 'voiced' wordings, C is examples/structured/2-suez-canal.json with its canal's builder added. Each list item is one section of a script.",
+ "A-race": [
+  "Max Verstappen won the Singapore sprint on Saturday the tenth of October, two and a half seconds clear of Lewis Hamilton. He started on pole. He was beaten off the line. So how did he win? The driver who beat him, George Russell, threw the whole race away inside the first lap.",
+  "Half the track was wet and half was drying, and in those conditions a clean launch is worth more than raw pace. Russell's was cleaner. He took the lead into Turn One and looked gone. Then came the final corner of the opening lap. He ran too wide over the kerb, lost the rear, and speared into the inside wall. The car bounced back across the track, and nobody hit him. At those closing speeds, that was its own small miracle. But his race was over, and the safety car came out."
+ ],
+ "B-collapse": [
+  "On the fifteenth of September 2008, Lehman Brothers filed for bankruptcy. The Wall Street bank was a hundred and fifty-eight years old, and its bankruptcy was the largest in American history. Within days the whole financial system was close to seizing up. And what brought it there was an ordinary thing. American home loans. Millions of them, made to people who were never going to be able to pay them back."
+ ],
+ "C-canal": [
+  "The Suez Canal is a hundred and twenty miles of water across the Egyptian desert. It saves a ship sailing between Asia and Europe the trip around Africa.",
+  "That shortcut carries roughly twelve percent of world trade. Because it is a single channel, it is also a single point of failure.",
+  "Ferdinand de Lesseps opened it in 1869. In March 2021 the Ever Given was blown sideways in a sandstorm and wedged itself across the canal. For six days nothing moved, and the delays rippled through supply chains for months.",
+  "Egypt has run the canal since 1956, and the fees ships pay are one of its biggest sources of foreign money.",
+  "A ship stuck in that channel is felt in Cairo as much as in the shops of Europe."
+ ]
+}

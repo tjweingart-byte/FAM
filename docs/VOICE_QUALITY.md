@@ -1,0 +1,155 @@
+# Voice quality: Phase 0 of the plan of 2026-12-21
+
+What the voice quality plan asked to know before anything is changed: how the
+audio is made today, a tool that measures it, first numbers, and three fixed
+passages. Nothing a listener hears changed. PROBLEMS.md §973.
+
+**Nobody has listened to anything here.** Every number is measured, not heard.
+
+## What was found
+
+1. **Most sentences are voiced alone, by accident.** FAM already has code that
+   puts two or three sentences in one call. It holds back when the listener is
+   about to run out of audio, and it works that out from the *tap*, not from
+   the first sound (`pipeline.py:1404`). After a wait, it always believes the
+   listener is running out. §602 corrected the same clock for the alarm
+   (`note_headroom`, `pipeline.py:475`) and left this one.
+2. **Three website samples need voicing again.** All three end on 2.9 to 6.5 s
+   of silence, against the 1.5 s rule, and "Why Walking Might Be the Most
+   Underrated Exercise" stops before its last sentence. The audio dates from
+   before the fixes (§929, §931); a kept recording is never remade.
+3. **"The angle." is almost certainly a leaked label.** `angle` is a planning
+   field of the script marked "never spoken" (`structured_script.py:9`), and
+   nothing stops the words if the writer types them.
+4. **FAM hosts Chatterbox itself.** There is no Resemble API, so seed,
+   temperature and FAM's own reference recordings are all available.
+5. **1.2x is not a default.** The player starts at 1x and remembers a choice.
+
+## The twelve questions
+
+| # | Answer | Where |
+|---|---|---|
+| 1. Splitting | By whole sentences into chunks of 18-45 words, aiming at 28; the first sentence always alone; never across a section. Ships early after 2 s, or with under 3 s of audio in hand (finding 1) | `speech_assembly.py:75`, `:214`; `pipeline.py:1404`, `:1440` |
+| 2. What is sent | Text, voice, the reference's fingerprint and the format, to FAM's own worker (Chatterbox English 0.1.7 on RunPod). The settings live on the worker: exaggeration 0.7, cfg 0.35, temperature 0.8, repetition penalty 1.2, min_p 0.05, top_p 1.0 | `remote_voice.py:588`; `voice_worker/synth.py`; `tts.py:343` |
+| 3. Parameters | Seed: yes, set per chunk from the voice and the words, not per episode. Temperature: yes, fixed. Own reference: yes. Speed: none. Output: 24 kHz only. A call stops at 40 s of speech | `tts.py:393`, `:769` |
+| 4. Joining | 0.12 s between chunks, **0.35 s between sections** (so 0.35 is not the sentence gap), up to 1.5 s at the end. Clips are **not** trimmed, faded or matched for loudness | `pipeline.py:320`, `:336`, `:1084`; `config.py:2754` |
+| 5. `VOICE_REGISTER` | Built, off. A lively setting by category; a grave word forces the plain one for the rest of the episode | `voice_register.py:55`; `config.py:2716` |
+| 6. Text | Respelled (`pronunciation.respell`), then written as said (`spoken_text.speakable`). Scores, money, percentages, dates and times are done. **A record is read as a score** ("They are 5-9" is said "five to nine") unless the words after it say record. SoFi is already respelled (`pronounce_data/audited.json:111`); Los Angeles is not, and the admin's own list is not visible from here. Labels: see below | `pronunciation.py:825`; `spoken_text.py:678`; `script_generator.py:4103` |
+| 7. Tuning page | `/admin`, "How much feeling". It joins chunks without the 0.12 s and has no section gaps, so it does not sound quite like an episode | `expression_trial.py:245`; `app.py:7656` |
+| 8. When | Streamed on tap; kept a week. An idle always-on worker voices scripts written ahead (at this check, none: "the always-on worker is busy"). The last measured wait in the log is one search at 18.5 s to first sound (§602); no fresh figure | `voice_ahead.py:260`; `pipeline.py:475` |
+| 9. Player | Stretches time without changing pitch; untouched at 1x. Default 1x on web and iPhone | `static/index.html:17703` |
+| 10. Voices | FAM's own uploaded clips: Arthur (default), Filip, Sinco, Tom, Ellie. No Resemble stock voices | `voice_bank.py:320` |
+| 11. Cost | About half a cent of GPU for a 90 s episode (estimate: $0.58 an hour, 2.75x real time); one extra take costs its share | `metering.py:149`, `:159` |
+| 12. Checks already here | A chunk said twice or squealing is taken again (§652, §856); chunk pace is evened out (`pace_level.py`); text that is not words is reported (§925); a phoneme recogniser for names (`voice_worker/hearing.py`). The "score check" is about sports scores in the text, not the sound | as named |
+
+**Labels, tried one by one.** "Lede." and "Body." are stopped. "The angle.",
+"Nut graf.", "The close." and "Angle: Dallas is back." all reach the voice.
+
+## How often a sentence is voiced alone
+
+`tools/chunk_plan.py` runs the app's own speaking path on a pretend clock over
+the 14 example scripts (230 sentences). Simulated, one listener.
+
+| Case | Alone today | Alone if counted from the first sound |
+|---|---|---|
+| Search, long wait, voice at 2.7x real time | 74% | 38% |
+| Search, short wait, 2.7x | 66% | 38% |
+| Tile written on tap | 59% | 38% |
+| Kept script, voiced again | 53% | 28% |
+
+The least audio in hand stayed at 1.8 s in every case, so the change does not
+by itself make a gap. With several listeners at once it is untested.
+
+## Real production audio: three samples, not the baseline
+
+The website's three public samples, 2026-12-21. Hand-written; the site does not say which voice reads each.
+
+| Episode | Sentences | Takes | Heard at a join | Carried by the clips | Pitch range | Takes within 1.5 semitones | Silence at the end |
+|---|---|---|---|---|---|---|---|
+| What Is FAM | 13 | 15 | 0.48 s, longest 1.00 | 0.26 s | 11.0 | 73% | 6.5 s |
+| Why It Feels Like Time Moves Faster | 13 | 13 | 0.64 s, longest 0.78 | 0.47 s | 8.4 | 92% | 6.3 s |
+| Why Walking Might Be... | 11, 10 said | 10 | 0.75 s, longest 1.11 | 0.61 s | 6.9 | 100% | 2.9 s |
+
+About one take a sentence, as the plan heard. More than half the gap at a
+join is silence the clips carry, not silence FAM adds: Packet 3 is real. Two
+of the 15 takes may be a pause inside a clip rather than a join. No pace is
+given: these were measured without caption times.
+
+## The three passages, said each way
+
+Chatterbox's own built-in voice, 0.7 / 0.35, one draw of each, on this
+machine. **Not FAM's voices, and not listened to.**
+
+| Passage | Cut | Takes | Length | Joins | Takes within 1.5 semitones | Takes within 10% pace | Pause inside a take |
+|---|---|---|---|---|---|---|---|
+| A race | a sentence at a time | 13 | 38.8 s | 12 | 46% | 62% | 0.24 s |
+| | by thought | 3 | 34.6 s | 2 | 100% | 100% | 0.29 s |
+| B collapse | a sentence at a time | 6 | 18.9 s | 5 | 0% | 83% | 0.24 s |
+| | by thought | 2 | 18.8 s | 1 | 100% | 100% | 0.23 s |
+| C canal | a sentence at a time | 9 | 36.3 s | 8 | 67% | 89% | 0.23 s |
+| | by thought | 5 | 34.2 s | 4 | 80% | 80% | 0.30 s |
+
+By thought there are far fewer joins, the takes sit closer together in pitch
+on all three, and the voice makes its own full-stop pauses of 0.23-0.30 s,
+inside the plan's 0.15-0.35 s. Pace was better on two and a little worse on C.
+Do not read the percentages as the size of the gain: two or three long takes
+cannot sit far from their own middle, and short takes vary more by nature.
+The pitch range did not change with the cut. This supports testing Packet 2;
+it does not settle it. Other settings were not run (Packet 5).
+
+## The tools
+
+| | |
+|---|---|
+| `tools/voice_measure.py` | The numbers, per take and per episode, as JSON and a readable summary. Reads kept episodes, a folder of takes, or one file. Pitch agrees with Praat within a semitone on 99.3% of frames |
+| `tools/voice_takes.py` | The same words cut several ways at several settings, clip by clip |
+| `tools/voice_passages.json` | The fixed passages: A a race, B a collapse (both from the tuning page), C the Suez Canal |
+| `tools/chunk_plan.py` | The table above |
+
+Limits. "Level" is average speech level, not LUFS. A "pop" is a hint: the
+detector marks one in clean recordings of a person too. A take of one short
+sentence naturally sits further from the episode's middle than a long one, so
+the 1.5-semitone gate is stricter on short takes.
+
+## Still owed: the baseline
+
+The plan asks for ten current episodes across every voice. They are in
+production's store, which this work could not reach. Once these files are on
+the server, in the Render shell:
+
+    python tools/voice_measure.py --kept 12 --out /tmp/baseline
+    python tools/voice_takes.py --out /tmp/takes --voice arthur-english --voice ellie-scottish
+
+The first only reads. It takes the newest episodes dealt round the voices, so
+check that two grave and two sport stories are among them. The second uses a
+few minutes of the voice worker.
+
+## What this changes in the plan
+
+- **Packet 1**: smaller than written. Block the labels, read records as
+  records. SoFi is done; add Los Angeles only if the owner hears it wrong (a
+  respelling that is not needed makes a name worse).
+- **Packet 2**: start with the clock (finding 1), behind a switch. It is a few
+  lines and uses the chunking FAM already has. Then try thought-sized chunks.
+- **Packet 2, step 5**: sending the whole lede first would add an estimated 2 s
+  to the first sound. Keep the first sentence alone on a tap, and the whole
+  lede for audio made ahead. There is one always-on worker, so making chunks
+  in parallel gains little.
+- **Packet 3**: as written. Sections are not kept with a script, so one voiced
+  again later loses its section gaps; that needs fixing with it.
+- **Packet 4**: a seed per episode is possible. Extend the retakes that exist
+  rather than add a second gate, and allow for the short-take effect above.
+- **Packets 5, 6, 8**: as written. A 25-word limit and section limits exist.
+- **Packet 7**: possible today. **No reference has a rights record in this
+  repository**, so the written permission comes first.
+- **Packet 9**: nothing to do if 1.2x was a personal choice.
+
+## For Brady
+
+1. Is "The angle." a leaked label? (Everything points to yes.)
+2. Was 1.2x your own setting? (It is not a default.)
+3. How much longer may a tap wait for better sound? Suggested: none.
+4. How many retakes per chunk? Suggested: one on a tap, two ahead of time.
+5. Is recording a purpose-made voice on the table now?
+6. The loudness target, at Packet 8.
+7. The everyday setting, after Packet 5.

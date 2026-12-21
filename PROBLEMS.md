@@ -58402,3 +58402,44 @@ playlist opening on its details. **App Store Connect's App Privacy answers
 must be given the same three new types** (phone number, purchase history,
 performance data) before the next submission - this repository cannot set
 them. The upload is the owner's (Xcode, Product > Archive).
+
+## 973. The voice quality plan, phase 0: how it sounds, measured (2026-12-21)
+
+The owner's plan (a file, 2026-12-21) says the voice is inconsistent and
+choppy since 0.7 / 0.35 (§854) and asks, before any packet: a report on how
+the audio is made, a measuring tool, a baseline of ten episodes and three
+fixed passages. The report is `docs/VOICE_QUALITY.md`. **Nothing a listener
+hears changed.**
+
+**Found.**
+
+- Most sentences are voiced one to a call although `AssemblyPolicy` would
+  join them. `_headroom_probe` counts the audio in hand from the tap, not
+  from the first sound, so after any wait it reads as run out and ships each
+  sentence at once. §602 moved `note_headroom` off that clock and left this
+  one: its docstring says erring early costs nothing, but it costs a seam at
+  every full stop. Simulated on the 14 examples, 53-74% of sentences go alone;
+  28-38% counted from the first sound. Not changed here: it is the first step
+  of the plan's Packet 2, behind a switch.
+- The website's three samples were voiced before §929 and §931 and a kept
+  recording is never remade: they end on 2.9-6.5 s of silence, and "Why
+  Walking Might Be the Most Underrated Exercise" stops before its last
+  sentence (heard by a recogniser; the script in `house_episodes.py` has it).
+  Not re-voiced: the owner's call.
+- "The angle.", "Nut graf." and "The close." reach the voice if a writer types
+  them; "Lede." and "Body." do not. "They are 5-9" is said "five to nine".
+
+**Built** (tools only): `voice_measure.py`, `voice_takes.py`,
+`voice_passages.json`, `chunk_plan.py`.
+
+**A harness bug worth knowing.** `chunk_plan.py` first said every sentence went
+alone in every case. The pretend clock did not reach two dataclass defaults
+bound to the real one (`GenerationStats.started_at`, `SpeechAssembler.clock`);
+a result that is exactly 100% everywhere is the harness.
+
+Tests: `tests/test_voice_measure_973.py` (29).
+
+**Not verified here:** nobody listened. The takes in the report are in
+Chatterbox's own built-in voice on a CPU, one draw each, not FAM's voices.
+The ten-episode baseline is owed: it needs production's store (the command is
+in the report). The simulation has one listener.
