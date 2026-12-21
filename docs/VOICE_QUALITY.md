@@ -125,7 +125,7 @@ Simulated over the 14 examples, voice at 2.7x real time, one listener:
 | Search, long wait | sentence | joined | thought |
 |---|---|---|---|
 | Sentences said alone | 74% | 38% | 29% |
-| Takes for 230 sentences | 198 | 153 | 129 |
+| Sentences a take | 1.16 | 1.50 | 1.78 |
 | Characters a take | 122 | 159 | 199 |
 | Silences, all 14 episodes | 2 | 3 | 2 |
 | Added wait for the first sound | - | none | none |
@@ -138,8 +138,11 @@ Simulated over the 14 examples, voice at 2.7x real time, one listener:
   worker the takes shrink back towards today's. `joined` does not do this: at
   1.2x it makes 21 silences to today's 14.
 - **Nothing was cut off.** A call may run to 40 s; the longest take here was
-  under 20. A recogniser heard every word of the ten long takes at 0.7/0.35 to
-  the last, less its usual slips ("a hundred and" for "one hundred", a name).
+  15. Twenty long takes (passages A, B and C, at 0.7/0.35 and at 0.5/0.5, the
+  built-in voice): a recogniser heard each to its last word. What it heard
+  differently were names, "kerb", "a hundred and", and one "the" in passage
+  A's last take at both settings, which needs an ear.
+- **Pauses inside a take** were 0.23-0.32 s, inside the plan's 0.15-0.35.
 - **Not done:** FAM's own voices, both modes, a listen. /admin's How much
   feeling card says the same words each way ("Said").
 
