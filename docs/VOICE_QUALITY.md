@@ -18,7 +18,7 @@ passages. Nothing a listener hears changed. PROBLEMS.md §973.
    of silence, against the 1.5 s rule, and "Why Walking Might Be the Most
    Underrated Exercise" stops before its last sentence. The audio dates from
    before the fixes (§929, §931); a kept recording is never remade.
-3. **"The angle." is almost certainly a leaked label.** `angle` is a planning
+3. **"The angle." is a leaked label** (confirmed by the owner, 2026-12-21). `angle` is a planning
    field of the script marked "never spoken" (`structured_script.py:9`), and
    nothing stops the words if the writer types them.
 4. **FAM hosts Chatterbox itself.** There is no Resemble API, so seed,
@@ -161,7 +161,7 @@ few minutes of the voice worker.
 
 ## For Brady
 
-1. Is "The angle." a leaked label? (Everything points to yes.)
+1. ~~Is "The angle." a leaked label?~~ Yes (2026-12-21).
 2. Was 1.2x your own setting? (It is not a default.)
 3. How much longer may a tap wait for better sound? Suggested: none.
 4. How many retakes per chunk? Suggested: one on a tap, two ahead of time.

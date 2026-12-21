@@ -58452,9 +58452,9 @@ in the report). The simulation has one listener.
 ## 974. Only speakable text reaches the voice: Packet 1 of the voice plan (2026-12-21)
 
 The owner: "start Packet 1". Phase 0 (§973) found the text rules mostly
-built, so this is the gap. **Behind `VOICE_SPEAKABLE_TEXT`, off**: whether
-"The angle." is a label or copy is still the owner's to confirm, and the plan
-puts every audible change behind a switch until it is heard.
+built, so this is the gap. **Behind `VOICE_SPEAKABLE_TEXT`, off**: the plan
+puts every audible change behind a switch until it is heard. "The angle." is
+a label, not copy (the owner, 2026-12-21: "It is a label").
 
 - **Labels.** `spoken_text.without_label` knows a script's part names, as a
   whole sentence, and "Lede:", "Nut graf:" and "Angle:" in front of one.

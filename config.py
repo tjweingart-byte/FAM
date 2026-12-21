@@ -2711,7 +2711,8 @@ class Settings:
     # quality plan): a section label the writer typed ("The angle.") is
     # never said, and a team's record is read as one ("five and nine", not
     # "five to nine"). A label read aloud is dead air on both sides of a word
-    # that means nothing to a listener. **Off until the owner has heard it.**
+    # that means nothing to a listener; the owner confirmed "The angle." is
+    # one (2026-12-21). **Off until the owner has heard it.**
     speakable_text: bool = field(
         default_factory=lambda: os.environ.get("VOICE_SPEAKABLE_TEXT", "0")
         not in ("0", "false", "False", ""))
