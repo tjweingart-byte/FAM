@@ -965,4 +965,4 @@ and `limit` = Lines.
 | 58331 | 75 | 972. iOS build 30: the audit of Main since build 29 (2026-12-18) |
 | 58406 | 46 | 973. The voice quality plan, phase 0: how it sounds, measured (2026-12-21) |
 | 58452 | 44 | 974. Only speakable text reaches the voice: Packet 1 of the voice plan (2026-12-21) |
-| 58496 | 38 | 975. The voice is given a thought at a time: Packet 2 of the voice plan (2026-12-21) |
+| 58496 | 47 | 975. The voice is given a thought at a time: Packet 2 of the voice plan (2026-12-21) |

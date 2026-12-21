@@ -936,6 +936,9 @@ class PodcastPipeline:
                     # Packet 2 (§975): the size is chosen when the voice is
                     # free, not when the sentence arrives.
                     thinker = ThoughtAssembler(first_alone=first_alone)
+                    # A writer that breaks off: what it wrote is still said,
+                    # as chunks already queued always were, then it fails.
+                    broke: Optional[Exception] = None
                 while thoughts is not None:
                     if waiting is None and not thinker.ended:
                         waiting = asyncio.ensure_future(buffer.get())
@@ -944,7 +947,10 @@ class PodcastPipeline:
                     else:
                         await asyncio.wait({waiting}, timeout=ASSEMBLER_TICK)
                     while waiting is not None and waiting.done():
-                        sentence, waiting = waiting.result(), None
+                        try:
+                            sentence, waiting = waiting.result(), None
+                        except Exception as exc:
+                            sentence, waiting, broke = None, None, exc
                         if sentence is None:
                             thinker.ended = True
                         else:
@@ -956,7 +962,7 @@ class PodcastPipeline:
                     if chunk is not None:
                         await queue.put(chunk)
                     if thinker.ended and not thinker.pending:
-                        await queue.put(None)
+                        await queue.put(broke)
                         return
                 while True:
                     if waiting is None:

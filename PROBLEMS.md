@@ -58525,6 +58525,15 @@ built on it have the same blind spot in production**: found, not changed.
 Bug met on the way: `out[-2] += out.pop()` reads the slot, pops, then writes
 to a list one shorter: IndexError. The simulation found it.
 
+**Found when the owner asked for a second look.** With `thought`, sentences
+wait in the assembler until the voice is free, and a writer that broke off
+threw them away; the old path had already queued them, so they were said. Now
+they are said first and the failure follows.
+
+**Known limit: captions.** Where a sentence starts *inside* a take is
+estimated by its share of the letters (§127). Measured against the pauses in
+20 takes: middle error 0.2 s, some near 0.9 s. A take of one sentence has none.
+
 Tests: `tests/test_voice_chunking_975.py`.
 
 **Not verified here:** nobody has heard it, FAM's own voices were not used, and

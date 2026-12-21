@@ -191,24 +191,32 @@ def test_every_sentence_is_said_once_in_order(monkeypatch, ahead):
 def test_a_writer_that_fails_still_fails_the_episode(monkeypatch):
     use(monkeypatch, "thought")
 
+    calls = []
+
     async def source():
-        yield "One sentence."
+        for s in lines(5):
+            yield s
         raise RuntimeError("the writer stopped")
 
     class Engine:
         name, sample_rate = "test", 24000
 
         async def synth(self, text, wpm, voice=None, **kw):
-            return b"\0\0" * 24000
+            calls.append(text)
+            await asyncio.sleep(.01)
+            return b"\0\0" * 24000 * 5
 
     async def episode():
         pipe = P.PodcastPipeline(engine=Engine(), cache=None)
-        stats, pace = GenerationStats(), PaceController(target_seconds=60, total_words=60)
+        stats, pace = GenerationStats(), PaceController(target_seconds=300, total_words=90)
         async for _ in pipe._speak_pump(pipe._pump_for(source(), stats, pace), pace, stats):
             pass
 
     with pytest.raises(RuntimeError, match="the writer stopped"):
         asyncio.run(asyncio.wait_for(episode(), 30))
+    # What was written before it broke is still said (found in review: the
+    # sentences waiting for the voice were thrown away).
+    assert " ".join(calls) == " ".join(lines(5))
 
 
 # --- hearing them side by side on /admin -------------------------------------
