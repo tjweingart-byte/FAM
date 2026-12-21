@@ -58462,10 +58462,15 @@ a label, not copy (the owner, 2026-12-21: "It is a label").
   left. `pipeline._without_labels` applies it where every sentence passes, new
   or kept, before the captions, the word count and the cache; a label that
   opened a section hands its pause to the next sentence. Each is recorded.
-- **Records.** "They are 5-9" was "five to nine". Now a plural subject with
-  "are", what a team fell or improved *to*, and "a 5-9 start". "Were 3-1" and
+- **Records.** "They are 5-9" was "five to nine". Now "they are" or "the
+  Cowboys are", what a team fell or improved *to*, and "a 5-9 start". "Were 3-1" and
   "is 3-1" stay scores. Tried on every piece of text in this repository
-  (238,000): each change was a team's record.
+  (238,000): each change was a team's record. **That sweep was not enough**: it
+  can only hold sentences somebody already wrote. The owner asked for a second
+  look, and invented ones ("The teams are 1-1 after 90 minutes", "Their lead
+  fell to 2-1", "Tickets are 10-15", "They are 50-50") were all misread. Now
+  the shape needs "they", "we" or a team's name in capitals; those sentences
+  are tests. The whole suite was also run with the switch on.
 - **What was sent** is kept on the audio's own row (`episode_audio.sent`,
   `cache.note_sent`), switch or no switch: `{at, sentences, text}` a call.
 - Not added: Los Angeles. SoFi is already respelled; a respelling nobody has

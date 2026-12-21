@@ -76,6 +76,11 @@ def test_a_label_in_front_of_a_sentence_goes_and_the_sentence_stays():
     ("The Cowboys are now 5-9 and out of it.", "The Cowboys are now five and nine and out of it."),
     ("Dallas fell to 5-9.", "Dallas fell to five and nine."),
     ("Boston improved to 10-3-2 with the win.", "Boston improved to ten, three and two with the win."),
+    ("They're 5-9 this season.", "They're five and nine this season."),
+    ("The Kansas City Chiefs are 9-4 after beating Denver.",
+     "The Kansas City Chiefs are nine and four after beating Denver."),
+    ("Dallas lost again, falling to 5-9.", "Dallas lost again, falling to five and nine."),
+    ("Denver won to improve to 11-3.", "Denver won to improve to eleven and three."),
     ("After a 5-9 start they won.", "After a five and nine start they won."),
 ])
 def test_a_record_is_read_as_one(on, text, said):
@@ -86,6 +91,14 @@ def test_a_record_is_read_as_one(on, text, said):
     "Dallas won 30-23.", "Dallas beat Arsenal 3-1 this season.", "They were 3-1 up.",
     "They are 3-1 up at the half.", "The odds are 5-2.", "It is 3-1.", "A 12-5 run sealed it.",
     "They went on a 12-5 run.", "The vote was 5-4.", "The final scores are 3-1 and 2-0.",
+    # The first version misread every one of these (found in review).
+    "The teams are 1-1 after 90 minutes.", "The sides are 1-1 and heading to extra time.",
+    "Their lead fell to 2-1.", "His odds fell to 5-2.", "Odds fell to 5-2.",
+    "The count moved to 3-2.", "The ratio improved to 3-1.", "They are 50-50 on it.",
+    "They are 50-50.", "The children are 5-9.", "Tickets are 10-15.", "Prices are 20-30 with tax.",
+    "Temperatures are 40-45 on Monday.", "The deficit dropped to 3-2 after the goal.",
+    "The aggregate moved to 4-3.", "Support fell to 45-50.", "Boston are 2-1 after an hour.",
+    "The Reds are 2-1 on aggregate.", "The Reds are 2-1 after an hour.",
     "The justices are 5-4 against.", "They won a 3-1 game.", "The series is 2-2.",
 ])
 def test_a_score_is_still_a_score(on, text):

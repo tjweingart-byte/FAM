@@ -396,20 +396,31 @@ _HOUR_AMPM = re.compile(r"\b(\d{1,2})\s?([ap])\.?\s?m\b\.?", re.I)
 #: "a 12-5 run" as records; they only count as "on the season".
 _RECORD = re.compile(r"\b(\d{1,3})" + _DASH + r"(\d{1,3})(?:" + _DASH + r"(\d{1,3}))?(?=\s+(?:\w+\s+){0,2}?(?:record|mark|in (?:the )?(?:division|conference|league)|on the (?:season|year)))", re.I)
 #: §974: more records, read only with `VOICE_SPEAKABLE_TEXT`. "They are 5-9"
-#: was said "five to nine", a score. Three shapes, each narrow, because a
-#: score read as a record is as wrong: a plural subject that *is* it, and
-#: then the sentence ends or turns ("were 3-1" is a score as often as not);
-#: what a team improved or fell *to*; "a 5-9 start". Never after a word that
-#: takes a score, a count or odds.
-_RECORD_AFTER = re.compile(
-    r"(?:(?P<subject>\b[\w'’]+)\s+are\s+(?:now\s+|just\s+|still\s+)?"
-    r"|\b(?:improv(?:e|es|ed|ing)|f[ae]ll(?:s|en|ing)?|dropp?(?:s|ed|ing)?|mov(?:e|es|ed|ing))\s+to\s+(?:just\s+)?)"
-    r"(?P<a>\d{1,3})[-–](?P<b>\d{1,3})(?:[-–](?P<c>\d{1,3}))?(?![-–\d])"
-    r"(?=\s*(?:[.,;!?]|$)|\s+(?:and|but|with|after|since|this|through|on|at home)\b)")
-_RECORD_START = re.compile(
-    r"(?<=\ba )(?P<a>\d{1,3})[-–](?P<b>\d{1,3})(?:[-–](?P<c>\d{1,3}))?(?=\s+(?:start|team|season)\b)")
-_NOT_A_TEAM = frozenset("odds chances scores results counts votes justices "
-                        "judges lines that it there series sets".split())
+#: was said "five to nine", a score. A score, a range or odds read as a record
+#: is as wrong, so each shape needs a *team*: "they", "we" or a name in
+#: capitals. "The teams are 1-1", "their lead fell to 2-1" and "tickets are
+#: 10-15" have none, and the first version misread all three.
+_FIGURES = r"(?P<a>\d{1,3})[-–](?P<b>\d{1,3})(?:[-–](?P<c>\d{1,3}))?(?![-–\d])"
+#: The sentence ends or turns after a record; after a score comes "up", "down".
+_AFTER_RECORD = (r"(?=\s*(?:[.,;!?]|$)|\s+(?:and|but|with|since|this season|through"
+                 r"|at home|on the (?:road|season|year)"
+                 r"|after (?:beating|losing|winning|falling|dropping|a (?:win|loss|defeat)))\b)")
+_RECORD_SHAPES = (
+    # "They are 5-9", "The Cowboys are now 5-9": a name is never the
+    # sentence's first word alone, where "Tickets" wears a capital too.
+    re.compile(r"(?:\b(?:[Tt]hey|[Ww]e)\s+are|\b(?:They|We|they|we)['’]re"
+               r"|(?<=\w )[A-Z][\w'’]*\s+are)\s+(?:now\s+|just\s+|still\s+)?"
+               + _FIGURES + _AFTER_RECORD),
+    # "Dallas fell to 5-9", "to improve to 10-3", "..., falling to 5-9".
+    re.compile(r"(?:\b(?P<subject>[Tt]hey|[Ww]e|[A-Z][\w'’]*)\s+(?:have\s+|has\s+|had\s+)?"
+               r"(?:improved|fell|fallen|dropped|moved)|\bto improve|,\s+(?:improving|falling|dropping))"
+               r"\s+to\s+(?:just\s+)?" + _FIGURES + _AFTER_RECORD),
+    # "a 5-9 start".
+    re.compile(r"(?<=\ba )" + _FIGURES + r"(?=\s+(?:start|team|season)\b)"),
+)
+#: Sentence openers that fall *to* a figure and are nobody's record.
+_NOT_A_TEAM = frozenset("odds chances scores support approval turnout prices rates "
+                        "temperatures temps lead ratio margin it that this".split())
 
 #: Three numbers in a row that are not a record: "a 1-2-3 inning".
 _TRIPLE = re.compile(r"\b(\d{1,2})-(\d{1,2})-(\d{1,2})\b(?![-\d])")
@@ -577,9 +588,10 @@ def _record(m: re.Match) -> str:
 def _record_words(m: re.Match) -> str:
     """The match with its figures said as a record (§974)."""
     found = m.groupdict()
-    if (found.get("subject") or "").lower() in _NOT_A_TEAM:
-        return m.group(0)
-    parts = [cardinal(int(found[g])) for g in "abc" if found.get(g)]
+    figures = [int(found[g]) for g in "abc" if found.get(g)]
+    if (found.get("subject") or "").lower() in _NOT_A_TEAM or sum(figures) == 100:
+        return m.group(0)                      # "They are 50-50", "60-40"
+    parts = [cardinal(n) for n in figures]
     said = (" and ".join(parts) if len(parts) == 2
             else f"{parts[0]}, {parts[1]} and {parts[2]}")
     return m.group(0)[:m.start("a") - m.start()] + said
@@ -780,8 +792,8 @@ def speakable(text: str) -> str:
         out = _YEAR_RANGE.sub(_year_range, out)
         out = _RECORD.sub(_record, out)
         if strict():
-            out = _RECORD_AFTER.sub(_record_words, out)
-            out = _RECORD_START.sub(_record_words, out)
+            for shape in _RECORD_SHAPES:
+                out = shape.sub(_record_words, out)
         out = _TRIPLE.sub(_triple, out)
         out = _PAIR.sub(_pair, out)
         out = _SLASH.sub(_slash, out)
