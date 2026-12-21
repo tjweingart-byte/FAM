@@ -58439,6 +58439,11 @@ a result that is exactly 100% everywhere is the harness.
 
 Tests: `tests/test_voice_measure_973.py` (29).
 
+**A test that expired.** `test_stock_store_902.py::test_sports_boot_read_takes_no_stock_rows`
+wrote a row dated 2026-12-11 and read it back by the real clock, so once the
+row's keep time ran out (2026-12-21) it failed everywhere, `Main` included. It
+now reads at its own `NOW`; what it asserts is unchanged.
+
 **Not verified here:** nobody listened. The takes in the report are in
 Chatterbox's own built-in voice on a CPU, one draw each, not FAM's voices.
 The ten-episode baseline is owed: it needs production's store (the command is
