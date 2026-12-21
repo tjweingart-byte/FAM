@@ -97,6 +97,21 @@ cannot sit far from their own middle, and short takes vary more by nature.
 The pitch range did not change with the cut. This supports testing Packet 2;
 it does not settle it. Other settings were not run (Packet 5).
 
+## Packet 1: built, switched off (§974)
+
+`VOICE_SPEAKABLE_TEXT=1` turns on two things. A script's part name typed as a
+sentence is not said, captioned or kept ("Angle: Dallas is back." keeps its
+sentence). A record is read as a record: "They are 5-9", "fell to 5-9", "a 5-9
+start". A singular one ("Dallas is 5-9") is still read as a score: "the game
+is 3-1" has the same shape.
+
+Always on, and silent: the exact text of every call to the voice is kept with
+its audio, and `voice_measure.py --kept` uses it.
+
+Still to do for the packet's acceptance: twenty episodes made with the switch
+on, none with a label in it, and the owner's ear. Audio already kept with a
+label in it stays as it is until it expires.
+
 ## The tools
 
 | | |

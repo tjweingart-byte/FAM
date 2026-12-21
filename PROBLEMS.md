@@ -58448,3 +58448,42 @@ now reads at its own `NOW`; what it asserts is unchanged.
 Chatterbox's own built-in voice on a CPU, one draw each, not FAM's voices.
 The ten-episode baseline is owed: it needs production's store (the command is
 in the report). The simulation has one listener.
+
+## 974. Only speakable text reaches the voice: Packet 1 of the voice plan (2026-12-21)
+
+The owner: "start Packet 1". Phase 0 (§973) found the text rules mostly
+built, so this is the gap. **Behind `VOICE_SPEAKABLE_TEXT`, off**: whether
+"The angle." is a label or copy is still the owner's to confirm, and the plan
+puts every audible change behind a switch until it is heard.
+
+- **Labels.** `spoken_text.without_label` knows a script's part names, as a
+  whole sentence, and "Lede:", "Nut graf:" and "Angle:" in front of one.
+  "The end.", "The lead." and "The hook." may be a story's own words and are
+  left. `pipeline._without_labels` applies it where every sentence passes, new
+  or kept, before the captions, the word count and the cache; a label that
+  opened a section hands its pause to the next sentence. Each is recorded.
+- **Records.** "They are 5-9" was "five to nine". Now a plural subject with
+  "are", what a team fell or improved *to*, and "a 5-9 start". "Were 3-1" and
+  "is 3-1" stay scores. Tried on every piece of text in this repository
+  (238,000): each change was a team's record.
+- **What was sent** is kept on the audio's own row (`episode_audio.sent`,
+  `cache.note_sent`), switch or no switch: `{at, sentences, text}` a call.
+- Not added: Los Angeles. SoFi is already respelled; a respelling nobody has
+  heard a need for makes a name worse (§677).
+
+**A trap avoided.** Kept audio plays only if its words are the start of its
+script's (`_other_words`, §868). A script kept earlier holds the label its new
+audio does not, so every play would have been voiced again. Both sides are now
+compared without labels.
+
+**Found, not fixed: the same trap is already open for §929.** `_kept_close`
+cuts the body and keeps the close, so that audio is *not* the start of the
+script: `_other_words` refuses it, `get_audio` answers None, and the episode
+is voiced again on every play. Reproduced on `SqliteScriptCache`. It costs GPU
+time and a wait where a replay would be instant. How often is unknown: the
+"voiced from other words" warning in production's log counts it.
+
+Tests: `tests/test_speakable_text_974.py`.
+
+**Not verified here:** nobody has heard it, and no real writer was run (no
+key), so the twenty episodes the plan asks for are owed.

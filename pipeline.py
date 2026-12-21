@@ -44,6 +44,7 @@ import audio_store
 import live_captions
 import provenance as provenance_mod
 from pronunciation import respell
+import spoken_text
 from spoken_text import residue as _voice_residue, speakable
 from script_buffer import ASSEMBLER_TICK, ScriptBuffer
 from script_generator import (EpisodePlan, ScriptGenerator, ScriptNotes, count_words, starts_section,
@@ -404,6 +405,39 @@ def _finished_in_background(task: "asyncio.Future") -> None:
             f"{type(exc).__name__}: {exc}"[:300], "", pipeline_errors.NOTICE)
 
 
+async def _without_labels(sentences, stats=None) -> AsyncIterator:
+    """The stream without a script's own part names (§974, "The angle."): the
+    one place every sentence passes on its way to the voice, a new script's
+    and a kept one's alike. Here and not in `speakable`, because a sentence
+    that is not said must not be captioned, counted or kept either. A label
+    that opened a section hands that on (`SectionStart`), so its pause stays.
+    Each is recorded: a writer that types them is a fault to see. A `Repair`
+    passes untouched."""
+    from script_generator import SectionStart
+
+    opens = False
+    try:
+        async for sentence in sentences:
+            if not isinstance(sentence, str):
+                yield sentence
+                continue
+            opens = opens or starts_section(sentence)
+            said = spoken_text.without_label(sentence)
+            if said != sentence:
+                pipeline_errors.record(
+                    "voice", "a script's label was kept from the voice",
+                    sentence[:200], getattr(stats, "query", ""),
+                    pipeline_errors.NOTICE)
+            if not said:
+                continue
+            yield SectionStart(said) if opens else said
+            opens = False
+    finally:
+        close = getattr(sentences, "aclose", None)
+        if close is not None:
+            await close()
+
+
 async def _replay(sentences: list[str]) -> AsyncIterator[str]:
     """Feed a cached script back through the normal speaking path."""
     for sentence in sentences:
@@ -438,6 +472,10 @@ class GenerationStats:
     register: Optional[str] = None
     #: The episode's notes while it is written, for its category.
     register_notes: object = field(default=None, repr=False, compare=False)
+    #: Exactly what the voice was sent, a call at a time (§974): `{"at":
+    #: seconds, "sentences": how many, "text": as sent}`. Kept with the audio,
+    #: so a bad take is traced to its words without guessing.
+    sent: list = field(default_factory=list, repr=False, compare=False)
     #: This episode's pace, chunk by chunk (`pace_level`, 11.12 notes).
     pace_leveller: Any = field(default=None, repr=False, compare=False)
     #: Always 0 (§921): the top-up was deleted - filler by another name,
@@ -1053,6 +1091,8 @@ class PodcastPipeline:
         # is counted, so the caption panel follows the voice rather than
         # estimating it (§127).
         starts = _sentence_starts(fit.spoken, pace.elapsed, audio_seconds)
+        stats.sent.append({"at": round(pace.elapsed, 2),
+                           "sentences": len(fit.spoken), "text": voiced})
         pace.observe(len(pcm) + len(gap), fit.words)
         stats.sentences += len(fit.spoken)
         stats.words += fit.words
@@ -1351,6 +1391,7 @@ class PodcastPipeline:
         stats.marks.add_chunk(sentence, 1, tts_done - synth_seconds, tts_done,
                               pcm_duration(len(pcm), self.engine.sample_rate))
         start = pace.elapsed
+        stats.sent.append({"at": round(start, 2), "sentences": 1, "text": voiced})
         pace.observe(len(pcm) + len(gap), words)
         stats.sentences += 1
         stats.words += words
@@ -1429,6 +1470,8 @@ class PodcastPipeline:
         one chunk.
         """
         marks = stats.marks if stats is not None else None
+        if spoken_text.strict():
+            sentences = _without_labels(sentences, stats)
         if not self._phase6():
             return self._start(sentences, marks, completion_mark,
                                first_sentence_mark)
@@ -1901,6 +1944,10 @@ class PodcastPipeline:
                 stats.audio = "kept"
                 log.info("kept %.1fs of audio for %s", pcm_duration(
                     len(pcm), self.engine.sample_rate), stats.audio_key[:12])
+                note = getattr(self.cache, "note_sent", None)
+                if note is not None:
+                    await asyncio.to_thread(note, stats.audio_key,
+                                            self._audio_voice(), list(stats.sent))
         except Exception:
             log.exception("could not keep this episode's audio; continuing")
 

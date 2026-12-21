@@ -402,10 +402,15 @@ def from_kept(want: int, days: float) -> list:
                 continue
             x = from_pcm(audio_codec.decode(codec, bytes(blob), int(rate), int(frames or 0)))
             said_, at = json.loads(sentences), json.loads(starts)
+            count, sent = len(said_), store.sent(key, voice)
+            if sent:                      # what the voice was given, exactly (§974)
+                said_, at = [s["text"] for s in sent], [s["at"] for s in sent]
             entry = known[key]
             report = finished(x, int(rate), said_, at, name=f"{key[:12]}-{voice or 'house'}",
                               voice=voice, title=entry.get("title") or entry.get("query"),
                               origin=entry.get("origin"), category=entry.get("category_node"))
+            report["sentences"] = count
+            report["sentences_a_take"] = round(count / max(1, report["takes"]), 2)
             out.append((report, [(c, int(rate), t) for c, t, _ in takes_of(x, int(rate), said_, at)]))
     return out
 
