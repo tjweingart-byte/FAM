@@ -2779,7 +2779,7 @@
   > Start listening gathers the picks into the button on the same frame
   > the wordmark's hand-off starts.
 <!-- rule:speed-pitch -->
-> **Current (PROBLEMS.md §925):** a bank voice may have its own playback speed (`voice_speed` in `episode_length_config.json`, empty and so off until the owner has heard it): the same WSOLA stretch, multiplied into the pace leveller's correction and applied once, clamped to 0.75-1.35. The listener's speed control is unchanged.
+> **Current (PROBLEMS.md §925, §973):** a bank voice may have its own playback speed (`voice_speed` in `episode_length_config.json`, set only once the owner has heard it): the same WSOLA stretch, multiplied into the pace leveller's correction and applied once, clamped to 0.75-1.35. The listener's speed control is unchanged. Since 12.21 ellie plays at 1.22 (heard, "sounds great"); sinco was heard at 0.87, rejected, and stays as voiced - its episodes may run a little short, which the owner accepts.
 - **A speed change must not change the voice.** *(§95, `fam-audio.js`.)*
   `playbackRate` on a buffer source resamples, so 1.5x came back a fifth
   higher - the wrong trade on a voice this project spent a year choosing. The

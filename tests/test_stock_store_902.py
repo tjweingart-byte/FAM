@@ -125,5 +125,5 @@ def test_markets_do_not_wait_on_the_matchup_pages(monkeypatch):
 def test_sports_boot_read_takes_no_stock_rows(atlas):
     live_sources.remember_history("BA", _closes(), NOW)
     matchup_store.flush()
-    assert matchup_store.load_all() == []
-    assert len(matchup_store.load_all(kinds=matchup_store.MARKET_KINDS)) == 1
+    assert matchup_store.load_all(now=NOW) == []
+    assert len(matchup_store.load_all(now=NOW, kinds=matchup_store.MARKET_KINDS)) == 1
