@@ -58759,7 +58759,8 @@ providers:
   gate. The pieces are now joined as the recogniser means them.
 - "They will record a new record" is written the same whichever way it is
   said. Those five sentences are left out of the score and put on the page.
-- A take with its last 7% cut off is caught, and the whole one is not.
+- A take with its last 7% cut off is caught. "By then" heard as "my man" was
+  called cut too; an ending is cut only when little was said in its place.
 - In the tests `pipeline` and `config` hold different settings objects, so
   FAM's best arm ran with its packets off and said they were on. Every copy is
   switched now.

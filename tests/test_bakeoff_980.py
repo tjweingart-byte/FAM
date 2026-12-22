@@ -297,7 +297,10 @@ def test_an_ending_cut_off_is_caught_and_a_misheard_name_is_not_one():
     item = {"id": "x", "sections": ["The race ended early because the rain came and nobody could see Verstappen."]}
     text = corpus.spoken(item)
     assert measure.said_right(item, text, _heard("The race ended early because the rain came and"))["cut"]
-    assert not measure.said_right(item, text, _heard(text.replace("Verstappen", "for stopping")))["cut"]
+    assert measure.said_right(item, text, _heard(text.replace(" Verstappen.", "")))["cut"]
+    for misheard in ("could see for stopping", "could seafood stop in"):
+        assert not measure.said_right(item, text, _heard(
+            text.replace("could see Verstappen", misheard)))["cut"], misheard
 
 
 def test_a_stall_is_what_a_listener_would_have_waited():

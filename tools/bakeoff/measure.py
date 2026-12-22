@@ -81,6 +81,16 @@ def aligned(asked: list, heard: list) -> tuple:
     return how, errors
 
 
+def cut_off(asked: list, heard: list) -> bool:
+    """Is the ending missing? Past the last words that match, less than half
+    as much was said as was asked for. "My man" for "by then" is misheard, or
+    mumbled, and counts as wrong words: nothing was cut."""
+    blocks = SequenceMatcher(None, asked, heard, autojunk=False).get_matching_blocks()
+    i, k = max(((b.a + b.size, b.b + b.size) for b in blocks if b.size), default=(0, 0))
+    left = len("".join(asked[i:]))
+    return left > 0 and len("".join(heard[k:])) * 2 < left
+
+
 def _figures(asked: list) -> list:
     """Index lists, one a figure: a run of number words and its unit. "One"
     alone is a word, not a figure."""
@@ -111,12 +121,10 @@ def said_right(item: dict, text: str, heard: list) -> dict:
     bad_figures = [" ".join(asked[i] for i in f) for f in figures
                    if any(how[i] != "right" for i in f)]
     bad_names = [asked[n[0]] for n in names if how[n[0]] == "wrong"]
-    tail = how[-5:]
     return {"wer": round(errors / max(1, len(asked)), 4), "words": len(asked),
             "key": len(figures) + len(names), "key_wrong": len(bad_figures) + len(bad_names),
             "wrong": bad_figures + bad_names,
-            # The last five words. One misheard name is not an ending cut off.
-            "cut": tail.count("wrong") >= 3 or tail[-2:] == ["wrong", "wrong"]}
+            "cut": cut_off(asked, got)}
 
 
 def thirds(x: np.ndarray, rate: int, heard: list) -> dict:
