@@ -210,7 +210,9 @@ the three passages weighted equally:
   track"). It cannot be said from here whether the voice slurred them or the
   recogniser misheard; with the word check on, each would be read again.
 - **The word check needs a rebuilt worker** with
-  `--build-arg VOICE_TRANSCRIBER=openai/whisper-small.en`, about 1 GB more. The
+  `VOICE_TRANSCRIBER=openai/whisper-small.en`, about 1 GB more. RunPod builds
+  from `Main` with no arguments, so that is the ARG's default in
+  `Dockerfile.voice`: a one-line change once the gate is wanted. The
   retakes need any worker built from this commit. An older one ignores the seed;
   the gate notices and stops asking.
 - **Not met yet**: the plan's acceptance is 20 real episodes in FAM's voices.
