@@ -396,6 +396,8 @@ class RemoteChatterboxEngine(TTSEngine):
     voice_unconfirmed: bool = False
     #: An episode's register goes on the wire (§792).
     takes_generation = True
+    #: So do a seed and a request for the words heard (§978, `ask`).
+    takes_ask = True
     #: When a worker last spoke without echoing the register it was sent: it
     #: predates the field, so the words were read at today's settings.
     _generation_ignored_at: float = 0.0
@@ -851,7 +853,7 @@ class RemoteChatterboxEngine(TTSEngine):
     # -- synthesis ---------------------------------------------------------
 
     async def synth(self, text: str, wpm: float, voice: str | None = None,
-                    generation: dict | None = None) -> bytes:
+                    generation: dict | None = None, ask: dict | None = None) -> bytes:
         """`wpm` is accepted and ignored - Chatterbox has no rate control.
 
         Same as the in-process engine, and for the same reason: length is held
@@ -866,16 +868,22 @@ class RemoteChatterboxEngine(TTSEngine):
         `generation_ignored` says the register was not honoured - the
         pipeline stops asking, rather than keep audio half one and half the
         other.
+
+        `ask` (§978) is the take gate's: `seed` to read from, `transcribe` to
+        have the words written down. What came of it is put back in the same
+        dict - `seed_used` (absent: the worker is older than the field and read
+        from its own seed), and `transcript` or `transcript_error`.
         """
+        extra = {"generation": dict(generation)} if generation else {}
+        extra.update({k: v for k, v in (ask or {}).items()
+                      if k in ("seed", "transcribe") and v is not None and v is not False})
         config = self.config()
         endpoint = await self._endpoint(config)
         if not endpoint.url:
             raise RemoteVoiceError(
                 f"remote voice is not configured: {config.problem()}")
 
-        payload = self._payload(text, config, voice)
-        if generation:
-            payload["generation"] = dict(generation)
+        payload = dict(self._payload(text, config, voice), **extra)
         started = time.monotonic()
         gate, lane, pod = self._semaphore(config.concurrency), "", endpoint
         if (voice_lanes.enabled() and not voice_lanes.is_pod(endpoint)
@@ -913,10 +921,8 @@ class RemoteChatterboxEngine(TTSEngine):
                     if (voice_bank.MISSING_MARKER not in str(exc)
                             or "reference" in payload):
                         raise
-                    payload = self._payload(text, config, voice,
-                                            with_recording=True)
-                    if generation:
-                        payload["generation"] = dict(generation)
+                    payload = dict(self._payload(text, config, voice,
+                                                 with_recording=True), **extra)
                     output = await self._speak(payload, config, endpoint)
                     self._refuse_other_voice(payload, output, endpoint)
             except RemoteVoiceError as exc:
@@ -970,6 +976,11 @@ class RemoteChatterboxEngine(TTSEngine):
                             "(an image from before §790); today's settings "
                             "were spoken", endpoint.url)
             type(self)._generation_ignored_at = time.monotonic()
+        if ask is not None and isinstance(output, dict):
+            ask.update({mine: output[theirs] for mine, theirs in
+                        (("seed_used", "seed"), ("transcript", "transcript"),
+                         ("transcript_error", "transcript_error"))
+                        if output.get(theirs) is not None})
         elapsed = time.monotonic() - started
         seconds = len(pcm) / float(config.sample_rate * settings.sample_width or 1)
         log.debug("remote voice: %d words -> %.1fs audio in %.2fs (%.1fx realtime)",

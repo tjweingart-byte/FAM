@@ -171,6 +171,55 @@ word. The same 48 takes (built-in voice) joined each way, 39 joins:
   gets its 0.50 s too. Scripts kept before this have none until rewritten.
 - To hear: /admin's Pauses card, "New, not on".
 
+## Packet 4: built, switched off (§978)
+
+`VOICE_GATE` holds every take against the ones before it in its episode. One
+that is more than 1.5 semitones off in pitch, further off in pace than levelling
+can bring back, has wrong words, or carries a stray sound at either end is read
+again from another seed, twice at most (`VOICE_GATE_RETAKES`). The one with the
+least wrong is used, and an episode that had to keep a failing take is on
+/admin. `ahead` does this only when nobody is listening; `all` does it on a tap
+too, but only while the audio in hand outlasts the retake, so never for the
+first take.
+
+90 takes of passages A, B and C, a thought at a time, three draws of each
+(built-in voice). The gate rows play every order the draws could have come in,
+the three passages weighted equally:
+
+| | Takes read again | Extra voicing | Within 1.5 semitones | Within 10% pace |
+|---|---|---|---|---|
+| Today's seeds, no gate | 0 | 0 | 74% | 92% |
+| One retake | 31% fail | 23% | 89% | 92% |
+| **Two retakes** | 31% fail | 36% | **95%** | 93% |
+| One seed an episode, no gate | 0 | 0 | 71% | 99% |
+| Temperature 0.6, no gate | 0 | 0 | 80% | 95% |
+| Temperature 0.6, two retakes | 24% fail | 34% | 100% | 93% |
+
+- **One seed per episode does nothing for pitch** (71% against 74%, inside the
+  noise). The same seed with different words is a different performance.
+  `VOICE_SEED=episode` exists and is recorded with the audio; not recommended.
+- **Temperature 0.6 may help a little** (24 of 30 takes against 22: also inside
+  the noise), and its pitch range is no narrower. Whether it is duller is for
+  the ear: "Variety" on /admin's "How much feeling" card.
+- **Cost of two retakes**: about a third more GPU time. Audio is made ahead only
+  on an always-on worker that is idle (`voice_ahead.py`), so there it adds no
+  bill: about a quarter fewer episodes are made ahead in the same idle time. For
+  an episode finished after its listener left, about 0.2 cents, in the ledger.
+- **The plan's pop check fails nothing.** It marked 24 of the 48 earlier takes, and
+  clean recordings of a person too. Pops are counted, not acted on.
+- **Words**: nothing missing or said twice in any of the 90. In 7 the recogniser
+  heard one word as another ("felt" as "installed", "Half the track" as "Off the
+  track"). It cannot be said from here whether the voice slurred them or the
+  recogniser misheard; with the word check on, each would be read again.
+- **The word check needs a rebuilt worker** with
+  `VOICE_TRANSCRIBER=openai/whisper-small.en`, about 1 GB more. RunPod builds
+  from `Main` with no arguments, so that is the ARG's default in
+  `Dockerfile.voice`: a one-line change once the gate is wanted. The
+  retakes need any worker built from this commit. An older one ignores the seed;
+  the gate notices and stops asking.
+- **Not met yet**: the plan's acceptance is 20 real episodes in FAM's voices.
+  `voice_measure.py --kept` prints what the gate did to each.
+
 ## The tools
 
 | | |
@@ -205,8 +254,7 @@ few minutes of the voice worker.
   respelling that is not needed makes a name worse).
 - **Packet 2**: built both ways, see above.
 - **Packet 3**: built, see above.
-- **Packet 4**: a seed per episode is possible. Extend the retakes that exist
-  rather than add a second gate, and allow for the short-take effect above.
+- **Packet 4**: built, see above.
 - **Packets 5, 6, 8**: as written. A 25-word limit and section limits exist.
 - **Packet 7**: possible today. **No reference has a rights record in this
   repository**, so the written permission comes first.
@@ -217,7 +265,8 @@ few minutes of the voice worker.
 1. ~~Is "The angle." a leaked label?~~ Yes (2026-12-21).
 2. Was 1.2x your own setting? (It is not a default.)
 3. How much longer may a tap wait for better sound? Suggested: none.
-4. How many retakes per chunk? Suggested: one on a tap, two ahead of time.
+4. ~~Does the gate run on a tap, or only for audio made ahead?~~ Ahead only
+   (2026-12-22): `VOICE_GATE=ahead`, two retakes, once it has been heard.
 5. Is recording a purpose-made voice on the table now?
 6. The loudness target, at Packet 8.
 7. The everyday setting, after Packet 5.

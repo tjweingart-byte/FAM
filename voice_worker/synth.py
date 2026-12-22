@@ -159,12 +159,24 @@ async def synthesise(payload: dict) -> dict:
         except ValueError as exc:
             raise WorkerError(f"generation: {exc}") from exc
 
+    # The seed to read from (§978): one for a whole episode, or another draw
+    # of a take that did not match. Echoed, as `generation` is, so the app can
+    # tell a worker built before it, which would hand back the same take.
+    ask = None
+    if payload.get("seed") is not None:
+        try:
+            ask = {"seed": int(payload["seed"]) & 0x7FFFFFFF}
+        except (TypeError, ValueError) as exc:
+            raise WorkerError(f"seed: {payload['seed']!r} is not a whole number") from exc
+
     engine = ChatterboxEngine()
     started = time.monotonic()
     try:
         extra = {"voice_sha": voice_sha} if voice_sha else {}
         if generation:
             extra["generation"] = payload["generation"]
+        if ask:
+            extra["ask"] = ask
         pcm = await engine.synth(text, wpm=0.0, voice=voice, **extra)
     except TTSUnavailable as exc:
         raise WorkerError(str(exc)) from exc
@@ -203,6 +215,10 @@ async def synthesise(payload: dict) -> dict:
     if generation:
         reply["generation"] = {name: generation[name]
                                for name in payload["generation"]}
+    if ask:
+        reply["seed"] = ask["seed"]
+    if payload.get("transcribe"):
+        reply.update(await write_down(pcm, int(rate)))
     if payload.get("hear"):
         reply.update(await hear(pcm, int(rate)))
     return reply
@@ -235,6 +251,23 @@ async def hear(pcm: bytes, rate: int) -> dict:
         log.exception("hearing failed")
         return {"heard_error": f"{type(exc).__name__}: {exc}"}
     return {"heard": heard, "heard_by": hearing.MODEL}
+
+
+async def write_down(pcm: bytes, rate: int) -> dict:
+    """The words heard in the audio just made (§978), or why there are none.
+    Never raised: the audio was made, and is what was asked for."""
+    import asyncio
+
+    from voice_worker import transcribe
+
+    ready, detail = transcribe.available()
+    if not ready:
+        return {"transcript_error": detail}
+    try:
+        return {"transcript": await asyncio.to_thread(transcribe.write_down, pcm, rate)}
+    except Exception as exc:  # noqa: BLE001 - phrased for the app's log
+        log.exception("transcribing failed")
+        return {"transcript_error": f"{type(exc).__name__}: {exc}"}
 
 
 async def _load() -> int:

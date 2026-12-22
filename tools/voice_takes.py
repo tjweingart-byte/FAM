@@ -76,7 +76,7 @@ def cut(sections: list, how: str) -> list:
 class BuiltIn:
     """Chatterbox here, in the voice its weights come with."""
 
-    def __init__(self, seed: str = "words") -> None:
+    def __init__(self, seed: str = "words", temperature: float = 0.0) -> None:
         import perth
         from chatterbox.tts import ChatterboxTTS
         import torch
@@ -84,6 +84,7 @@ class BuiltIn:
         if getattr(perth, "PerthImplicitWatermarker", None) is None:
             raise SystemExit("perth's watermarker did not load: pip install 'setuptools<82'")
         device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.temperature = temperature
         self.model, self.seed = ChatterboxTTS.from_pretrained(device=device), seed
 
     async def say(self, text: str, voice: str, generation: dict) -> tuple:
@@ -91,9 +92,12 @@ class BuiltIn:
         import tts
 
         settings = tts.generation_with(generation)
+        if self.temperature:
+            settings["temperature"] = self.temperature
         # An episode's seed is the voice and the words (§176); `one` is the
         # plan's Packet 4, the same seed for every take of an episode.
-        torch.manual_seed(tts.chunk_seed("built-in", text) if self.seed == "words" else 973)
+        torch.manual_seed(tts.chunk_seed("built-in", text) if self.seed == "words"
+                          else tts.chunk_seed("built-in", "episode", self.seed))
         with torch.inference_mode():
             wav = self.model.generate(text, **settings)
         return tts.pcm_from_float(wav.squeeze(0).cpu().numpy()), int(self.model.sr)
@@ -205,8 +209,11 @@ def main(argv=None) -> int:
     parser.add_argument("--setting", action="append", type=_setting)
     parser.add_argument("--passage", action="append", help="A, B or C")
     parser.add_argument("--built-in", action="store_true")
-    parser.add_argument("--seed", choices=("words", "one"), default="words",
-                        help="--built-in only: a seed per text, as an episode, or one for all")
+    parser.add_argument("--seed", default="words",
+                        help="--built-in only: `words`, a seed per text as today, or any other"
+                             " word: one seed for every take")
+    parser.add_argument("--temperature", type=float, default=0.0, help="--built-in only")
+    parser.add_argument("--tag", default="", help="added to the folder's name")
     parser.add_argument("--rejoin", type=Path, help="takes already made: join them as VOICE_SEAMS would")
     parser.add_argument("--bed", type=float, default=0.0, help="with --rejoin: room tone, dBFS, as -65")
     args = parser.parse_args(argv)
@@ -217,14 +224,14 @@ def main(argv=None) -> int:
 
     now = (tts.CHATTERBOX_GENERATION["exaggeration"], tts.CHATTERBOX_GENERATION["cfg_weight"])
     if args.built_in:
-        speaker, voices = BuiltIn(args.seed), [""]
+        speaker, voices = BuiltIn(args.seed, args.temperature), [""]
     else:
         import expression_trial
 
         speaker, voices = Production(), [expression_trial.voice_for(v) for v in args.voice or [""]]
     asyncio.run(make(speaker, args.out, voices, args.cut or ["alone", "thought"],
                      args.setting or [now], args.passage or [],
-                     "" if args.seed == "words" else "one-seed"))
+                     args.tag or ("" if args.seed == "words" else "one-seed")))
     return 0
 
 

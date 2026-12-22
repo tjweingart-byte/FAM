@@ -23,7 +23,8 @@ writing note are still off.
 press **Hear them**: the same words at today's setting and the
 `expression_trial.STEPS` that differ from it - the old neutral 0.5/0.5,
 0.65/0.4, 0.75/0.3 and 0.9/0.3 - plus any two numbers of your own inside
-`tts.GENERATION_BOUNDS` (exaggeration 0.25-1.5, cfg_weight 0-1). Each
+`tts.GENERATION_BOUNDS` (exaggeration 0.25-1.5, cfg_weight 0-1). "Variety"
+says every take in the run at a calmer temperature (0.8 today, §978). Each
 passage comes **as written** (a house example) and **for the voice** (the
 same facts in shorter sentences with a question in the middle), so the
 writing lever can be heard too. A take is cut, respelled, seeded and

@@ -10,6 +10,13 @@
 ## Open problems, in the order they hurt
 
 <!-- rule:op-voice -->
+> **Current (PROBLEMS.md §978):** two switches, both off, change how a take is
+> seeded. `VOICE_SEED=episode` reads a whole episode from one seed (measured: no
+> better). `VOICE_GATE=ahead|all` holds each take against its episode's others
+> (`take_gate.py`) and reads a failing one again from another seed, twice at
+> most, never at the cost of silence. Off, a chunk is seeded from voice + words
+> as below.
+
 1. **Voice quality — answered, and unheard.** **Chatterbox is the production
    voice and the only one.** Piper is gone: engine class, configuration,
    `piper-tts` dependency, `setup_voices.py` and the interim slot itself. It

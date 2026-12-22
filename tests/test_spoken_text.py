@@ -70,15 +70,19 @@ def test_the_voice_is_handed_speakable_text():
     """Every synthesis call in the pipeline goes through `speakable`, and only
     the voice's input - the captions and the cache keep the digits."""
     source = inspect.getsource(pipeline)
-    # §609: the speaking paths call `self._synth`, which alone calls the engine.
+    # §609: `self._synth` alone calls the engine. §978: `_matched` alone calls
+    # `_synth`, and only with the text the speaking paths made speakable.
     calls = [line for line in source.splitlines() if "self._synth(" in line]
-    assert calls and all("speakable(" in line for line in calls)
+    assert calls and all("self._synth(voiced, " in line for line in calls)
+    made = [line for line in source.splitlines() if line.strip().startswith("voiced = ")]
+    spoken = source.count("await self._matched(voiced, ")
+    assert spoken and len(made) == spoken and all("speakable(" in line for line in made)
     engine = [line for line in source.splitlines() if "self.engine.synth(" in line]
     # Both inside `_synth`: today's call, and the same call carrying an
     # episode's register (§792).
     assert engine == [
         "                pcm = await self.engine.synth(text, wpm, self.voice,",
-        "            return await self.engine.synth(text, wpm, self.voice)"]
+        "            return await self.engine.synth(text, wpm, self.voice, **asked)"]
 
 
 def test_a_device_is_told_whether_it_may_keep_the_audio():
