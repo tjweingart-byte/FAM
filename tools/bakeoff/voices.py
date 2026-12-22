@@ -106,6 +106,7 @@ class Hosted:
     per_million = 0.0
     limit = 0                        # characters in one request; 0: none stated
     voices: dict = {}
+    header = 44                      # bytes before the sound: 0 where it is raw samples
 
     def __init__(self, voices: Optional[dict] = None, model: str = "",
                  client: Optional[httpx.Client] = None) -> None:
@@ -189,12 +190,16 @@ class Hosted:
                         piece = piece[piece.find(b"data") + 8:]
                     data += piece
                     # A header is not sound.
-                    if len(data) > 44:
+                    if len(data) > self.header:
                         now = (time.perf_counter() - started) * 1000
                         take.first_ms = take.first_ms or now
-                        take.arrivals.append([round(now, 1), len(take.pcm) + len(data) - 44])
+                        take.arrivals.append([round(now, 1), len(take.pcm) + len(data) - self.header])
                 if take.billed_from == "reported":
                     take.billed = before + self._reported
+            if not self.header:
+                if not data:
+                    raise VoiceError("no audio came back")
+                return bytes(data[:len(data) // 2 * 2]), RATE
             return read_wav(bytes(data))
         raise VoiceError("still told to slow down after four tries")
 
@@ -282,6 +287,7 @@ class ElevenLabs(Hosted):
     arm, name, model = "A5", "ElevenLabs v4 Turbo", "eleven_v4_turbo"
     host, key_env, per_million = "api.elevenlabs.io", "ELEVENLABS_API_KEY", 40.0
     limit = 2000                     # "keep the total ... at or below 2,000"
+    header = 0                       # only the request that does not stream offers WAV
     voices = {"ellie": "", "sinco": ""}
 
     def headers(self):
@@ -292,7 +298,7 @@ class ElevenLabs(Hosted):
 
     def request(self, text, voice, run):
         return {"url": f"https://{self.host}/v1/text-to-dialogue/stream",
-                "params": {"output_format": f"wav_{RATE}"}, "headers": self.headers(),
+                "params": {"output_format": f"pcm_{RATE}"}, "headers": self.headers(),
                 "json": {"inputs": [{"text": text, "voice_id": voice}], "model_id": self.model,
                          "language_code": "en", "seed": run, "apply_text_normalization": "off"}}
 

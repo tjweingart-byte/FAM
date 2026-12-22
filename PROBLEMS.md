@@ -58763,6 +58763,8 @@ providers:
 - In the tests `pipeline` and `config` hold different settings objects, so
   FAM's best arm ran with its packets off and said they were on. Every copy is
   switched now.
+- ElevenLabs' streaming request has no WAV output, only raw samples; the
+  adapter asked for WAV and would have been refused on the first paid call.
 - A link written from memory led to a page its provider calls deprecated.
   Every link was then opened.
 

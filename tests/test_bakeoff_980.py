@@ -155,11 +155,14 @@ def test_alibabas_own_count_is_the_bill_and_its_last_one_only():
 
 
 def test_elevenlabs_is_cut_at_its_limit_between_sections_and_loses_no_word():
-    pcm, wav = _wav()
+    pcm, _ = _wav()
     seen = []
+
+    def answer(r):                     # its stream has raw samples and no WAV
+        ok = r.url.params["output_format"] == "pcm_24000"
+        return httpx.Response(200, content=pcm) if ok else httpx.Response(422)
     text = "\n\n".join(["A sentence of words. " * 45] * 4).strip()
-    take = V.ElevenLabs({"ellie": "v"}, client=_client(
-        lambda r: httpx.Response(200, content=wav), seen)).say(text, "ellie")
+    take = V.ElevenLabs({"ellie": "v"}, client=_client(answer, seen)).say(text, "ellie")
     sent = [json.loads(r.content)["inputs"][0]["text"] for r in seen]
     assert len(sent) == 2 and all(len(s) <= 2000 for s in sent)
     assert " ".join(sent).split() == text.split()
