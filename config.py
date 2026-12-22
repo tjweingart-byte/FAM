@@ -2785,6 +2785,23 @@ class Settings:
     seam_gap: float = field(default_factory=lambda: _env_float("SEAM_GAP", 0.30))
     seam_section_gap: float = field(
         default_factory=lambda: _env_float("SEAM_SECTION_GAP", 0.50))
+    # Does each take sound like the rest of its episode (§978, Packet 4,
+    # `take_gate.py`)? `off`; `ahead`: judged only while nobody is listening
+    # (voiced ahead, or finished in the background); `all`: on a tap too,
+    # where a take is made again only while the audio in hand outlasts it. A
+    # failing take is read again `VOICE_GATE_RETAKES` times at most.
+    # **Off until the owner has decided which, and heard it.**
+    voice_gate: str = field(
+        default_factory=lambda: (lambda v: v if v in ("ahead", "all") else "off")(
+            os.environ.get("VOICE_GATE", "").strip().lower()))
+    voice_gate_retakes: int = field(
+        default_factory=lambda: max(0, _env_int("VOICE_GATE_RETAKES", 2)))
+    # What a take is seeded from (§978). `words`: the voice and the text, so a
+    # sentence is always the same reading (§176). `episode`: one seed for every
+    # take of an episode. Anything else is `words`.
+    voice_seed: str = field(
+        default_factory=lambda: "episode" if os.environ.get(
+            "VOICE_SEED", "").strip().lower() == "episode" else "words")
     # An episode that came out short or lost its close is continued at the
     # tap, once, from what was said and the same material (PROBLEMS.md
     # §903): the writer's own request with the heard script after it, read

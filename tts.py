@@ -354,16 +354,19 @@ CHATTERBOX_GENERATION = {
 #: decide how much feeling a reading carries (/admin's "How much feeling",
 #: `expression_trial.py`). Chatterbox's own demo offers exaggeration from
 #: 0.25 to 2 and its guidance for expressive speech is about 0.7 with
-#: `cfg_weight` near 0.3; past 1.5 it stops being a reading. Nothing else
-#: in `CHATTERBOX_GENERATION` can be asked for, and an episode never asks.
-GENERATION_BOUNDS = {"exaggeration": (0.25, 1.5), "cfg_weight": (0.0, 1.0)}
+#: `cfg_weight` near 0.3; past 1.5 it stops being a reading. Temperature is how
+#: far each draw may stray: today's 0.8 or calmer, to hear whether takes match
+#: better and what it costs in life (§978). Nothing else in
+#: `CHATTERBOX_GENERATION` can be asked for, and an episode never asks.
+GENERATION_BOUNDS = {"exaggeration": (0.25, 1.5), "cfg_weight": (0.0, 1.0),
+                     "temperature": (0.5, 0.8)}
 
 
 def generation_with(overrides) -> dict:
-    """`CHATTERBOX_GENERATION` with a trial's exaggeration and cfg_weight.
+    """`CHATTERBOX_GENERATION` with a trial's own numbers.
 
     Raises `ValueError`, naming the field, for anything that is not one of
-    those two numbers inside `GENERATION_BOUNDS`: a setting quietly clamped
+    those numbers inside `GENERATION_BOUNDS`: a setting quietly clamped
     or ignored would be a take labelled as something it is not."""
     out = dict(CHATTERBOX_GENERATION)
     if not overrides:
@@ -448,6 +451,8 @@ class ChatterboxEngine(TTSEngine):
 
     #: An episode's register is passed to `synth` (§792).
     takes_generation = True
+    #: A seed may be asked for (§978, `ask`).
+    takes_ask = True
 
     name = "chatterbox"
     levels_pace = True
@@ -704,7 +709,7 @@ class ChatterboxEngine(TTSEngine):
             cls._loaded[device] = model
         return cls._loaded[device]
 
-    def _synth_blocking(self, text: str) -> tuple[bytes, int]:
+    def _synth_blocking(self, text: str, seed: int | None = None) -> tuple[bytes, int]:
         """The validated call and settings, plus the tensor-to-PCM conversion.
 
         Clones `self._reference` - the voice `synth` resolved (§147) - or the
@@ -725,7 +730,13 @@ class ChatterboxEngine(TTSEngine):
                             self._settings()["exaggeration"])
             salt = settings.chatterbox_seed_salt
             before = (type(self).retakes, type(self).squeal_retakes)
+            self._seed_asked = seed
             pcm = self._take(model, text, sha, salt)
+            # A retake is a different draw whatever was asked: its salt is
+            # what `chunk_seed` is for, so the asked seed is for this take only.
+            self._seed_asked = None
+            if seed is not None:
+                salt = f"{salt}\n{seed}"
             if settings.chatterbox_retake:
                 pcm = self._retake_if_said_twice(model, text, sha, salt, pcm, rate)
             if settings.chatterbox_squeal_retake:
@@ -765,7 +776,10 @@ class ChatterboxEngine(TTSEngine):
         """One reading of `text`, seeded from the voice, the words and `salt`."""
         import torch
 
-        if settings.chatterbox_seeded:
+        asked = getattr(self, "_seed_asked", None)
+        if asked is not None:
+            torch.manual_seed(asked)
+        elif settings.chatterbox_seeded:
             torch.manual_seed(chunk_seed(sha, text, salt))
         # §446: the same call through a loop without Chatterbox's waste
         # when CHATTERBOX_FAST is on and the model is the one it mirrors;
@@ -899,14 +913,18 @@ class ChatterboxEngine(TTSEngine):
             model.conds = held
 
     async def synth(self, text: str, wpm: float, voice: str | None = None,
-                    voice_sha: str = "", generation: dict | None = None) -> bytes:
+                    voice_sha: str = "", generation: dict | None = None,
+                    ask: dict | None = None) -> bytes:
         """`wpm` is accepted and ignored - Chatterbox has no rate control.
 
         `voice` picks the recording to clone (§147): the default, or a voice
         from the bank. `voice_sha` is the worker's fingerprint for it.
         `generation` is a listening trial's exaggeration and cfg_weight
         (`generation_with`); an episode passes none and is spoken with
-        `CHATTERBOX_GENERATION`."""
+        `CHATTERBOX_GENERATION`.
+        `ask` (§978) may name the `seed` to read from; `ask["seed_used"]`
+        answers that it was."""
+        seed = (ask or {}).get("seed")
         self._generation = generation_with(generation) if generation else None
         self._reference = self.reference_for(voice, voice_sha)
         if type(self)._gate is None:
@@ -914,7 +932,10 @@ class ChatterboxEngine(TTSEngine):
         async with type(self)._gate:
             # Off the event loop: generation is blocking GPU work, and Claude
             # has to keep streaming while it runs.
-            pcm, rate = await asyncio.to_thread(self._synth_blocking, text)
+            pcm, rate = await asyncio.to_thread(
+                self._synth_blocking, text, *(() if seed is None else (int(seed),)))
+        if seed is not None:
+            ask["seed_used"] = int(seed)
         self._rate = rate
         return pcm
 

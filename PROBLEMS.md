@@ -58607,3 +58607,61 @@ now reads at its own `NOW`; what it asserts is unchanged.
 Chatterbox's own built-in voice on a CPU, one draw each, not FAM's voices.
 The ten-episode baseline is owed: it needs production's store (the command is
 in the report). The simulation has one listener.
+
+## 978. A take that does not sound like its episode is read again: Packet 4 of the voice plan (2026-12-22)
+
+The owner: "Open the pull request into main, then start packet 4". Phase 0 and
+Packets 1 to 3 went to `Main` as pull request 571. This is on the branch after it.
+
+Nothing compared one take with the next: §652 and §856 catch a reading that is
+broken, not one that is merely somebody else's performance.
+
+**Built, all off:**
+
+- `take_gate.py`, `VOICE_GATE=off|ahead|all`, `VOICE_GATE_RETAKES=2`. Each take
+  against the running median of its episode (pitch 1.5 semitones, pace 10% plus
+  what `pace_level` will bring back), its words against what was heard, and its
+  ends for stray sounds. A failing take is read again from another seed; the
+  least wrong is used; an episode that kept a failing one goes to /admin once.
+  A retake is made only when nobody is listening or the audio in hand outlasts it.
+- `VOICE_SEED=episode`: one seed for the whole episode, from its key.
+- The worker takes `seed` and `transcribe` and echoes the seed, so a worker from
+  before this is noticed after one wasted reading and not asked again.
+  `voice_worker/transcribe.py` writes the words down, only in an image built
+  with `VOICE_TRANSCRIBER`.
+- What the gate did is kept beside the text sent (`episode_audio.sent`), printed
+  by `voice_measure.py --kept`, and the discarded takes are in the ledger.
+- "Variety" (temperature 0.8, 0.7, 0.6) on /admin's "How much feeling" card.
+- `voice_numbers.py`: the measuring half of `voice_measure.py`, moved so the
+  pipeline and the tool use the same numbers.
+
+**Measured** (90 takes, a thought at a time, built-in voice, three passages, three
+draws of each; every order of the draws played through the gate): takes within
+1.5 semitones 74% -> 95% with two retakes, for 36% more voicing; 89% for 23%
+with one. One seed an episode: 71%, so no better. Temperature 0.6: 80%, inside
+the noise.
+
+**Where the plan was not followed, and why:**
+
+- *Pops fail nothing.* The detector marked 24 of 48 takes; it would have had half
+  of every episode read again. Counted instead.
+- *Pace* is judged as it will be heard, after levelling, or takes would be
+  read again for a difference the next step removes.
+- *A take with under 2 s of speech* is not judged on pitch or pace.
+- *With an even number of takes* the nearer of the middle two is the median:
+  halfway between two takes that disagree, a good third take failed.
+- *Wrong words* leave out names and near spellings, or every episode with a name
+  the recogniser does not know would be read three times. "2.5" for "two and a
+  half" was a false alarm and is handled. A take that opens on its first word
+  is misheard there, so the worker puts silence round it first.
+
+`VOICE_REGISTER` (§792, off) changes the settings inside an episode at its first
+grave sentence. The plan wants one pair throughout. Not changed: that rule is
+the owner's, and with it off there is one pair.
+
+Tests: `tests/test_voice_gate_978.py` (32).
+
+**Not verified here:** nobody has heard it; FAM's own voices were not used; the
+worker's half has run only against a stand-in for the model, and
+the 20-episode acceptance run needs production. In 7 of the 90 takes a
+recogniser heard one word as another; whether the voice slurred it is for the ear.

@@ -47,6 +47,7 @@ from pronunciation import respell
 import spoken_text
 from spoken_text import residue as _voice_residue, speakable
 import seams
+import take_gate
 from script_buffer import ASSEMBLER_TICK, ScriptBuffer
 from script_generator import (EpisodePlan, ScriptGenerator, ScriptNotes, count_words, starts_section,
                               plan_episode)
@@ -596,6 +597,10 @@ class GenerationStats:
     starved: bool = False
     #: True once a chunk that ran about twice its length was reported.
     said_twice: bool = False
+    #: This episode's take gate (§978), or None while `VOICE_GATE` is off.
+    gate: "take_gate.Gate | None" = field(default=None, repr=False)
+    #: The one seed this episode is read from (`VOICE_SEED=episode`), or None.
+    seed: int | None = None
     #: Voiced ahead of any tap, with nobody listening (§610).
     ahead: bool = False
     #: Wall clock at which the first audio left the pipeline.
@@ -684,7 +689,10 @@ class GenerationStats:
         none (§132), and billing it as though it had would put the saving
         this whole mechanism exists for back into the ledger as a cost.
         """
-        return 0.0 if self.audio == "stored" else self.audio_seconds
+        if self.audio == "stored":
+            return 0.0
+        # A take made again (§978) was made by the card too.
+        return self.audio_seconds + (self.gate.retake_seconds if self.gate else 0.0)
 
     @property
     def drift(self) -> float:
@@ -711,6 +719,7 @@ class GenerationStats:
             "starved": self.starved,
             "first_audio_at": round(self.first_audio_at, 2),
             "thread": self.thread,
+            **({"gate": self.gate.summary()} if self.gate else {}),
         }
 
 
@@ -1122,8 +1131,8 @@ class PodcastPipeline:
         # (`spoken_text`) and hard names respelled (`pronunciation`, §165);
         # the captions and the cache keep the digits and the real spelling.
         self._may_voice()
-        pcm = await self._synth(voiced := _note_voice_residue(speakable(respell(fit.text)), stats),
-                                wpm, stats, pace)
+        voiced = _note_voice_residue(speakable(respell(fit.text)), stats)
+        pcm, matched = await self._matched(voiced, fit.text, wpm, stats, pace)
         synth_seconds = time.perf_counter() - started
         tts_done = stats.marks.mark("first_tts_complete")
         if not pcm:
@@ -1147,7 +1156,7 @@ class PodcastPipeline:
         # estimating it (§127).
         starts = _sentence_starts(fit.spoken, pace.elapsed, audio_seconds)
         stats.sent.append({"at": round(pace.elapsed, 2),
-                           "sentences": len(fit.spoken), "text": voiced})
+                           "sentences": len(fit.spoken), "text": voiced, **matched})
         pace.observe(len(pcm) + len(gap), fit.words)
         stats.sentences += len(fit.spoken)
         stats.words += fit.words
@@ -1220,11 +1229,13 @@ class PodcastPipeline:
         yield pad
 
     async def _synth(self, text: str, wpm: float, stats: "GenerationStats",
-                     pace: PaceController) -> bytes:
+                     pace: PaceController, ask: dict | None = None) -> bytes:
         """`engine.synth`, telling a shared worker when this listener runs out
         of audio (§609): now for the first chunk, else the audio already made
         less what has been played. The worker serves the nearest silence
-        first, and how long this chunk waited for it is kept."""
+        first, and how long this chunk waited for it is kept. `ask` is the
+        take gate's (§978), handed over only when it has something in it."""
+        asked = {"ask": ask} if ask else {}
         if self.ahead:
             # Nobody is listening (§610): start nothing while a listener's
             # episode is in progress, and queue behind any that arrives.
@@ -1245,17 +1256,126 @@ class PodcastPipeline:
         try:
             if generation:
                 pcm = await self.engine.synth(text, wpm, self.voice,
-                                              generation=generation)
+                                              generation=generation, **asked)
                 if getattr(self.engine, "generation_ignored", False):
                     # A worker from before the field read it at today's
                     # settings (§792): the rest is asked for the same way.
                     stats.register = voice_register.PLAIN
                 return pcm
             # Today's register is the call every episode has always made.
-            return await self.engine.synth(text, wpm, self.voice)
+            return await self.engine.synth(text, wpm, self.voice, **asked)
         finally:
             voice_schedule.CURRENT.reset(token)
             stats.voice_wait += turn.waited
+
+    def _episode_seed(self, stats: "GenerationStats") -> int | None:
+        """The one seed every take of this episode is read from (§978), or
+        None for a seed per text as always. From the episode's key, so the same
+        episode voiced again is the same reading."""
+        if (settings.voice_seed != "episode"
+                or not getattr(self.engine, "takes_ask", False)):
+            return None
+        if stats.seed is None:
+            import tts
+
+            key = stats.audio_key or stats.episode_key or stats.caption_key or repr(stats.began_at)
+            stats.seed = tts.chunk_seed("episode", key, settings.chatterbox_seed_salt)
+        return stats.seed
+
+    def _retake_fits(self, took: float, pace: PaceController,
+                     stats: "GenerationStats") -> bool:
+        """Whether making a take again would cost the listener nothing: nobody
+        is listening, or what they have in hand outlasts it."""
+        if self.ahead or stats.detached:
+            return True
+        if not stats.first_audio_at:
+            return False
+        played = (time.perf_counter() - stats.started_at) - stats.first_audio_at
+        return pace.elapsed - played - took >= take_gate.SPARE_SECONDS
+
+    async def _matched(self, voiced: str, text: str, wpm: float,
+                       stats: "GenerationStats", pace: PaceController) -> tuple:
+        """`_synth`, with the take held against the episode's others (§978,
+        `take_gate`): `(audio, what to keep beside it)`.
+
+        Off (`VOICE_GATE=off`, `VOICE_SEED=words`) this is `_synth`. On, a take
+        that does not match is read again from another seed while that costs the
+        listener no silence, and the one with the least wrong is used. The first
+        take always stands when anything here fails."""
+        seed = self._episode_seed(stats)
+        nobody = self.ahead or stats.detached
+        judging = (getattr(self.engine, "keeps_audio", False)
+                   and (settings.voice_gate == "all" or (settings.voice_gate == "ahead" and nobody)))
+        if seed is None and not judging:
+            return await self._synth(voiced, wpm, stats, pace), {}
+        able = getattr(self.engine, "takes_ask", False)
+        # The words are only worth hearing when the take could be made again.
+        ask = {"seed": seed, "transcribe": judging and self._retake_fits(0, pace, stats)}
+        started = time.perf_counter()
+        pcm = await self._synth(voiced, wpm, stats, pace, ask if able else None)
+        took = time.perf_counter() - started
+        kept = {"seed": seed} if ask.get("seed_used") is not None else {}
+        if not judging or not pcm:
+            return pcm, kept
+        try:
+            if stats.gate is None:
+                stats.gate = take_gate.Gate(
+                    levelled=settings.pace_level_max if settings.pace_level
+                    and getattr(self.engine, "levels_pace", False) else 0.0)
+            gate, rate = stats.gate, self.engine.sample_rate
+            best = await asyncio.to_thread(gate.judge, pcm, rate, voiced, text,
+                                           ask.get("transcript"))
+            gate.takes += 1
+            gate.unheard += ask.get("transcript") is None
+            first, tries = best.faults, 0
+            if first:
+                gate.failed += 1
+                for kind in first:
+                    gate.kinds[kind] = gate.kinds.get(kind, 0) + 1
+            while (best.faults and able and not gate.stuck
+                   and tries < settings.voice_gate_retakes
+                   and self._retake_fits(took, pace, stats)):
+                tries += 1
+                import tts
+
+                other = {"seed": tts.chunk_seed(f"retake {tries}", voiced, str(seed or "")),
+                         "transcribe": True}
+                try:
+                    again = await self._synth(voiced, wpm, stats, pace, other)
+                except Exception as exc:  # noqa: BLE001 - there is a take already
+                    log.warning("take gate: could not be read again (%s)", exc)
+                    break
+                if not again:
+                    break
+                gate.retakes += 1
+                gate.retake_seconds += pcm_duration(len(again), rate)
+                if other.get("seed_used") is None:
+                    # A worker from before the field reads the same take again.
+                    gate.stuck = True
+                    log.warning("take gate: the voice worker ignored the seed asked "
+                                "for (an image from before §978); no more retakes")
+                    break
+                judged = await asyncio.to_thread(gate.judge, again, rate, voiced, text,
+                                                 other.get("transcript"))
+                if judged.cost < best.cost:
+                    pcm, best = again, judged
+                    kept = {"seed": other["seed_used"]}
+            gate.accept(best)
+            if first:
+                kept["gate"] = {"first": first, "tries": tries, "left": best.faults}
+                log.info("take gate: %s after %d more for %r (first: %s, left: %s)",
+                         "still failing" if best.faults else "matched", tries,
+                         voiced[:80], first, best.faults or "nothing")
+            if best.faults:
+                gate.kept_failing += 1
+                if gate.kept_failing == 1:
+                    pipeline_errors.record(
+                        "voice", "a take did not match its episode",
+                        f"{best.faults} after {tries} more: {voiced[:200]}",
+                        stats.query or stats.title, pipeline_errors.NOTICE)
+        except Exception:  # noqa: BLE001 - what was voiced is spoken
+            log.exception("take gate: could not finish; the best take so far stands")
+        return pcm, kept
 
     def _register(self, stats: "GenerationStats", text: str) -> dict:
         """The voice's settings for this chunk (§792, `voice_register`): `{}`
@@ -1456,8 +1576,8 @@ class PodcastPipeline:
         stats.take_synthesis_mark(stats.marks)
         started = time.perf_counter()
         self._may_voice()
-        pcm = await self._synth(voiced := _note_voice_residue(speakable(respell(sentence)), stats),
-                                wpm, stats, pace)
+        voiced = _note_voice_residue(speakable(respell(sentence)), stats)
+        pcm, matched = await self._matched(voiced, sentence, wpm, stats, pace)
         synth_seconds = time.perf_counter() - started
         tts_done = stats.marks.mark("first_tts_complete")
         if not pcm:
@@ -1478,7 +1598,7 @@ class PodcastPipeline:
         stats.marks.add_chunk(sentence, 1, tts_done - synth_seconds, tts_done,
                               pcm_duration(len(pcm), self.engine.sample_rate))
         start = pace.elapsed
-        stats.sent.append({"at": round(start, 2), "sentences": 1, "text": voiced})
+        stats.sent.append({"at": round(start, 2), "sentences": 1, "text": voiced, **matched})
         pace.observe(len(pcm) + len(gap), words)
         stats.sentences += 1
         stats.words += words

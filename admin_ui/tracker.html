@@ -1059,6 +1059,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <label>Voice <select id="feelVoice"></select></label>
         <label>Words <select id="feelWords"></select></label>
         <label>Said <select id="feelCut"><option value="joined">about 28 words at a time</option><option value="alone">one sentence at a time (most of an episode today)</option><option value="thought">a thought at a time (new)</option></select></label>
+        <label>Variety <select id="feelTemp"><option value="">as today (0.8)</option><option value="0.7">a little less (0.7)</option><option value="0.6">less (0.6)</option></select></label>
         <textarea id="feelText" rows="4" maxlength="1200" placeholder="Your own words, up to about a minute" hidden></textarea>
         <div class="feelsets" id="feelSets"></div>
         <label class="capssent">Your own: exaggeration <input id="feelEx" type="number" step="0.05" inputmode="decimal"> cfg weight <input id="feelCfg" type="number" step="0.05" inputmode="decimal"></label>
@@ -4391,7 +4392,8 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     var chosen = $("feelWords").options[$("feelWords").selectedIndex].textContent;
     var voice = $("feelVoice").value;
     var cut = $("feelCut").value, cutName = $("feelCut").options[$("feelCut").selectedIndex].textContent;
-    var run = { words: (own ? "My own words" : chosen) + ", " + cutName, takes: takes, sent: null,
+    var temp = $("feelTemp").value;
+    var run = { words: (own ? "My own words" : chosen) + ", " + cutName + (temp ? ", variety " + temp : ""), takes: takes, sent: null,
                 voice: $("feelVoice").options[$("feelVoice").selectedIndex].textContent };
     feelRuns.unshift(run); feelRuns = feelRuns.slice(0, 6);
     $("feelBtn").disabled = true; $("feelState").textContent = "";
@@ -4403,6 +4405,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         var body = { voice: voice, passage: pick[0], wording: own ? "written" : pick[1], text: text, cut: cut };
         if (t.own) { body.exaggeration = t.exaggeration; body.cfg_weight = t.cfg_weight; }
         else body.setting = t.setting;
+        if (temp) body.temperature = Number(temp);
         return api("/api/admin/voice/expression", body).then(function (r) {
           t.audio = r.audio; t.seconds = r.seconds; t.wpm = r.wpm; t.today = r.today; run.sent = r.sent;
         }).catch(function (e) { t.error = e.message; }).then(drawFeel);

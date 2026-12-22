@@ -261,11 +261,13 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
                voice: str = "", setting: str = "",
                exaggeration: Optional[float] = None,
                cfg_weight: Optional[float] = None,
-               speed: float = 1.0, cut: str = "joined") -> dict:
+               speed: float = 1.0, cut: str = "joined",
+               temperature: Optional[float] = None) -> dict:
     """One take: the words, the voice and the two settings, and its audio.
 
     `speed` (§925, P2.5) plays the take as a voice listed in `voice_speed`
     would be played: through the pace leveller, one stretch, clamped.
+    `temperature` (§978) is how far each draw may stray; None is today's.
 
     Raises `TrialError` (the request), `voice_check.VoiceCheckUnavailable`
     (nothing speaks) or the voice's own error. Keeps nothing."""
@@ -274,6 +276,14 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
 
     words = text_for(passage, wording, text)
     generation = generation_for(setting, exaggeration, cfg_weight)
+    if temperature is not None:
+        from tts import generation_with
+
+        try:
+            generation["temperature"] = generation_with(
+                {"temperature": temperature})["temperature"]
+        except ValueError as exc:
+            raise TrialError(str(exc)[:1].upper() + str(exc)[1:] + ".") from exc
     slug = voice_for(voice)
     said = chunks(words, cut)
     if not said:
@@ -288,7 +298,7 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
     today = settings()[0]
     return {
         "voice": slug, "generation": generation, "speed": speed, "cut": cut,
-        "today": all(generation[k] == today[k] for k in generation),
+        "today": temperature is None and all(generation[k] == today[k] for k in generation),
         "sent": said, "chunks": len(said), "words": count,
         "seconds": round(seconds, 1),
         # Higher exaggeration reads faster; this is how much.

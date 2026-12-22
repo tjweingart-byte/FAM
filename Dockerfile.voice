@@ -51,6 +51,11 @@ RUN python -m pip install --upgrade pip \
 # WEIGHTS_REVISION names a Chatterbox commit to pin (default main).
 ARG BAKE_WEIGHTS=1
 ARG WEIGHTS_REVISION=main
+# The words recogniser the take gate reads (§978, voice_worker/transcribe.py).
+# Empty: not in the image, and the gate judges sound alone. To have it:
+#   --build-arg VOICE_TRANSCRIBER=openai/whisper-small.en   (about 1 GB more)
+ARG VOICE_TRANSCRIBER=
+ENV VOICE_TRANSCRIBER=$VOICE_TRANSCRIBER
 COPY voice_worker/weights.py /opt/fam-bake/weights.py
 RUN if [ "$BAKE_WEIGHTS" = "1" ]; then \
       python /opt/fam-bake/weights.py --bake /opt/hf --revision "$WEIGHTS_REVISION"; \

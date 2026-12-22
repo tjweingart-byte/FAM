@@ -625,6 +625,9 @@ first two in the console:
    (or `volume`, with the reason in the first lines of its log).
    `VOICE_WEIGHTS=volume` on the endpoint reads the volume's copy as before;
    building with `--build-arg BAKE_WEIGHTS=0` makes the old image.
+   `--build-arg VOICE_TRANSCRIBER=openai/whisper-small.en` adds the words
+   recogniser the take gate reads (§978, about 1 GB); without it the gate
+   judges sound alone.
 
    **The first build after this is a change of weights**, if `main` has
    moved since the volume's copy was downloaded. Before the first listener
