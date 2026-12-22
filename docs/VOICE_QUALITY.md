@@ -220,6 +220,40 @@ the three passages weighted equally:
 - **Not met yet**: the plan's acceptance is 20 real episodes in FAM's voices.
   `voice_measure.py --kept` prints what the gate did to each.
 
+## Packet 5: the settings heard again (§979)
+
+100 takes: passages A, B and C, a thought at a time, two draws at each setting,
+first readings only (built-in voice; the passages weighted equally).
+"Distance" is semitones from the middle of the take's own episode.
+
+| Setting (exaggeration / cfg weight) | Within 1.5 semitones | Average distance | Within 10% pace | Pitch range |
+|---|---|---|---|---|
+| 0.5 / 0.5 (the old neutral) | 56% | 1.26 | 89% | 17.0 |
+| 0.6 / 0.4 | 67% | 0.99 | 100% | 16.6 |
+| 0.65 / 0.4 | 84% | 1.04 | 100% | 16.5 |
+| **0.7 / 0.35 (today)** | 78% | 1.07 | 91% | 16.6 |
+| 0.75 / 0.3 (Lively) | 79% | 0.98 | 88% | 16.6 |
+
+- **Nothing here separates the settings.** Against today, no setting's average
+  distance differs by more than 0.2 semitones, with a 95% interval of about
+  0.6 either way; no pitch range by more than 0.6, about 1 either way. Twenty
+  takes a setting would show a large difference and cannot show a small one.
+- **"A calmer setting is more stable" is not supported.** The calmest was, if
+  anything, the least steady.
+- **Recommendation: stay at 0.7 / 0.35** unless the ear prefers another. If it
+  wants a little less, 0.65 / 0.4 was at least as steady. Steadiness comes from
+  Packets 2 to 4, not from this.
+- **Keep `VOICE_REGISTER` off**: Lively measured no livelier than today, and it
+  changes the setting inside an episode at the first grave sentence, which the
+  plan rules out.
+
+**To choose, in FAM's voices:** /admin, "How much feeling", with the card as it
+opens: the three passages, a thought at a time, even gaps and re-reading on, the
+plan's five settings ticked. One press says all fifteen. Each take shows its
+pitch and pace, and the table adds up every voice tried, first readings only, so
+retakes do not flatter a setting. It needs a voice worker built since §978 to
+read a take again; an older one is said to be.
+
 ## The tools
 
 | | |
@@ -255,7 +289,8 @@ few minutes of the voice worker.
 - **Packet 2**: built both ways, see above.
 - **Packet 3**: built, see above.
 - **Packet 4**: built, see above.
-- **Packets 5, 6, 8**: as written. A 25-word limit and section limits exist.
+- **Packet 5**: the page is built and the settings measured, see above.
+- **Packets 6, 8**: as written. A 25-word limit and section limits exist.
 - **Packet 7**: possible today. **No reference has a rights record in this
   repository**, so the written permission comes first.
 - **Packet 9**: nothing to do if 1.2x was a personal choice.
@@ -269,4 +304,4 @@ few minutes of the voice worker.
    (2026-12-22): `VOICE_GATE=ahead`, two retakes, once it has been heard.
 5. Is recording a purpose-made voice on the table now?
 6. The loudness target, at Packet 8.
-7. The everyday setting, after Packet 5.
+7. The everyday setting. Recommended: stay at 0.7 / 0.35 (Packet 5, above).

@@ -58678,3 +58678,45 @@ Tests: `tests/test_voice_gate_978.py` (34).
 worker's half has run only against a stand-in for the model, and
 the 20-episode acceptance run needs production. In 7 of the 90 takes a
 recogniser heard one word as another; whether the voice slurred it is for the ear.
+
+## 979. The settings, heard again with longer takes: Packet 5 of the voice plan (2026-12-22)
+
+The owner: "Start Packet 5". Packet 4 went to `Main` as pull request 572.
+
+0.7 / 0.35 was chosen (§854) while most sentences were voiced alone. With takes
+a thought long the best setting might be another, and the plan expected a calmer
+one to be steadier.
+
+**Built:** /admin's "How much feeling" offers the plan's five settings (0.6 / 0.4
+is new, "Between the two"), its three passages in one press (the Suez Canal is
+new here, word for word what `tools/voice_takes.py` says), and a tick for even
+gaps and re-reading, on whatever the server is set to. Each take shows how many
+of its readings matched in pitch and pace, how far the furthest was, and the
+pitch range; a table adds them up per setting. They are of the first readings as
+the voice made them: after retakes and levelling every setting looks alike.
+
+**Also corrected there:** a trial joined its clips with no pause at all, though
+the card said a take is made as an episode is. It now has an episode's pauses,
+so a trial runs a little longer and its words a minute a little lower.
+
+**Measured** (100 takes, two draws, built-in voice):
+
+| Setting (exaggeration / cfg weight) | Within 1.5 semitones | Average distance | Within 10% pace | Pitch range |
+|---|---|---|---|---|
+| 0.5 / 0.5 (the old neutral) | 56% | 1.26 | 89% | 17.0 |
+| 0.6 / 0.4 | 67% | 0.99 | 100% | 16.6 |
+| 0.65 / 0.4 | 84% | 1.04 | 100% | 16.5 |
+| **0.7 / 0.35 (today)** | 78% | 1.07 | 91% | 16.6 |
+| 0.75 / 0.3 (Lively) | 79% | 0.98 | 88% | 16.6 |
+
+No setting differs from today by more than chance would give (95% intervals:
+about 0.6 semitones either way on distance, 1 on range). The plan's expectation
+is not supported. Recommended: stay at 0.7 / 0.35, `VOICE_REGISTER` off. Nothing
+a listener hears was changed.
+
+Tests: `tests/test_voice_settings_979.py` (9).
+
+**Not verified here:** nobody has heard any of it. FAM's own voices were not
+used, and a recording can matter more than a setting. Twenty takes a setting
+cannot show a small difference. The new seed on the trial's request has run only
+against a stand-in for the worker.
