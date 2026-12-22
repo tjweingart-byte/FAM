@@ -58695,9 +58695,11 @@ decisions. No behaviour changed.
   times today's, not half.
 - But the always-on worker is about $420 a month whatever is played, so below
   about 23,000 new episodes a month a cheap hosted voice costs less than it
-  does. "No hosted voices" is the owner's rule; only the owner reopens it.
+  does. Live, about 900 are voiced (217 kept, audio kept a week). "No hosted voices" is the owner's rule; only the owner reopens it.
 - A plan before the draft was measured three times and gained nothing clear
   (§437, §527, §530). Notes after the draft, and three pitches, are unmeasured.
+- An editor after the draft cannot sit in front of a search: live, the first
+  word is ready at 9.5 s and the whole draft at 19.0 s (medians of 10).
 
 **Built:**
 
@@ -58719,5 +58721,14 @@ as a range, "a $0.03"), fixed and kept as tests where they recur.
 
 Tests: `tests/test_still_misread_979.py`.
 
-**Not verified:** nobody has heard any of it. Hosted prices are the plan's.
-Production's volumes and switches were not read from here.
+**Found on the way, not fixed:** live, `/api/health` says
+`cache.embedding.error`: "'tokenizers.Tokenizer' object has no attribute
+'no_padding'" (`embeddings.py:224`). The meaning model did not load, so
+matching a reworded question falls back to comparing words. The
+cause: tokenizers 1.0.0 dropped that method (checked by installing it), and
+`requirements-embed.txt` asks for `>=0.15` with no ceiling. `<1` would restore
+it; it is another change, so it is left for the owner.
+
+**Not verified:** nobody has heard any of it. Hosted prices are the plan's. A
+real month's volumes need production's database, and `/api/health` does not
+say which voice packets are on.

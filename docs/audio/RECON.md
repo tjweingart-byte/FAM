@@ -5,8 +5,9 @@ section 3 asks these questions before anything is changed. The plan was written
 without sight of the repository. Read at `a1e9e02`. PROBLEMS.md §979.
 
 Labels: **code** (read here), **measured** (a real run or bill, with its §),
-**estimate**, **owed** (needs production or the owner). Nobody listened to
-anything for this.
+**live** (production's `/api/health`, read once on 22 December at about 18:40
+UTC, 18 hours after it started), **estimate**, **owed** (needs production's
+database or the owner). Nobody listened to anything for this.
 
 ## What the plan did not know
 
@@ -22,7 +23,10 @@ anything for this.
 3. **But the card is paid for whether anyone listens.** One always-on worker is
    about $420 a month (measured, §784). Below roughly **23,000 new episodes a
    month Voxtral would cost less than that worker**, and below 20,000 Fish would.
-   FAM's own estimate for its present size is about 3,300 a month. Above the
+   **Live, FAM is far below that:** 217 episodes' audio was kept, and audio is
+   kept a week, so about 900 a month are voiced, those voiced ahead included (a
+   rough figure: one reading, and a full store drops the oldest). At 900 a
+   month Voxtral is about $16, Fish $19 and even ElevenLabs v4 $100. Above the
    crossover FAM's card is the cheaper one, and the gap grows with size.
    `python tools/cost_model.py` prints both.
 4. **The writers' room is partly built, on in production, and measured.**
@@ -51,7 +55,8 @@ anything for this.
 | Checks already there | See the next table |
 | Episode types | On a tap: search, Go Deeper, a myFAM tile. Written ahead: Trending and Start here (05:00 and 17:00 ET), DailyFAM's subjects (05:00), prefetch. Of those, scripts are voiced ahead too, only on the always-on worker's idle time (`voice_ahead.py`, §610, §783) |
 | Caching | **Shared between listeners since the start.** The key is question, length, context and whether it searched (`pipeline.key_for`), never the listener; audio is kept per voice. Kept a week. So "write per topic and time window" is already how it works |
-| Volumes | **Owed**: production's own. In a Render shell: `python tools/usage_report.py --days 30`. The 3,300 above is `docs/FINANCIAL.md` 0.6's estimate at 100 listeners |
+| Volumes | Live: 781 scripts and 217 episodes of audio kept; since it started, 10 searches and 27 scripts ahead of a tap. A real month is **owed**: in a Render shell, `python tools/usage_report.py --days 30`. `docs/FINANCIAL.md` 0.6 estimates about 3,300 new episodes a month at 100 listeners |
+| What is switched on live | Agents all on (Shakespeare, his tandem draft, C3P0, Mclovin); one always-on voice worker, idle-time voicing on; writer Haiku, low on a tap and medium ahead. Live runs `10d0e2a`, from before Packet 4. **The voice packets' switches are not in `/api/health`**, so "off" in the next table is the code's default, not a reading |
 
 ## What the plan asks for that already exists
 
@@ -88,7 +93,7 @@ Nothing here was changed. Each needs a yes before it is.
 | L11: audio only when someone taps | Written-ahead episodes are voiced ahead on idle time, by the owner's direction (§610) |
 | E10: the close looks forward | "No forecasting", no tease, last line concrete (`[endings-do-not-tease]`) |
 | E8: the nut graf ends on a road map | "No orienting" (`[speak-from-inside]`) |
-| Lane 3: an editor between draft and voice on search | The first sentence is spoken while the rest is being written. Notes after the draft mean holding all of it: the draft (about 8 s, §437) and then a read, in front of the first word |
+| Lane 3: an editor between draft and voice on search | The first sentence is spoken while the rest is being written. Notes after the draft mean holding all of it: the first word is ready after 9.5 s today and the whole draft after 19.0 s (live, medians of 10 searches), so about 10 s more silence before the editor has even started |
 | D6: withhold an episode | Nothing is refused for want of evidence (`[always-researched]`); the one exception is a game with no final score |
 | 7.1, step 8: never voice a leftover symbol | Reported, still voiced: losing a sentence costs more than a symbol (`[voice-text-is-words]`) |
 
