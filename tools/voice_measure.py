@@ -1,6 +1,6 @@
 """How an episode sounds, in numbers: pauses, joins, pitch, pace, loudness.
 
-Phase 0 of the voice quality plan (PROBLEMS.md §973, `docs/VOICE_QUALITY.md`):
+Phase 0 of the voice quality plan (PROBLEMS.md §977, `docs/VOICE_QUALITY.md`):
 every change to the voice is measured with this before and after, then heard.
 Read-only: nothing is voiced, stored or changed, and no model is asked unless
 `--hear` is given.
@@ -24,7 +24,7 @@ time of a take's first sentence is measured, not estimated
 (`pipeline._sentence_starts`), and the pipeline puts digital silence before it.
 
 What the numbers are not: a verdict. Pitch is tracked by autocorrelation
-(checked against Praat, §973), syllables are counted from spelling, and
+(checked against Praat, §977), syllables are counted from spelling, and
 "level" is RMS over speech, not LUFS. The ear decides.
 """
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """The same words said several ways, kept clip by clip, for voice_measure.py.
 
-PROBLEMS.md §973. One variable at a time: a **cut** (how many sentences one
+PROBLEMS.md §977. One variable at a time: a **cut** (how many sentences one
 synthesis call gets), a **setting** (exaggeration/cfg_weight) and a voice,
 over the three fixed passages in `voice_passages.json`. Each take is written
 as its clips, before anything joins them, with a `manifest.json`, and joined

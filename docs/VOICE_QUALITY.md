@@ -2,7 +2,7 @@
 
 What the voice quality plan asked to know before anything is changed: how the
 audio is made today, a tool that measures it, first numbers, and three fixed
-passages. Nothing a listener hears changed. PROBLEMS.md §973.
+passages. Nothing a listener hears changed. PROBLEMS.md §977.
 
 **Nobody has listened to anything here.** Every number is measured, not heard.
 

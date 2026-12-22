@@ -1,4 +1,4 @@
-"""The voice quality plan's Phase 0 tools (PROBLEMS.md §973): what they
+"""The voice quality plan's Phase 0 tools (PROBLEMS.md §977): what they
 measure, on audio whose answer is known. No key, no voice, no network."""
 from __future__ import annotations
 
@@ -215,7 +215,7 @@ def test_the_passage_file_is_plain_json():
 
 
 def test_the_silence_after_the_last_word_is_measured():
-    """§973: three website samples ended on up to 6 s of it, seen only by hand."""
+    """§977: three website samples ended on up to 6 s of it, seen only by hand."""
     x, said, starts = _episode()
     before = measure.finished(x, RATE, said, starts)["end_silence"]
     longer = measure.np.concatenate([x, measure.np.zeros(int(6 * RATE), dtype=x.dtype)])

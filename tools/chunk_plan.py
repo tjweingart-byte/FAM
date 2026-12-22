@@ -1,7 +1,7 @@
 """How many sentences does the voice get at a time? Measured, not read.
 
 The voice carries pitch and pace from one sentence to the next only inside one
-synthesis call; every boundary between calls is a seam (PROBLEMS.md §973).
+synthesis call; every boundary between calls is a seam (PROBLEMS.md §977).
 `speech_assembly.AssemblyPolicy` aims at 28 words a chunk, but two rules send
 less: a section start, and `headroom_floor_seconds` - "the listener is about
 to run out". How often each wins depends on *when* sentences arrive and how

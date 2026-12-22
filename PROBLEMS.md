@@ -58403,55 +58403,32 @@ must be given the same three new types** (phone number, purchase history,
 performance data) before the next submission - this repository cannot set
 them. The upload is the owner's (Xcode, Product > Archive).
 
-## 973. The voice quality plan, phase 0: how it sounds, measured (2026-12-21)
+## 973. Voice speed heard: ellie on at 1.22, sinco left as voiced (2026-12-21)
 
-The owner's plan (a file, 2026-12-21) says the voice is inconsistent and
-choppy since 0.7 / 0.35 (§854) and asks, before any packet: a report on how
-the audio is made, a measuring tool, a baseline of ten episodes and three
-fixed passages. The report is `docs/VOICE_QUALITY.md`. **Nothing a listener
-hears changed.**
+**Asked.** The owner, after /admin's Voice speed card (§925, P2.5): "the
+voice for Elle that is sped up sounds great and should be implemented. The
+voice for Sinco slowed down does not sound good, and should be left
+unchanged. It is ok if episodes voiced by sinco are a little shorter."
 
-**Found.**
+**Done.** `voice_speed` in `episode_length_config.json` is now
+`{"ellie-scottish": 1.22}`; sinco is out of both `voice_speed` and
+`voice_speed_proposed`, so the card offers only ellie, marked live. Nothing
+in code changed: §925 built the stretch, multiplied into the pace leveller's
+correction and applied once at synthesis. Scripts are written to the same
+word counts as before, so an ellie episode now ends a little sooner than it
+did - nearer its minutes, since she read near 131 words a minute against a
+150 budget. The card's heading and words say what is on.
 
-- Most sentences are voiced one to a call although `AssemblyPolicy` would
-  join them. `_headroom_probe` counts the audio in hand from the tap, not
-  from the first sound, so after any wait it reads as run out and ships each
-  sentence at once. §602 moved `note_headroom` off that clock and left this
-  one: its docstring says erring early costs nothing, but it costs a seam at
-  every full stop. Simulated on the 14 examples, 53-74% of sentences go alone;
-  28-38% counted from the first sound. Not changed here: it is the first step
-  of the plan's Packet 2, behind a switch.
-- The website's three samples were voiced before §929 and §931 and a kept
-  recording is never remade: they end on 2.9-6.5 s of silence, and "Why
-  Walking Might Be the Most Underrated Exercise" stops before its last
-  sentence (heard by a recogniser; the script in `house_episodes.py` has it).
-  Not re-voiced: the owner's call.
-- "The angle.", "Nut graf." and "The close." reach the voice if a writer types
-  them; "Lede." and "Body." do not. "They are 5-9" is said "five to nine".
-
-**Built** (tools only): `voice_measure.py`, `voice_takes.py`,
-`voice_passages.json`, `chunk_plan.py`.
-
-**A harness bug worth knowing.** `chunk_plan.py` first said every sentence went
-alone in every case. The pretend clock did not reach two dataclass defaults
-bound to the real one (`GenerationStats.started_at`, `SpeechAssembler.clock`);
-a result that is exactly 100% everywhere is the harness.
-
-Tests: `tests/test_voice_measure_973.py` (29).
-
-**A test that expired.** `test_stock_store_902.py::test_sports_boot_read_takes_no_stock_rows`
-wrote a row dated 2026-12-11 and read it back by the real clock, so once the
-row's keep time ran out (2026-12-21) it failed everywhere, `Main` included. It
-now reads at its own `NOW`; what it asserts is unchanged.
-
-**Not verified here:** nobody listened. The takes in the report are in
-Chatterbox's own built-in voice on a CPU, one draw each, not FAM's voices.
-The ten-episode baseline is owed: it needs production's store (the command is
-in the report). The simulation has one listener.
+**What it does not touch.** Kept audio is not re-stretched: an ellie episode
+already in R2 plays as it was voiced until it is written again (a week at
+most, `CACHE_LIFE_SECONDS`). sinco's episodes stay near 206 words a minute
+and may run a little under their minutes; the owner accepts that, so the
+length code is left as it is rather than given a sinco-only rate.
+`tests/test_voice_speed_925.py` pins the shipped table.
 
 ## 974. Only speakable text reaches the voice: Packet 1 of the voice plan (2026-12-21)
 
-The owner: "start Packet 1". Phase 0 (§973) found the text rules mostly
+The owner: "start Packet 1". Phase 0 (§977) found the text rules mostly
 built, so this is the gap. **Behind `VOICE_SPEAKABLE_TEXT`, off**: the plan
 puts every audible change behind a switch until it is heard. "The angle." is
 a label, not copy (the owner, 2026-12-21: "It is a label").
@@ -58515,7 +58492,7 @@ unchanged. Two changes, apart, so each can be heard alone.
 - /admin's How much feeling card has a "Said" choice: the same words one
   sentence at a time, as now, or a thought at a time.
 
-**Phase 0 was wrong about silence.** §973 said the audio in hand never fell
+**Phase 0 was wrong about silence.** §977 said the audio in hand never fell
 under 1.8 s. `note_headroom` is read after the new chunk is added, so a gap
 shorter than the chunk never shows. `tools/chunk_plan.py` now looks when the
 chunk arrives: over 14 examples at 2.7x, today 2 silences, `joined` 3,
@@ -58582,3 +58559,51 @@ Tests: `tests/test_voice_seams_976.py`.
 **Not verified here:** nobody has heard it, FAM's own voices were not used, and
 room tone against digital silence is unjudged. A fixed level across episodes is
 Packet 8's.
+
+## 977. The voice quality plan, phase 0: how it sounds, measured (2026-12-21)
+
+(Written before §974; renumbered because §973 was taken on `Main` the same day.)
+
+The owner's plan (a file, 2026-12-21) says the voice is inconsistent and
+choppy since 0.7 / 0.35 (§854) and asks, before any packet: a report on how
+the audio is made, a measuring tool, a baseline of ten episodes and three
+fixed passages. The report is `docs/VOICE_QUALITY.md`. **Nothing a listener
+hears changed.**
+
+**Found.**
+
+- Most sentences are voiced one to a call although `AssemblyPolicy` would
+  join them. `_headroom_probe` counts the audio in hand from the tap, not
+  from the first sound, so after any wait it reads as run out and ships each
+  sentence at once. §602 moved `note_headroom` off that clock and left this
+  one: its docstring says erring early costs nothing, but it costs a seam at
+  every full stop. Simulated on the 14 examples, 53-74% of sentences go alone;
+  28-38% counted from the first sound. Not changed here: it is the first step
+  of the plan's Packet 2, behind a switch.
+- The website's three samples were voiced before §929 and §931 and a kept
+  recording is never remade: they end on 2.9-6.5 s of silence, and "Why
+  Walking Might Be the Most Underrated Exercise" stops before its last
+  sentence (heard by a recogniser; the script in `house_episodes.py` has it).
+  Not re-voiced: the owner's call.
+- "The angle.", "Nut graf." and "The close." reach the voice if a writer types
+  them; "Lede." and "Body." do not. "They are 5-9" is said "five to nine".
+
+**Built** (tools only): `voice_measure.py`, `voice_takes.py`,
+`voice_passages.json`, `chunk_plan.py`.
+
+**A harness bug worth knowing.** `chunk_plan.py` first said every sentence went
+alone in every case. The pretend clock did not reach two dataclass defaults
+bound to the real one (`GenerationStats.started_at`, `SpeechAssembler.clock`);
+a result that is exactly 100% everywhere is the harness.
+
+Tests: `tests/test_voice_measure_977.py` (29).
+
+**A test that expired.** `test_stock_store_902.py::test_sports_boot_read_takes_no_stock_rows`
+wrote a row dated 2026-12-11 and read it back by the real clock, so once the
+row's keep time ran out (2026-12-21) it failed everywhere, `Main` included. It
+now reads at its own `NOW`; what it asserts is unchanged.
+
+**Not verified here:** nobody listened. The takes in the report are in
+Chatterbox's own built-in voice on a CPU, one draw each, not FAM's voices.
+The ten-episode baseline is owed: it needs production's store (the command is
+in the report). The simulation has one listener.
