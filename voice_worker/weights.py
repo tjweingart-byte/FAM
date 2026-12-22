@@ -51,11 +51,6 @@ def hearing_model() -> str:
     return (os.environ.get("VOICE_HEARING_MODEL") or HEARING_DEFAULT).strip()
 
 
-def transcriber() -> str:
-    """The words recogniser (§978), baked only when the image names one."""
-    return (os.environ.get("VOICE_TRANSCRIBER") or "").strip()
-
-
 def _snapshot(home: pathlib.Path, repo: str) -> list:
     folder = home / "hub" / ("models--" + repo.replace("/", "--"))
     ref = folder / "refs" / "main"
@@ -76,7 +71,6 @@ def baked(home: str = BAKED_HOME) -> tuple[bool, str]:
         return False, f"{CHATTERBOX_REPO} lacks {', '.join(missing)} in {home}"
     if not _snapshot(root, hearing_model()):
         return False, f"{hearing_model()} is not in {home}"
-    # A missing transcriber costs the gate its word check, never the voice.
     return True, f"{CHATTERBOX_REPO} and {hearing_model()} in {home}"
 
 
@@ -106,9 +100,6 @@ def bake(home: str, revision: str = "main") -> None:
         hf_hub_download(repo_id=CHATTERBOX_REPO, filename=name, revision=revision)
     snapshot_download(repo_id=hearing_model(),
                       allow_patterns=["*.json", "*.safetensors", "*.bin", "*.txt"])
-    if transcriber():
-        snapshot_download(repo_id=transcriber(),
-                          allow_patterns=["*.json", "*.safetensors", "*.txt"])
     if revision != "main":
         # `weights_revision()` reads refs/main; a pinned bake still says
         # which commit it holds.

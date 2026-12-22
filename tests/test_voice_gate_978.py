@@ -70,6 +70,22 @@ def test_a_stray_sound_after_the_speech_is_junk():
     assert take_gate.Gate().judge(pcm(x), RATE, TEXT).faults["junk"] == ["end"]
 
 
+def test_a_brief_last_or_first_sentence_is_not_junk():
+    """"It did, twice." - found on review: a good take would be read three times."""
+    brief, gap = tone(120, .25), np.zeros(int(.5 * RATE), np.float32)
+    ends, opens = np.concatenate((tone(120), gap, brief)), np.concatenate((brief, gap, tone(120)))
+    assert take_gate.junk(ends, RATE, TEXT + " Twice.") == []
+    assert take_gate.junk(opens, RATE, "No. " + TEXT) == []
+    assert take_gate.junk(opens, RATE, TEXT + " Twice.") == ["start"]
+
+
+def test_the_voice_is_not_downloaded_again_for_the_recogniser():
+    """Its step in the image comes after the weights', which stays as it was."""
+    docker = open("Dockerfile.voice").read()
+    assert docker.index("ARG VOICE_TRANSCRIBER") > docker.index("weights.py --bake /opt/hf")
+    assert "VOICE_TRANSCRIBER" not in open("voice_worker/weights.py").read()
+
+
 def test_a_suspected_pop_is_counted_and_fails_nothing(monkeypatch):
     monkeypatch.setattr(take_gate, "take", lambda x, rate, text: {"speech_seconds": 3, "pops": [.4, 1.2]})
     gate = take_gate.Gate()

@@ -51,14 +51,20 @@ RUN python -m pip install --upgrade pip \
 # WEIGHTS_REVISION names a Chatterbox commit to pin (default main).
 ARG BAKE_WEIGHTS=1
 ARG WEIGHTS_REVISION=main
-# The words recogniser the take gate reads (§978, voice_worker/transcribe.py).
-# Empty: not in the image, and the gate judges sound alone. To have it:
-#   --build-arg VOICE_TRANSCRIBER=openai/whisper-small.en   (about 1 GB more)
-ARG VOICE_TRANSCRIBER=
-ENV VOICE_TRANSCRIBER=$VOICE_TRANSCRIBER
 COPY voice_worker/weights.py /opt/fam-bake/weights.py
 RUN if [ "$BAKE_WEIGHTS" = "1" ]; then \
       python /opt/fam-bake/weights.py --bake /opt/hf --revision "$WEIGHTS_REVISION"; \
+    fi
+
+# The words recogniser the take gate reads (§978, voice_worker/transcribe.py).
+# Empty: not in the image, and the gate judges sound alone. To have it:
+#   --build-arg VOICE_TRANSCRIBER=openai/whisper-small.en   (about 1 GB more)
+# After the weights, never before or inside their step: a change to that step
+# downloads the voice again, and `main` may have moved.
+ARG VOICE_TRANSCRIBER=
+ENV VOICE_TRANSCRIBER=$VOICE_TRANSCRIBER
+RUN if [ -n "$VOICE_TRANSCRIBER" ] && [ "$BAKE_WEIGHTS" = "1" ]; then \
+      HF_HOME=/opt/hf python -c "import os; from huggingface_hub import snapshot_download; snapshot_download(os.environ['VOICE_TRANSCRIBER'], allow_patterns=['*.json', '*.safetensors', '*.txt'])"; \
     fi
 
 # The whole tree, because `voice_worker/synth.py` imports the real

@@ -201,8 +201,10 @@ the three passages weighted equally:
 - **Temperature 0.6 may help a little** (24 of 30 takes against 22: also inside
   the noise), and its pitch range is no narrower. Whether it is duller is for
   the ear: "Variety" on /admin's "How much feeling" card.
-- **Cost of two retakes**: about a third more GPU time, so about 0.2 cents on a
-  90-second episode that costs about half a cent. It is in the ledger.
+- **Cost of two retakes**: about a third more GPU time. Audio is made ahead only
+  on an always-on worker that is idle (`voice_ahead.py`), so there it adds no
+  bill: about a quarter fewer episodes are made ahead in the same idle time. For
+  an episode finished after its listener left, about 0.2 cents, in the ledger.
 - **The plan's pop check fails nothing.** It marked 24 of the 48 earlier takes, and
   clean recordings of a person too. Pops are counted, not acted on.
 - **Words**: nothing missing or said twice in any of the 90. In 7 the recogniser

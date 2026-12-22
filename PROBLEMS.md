@@ -58630,7 +58630,9 @@ broken, not one that is merely somebody else's performance.
   `voice_worker/transcribe.py` writes the words down, only in an image built
   with `VOICE_TRANSCRIBER`.
 - What the gate did is kept beside the text sent (`episode_audio.sent`), printed
-  by `voice_measure.py --kept`, and the discarded takes are in the ledger.
+  by `voice_measure.py --kept`, and a listener's episode is charged for
+  its discarded takes. Audio made ahead is not in the ledger, before or after
+  this: it runs only on an idle always-on worker, already paid for.
 - "Variety" (temperature 0.8, 0.7, 0.6) on /admin's "How much feeling" card.
 - `voice_numbers.py`: the measuring half of `voice_measure.py`, moved so the
   pipeline and the tool use the same numbers.
@@ -58663,7 +58665,14 @@ the owner's, and with it off there is one pair.
 only" (2026-12-22). So `VOICE_GATE=ahead` is what goes on once it has been
 heard; `all` stays in the code and is not to be used. Still off.
 
-Tests: `tests/test_voice_gate_978.py` (32).
+**Found reviewing it, and fixed before it merged:** the recogniser's build step
+was inside the weights' step, so merging would have made RunPod's next build
+download the voice again from a `main` that may have moved (§783); it is a step
+of its own after it, and `weights.py` is untouched. A take that rightly ends on
+a one-word sentence ("Twice.") was called junk and would have been read three
+times. And this entry said the ledger held a cost it does not.
+
+Tests: `tests/test_voice_gate_978.py` (34).
 
 **Not verified here:** nobody has heard it; FAM's own voices were not used; the
 worker's half has run only against a stand-in for the model, and

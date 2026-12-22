@@ -968,4 +968,4 @@ and `limit` = Lines.
 | 58473 | 54 | 975. The voice is given a thought at a time: Packet 2 of the voice plan (2026-12-21) |
 | 58527 | 36 | 976. The joins are made on purpose: Packet 3 of the voice plan (2026-12-21) |
 | 58563 | 48 | 977. The voice quality plan, phase 0: how it sounds, measured (2026-12-21) |
-| 58611 | 62 | 978. A take that does not sound like its episode is read again: Packet 4 of the voice plan (2026-12-22) |
+| 58611 | 71 | 978. A take that does not sound like its episode is read again: Packet 4 of the voice plan (2026-12-22) |

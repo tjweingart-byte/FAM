@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 
 from voice_numbers import (HOP, PACE_GATE, PITCH_GATE, from_pcm, level_db, runs,
-                           said, speech, take)
+                           said, speech, syllables, take)
 
 #: Seconds of speech below which pitch and pace are not judged.
 ENOUGH_SPEECH = 2.0
@@ -55,10 +55,6 @@ _SMALL = frozenset(
     "a an and are as at be but by for from had has have he her his i if in into is it "
     "its me my no not of off on or our out she so than that the their them then there "
     "they this to up us was we were what when which who will with you your".split())
-
-
-def modes() -> tuple:
-    return ("off", "ahead", "all")
 
 
 def _words(text: str) -> list:
@@ -98,16 +94,19 @@ def word_faults(text: str, transcript: str) -> dict:
     return {k: v for k, v in out.items() if v}
 
 
-def junk(x, rate: int) -> list:
-    """Which ends carry a brief sound cut off from the speech."""
+def junk(x, rate: int, voiced: str = "") -> list:
+    """Which ends carry a brief sound cut off from the speech. Not an end whose
+    own words are that brief: "Twice." after a full stop is what was asked for."""
     found = runs(speech(level_db(x, rate)))
+    phrases = [p for p in re.split(r"[.?!,;:]+", voiced) if re.search(r"\w", p)]
+    brief = [syllables(p) <= 2 for p in (phrases[:1] + phrases[-1:])] or [False, False]
     out = []
     if len(found) > 1:
         (a, b), (c, _) = found[0], found[1]
-        if (b - a) * HOP < JUNK_SECONDS and (c - b) * HOP > JUNK_APART:
+        if (b - a) * HOP < JUNK_SECONDS and (c - b) * HOP > JUNK_APART and not brief[0]:
             out.append("start")
         (_, b), (c, d) = found[-2], found[-1]
-        if (d - c) * HOP < JUNK_SECONDS and (c - b) * HOP > JUNK_APART:
+        if (d - c) * HOP < JUNK_SECONDS and (c - b) * HOP > JUNK_APART and not brief[1]:
             out.append("end")
     return out
 
@@ -171,7 +170,7 @@ class Gate:
             if abs(off) > PACE_GATE + self.levelled:
                 out.faults["pace"] = round(off, 3)
         out.pops = len(m.get("pops", ()))
-        if ends := junk(x, rate):
+        if ends := junk(x, rate, voiced):
             out.faults["junk"] = ends
         if transcript is not None and (wrong := word_faults(text or voiced, transcript)):
             out.faults["words"] = wrong
