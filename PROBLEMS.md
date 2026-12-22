@@ -58732,3 +58732,46 @@ it; it is another change, so it is left for the owner.
 **Not verified:** nobody has heard any of it. Hosted prices are the plan's. A
 real month's volumes need production's database, and `/api/health` does not
 say which voice packets are on.
+
+## 980. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22)
+
+The owner, asked whether hosted voices could be let into a
+listening test: "Build the bake-off". Step 6 of the second audio plan. A test
+only: `[op-voice]` still says what a listener hears.
+
+**Built**, in `tools/bakeoff/`, with `docs/audio/BAKEOFF.md` as its page:
+
+- the frozen words: 30 episodes FAM wrote ahead (never one a person asked
+  for), six house scripts to start with, and 40 hard sentences;
+- four hosted voices, each request written from the provider's current pages,
+  and FAM's own two ways through the same pump a listener's episode uses;
+- a cost printed before anything is sent, and a ceiling it stops at;
+- measurements: endings, words, names and figures, speed, stalls, drift;
+- a named page for the first cut, and a blind one for a phone that gives its
+  answers as a short code, so there is no server and no name;
+- the plan's rule for choosing, which refuses to call it on too few people.
+
+**What trying it on real speech found**, with espeak standing in for the
+providers:
+
+- Whisper returns "47,562" as "47" and ",562". Joined with a space, a figure
+  said correctly was scored as wrong: enough to fail a good voice at the 98%
+  gate. The pieces are now joined as the recogniser means them.
+- "They will record a new record" is written the same whichever way it is
+  said. Those five sentences are left out of the score and put on the page.
+- A take with its last 7% cut off is caught, and the whole one is not.
+- In the tests `pipeline` and `config` hold different settings objects, so
+  FAM's best arm ran with its packets off and said they were on. Every copy is
+  switched now.
+- A link written from memory led to a page its provider calls deprecated.
+  Every link was then opened.
+
+**Found, not fixed:** `speakable` reads the aircraft "737-800" as "seven
+hundred thirty-seven to eight hundred".
+
+**Not verified:** no provider has been asked for anything. Whether ElevenLabs
+takes v4 Turbo on this request, Alibaba's shared address, and how each
+provider's stream is really cut are read, not tried. FAM's own arms have run
+only with a stand-in engine. Nobody has heard a voice in it.
+
+Tests: `tests/test_bakeoff_980.py`.

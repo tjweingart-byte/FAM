@@ -10,6 +10,14 @@
 ## Open problems, in the order they hurt
 
 <!-- rule:op-voice -->
+> **Current (PROBLEMS.md §980):** the owner, 22 December 2026: "Build the
+> bake-off". Hosted voices may be asked in a **listening test only**
+> (`tools/bakeoff/`, `docs/audio/BAKEOFF.md`). Everything below still governs
+> what a listener hears: Chatterbox, or nothing and everything says so. The app
+> may not import the test or hold a hosted voice's address
+> (`tests/test_bakeoff_980.py`), and it refuses to run on a deployed service.
+> Adopting one is a decision nobody has made.
+>
 > **Current (PROBLEMS.md §978):** two switches, both off, change how a take is
 > seeded. `VOICE_SEED=episode` reads a whole episode from one seed (measured: no
 > better). `VOICE_GATE=ahead|all` holds each take against its episode's others
