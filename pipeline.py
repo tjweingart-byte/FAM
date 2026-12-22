@@ -1098,7 +1098,8 @@ class PodcastPipeline:
         # The section's pause is time spent too (§931): the chunk must fit
         # in what is left after it, or the pause buys an overrun.
         pause = self._pause_before(chunk.starts_section, stats)
-        fit = fit_to_budget(chunk.parts, pace.remaining_seconds - pause, wpm,
+        fit = fit_to_budget(chunk.parts, pace.remaining_seconds - pause,
+                            self._real_wpm(wpm, stats),
                             SENTENCE_GAP, OVERRUN_GRACE)
         if fit.truncated:
             _note_cut_at_length(stats, fit.spoken or stats.script, fit.remainder)
@@ -1163,6 +1164,19 @@ class PodcastPipeline:
             log.info("first audio ready after %.2fs", stats.first_audio_at)
         yield pcm
         yield gap
+
+    @staticmethod
+    def _real_wpm(planned: float, stats: "GenerationStats") -> float:
+        """The rate a take is measured against the time left at. Near the end
+        `planned` rises to `MAX_WPM`, which Chatterbox cannot do: 23% out on
+        one sentence is inside the grace, on a whole thought it ran three
+        seconds past the ceiling. So with `thought` (§975), no faster than
+        this episode has been spoken so far."""
+        made = stats.marks.chunks
+        if settings.voice_chunking != "thought" or not made:
+            return planned
+        seconds = sum(c.audio_seconds for c in made)
+        return min(planned, sum(c.words for c in made) * 60 / seconds) if seconds else planned
 
     def _seams_on(self) -> bool:
         """§976: only for a voice that says a clip at a time."""

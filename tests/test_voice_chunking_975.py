@@ -188,6 +188,34 @@ def test_every_sentence_is_said_once_in_order(monkeypatch, ahead):
     assert (len(calls[0]) > 200) is ahead           # a whole lede when nobody waits
 
 
+@pytest.mark.parametrize("minutes", [1, 3, 5])
+def test_a_long_take_does_not_run_past_the_ceiling(monkeypatch, minutes):
+    """Found by running the suite with the switch on: 62.9 s of a 60 s
+    episode, because the last take was fitted at a speed the voice has not."""
+    from pipeline import OVERRUN_GRACE
+    from script_generator import plan_episode
+    from tests.test_pipeline_selector import FakeGenerator
+    from tts import DebugEngine
+    from audio_utils import pcm_duration
+
+    use(monkeypatch, "thought")
+
+    class Deaf(DebugEngine):
+        async def synth(self, text, wpm, voice=None):
+            return await DebugEngine.synth(self, text, 150.0, voice)
+
+    async def main():
+        plan_ = plan_episode("q", minutes)
+        pipe = P.PodcastPipeline(generator=FakeGenerator(1.6), engine=Deaf(), cache=None)
+        total = 0
+        async for chunk in pipe.stream_pcm(plan_, GenerationStats()):
+            total += len(chunk)
+        return pcm_duration(total, Deaf().sample_rate), plan_.target_seconds
+
+    seconds, target = asyncio.run(asyncio.wait_for(main(), 60))
+    assert target * .9 < seconds <= target + OVERRUN_GRACE
+
+
 def test_a_writer_that_fails_still_fails_the_episode(monkeypatch):
     use(monkeypatch, "thought")
 

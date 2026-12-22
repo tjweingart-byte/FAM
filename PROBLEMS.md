@@ -58530,6 +58530,13 @@ wait in the assembler until the voice is free, and a writer that broke off
 threw them away; the old path had already queued them, so they were said. Now
 they are said first and the failure follows.
 
+**Found by running the whole suite with every switch on.** A 60 s episode ran
+62.9 s: near the end the plan asks for 185 words a minute, Chatterbox has no
+speed control, and a long take fitted at that rate overruns by more than the
+grace. With `thought`, a take is now fitted at the pace the episode has
+actually been spoken at. The other failures there were tests of a switch being
+off.
+
 **Known limit: captions.** Where a sentence starts *inside* a take is
 estimated by its share of the letters (§127). Measured against the pauses in
 20 takes: middle error 0.2 s, some near 0.9 s. A take of one sentence has none.
