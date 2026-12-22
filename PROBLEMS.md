@@ -58678,3 +58678,46 @@ Tests: `tests/test_voice_gate_978.py` (34).
 worker's half has run only against a stand-in for the model, and
 the 20-episode acceptance run needs production. In 7 of the 90 takes a
 recogniser heard one word as another; whether the voice slurred it is for the ear.
+
+## 979. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22)
+
+A second audio plan was handed over: move the voice to a hosted provider, put
+a "writers' room" of several calls in front of it, and add a normaliser, checks
+and mastering. It was written without the repository and says to start by
+reading it. `docs/audio/RECON.md` answers its questions and lists what it asks
+for that exists, where it disagrees with decided things, and its eight
+decisions. No behaviour changed.
+
+**What overturns the plan:**
+
+- FAM hosts Chatterbox itself. Resemble closing switches nothing off.
+- An episode is about 1.2 cents, not 4.6; the plan's stacks come to about three
+  times today's, not half.
+- But the always-on worker is about $420 a month whatever is played, so below
+  about 23,000 new episodes a month a cheap hosted voice costs less than it
+  does. "No hosted voices" is the owner's rule; only the owner reopens it.
+- A plan before the draft was measured three times and gained nothing clear
+  (§437, §527, §530). Notes after the draft, and three pitches, are unmeasured.
+
+**Built:**
+
+- `tools/cost_model.py`: the plan's cost sheet with FAM's figures, read from
+  `metering`, `financials` and `episode_length` so it cannot drift from them.
+- `spoken_text._still_misread`, behind `VOICE_SPEAKABLE_TEXT` (off): "$0.35" was
+  "zero dollars thirty-five", "Dec. 3" "December three", "$3-$4 billion" "three
+  dollars-four billion dollars", "a $4.2 billion deal" "dollars deal", ".25
+  percent" ".twenty-five percent"; "-0.4%", "#1", "4½", "1:27.4", "35¢" and
+  "CO2" reached the voice as symbols. Six tickers are said as their companies.
+
+**Not built, on purpose:** the bake-off, the room and mastering. Each waits for
+an answer from the owner.
+
+**Verified:** switch off, 103,937 sentences from the repository come out
+identical to before. Switch on, the changed ones were read by sample, which
+found three faults of this change's own ("a four dollar billion", "$3 to $47"
+as a range, "a $0.03"), fixed and kept as tests where they recur.
+
+Tests: `tests/test_still_misread_979.py`.
+
+**Not verified:** nobody has heard any of it. Hosted prices are the plan's.
+Production's volumes and switches were not read from here.

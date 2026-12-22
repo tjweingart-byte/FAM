@@ -681,6 +681,169 @@ def _dashes(text: str) -> str:
     return text
 
 
+# ---------------------------------------------------------------------------
+# What was still misread (§979), said right with `VOICE_SPEAKABLE_TEXT` on
+# ---------------------------------------------------------------------------
+_LARGE = r"(?:\s?(" + _SCALE_WORDS + r"|[kKmMbB]n?)\b)?"
+#: "$3-$4 billion", "$900 million-$1.2 billion", "$20-25": said "three dollars-four
+#: billion dollars". The scale before the dash, when there is none, is the one after.
+#: With "to" only where the first amount leans on the second's scale ("$3 to $4
+#: billion"): in "rose $3 to $47" the two are different amounts.
+_MONEY_RANGE = re.compile(r"([$€£¥])\s?(" + _FIGURE + r")" + _LARGE + _DASH
+                          + r"(?:\1\s?)?(" + _FIGURE + r")" + _LARGE
+                          + r"(?![\d%]|\s?percent)")
+_MONEY_TO = re.compile(r"([$€£¥])\s?(" + _FIGURE + r")()\s+to\s+\1\s?(" + _FIGURE
+                       + r")\s?(" + _SCALE_WORDS + r"|[kKmMbB]n?)\b")
+#: "a $4.2 billion deal": one dollar figure describing a thing is singular,
+#: "a four point two billion dollar deal". Only after "a" or "an", and never
+#: before a word that starts something else ("a $4 billion in new money").
+_MONEY_ADJECTIVE = re.compile(
+    r"(\b[Aa]n?\s+(?:(?:record|further|new|single|reported|total)\s+)?)([$€£¥])\s?("
+    + _FIGURE + r")" + _LARGE + r"(?=[- ](?!(?:" + _SCALE_WORDS[3:-1] + r"|a|an|and|as|at|by|for|from|in|into|is|it|of|on|or"
+    r"|over|per|that|the|this|to|up|was|with|each|more|less|he|she|they|we)\b)[a-z])")
+#: "$0.35", "35¢": cents, not "zero dollars thirty-five". "$1.05" was "one
+#: dollar five". Never before a scale: "$0.35 billion".
+_CENTS = re.compile(r"\$\s?(\d+)\.(\d\d)(?![\d.]*\d)(?!\s?(?:" + _SCALE_WORDS + r"|[kKmMbB]n?\b))")
+_CENT_SIGN = re.compile(r"(?<![\d.,])(?:(" + _FIGURE + r")" + _DASH + r")?(" + _FIGURE + r")\s?¢")
+#: "$3.459" a gallon: past two places it is a decimal, not dollars and cents.
+_FINE_MONEY = re.compile(r"([$€£¥])\s?(\d+\.\d{3,})(?!\d|\.\d|\s?(?:" + _SCALE_WORDS
+                         + r"|[kKmMbB]n?)\b)")
+_MONTH_NAME = (r"(January|February|March|April|May|June|July|August|September|October"
+               r"|November|December)")
+#: "December 3" is "December third". Not a count that happens to follow a
+#: month ("In December 12 teams"), a percentage, a clock or a year.
+_MONTH_DAY = re.compile(
+    r"(?<![\w-])" + _MONTH_NAME
+    + r"\s+(\d{1,2})(?:(\s*[-–]\s*|\s+(?:to|through|and)\s+(?=\d\d?(?:[.,;:!?]\D|\W*$)))(\d{1,2}))?"
+    r"(?![\d:%/]|[.,]\d|st\b|nd\b|rd\b|th\b|[-–]\d|\s*(?:percent|" + _SCALE_WORDS + r")\b)")
+_MONTH_AS_WHEN = re.compile(r"\b(?:in|during|last|this|next|early|late|mid)[\s-]+$", re.I)
+#: ".25 percent" and ".25%" - said ".twenty-five percent" - ".312" and ".5".
+_BARE_DECIMAL = re.compile(r"(?<![\w.,)$€£¥])\.(\d+)(?!\d|\.\d)(\s?(?:%|percent\b))?")
+_MEASURED = re.compile(r"\s*-?(?:inch|mile|second|ounce|gram|liter|meter|pound|of an?\b)", re.I)
+#: A sign in front of a percentage or money: "-0.4%" was "-zero point four".
+#: Never the dash of a range, "4.25% -4.50%" or "3 -4%".
+_SIGN = re.compile(r"(?<![\w)\]%])(?<![\d%] )([-−+])(?=[$€£¥]\d|" + _FIGURE + r"\s?(?:%|percent\b))")
+_PLUS = re.compile(r"(?<![\w)])\+(?=\d)")
+_AND_MORE = re.compile(r"(?<=\d)\+(?![\d\w])")
+_ABOUT = re.compile(r"(?<!\w)~\s?(?=[$€£¥]?\d)")
+_HASH = re.compile(r"(?<![\w&])#(?=\d)")
+_HALVES = {"½": "half", "¼": "quarter", "¾": "three quarters", "⅓": "third", "⅔": "two thirds"}
+_VULGAR = re.compile(r"(\d+)?\s?([½¼¾⅓⅔])")
+#: A race or a lap: "1:27.4", said "one twenty-seven.four".
+_LAP = re.compile(r"(?<![\d:])(\d{1,2}):([0-5]\d)\.(\d{1,3})(?!\d)")
+_LETTER_PAIR = re.compile(r"\b([A-Z])/([A-Z])\b")
+_YEARS_SHORT = re.compile(r"(?<=\d)-yr\b")
+_FORMULAS = re.compile(r"\b(CO2|H2O|MI5|MI6)\b")
+_FORMULA_WORDS = {"CO2": "C O two", "H2O": "H two O", "MI5": "M I five", "MI6": "M I six"}
+#: The six tickers `SAID_AS_LETTERS` holds, which are never anything else, as
+#: the company a person would say. In brackets after its name, one is dropped.
+_TICKERS = {"NVDA": "Nvidia", "AAPL": "Apple", "TSLA": "Tesla", "GOOGL": "Alphabet",
+            "MSFT": "Microsoft", "AMZN": "Amazon"}
+_TICKER = r"(" + "|".join(_TICKERS) + r")\b"
+_TICKER_ASIDE = re.compile(r"\s*\((?:(?:NASDAQ|Nasdaq|NYSE):\s?)?" + _TICKER + r"\)")
+_TICKER_ALONE = re.compile(r"(?<![\w$])\$?" + _TICKER)
+
+
+def _large(scale) -> str:
+    return {"k": "thousand", "m": "million", "mn": "million", "b": "billion",
+            "bn": "billion"}.get((scale or "").lower(), (scale or "").lower())
+
+
+def _fine_money(m: re.Match) -> str:
+    return decimal(m.group(2)) + " " + _CURRENCIES[m.group(1)][1]
+
+
+def _money_range(m: re.Match) -> str:
+    sign, low, scale, high, scale_after = m.groups()
+    if not scale_after and (scale or "." in low or "." in high):
+        # "$3.50-$4.25", "$5 million to 6": two amounts, each said whole.
+        both = f"{sign}{low}{' ' + _large(scale) if scale else ''} to {sign}{high}"
+        return _MONEY.sub(_money, _CENTS.sub(_cents, _FINE_MONEY.sub(_fine_money, both)))
+    first = decimal(low) + (" " + _large(scale) if scale and _large(scale) != _large(scale_after) else "")
+    return (first + " to " + decimal(high)
+            + (" " + _large(scale_after) if scale_after else "") + " " + _CURRENCIES[sign][1])
+
+
+def _money_adjective(m: re.Match) -> str:
+    before, sign, figure, scale = m.groups()
+    if not scale and "." in figure:
+        cents = re.fullmatch(r"0\.(\d\d)", figure)
+        if sign == "$" and cents and int(cents.group(1)):
+            return before + cardinal(int(cents.group(1))) + " cent"   # "a $0.35 dividend"
+        return m.group(0)                      # "a $5.50 ticket"
+    return (before + decimal(figure) + (" " + _large(scale) if scale else "")
+            + " " + _CURRENCIES[sign][0])
+
+
+def _cents(m: re.Match) -> str:
+    dollars, cents = int(m.group(1)), int(m.group(2))
+    if not cents or (dollars and cents > 9):
+        return m.group(0)                      # "$5.00", "$3.12": `_money` says them
+    said = cardinal(cents) + (" cent" if cents == 1 else " cents")
+    if not dollars:
+        return said
+    return cardinal(dollars) + (" dollar" if dollars == 1 else " dollars") + " and " + said
+
+
+def _month_day(m: re.Match) -> str:
+    month, day, join, last = m.group(1), int(m.group(2)), m.group(3) or "", m.group(4)
+    head, tail = m.string[:m.start()], m.string[m.end():]
+    if not 1 <= day <= 31 or (last and not day < int(last) <= 31):
+        return m.group(0)
+    if _COUNTED.match(tail) or (_MONTH_AS_WHEN.search(head) and re.match(r"\s+[a-z]", tail)):
+        return m.group(0)
+    return month + " " + ordinal(day) + (
+        (join if join.strip().isalpha() else " to ") + ordinal(int(last)) if last else "")
+
+
+def _bare_decimal(m: re.Match) -> str:
+    digits, percent = m.group(1), m.group(2)
+    if percent or len(digits) != 3 or digits[0] == "0" or _MEASURED.match(m.string[m.end():]):
+        return "point " + " ".join(_ONES[int(d)] for d in digits) + (" percent" if percent else "")
+    # Three figures are an average: ".312" is "three twelve", ".305" "three oh five".
+    hundreds, rest = _ONES[int(digits[0])], int(digits[1:])
+    return hundreds + (" hundred" if not rest else (" oh " if rest < 10 else " ") + cardinal(rest))
+
+
+def _vulgar(m: re.Match) -> str:
+    part = _HALVES[m.group(2)]
+    if m.group(1):
+        return m.group(1) + " and " + ("" if " " in part else "a ") + part
+    return part if " " in part else "one " + part
+
+
+def _lap(m: re.Match) -> str:
+    seconds = int(m.group(2))
+    return (cardinal(int(m.group(1))) + (" oh " if seconds < 10 else " ") + cardinal(seconds)
+            + " point " + " ".join(_ONES[int(d)] for d in m.group(3)))
+
+
+def _still_misread(text: str) -> str:
+    """Every shape above, before the ordinary rules see the figures. Order
+    matters: a range is read before the amounts in it, a sign before its number."""
+    out = _TICKER_ASIDE.sub("", text)
+    out = _TICKER_ALONE.sub(lambda m: _TICKERS[m.group(1)], out)
+    out = _FORMULAS.sub(lambda m: _FORMULA_WORDS[m.group(1)], out)
+    out = _LETTER_PAIR.sub(r"\1 \2", out)
+    out = _YEARS_SHORT.sub("-year", out)
+    out = _HASH.sub("number ", out)
+    out = _ABOUT.sub("roughly ", out)
+    out = _VULGAR.sub(_vulgar, out)
+    out = _LAP.sub(_lap, out)
+    out = _MONEY_RANGE.sub(_money_range, out)
+    out = _MONEY_TO.sub(_money_range, out)
+    out = _MONEY_ADJECTIVE.sub(_money_adjective, out)
+    out = _SIGN.sub(lambda m: "plus " if m.group(1) == "+" else "minus ", out)
+    out = _CENTS.sub(_cents, out)
+    out = _FINE_MONEY.sub(_fine_money, out)
+    out = _CENT_SIGN.sub(lambda m: (decimal(m.group(1)) + " to " if m.group(1) else "") + decimal(m.group(2))
+                         + (" cent" if m.group(2) == "1" else " cents"), out)
+    out = _BARE_DECIMAL.sub(_bare_decimal, out)
+    out = _PLUS.sub("plus ", out)
+    out = _AND_MORE.sub(" plus", out)
+    return _MONTH_DAY.sub(_month_day, out)
+
+
 def strict() -> bool:
     """`VOICE_SPEAKABLE_TEXT` (§974), read at each call."""
     try:
@@ -771,6 +934,8 @@ def speakable(text: str) -> str:
         out = _SAINT.sub("Saint", out)
         out = _SUFFIX.sub(lambda m: (" Junior" if m.group(1) == "Jr" else " Senior") + ("." + m.group(2) if m.group(2) is not None else ""), out)
         out = _FEET_INCHES.sub(_feet_inches, out)
+        if strict():
+            out = _still_misread(out)
         out = _EQUALS.sub(" equals ", out)
         out = _AMPERSAND.sub(_ampersand, out)
         out = _ROMAN.sub(_roman, out)
