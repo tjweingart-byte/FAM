@@ -7651,6 +7651,8 @@ class ExpressionTrialRequest(BaseModel):
     setting: str = Field("", max_length=20)
     exaggeration: Optional[float] = None
     cfg_weight: Optional[float] = None
+    #: How it is cut for the voice (§975), one of `expression_trial.CUTS`.
+    cut: str = Field("joined", max_length=12)
 
 
 @app.get("/api/admin/voice/expression")
@@ -7676,7 +7678,8 @@ async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -
         return await expression_trial.take(
             passage=req.passage, wording=req.wording, text=req.text,
             voice=req.voice, setting=req.setting,
-            exaggeration=req.exaggeration, cfg_weight=req.cfg_weight)
+            exaggeration=req.exaggeration, cfg_weight=req.cfg_weight,
+            cut=req.cut)
     except expression_trial.TrialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except voice_check.VoiceCheckUnavailable as exc:
@@ -7727,6 +7730,8 @@ class VoicePauseTrialRequest(BaseModel):
     voice: str = Field("", max_length=60)
     section_gap: float = Field(0.35, ge=0.0, le=2.0)
     tail: float = Field(1.5, ge=0.0, le=8.0)
+    #: Clips trimmed, levelled and faded (§976, `seams.py`).
+    seams: bool = False
 
 
 @app.post("/api/admin/voice/pause")
@@ -7740,7 +7745,8 @@ async def admin_hear_voice_pause(req: VoicePauseTrialRequest, request: Request) 
     import voice_check
 
     try:
-        return await expression_trial.take_pauses(req.section_gap, req.tail, req.voice)
+        return await expression_trial.take_pauses(req.section_gap, req.tail, req.voice,
+                                                  req.seams)
     except expression_trial.TrialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except voice_check.VoiceCheckUnavailable as exc:

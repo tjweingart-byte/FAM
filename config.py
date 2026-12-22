@@ -2707,6 +2707,26 @@ class Settings:
     voice_shape: bool = field(
         default_factory=lambda: os.environ.get("VOICE_SHAPE", "0")
         not in ("0", "false", "False", ""))
+    # How many sentences the voice gets at a time (§975, Packet 2). Pitch and
+    # pace carry from one sentence to the next only inside one call, so every
+    # boundary between calls is a seam. `sentence` is how it has always been:
+    # chunks of about 28 words, but any wait before the first word is taken
+    # for the listener running out, and most sentences go alone. `joined` is
+    # the same chunks with that clock put right. `thought` is a section at a
+    # time, 200-350 characters, sized to the audio in hand. An unknown value
+    # is `sentence`. **`sentence` until the owner has compared them by ear.**
+    voice_chunking: str = field(
+        default_factory=lambda: (lambda v: v if v in ("joined", "thought") else "sentence")(
+            os.environ.get("VOICE_CHUNKING", "").strip().lower()))
+    # Only speakable text reaches the voice (§974, Packet 1 of the voice
+    # quality plan): a section label the writer typed ("The angle.") is
+    # never said, and a team's record is read as one ("five and nine", not
+    # "five to nine"). A label read aloud is dead air on both sides of a word
+    # that means nothing to a listener; the owner confirmed "The angle." is
+    # one (2026-12-21). **Off until the owner has heard it.**
+    speakable_text: bool = field(
+        default_factory=lambda: os.environ.get("VOICE_SPEAKABLE_TEXT", "0")
+        not in ("0", "false", "False", ""))
     # How much feeling an episode is read with (§792, `voice_register`):
     # sport and entertainment at a livelier setting, anything grave and
     # everything else at today's, chosen by a table in code. The value names
@@ -2753,6 +2773,18 @@ class Settings:
     # delivery as it was.
     section_gap: float = field(
         default_factory=lambda: _env_float("SECTION_GAP", 0.35))
+    # The joins between takes (§976, Packet 3, `seams.py`). Off, a join is the
+    # silence two clips happen to carry plus the gap. On, each clip is
+    # trimmed to its speech, levelled and faded, and the two numbers below are
+    # what is heard, to 0.05 s: `SEAM_GAP` between takes in a section,
+    # `SEAM_SECTION_GAP` before a new one (`SECTION_GAP` is then not read).
+    # **Off until the owner has heard it.**
+    voice_seams: bool = field(
+        default_factory=lambda: os.environ.get("VOICE_SEAMS", "0")
+        in ("1", "true", "True"))
+    seam_gap: float = field(default_factory=lambda: _env_float("SEAM_GAP", 0.30))
+    seam_section_gap: float = field(
+        default_factory=lambda: _env_float("SEAM_SECTION_GAP", 0.50))
     # An episode that came out short or lost its close is continued at the
     # tap, once, from what was said and the same material (PROBLEMS.md
     # §903): the writer's own request with the heard script after it, read

@@ -57,6 +57,7 @@ import audio_codec
 import audio_store
 import content_filter
 import embeddings
+import spoken_text
 from config import as_minutes, settings
 from paths import data_path
 
@@ -616,6 +617,12 @@ class StoredAudio:
 AUDIO_COMPRESSION = audio_codec.ZLIB_LEVEL
 
 
+def section_starts(sentences) -> list:
+    """The places in a script whose sentence opens a section (§931, §976)."""
+    return [i for i, s in enumerate(sentences or ())
+            if getattr(s, "starts_section", False)]
+
+
 def explicit_mark(explicit: bool) -> str:
     """What `scripts.explicit_mark` holds for a script (§740): the swearing
     list it was judged by, then 1 or 0. A row judged by an older list - or
@@ -1062,6 +1069,10 @@ class MemoryScriptCache:
             return None
         self.hits += 1
         return list(entry[1])
+
+    def sections(self, key: str) -> list:
+        """See `SqliteScriptCache.sections`."""
+        return section_starts(self.script(key))
 
     def script(self, key: str) -> list[str]:
         """`get(key, current=False)` without counting a hit (§337)."""
@@ -1534,6 +1545,16 @@ class MemoryScriptCache:
                 self._audio.pop(oldest)
         return (key, voice) in self._audio
 
+    def note_sent(self, key: str, voice: str, sent: list) -> None:
+        """See `SqliteScriptCache.note_sent`."""
+        row = self._audio.get((key, voice))
+        if row is not None:
+            row["sent"] = list(sent or [])
+
+    def sent(self, key: str, voice: str) -> list:
+        """See `SqliteScriptCache.sent`."""
+        return list((self._audio.get((key, voice)) or {}).get("sent") or [])
+
     def sweep_audio(self, held, now: Optional[float] = None,
                     check_kept: bool = True, named=()) -> dict:
         """See `SqliteScriptCache.sweep_audio`. No bucket here, so keeping is
@@ -1625,7 +1646,11 @@ def _other_words(audio_sentences, script_sentences) -> bool:
     try:
         def text(value):
             items = json.loads(value) if isinstance(value, str) else list(value or [])
-            return " ".join(" ".join(str(x) for x in items).split())
+            # A script's own label is not said (§974) and may stand in a
+            # script kept before that: without this the audio never matches
+            # and the episode is voiced again on every play.
+            items = [spoken_text.without_label(str(x)) for x in items]
+            return " ".join(" ".join(items).split())
         said, written = text(audio_sentences), text(script_sentences)
         return bool(said and written) and not written.startswith(said)
     except Exception:  # noqa: BLE001
@@ -1753,6 +1778,9 @@ class SqliteScriptCache:
                 # (`explicit_mark`), so a shelf of a thousand rows need not
                 # carry a thousand scripts to draw its Es.
                 ("explicit_mark", "ALTER TABLE scripts ADD COLUMN explicit_mark TEXT NOT NULL DEFAULT ''"),
+                # §976: which sentences open a section ("3,7,12"), so a kept
+                # script voiced later pauses and is cut where it was.
+                ("sections", "ALTER TABLE scripts ADD COLUMN sections TEXT NOT NULL DEFAULT ''"),
             ):
                 try:
                     conn.execute(ddl)
@@ -1796,6 +1824,8 @@ class SqliteScriptCache:
                 ("frames", "ALTER TABLE episode_audio ADD COLUMN frames INTEGER NOT NULL DEFAULT 0"),
                 ("object_key", "ALTER TABLE episode_audio ADD COLUMN object_key TEXT NOT NULL DEFAULT ''"),
                 ("tier", "ALTER TABLE episode_audio ADD COLUMN tier TEXT NOT NULL DEFAULT ''"),
+                # §974: what the voice was sent, a call at a time (JSON).
+                ("sent", "ALTER TABLE episode_audio ADD COLUMN sent TEXT NOT NULL DEFAULT ''"),
             ):
                 try:
                     conn.execute(ddl)
@@ -2079,8 +2109,8 @@ class SqliteScriptCache:
                 " (key, expires, created, hits, query, sentences, thread, minutes,"
                 "  bucket, vector, sources, author, title, summary, ttl,"
                 "  sourced_at, fresh_until, origin, voice, category, category_node,"
-                "  threads, explicit_mark)"
-                " VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                "  threads, explicit_mark, sections)"
+                " VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                 " ON CONFLICT(key) DO UPDATE SET"
                 "  expires = excluded.expires, created = excluded.created,"
                 "  ttl = excluded.ttl, sourced_at = excluded.sourced_at,"
@@ -2088,6 +2118,11 @@ class SqliteScriptCache:
                 "  query = excluded.query, sentences = excluded.sentences,"
                 "  thread = excluded.thread, threads = excluded.threads,"
                 "  explicit_mark = excluded.explicit_mark,"
+                # The same words written again without them keep theirs.
+                "  sections = CASE WHEN excluded.sections != ''"
+                "                  THEN excluded.sections"
+                "                  WHEN scripts.sentences = excluded.sentences"
+                "                  THEN scripts.sections ELSE '' END,"
                 "  minutes = excluded.minutes,"
                 "  bucket = excluded.bucket, vector = excluded.vector,"
                 "  sources = excluded.sources,"
@@ -2129,7 +2164,8 @@ class SqliteScriptCache:
                  (category_node or "")[:80],
                  "\n".join(t.replace("\n", " ")[:160]
                            for t in (threads or ())[:4]),
-                 explicit_mark(content_filter.is_explicit(sentences))),
+                 explicit_mark(content_filter.is_explicit(sentences)),
+                 ",".join(map(str, section_starts(sentences)))),
             )
             # New words under this key, so audio kept for the old ones would
             # replay an episode that no longer matches its own captions.
@@ -2518,6 +2554,28 @@ class SqliteScriptCache:
         except Exception:
             log.exception("audio cache write failed; continuing")
             return False
+
+    def note_sent(self, key: str, voice: str, sent: list) -> None:
+        """Keep beside an episode's audio exactly what the voice was sent
+        (§974), a call at a time, so a bad take is traced to its words. On
+        the audio's own row: it goes when the audio does. Never raises."""
+        try:
+            self._conn().execute(
+                "UPDATE episode_audio SET sent = ? WHERE key = ? AND voice = ?",
+                (json.dumps(list(sent or [])), key, voice))
+        except Exception:
+            log.exception("could not keep what the voice was sent; continuing")
+
+    def sent(self, key: str, voice: str) -> list:
+        """What `note_sent` kept, or [] (audio from before §974)."""
+        try:
+            row = self._conn().execute(
+                "SELECT sent FROM episode_audio WHERE key = ? AND voice = ?",
+                (key, voice)).fetchone()
+            return json.loads(row[0]) if row and row[0] else []
+        except Exception:
+            log.exception("could not read what the voice was sent")
+            return []
 
     def _tag_metadata(self, key: str) -> dict:
         """The R2 metadata an episode's audio carries (§404, decided item 5):
@@ -3030,6 +3088,16 @@ class SqliteScriptCache:
         except Exception:
             log.exception("script cache summary read failed")
             return ""
+
+    def sections(self, key: str) -> list:
+        """Which of `script`'s sentences open a section (§976), or []."""
+        try:
+            row = self._conn().execute(
+                "SELECT sections FROM scripts WHERE key = ?", (key,)).fetchone()
+            return [int(n) for n in row[0].split(",")] if row and row[0] else []
+        except Exception:
+            log.exception("could not read a script's sections")
+            return []
 
     def script(self, key: str) -> list[str]:
         """The kept script's sentences, scrubbed, or [] - `get(key,

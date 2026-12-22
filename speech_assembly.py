@@ -376,3 +376,116 @@ class SpeechAssembler:
                 return (f"text diverged at word {index}: spoken {a!r}, "
                         f"source {b!r} - reordered or rewritten")
         return "text differs from the source"
+
+
+# --- by thought (Packet 2, §975) ---------------------------------------------
+
+#: The sizes of a thought, in characters. Under 120 a take is a fragment: a
+#: seam on each side of one short line. DJ X keeps about three sentences in a
+#: take, which is 200-350 characters of FAM's. Past 400 the model may rush or
+#: drift, and a call stops at 40 s of speech whatever it was given.
+LEAST_CHARACTERS, AIM_CHARACTERS, MOST_CHARACTERS = 120, 350, 400
+
+#: Audio the listener still has when a take is ready, at least. A take is
+#: sized so that making it leaves this much, so grouping never buys silence.
+SPARE_SECONDS = 2.0
+
+
+def by_thought(sentences: list) -> list:
+    """One section's sentences in takes near `AIM_CHARACTERS`: never past
+    `MOST_CHARACTERS` unless one sentence is, a short last one joined to the
+    take before it. Sentences are never split."""
+    out: list = [[]]
+    for sentence in sentences:
+        if out[-1] and len(" ".join([*out[-1], sentence])) > AIM_CHARACTERS:
+            out.append([])
+        out[-1].append(sentence)
+    if len(out) > 1 and len(" ".join(out[-1])) < LEAST_CHARACTERS \
+            and len(" ".join(out[-2] + out[-1])) <= MOST_CHARACTERS:
+        last = out.pop()         # first: `out[-2] += out.pop()` moves the slot
+        out[-1] += last
+    return out
+
+
+@dataclass
+class ThoughtAssembler(SpeechAssembler):
+    """Whole sentences in, one thought at a time out (Packet 2, §975).
+
+    **Why:** the voice carries pitch and pace from a sentence to the next only
+    inside one call, so every boundary between calls is a seam. A section
+    (lede, nut graf, a body paragraph, the close) is one take, or takes of two
+    or three sentences when it is long; never across a section (§931).
+
+    `SpeechAssembler` decides as sentences arrive. This decides when the voice
+    is free to start (`next`), which is the last moment, because the size that
+    is safe depends on how much audio the listener has *then*. `room` is how
+    many words may be asked for now; None is no limit, when nobody listens.
+    """
+
+    #: A listener is waiting for the first sound: the first sentence goes
+    #: alone, as it always has. A whole lede would add about two seconds.
+    first_alone: bool = True
+    #: The writer has finished; what is pending is all there is.
+    ended: bool = False
+    #: When the voice first had to wait for a thought to be finished.
+    idle_since: Optional[float] = None
+
+    def offer(self, sentence: str, headroom: Optional[float] = None) -> list:
+        """Accept one sentence. Nothing is released here: see `next`."""
+        opens = bool(getattr(sentence, "starts_section", False))
+        sentence = (sentence or "").strip()
+        if sentence:
+            sentence = SectionStart(sentence) if opens else sentence
+            self.seen.append(sentence)
+            self.pending.append(sentence)
+            if self.first_pending_at is None:
+                self.first_pending_at = self.clock()
+        return []
+
+    def _take(self, count: int, reason: str) -> AssembledChunk:
+        rest = self.pending[count:]
+        self.pending = self.pending[:count]
+        chunk = self._emit(reason)
+        self.pending, self.idle_since = rest, None
+        self.first_pending_at = self.clock() if rest else None
+        return chunk
+
+    def next(self, room: Optional[float] = None) -> Optional[AssembledChunk]:
+        """The next take, or None to wait for the rest of the thought. Called
+        only when the voice is free."""
+        if not self.pending:
+            return None
+        if self.first_alone and self.released == 0:
+            return self._take(1, "first sentence, alone")
+        cut = next((n for n, s in enumerate(self.pending)
+                    if n and getattr(s, "starts_section", False)), len(self.pending))
+        section, closed = self.pending[:cut], self.ended or cut < len(self.pending)
+        groups = by_thought(section)
+        want = len(groups[0])
+        if room is not None:
+            fits, words = 0, 0
+            for sentence in section[:want]:
+                words += count_words(sentence)
+                if fits and words > room:
+                    break
+                fits += 1
+            if fits < want:
+                # Not a fragment left behind: a short remainder takes the
+                # last of these with it.
+                left = len(" ".join(section[fits:]))
+                if closed and fits > 1 and left < LEAST_CHARACTERS:
+                    fits -= 1
+                return self._take(fits, "as much as the audio in hand allows")
+        if closed or len(groups) > 2 or (
+                len(groups) > 1 and len(" ".join(groups[-1])) >= LEAST_CHARACTERS):
+            return self._take(want, "a thought")
+        if room is not None and count_words(" ".join(groups[0])) + 20 > room:
+            # Another sentence would not fit: waiting for it only spends
+            # what the listener has left.
+            return self._take(want, "no room for more")
+        now = self.clock()
+        if self.idle_since is None:
+            self.idle_since = now
+        if now - self.idle_since >= self.policy.max_wait_seconds:
+            return self._take(want, "held long enough")
+        return None

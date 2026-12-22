@@ -395,6 +395,33 @@ _HOUR_AMPM = re.compile(r"\b(\d{1,2})\s?([ap])\.?\s?m\b\.?", re.I)
 #: "run" and "start" were here and read "beat Arsenal 3-1 this season" and
 #: "a 12-5 run" as records; they only count as "on the season".
 _RECORD = re.compile(r"\b(\d{1,3})" + _DASH + r"(\d{1,3})(?:" + _DASH + r"(\d{1,3}))?(?=\s+(?:\w+\s+){0,2}?(?:record|mark|in (?:the )?(?:division|conference|league)|on the (?:season|year)))", re.I)
+#: §974: more records, read only with `VOICE_SPEAKABLE_TEXT`. "They are 5-9"
+#: was said "five to nine", a score. A score, a range or odds read as a record
+#: is as wrong, so each shape needs a *team*: "they", "we" or a name in
+#: capitals. "The teams are 1-1", "their lead fell to 2-1" and "tickets are
+#: 10-15" have none, and the first version misread all three.
+_FIGURES = r"(?P<a>\d{1,3})[-–](?P<b>\d{1,3})(?:[-–](?P<c>\d{1,3}))?(?![-–\d])"
+#: The sentence ends or turns after a record; after a score comes "up", "down".
+_AFTER_RECORD = (r"(?=\s*(?:[.,;!?]|$)|\s+(?:and|but|with|since|this season|through"
+                 r"|at home|on the (?:road|season|year)"
+                 r"|after (?:beating|losing|winning|falling|dropping|a (?:win|loss|defeat)))\b)")
+_RECORD_SHAPES = (
+    # "They are 5-9", "The Cowboys are now 5-9": a name is never the
+    # sentence's first word alone, where "Tickets" wears a capital too.
+    re.compile(r"(?:\b(?:[Tt]hey|[Ww]e)\s+are|\b(?:They|We|they|we)['’]re"
+               r"|(?<=\w )[A-Z][\w'’]*\s+are)\s+(?:now\s+|just\s+|still\s+)?"
+               + _FIGURES + _AFTER_RECORD),
+    # "Dallas fell to 5-9", "to improve to 10-3", "..., falling to 5-9".
+    re.compile(r"(?:\b(?P<subject>[Tt]hey|[Ww]e|[A-Z][\w'’]*)\s+(?:have\s+|has\s+|had\s+)?"
+               r"(?:improved|fell|fallen|dropped|moved)|\bto improve|,\s+(?:improving|falling|dropping))"
+               r"\s+to\s+(?:just\s+)?" + _FIGURES + _AFTER_RECORD),
+    # "a 5-9 start".
+    re.compile(r"(?<=\ba )" + _FIGURES + r"(?=\s+(?:start|team|season)\b)"),
+)
+#: Sentence openers that fall *to* a figure and are nobody's record.
+_NOT_A_TEAM = frozenset("odds chances scores support approval turnout prices rates "
+                        "temperatures temps lead ratio margin it that this".split())
+
 #: Three numbers in a row that are not a record: "a 1-2-3 inning".
 _TRIPLE = re.compile(r"\b(\d{1,2})-(\d{1,2})-(\d{1,2})\b(?![-\d])")
 #: A phone number, read digit by digit in its three groups.
@@ -558,6 +585,18 @@ def _record(m: re.Match) -> str:
     return f"{parts[0]} and {parts[1]}"
 
 
+def _record_words(m: re.Match) -> str:
+    """The match with its figures said as a record (§974)."""
+    found = m.groupdict()
+    figures = [int(found[g]) for g in "abc" if found.get(g)]
+    if (found.get("subject") or "").lower() in _NOT_A_TEAM or sum(figures) == 100:
+        return m.group(0)                      # "They are 50-50", "60-40"
+    parts = [cardinal(n) for n in figures]
+    said = (" and ".join(parts) if len(parts) == 2
+            else f"{parts[0]}, {parts[1]} and {parts[2]}")
+    return m.group(0)[:m.start("a") - m.start()] + said
+
+
 def _triple(m: re.Match) -> str:
     return ", ".join(cardinal(int(g)) for g in m.groups())
 
@@ -642,6 +681,44 @@ def _dashes(text: str) -> str:
     return text
 
 
+def strict() -> bool:
+    """`VOICE_SPEAKABLE_TEXT` (§974), read at each call."""
+    try:
+        from config import settings
+
+        return bool(settings.speakable_text)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+#: A script's own part names (`structured_script.ALIASES` and the plan's
+#: list), which a writer sometimes types as a line of the script: "The
+#: angle." was heard as a sentence of its own (§974). Whole sentences only,
+#: and only names no story uses that way - "The end.", "The lead." and "The
+#: hook." may be a story's own words and are left out.
+_LABEL = (r"(?:the\s+)?(?:angle|lede|nut\s*[- ]?\s*(?:graf|graph|paragraph)"
+          r"|body(?:\s+(?:points|text|paragraphs?))?|close|closing|kicker"
+          r"|outro|intro|conclusion)")
+_LABEL_SENTENCE = re.compile(rf"^\W*{_LABEL}(?:\s+(?:one|two|three|\d))?\W*$", re.I)
+#: "Angle: Dallas is back." keeps its sentence. Only the two names that mean
+#: nothing outside a newsroom, and "Angle": "The close: 48,000" is markets.
+_LABEL_LEAD = re.compile(
+    r"^\W*(?:the\s+)?(?:lede|nut\s*[- ]?\s*(?:graf|graph)|angle)\s*[:–—]\s*(?=\w)", re.I)
+
+
+def without_label(sentence: str) -> str:
+    """`sentence` without a script's part name: "" when it is only one.
+    Pure: whether to use it is the caller's (`strict`)."""
+    text = str(sentence or "")
+    if _LABEL_SENTENCE.match(text):
+        return ""
+    lead = _LABEL_LEAD.match(text)
+    if not lead:
+        return text
+    rest = text[lead.end():]
+    return rest[:1].upper() + rest[1:]
+
+
 #: §925 (`rule:voice-text-is-words`): what the voice may be handed after
 #: `speakable`. Letters, apostrophes, in-word hyphens, spaces and . , ? !;
 #: quotes and brackets are silent; colons, semicolons and ellipses are turned
@@ -714,6 +791,9 @@ def speakable(text: str) -> str:
         out = _HOUR_AMPM.sub(_hour_ampm, out)
         out = _YEAR_RANGE.sub(_year_range, out)
         out = _RECORD.sub(_record, out)
+        if strict():
+            for shape in _RECORD_SHAPES:
+                out = shape.sub(_record_words, out)
         out = _TRIPLE.sub(_triple, out)
         out = _PAIR.sub(_pair, out)
         out = _SLASH.sub(_slash, out)

@@ -58425,3 +58425,185 @@ most, `CACHE_LIFE_SECONDS`). sinco's episodes stay near 206 words a minute
 and may run a little under their minutes; the owner accepts that, so the
 length code is left as it is rather than given a sinco-only rate.
 `tests/test_voice_speed_925.py` pins the shipped table.
+
+## 974. Only speakable text reaches the voice: Packet 1 of the voice plan (2026-12-21)
+
+The owner: "start Packet 1". Phase 0 (§977) found the text rules mostly
+built, so this is the gap. **Behind `VOICE_SPEAKABLE_TEXT`, off**: the plan
+puts every audible change behind a switch until it is heard. "The angle." is
+a label, not copy (the owner, 2026-12-21: "It is a label").
+
+- **Labels.** `spoken_text.without_label` knows a script's part names, as a
+  whole sentence, and "Lede:", "Nut graf:" and "Angle:" in front of one.
+  "The end.", "The lead." and "The hook." may be a story's own words and are
+  left. `pipeline._without_labels` applies it where every sentence passes, new
+  or kept, before the captions, the word count and the cache; a label that
+  opened a section hands its pause to the next sentence. Each is recorded.
+- **Records.** "They are 5-9" was "five to nine". Now "they are" or "the
+  Cowboys are", what a team fell or improved *to*, and "a 5-9 start". "Were 3-1" and
+  "is 3-1" stay scores. Tried on every piece of text in this repository
+  (238,000): each change was a team's record. **That sweep was not enough**: it
+  can only hold sentences somebody already wrote. The owner asked for a second
+  look, and invented ones ("The teams are 1-1 after 90 minutes", "Their lead
+  fell to 2-1", "Tickets are 10-15", "They are 50-50") were all misread. Now
+  the shape needs "they", "we" or a team's name in capitals; those sentences
+  are tests. The whole suite was also run with the switch on.
+- **What was sent** is kept on the audio's own row (`episode_audio.sent`,
+  `cache.note_sent`), switch or no switch: `{at, sentences, text}` a call.
+- Not added: Los Angeles. SoFi is already respelled; a respelling nobody has
+  heard a need for makes a name worse (§677).
+
+**A trap avoided.** Kept audio plays only if its words are the start of its
+script's (`_other_words`, §868). A script kept earlier holds the label its new
+audio does not, so every play would have been voiced again. Both sides are now
+compared without labels.
+
+**Found, not fixed: the same trap is already open for §929.** `_kept_close`
+cuts the body and keeps the close, so that audio is *not* the start of the
+script: `_other_words` refuses it, `get_audio` answers None, and the episode
+is voiced again on every play. Reproduced on `SqliteScriptCache`. It costs GPU
+time and a wait where a replay would be instant. How often is unknown: the
+"voiced from other words" warning in production's log counts it.
+
+Tests: `tests/test_speakable_text_974.py`.
+
+**Not verified here:** nobody has heard it, and no real writer was run (no
+key), so the twenty episodes the plan asks for are owed.
+
+## 975. The voice is given a thought at a time: Packet 2 of the voice plan (2026-12-21)
+
+The owner: "Start Packet 2", after "Double check packet 1 changes" (§974 holds
+what that found). **Behind `VOICE_CHUNKING`, default `sentence`**: today,
+unchanged. Two changes, apart, so each can be heard alone.
+
+- **`joined`: the clock.** `_headroom_probe` counts from the request, so after
+  an ordinary wait the assembler thinks the listener has run out and sends one
+  sentence at a time for the whole episode. It now counts from the first audio,
+  and says nothing when nobody is listening. Same chunk sizes.
+- **`thought`: the plan's cut.** `speech_assembly.ThoughtAssembler`: a section
+  is a take, a long one is takes near 350 characters, a remainder under 120
+  joins the one before, never over 400, never across a `SectionStart`. The size
+  is chosen when the voice is free, not when the sentence arrives: as many
+  words as can be made **twice** (the worker retakes a bad chunk, §652) while
+  the listener hears what they have, less two seconds. Without the "twice" it
+  joined more (23% alone, not 29%) and left no room for a retake.
+- **The first sentence goes alone on a tap.** The whole lede first would add
+  about 2 s to the first sound. Written ahead, nobody waits: whole lede.
+- /admin's How much feeling card has a "Said" choice: the same words one
+  sentence at a time, as now, or a thought at a time.
+
+**Phase 0 was wrong about silence.** §977 said the audio in hand never fell
+under 1.8 s. `note_headroom` is read after the new chunk is added, so a gap
+shorter than the chunk never shows. `tools/chunk_plan.py` now looks when the
+chunk arrives: over 14 examples at 2.7x, today 2 silences, `joined` 3,
+`thought` 2; at 1.2x, 14, 21 and 14. **`stats.min_headroom` and whatever is
+built on it have the same blind spot in production**: found, not changed.
+
+Bug met on the way: `out[-2] += out.pop()` reads the slot, pops, then writes
+to a list one shorter: IndexError. The simulation found it.
+
+**Found when the owner asked for a second look.** With `thought`, sentences
+wait in the assembler until the voice is free, and a writer that broke off
+threw them away; the old path had already queued them, so they were said. Now
+they are said first and the failure follows.
+
+**Found by running the whole suite with every switch on.** A 60 s episode ran
+62.9 s: near the end the plan asks for 185 words a minute, Chatterbox has no
+speed control, and a long take fitted at that rate overruns by more than the
+grace. With `thought`, a take is now fitted at the pace the episode has
+actually been spoken at. The other failures there were tests of a switch being
+off.
+
+**Known limit: captions.** Where a sentence starts *inside* a take is
+estimated by its share of the letters (§127). Measured against the pauses in
+20 takes: middle error 0.2 s, some near 0.9 s. A take of one sentence has none.
+
+Tests: `tests/test_voice_chunking_975.py`.
+
+**Not verified here:** nobody has heard it, FAM's own voices were not used, and
+the simulation has one listener. A script voiced again from the cache has no
+section starts (§931), so `thought` there may join two paragraphs.
+
+## 976. The joins are made on purpose: Packet 3 of the voice plan (2026-12-21)
+
+The owner: "Double check changes for packet 2, then start packet 3" (§975
+holds what the check found). **Behind `VOICE_SEAMS`, off.** A clip carries its
+own silence at each end and FAM put its gap on top, so 0.12 s asked for was
+0.33-0.75 s heard.
+
+- `seams.py`, on every clip after the pace is levelled and before anything is
+  measured from it (captions, budget): trimmed at 40 dB under its peak with a
+  20 ms pad, brought to the first clip's level (6 dB at most), 8 ms fades.
+- The gaps are heard gaps, the pads taken off: `SEAM_GAP` 0.30, `SEAM_SECTION_GAP`
+  0.50, and the tail's 1.5 s now includes the last gap instead of adding to it.
+- **Section starts are kept with a script** (`scripts.sections`), written by
+  `cache.put` for every writer. Used only with this switch or `thought`, so
+  today's delivery of a kept script does not change. This closes §931's "not
+  stored" and §975's last line, for scripts written from now on.
+- /admin's Pauses card has the new joins; `voice_takes.py --rejoin` joins takes
+  already made again, so before and after are the same words said once.
+
+**Two faults the real takes showed, not the tests.** Chatterbox's clips nearly
+all peak at full scale, so "never louder than the peak allows" left quiet clips
+2 dB down: the peaks are held for a few milliseconds instead (`seams.held`). And
+a clip that starts on its first word had no silence to fade over, so the fade
+ate the word: the pad is always added.
+
+Measured on 48 takes, 39 joins, the built-in voice: 34 within 0.05 s of the
+gap asked for (13 before), takes within 0.3 dB of each other (2.0 before). The
+other five end or begin on a breath or a consonant's release, which is sound.
+**The plan's "every join" is not met for those**, on purpose.
+
+Tests: `tests/test_voice_seams_976.py`.
+
+**Not verified here:** nobody has heard it, FAM's own voices were not used, and
+room tone against digital silence is unjudged. A fixed level across episodes is
+Packet 8's.
+
+## 977. The voice quality plan, phase 0: how it sounds, measured (2026-12-21)
+
+(Written before §974; renumbered because §973 was taken on `Main` the same day.)
+
+The owner's plan (a file, 2026-12-21) says the voice is inconsistent and
+choppy since 0.7 / 0.35 (§854) and asks, before any packet: a report on how
+the audio is made, a measuring tool, a baseline of ten episodes and three
+fixed passages. The report is `docs/VOICE_QUALITY.md`. **Nothing a listener
+hears changed.**
+
+**Found.**
+
+- Most sentences are voiced one to a call although `AssemblyPolicy` would
+  join them. `_headroom_probe` counts the audio in hand from the tap, not
+  from the first sound, so after any wait it reads as run out and ships each
+  sentence at once. §602 moved `note_headroom` off that clock and left this
+  one: its docstring says erring early costs nothing, but it costs a seam at
+  every full stop. Simulated on the 14 examples, 53-74% of sentences go alone;
+  28-38% counted from the first sound. Not changed here: it is the first step
+  of the plan's Packet 2, behind a switch.
+- The website's three samples were voiced before §929 and §931 and a kept
+  recording is never remade: they end on 2.9-6.5 s of silence, and "Why
+  Walking Might Be the Most Underrated Exercise" stops before its last
+  sentence (heard by a recogniser; the script in `house_episodes.py` has it).
+  Not re-voiced: the owner's call.
+- "The angle.", "Nut graf." and "The close." reach the voice if a writer types
+  them; "Lede." and "Body." do not. "They are 5-9" is said "five to nine".
+
+**Built** (tools only): `voice_measure.py`, `voice_takes.py`,
+`voice_passages.json`, `chunk_plan.py`.
+
+**A harness bug worth knowing.** `chunk_plan.py` first said every sentence went
+alone in every case. The pretend clock did not reach two dataclass defaults
+bound to the real one (`GenerationStats.started_at`, `SpeechAssembler.clock`);
+a result that is exactly 100% everywhere is the harness.
+
+Tests: `tests/test_voice_measure_977.py` (29).
+
+**A test that expired.** `test_stock_store_902.py::test_sports_boot_read_takes_no_stock_rows`
+wrote a row dated 2026-12-11 and read it back by the real clock, so once the
+row's keep time ran out (2026-12-21) it failed everywhere, `Main` included. It
+now reads at its own `NOW`; what it asserts is unchanged.
+
+**Not verified here:** nobody listened. The takes in the report are in
+Chatterbox's own built-in voice on a CPU, one draw each, not FAM's voices.
+The ten-episode baseline is owed: it needs production's store (the command is
+in the report). The simulation has one listener.
