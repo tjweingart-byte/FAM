@@ -58659,6 +58659,10 @@ the noise.
 grave sentence. The plan wants one pair throughout. Not changed: that rule is
 the owner's, and with it off there is one pair.
 
+**Decided:** asked whether retakes happen on a tap too, the owner said "Ahead
+only" (2026-12-22). So `VOICE_GATE=ahead` is what goes on once it has been
+heard; `all` stays in the code and is not to be used. Still off.
+
 Tests: `tests/test_voice_gate_978.py` (32).
 
 **Not verified here:** nobody has heard it; FAM's own voices were not used; the

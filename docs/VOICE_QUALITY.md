@@ -263,10 +263,8 @@ few minutes of the voice worker.
 1. ~~Is "The angle." a leaked label?~~ Yes (2026-12-21).
 2. Was 1.2x your own setting? (It is not a default.)
 3. How much longer may a tap wait for better sound? Suggested: none.
-4. Does the gate run on a tap, or only for audio made ahead? Suggested: ahead
-   only (`VOICE_GATE=ahead`), two retakes. On a tap the first take could never
-   be read again, and retakes would spend the audio in hand that hides a slow
-   worker.
+4. ~~Does the gate run on a tap, or only for audio made ahead?~~ Ahead only
+   (2026-12-22): `VOICE_GATE=ahead`, two retakes, once it has been heard.
 5. Is recording a purpose-made voice on the table now?
 6. The loudness target, at Packet 8.
 7. The everyday setting, after Packet 5.

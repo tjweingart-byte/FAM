@@ -2790,7 +2790,8 @@ class Settings:
     # (voiced ahead, or finished in the background); `all`: on a tap too,
     # where a take is made again only while the audio in hand outlasts it. A
     # failing take is read again `VOICE_GATE_RETAKES` times at most.
-    # **Off until the owner has decided which, and heard it.**
+    # The owner chose `ahead` (2026-12-22: "Ahead only"). **Off until the owner
+    # has heard it**; then `ahead`, not `all`.
     voice_gate: str = field(
         default_factory=lambda: (lambda v: v if v in ("ahead", "all") else "off")(
             os.environ.get("VOICE_GATE", "").strip().lower()))
