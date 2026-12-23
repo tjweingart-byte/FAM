@@ -58806,6 +58806,9 @@ and "Fema" was heard as "Famer".
 *and* pay-as-you-go is on. Fish's library is mostly people's uploads, so only
 its own voices, made from a description, and licensed ones are listed.
 
+**Decided:** given the listening page, the owner kept both in the test. Nothing
+was said about how either sounds, and neither is chosen for the app.
+
 **Not verified:** how any of it sounds; whether a second take would score the
 same; Fish's paid model; the bills themselves. The "jumps at a pause" count is
 high for both and has not been checked against an ear.

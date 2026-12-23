@@ -6,8 +6,10 @@ read by a hosted voice, the app cannot reach the test's code, and choosing one
 for production is a separate decision nobody has made.
 
 **Where it stands: a first pass of Mistral and Fish was made on 23 December
-2026** (PROBLEMS.md §981). The owner has the listening page and has not yet
-said how either sounds. Alibaba, ElevenLabs and FAM's own two are still to come.
+2026** (PROBLEMS.md §981). **The owner kept both in the test** the same day. That is
+not a choice of either for the app. FAM's own two are still to be recorded;
+with them there are the four voices a blind test takes. Alibaba and ElevenLabs
+have not been tried.
 
 | First pass: 6 stories, 40 hard sentences, once each | Mistral | Fish |
 |---|---|---|
