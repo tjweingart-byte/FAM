@@ -31,6 +31,10 @@ import dataclasses
 import json
 import re
 
+#: Mclovin's checks that ask whether something is true. The others (a website
+#: named, a quote too long, advice) are FAM's rules, not mistakes of fact: the
+#: judge is not asked about them, and they are counted apart.
+OF_FACT = ("quote", "superlative", "figures", "dates", "mixed")
 VERDICTS = ("serious", "small", "none")
 
 JUDGE = """You check the facts of a short spoken news episode against the fact sheet it was written from. The sheet is the only evidence: `P` sentences are what is happening now, `A` sentences are history and true on their date, and anything unnumbered is as good as the rest.
@@ -67,7 +71,7 @@ def mclovin(plan, sentences: list) -> list:
     checker = supervisor_checks.Checker(plan, None)
     out = []
     for i, sentence in enumerate(sentences, 1):
-        out += [{"n": i, "by": "mclovin", "check": c.check, "enforced": bool(c.enforced),
+        out += [{"n": i, "by": "mclovin" if c.check in OF_FACT else "mclovin's rules", "check": c.check, "enforced": bool(c.enforced),
                  "why": c.why[:300]} for c in checker.check(sentence).checks if c.result == "fail"]
     return out
 
@@ -154,7 +158,9 @@ async def one(generator, prepared, room, may_judge) -> dict:
         float(metering.price_of(notes.usage).total) - written, 5)}
     if not log[-1]["ok"]:
         return {**out, "error": f"the fact checker did not answer: {log[-1].get('why')}"}
-    out["flags"] = mclovin(plan, sentences) + from_notes(found, sentences)
+    his = mclovin(plan, sentences)
+    out["flags"] = [f for f in his if f["by"] == "mclovin"] + from_notes(found, sentences)
+    out["rules"] = [f for f in his if f["by"] != "mclovin"]
     if out["flags"] and may_judge():
         out["judged"] = await judge(generator.client, room._asked(plan), room.fact_sheet(plan)[0],
                                     sentences, out["flags"])
@@ -196,6 +202,7 @@ def table(results: list) -> dict:
     judged = [r for r in read if r.get("judged") and not r["judged"]["failed"]]
     out = {"scripts": len(read), "sentences": sum(len(r["sentences"]) for r in read),
            "flagged": sum(bool(r["flags"]) for r in read), "judged": len(judged),
+           "mclovin's other rules": sum(len(r.get("rules") or []) for r in read),
            "dollars": {"writing": sum(r["dollars"] for r in read),
                        "fact checker": sum(r["check"]["dollars"] for r in read),
                        "judge": sum((r.get("judged") or {}).get("dollars", 0) for r in results)}}

@@ -85,6 +85,13 @@ def test_a_script_nobody_flagged_costs_no_judge():
     assert got["flags"] == [] and got["judged"] is None and not client.judged
 
 
+def test_a_house_rule_is_not_a_mistake_of_fact():
+    named = dict(W.DOC, body=["NFL.com says the defence stopped the run.", "New York never led."])
+    got, client = _one(writer=json.dumps(named))
+    assert [f["check"] for f in got["rules"]] == ["website"]
+    assert got["flags"] == [] and not client.judged
+
+
 def test_a_judge_that_fails_leaves_the_flags_unruled():
     got, _ = _one(facts=NOTE, judge=[RuntimeError("down")])
     assert "down" in got["judged"]["failed"] and "weight" not in got["flags"][0]
