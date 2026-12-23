@@ -69,6 +69,21 @@ no pair:
 
 `none_candidates` shows every candidate, that example among them.
 
+And the writers' room (§982), the audio quality plan's two ideas that had
+not been tried: editors who give notes on the finished script, and a choice of
+three pitches before it. Three arms written together, as a myFAM tile ahead of
+the tap - `today`, `today_notes`, `room` (`tools/writers_room.py` says what
+each does):
+
+    python tools/editor_eval.py --freeze --room --at-once 4 --dir writing-run/room
+    python tools/editor_eval.py --compare today_notes,today --dir writing-run/room
+
+Beside the grade it counts the one contract's breaches (§930), words, and what
+the room did: its notes, rewrites, dropped sentences and failed calls. A script
+the notes left alone keeps `today`'s grade. When `--dir` is inside the
+repository, the frozen packets are kept in `~/.fam/` instead: they hold
+provider text, and the Writing run workflow attaches that folder.
+
 **A new folder each time.** A run re-uses the scripts it finds, and a script
 written from other instructions under the same arm's name would be compared
 as if it were this one. Each result records a mark of the instructions it
@@ -312,40 +327,63 @@ def _dir(arg: str) -> pathlib.Path:
     return path
 
 
+def _packets(out: pathlib.Path) -> pathlib.Path:
+    """Where the frozen packets go: beside the results, but never inside the
+    repository, whose `writing-run/` the workflow attaches to a public run."""
+    root = pathlib.Path(__file__).resolve().parent.parent
+    if root not in out.resolve().parents:
+        return out
+    path = pathlib.Path.home() / ".fam" / "editor_eval_packets" / out.name
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def _slug(i: int) -> str:
     return f"q{i:02d}"
 
 
 # ------------------------------------------------------------------ freeze
-async def freeze(generator, out: pathlib.Path, only: list) -> None:
+async def freeze(generator, out: pathlib.Path, only: list, at_once: int = 1) -> None:
     """Research every question once, as an edition does (ahead, Haiku's
     brief at the ahead ceilings), and keep the prepared plan."""
+    gate = asyncio.Semaphore(max(1, at_once))
+
+    async def one(i: int, group: str, question: str) -> None:
+        async with gate:
+            await _freeze_one(generator, _packets(out), i, group, question)
+
+    await asyncio.gather(*(one(i, g, q) for i, (g, q) in enumerate(QUESTIONS)
+                           if not only or i in only))
+
+
+async def _freeze_one(generator, out: pathlib.Path, i: int, group: str,
+                      question: str) -> None:
     from agents import netenyahu
     from script_generator import ScriptNotes, plan_episode
 
-    for i, (group, question) in enumerate(QUESTIONS):
-        if only and i not in only:
-            continue
-        path = out / f"{_slug(i)}.plan.pickle"
-        if path.exists():
-            continue
-        notes = ScriptNotes()
-        notes.ahead = True
-        notes.edition = True
-        # No agent works on the freeze: the packets are the same for every arm.
-        notes.agents = netenyahu.OFF
-        started = time.perf_counter()
-        try:
-            plan = await generator.prepare(plan_episode(question, MINUTES), notes)
-        except Exception as exc:  # noqa: BLE001
-            print(f"  {_slug(i)} could not be researched: {type(exc).__name__}: {exc}")
-            continue
-        sources = (plan.evidence or "").count("\nSOURCE ") + (plan.evidence or "").startswith("SOURCE")
-        with path.open("wb") as f:
-            pickle.dump({"group": group, "question": question, "plan": plan,
-                         "seconds": time.perf_counter() - started}, f)
-        print(f"  {_slug(i)} frozen: {sources} sources, {time.perf_counter() - started:.1f}s"
-              f"  - {question}")
+    path = out / f"{_slug(i)}.plan.pickle"
+    if path.exists():
+        return
+    notes = ScriptNotes()
+    notes.ahead = True
+    notes.edition = True
+    # No agent works on the freeze: the packets are the same for every arm.
+    notes.agents = netenyahu.OFF
+    started = time.perf_counter()
+    try:
+        plan = await generator.prepare(plan_episode(question, MINUTES), notes)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  {_slug(i)} could not be researched: {type(exc).__name__}: {exc}")
+        return
+    import metering
+
+    sources = (plan.evidence or "").count("\nSOURCE ") + (plan.evidence or "").startswith("SOURCE")
+    dollars = metering.price_of(notes.usage).total
+    with path.open("wb") as f:
+        pickle.dump({"group": group, "question": question, "plan": plan, "dollars": dollars,
+                     "seconds": time.perf_counter() - started}, f)
+    print(f"  {_slug(i)} frozen: {sources} sources, ${dollars:.4f}, "
+          f"{time.perf_counter() - started:.1f}s  - {question}", flush=True)
 
 
 # ------------------------------------------------------------------ one arm
@@ -419,7 +457,7 @@ async def run(generator, out: pathlib.Path, only: list, arms: list, no_grade: bo
     for i in range(len(QUESTIONS)):
         if only and i not in only:
             continue
-        path = out / f"{_slug(i)}.plan.pickle"
+        path = _packets(out) / f"{_slug(i)}.plan.pickle"
         if not path.exists():
             continue
         frozen = pickle.loads(path.read_bytes())
@@ -446,6 +484,132 @@ async def run(generator, out: pathlib.Path, only: list, arms: list, no_grade: bo
             done.write_text(json.dumps(result, indent=1, default=str))
             print(f"  {_slug(i)} {arm:6} {len(result['sentences']):2} sentences "
                   f"${result['dollars']:.4f} {result['seconds']:.1f}s  {frozen['question']}")
+
+
+# ------------------------------------------------------------------ the room
+def _load(name: str):
+    """A sibling tool, by path: `tools/` on the import path would let its
+    `trending_bank.py` shadow the app's module."""
+    import importlib.util
+
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(
+        name, pathlib.Path(__file__).resolve().parent / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def room_mark(room) -> str:
+    """The room's instructions and the writer's, in one short mark."""
+    import hashlib
+
+    import script_generator
+
+    text = "\n".join((script_generator.system_prompt(True), room.PITCH, room.PICK,
+                      room.EAR, room.FACTS))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+async def _room_one(generator, out: pathlib.Path, i: int, frozen: dict, room,
+                    mark: str, no_grade: bool) -> None:
+    import episode_contract
+    import episode_length
+    import episode_quality
+
+    written = await room.write(generator, frozen["plan"])
+
+    async def finish(arm: str) -> None:
+        got = written[arm]
+        if got.get("error") or not got["sentences"]:
+            print(f"  {_slug(i)} {arm} failed: {got.get('error') or 'nothing written'}", flush=True)
+            return
+        plan, sentences = got.pop("plan"), got["sentences"]
+        measured = episode_quality.measure(sentences, plan.query, plan.evidence,
+                                           getattr(plan, "word_budget", 0))
+        words = episode_length.count_words(" ".join(sentences))
+        got.update({
+            "arm": arm, "instructions": mark, "group": frozen["group"],
+            "question": frozen["question"], "editor_seconds": 0.0, "words": words,
+            "estimated_sec": episode_length.estimated_seconds(words),
+            "contract": episode_contract.codes(episode_contract.check(
+                episode_contract.from_sentences(sentences), room.KIND)),
+            "scores": measured.get("scores", {}),
+            "ear": (measured.get("ear") or {}).get("score")})
+        if not no_grade and not got.get("unchanged"):
+            got.update(await grade(generator.client, {"plan": plan}, got))
+
+    # `today` first: `today_notes` takes its grade when the notes changed nothing.
+    await asyncio.gather(*(finish(arm) for arm in room.ARMS))
+    same = written["today_notes"]
+    if same.get("unchanged") and "arm" in same:
+        same.update({k: written["today"][k] for k in ("grade", "grader", "grade_failed")
+                     if k in written["today"]}, grade_dollars=0.0)
+    for arm in room.ARMS:
+        got = written[arm]
+        if "arm" not in got:
+            continue
+        (out / f"{_slug(i)}.{arm}.json").write_text(json.dumps(got, indent=1, default=str))
+        did = got.get("room") or {}
+        blockers = sum(n["level"] == "BLOCKER" for n in did.get("notes") or [])
+        print(f"  {_slug(i)} {arm:12} {got['words']:3} words ${got['dollars']:.4f} "
+              f"+ ${got.get('grade_dollars', 0):.4f} graded, {got['seconds']:.0f}s"
+              + (f", {blockers} must fix, {'revised' if did['revised'] else 'kept'}"
+                 if did else "") + f"  {frozen['question']}", flush=True)
+
+
+async def run_room(generator, out: pathlib.Path, only: list, at_once: int,
+                   no_grade: bool) -> None:
+    """The three arms for every frozen question, several questions at once:
+    they share one set of settings, so nothing is swapped under another."""
+    room = _load("writers_room")
+    gate = asyncio.Semaphore(max(1, at_once))
+
+    async def one(i: int, frozen: dict, mark: str) -> None:
+        async with gate:
+            try:
+                await _room_one(generator, out, i, frozen, room, mark, no_grade)
+            except Exception as exc:  # noqa: BLE001 - one question is not the trial
+                print(f"  {_slug(i)} failed: {type(exc).__name__}: {exc}", flush=True)
+
+    with _Settings("none"):
+        mark, jobs = room_mark(room), []
+        for i in range(len(QUESTIONS)):
+            path = _packets(out) / f"{_slug(i)}.plan.pickle"
+            if (only and i not in only) or not path.exists():
+                continue
+            done = [out / f"{_slug(i)}.{arm}.json" for arm in room.ARMS]
+            if all(f.exists() for f in done):
+                if any(json.loads(f.read_text()).get("instructions") != mark for f in done):
+                    print(f"  {_slug(i)}: kept, but written from other instructions - use a new --dir")
+                continue
+            jobs.append(one(i, pickle.loads(path.read_bytes()), mark))
+        await asyncio.gather(*jobs)
+
+
+def _room_counts(results: list) -> dict:
+    """What the room did, and what the contract counts, over one arm."""
+    entry: dict = {}
+    if any("contract" in r for r in results):
+        entry["words"] = _mean([r.get("words") for r in results])
+        entry["contract_clean"] = sum(not r.get("contract") for r in results)
+        entry["grade_dollars"] = _mean([r.get("grade_dollars") for r in results])
+    did = [r["room"] for r in results if r.get("room")]
+    if did:
+        notes = [n for d in did for n in d.get("notes") or []]
+        calls = [c for d in did for c in d.get("calls") or []]
+        entry.update({
+            "room:revised": sum(bool(d.get("revised")) for d in did),
+            "room:left_alone": sum(not d.get("revised") and not d.get("dropped") for d in did),
+            "room:sentences_dropped": sum(int(d.get("dropped") or 0) for d in did),
+            "room:must_fix_ear": sum(n["level"] == "BLOCKER" and n["editor"] == "ear" for n in notes),
+            "room:must_fix_facts": sum(n["level"] == "BLOCKER" and n["editor"] == "facts"
+                                       for n in notes),
+            "room:failed_calls": sum(not c.get("ok") for c in calls),
+            "room:unread_lines": sum(int(c.get("unread") or 0) for c in calls)})
+    return entry
 
 
 # ------------------------------------------------------------------ the table
@@ -493,6 +657,7 @@ def report(out: pathlib.Path) -> dict:
                 entry[f"plan:{part}"] = _mean([f.get(part) for f in followed])
         entry["mclovin_fails_per_episode"] = {c: round(n / len(results), 2)
                                               for c, n in sorted(checks.items())}
+        entry.update(_room_counts(results))
         table[arm] = entry
     return table
 
@@ -613,22 +778,34 @@ async def main() -> int:
     ap.add_argument("--arms", default=",".join(DEFAULT_ARMS))
     ap.add_argument("--only", default="", help="question numbers, e.g. 0,1,2")
     ap.add_argument("--no-grade", action="store_true")
+    ap.add_argument("--room", action="store_true",
+                    help="write and grade the writers' room's three arms (§982)")
+    ap.add_argument("--at-once", type=int, default=1,
+                    help="questions at once, for --freeze and --room")
     ap.add_argument("--compare", default="", help="two arms, e.g. none,none_before_625")
     ap.add_argument("--dir", default="")
     args = ap.parse_args()
     out = _dir(args.dir)
     only = [int(x) for x in args.only.split(",") if x.strip()]
-    if args.freeze or args.run:
+    if args.freeze or args.run or args.room:
         from anthropic_client import build_async_client
         from script_generator import ScriptGenerator
 
+        if args.room:
+            # The live providers the server registers at startup (§883).
+            import live_sources
+
+            for problem in live_sources.install().get("problems") or ():
+                print(f"  live config: {problem}")
         generator = ScriptGenerator()
         generator.client = build_async_client()
         if args.freeze:
-            await freeze(generator, out, only)
+            await freeze(generator, out, only, args.at_once)
         if args.run:
             await run(generator, out, only, [a for a in args.arms.split(",") if a in ARMS],
                       args.no_grade)
+        if args.room:
+            await run_room(generator, out, only, args.at_once, args.no_grade)
     table = report(out)
     (out / "table.json").write_text(json.dumps(table, indent=1))
     print_table(table)
