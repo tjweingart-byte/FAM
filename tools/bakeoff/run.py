@@ -3,7 +3,7 @@
 
     run.py freeze                       real episodes, on production's shell
     run.py voices A4                    the voices a provider offers
-    run.py audition A4 ID ID ID         one passage in each, on a page
+    run.py audition A4 --ellie ID ID --sinco ID ID    a passage in each, on a page
     run.py choose A4 ID ID              the two it will use: Ellie's part, Sinco's
     run.py make                         what it would cost; nothing is sent
     run.py make --spend 5               make the takes, stopping at $5
@@ -314,25 +314,34 @@ PASSAGE = "house-fed-raises-rates"
 
 
 def audition(args) -> int:
+    """One passage in each voice named, on a page, under the part it is for."""
     from tools.bakeoff import level, panel
 
-    speaker, out, row = voice(args.arm, args.dir), args.dir / f"audition-{args.arm}", []
+    speaker, out, groups = voice(args.arm, args.dir), args.dir / f"audition-{args.arm}", []
+    known = {v["id"]: v for v in speaker.listed()} if hasattr(speaker, "listed") else {}
     item = next(i for i in corpus.house() if i["id"] == PASSAGE)
     text = corpus.spoken({**item, "sections": item["sections"][:2]})
-    print(f"About ${speaker.estimate(text) * len(args.ids):.3f}.")
-    for vid in args.ids:
-        speaker.voices = {"ellie": vid}
-        take = speaker.say(text, "ellie")
-        if take.error:
-            print(f"{vid}: {take.error}")
-            continue
-        pcm, _, _ = level.levelled(take.pcm, take.rate)
-        level.mp3(pcm, out / "clips" / f"{len(row)}.mp3")
-        row.append({"label": vid, "src": f"clips/{len(row)}.mp3"})
-    if row:
-        print(panel.named(out, f"{speaker.name}: choose two", "One for Ellie's part, one for Sinco's.",
-                          [{"title": item["title"], "clips": row}], args.one_file))
-    return 0 if row else 1
+    print(f"About ${speaker.estimate(text) * len(args.ellie + args.sinco):.3f}.")
+    for part, ids in (("ellie", args.ellie), ("sinco", args.sinco)):
+        row = []
+        for vid in ids:
+            speaker.voices = {part: vid}
+            take = speaker.say(text, part)
+            who = known.get(vid, {})
+            print(f"{part} {who.get('name', '')} {vid}: " + (
+                take.error or f"{take.seconds:.1f}s, first audio {take.first_ms:.0f} ms"), flush=True)
+            if take.error:
+                continue
+            pcm, _, _ = level.levelled(take.pcm, take.rate)
+            level.mp3(pcm, out / "clips" / f"{part}-{len(row)}.mp3")
+            row.append({"label": who.get("name") or vid, "about": who.get("about", ""),
+                        "src": f"clips/{part}-{len(row)}.mp3"})
+        if row:
+            groups.append({"title": f"For {part.capitalize()}'s part", "clips": row})
+    if groups:
+        print(panel.named(out, f"{speaker.name} voices", "The same passage in each voice, equally loud. "
+                          "Choose one for each part.", groups, args.one_file))
+    return 0 if groups else 1
 
 
 def choose(args) -> int:
@@ -384,7 +393,8 @@ def main(argv=None) -> int:
     p.add_argument("arm", choices=HOSTED)
     p = add("audition", audition)
     p.add_argument("arm", choices=HOSTED)
-    p.add_argument("ids", nargs="+")
+    p.add_argument("--ellie", nargs="*", default=[], metavar="ID")
+    p.add_argument("--sinco", nargs="*", default=[], metavar="ID")
     p.add_argument("--one-file", action="store_true")
     p = add("choose", choose)
     p.add_argument("arm", choices=HOSTED)

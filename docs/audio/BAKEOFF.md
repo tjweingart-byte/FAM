@@ -55,7 +55,7 @@ the network adds them.
 python tools/bakeoff/run.py voices A4
 ```
 ```bash
-python tools/bakeoff/run.py audition A4 ID ID ID
+python tools/bakeoff/run.py audition A4 --ellie ID ID --sinco ID ID
 ```
 ```bash
 python tools/bakeoff/run.py choose A4 ELLIES_ID SINCOS_ID
@@ -144,8 +144,9 @@ first word's wait (D4), terms, privacy, load, previews, and a fallback.
 - `s3-pro-free` is the same model at no charge for testing, under fair use.
   Take the time to first audio again on `s3-pro`.
 - Charged by the byte: a curly quotation mark is three.
-- Its library holds voices people made of others. Choose only one marked
-  licensed; `voices A4` lists no others.
+- Its library is mostly voices people uploaded. `voices A4` lists only Fish's
+  own, made from a written description and so nobody's, and the ones it has
+  licensed. Fish's own include Scottish women and Australian men.
 
 **ElevenLabs.**
 [Models](https://elevenlabs.io/docs/overview/models),

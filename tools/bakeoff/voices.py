@@ -270,14 +270,27 @@ class Fish(Hosted):
                          "sample_rate": RATE, "normalize": False, "latency": "balanced",
                          "language": "en"}}
 
+    #: Fish's own account: voices made from a written description, so nobody's.
+    OWN = "d8b0991f96b44e489422ca2ddf0bd31d"
+
     def listed(self) -> list:
-        r = self.client.get(f"https://{self.host}/model", headers=self.headers(), params={
-            "language": "en", "sort_by": "score", "page_size": 40, "licensed": "true",
-            "tag": "narration"})
-        if r.status_code >= 400:
-            raise VoiceError(f"{r.status_code}: {r.text[:300]}")
-        return [{"id": v["_id"], "name": v.get("title", ""), "about": ", ".join(v.get("tags") or [])}
-                for v in r.json().get("items", [])]
+        """Only voices nobody can object to: Fish's own, then people's that
+        Fish has licensed. The rest of its library is anybody's upload."""
+        out = []
+        for which in ({"author_id": self.OWN}, {"licensed": "true"}):
+            for page in range(1, 6):
+                r = self.client.get(f"https://{self.host}/model", headers=self.headers(), params={
+                    "language": "en", "sort_by": "task_count", "page_size": 100,
+                    "page_number": page, **which})
+                if r.status_code >= 400:
+                    raise VoiceError(f"{r.status_code}: {r.text[:300]}")
+                found = r.json().get("items", [])
+                out += [{"id": v["_id"], "name": v.get("title", ""),
+                         "about": v.get("description", "") or ", ".join(v.get("tags") or [])}
+                        for v in found]
+                if len(found) < 100:
+                    break
+        return out
 
 
 class ElevenLabs(Hosted):
