@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import dataclasses
 import json
 import re
@@ -228,6 +229,21 @@ def by_part(sentences):
                                    body=groups[2:-1], close=groups[-1])
 
 
+@contextlib.contextmanager
+def _sections_kept():
+    """Where each part starts, kept as the writer hands sentences on
+    (`script_generator._gate`): nothing is voiced here, and without it the
+    parts, and so the short sentence each needs, could not be checked."""
+    import script_generator
+
+    before = script_generator.settings
+    script_generator.settings = dataclasses.replace(before, voice_seams=True)
+    try:
+        yield
+    finally:
+        script_generator.settings = before
+
+
 async def ear_one(gen, kind: str, question: str) -> dict:
     """One episode written twice from one retrieval (§980): `now`, as
     production writes it, and `ear`, with `WRITE_FOR_EAR` on. A browse kind is
@@ -250,12 +266,12 @@ async def ear_one(gen, kind: str, question: str) -> dict:
             prepared, length_mode="content_driven", length_kind=kind,
             structured=L.structured_output(kind), target_seconds=L.valve_seconds(kind))
         prepared = await gen._with_length(prepared, shared)
-    row = {"arm": "ear", "kind": kind, "question": question,
-           "prepare_dollars": round(float(prefetch._dollars(shared) or 0.0), 4)}
+    row: dict = {"arm": "ear", "kind": kind, "question": question,
+                 "prepare_dollars": round(float(prefetch._dollars(shared) or 0.0), 4)}
     for name, switched in (("now", False), ("ear", True)):
         notes = ScriptNotes()
         notes.ahead = notes.edition = browse
-        with ear_rules.using(switched):
+        with ear_rules.using(switched), _sections_kept():
             started = time.monotonic()
             said = [s async for s in gen.stream_prepared(prepared, notes)]
             if browse:
@@ -308,6 +324,8 @@ def ear_report(rows: list) -> list:
     for number in sorted(set(ear_rules.RULES.values())):
         both(f"rule {number} held" + (" (must be all)" if number in EAR_MUST_PASS else ""),
              lambda a, k=number: f"{sum(k not in r[a]['ear'].get('broken_rules', ()) for r in done)} of {n}")
+    both("parts known (else rule 1's short sentence is unchecked)",
+         lambda a: f"{sum(r[a]['ear'].get('parts_without_a_short_one') is not None for r in done)} of {n}")
     both("seconds: median (longest)", lambda a: f"{statistics.median(r[a]['estimated_sec'] for r in done):.0f} "
          f"({max(r[a]['estimated_sec'] for r in done):.0f})")
     both(f"over {cap:g} seconds", lambda a: sum(r[a]["estimated_sec"] > cap for r in done))

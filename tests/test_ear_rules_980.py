@@ -292,6 +292,31 @@ def test_the_ear_arm_writes_both_ways_from_one_retrieval():
     assert not E.on()
 
 
+def test_the_gate_hands_on_where_a_section_starts(monkeypatch):
+    """Every sentence passes `_gate` on its way out of the writer, and it made
+    each a plain `str`: §931's section starts never reached the voice."""
+    doc = {"angle": "a", "lede": "They won on Sunday.",
+           "nut_graf": "That puts them first. Dallas is second.", "body_points": [],
+           "body": ["The defence held all day."], "close": "They play Dallas next."}
+
+    def opens():
+        reader = sg._ScriptReader(_plan(), None)
+        read = reader.feed(json.dumps(doc)) + reader.finish()
+        return [sg.starts_section(sg._gate(s, _plan())) for s in read]
+
+    assert opens() == [False] * 5                     # today's sound, unchanged
+    for on in (dict(voice_seams=True), dict(voice_chunking="thought")):
+        monkeypatch.setattr(sg, "settings", dataclasses.replace(config.settings, **on))
+        assert opens() == [False, True, False, True, True], on
+
+
+def test_the_ear_arm_keeps_the_parts_and_puts_the_setting_back():
+    before = sg.settings
+    with length_eval._sections_kept():
+        assert sg.settings.voice_seams
+    assert sg.settings is before
+
+
 def test_ten_episodes_and_not_in_all():
     assert len(length_eval.EAR_TOPICS) == 10
     assert set(length_eval.EAR_MUST_PASS) <= set(E.RULES.values())

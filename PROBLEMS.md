@@ -58757,7 +58757,17 @@ says something of six words or fewer 0.4 times an episode.
 **Risk.** §629: short-sentence pairs in the instructions were marked lower for
 storytelling. This may do the same, which is why it is off.
 
-Tests: `tests/test_ear_rules_980.py` (34).
+**Found on the way: the section pause (§931) has never been heard.** Every
+sentence leaves the writer through `script_generator._gate` (§918), which made
+each a plain `str`, so the `SectionStart` mark was gone before the pipeline saw
+it. The tests of §931, §975 and §976 fed the pipeline marked sentences by hand
+and passed. So on a new episode no section got its 0.35 s, none was stored for a
+replay, and `VOICE_CHUNKING=thought` and `VOICE_SEAMS` would have had no
+sections to work with. The gate now hands the mark on **with either of those
+two on**. Without them today's sound is unchanged: adding a pause is audible,
+and the plan has those heard first.
+
+Tests: `tests/test_ear_rules_980.py` (36).
 
 **Not verified here:** no script has been written with it on (no key here), so
 whether the writer keeps the rules, how often the revision fires and what it

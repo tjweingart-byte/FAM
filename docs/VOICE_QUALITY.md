@@ -287,6 +287,13 @@ What the plan left open, and what was chosen:
   fact. Episodes made ahead already get one rewrite when they break a limit;
   these count towards it, so more of them will be rewritten.
 
+**Found on the way, about Packets 2 and 3.** Where a new part of an episode
+starts was being lost between the writer and the voice, so a tap would never
+have had the longer pause between parts, nor thoughts cut at them. The trial
+page was right; a real episode would not have been. Fixed for when those two
+are switched on. Until then nothing sounds different. It also means the pause
+between parts added on 16 December has never been heard.
+
 **A risk to listen for:** in §629 short-sentence before-and-after pairs were
 marked lower for storytelling. The examples here mix long and short for that
 reason. Prefer them by ear, not by the count.

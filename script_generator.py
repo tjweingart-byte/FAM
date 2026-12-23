@@ -4322,6 +4322,14 @@ def _gate(sentence, plan):
             "writer", "a sentence was mended before the voice" if kept else
             "a sentence that was not speech was kept from the voice",
             f"{why}: {sentence[:200]}", getattr(plan, "query", ""))
+    # The gate made a plain `str` of every sentence, so where a section starts
+    # (§931) never left the writer: no section pause was ever heard, and the
+    # voice's thoughts and seams (§975, §976) had no sections to work with
+    # (found by §980). Kept for those two, which need it. Without either it
+    # is what has always been heard: a pause is the owner's to add.
+    if kept and starts_section(sentence) and (
+            settings.voice_seams or settings.voice_chunking == "thought"):
+        return SectionStart(kept)
     return kept
 
 
