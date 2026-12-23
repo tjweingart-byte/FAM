@@ -142,7 +142,7 @@ def test_mistral_is_read_from_its_stream():
         for p in (wav[:half], wav[half:])] + [{"type": "speech.audio.done", "usage": {}}]), seen)
         ).say("One.", "sinco")
     assert take.pcm == pcm and len(take.arrivals) == 2 and not take.error
-    assert json.loads(seen[0].content)["voice_id"] == "voice_3149"
+    assert json.loads(seen[0].content)["voice_id"] == "voice_3147"
 
 
 def test_alibabas_own_count_is_the_bill_and_its_last_one_only():
@@ -301,6 +301,27 @@ def test_an_ending_cut_off_is_caught_and_a_misheard_name_is_not_one():
     for misheard in ("could see for stopping", "could seafood stop in"):
         assert not measure.said_right(item, text, _heard(
             text.replace("could see Verstappen", misheard)))["cut"], misheard
+
+
+def test_an_ending_the_recogniser_skipped_is_listened_to_again():
+    """The first real run: Whisper dropped the last line of a long take that
+    said it, and a sound voice failed the gate."""
+    text = "The brakes fade on the long hill. Steroids blunt inflammation. They are disarming different messengers."
+    said = text.split()
+    half = [(" " + w, n, n + 1) for n, w in enumerate(said[:9])]
+    tail = [(" " + w, n + 5, n + 6) for n, w in enumerate(said[7:])]
+    x = np.zeros(17 * 100)
+    whole = measure.ending_again(x, 100, text, half, lambda *_: tail)
+    assert [w.strip() for w, _, _ in whole] == said
+    # An ending that is not there the second time either was cut.
+    assert measure.ending_again(x, 100, text, half, lambda *_: tail[:2]) == half
+    assert measure.ending_again(x, 100, text, half, lambda *_: []) == half
+
+
+def test_a_telephone_number_and_an_accent_are_the_recognisers_spelling():
+    asked = measure.words("Call two zero two, five five five, zero one four three")
+    assert measure.words("Call 202 555 0143") == measure.words("Call (202) 555-0143") == asked
+    assert measure.words("Swi\u0105tek") == ["swiatek"]
 
 
 def test_a_stall_is_what_a_listener_would_have_waited():

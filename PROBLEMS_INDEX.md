@@ -971,3 +971,4 @@ and `limit` = Lines.
 | 58611 | 71 | 978. A take that does not sound like its episode is read again: Packet 4 of the voice plan (2026-12-22) |
 | 58682 | 54 | 979. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22) |
 | 58736 | 46 | 980. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22) |
+| 58782 | 33 | 981. The bake-off's first pass: Mistral and Fish (2026-12-23) |

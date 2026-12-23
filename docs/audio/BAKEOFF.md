@@ -5,9 +5,23 @@ it on 22 December 2026. It is a **listening test**. No listener's episode is
 read by a hosted voice, the app cannot reach the test's code, and choosing one
 for production is a separate decision nobody has made.
 
-**Where it stands: built, and tried end to end with a robot voice standing in
-for the providers. No provider has been asked for anything yet**, so no table
-here says how any of them sounds.
+**Where it stands: a first pass of Mistral and Fish was made on 23 December
+2026** (PROBLEMS.md §981). The owner has the listening page and has not yet
+said how either sounds. Alibaba, ElevenLabs and FAM's own two are still to come.
+
+| First pass: 6 stories, 40 hard sentences, once each | Mistral | Fish |
+|---|---|---|
+| Voices (Ellie's part, Sinco's part) | Sky, Howard | Rhona, Gareth |
+| Failed, or cut off | 0 of 46 | 0 of 46 |
+| Words wrong, in the stories | 0.6% | 0.5% |
+| Hard sentences right, of the 35 that are scored | 33 | 35 |
+| First audio, middle and slowest of six stories | 0.56 s, 0.95 s | 0.78 s, 1.40 s |
+| Audio made in a second, slowest story | 7.8 s | 2.3 s |
+| Loudness drift between a story's thirds, middle | 3.6 dB | 0.75 dB |
+| Cost of the pass, by the harness's count | $0.16 | free model |
+
+One take each: a second could differ. Fish's figures are its free model's, not
+the paid one's. First audio is from this harness's machine.
 
 ## The voices
 
@@ -16,8 +30,8 @@ here says how any of them sounds.
 | A0 | FAM's, exactly as served | Chatterbox | the card | Ellie | Sinco |
 | A1 | FAM's, every packet on (§974-§978) | Chatterbox | the card | Ellie | Sinco |
 | A2 | Alibaba | `qwen-audio-3.1-tts-plus` | $30 per million characters | `longanfengyue_v3.1` | `xunanchuan_v3.1` |
-| A3 | Mistral | `voxtral-mini-tts-3-1` | $13 per million characters | Harriet, `voice_590` | Hugo, `voice_3149` |
-| A4 | Fish Audio | `s3-pro-free`, then `s3-pro` | free, then $15 per million bytes | to choose | to choose |
+| A3 | Mistral | `voxtral-mini-tts-3-1` | $13 per million characters | Sky, `voice_1786` | Howard, `voice_3147` |
+| A4 | Fish Audio | `s3-pro-free`, then `s3-pro` | free, then $15 per million bytes | Rhona, `3ddbbc59…` | Gareth, `e58a6b7e…` |
 | A5 | ElevenLabs | `eleven_v4_turbo` | $40 per million characters | to choose | to choose |
 
 The hosted voices are each provider's own. **Ellie and Sinco are not copied to
@@ -171,6 +185,8 @@ first word's wait (D4), terms, privacy, load, previews, and a fallback.
   the other three the harness counts the text itself.
 - Whisper judges the words, and it mishears. Every wrong name or figure is
   listed in the report for an ear to settle.
+- Whisper can also drop the last line of a long take. A missing ending is
+  listened to again on its own before it is called cut (§981).
 - A0 and A1 are asked one episode at a time at a quiet hour. Their time to
   first audio starts at the voice, not at a listener's tap.
 - FAM's normaliser reads the aircraft "737-800" as "seven hundred thirty-seven

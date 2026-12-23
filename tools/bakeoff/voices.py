@@ -237,7 +237,7 @@ class Qwen(Hosted):
 class Voxtral(Hosted):
     arm, name, model = "A3", "Voxtral Mini TTS 3.1", "voxtral-mini-tts-3-1"
     host, key_env, per_million = "api.mistral.ai", "MISTRAL_API_KEY", 13.0
-    voices = {"ellie": "voice_590", "sinco": "voice_3149"}      # Harriet, Hugo: both UK
+    voices = {"ellie": "voice_1786", "sinco": "voice_3147"}      # Sky, Howard: both UK
 
     def request(self, text, voice, run):
         return {"url": f"https://{self.host}/v1/audio/speech", "headers": self.headers(),

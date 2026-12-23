@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import statistics as S
+import unicodedata
 from difflib import SequenceMatcher
 
 import numpy as np
@@ -22,6 +23,7 @@ FIGURES_GATE, SPEED_GATE = 0.98, 1.3
 PAUSE, WINDOW = 0.25, 1.5            # a join is looked for at a pause; seconds each side
 JUMP_DB, JUMP_SEMITONES = 4.0, 3.5
 EAR = "heteronyms"                   # a kind no transcript can judge
+TAIL = 15.0                          # seconds listened to again when an ending is missing
 LEAD = 0.3                           # seconds a player holds before it starts
 _NUMBER = set("zero one two three four five six seven eight nine ten eleven twelve thirteen "
               "fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty "
@@ -52,6 +54,9 @@ def words(text: str) -> list:
     """Words as said, so "2.7%" and "two point seven percent" are the same."""
     from spoken_text import speakable
 
+    text = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    # A telephone number is read a digit at a time, and written back as one.
+    text = re.sub(r"\(?\b(\d{3})\)?[ -](\d{3})[ -](\d{4})\b", lambda m: " ".join("".join(m.groups())), text)
     text = re.sub(r"\b(\d{1,2})\.(\d\d) ?(?=[ap]\.?m\b)", r"\1:\2 ", text)     # 8.30pm
     text = re.sub(r"\$0?\.(\d\d)\b", lambda m: f"{int(m.group(1))} cents", text)
     with switched(speakable_text=True):
@@ -89,6 +94,19 @@ def cut_off(asked: list, heard: list) -> bool:
     i, k = max(((b.a + b.size, b.b + b.size) for b in blocks if b.size), default=(0, 0))
     left = len("".join(asked[i:]))
     return left > 0 and len("".join(heard[k:])) * 2 < left
+
+
+def ending_again(x: np.ndarray, rate: int, text: str, heard: list, recognise) -> list:
+    """`heard`, with a missing ending listened for once more on its own.
+    Whisper reads a long take in windows and can drop the last one, which looks
+    exactly like a voice that stopped early."""
+    if not cut_off(words(text), words("".join(w for w, _, _ in heard))):
+        return heard
+    start = max(0.0, len(x) / rate - TAIL)
+    last = [(w, a + start, b + start) for w, a, b in recognise(x[int(start * rate):], rate)]
+    if not last or cut_off(words(text), words("".join(w for w, _, _ in last))):
+        return heard
+    return [h for h in heard if h[2] <= last[0][1]] + last
 
 
 def _figures(asked: list) -> list:
@@ -180,6 +198,7 @@ def one(item: dict, text: str, take: dict, pcm: bytes, rate: int, recognise=None
            "stall": stall(take["arrivals"], rate),
            "level_db": N.take(x, rate).get("level_db")}
     if heard is not None:
+        heard = ending_again(x, rate, text, heard, recognise)
         out.update(said_right(item, text, heard), transcript="".join(w for w, _, _ in heard).strip())
     if not item.get("torture"):
         out.update(thirds(x, rate, heard or []), jumps=jumps(x, rate),

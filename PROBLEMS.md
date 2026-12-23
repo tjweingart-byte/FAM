@@ -58778,3 +58778,36 @@ provider's stream is really cut are read, not tried. FAM's own arms have run
 only with a stand-in engine. Nobody has heard a voice in it.
 
 Tests: `tests/test_bakeoff_980.py`.
+
+## 981. The bake-off's first pass: Mistral and Fish (2026-12-23)
+
+**Done.** The owner set up both accounts and asked for four voices to be picked
+for them. Fish: Rhona (Scottish) and Gareth (Australian). Mistral: Sky and
+Howard (both British; it lists nothing nearer). They were picked by pace beside
+the parts' targets (160 and 180 words a minute), words heard right and what the
+provider says the voice is for. **Nobody chose them by ear.** 92 takes, none failed, $0.16 by our own
+count plus about 5 cents of auditions. The table is in `docs/audio/BAKEOFF.md`.
+
+**What the numbers say, and no more:** both say names and figures right. Mistral
+starts sooner and makes audio three times as fast; Fish holds a steadier level.
+Mistral's two misses, by the recogniser: "declined to comment" lost its "to",
+and "Fema" was heard as "Famer".
+
+**The measuring was wrong before the voices were:**
+
+- Whisper dropped the last line of a 109-second story that says it. Mistral
+  failed the "nothing cut off" gate, which would have dropped it from the test.
+  Played its last seconds alone, the line is there. A missing ending is now
+  listened to again before it counts.
+- A telephone number written back as "202 555 0143" was scored as a wrong
+  figure in both voices, and an accent ("Šviontek") as a wrong name.
+
+**Also learnt:** Mistral refuses a new account (402) until credit is bought
+*and* pay-as-you-go is on. Fish's library is mostly people's uploads, so only
+its own voices, made from a description, and licensed ones are listed.
+
+**Not verified:** how any of it sounds; whether a second take would score the
+same; Fish's paid model; the bills themselves. The "jumps at a pause" count is
+high for both and has not been checked against an ear.
+
+Tests: `tests/test_bakeoff_980.py`.
