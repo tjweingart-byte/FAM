@@ -257,8 +257,8 @@ class Voxtral(Hosted):
             raise VoiceError(f"{r.status_code}: {r.text[:300]}")
         where = {"en_us": "American", "en_gb": "British"}
         return [{"id": v["slug"], "name": v["name"], "about": f"{where.get(v['languages'][0].lower(), v['languages'][0])} "
-                 f"{'woman' if v.get('gender') == 'female' else 'man'}. Withdrawn at "
-                 f"{v.get('retention_notice') or 'unknown'} days' notice."}
+                 f"{'woman' if v.get('gender') == 'female' else 'man'}. "
+                 f"Mistral may retire it with {v.get('retention_notice') or 'unknown'} days' notice."}
                 for v in r.json().get("items", [])
                 if v.get("type") == "preset" and any(x.startswith("en") for x in v.get("languages") or [])]
 
