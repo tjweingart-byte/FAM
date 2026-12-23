@@ -5372,7 +5372,8 @@ class ScriptGenerator:
         it is better. Sentences unchanged for a legacy plan. Never raises."""
         if (notes is not None and sentences
                 and getattr(notes, "structured_stream", None) is not None):
-            return await self._settle_structure(plan, notes, sentences)
+            sentences = await self._settle_structure(plan, notes, sentences)
+            return await self._settle_facts(plan, notes, sentences)
         lp = getattr(notes, "length_plan", None) if notes is not None else None
         if lp is None or not sentences:
             return sentences
@@ -5466,11 +5467,129 @@ class ScriptGenerator:
             log.warning("structure checks failed for %r", plan.query, exc_info=True)
         return sentences
 
+    async def _settle_facts(self, plan: EpisodePlan, notes: ScriptNotes,
+                            sentences: list) -> list:
+        """Mclovin's one read of the finished script against the packets, and
+        what follows from it (§984, `agents/supervisor_facts.py`): the writer's
+        rewrite, one more read, and a body sentence still unsupported left
+        out. The same list while it is off, for a tap, and whenever anything
+        goes wrong. Never raises, and never leaves an episode unkeepable."""
+        from agents import supervisor_facts as facts
+
+        if not (facts.switched_on() and _length_ahead(notes)
+                and _agent_runs(notes, "supervisor")):
+            return sentences
+        if facts.allowed():
+            facts.count("not_allowed")          # `/api/health` says why
+            return sentences
+        before, stream = sentences, notes.structured_stream
+        started = time.perf_counter()
+        record: dict = {"outcome": "failed", "flagged": []}
+        try:
+            # The plan the writer wrote from: an edition hands over the one
+            # it started with, before anything was researched.
+            source = getattr(notes, "length_source_plan", None) or plan
+            said = facts.lines(stream, sentences)
+            found = (await facts.read(source, said, notes)
+                     if said and str(getattr(source, "evidence", "") or "").strip() else None)
+            if found is None:
+                record["outcome"] = "unread"
+                return sentences
+            record["flagged"] = [{"text": line.text[:240], "part": line.part,
+                                  "fault": note.fault, "verdict": note.verdict,
+                                  "why": note.why[:300]} for line, note in found]
+            wrong = [f for f in found if f[1].verdict == "unsupported"]
+            record["outcome"] = "clean" if not wrong else "stands"
+            if not wrong:
+                return sentences
+            revised, again = await self._facts_rewrite(plan, notes, sentences, stream,
+                                                       said, wrong, source)
+            if again is not None:
+                sentences, notes.structured_stream = revised, again
+                record["outcome"] = "rewritten"
+                left = await facts.read(source, facts.lines(again, revised), notes)
+                record["read_again"] = left is not None
+                wrong = [f for f in left or [] if f[1].verdict == "unsupported"]
+                record["still"] = [line.text[:240] for line, _note in wrong]
+            kept, dropped = facts.leave_out(sentences, wrong)
+            if dropped and any(x.part == "body" for x in facts.lines(
+                    notes.structured_stream, kept)) and not incomplete_reason(plan, notes, kept):
+                sentences, record["left_out"] = kept, dropped
+                if record["outcome"] == "stands":
+                    record["outcome"] = "left out"
+            return sentences
+        except Exception:  # noqa: BLE001 - a read never costs an episode
+            log.warning("Mclovin's read of the script failed for %r", plan.query,
+                        exc_info=True)
+            notes.structured_stream, sentences = stream, before
+            record["outcome"] = "failed"
+            return sentences
+        finally:
+            facts.count(record["outcome"].replace(" ", "_"))
+            pipeline_errors.step("script read", "ahead", record["outcome"],
+                                 time.perf_counter() - started)
+            length = notes.length if isinstance(notes.length, dict) else {}
+            length["facts"] = record
+            if sentences is not before:
+                import episode_length as L
+
+                final = L.count_words(" ".join(str(x) for x in sentences))
+                length.update(final_words=final, estimated_sec=L.estimated_seconds(final))
+            notes.length = length
+
+    async def _facts_rewrite(self, plan: EpisodePlan, notes: ScriptNotes, sentences: list,
+                             stream, said: list, wrong: list, source) -> tuple:
+        """The writer's rewrite of what the packets do not support: kept only
+        whole, long enough to keep, breaking no more limits than the script it
+        replaces, and with no new sentence Mclovin's own checks fail.
+        `([], None)` when neither try was."""
+        from agents import supervisor_checks
+        from agents import supervisor_facts as facts
+
+        spoken = facts.as_said(stream, said)
+        limits, broke = len(spoken.violations()), []
+        old = {" ".join(str(s).split()) for s in sentences}
+        for _ in range(facts.REWRITES):
+            revised, again = await self._structured_revision(
+                plan, notes, sentences, spoken,
+                facts.ask_for(wrong, stream.s.max_sentence_words, broke),
+                lead="An editor read it against the material and found these faults:",
+                beside=facts.beside(source), max_tokens=facts.REWRITE_TOKENS,
+                effort="medium", timeout=facts.REWRITE_SECONDS)
+            if again is None or not revised:
+                continue
+            broke = again.violations()
+            whole = again.sections["lede"].spoken and again.sections["close"].spoken
+            fits = whole and len(broke) <= limits
+            if not whole:
+                broke = [*broke, "It had no lede or no close."]
+            checker = supervisor_checks.Checker(source, None)
+            for sentence in revised:
+                if " ".join(str(sentence).split()) in old:
+                    continue
+                verdict = checker.check(str(sentence))
+                if verdict.failing:
+                    fits = False
+                    broke.append(f'"{str(sentence)[:160]}": {verdict.reasons()}.')
+            now, notes.structured_stream = notes.structured_stream, again
+            short = incomplete_reason(plan, notes, revised)
+            notes.structured_stream = now
+            if short:
+                broke.append(f"It was not whole: {short}.")
+            elif fits:
+                return revised, again
+        return [], None
+
     async def _structured_revision(self, plan: EpisodePlan, notes, sentences: list,
-                                   stream, ask: str) -> tuple:
+                                   stream, ask: str, *,
+                                   lead: str = "It broke these limits:", beside: str = "",
+                                   max_tokens: int = 2000, effort: str = "",
+                                   timeout: float = 60) -> tuple:
         """The one revision: the object as written, every limit it broke with
         its numbers, and the material. `(sentences, stream)` read by a fresh
-        structured reader - so every guard runs again - or `([], None)`."""
+        structured reader - so every guard runs again - or `([], None)`.
+        `beside` is what the writer had next to the packets, for a rewrite
+        asked about facts (§984)."""
         import json
 
         model, _effort = writer_for(notes)
@@ -5485,9 +5604,10 @@ class ScriptGenerator:
              "You wrote this FAM episode as a JSON object:\n<script>\n"
              + json.dumps(stream.as_json(), ensure_ascii=False, indent=1))
             + "\n</script>\n\nThe material it was written from:\n<material>\n"
+            + (beside + "\n\n" if beside else "")
             + (source.evidence_digest or source.evidence
                or getattr(notes, "written_from", "") or "")[:24000]
-            + "\n</material>\n\nIt broke these limits:\n" + ask
+            + f"\n</material>\n\n{lead}\n" + ask
             + ("\n\nReply with the revised tagged sections alone, the same six "
                "sections in the same order, nothing escaped: no notes, no markers, "
                "nothing after </close>. Never add anything that is not in the "
@@ -5497,8 +5617,9 @@ class ScriptGenerator:
                "add anything that is not in the material."))
         try:
             message = await asyncio.wait_for(self.client.messages.create(
-                model=model, max_tokens=2000, system=writer_system(True),
-                messages=[{"role": "user", "content": content}]), timeout=60)
+                model=model, max_tokens=max_tokens, system=writer_system(True),
+                messages=[{"role": "user", "content": content}],
+                **({"output_config": {"effort": effort}} if effort else {})), timeout=timeout)
         except Exception as exc:  # noqa: BLE001
             log.warning("structure revision failed for %r: %s", plan.query, exc)
             return [], None

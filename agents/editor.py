@@ -177,10 +177,10 @@ def _live_sentences(live) -> list:
     return lines
 
 
-def number_packets(plan) -> list:
+def number_packets(plan, per_source: int = SENTENCES_PER_SOURCE) -> list:
     """The two packets as numbered sources: the evidence packet's sources
     (the archive's marked as such) and the live block, each sentence by its
-    position. Never raises."""
+    position, at most `per_source` of each. Never raises."""
     import research
 
     try:
@@ -196,7 +196,7 @@ def number_packets(plan) -> list:
             if lines:
                 counts["plugin"] += 1
                 out.append(NumberedSource("plugin", counts["plugin"], "live state", "now",
-                                          lines[:SENTENCES_PER_SOURCE]))
+                                          lines[:per_source]))
         for chunk in re.split(r"(?m)^(?=SOURCE \d+\s*$)", evidence):
             if not chunk.strip().startswith("SOURCE"):
                 continue
@@ -205,7 +205,7 @@ def number_packets(plan) -> list:
             day = (re.search(r"^Published:\s*(.*)$", chunk, re.M) or [None, ""])[1]
             body = chunk.split("Key evidence:", 1)[1] if "Key evidence:" in chunk else ""
             dropped = collections.Counter()
-            sentences = _split(body, dropped)[:SENTENCES_PER_SOURCE]
+            sentences = _split(body, dropped)[:per_source]
             for kind, n in dropped.items():
                 _count(f"packet_{kind}", n)
             if not sentences:

@@ -345,12 +345,13 @@ STEPS = (
     ("evidence cut", "Evidence cut"),
     ("writer first word", "Writer thinking (request to first word)"),
     ("writer", "Writer (request to last word)"),
+    ("script read", "Mclovin's read of the finished script (§984)"),
 )
 #: Outcomes that mean a step failed at its job - the page's failure rate.
 #: Anything else is an ending the step was built to have (`ok`, a cut not
 #: made, a provider with no such game).
 FAILED = frozenset({"timeout", "failed", "refused", "out_of_room", "unreadable",
-                    "late", "no_sources", "provider_failed", "stale"})
+                    "late", "no_sources", "provider_failed", "stale", "unread"})
 
 
 def step(name: str, path: str, outcome: str,

@@ -7,7 +7,20 @@ file, until the owner signs it. Nothing reads this folder at run time.
 
 ## Waiting now
 
-Nothing. Manifest version 10 - `hermione.md`, a new agent, Hermione
+**`mclovin.md` v4** (manifest version 11, §984): Mclovin may read a finished
+script whole, once, and its rewrite once, on episodes written ahead of time
+only. It changes "always" 6 ("no model reads the whole script") and adds
+"always" 10; every other line is v3's. It also says how the read sits with two
+of `every-agent.md`'s rules, which stays as signed: "always" 3 (one call an
+episode plus one retry - the two reads are that, beside the call that screens
+pages) and "never" 3 (never judge a number yourself - he may point at a figure,
+and never supplies one).
+
+The code is built and switched off (`agents/supervisor_facts.py`). Until this is
+signed, `SUPERVISOR_FACT_CHECK=1` does nothing; signing it switches nothing on
+by itself. Not signing it costs nothing: every agent runs as it does now.
+
+Before that: manifest version 10 - `hermione.md`, a new agent, Hermione
 (§707) - was signed on 2026-11-30 on the owner's MacBook Air with
 `tools/sign_rulebooks.py` and uploaded with the book; the session verified
 it, registered it and deleted the proposal (§708).

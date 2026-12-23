@@ -58935,3 +58935,67 @@ source screen (§434) was off. Whether a rewrite for facts alone fixes the
 mistake without adding one was not measured here; §982 re-read 18 rewrites.
 
 Tests: `tests/test_fact_check_trial_983.py`.
+
+## 984. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23)
+
+The owner, on §983's result: "Build it switched off".
+
+**What it does.** When an edition, the write-ahead or prefetch has finished a
+script, Mclovin's one new call reads it whole against the packets
+(`agents/supervisor_facts.py`, called from `ScriptGenerator._settle_facts`).
+Where it names a sentence they do not support, the writer rewrites from the
+notes, the rewrite is read once more, and a body sentence still unsupported is
+left out. The opening, the nut graf and the close always stay. Never on a
+search, never on a tap: the read took 5.6 s in §983, and there it would be in
+front of the first word.
+
+**Two locks, and only one is a switch.** `SUPERVISOR_FACT_CHECK` is 0. Set to 1
+it still does nothing, because `mclovin.md` v3, which the owner signed, says no
+model reads the whole script: the code asks the signed text for the sentence
+that allows it (`CLAUSE`), and an unsigned edit to the book fails the signature
+instead. The change is written out as v4 in `docs/agent_rule_proposals/` with
+its manifest, version 11, beside the signed one. "Always" 6 and a new "always"
+10 are the only lines that differ. No agent is held while it waits.
+
+**Two general rules it touches, said in v4 rather than left to be found.** An
+agent has one call an episode plus one retry (`every-agent.md` "always" 3): the
+two reads are that, beside the call that screens unsettled pages. And no agent
+judges a number itself ("never" 3): he may point at a figure the packets do not
+hold, and never supplies one.
+
+**What differs from the trial's checker:** its answer is typed instead of lines
+of text; "unsure" is recorded and changes nothing; it runs under his rule book;
+the rewrite starts from what the listener would hear, so a sentence a guard
+dropped cannot come back; a rewrite with a new sentence his own code checks
+would stop is thrown away; and an episode is never left too short to keep
+(§903). The sheet, its forty sentences a source and the numbering are the
+trial's, now one copy that the trial reads.
+
+**Any failure leaves the script as it was:** a read that times out, is refused
+or does not fit its schema; two rewrites that are not whole; anything raised.
+Off, the generator does not even ask the lock.
+
+**Where it shows:** `/api/health` under the supervisor (`fact_check`: the
+switch, whether the rule book allows it, what it did since boot); a "script
+read" step on `/admin` with its time and ending; and on each episode's length
+record what was flagged, why, and what became of it.
+
+**To turn it on:** sign v4 (`docs/agent_rule_proposals/README.md`), deploy, set
+`SUPERVISOR_FACT_CHECK=1` with `AGENTS` and `SUPERVISOR` already on. About 0.3
+cents an episode (estimate, §983); at most two reads and two rewrites.
+
+**The full check of the commit before this one had one failure**, in
+`test_nando_teaching_380.py::test_learned_examples_join_in_the_background`: a
+background thread's timing, in code neither §983 nor this touches. It passed
+three times in three alone.
+
+**Not verified:** this code has made no real call: every test answers for the
+model. The numbers in §983 are the trial's checker, whose answer is read
+differently and which had no rule book in front of it, so its catch rate and its
+false alarms (6 of 20) are owed again for this one: about $1 to $2 by §983's
+bill, on the owner's yes. The title is not re-read, so one that repeats a
+claim the rewrite took out would keep it. In the worst case it adds about five
+minutes to one script's turn in an edition, which was not measured against the
+edition's own time.
+
+Tests: `tests/test_script_read_984.py`.

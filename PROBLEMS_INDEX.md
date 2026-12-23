@@ -974,3 +974,4 @@ and `limit` = Lines.
 | 58782 | 36 | 981. The bake-off's first pass: Mistral and Fish (2026-12-23) |
 | 58818 | 62 | 982. The writers' room, tried: more accurate, not better (2026-12-23) |
 | 58880 | 59 | 983. Mclovin against the trial's fact checker: he catches none of it (2026-12-23) |
+| 58939 | 64 | 984. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23) |

@@ -38,15 +38,18 @@ from __future__ import annotations
 import asyncio
 import copy
 import dataclasses
+import os
 import re
+import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from agents.supervisor_facts import beside, fact_sheet, numbered  # noqa: E402
 
 #: The arms, in the order each is built from the one before.
 ARMS = ("today", "today_notes", "room")
 KIND = "myfam"
-#: Sentences a source may have on the fact sheet. Shakespeare's 12 is to keep
-#: his reading short; a checker shown 12 of 30 would call the rest invented.
-SHEET_SENTENCES = 40
 TIMEOUT = 90
 #: Rewrites asked for before the script stands as it was: the plan allows two
 #: for anything written ahead of time. The second is told what the first broke.
@@ -136,47 +139,7 @@ class Note:
 
 
 # ------------------------------------------------------------------ the sheet
-def beside(plan) -> str:
-    """What the writer is given beside the packets - the live state, the
-    players' reports, the forecast, a town's findings - in its own words. A
-    checker not shown the injury report calls the injury invented."""
-    parts = []
-    for name in ("live", "players", "forecast"):
-        try:
-            value = getattr(plan, name, None)
-            parts.append(value.as_prompt_block().strip() if value is not None else "")
-        except Exception:  # noqa: BLE001 - one block is not the sheet
-            pass
-    try:
-        from script_generator import build_local_block
-
-        parts.append(build_local_block(plan).strip())
-    except Exception:  # noqa: BLE001
-        pass
-    return "\n\n".join(p for p in parts if p)
-
-
-def fact_sheet(plan) -> tuple:
-    """`(text, {number: sentence})`: the two packets and the live state,
-    numbered as Shakespeare's are, then whatever else the writer was given."""
-    from agents import editor
-
-    kept = editor.SENTENCES_PER_SOURCE
-    editor.SENTENCES_PER_SOURCE = SHEET_SENTENCES
-    try:
-        sources = editor.number_packets(plan)
-    finally:
-        editor.SENTENCES_PER_SOURCE = kept
-    now, history = editor.packets_text(sources)
-    facts = {f"{s.prefix}.{i}": text for s in sources
-             for i, text in enumerate(s.sentences, 1)}
-    more = beside(plan)
-    return ("What is happening now:\n" + (now or "(nothing)")
-            + "\n\nHistory, true on its date:\n" + (history or "(nothing)")
-            + ("\n\nAlso on the sheet, unnumbered and as good as the rest:\n" + more
-               if more else "")), facts
-
-
+# The sheet and the numbering are Mclovin's now (§984): one copy, in the app.
 def script_parts(notes, sentences: list) -> dict:
     """The spoken sentences by part, from the structured reader. `{}` when the
     writer did not answer in sections: there is nothing to number."""
@@ -193,11 +156,6 @@ def script_parts(notes, sentences: list) -> dict:
     # (One a guard reworded is kept out too, rather than numbered wrongly.)
     return {name: [s for s in parts[name] if " ".join(s.split()) in said]
             for name in ("lede", "nut_graf", "body", "close")}
-
-
-def numbered(parts: dict) -> str:
-    return "\n".join(f"[{tag}:{i}] {s}" for tag, name in PARTS.items()
-                     for i, s in enumerate(parts.get(name) or [], 1))
 
 
 # --------------------------------------------------------------- the answers
