@@ -58876,3 +58876,62 @@ One of 50 pairs is out of the notes comparison, short of a full grade. In 5 of
 50 the pitches could not be used and `room` was written without one.
 
 Tests: `tests/test_writers_room_982.py`.
+
+## 983. Mclovin against the trial's fact checker: he catches none of it (2026-12-23)
+
+**The question §982 left open.** Its scripts were written with Mclovin off, and
+he is on in production, so its fact checker might have been finding what he
+already stops. The owner: "Test the fact checker", at "about $1-2".
+
+**How.** `tools/fact_check_trial.py`, run by `tools/editor_eval.py --facts`. One
+script for each of the 50 questions, as an edition writes it, read against the
+same packets by both: Mclovin as production sets him (code, a sentence at a
+time), and §982's fact checker (Haiku, the whole script). Then Opus judged the
+flags in two turns: first its own list of mistakes, before it was told of any
+flag; then a ruling on each flag, not told who raised it. Judging stopped at a
+ceiling of $1.60: 19 of the 31 flagged scripts, whichever finished first.
+
+| 50 scripts, 634 sentences | Fact checker | Mclovin, enforced | Mclovin, counted |
+|---|---|---|---|
+| Flags about facts | 31 | 3 | 6 |
+| Judged | 20 | 1 | 2 |
+| - serious | 4 | 0 | 0 |
+| - small | 10 | 0 | 0 |
+| - not a mistake | 6 | 1 | 2 |
+
+**He catches none of them.** No sentence was flagged by both for the same
+reason. It is what he is: his checks ask whether a number, a quote or a "first"
+is somewhere in the packets, and these figures and names are. "They finish the
+regular season at 4-10" has the right figure and games still to play. "Throwing
+two touchdowns" was one thrown and one run. A Supreme Court map "was possible
+because of" a ruling the packet only puts before it. Ferrari's chief executive
+"has taken charge" of a team he is only finding a principal for.
+
+**What the fact checker is worth.** 4 of its 20 judged flags were serious, 14
+were real, 6 were not (30%). Carried over the unjudged ones, about six serious
+mistakes in 50 scripts. On the 19 judged scripts Opus knew of five serious ones
+and it had four; the fifth called a pledge in euros dollars. It missed most of
+the small ones: 17 of 30.
+
+**What it costs:** $0.0012 a script and 5.6 s (median), before any rewrite. With
+the rewrites and no ear editor, about $0.003 an episode (estimate, from §982's
+$0.0041 with both). Ahead of the tap only: on searchFAM those seconds would be
+in front of the first word.
+
+**Not built: it is the owner's to decide, and to sign.** `mclovin.md` "always" 6
+says no model reads the whole script. That sentence would have to change before
+this could run in FAM, through `agents/models.py`
+([agent-model-layer]). It is not §452's support check, which asked Haiku about
+one sentence and its three nearest sources and met no bar.
+
+**Cost of the test, by our own count: $1.93** - $1.43 judging, $0.29 writing,
+$0.16 research, $0.06 the fact checker.
+
+**Not verified:** the 19 scripts nobody flagged were not read by the judge, so
+how many mistakes both missed there is unknown. Opus is a model too, and nobody
+has checked its rulings against the packets. Four serious mistakes is a small
+number. Mclovin was run after the script, not while it was written, and his
+source screen (§434) was off. Whether a rewrite for facts alone fixes the
+mistake without adding one was not measured here; §982 re-read 18 rewrites.
+
+Tests: `tests/test_fact_check_trial_983.py`.
