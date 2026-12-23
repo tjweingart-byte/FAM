@@ -58971,6 +58971,12 @@ would stop is thrown away; and an episode is never left too short to keep
 (§903). The sheet, its forty sentences a source and the numbering are the
 trial's, now one copy that the trial reads.
 
+**A fault found by reading it back, before it shipped:** a script streamed one
+at a time - an edition or Trending without the batch - is settled with the plan
+from *before* its research, so the read would have had no packets and passed
+over every one. The reader now keeps the plan it wrote from
+(`ScriptNotes.structured_plan`); a test holds it.
+
 **Any failure leaves the script as it was:** a read that times out, is refused
 or does not fit its schema; two rewrites that are not whole; anything raised.
 Off, the generator does not even ask the lock.

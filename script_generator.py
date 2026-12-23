@@ -1367,6 +1367,10 @@ class ScriptNotes:
     #: §882): its sections and what it cut, for the one revision written
     #: ahead. In memory only.
     structured_stream: object = None
+    #: The plan that script was written from, its packets on it (§984): a
+    #: caller that streamed holds the one from before the research. In
+    #: memory only.
+    structured_plan: object = None
     #: The prepared plan the writer wrote from - its evidence and live data -
     #: so a repaired script is guarded exactly as the first one was. In
     #: memory only.
@@ -3921,6 +3925,7 @@ class _ScriptReader:
             record["structure"] = self.structured.record()
             self.notes.length = record
             self.notes.structured_stream = self.structured
+            self.notes.structured_plan = self.plan
             log.info("STRUCTURE %r: %s", getattr(self.plan, "query", ""),
                      record["structure"])
         except Exception:  # noqa: BLE001 - a record never costs an episode
@@ -5486,9 +5491,9 @@ class ScriptGenerator:
         started = time.perf_counter()
         record: dict = {"outcome": "failed", "flagged": []}
         try:
-            # The plan the writer wrote from: an edition hands over the one
-            # it started with, before anything was researched.
-            source = getattr(notes, "length_source_plan", None) or plan
+            # The plan the writer wrote from: a script streamed one at a time
+            # is handed over with the plan from before anything was researched.
+            source = getattr(notes, "structured_plan", None) or plan
             said = facts.lines(stream, sentences)
             found = (await facts.read(source, said, notes)
                      if said and str(getattr(source, "evidence", "") or "").strip() else None)
@@ -5551,7 +5556,7 @@ class ScriptGenerator:
         old = {" ".join(str(s).split()) for s in sentences}
         for _ in range(facts.REWRITES):
             revised, again = await self._structured_revision(
-                plan, notes, sentences, spoken,
+                source, notes, sentences, spoken,
                 facts.ask_for(wrong, stream.s.max_sentence_words, broke),
                 lead="An editor read it against the material and found these faults:",
                 beside=facts.beside(source), max_tokens=facts.REWRITE_TOKENS,

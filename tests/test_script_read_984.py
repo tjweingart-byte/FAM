@@ -216,8 +216,20 @@ def test_never_on_prose(monkeypatch, on):
 
 def test_nothing_to_check_against_is_not_read(monkeypatch, on):
     bare = dataclasses.replace(_plan(), evidence="")
-    out, _, asked, _ = _settle(monkeypatch, [], plan=bare)
+    notes, said = _written()
+    notes.structured_plan = bare
+    out, _, asked, _ = _settle(monkeypatch, [], notes=notes, said=said, plan=bare)
     assert not asked and FALSE in out
+
+
+def test_a_script_streamed_one_at_a_time_is_read_against_its_research(monkeypatch, on):
+    """Its caller still holds the plan from before the research: with that one
+    the read had no packets, and every such script would have gone unread."""
+    before = dataclasses.replace(_plan(), evidence="")
+    out, _, asked, wrote = _settle(monkeypatch, [[_note()], []], [FIXED], plan=before)
+    assert "The Eagles beat the Giants 24-17" in dict(asked[0].material)["evidence"]
+    assert "Philadelphia is 11-4" in wrote[0]["messages"][0]["content"]
+    assert "still have games to play" in " ".join(map(str, out))
 
 
 # --------------------------------------------------------------- what he is asked
