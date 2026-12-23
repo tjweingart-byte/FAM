@@ -254,7 +254,25 @@ def test_a_rewrite_that_is_not_whole_is_not_kept():
     out, _ = _write(ear="BLOCKER | NUT:1 | E6 | unclear", revise="I could not.")
     got = out["today_notes"]
     assert got["unchanged"] and not got["room"]["revised"]
-    assert got["room"]["calls"][-1]["why"] == "the rewrite was not whole"
+    assert [c["stage"] for c in got["room"]["calls"]].count("revise") == 2, "asked twice, no more"
+    assert got["room"]["calls"][-1]["why"] == "the rewrite was not in sections"
+
+
+def test_a_second_rewrite_is_told_what_the_first_broke():
+    long = dict(FIXED, close="Dallas comes to town on December 27 " + "and the crowd " * 8 + "waits.")
+    out, client = _write(ear=["BLOCKER | NUT:1 | E6 | unclear", "PASS"],
+                         revise=[json.dumps(long), json.dumps(FIXED)])
+    got = max((out[a] for a in ("today_notes", "room")), key=lambda x: x["room"]["revised"])
+    assert got["room"]["revised"] and "First place in the East is theirs." in got["sentences"]
+    second = [c for s, c in client.asked if s == "revise"][1]
+    assert "thrown away because it broke these" in second and "none may pass 25" in second
+
+
+def test_the_checker_is_shown_what_the_writer_was_shown_beside_the_packets():
+    import dataclasses
+
+    plan = dataclasses.replace(_plan(), players=NS(as_prompt_block=lambda: "Hurts is listed as out."))
+    assert "Hurts is listed as out." in R.fact_sheet(plan)[0]
 
 
 def test_a_failed_editor_costs_nothing_but_is_counted():

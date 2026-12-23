@@ -542,6 +542,10 @@ async def _room_one(generator, out: pathlib.Path, i: int, frozen: dict, room,
             print(f"  {_slug(i)} {arm} failed: {got.get('error') or 'nothing written'}", flush=True)
             return
         plan, sentences = got.pop("plan"), got["sentences"]
+        # The grader reads all the writer read: an injury from the league's own
+        # report is not an unsupported claim.
+        plan = dataclasses.replace(plan, evidence="\n\n".join(
+            x for x in (room.beside(plan), plan.evidence) if x))
         measured = episode_quality.measure(sentences, plan.query, plan.evidence,
                                            getattr(plan, "word_budget", 0))
         words = episode_length.count_words(" ".join(sentences))

@@ -10,7 +10,7 @@ tap - the content-driven, structured script an edition writes:
   when a limit is broken (`settle_length`). What a listener gets now.
 * `today_notes` - **the same script**, then two editors read it: one for the
   ear, one for the facts. Neither rewrites. If either says a note must be
-  fixed, the same writer revises once from the notes; if none does, the script
+  fixed, the same writer revises from the notes; if none does, the script
   is `today`'s, word for word, and is not graded twice.
 * `room` - three pitches from the numbered packets, one picked, the script
   written from it, then the same two editors.
@@ -48,6 +48,9 @@ KIND = "myfam"
 #: his reading short; a checker shown 12 of 30 would call the rest invented.
 SHEET_SENTENCES = 40
 TIMEOUT = 90
+#: Rewrites asked for before the script stands as it was: the plan allows two
+#: for anything written ahead of time. The second is told what the first broke.
+REWRITES = 2
 PARTS = {"LEDE": "lede", "NUT": "nut_graf", "BODY": "body", "CLOSE": "close"}
 
 _REF = re.compile(r"\b([PA]\d{1,2}\.\d{1,2})\b")
@@ -133,9 +136,29 @@ class Note:
 
 
 # ------------------------------------------------------------------ the sheet
+def beside(plan) -> str:
+    """What the writer is given beside the packets - the live state, the
+    players' reports, the forecast, a town's findings - in its own words. A
+    checker not shown the injury report calls the injury invented."""
+    parts = []
+    for name in ("live", "players", "forecast"):
+        try:
+            value = getattr(plan, name, None)
+            parts.append(value.as_prompt_block().strip() if value is not None else "")
+        except Exception:  # noqa: BLE001 - one block is not the sheet
+            pass
+    try:
+        from script_generator import build_local_block
+
+        parts.append(build_local_block(plan).strip())
+    except Exception:  # noqa: BLE001
+        pass
+    return "\n\n".join(p for p in parts if p)
+
+
 def fact_sheet(plan) -> tuple:
     """`(text, {number: sentence})`: the two packets and the live state,
-    numbered as Shakespeare's are."""
+    numbered as Shakespeare's are, then whatever else the writer was given."""
     from agents import editor
 
     kept = editor.SENTENCES_PER_SOURCE
@@ -147,8 +170,11 @@ def fact_sheet(plan) -> tuple:
     now, history = editor.packets_text(sources)
     facts = {f"{s.prefix}.{i}": text for s in sources
              for i, text in enumerate(s.sentences, 1)}
+    more = beside(plan)
     return ("What is happening now:\n" + (now or "(nothing)")
-            + "\n\nHistory, true on its date:\n" + (history or "(nothing)")), facts
+            + "\n\nHistory, true on its date:\n" + (history or "(nothing)")
+            + ("\n\nAlso on the sheet, unnumbered and as good as the rest:\n" + more
+               if more else "")), facts
 
 
 def script_parts(notes, sentences: list) -> dict:
@@ -342,6 +368,63 @@ async def check_ear(client, plan, notes, parts: dict, log: list) -> list:
     return found
 
 
+async def revise(generator, plan, notes, sentences: list, stream, found: list,
+                 log: list, before: list = ()) -> tuple:
+    """The writer's one rewrite from the notes, read by a fresh structured
+    reader so every guard runs on it again. `(sentences, stream)` or `([], None)`.
+
+    `ScriptGenerator._structured_revision` with room to think: that one asks for
+    2,000 tokens, and on the first five questions half of the rewrites from
+    notes came back cut off (§982)."""
+    import json
+
+    import script_generator as sg
+    from config import SMALL_MODEL
+
+    limit = stream.s.max_sentence_words
+    credit = str(sentences[-1]) if "powered by Tiingo" in str(sentences[-1]) else ""
+    source = getattr(notes, "length_source_plan", None) or plan
+    content = (
+        "You wrote this FAM episode as a JSON object:\n<script>\n"
+        + json.dumps(stream.as_json(), ensure_ascii=False, indent=1)
+        + "\n</script>\n\nThe material it was written from:\n<material>\n"
+        + "\n\n".join(x for x in (beside(plan), source.evidence_digest or source.evidence) if x)[:30000]
+        + "\n</material>\n\n" + revision_ask(found)
+        + f"\n\nNo sentence may pass {limit} words: where a note needs more said, say it in a "
+        "second short sentence and cut something that matters less. "
+        + (("Your last rewrite was thrown away because it broke these: " + " ".join(before))
+           if before else "")
+        + "\n\nReply with the revised JSON object alone, the same six fields in the same "
+        "order: no notes, no markers, nothing after it. Never add anything that is not in "
+        "the material.")
+    model, _ = sg.writer_for(notes)
+    row = {"stage": "revise", "ok": False}
+    log.append(row)
+    began = time.perf_counter()
+    try:
+        message = await asyncio.wait_for(generator.client.messages.create(
+            model=model or SMALL_MODEL, max_tokens=8000, system=sg.writer_system(True),
+            output_config={"effort": "medium"},
+            messages=[{"role": "user", "content": content}]), timeout=TIMEOUT)
+        notes.usage.add_model_call(model, getattr(message, "usage", None))
+    except Exception as exc:  # noqa: BLE001 - the script stands
+        row["why"] = f"{type(exc).__name__}: {exc}"[:200]
+        return [], None
+    finally:
+        row["seconds"] = round(time.perf_counter() - began, 1)
+    row["stop"] = str(getattr(message, "stop_reason", ""))
+    text = "".join(getattr(b, "text", "") or "" for b in (message.content or [])
+                   if getattr(b, "type", "") == "text")
+    reader = sg._ScriptReader(source, None)
+    out = list(reader.feed(text)) + list(reader.finish())
+    if reader.structured is None or reader.structured.mode == "prose" or not out:
+        row["why"] = "the rewrite was not in sections"
+        return [], None
+    if credit and "powered by Tiingo" not in str(out[-1]):
+        out.append(credit)
+    return out, reader.structured
+
+
 def revision_ask(found: list) -> str:
     """The notes as the writer's revision reads them: what must be fixed,
     then what may be, then how."""
@@ -384,24 +467,26 @@ async def notes_round(generator, plan, notes, sentences: list) -> tuple:
     if not any(n.level == "BLOCKER" for n in found):
         return sentences, record
     stream = notes.structured_stream
-    row = {"stage": "revise", "ok": False}
-    log.append(row)
-    began = time.perf_counter()
-    revised, again = await generator._structured_revision(
-        plan, notes, sentences, stream, revision_ask(found))
-    row["seconds"] = round(time.perf_counter() - began, 1)
-    if (again is None or not revised or not again.sections["lede"].spoken
-            or not again.sections["close"].spoken):
-        row["why"] = "the rewrite was not whole"
-    elif len(again.violations()) > len(stream.violations()):
-        row["why"] = "the rewrite broke more limits: " + " ".join(again.violations())[:200]
-    else:
-        row["ok"] = True
-        sentences, notes.structured_stream = revised, again
-        record["revised"] = True
-        parts = script_parts(notes, sentences)
-        facts = await check_facts(generator.client, plan, notes, parts, log, "facts again")
-        record["left"] = [n.as_dict() for n in facts if n.level == "BLOCKER"]
+    broke: list = []
+    for _ in range(REWRITES):
+        revised, again = await revise(generator, plan, notes, sentences, stream, found, log, broke)
+        if again is None:
+            continue
+        after = again.violations()
+        if not again.sections["lede"].spoken or not again.sections["close"].spoken:
+            log[-1]["why"] = "the rewrite was not whole"
+            broke = after
+        elif len(after) > len(stream.violations()):
+            log[-1]["why"] = "the rewrite broke more limits: " + " ".join(after)[:300]
+            broke = after
+        else:
+            log[-1]["ok"] = True
+            sentences, notes.structured_stream = revised, again
+            record["revised"] = True
+            parts = script_parts(notes, sentences)
+            facts = await check_facts(generator.client, plan, notes, parts, log, "facts again")
+            record["left"] = [n.as_dict() for n in facts if n.level == "BLOCKER"]
+            break
     # What still cannot be traced leaves the body, whichever script stands.
     sentences, record["dropped"] = drop_body(sentences, parts, facts)
     return sentences, record
