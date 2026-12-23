@@ -135,7 +135,10 @@ first word's wait (D4), terms, privacy, load, previews, and a fallback.
 [request](https://docs.mistral.ai/api/endpoint/audio/speech),
 [model](https://docs.mistral.ai/llms/models/voxtral-mini-tts-3-1/llms.txt).
 - **A public preview**, out the day before this was written.
-- British and American voices; no Scottish or Australian one listed.
+- British and American voices; no Scottish or Australian one listed. It may
+  withdraw one of its voices at 30 days' notice (its voice list, 23 December).
+- A new account is refused (402, `billing_no_api_budget_configured`) until it
+  has bought credit **and** turned on pay-as-you-go. No plan is needed.
 - Longest text: not stated.
 
 **Fish Audio.**

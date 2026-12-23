@@ -248,6 +248,20 @@ class Voxtral(Hosted):
         for event in _sse(response.iter_lines()):
             yield base64.b64decode(event.get("audio_data") or "")
 
+    def listed(self) -> list:
+        """Its own English voices; a voice it withdraws has `retention_notice`
+        days' warning."""
+        r = self.client.get(f"https://{self.host}/v1/audio/voices", headers=self.headers(),
+                            params={"limit": 100})
+        if r.status_code >= 400:
+            raise VoiceError(f"{r.status_code}: {r.text[:300]}")
+        where = {"en_us": "American", "en_gb": "British"}
+        return [{"id": v["slug"], "name": v["name"], "about": f"{where.get(v['languages'][0], v['languages'][0])} "
+                 f"{'woman' if v.get('gender') == 'female' else 'man'}. Withdrawn at "
+                 f"{v.get('retention_notice') or 'unknown'} days' notice."}
+                for v in r.json().get("items", [])
+                if v.get("type") == "preset" and any(x.startswith("en") for x in v.get("languages") or [])]
+
 
 class Fish(Hosted):
     #: `s3-pro-free` is the same model at no charge "for testing, prototyping,
