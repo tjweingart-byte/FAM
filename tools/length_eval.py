@@ -287,7 +287,9 @@ async def ear_one(gen, kind: str, question: str) -> dict:
                      "contract": _contract(said),
                      "removed": len(checked_sentences(notes)),
                      "revised": bool(record.get("revised")),
+                     "asked_to_revise": len(record.get("violations") or ()),
                      "revision_rejected": record.get("revision_rejected"),
+                     "revision": record.get("revision"),
                      "trimmed": bool((record.get("structure") or {}).get("trimmed")),
                      "write_seconds": round(seconds, 1),
                      "dollars": round(float(prefetch._dollars(notes) or 0.0), 4)}
@@ -330,7 +332,8 @@ def ear_report(rows: list) -> list:
          f"({max(r[a]['estimated_sec'] for r in done):.0f})")
     both(f"over {cap:g} seconds", lambda a: sum(r[a]["estimated_sec"] > cap for r in done))
     both("words", lambda a: f"{mean(a, lambda x: x['words']):.0f}")
-    both("revised / trimmed", lambda a: f"{sum(r[a]['revised'] for r in done)} / "
+    both("needed a rewrite", lambda a: sum(r[a]["asked_to_revise"] > 0 for r in done))
+    both("rewritten / trimmed", lambda a: f"{sum(r[a]['revised'] for r in done)} / "
          f"{sum(r[a]['trimmed'] for r in done)}")
     both("sentences the score check touched", lambda a: sum(r[a]["removed"] for r in done))
     both("dollars", lambda a: f"{sum(r[a]['dollars'] for r in done):.3f}")
@@ -345,6 +348,9 @@ def ear_report(rows: list) -> list:
             x = r[arm]
             out += [f"**{title}** - {x['words']} words, ~{x['estimated_sec']}s; broke rules "
                     f"{x['ear'].get('broken_rules') or 'none'}; {x['ear']}", ""]
+            if x["asked_to_revise"]:
+                out += [f"Rewrite {'kept' if x['revised'] else 'refused'}: "
+                        f"{x['asked_to_revise']} breaks before; {x['revision']}", ""]
             out += [" ".join(part) + "\n" for part in x["parts"]]
     return out
 

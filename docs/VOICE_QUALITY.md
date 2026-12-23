@@ -294,6 +294,13 @@ page was right; a real episode would not have been. Fixed for when those two
 are switched on. Until then nothing sounds different. It also means the pause
 between parts added on 16 December has never been heard.
 
+**First ten episodes, written both ways (23 December): not good enough yet.**
+Sentences fell from 15.7 words to 12.8 on average and lengths held (median 81
+seconds, longest 89). But only two of ten passed all the rules that must always
+pass. Most missed because some part had no short sentence. The writer is now
+reminded beside each part, and the one rewrite made ahead has more room. That
+has not been run. Do not switch it on until a second ten pass.
+
 **A risk to listen for:** in §629 short-sentence before-and-after pairs were
 marked lower for storytelling. The examples here mix long and short for that
 reason. Prefer them by ear, not by the count.

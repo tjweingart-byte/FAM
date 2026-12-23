@@ -104,6 +104,18 @@ answered in the next sentence. Never at the end.
 """
 
 
+def reminder() -> str:
+    """Said again in the request, beside the parts it binds. In the first ten
+    episodes the writer, told only in the house rules, left the short sentence
+    out of most parts; and the few it wrote to order said nothing ("It was a
+    clean, final answer.")."""
+    return (f"Before you finish, check each part: does it have a sentence of "
+            f"{SHORT_WORDS} words or fewer? Take it from the material - who, what, "
+            "how much, what happened next - by cutting a long sentence in two. "
+            "Never a comment on the facts, never a sentence added for the sound "
+            f"of it. And no {_word(LONG_RUN)} sentences running over {LONG_WORDS} words.")
+
+
 _WORDS = {1: "one", 2: "two", 3: "three", 4: "four"}
 
 

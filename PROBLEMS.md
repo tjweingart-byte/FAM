@@ -58767,7 +58767,41 @@ sections to work with. The gate now hands the mark on **with either of those
 two on**. Without them today's sound is unchanged: adding a pause is audible,
 and the plan has those heard first.
 
-Tests: `tests/test_ear_rules_980.py` (36).
+**The first ten, written both ways (2026-12-23, run 51239829745, $0.117 of
+model calls, web searches not counted): the acceptance is not met.**
+
+| | now | for the ear |
+|---|---|---|
+| words a sentence | 15.7 | 12.8 |
+| sentences over 24 words | 10 | 4 |
+| rule 1 held | 0 of 10 | 2 of 10 |
+| rule 2 held | 5 of 10 | 7 of 10 |
+| rule 3 held | 5 of 10 | 7 of 10 |
+| rule 9 held | 10 of 10 | 10 of 10 |
+| median seconds (longest) | 78 (88) | 81 (89) |
+
+Rule 1 fails nearly always for one reason: a part with no sentence of six words
+or fewer. Two scripts also averaged over 14 (14.6, 14.9), and three had a
+sentence past 24 words (Apollo 13 had two). Read, not only counted: some of the
+short sentences written to order say nothing ("It was a clean, final answer.",
+"Not a rescue."). Only two of the browse scripts were rewritten though most
+broke a rule, and the record did not say why the others were refused.
+
+Changed, and **not yet run**: the two rules kept least are said again beside
+the parts they bind (`ear_rules.reminder`), with a short sentence to come from
+the material and never be a comment on it; the one rewrite made ahead has
+6,000 tokens and the writer's own effort when the switch is on, where 2,000 at
+the model's default was shared by its thinking and the script (that the limit
+is what refused them is a guess); and a refused rewrite now records how it
+stopped and what it still broke (`length["revision"]`).
+
+Seen, not changed: the score check took the Celtics' whole opening out of the
+new version ("have won nine straight games, and they host the Portland Trail
+Blazers") as a claim about who is ahead in a game not yet played, so it opens
+on "Their last game". It is the existing check and today's writing can lose a
+lede the same way.
+
+Tests: `tests/test_ear_rules_980.py` (38).
 
 **Not verified here:** no script has been written with it on (no key here), so
 whether the writer keeps the rules, how often the revision fires and what it

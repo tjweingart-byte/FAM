@@ -88,6 +88,8 @@ def test_the_rules_reach_every_writer_and_ask_for_one_thing(ear):
     assert "One or two numbers" not in browse
     search = sg.build_prompt(sg.plan_episode("the eagles", 1.5, search=False))
     assert f"No sentence over {E.MAX_WORDS} words." in search
+    for prompt in (browse, search):
+        assert E.reminder() in prompt
     top_five = sg.build_prompt(dataclasses.replace(_plan("roundup"),
                                                    length_mode="content_driven_open"))
     assert "At most one number per sentence" in top_five
@@ -249,6 +251,37 @@ def test_the_one_revision_is_asked_to_split_and_never_to_drop_a_fact():
         request = ask()
     assert "2 figures" in request and "in no more words" in request
     assert "Never cut a fact the story needs" in request
+
+
+def test_the_rewrite_has_room_for_what_it_is_asked():
+    assert sg._revision_room("medium") == {"max_tokens": 2000}
+    with E.using(True):
+        room = sg._revision_room("medium")
+    assert room["max_tokens"] > 2000 and room["output_config"] == {"effort": "medium"}
+
+
+def test_a_refused_rewrite_says_why():
+    """The first ten: seven could be rewritten, two were, nothing said why."""
+    doc = {"angle": "a", "lede": "The Eagles beat the Giants on Sunday at home.",
+           "nut_graf": "That puts them first in the East for now.", "body_points": [],
+           "body": [], "close": "They play Dallas at home on December 21."}
+
+    class _Messages:
+        async def create(self, **asked):
+            return type("M", (), {"usage": None, "stop_reason": "max_tokens",
+                                  "content": [type("B", (), {"type": "text", "text": "{"})()]})()
+
+    gen = sg.ScriptGenerator.__new__(sg.ScriptGenerator)
+    gen.client = type("C", (), {"messages": _Messages()})()
+    notes = sg.ScriptNotes()
+    notes.length = {}
+    with E.using(True):
+        stream = S.StructuredStream(L.structure("myfam"))
+        said = stream.feed(json.dumps(doc)).split("  ")
+        notes.structured_stream = stream
+        kept = asyncio.run(gen._settle_structure(_plan(), notes, said))
+    assert kept == said and notes.length["revised"] is False
+    assert notes.length["revision"]["stop"] == "max_tokens" and notes.length["revision"]["left"]
 
 
 # --- the measurement --------------------------------------------------------------

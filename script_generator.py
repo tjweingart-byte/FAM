@@ -2349,7 +2349,7 @@ Build it in four parts, in this order, without naming them:
   most important first.
 - the close, {_sentences(close.min_sentences, close.max_sentences)}: the most
   concrete thing you have. No recap.
-No sentence over {s.max_sentence_words} words. {_the_ceiling(budget)}"""
+No sentence over {s.max_sentence_words} words. {_the_ceiling(budget)}{_ear_reminder()}"""
 
 
 def _the_ceiling(budget: int) -> str:
@@ -2458,6 +2458,14 @@ Never:
   Never rush the lead."""
 
 
+def _ear_reminder() -> str:
+    """The ear rules the writer kept least, said again beside the parts they
+    bind (§980). "" while it is off."""
+    import ear_rules
+
+    return "\n\n" + ear_rules.reminder() if ear_rules.on() else ""
+
+
 def _most_numbers() -> str:
     import ear_rules
 
@@ -2473,7 +2481,8 @@ def _content_for_the_ear(text: str, kind: str) -> str:
         return text
     return (text.replace(CLOSE_DEFINITION, the_close(kind))
             .replace("At most one or two numbers per sentence",
-                     "At most one number per sentence"))
+                     "At most one number per sentence")
+            + "\n\n" + ear_rules.reminder())
 
 
 def _sentences(low: int, high: int) -> str:
@@ -2570,7 +2579,7 @@ written for the ear. {_most_numbers()} at most, rounded unless the precision
 is the point. {ATTRIBUTION} Never speculate beyond the sources or add
 anything that is not in the material. When there is more than fits, leave out
 the least important points whole - never squeeze them into denser
-sentences.{candidates}"""
+sentences.{_ear_reminder()}{candidates}"""
     finish = ("Do not tease what you are not covering and do not end on a "
               "question.")
     return body, finish, ""
@@ -4275,6 +4284,18 @@ def writer_for(notes: "ScriptNotes | None" = None) -> tuple:
     return writer, settings.effort
 
 
+def _revision_room(effort: str) -> dict:
+    """What the one structured revision may spend. Thinking and the script
+    share `max_tokens`, and with the ear rules on (§980) it is asked to fix
+    several things at once: 2,000 at the model's own effort left too little,
+    and a cut-off answer is thrown away. Off, the call it always was."""
+    import ear_rules
+
+    if not ear_rules.on():
+        return {"max_tokens": 2000}
+    return {"max_tokens": 6000, "output_config": {"effort": effort or "medium"}}
+
+
 def nobody_waits(notes) -> bool:
     """Whether this episode is written before anybody taps (§522): an
     edition, an episode written ahead of the tap, or a prefetch warm."""
@@ -5591,8 +5612,9 @@ class ScriptGenerator:
                "add anything that is not in the material."))
         try:
             message = await asyncio.wait_for(self.client.messages.create(
-                model=model, max_tokens=2000, system=writer_system(True),
-                messages=[{"role": "user", "content": content}]), timeout=60)
+                model=model, system=writer_system(True),
+                messages=[{"role": "user", "content": content}],
+                **_revision_room(_effort)), timeout=60)
         except Exception as exc:  # noqa: BLE001
             log.warning("structure revision failed for %r: %s", plan.query, exc)
             return [], None
@@ -5609,6 +5631,13 @@ class ScriptGenerator:
         for start in range(0, len(text), _BATCH_SLICE):
             out.extend(reader.feed(text[start:start + _BATCH_SLICE]))
         out.extend(reader.finish())
+        if notes is not None and isinstance(notes.length, dict):
+            # Why a rewrite was refused could not be told from its record (§980).
+            notes.length["revision"] = {
+                "stop": str(getattr(message, "stop_reason", "") or ""),
+                "words": count_words(" ".join(str(x) for x in out)),
+                "left": (reader.structured.violations()
+                         if reader.structured is not None else ["no script came back"])}
         if reader.structured is None or reader.structured.mode == "prose":
             return [], None
         if credit and out:
