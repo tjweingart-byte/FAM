@@ -58826,7 +58826,7 @@ finished draft, and a choice of three pitches before it.
 each written three ways from one frozen packet as a myFAM tile ahead of the tap:
 `today`; `today_notes` (the same script, then an ear editor and a fact checker,
 then a rewrite if either says something must be fixed); `room` (pitches, a pick,
-the draft, then the same editors). Graded blind by Opus, twice a script.
+the draft, then the same editors). Graded blind by Sonnet (`QUALITY_GRADER_MODEL`'s default), twice a script.
 
 | Against today, out of 5 | Notes | Pitches and notes |
 |---|---|---|

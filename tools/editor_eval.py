@@ -609,6 +609,31 @@ async def run_room(generator, out: pathlib.Path, only: list, at_once: int,
         await asyncio.gather(*jobs)
 
 
+async def run_facts(generator, out: pathlib.Path, only: list, at_once: int,
+                    ceiling: float) -> None:
+    """One script a frozen question, read by Mclovin and by the trial's fact
+    checker, and their flags judged (§983). Kept in `facts/`, beside the arms."""
+    trial, room = _load("fact_check_trial"), _load("writers_room")
+    kept = out / "facts"
+    kept.mkdir(parents=True, exist_ok=True)
+
+    def keep(slug: str, got: dict) -> None:
+        (kept / f"{slug}.json").write_text(json.dumps(got, indent=1, default=str))
+        print(f"  {slug} {len(got['flags'])} flags, "
+              f"{'judged' if got.get('judged') else 'not judged'}"
+              f"{'  ' + got['error'] if got.get('error') else ''}  {got['question']}", flush=True)
+
+    frozen = []
+    for i in range(len(QUESTIONS)):
+        path = _packets(out) / f"{_slug(i)}.plan.pickle"
+        if (not only or i in only) and path.exists() and not (kept / f"{_slug(i)}.json").exists():
+            frozen.append((_slug(i), pickle.loads(path.read_bytes())))
+    with _Settings("none"):
+        await trial.run(generator, frozen, room, at_once, ceiling, keep)
+    results = [json.loads(p.read_text()) for p in sorted(kept.glob("q*.json"))]
+    print(json.dumps(trial.table(results), indent=1))
+
+
 def _room_counts(results: list) -> dict:
     """What the room did, and what the contract counts, over one arm."""
     entry: dict = {}
@@ -808,6 +833,10 @@ async def main() -> int:
     ap.add_argument("--no-grade", action="store_true")
     ap.add_argument("--room", action="store_true",
                     help="write and grade the writers' room's three arms (§982)")
+    ap.add_argument("--facts", action="store_true",
+                    help="Mclovin and the trial's fact checker on the same scripts (§983)")
+    ap.add_argument("--ceiling", type=float, default=1.0,
+                    help="dollars, for --facts: no new script is judged past it")
     ap.add_argument("--grades", type=int, default=1,
                     help="grades of each script, for --room; their mean is used")
     ap.add_argument("--print", action="store_true", dest="show",
@@ -819,11 +848,11 @@ async def main() -> int:
     args = ap.parse_args()
     out = _dir(args.dir)
     only = [int(x) for x in args.only.split(",") if x.strip()]
-    if args.freeze or args.run or args.room:
+    if args.freeze or args.run or args.room or args.facts:
         from anthropic_client import build_async_client
         from script_generator import ScriptGenerator
 
-        if args.room:
+        if args.room or args.facts:
             # The live providers the server registers at startup (§883).
             import live_sources
 
@@ -839,8 +868,10 @@ async def main() -> int:
         if args.room:
             await run_room(generator, out, only, args.at_once,
                            0 if args.no_grade else args.grades)
+        if args.facts:
+            await run_facts(generator, out, only, args.at_once, args.ceiling)
     if args.show:
-        for path in sorted(out.glob("q*.*.json")):
+        for path in sorted([*out.glob("q*.*.json"), *out.glob("facts/q*.json")]):
             print(f"RESULT {path.name} " + json.dumps(json.loads(path.read_text())), flush=True)
     table = report(out)
     (out / "table.json").write_text(json.dumps(table, indent=1))
