@@ -297,9 +297,14 @@ between parts added on 16 December has never been heard.
 **First ten episodes, written both ways (23 December): not good enough yet.**
 Sentences fell from 15.7 words to 12.8 on average and lengths held (median 81
 seconds, longest 89). But only two of ten passed all the rules that must always
-pass. Most missed because some part had no short sentence. The writer is now
-reminded beside each part, and the one rewrite made ahead has more room. That
-has not been run. Do not switch it on until a second ten pass.
+pass. Most missed because some part had no short sentence. The writer was then
+reminded beside each part, and the one rewrite made ahead was given more room.
+
+**Second ten: closer, not there.** Six of the seven episodes made ahead kept
+every rule. None of the three searches did, because a tap has no rewrite. The
+six that passed average 9 words a sentence, and some short sentences are there
+only for the rule ("Vasseur is gone."). The rule that every part needs one is
+the owner's to loosen. Leave this off until then.
 
 **A risk to listen for:** in §629 short-sentence before-and-after pairs were
 marked lower for storytelling. The examples here mix long and short for that

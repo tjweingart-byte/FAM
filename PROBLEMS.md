@@ -58799,9 +58799,41 @@ Seen, not changed: the score check took the Celtics' whole opening out of the
 new version ("have won nine straight games, and they host the Portland Trail
 Blazers") as a claim about who is ahead in a game not yet played, so it opens
 on "Their last game". It is the existing check and today's writing can lose a
-lede the same way.
+lede the same way. (The cause was found in the second ten, below.)
 
-Tests: `tests/test_ear_rules_980.py` (38).
+**The second ten, with those changes (run 51407968146, $0.121 of model calls,
+web searches not counted): closer, still not met.** Fresh research, so its
+"now" column is not the first run's.
+
+| | now | for the ear |
+|---|---|---|
+| words a sentence | 15.8 | 10.3 |
+| sentences over 24 words | 9 | 1 |
+| rule 1 held | 0 of 10 | 6 of 10 |
+| rule 2 held | 4 of 10 | 10 of 10 |
+| rule 3 held | 3 of 10 | 8 of 10 |
+| rule 9 held | 10 of 10 | 10 of 10 |
+| median seconds (longest) | 70 (105) | 70 (88) |
+
+- Written ahead: 6 of 7 keep rules 1, 2, 3 and 9, every one of the seven after
+  its one rewrite. On a tap: 0 of 3, because a tap has no rewrite.
+- Read, not only counted: the six that pass average 9.0 words a sentence, under
+  the 10 to 12 of the house examples, and it shows. "Vasseur is gone.", "Their
+  season goes on.", "So every repair is slow." are there for the rule. Rule 1
+  asks for a short sentence in *every* part, and that is what makes them.
+  Asked of the episode instead, 8 of these 10 would pass. That is the plan's
+  rule, so it is the owner's to change.
+- The guess about the limit was right, and today's writing has it too: the
+  "now" Nvidia rewrite stopped at `max_tokens` with nothing usable, so a broken
+  script was kept. The larger limit applies only with the switch on.
+
+**"Trail" is a name.** The score check read the verb in "the Portland Trail
+Blazers" and took out sentences naming them as a claim about who is ahead: both
+Celtics episodes lost their opening in this run, and one in the first. Fixed in
+`score_guard` for live episodes too; "the Celtics trail the Trail Blazers" is
+still held.
+
+Tests: `tests/test_ear_rules_980.py` (38), `tests/test_trail_blazers_980.py`.
 
 **Not verified here:** no script has been written with it on (no key here), so
 whether the writer keeps the rules, how often the revision fires and what it

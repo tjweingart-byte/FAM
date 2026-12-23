@@ -306,8 +306,10 @@ _LEAD = re.compile(
     r"\b(?:lead|leads|leading|are ahead|is ahead|are up|is up|in front)\b", re.I)
 #: A claim about where a game stands *now*: who is ahead, or level. Not
 #: "leads the league in sacks", which is a season and not this game.
+# "Trail" in the Portland Trail Blazers is a name, never who is ahead: read
+# as the verb, it kept every sentence naming them from the voice (§980).
 _STANDING = re.compile(
-    r"\b(?:lead|leads|trail|trails|are ahead|is ahead|are behind|is behind|"
+    r"\b(?:lead|leads|trail(?!\s+blazers?\b)|trails|are ahead|is ahead|are behind|is behind|"
     r"are leading|is leading|leading by|are trailing|is trailing|trailing by|"
     r"are up|is up|are down|is down|are tied|is tied|tied at|are level|is level|"
     r"level at|in front)\b(?!\s+(?:the|all|every)\s+(?:league|nfl|nba|nhl|mlb|"
@@ -985,7 +987,7 @@ _TIME_LEFT = re.compile(r"\b(?:left|remaining|to go|to play)\s*,?\s*$", re.I)
 #: A score that is what a side led or trailed by: "Los Angeles led 118-113"
 #: cut to "Los Angeles led" says nothing a listener can place.
 _LED_BY = re.compile(
-    r"\b(?:led|leads|lead|leading|trailed|trails|trail|trailing|tied|up|down|"
+    r"\b(?:led|leads|lead|leading|trailed|trails|trail(?!\s+blazers?\b)|trailing|tied|up|down|"
     r"ahead|behind)\s*$", re.I)
 
 
@@ -1881,10 +1883,10 @@ class ScoreGuard:
                 return "says the game is level; the scoreboard says it is not"
             if self.trailer and re.search(
                     rf"\b(?:{self.trailer})\b[^.?!]{{0,25}}{_STANDING.pattern}",
-                    lower) and not re.search(r"\b(?:trail|trails|behind|down)\b", lower):
+                    lower) and not re.search(r"\b(?:trail(?!\s+blazers?\b)|trails|behind|down)\b", lower):
                 return "says the trailing side leads; the scoreboard says they trail"
             if self.leader and re.search(
-                    rf"\b(?:{self.leader})\b[^.?!]{{0,25}}\b(?:trail|trails|are behind|"
+                    rf"\b(?:{self.leader})\b[^.?!]{{0,25}}\b(?:trail(?!\s+blazers?\b)|trails|are behind|"
                     rf"is behind|are down|is down)\b", lower):
                 return "says the leading side trails; the scoreboard says they lead"
         return ""

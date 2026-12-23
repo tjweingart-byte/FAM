@@ -685,6 +685,8 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §980):** "Trail" in the Portland Trail Blazers is a name, never who is ahead.
+
 > **Current (PROBLEMS.md §952, the owner 12.17: "Each kept score should be attached to the time of the game"):** a live score is handed to the writer, and kept, in one sentence with its moment of the game (`balldontlie_scores.game_time`: "at halftime", "at the end of the 3rd quarter", "with 5:21 left in the 2nd quarter"), read from the provider's fields only; a word in the clock field ("Half") is a break, never time left. The board's quarter implies its half and halftime the first half (`score_guard._halves_of`), so a halftime score is never said in the second half.
 
 > **Current (PROBLEMS.md §946, the branch review):** a trailing "with" is no record word; a decided game is never a perfect tense or a look ahead; a source's score belongs to its own clause; a past lead is never history on a board not final or about a board side by any name; on a question about tonight or now no report makes a period or lead history; a competition, linking word or possessive day is no side, and a sentence naming a side of another game is that game's.
