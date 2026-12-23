@@ -58834,7 +58834,7 @@ Celtics episodes lost their opening in this run, and one in the first. Fixed in
 still held.
 
 **The owner, 12.23: "Keep one per part".** The rule stands as the plan has it.
-Changed within it, **not yet run**: a search is told of the short sentence in
+Changed within it, and run below: a search is told of the short sentence in
 the line that describes each part, not only as a general rule (0 of 6 searches
 kept it); one a part is said to be enough, carrying a fact not already said,
 with the other sentences at 10 to 18 words and joined; the rewrite splits only
@@ -58842,7 +58842,42 @@ what it is told broke a rule and leaves the rest as it is. The report counts
 scripts under 10 words a sentence as choppy (`ear_rules.CHOPPY_WORDS`), which
 is reported and never a rule.
 
-Tests: `tests/test_ear_rules_980.py` (40), `tests/test_trail_blazers_980.py`.
+**The third ten (run 51420666096, $0.136 of model calls, web searches not
+counted): fewer keep every rule, and it reads better.**
+
+| | now | for the ear |
+|---|---|---|
+| words a sentence | 17.8 | 11.5 |
+| sentences over 24 words | 18 | 1 |
+| rule 1 held | 0 of 10 | 4 of 10 |
+| rule 2 held | 4 of 10 | 9 of 10 |
+| rule 3 held | 5 of 10 | 9 of 10 |
+| rule 9 held | 10 of 10 | 10 of 10 |
+| choppy (under 10 words a sentence) | 0 of 10 | 1 of 10 |
+| median seconds (longest) | 76 (94) | 76 (97) |
+
+- 4 of the 7 written ahead keep all four rules; again none of the 3 searches.
+  All six failures miss a short sentence in the opening, the second part or the
+  close; nearly everything else holds.
+- Three rounds: told harder, the writer keeps the rule and says nothing with it
+  (second ten, 9.0 words a sentence); told that it must carry a fact, it leaves
+  it out (third). There is still filler ("Christmas Day brings Miami.", "Hamas
+  was the other target."). Another rewording is not expected to reach ten of
+  ten, so two pairs were put through the voice instead, for the owner's ear.
+- Today's rewrite ran out of room again, on 2 of the 4 that needed one (Nvidia,
+  the Celtics); over the second and third tens, 3 of 8. The larger limit was
+  not enough for Nvidia either. Not changed for live writing: it is the owner's
+  money and was not asked for.
+
+**"4 to 4-1/4 percent" was said "four to four to one/four percent".** Found in
+the words about to be voiced. That is how the Fed writes its range, so a live
+Fed episode said it. `spoken_text` now reads a whole number with a fraction,
+and a fraction of a percent, before pairs and percents ("four and a quarter
+percent"); "Artemis III" is counted, not "the Third". In the three runs'
+sixty scripts and the older run logs, only garbled lines changed.
+
+Tests: `tests/test_ear_rules_980.py` (40), `tests/test_trail_blazers_980.py`,
+`tests/test_spoken_fractions_980.py`.
 
 **Not verified here:** no script has been written with it on (no key here), so
 whether the writer keeps the rules, how often the revision fires and what it

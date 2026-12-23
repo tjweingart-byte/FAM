@@ -305,8 +305,13 @@ every rule. None of the three searches did, because a tap has no rewrite. The
 six that passed average 9 words a sentence, and some short sentences are there
 only for the rule ("Vasseur is gone."). The owner kept the rule: one short
 sentence in every part. The writer is now told that one is enough, that it must
-carry a new fact, and to keep the rest at 10 to 18 words. That has not been
-run. Leave this off until a ten passes.
+carry a new fact, and to keep the rest at 10 to 18 words.
+
+**Third ten: better to read, fewer keep every rule.** 11.5 words a sentence and
+only one choppy script, but 4 of 10 keep every rule. The six that do not are
+missing a short sentence in the opening, the second part or the close. More
+rewording trades one fault for the other, so two pairs were voiced in the
+model's built-in voice for the owner to compare. Leave this off until then.
 
 **A risk to listen for:** in §629 short-sentence before-and-after pairs were
 marked lower for storytelling. The examples here mix long and short for that
