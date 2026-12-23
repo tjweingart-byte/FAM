@@ -317,12 +317,13 @@ def test_an_unchanged_script_is_graded_once(tmp_path, monkeypatch):
     monkeypatch.setattr(E, "grade", grade)
     (tmp_path / "q18.plan.pickle").write_bytes(pickle.dumps(
         {"group": "sports", "question": "q", "plan": _plan()}))
-    asyncio.run(E.run_room(_generator(Client()), tmp_path, [], 2, False))
-    assert sorted(graded) == ["room", "today"]
+    asyncio.run(E.run_room(_generator(Client()), tmp_path, [], 2, 2))
+    assert sorted(graded) == ["room", "room", "today", "today"], "each twice, the unchanged never"
     kept = {arm: json.loads((tmp_path / f"q18.{arm}.json").read_text()) for arm in R.ARMS}
     assert kept["today_notes"]["grade"] == kept["today"]["grade"]
     assert kept["today_notes"]["grade_dollars"] == 0.0
     assert "plan" not in kept["today"], "provider text is not in a result"
+    assert len(kept["today_notes"]["more_grades"]) == 1
     table = E.report(tmp_path)
     assert table["today_notes"]["room:left_alone"] == 1
     assert E.compare(tmp_path, "today_notes", "today")["mean of six"]["difference"] == 0
@@ -330,3 +331,16 @@ def test_an_unchanged_script_is_graded_once(tmp_path, monkeypatch):
 
 def test_the_length_an_arm_is_held_to_is_the_editions():
     assert L.structured_output(R.KIND)
+
+
+def test_two_grades_are_averaged_and_a_broken_one_is_left_out():
+    import episode_quality
+
+    def marks(n):
+        return {**{m: {"score": n} for m in episode_quality.METRICS}, "unsupported_claims": ["a"] * n}
+
+    short = {k: v for k, v in marks(1).items() if k != "flow"}
+    got = E._graded({"grade": marks(4), "more_grades": [marks(3), short], "ear": 0.8})
+    assert got["mean of six"] == 3.5 and got["unsupported claims"] == 3.5
+    assert got["code: ear"] == 0.8
+    assert E._graded({"grade": short}) == {}

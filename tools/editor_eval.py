@@ -451,6 +451,21 @@ async def grade(client, frozen: dict, result: dict) -> dict:
             "grade_failed": failed}
 
 
+def _marks_of(result: dict) -> list:
+    """Every grade a script was given: the second and later ones are in
+    `more_grades` (§982)."""
+    return [g for g in [result.get("grade"), *(result.get("more_grades") or [])] if g]
+
+
+async def grade_times(client, frozen: dict, result: dict, times: int) -> dict:
+    """`times` grades of one script, each asked on its own. One grade of a 1-5
+    scale is mostly the grader's luck on a close call."""
+    got = await asyncio.gather(*(grade(client, frozen, result) for _ in range(max(1, times))))
+    got = sorted(got, key=lambda g: not g["grade"])     # a failed one is never the first
+    return {**got[0], "more_grades": [g["grade"] for g in got[1:] if g["grade"]],
+            "grade_dollars": round(sum(g["grade_dollars"] for g in got), 5)}
+
+
 async def run(generator, out: pathlib.Path, only: list, arms: list, no_grade: bool) -> None:
     import random
 
@@ -514,7 +529,7 @@ def room_mark(room) -> str:
 
 
 async def _room_one(generator, out: pathlib.Path, i: int, frozen: dict, room,
-                    mark: str, no_grade: bool) -> None:
+                    mark: str, grades: int) -> None:
     import episode_contract
     import episode_length
     import episode_quality
@@ -538,14 +553,15 @@ async def _room_one(generator, out: pathlib.Path, i: int, frozen: dict, room,
                 episode_contract.from_sentences(sentences), room.KIND)),
             "scores": measured.get("scores", {}),
             "ear": (measured.get("ear") or {}).get("score")})
-        if not no_grade and not got.get("unchanged"):
-            got.update(await grade(generator.client, {"plan": plan}, got))
+        if grades and not got.get("unchanged"):
+            got.update(await grade_times(generator.client, {"plan": plan}, got, grades))
 
     # `today` first: `today_notes` takes its grade when the notes changed nothing.
     await asyncio.gather(*(finish(arm) for arm in room.ARMS))
     same = written["today_notes"]
     if same.get("unchanged") and "arm" in same:
-        same.update({k: written["today"][k] for k in ("grade", "grader", "grade_failed")
+        same.update({k: written["today"][k] for k in ("grade", "more_grades", "grader",
+                                                         "grade_failed")
                      if k in written["today"]}, grade_dollars=0.0)
     for arm in room.ARMS:
         got = written[arm]
@@ -561,7 +577,7 @@ async def _room_one(generator, out: pathlib.Path, i: int, frozen: dict, room,
 
 
 async def run_room(generator, out: pathlib.Path, only: list, at_once: int,
-                   no_grade: bool) -> None:
+                   grades: int = 1) -> None:
     """The three arms for every frozen question, several questions at once:
     they share one set of settings, so nothing is swapped under another."""
     room = _load("writers_room")
@@ -570,7 +586,7 @@ async def run_room(generator, out: pathlib.Path, only: list, at_once: int,
     async def one(i: int, frozen: dict, mark: str) -> None:
         async with gate:
             try:
-                await _room_one(generator, out, i, frozen, room, mark, no_grade)
+                await _room_one(generator, out, i, frozen, room, mark, grades)
             except Exception as exc:  # noqa: BLE001 - one question is not the trial
                 print(f"  {_slug(i)} failed: {type(exc).__name__}: {exc}", flush=True)
 
@@ -638,7 +654,7 @@ def report(out: pathlib.Path) -> dict:
             entry[f"code:{metric}"] = _mean([(r.get("scores") or {}).get(metric)
                                              for r in results])
         entry["code:ear"] = _mean([r.get("ear") for r in results])
-        graded = [r.get("grade") for r in results if r.get("grade")]
+        graded = [g for r in results for g in _marks_of(r)]
         for metric in episode_quality.METRICS:
             entry[f"opus:{metric}"] = _mean([((g.get(metric) or {}).get("score")
                                               if isinstance(g.get(metric), dict)
@@ -694,10 +710,19 @@ def seen_questions() -> set:
 
 def _graded(result: dict) -> dict:
     """The grader's marks on one script: each metric, their mean, and the
-    count of claims it found no support for. {} when it was not graded."""
+    count of claims it found no support for. {} when it was not graded. Given
+    more than one grade (§982), the mean of those that hold all six."""
+    each = [m for m in (_graded_once(g) for g in _marks_of(result)) if m]
+    if not each:
+        return {}
+    marks = {k: statistics.mean(m[k] for m in each) for k in each[0]}
+    marks["code: ear"] = result.get("ear")
+    return marks
+
+
+def _graded_once(grade: dict) -> dict:
     import episode_quality
 
-    grade = result.get("grade") or {}
     marks = {}
     for metric in episode_quality.METRICS:
         v = grade.get(metric)
@@ -710,7 +735,6 @@ def _graded(result: dict) -> dict:
         return {}
     marks["mean of six"] = sum(marks.values()) / len(marks)
     marks["unsupported claims"] = float(len(grade.get("unsupported_claims") or []))
-    marks["code: ear"] = result.get("ear")
     return marks
 
 
@@ -780,6 +804,10 @@ async def main() -> int:
     ap.add_argument("--no-grade", action="store_true")
     ap.add_argument("--room", action="store_true",
                     help="write and grade the writers' room's three arms (§982)")
+    ap.add_argument("--grades", type=int, default=1,
+                    help="grades of each script, for --room; their mean is used")
+    ap.add_argument("--print", action="store_true", dest="show",
+                    help="every result as one line of JSON, for a run read from its log")
     ap.add_argument("--at-once", type=int, default=1,
                     help="questions at once, for --freeze and --room")
     ap.add_argument("--compare", default="", help="two arms, e.g. none,none_before_625")
@@ -805,7 +833,11 @@ async def main() -> int:
             await run(generator, out, only, [a for a in args.arms.split(",") if a in ARMS],
                       args.no_grade)
         if args.room:
-            await run_room(generator, out, only, args.at_once, args.no_grade)
+            await run_room(generator, out, only, args.at_once,
+                           0 if args.no_grade else args.grades)
+    if args.show:
+        for path in sorted(out.glob("q*.*.json")):
+            print(f"RESULT {path.name} " + json.dumps(json.loads(path.read_text())), flush=True)
     table = report(out)
     (out / "table.json").write_text(json.dumps(table, indent=1))
     print_table(table)
