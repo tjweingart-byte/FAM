@@ -324,9 +324,10 @@ def audition(args) -> int:
     print(f"About ${speaker.estimate(text) * len(args.ellie + args.sinco):.3f}.")
     for part, ids in (("ellie", args.ellie), ("sinco", args.sinco)):
         row = []
-        for vid in ids:
-            speaker.voices = {part: vid}
-            take = speaker.say(text, part)
+        with ThreadPoolExecutor(3) as pool:          # nobody is timing these
+            takes = list(pool.map(
+                lambda vid: HOSTED[args.arm]({"ellie": vid}).say(text, "ellie"), ids))
+        for vid, take in zip(ids, takes):
             who = known.get(vid, {})
             print(f"{part} {who.get('name', '')} {vid}: " + (
                 take.error or f"{take.seconds:.1f}s, first audio {take.first_ms:.0f} ms"), flush=True)
