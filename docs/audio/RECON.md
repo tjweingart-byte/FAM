@@ -138,6 +138,11 @@ has had three fair tests. What has not is notes *after* it, and three pitches
 instead of one. Both fit `tools/editor_eval.py` as one more arm, for episodes
 written ahead only, at about $7-9 on the owner's key. Build the room if it wins.
 
+> **Done, 23 December (PROBLEMS.md §982):** it did not win. Notes +0.03 and the
+> full room +0.07 out of 5 over 50 questions, neither clear of chance; accuracy
+> alone rose, +0.17, with the notes. The room is not built. It added 0.65 cents
+> an episode, not the 0.8 estimated here.
+
 ## Decisions
 
 | | Question | What the repository says |

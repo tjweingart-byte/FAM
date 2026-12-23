@@ -65,11 +65,12 @@ TWO_TAKES = 2.1 * 1.10
 TEXT_NOW = financials.NEW_EPISODE_TEXT_USD       # CODE: brief, search, writer
 HAIKU = "claude-haiku-5-5"
 SONNET = "claude-sonnet-5-5"
-#: Shakespeare's call, planning before the draft (MEASURED, §437, §530).
-PRODUCER = 0.004
+#: What the room added to an episode on Haiku (MEASURED, §982, 50 questions):
+#: two editors' notes and the rewrites they asked for, then with three pitches.
+NOTES_HAIKU = 0.0041
+ROOM_HAIKU = 0.0065
 WRITER = (12_200, 2_000)     # tokens in, out (docs/FINANCIAL.md 0.2)
-EDITOR = (6_000, 1_500)      # ESTIMATE: rules, evidence and a script; notes out
-REVISED = 0.6                # PLAN, ESTIMATE: how often a draft goes back
+REVISED = 0.46               # MEASURED: 23 of 50 pitched drafts were rewritten (§982)
 
 
 def call(model: str, tokens: tuple) -> float:
@@ -78,10 +79,9 @@ def call(model: str, tokens: tuple) -> float:
 
 
 def room(writer: str = HAIKU) -> float:
-    """What the room adds to an episode: a producer, two editors and a
-    revision, and the difference when the draft is on a dearer writer."""
-    return (PRODUCER + 2 * call(HAIKU, EDITOR) + REVISED * call(writer, WRITER)
-            + call(writer, WRITER) - call(HAIKU, WRITER))
+    """What the room adds to an episode: three pitches, two editors and a
+    revision, and the difference when the drafts are on a dearer writer."""
+    return ROOM_HAIKU + (1 + REVISED) * (call(writer, WRITER) - call(HAIKU, WRITER))
 
 
 def api_episode(per_million: float) -> float:
@@ -161,6 +161,7 @@ def main() -> None:
     print("## The words, an episode\n")
     table(["", "An episode"], [
         ["Today: brief, search, writer", money(TEXT_NOW)],
+        ["+ two editors' notes, all Haiku", money(TEXT_NOW + NOTES_HAIKU)],
         ["+ the full room, all Haiku", money(TEXT_NOW + room())],
         ["+ the full room, the writer on Sonnet", money(TEXT_NOW + room(SONNET))]])
 

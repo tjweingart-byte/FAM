@@ -58814,3 +58814,65 @@ same; Fish's paid model; the bills themselves. The "jumps at a pause" count is
 high for both and has not been checked against an ear.
 
 Tests: `tests/test_bakeoff_980.py`.
+
+## 982. The writers' room, tried: more accurate, not better (2026-12-23)
+
+**The owner's yes:** "Build the trial", at about $7-9. Two ideas from the audio
+plan's section 4 had not been measured here: editors who give notes on the
+finished draft, and a choice of three pitches before it.
+
+**Built, for the evaluation only.** `tools/writers_room.py`, run and graded by
+`tools/editor_eval.py --room`. Nothing in the app imports it. 50 questions,
+each written three ways from one frozen packet as a myFAM tile ahead of the tap:
+`today`; `today_notes` (the same script, then an ear editor and a fact checker,
+then a rewrite if either says something must be fixed); `room` (pitches, a pick,
+the draft, then the same editors). Graded blind by Opus, twice a script.
+
+| Against today, out of 5 | Notes | Pitches and notes |
+|---|---|---|
+| Mean of six | +0.03 [-0.05, +0.11] | +0.07 [-0.08, +0.22] |
+| Information | **+0.17 [+0.03, +0.32]** | +0.19 [0.00, +0.40] |
+| Flow | +0.01 [-0.07, +0.11] | +0.15 [0.00, +0.31] |
+| Depth | -0.05 [-0.12, +0.02] | +0.06 [-0.11, +0.23] |
+| Repetition | +0.07 [-0.14, +0.33] | +0.10 [-0.30, +0.51] |
+| Hook | +0.04 [-0.06, +0.14] | +0.01 [-0.19, +0.21] |
+| Storytelling | -0.08 [-0.26, +0.08] | -0.10 [-0.34, +0.15] |
+| Unsupported claims | -0.05 [-0.17, +0.07] | -0.05 [-0.22, +0.11] |
+| Added cost an episode (measured) | $0.0041 | $0.0065 |
+| Median time to write (34.7 s today) | 50.5 s | 69.2 s |
+
+**Neither version won, so the room is not built.** Pitches against notes alone:
++0.02 [-0.12, +0.17]. That is the fourth fair test of deciding the story before
+the draft (§437, §527, §530) and the fourth with no clear gain.
+
+**What the notes did do.** Something had to be fixed in 25 of 50 scripts: the
+fact checker said so in 21, the ear editor in 10. 18 were rewritten, 8 sentences
+were dropped, and 31 scripts were left as they were. By its account of the
+packets a judge's *tentative* ruling had been told as a denial, and every figure
+in a UK episode credited to the ONS when some were Reuters', the OECD's and the
+Bank of England's. Information is what a fact checker should move, and it moved; but it
+is one measure of nine in two comparisons, where one clear of zero is expected
+by chance, and the grader's own count of unsupported claims hardly fell.
+
+**Two faults in the trial, found on five questions before the paid run:**
+
+- Six of nine rewrites were thrown away: over the sentence limit, or cut off.
+  They used the app's own rewrite call, which allows 2,000 tokens. With 8,000,
+  the limit said again and a second try, nine of ten scripts that needed one got
+  a rewrite; in the full run, 18 of 25 with notes and 23 of 28 with pitches. **Not checked: whether `_structured_revision` is cut off the same
+  way in production.** It asks for one rewrite on the scripts that break a limit.
+- The fact checker was not shown the injury report the writer had, and called a
+  listed injury invented. It and the grader now read all the writer read.
+
+**Cost:** about $8.20 by our own count: $6.18 grading and $1.25 writing and
+research for the 50, about $0.77 for three small runs first.
+
+**Not verified:** nobody has read or heard these but a model. `today` here has
+no Shakespeare and no Mclovin, who are on in production, so how many of these
+mistakes Mclovin already catches is unknown: the first thing to measure if the
+fact checker alone is wanted. The checker was not itself checked against the
+packets. It is strict: it called March 2021 unsupported for the Ever Given.
+One of 50 pairs is out of the notes comparison, short of a full grade. In 5 of
+50 the pitches could not be used and `room` was written without one.
+
+Tests: `tests/test_writers_room_982.py`.

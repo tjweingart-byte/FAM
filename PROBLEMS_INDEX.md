@@ -972,3 +972,4 @@ and `limit` = Lines.
 | 58682 | 54 | 979. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22) |
 | 58736 | 46 | 980. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22) |
 | 58782 | 36 | 981. The bake-off's first pass: Mistral and Fish (2026-12-23) |
+| 58818 | 62 | 982. The writers' room, tried: more accurate, not better (2026-12-23) |
