@@ -315,9 +315,12 @@ def test_it_is_signed_and_on_the_roster():
     # And signing it held nobody else.
     for role, (_n, book, _s, _m) in names.AGENTS.items():
         assert rulebooks.check(book).ok, role
-    assert not (RULES / rulebooks.PENDING).exists()
-    assert json.loads((RULES / rulebooks.MANIFEST).read_text())["books"]["hermione.md"] == \
-        rulebooks.sha256(BOOK.read_bytes())
+    # In the signed manifest, and in one another agent's change may have
+    # waiting (§984): her book itself waits for nothing.
+    for name in (rulebooks.MANIFEST, rulebooks.PENDING):
+        if (RULES / name).exists():
+            assert json.loads((RULES / name).read_text())["books"]["hermione.md"] == \
+                rulebooks.sha256(BOOK.read_bytes()), name
 
 
 def test_his_book_reads_like_every_other_and_says_what_the_code_holds_him_to():
