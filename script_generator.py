@@ -2338,16 +2338,22 @@ def selected_structure(budget: int) -> str:
         return ""
     lede, nut, close = s.lede, s.nut_graf, s.close
     body = max(0, int(budget) - s.typical_frame_words)
+    import ear_rules
+
+    # Said where the part is described (§980): a tap has no rewrite, and none
+    # of the first six searches kept it when it was only a general rule.
+    short = (f", one of them {ear_rules.SHORT_WORDS} words or fewer"
+             if ear_rules.on() else "")
     return f"""
 
 Build it in four parts, in this order, without naming them:
-- the lede, {_sentences(lede.min_sentences, lede.max_sentences)}: the subject
+- the lede, {_sentences(lede.min_sentences, lede.max_sentences)}{short}: the subject
   and what has happened, in particulars. No greeting.
-- the nut graf, {_sentences(nut.min_sentences, nut.max_sentences)}: why it
+- the nut graf, {_sentences(nut.min_sentences, nut.max_sentences)}{short}: why it
   matters now.
 - the body: the rest of the time, about {body} words, in short paragraphs, the
   most important first.
-- the close, {_sentences(close.min_sentences, close.max_sentences)}: the most
+- the close, {_sentences(close.min_sentences, close.max_sentences)}{short}: the most
   concrete thing you have. No recap.
 No sentence over {s.max_sentence_words} words. {_the_ceiling(budget)}{_ear_reminder()}"""
 

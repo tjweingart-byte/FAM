@@ -729,7 +729,8 @@ def _for_the_ear() -> str:
         return ""
     return ("Fix the rhythm by splitting a long sentence into two that say the "
             "same thing in no more words. Never cut a fact the story needs to "
-            "fix the rhythm. ")
+            "fix the rhythm. Split only what the list below names: a sentence it "
+            "does not name stays as it is. " + ear_rules.reminder() + " ")
 
 
 #: The tags a tagged script is written in (§930, P4.8), each read through

@@ -303,8 +303,10 @@ reminded beside each part, and the one rewrite made ahead was given more room.
 **Second ten: closer, not there.** Six of the seven episodes made ahead kept
 every rule. None of the three searches did, because a tap has no rewrite. The
 six that passed average 9 words a sentence, and some short sentences are there
-only for the rule ("Vasseur is gone."). The rule that every part needs one is
-the owner's to loosen. Leave this off until then.
+only for the rule ("Vasseur is gone."). The owner kept the rule: one short
+sentence in every part. The writer is now told that one is enough, that it must
+carry a new fact, and to keep the rest at 10 to 18 words. That has not been
+run. Leave this off until a ten passes.
 
 **A risk to listen for:** in §629 short-sentence before-and-after pairs were
 marked lower for storytelling. The examples here mix long and short for that

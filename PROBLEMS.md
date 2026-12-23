@@ -58833,7 +58833,16 @@ Celtics episodes lost their opening in this run, and one in the first. Fixed in
 `score_guard` for live episodes too; "the Celtics trail the Trail Blazers" is
 still held.
 
-Tests: `tests/test_ear_rules_980.py` (38), `tests/test_trail_blazers_980.py`.
+**The owner, 12.23: "Keep one per part".** The rule stands as the plan has it.
+Changed within it, **not yet run**: a search is told of the short sentence in
+the line that describes each part, not only as a general rule (0 of 6 searches
+kept it); one a part is said to be enough, carrying a fact not already said,
+with the other sentences at 10 to 18 words and joined; the rewrite splits only
+what it is told broke a rule and leaves the rest as it is. The report counts
+scripts under 10 words a sentence as choppy (`ear_rules.CHOPPY_WORDS`), which
+is reported and never a rule.
+
+Tests: `tests/test_ear_rules_980.py` (40), `tests/test_trail_blazers_980.py`.
 
 **Not verified here:** no script has been written with it on (no key here), so
 whether the writer keeps the rules, how often the revision fires and what it

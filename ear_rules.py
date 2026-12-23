@@ -34,6 +34,9 @@ AVERAGE_WORDS = 14
 MAX_WORDS = 24
 #: At least one sentence in every part is this short.
 SHORT_WORDS = 6
+#: Under this many words a sentence, on average, a script reads as a list
+#: (§980): the house examples average 10 to 12. Reported, never a rule.
+CHOPPY_WORDS = 10
 #: More words than this is a long sentence, for "never three in a row". The
 #: plan gives no number: over the average is long.
 LONG_WORDS = AVERAGE_WORDS
@@ -108,12 +111,21 @@ def reminder() -> str:
     """Said again in the request, beside the parts it binds. In the first ten
     episodes the writer, told only in the house rules, left the short sentence
     out of most parts; and the few it wrote to order said nothing ("It was a
-    clean, final answer.")."""
-    return (f"Before you finish, check each part: does it have a sentence of "
-            f"{SHORT_WORDS} words or fewer? Take it from the material - who, what, "
-            "how much, what happened next - by cutting a long sentence in two. "
-            "Never a comment on the facts, never a sentence added for the sound "
-            f"of it. And no {_word(LONG_RUN)} sentences running over {LONG_WORDS} words.")
+    clean, final answer."). In the second ten it over-corrected ahead of the
+    tap - 9 words a sentence, and "Vasseur is gone." after a sentence that had
+    said so - so the rest of a part's sentences are given a length too. One a
+    part stays: the owner, 12.23, "Keep one per part"."""
+    return (f"The rhythm, part by part. The opening, the second paragraph, the "
+            f"body and the last paragraph each have one sentence of {SHORT_WORDS} "
+            "words or fewer. One is enough. It carries a fact the sentences "
+            'around it do not: "For 6 days nothing moved." "The vote was '
+            'unanimous." Never one that says again what was just said, sums it '
+            "up or comments on it. The other sentences run "
+            f"{CHOPPY_WORDS} to {LONG_WORDS + 4} words and are joined by what "
+            "links them: because, so, but, and. A string of short ones is as "
+            "hard to follow as a long one. "
+            f"No {_word(LONG_RUN)} sentences running over {LONG_WORDS} words. One "
+            "number to a sentence: a second number starts a second sentence.")
 
 
 _WORDS = {1: "one", 2: "two", 3: "three", 4: "four"}
@@ -252,7 +264,7 @@ def check(script) -> list:
             if not any(_count(s) <= SHORT_WORDS for s in said):
                 found.append(("ear_short",
                               f"{name} has no short sentence; give it one of "
-                              f"{SHORT_WORDS} words or fewer that says something.", ""))
+                              f"{SHORT_WORDS} words or fewer, a fact not already said.", ""))
     for sentence in long_runs(sentences)[:4]:
         found.append(("ear_run",
                       f"This is the third long sentence in a row; make it or the one "

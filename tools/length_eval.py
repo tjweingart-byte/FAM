@@ -326,6 +326,8 @@ def ear_report(rows: list) -> list:
     for number in sorted(set(ear_rules.RULES.values())):
         both(f"rule {number} held" + (" (must be all)" if number in EAR_MUST_PASS else ""),
              lambda a, k=number: f"{sum(k not in r[a]['ear'].get('broken_rules', ()) for r in done)} of {n}")
+    both(f"choppy: under {ear_rules.CHOPPY_WORDS} words a sentence",
+         lambda a: f"{sum(r[a]['ear']['average'] < ear_rules.CHOPPY_WORDS for r in done)} of {n}")
     both("parts known (else rule 1's short sentence is unchecked)",
          lambda a: f"{sum(r[a]['ear'].get('parts_without_a_short_one') is not None for r in done)} of {n}")
     both("seconds: median (longest)", lambda a: f"{statistics.median(r[a]['estimated_sec'] for r in done):.0f} "

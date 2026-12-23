@@ -284,6 +284,24 @@ def test_a_refused_rewrite_says_why():
     assert notes.length["revision"]["stop"] == "max_tokens" and notes.length["revision"]["left"]
 
 
+def test_a_search_is_told_part_by_part():
+    """A tap has no rewrite, so its writer is told where each part is
+    described: 0 of 6 searches kept it as a general rule."""
+    asked = f"one of them {E.SHORT_WORDS} words or fewer"
+    assert asked not in sg.selected_structure(200)
+    with E.using(True):
+        assert sg.selected_structure(200).count(asked) == 3
+
+
+def test_the_rewrite_leaves_what_broke_nothing():
+    import structured_script
+
+    assert structured_script._for_the_ear() == ""
+    with E.using(True):
+        said = structured_script._for_the_ear()
+    assert "stays as it is" in said and E.reminder() in said
+
+
 # --- the measurement --------------------------------------------------------------
 
 class _Gen:
