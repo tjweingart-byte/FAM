@@ -354,6 +354,11 @@ def structure(kind: str = "", cfg: Optional[dict] = None) -> Structure:
     cfg = cfg or config()
     s = dict(_STRUCTURE_DEFAULTS)
     s.update(cfg.get("structure") or {})
+    import ear_rules
+
+    if ear_rules.on():
+        # More, shorter sentences in the same words (§980).
+        s.update(cfg.get("structure_for_ear") or {})
     limits = limits_for(kind, cfg)
     body = s.get("body") or {}
     low, high = (list(body.get("paragraph_sentences") or (1, 3)) + [3])[:2]

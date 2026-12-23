@@ -254,6 +254,46 @@ pitch and pace, and the table adds up every voice tried, first readings only, so
 retakes do not flatter a setting. It needs a voice worker built since §978 to
 read a take again; an older one is said to be.
 
+## Packet 6: write for the ear, built, switched off (§980)
+
+`WRITE_FOR_EAR=1`. The rules are in one place, `ear_rules.py`, said to every
+writer, shown by ten rewritten examples (`examples/ear/`) and counted by code.
+
+**Today's writing**, from 126 real episodes kept in the logs of earlier paid
+runs (mostly sport; many written before figures went into digits):
+
+| | Fixed-length writer (63) | Browse writer (63) | The plan's limit |
+|---|---|---|---|
+| Words a sentence | 15.8 | 15.2 | 14 |
+| Episodes with a sentence over 24 words, or over 14 on average | 57 | 50 | 0 |
+| Episodes with three long sentences in a row | 28 | 33 | 0 |
+| Episodes with two figures in one sentence, or three close together | 47 | 43 | 0 |
+| Sentences of six words or fewer, per episode | 1.2 | 0.4 | 4 (one in each part) |
+| Dashes, semicolons or brackets | 1 | 1 | 0 |
+
+The plan's figure was about 17 words a sentence; these say 15 to 16. The
+browse writer is the one to change most: it almost never says anything short.
+
+What the plan left open, and what was chosen:
+
+- **"Long"** is over 14 words, the average it asks for.
+- **A figure** is what a listener has to hold. Dates, years, clock times and
+  names (Apollo 13) are not counted; a score or a range is one.
+- **"Two per chunk"** is counted over any run of sentences up to 350 characters
+  in one part, since a chunk can start anywhere.
+- **More sentences in each part**, same words: the old counts would have cut
+  short sentences off unspoken.
+- **At a tap** nothing is rewritten: that would cost the listener a wait or a
+  fact. Episodes made ahead already get one rewrite when they break a limit;
+  these count towards it, so more of them will be rewritten.
+
+**A risk to listen for:** in §629 short-sentence before-and-after pairs were
+marked lower for storytelling. The examples here mix long and short for that
+reason. Prefer them by ear, not by the count.
+
+**To test:** `tools/length_eval.py --arms ear`, through the Writing run
+workflow. Ten episodes, each written both ways from one piece of research.
+
 ## The tools
 
 | | |
@@ -290,7 +330,8 @@ few minutes of the voice worker.
 - **Packet 3**: built, see above.
 - **Packet 4**: built, see above.
 - **Packet 5**: the page is built and the settings measured, see above.
-- **Packets 6, 8**: as written. A 25-word limit and section limits exist.
+- **Packet 6**: built, see above; it waits for the ten-episode run.
+- **Packet 8**: as written.
 - **Packet 7**: possible today. **No reference has a rights record in this
   repository**, so the written permission comes first.
 - **Packet 9**: nothing to do if 1.2x was a personal choice.

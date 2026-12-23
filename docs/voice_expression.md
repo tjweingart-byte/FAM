@@ -136,6 +136,9 @@ before the switch play as they were until they expire.
 
 ## The writing (built, off, to be measured)
 
+> **Current (PROBLEMS.md §980):** `WRITE_FOR_EAR` covers this and more, and wins
+> when both are on. See `docs/VOICE_QUALITY.md`, Packet 6.
+
 `VOICE_SHAPE=1` adds one format rule to the writer's instructions
 (`script_generator.VOICE_SHAPE_NOTE`): the four marks the voice performs, a
 turn in its own sentence, short sentences where the piece turns, a question

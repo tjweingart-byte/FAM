@@ -236,6 +236,10 @@
      (`rule:no-filler`): it is the rest of the same piece, from the same
      material, and nothing plays until it is written.
 <!-- rule:structured-scripts -->
+> **Current (PROBLEMS.md §980):** `WRITE_FOR_EAR` (off) lays `structure_for_ear`
+> over `structure`: the same words in each part and the same cap, in more and
+> shorter sentences (24 words at most), because a sentence past its part's
+> count is not spoken.
 > **Current (PROBLEMS.md §903):** the floor is now enforced, not only reported: see `rule:cutoff-guards`.
 - **A browse episode is a lede, a nut graf, a body and a close, under a hard
   cap held in code** *(PROBLEMS.md §882, the owner, 2026-12-11: "Concise first,

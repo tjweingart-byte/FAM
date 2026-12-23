@@ -1,0 +1,25 @@
+how do noise cancelling headphones work
+
+Noise cancelling headphones don't block the hum of a plane engine. They play it back to you. It's a copy of the hum, turned upside down and timed almost perfectly.
+
+The copy and the real sound reach your ear together, and they cancel each other out. The idea is old. The first patent for it was filed in the 1930s, and what took about 50 years was the timing.
+
+Start with what sound is. It's a wave of pressure. The air in your ear canal is pushed in and pulled out hundreds of times a second, and your eardrum follows it.
+
+Now add a second push. If it pulls out at the exact moment the engine pushes in, the two add up to nothing. The air stays still, so your eardrum has nothing to follow. That's the whole trick.
+
+Each earcup has a tiny microphone on the outside, listening to the world. A chip reads that signal, flips it, and sends it to the speaker. All of it has to happen while the real sound crosses the last few centimetres. That gap is measured in millionths of a second.
+
+Most headphones now have a second microphone inside the cup. It sits right by your ear, hears whatever got through, and tells the chip to correct for it. The outside one guesses, and the inside one checks.
+
+So why are they so good on a plane and so poor in an office? An engine's drone is low, and a low note has a long wave. Each one can stretch more than 3 metres from peak to peak. If the copy arrives a fraction late, it still lines up with almost all of it.
+
+A voice is the opposite. The sounds that make words clear sit much higher. There a wave can be just 10 centimetres long. The same tiny delay throws the copy out of step. At the wrong moment it doesn't cancel the sound, it adds to it.
+
+An engine hardly changes, so the chip can nearly predict it. Speech never repeats itself. A chip that fought a conversation as hard as it fights an engine would make parts of it louder.
+
+So the high sounds are left to something much older. Padding. A cushion that seals around your ear soaks up high sounds well and low ones hardly at all. The electronics do the reverse. Every pair is really two systems, a chip for the rumble and foam for the chatter.
+
+That split is why the silence can feel strange. With the low end gone your brain notices the absence. Some people feel a pressure, as if they were in a lift going up. Nothing in the air has changed.
+
+Turn it off on a train and the voices around you won't get louder. What comes back is the rumble underneath them. It was there all along.

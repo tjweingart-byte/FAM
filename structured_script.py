@@ -715,8 +715,21 @@ def revise_instruction(stream: StructuredStream) -> str:
         return ""
     return ("\n".join(f"- {line}" for line in found)
             + "\n\nFix these by cutting the lowest-value points and sentences, "
-            "never by squeezing the same content into denser sentences. Keep "
+            "never by squeezing the same content into denser sentences. "
+            + _for_the_ear() + "Keep "
             "every sentence the fixes do not touch, word for word.")
+
+
+def _for_the_ear() -> str:
+    """How a rhythm is fixed (§980): by splitting, never by padding and never
+    at the price of a fact. "" while the switch is off."""
+    import ear_rules
+
+    if not ear_rules.on():
+        return ""
+    return ("Fix the rhythm by splitting a long sentence into two that say the "
+            "same thing in no more words. Never cut a fact the story needs to "
+            "fix the rhythm. ")
 
 
 #: The tags a tagged script is written in (§930, P4.8), each read through

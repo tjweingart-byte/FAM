@@ -58720,3 +58720,45 @@ Tests: `tests/test_voice_settings_979.py` (9).
 used, and a recording can matter more than a setting. Twenty takes a setting
 cannot show a small difference. The new seed on the trial's request has run only
 against a stand-in for the worker.
+
+## 980. Written for the ear: the voice quality plan, Packet 6 (2026-12-23)
+
+The voice takes its rhythm from the words. The plan gives ten rules for them
+and asks for the measurable ones to be held in code. Built behind
+`WRITE_FOR_EAR`, off: prompts, limits and checks are byte for byte as before.
+
+- **`ear_rules.py`**: the numbers, the note the writer reads, and what code
+  counts - average 14 words, none over 24, a sentence of six or fewer in every
+  part, never three over 14 in a row, one figure to a sentence and two to a
+  chunk, one question, no dash, semicolon or bracket, no label.
+- **The prompt**: the note joins the house rules. Where they already said
+  something else ("two or three sentences", "one or two numbers", "vary your
+  sentence lengths") that is replaced, not argued with.
+- **`structure_for_ear`** (`episode_length_config.json`): the same words in each
+  part, in more sentences. Without it the fix defeats itself: the reader does
+  not speak a sentence past its part's count, so a lede split in three lost the
+  third.
+- **`examples/ear/`**: seven prose and three structured, from the house
+  examples' own facts, begun from the tuning page's rewrites. The first drafts
+  averaged 8 to 9 words and read as staccato; they were joined up to 10 to 12.
+  A test holds each to the rules, and to no figure its original lacks.
+- **The contract** counts them (`episode_contract`), so the one revision an
+  episode made ahead already gets is asked to fix them - by splitting, in no
+  more words, never dropping a fact the story needs. At a tap they are counted
+  and nothing else.
+- **`tools/length_eval.py --arms ear`**: ten episodes, each written both ways
+  from one retrieval, with the rules, length, revisions and cost side by side.
+
+**Measured, for nothing**, on 126 real scripts in earlier runs' logs: 15 to 16
+words a sentence (the plan said about 17); 107 of 126 break the length rule, 61
+have three long sentences running, 90 crowd their figures. The browse writer
+says something of six words or fewer 0.4 times an episode.
+
+**Risk.** §629: short-sentence pairs in the instructions were marked lower for
+storytelling. This may do the same, which is why it is off.
+
+Tests: `tests/test_ear_rules_980.py` (34).
+
+**Not verified here:** no script has been written with it on (no key here), so
+whether the writer keeps the rules, how often the revision fires and what it
+costs are unknown. Nobody has heard one.
