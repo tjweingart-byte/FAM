@@ -62,7 +62,7 @@ def words(text: str) -> list:
     with switched(speakable_text=True):
         said = speakable(text)
     said = said.lower().replace("'", "").replace("\u2019", "")
-    said = re.sub(r"\bforth\b", "fourth", said)      # one sound; Whisper picks either (§995)
+    said = re.sub(r"\bforth\b", "fourth", said)      # one sound; Whisper picks either (§996)
     said = re.sub(r"\band a half\b", "point five", said)
     said = re.sub(r"\ba (?=hundred|thousand|million|billion)", "one ", said)
     said = re.sub(r"\b(hundred|thousand|million) and (?=[a-z]+)",

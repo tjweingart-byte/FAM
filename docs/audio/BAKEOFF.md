@@ -124,7 +124,7 @@ pass, the six house scripts and the forty sentences once each, comes to
 
 ## Hearing them on /admin
 
-`/admin/voices` (§995) plays other services' recordings beside FAM's own, a
+`/admin/voices` (§996) plays other services' recordings beside FAM's own, a
 story at a time, and changes voice at the same sentence. Make the file away
 from production, then add it on that page; FAM's own voices record the same
 stories from there.

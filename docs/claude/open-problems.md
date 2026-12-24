@@ -14,7 +14,7 @@
 > settings with takes a thought long: none steadier or livelier. It stays until
 > the owner picks another by ear on /admin.
 >
-> **Current (PROBLEMS.md §995):** /admin/voices plays recordings of hosted
+> **Current (PROBLEMS.md §996):** /admin/voices plays recordings of hosted
 > voices beside FAM's own, at the owner's direction. The server is brought the
 > recordings; it still never asks a hosted voice, and no listener hears one.
 >

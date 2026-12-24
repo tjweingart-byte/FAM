@@ -59500,7 +59500,7 @@ still uses that machine's processor for the finish, so the quiet hour stands.
 
 Tests: `tests/test_bakeoff_986.py`.
 
-## 995. Hosted voices beside FAM's own, on /admin (2026-12-24)
+## 996. Hosted voices beside FAM's own, on /admin (2026-12-24)
 
 The owner: "I need a place in the admin page where I can hear the Fish and
 Mistral trials and properly compare them against the chatterbox voice we have
@@ -59545,4 +59545,4 @@ Mistral cost $0.69 for all of its 44; Fish's 45 were free.
 voice; it was driven here with a stand-in for both. An iPhone. Whether the
 directed readings are better.
 
-Tests: `tests/test_voice_trials_995.py`.
+Tests: `tests/test_voice_trials_996.py`.
