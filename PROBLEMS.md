@@ -59499,3 +59499,42 @@ of everything first (`--runs 1`); the panel only hears the first.
 still uses that machine's processor for the finish, so the quiet hour stands.
 
 Tests: `tests/test_bakeoff_986.py`.
+
+## 995. Hosted voices beside FAM's own, on /admin (2026-12-24)
+
+The owner: "I need a place in the admin page where I can hear the Fish and
+Mistral trials and properly compare them against the chatterbox voice we have
+now", and "I want to get the most of the money we put into Mistral and Fish".
+
+**`/admin/voices`** (`voice_trials.py`, `admin_ui/voices.html`). One story, every
+voice that has read it. Changing voice carries on at the same sentence. A round
+without the names shuffles up to three as A, B and C and counts the picks. FAM's
+voices record the same stories from the page, down the path an episode written
+ahead takes, waiting until no listener needs the machine; a reading made before
+the voice or its settings changed says so. Every recording gets FAM's finish,
+FAM's Opus and one MP3, so what differs is the voice.
+
+**The server still never asks a hosted voice** ([op-voice]). The recordings are
+made by `tools/bakeoff/trials.py` and added on the page as one file, kept in the
+audio bucket under `voice-trials/`. They are not in this repository: it is
+public, and Fish's are from its free model, which is for testing.
+
+**The recordings.** Seven of the house's stories in the writing listeners get now.
+33 voices say the one-minute story, so there is a cast to choose from; four of
+each service's say more; two of each say three again as directed, which
+Chatterbox cannot be (Mistral's `expressiveness` 2.5 of 4; Fish told "warm and
+curious, telling a friend a good story" before each section). The four that say
+more were chosen by their descriptions; nobody has listened to them.
+
+`fam_voice.py` now speaks through `voice_trials.speak`, so the bake-off and the
+page cannot drift apart.
+
+Found in a browser, not by the tests: moving within a recording did nothing where
+the server sends the bytes (no byte ranges), and a round without the names showed
+each recording's length, which the list above gives beside its name.
+
+**Not verified:** the page on production, with the real bucket and FAM's real
+voice; it was driven here with a stand-in for both. An iPhone. Whether the
+directed readings are better.
+
+Tests: `tests/test_voice_trials_995.py`.

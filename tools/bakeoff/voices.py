@@ -106,6 +106,7 @@ class Hosted:
     per_million = 0.0
     limit = 0                        # characters in one request; 0: none stated
     voices: dict = {}
+    extra: dict = {}                 # added to the request: how it is to be read
     header = 44                      # bytes before the sound: 0 where it is raw samples
 
     def __init__(self, voices: Optional[dict] = None, model: str = "",
@@ -242,7 +243,7 @@ class Voxtral(Hosted):
     def request(self, text, voice, run):
         return {"url": f"https://{self.host}/v1/audio/speech", "headers": self.headers(),
                 "json": {"model": self.model, "input": text, "voice_id": voice,
-                         "response_format": "wav", "language": "en", "stream": True}}
+                         "response_format": "wav", "language": "en", "stream": True, **self.extra}}
 
     def pieces(self, response, take):
         for event in _sse(response.iter_lines()):

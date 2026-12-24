@@ -985,3 +985,4 @@ and `limit` = Lines.
 | 59366 | 97 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |
 | 59463 | 27 | 993. Quicker voices and shorter pauses, on (2026-12-24) |
 | 59490 | 13 | 994. The bake-off's recordings leave production in pieces (2026-12-24) |
+| 59503 | 39 | 995. Hosted voices beside FAM's own, on /admin (2026-12-24) |

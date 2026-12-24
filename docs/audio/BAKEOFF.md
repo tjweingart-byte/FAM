@@ -122,6 +122,22 @@ subscription. `make` prints the figure for the scripts actually frozen. A first
 pass, the six house scripts and the forty sentences once each, comes to
 **$1.05 for all four**.
 
+## Hearing them on /admin
+
+`/admin/voices` (§995) plays other services' recordings beside FAM's own, a
+story at a time, and changes voice at the same sentence. Make the file away
+from production, then add it on that page; FAM's own voices record the same
+stories from there.
+
+```bash
+python tools/bakeoff/trials.py --spend 2
+```
+```bash
+python tools/bakeoff/trials.py --pack voice-recordings.zip
+```
+
+It is for the owner's ear. The panel below is what decides.
+
 ## The rule for choosing
 
 From the plan, in `tools/bakeoff/report.py`. A hosted voice is out if an ending
