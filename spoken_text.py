@@ -404,7 +404,7 @@ _FIGURES = r"(?P<a>\d{1,3})[-–](?P<b>\d{1,3})(?:[-–](?P<c>\d{1,3}))?(?![-–
 #: The sentence ends or turns after a record; after a score comes "up", "down".
 _AFTER_RECORD = (r"(?=\s*(?:[.,;!?]|$)|\s+(?:and|but|with|since|this season|through"
                  r"|at home|on the (?:road|season|year)"
-                 r"|after (?:beating|losing|winning|falling|dropping|a (?:win|loss|defeat)))\b)")
+                 r"|after (?:beating|losing|winning|falling|dropping|an? (?:\d{1,3}[-–]\d{1,3} )?(?:win|loss|defeat)))\b)")
 _RECORD_SHAPES = (
     # "They are 5-9", "The Cowboys are now 5-9": a name is never the
     # sentence's first word alone, where "Tickets" wears a capital too.
@@ -754,6 +754,14 @@ _VULGAR = re.compile(r"(?<![\d½¼¾⅓⅔])([½¼¾⅓⅔])(\s*%)?")
 _MIXED_APART = re.compile(r"(?<=\d)\s(?=[½¼¾⅓⅔])")
 #: A race or a lap: "1:27.4", said "one twenty-seven.four".
 _LAP = re.compile(r"(?<![\d:])(\d{1,2}):([0-5]\d)\.(\d{1,3})(?!\d)")
+#: A marathon or a flight: "2:01:09", said "two oh one:nine" (§995).
+_DURATION = re.compile(r"(?<![\d:])(\d{1,2}):([0-5]\d):([0-5]\d)(?![\d:]|\.\d)")
+#: "US$5", said "USfive dollars" (§995). Other dollars keep their letter: whose
+#: they are matters, and dropping it would say something untrue.
+_US_DOLLARS = re.compile(r"\bUS\$(?=\s?\d)")
+#: "a .45 caliber pistol" is "forty-five", not "point four five" (§995).
+_CALIBER = re.compile(r"(?<![\w.])\.(22|25|32|38|40|44|45|50)(?=[- ](?:caliber|calibre|rifle|pistol"
+                      r"|handgun|revolver|Magnum|magnum|rounds?|bullets?|cartridges?|gun)\b)")
 _LETTER_PAIR = re.compile(r"\b([A-Z])/([A-Z])\b")
 _YEARS_SHORT = re.compile(r"(?<=\d)-yr\b")
 _FORMULAS = re.compile(r"\b(CO2|H2O|MI5|MI6)\b")
@@ -839,6 +847,12 @@ def _lap(m: re.Match) -> str:
             + " point " + " ".join(_ONES[int(d)] for d in m.group(3)))
 
 
+def _duration(m: re.Match) -> str:
+    parts = [cardinal(n) + " " + unit + ("" if n == 1 else "s")
+             for n, unit in zip(map(int, m.groups()), ("hour", "minute", "second")) if n]
+    return " and ".join(filter(None, (", ".join(parts[:-1]), *parts[-1:]))) or m.group(0)
+
+
 def _still_misread(text: str) -> str:
     """Every shape above, before the ordinary rules see the figures. Order
     matters: a range is read before the amounts in it, a sign before its number."""
@@ -850,7 +864,8 @@ def _still_misread(text: str) -> str:
     out = _HASH.sub("number ", out)
     out = _ABOUT.sub("roughly ", out)
     out = _VULGAR.sub(_vulgar, _MIXED_APART.sub("", out))
-    out = _LAP.sub(_lap, out)
+    out = _LAP.sub(_lap, _DURATION.sub(_duration, out))
+    out = _CALIBER.sub(lambda m: cardinal(int(m.group(1))), _US_DOLLARS.sub("$", out))
     out = _MONEY_RANGE.sub(_money_range, out)
     out = _MONEY_TO.sub(_money_range, out)
     out = _MONEY_ADJECTIVE.sub(_money_adjective, out)

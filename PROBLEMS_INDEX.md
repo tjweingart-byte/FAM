@@ -984,8 +984,10 @@ and `limit` = Lines.
 | 59331 | 35 | 991. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23) |
 | 59366 | 97 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |
 | 59463 | 27 | 993. Quicker voices and shorter pauses, on (2026-12-24) |
-| 59490 | 17 | 994. The bake-off's recordings leave production in pieces (2026-12-24) |
-| 59507 | 47 | 995. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24) |
-| 59554 | 44 | 996. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24) |
-| 59598 | 43 | 997. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24) |
-| 59641 | 51 | 998. The screen reorganization, phase 4: the clean-up (2026-12-24) |
+| 59490 | 13 | 994. The bake-off's recordings leave production in pieces (2026-12-24) |
+| 59503 | 23 | 995. Labels unsaid and figures said right, on (2026-12-24) |
+| 59526 | 20 | 996. A game's day and start time are not a score (2026-12-24) |
+| 59546 | 47 | 997. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24) |
+| 59593 | 44 | 998. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24) |
+| 59637 | 43 | 999. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24) |
+| 59680 | 51 | 1000. The screen reorganization, phase 4: the clean-up (2026-12-24) |

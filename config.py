@@ -2744,9 +2744,10 @@ class Settings:
     # never said, and a team's record is read as one ("five and nine", not
     # "five to nine"). A label read aloud is dead air on both sides of a word
     # that means nothing to a listener; the owner confirmed "The angle." is
-    # one (2026-12-21). **Off until the owner has heard it.**
+    # one (2026-12-21). On since 2026-12-24 at the owner's word (§995); 0 is the
+    # way back.
     speakable_text: bool = field(
-        default_factory=lambda: os.environ.get("VOICE_SPEAKABLE_TEXT", "0")
+        default_factory=lambda: os.environ.get("VOICE_SPEAKABLE_TEXT", "1")
         not in ("0", "false", "False", ""))
     # How much feeling an episode is read with (§792, `voice_register`):
     # sport and entertainment at a livelier setting, anything grave and

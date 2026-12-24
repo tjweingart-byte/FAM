@@ -687,6 +687,8 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §996):** the day and the time a game started, in the scoreboard's own sentence, vouch for no score.
+
 > **Current (PROBLEMS.md §980):** "Trail" in the Portland Trail Blazers is a name, never who is ahead.
 
 > **Current (PROBLEMS.md §952, the owner 12.17: "Each kept score should be attached to the time of the game"):** a live score is handed to the writer, and kept, in one sentence with its moment of the game (`balldontlie_scores.game_time`: "at halftime", "at the end of the 3rd quarter", "with 5:21 left in the 2nd quarter"), read from the provider's fields only; a word in the clock field ("Half") is a break, never time left. The board's quarter implies its half and halftime the first half (`score_guard._halves_of`), so a halftime score is never said in the second half.
