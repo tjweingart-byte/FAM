@@ -352,6 +352,34 @@ kept episodes would replay in another voice. A new recording is a new voice.
 settings by category, not voices. It is worth building only once the first
 recording has been heard and is not enough.
 
+## Packet 8: the finish, built, switched off (§983)
+
+`VOICE_FINISH=1` puts every clip through rumble cut below 70 Hz, 2.5 dB of warmth
+below about 150 Hz, light 2:1 compression and one loudness, -16 LUFS. It runs clip
+by clip, so a tap still streams, and no clip changes length. Four episodes in the
+built-in voice:
+
+| | Before | Finished |
+|---|---|---|
+| Loudness | -17.3 to -18.0 LUFS | -15.9 to -16.3 |
+| First clip | | within 0.2 of the target |
+| Time added | | 0.07 to 0.18 s a clip |
+
+The meter agrees with ffmpeg's to 0.02 LUFS.
+
+**Found: storing an episode dulls it.** Opus's speech mode, used since §237, hands
+back 4 to 8 kHz 3 to 7 dB quieter: "s", "t", "f". More bitrate does not fix it (the
+same at 48 kbps). `AUDIO_OPUS_MODE=clear` keeps that band within half a dB for about
+a tenth more bytes. The plan guessed the voice itself was thin; part of it is this.
+
+**To hear:** /admin's Finish card, one reading five ways. **To decide:** the finish,
+the warmth, the clearer packing, and -16 against other apps on a phone. An episode
+is one channel and a phone plays it on both speakers, so -16 sounds a little louder
+than a stereo podcast at -16.
+
+Peaks leave the chain under -2 dB and come out of Opus between -1 and 0. The plan
+asked for -1 at most: true before packing, not always after.
+
 ## The tools
 
 | | |
@@ -361,7 +389,7 @@ recording has been heard and is not enough.
 | `tools/voice_passages.json` | The fixed passages: A a race, B a collapse (both from the tuning page), C the Suez Canal |
 | `tools/chunk_plan.py` | The table above |
 
-Limits. "Level" is average speech level, not LUFS. A "pop" is a hint: the
+Limits. "Level" is average speech level; `lufs` is the whole episode's loudness. A "pop" is a hint: the
 detector marks one in clean recordings of a person too. A take of one short
 sentence naturally sits further from the episode's middle than a long one, so
 the 1.5-semitone gate is stricter on short takes.
@@ -389,7 +417,7 @@ few minutes of the voice worker.
 - **Packet 4**: built, see above.
 - **Packet 5**: the page is built and the settings measured, see above.
 - **Packet 6**: on, see above.
-- **Packet 8**: as written.
+- **Packet 8**: built, see above.
 - **Packet 7**: ready to record, see above. **No reference has a rights record in
   this repository**, so the written permission comes first.
 - **Packet 9**: nothing to do if 1.2x was a personal choice.
@@ -403,5 +431,5 @@ few minutes of the voice worker.
    (2026-12-22): `VOICE_GATE=ahead`, two retakes, once it has been heard.
 5. ~~Is recording a purpose-made voice on the table now?~~ Yes (2026-12-24).
    Who is the speaker, and does the new voice join the others or replace them?
-6. The loudness target, at Packet 8.
+6. The loudness target: -16 LUFS is built. Right beside other apps?
 7. The everyday setting. Recommended: stay at 0.7 / 0.35 (Packet 5, above).

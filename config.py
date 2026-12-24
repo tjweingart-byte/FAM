@@ -1923,6 +1923,13 @@ class Settings:
         default_factory=lambda: os.environ.get("AUDIO_CODEC", "opus").strip().lower() or "opus"
     )
     audio_opus_bitrate: int = _env_int("AUDIO_OPUS_BITRATE", 24000)
+    # How Opus packs it (§983). `voip`, its speech mode, is what every episode
+    # has had; it came back 3 to 7 dB quieter between 4 and 8 kHz, where "s",
+    # "t" and "f" live, at 24 and at 48 kbps alike. `clear` (libopus's
+    # `lowdelay`) keeps that band at about a tenth more bytes. The packets are
+    # ordinary Opus either way. **`voip` until the owner has heard both.**
+    audio_opus_mode: str = field(
+        default_factory=lambda: os.environ.get("AUDIO_OPUS_MODE", "voip").strip().lower() or "voip")
     # §242: send Opus to a client that asks for it (`/api/audio?fmt=opus`),
     # at AUDIO_OPUS_BITRATE - about a sixteenth of raw PCM's bytes. A kept
     # Opus episode is passed through as stored; anything else is encoded as it
@@ -2798,6 +2805,29 @@ class Settings:
     seam_gap: float = field(default_factory=lambda: _env_float("SEAM_GAP", 0.30))
     seam_section_gap: float = field(
         default_factory=lambda: _env_float("SEAM_SECTION_GAP", 0.50))
+    # The last touch on the sound (§983, Packet 8, `finishing.py`): rumble cut
+    # below `FINISH_HIGHPASS_HZ`, `FINISH_WARMTH_DB` more below about
+    # `FINISH_WARMTH_HZ` (0 for none), loud syllables eased by
+    # `FINISH_COMPRESS_RATIO` from `FINISH_COMPRESS_FROM_DB` against the target,
+    # and the episode brought to `FINISH_LUFS` with peaks under
+    # `FINISH_PEAK_DB`: -2, since Opus adds 1 to 2 dB back when it packs an
+    # episode, and what is heard must not reach 0. -16 LUFS is what
+    # Apple asks of a podcast; four takes measured about -17.8 without it. **Off until the owner has heard it.**
+    voice_finish: bool = field(
+        default_factory=lambda: os.environ.get("VOICE_FINISH", "0")
+        in ("1", "true", "True"))
+    finish_highpass_hz: float = field(
+        default_factory=lambda: _env_float("FINISH_HIGHPASS_HZ", 70.0))
+    finish_warmth_db: float = field(
+        default_factory=lambda: _env_float("FINISH_WARMTH_DB", 2.5))
+    finish_warmth_hz: float = field(
+        default_factory=lambda: _env_float("FINISH_WARMTH_HZ", 150.0))
+    finish_compress_ratio: float = field(
+        default_factory=lambda: _env_float("FINISH_COMPRESS_RATIO", 2.0))
+    finish_compress_from_db: float = field(
+        default_factory=lambda: _env_float("FINISH_COMPRESS_FROM_DB", -2.0))
+    finish_lufs: float = field(default_factory=lambda: _env_float("FINISH_LUFS", -16.0))
+    finish_peak_db: float = field(default_factory=lambda: _env_float("FINISH_PEAK_DB", -2.0))
     # Does each take sound like the rest of its episode (§978, Packet 4,
     # `take_gate.py`)? `off`; `ahead`: judged only while nobody is listening
     # (voiced ahead, or finished in the background); `all`: on a tap too,

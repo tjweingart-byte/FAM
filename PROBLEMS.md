@@ -58935,3 +58935,34 @@ Tests: `tests/test_reference_takes_982.py`.
 **Not verified:** no real recording and no real voice worker has been through it,
 only synthetic takes and a stand-in voice. The permission form is a draft for a
 lawyer to read.
+
+## 983. One finish for every episode, and storing one dulls it (2026-12-24)
+
+Packet 8 of the voice plan. The owner skipped Packet 7's recording for now ("Skip
+to Packet 8"); what §982 built for it stays.
+
+**The chain** (`finishing.py`, `VOICE_FINISH`, off): high-pass, low shelf, 2:1
+compression, loudness, ceiling, on each clip as it is voiced. Loudness is a whole
+episode's number and a tap streams, so the gain is what puts the episode *so far*
+on the target and moves only between clips. Four episodes went from -17.3 to -18.0
+LUFS to -15.9 to -16.3, each first clip already within 0.2. It runs in a thread:
+0.07 to 0.18 s a clip would hold up every other listener. Lengths never change, so
+captions and seeking do not move. numpy only: filters are applied as frequency
+responses, checked against ffmpeg's meter.
+
+**Opus's speech mode dulls the voice.** Checking the export format, as the plan
+asked, 4 to 8 kHz came back 3 to 7 dB down (`application=voip`, §237 and §242), at
+24 kbps and still at 48; `audio` mode the same until 64. `lowdelay` holds the band
+within half a dB at 24 kbps for about 10% more bytes. `AUDIO_OPUS_MODE=clear` uses
+it for kept and streamed audio alike; the packets are ordinary Opus and the
+pre-skip already travels in the header. Off: at this bitrate it could trade dull
+for grainy, which only an ear can say. PCM clients never had the loss on a first
+play, only on replays.
+
+Heard on /admin's Finish card: one reading, five ways, each packed as an episode is.
+
+Tests: `tests/test_finishing_983.py`.
+
+**Not verified:** nobody has said which sounds better; the clips were sent the same
+day, in the built-in voice only. No iPhone or browser has played a `clear` episode.
+Opus puts 1 to 2 dB of peak back, so a finished episode can reach just under 0 dB.

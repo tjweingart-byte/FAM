@@ -353,23 +353,44 @@ def numbers(takes: list) -> dict:
     }
 
 
+#: /admin's before and after (§983), each the same reading, packed as an
+#: episode is: `(the chain's own numbers or None for no chain, Opus's mode or
+#: "" for the one in use)`.
+FINISHES = {"now": (None, ""), "finished": ({}, ""), "plain": ({"warmth": 0.0}, ""),
+            "louder": ({"lufs": -14.0}, ""), "clear": ({}, "lowdelay")}
+
+
+def _lufs(audio: bytes, rate: int) -> Optional[float]:
+    import finishing
+    import voice_numbers as N
+
+    try:
+        found = finishing.loudness(finishing.blocks(N.from_pcm(audio), rate))
+    except Exception:  # noqa: BLE001 - a take is heard without its numbers
+        log.exception("a trial take's loudness could not be measured")
+        return None
+    return None if found is None else round(found, 1)
+
+
 async def take(passage: str = "", wording: str = "written", text: str = "",
                voice: str = "", setting: str = "",
                exaggeration: Optional[float] = None,
                cfg_weight: Optional[float] = None,
                speed: float = 1.0, cut: str = "joined",
                temperature: Optional[float] = None,
-               finished: bool = False) -> dict:
+               finished: bool = False, finish: str = "") -> dict:
     """One take: the words, the voice and the two settings, and its audio.
 
     `speed` (§925, P2.5) plays the take as a voice listed in `voice_speed`
     would be played: through the pace leveller, one stretch, clamped.
     `temperature` (§978) is how far each draw may stray; None is today's.
     `finished` (§979) joins and checks the takes as `VOICE_SEAMS` and
-    `VOICE_GATE` with two retakes would.
+    `VOICE_GATE` with two retakes would. `finish` (§983) names one of `FINISHES`.
 
     Raises `TrialError` (the request), `voice_check.VoiceCheckUnavailable`
     (nothing speaks) or the voice's own error. Keeps nothing."""
+    import audio_codec
+    import finishing
     import pace_level
     import seams
     import take_gate
@@ -378,6 +399,8 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
     from config import settings as config
     from pipeline import SENTENCE_GAP
 
+    if finish and finish not in FINISHES:
+        raise TrialError(f"{finish!r} is not a finish; use {', '.join(FINISHES)}.")
     words = text_for(passage, wording, text)
     generation = generation_for(setting, exaggeration, cfg_weight)
     if temperature is not None:
@@ -397,6 +420,8 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
     audio, rate, firsts = b"", 24000, []
     gate = take_gate.Gate(levelled=config.pace_level_max if config.pace_level else 0.0)
     clips = seams.Seams()
+    chain, packing = FINISHES.get(finish, (None, ""))
+    last = finishing.Finish(**chain) if chain is not None else None
     inside, between = ((seams.inserted(config.seam_gap), seams.inserted(config.seam_section_gap))
                        if finished else
                        (SENTENCE_GAP, max(SENTENCE_GAP, float(config.section_gap))))
@@ -408,7 +433,13 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
         pcm = leveller.level(pcm, rate, chunk, speed)
         if n:
             audio += silence(between if opens else inside, rate)
-        audio += clips.tidy(pcm, rate) if finished else pcm
+        if finished:
+            pcm = clips.tidy(pcm, rate)
+        if last:
+            pcm = await asyncio.to_thread(last.clip, pcm, rate)
+        audio += pcm
+    if finish:
+        audio = await asyncio.to_thread(audio_codec.as_heard, audio, rate, packing)
     try:
         measured = await asyncio.to_thread(numbers, firsts)
     except Exception:  # noqa: BLE001 - a take is heard without its numbers
@@ -421,7 +452,8 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
         "voice": slug, "generation": generation, "speed": speed, "cut": cut,
         "today": temperature is None and all(generation[k] == today[k] for k in generation),
         "sent": said, "chunks": len(said), "words": count,
-        "finished": finished, "numbers": measured, "retakes": gate.retakes,
+        "finished": finished, "finish": finish,
+        "lufs": await asyncio.to_thread(_lufs, audio, rate), "numbers": measured, "retakes": gate.retakes,
         "kept_failing": gate.kept_failing, "retakes_ignored": gate.stuck,
         "seconds": round(seconds, 1),
         # Higher exaggeration reads faster; this is how much.

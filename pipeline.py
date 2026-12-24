@@ -46,6 +46,7 @@ import provenance as provenance_mod
 from pronunciation import respell
 import spoken_text
 from spoken_text import residue as _voice_residue, speakable
+import finishing
 import seams
 import take_gate
 from script_buffer import ASSEMBLER_TICK, ScriptBuffer
@@ -492,6 +493,8 @@ class GenerationStats:
     chunks_taken: int = 0
     #: The episode's `seams.Seams` (§976), None with `VOICE_SEAMS` off.
     seams: object = field(default=None, repr=False, compare=False)
+    #: The episode's `finishing.Finish` (§983), None with `VOICE_FINISH` off.
+    finish: object = field(default=None, repr=False, compare=False)
     #: Exactly what the voice was sent, a call at a time (§974): `{"at":
     #: seconds, "sentences": how many, "text": as sent}`. Kept with the audio,
     #: so a bad take is traced to its words without guessing.
@@ -1138,6 +1141,7 @@ class PodcastPipeline:
         if not pcm:
             return
         pcm = self._tidy(self._level_pace(pcm, voiced, stats), stats)
+        pcm = await self._finished(pcm, stats)
         self._note_if_said_twice(voiced, pcm, chunk.index, stats)
 
         audio_seconds = pcm_duration(len(pcm), self.engine.sample_rate)
@@ -1205,6 +1209,15 @@ class PodcastPipeline:
         if stats.seams is None:
             stats.seams = seams.Seams()
         return stats.seams.tidy(pcm, self.engine.sample_rate)
+
+    async def _finished(self, pcm: bytes, stats: "GenerationStats") -> bytes:
+        """The clip through the finishing chain (§983), the same length. In a
+        thread: a tenth of a second here would hold up every other listener."""
+        if not (settings.voice_finish and getattr(self.engine, "levels_pace", False)):
+            return pcm
+        if stats.finish is None:
+            stats.finish = finishing.Finish()
+        return await asyncio.to_thread(stats.finish.clip, pcm, self.engine.sample_rate)
 
     def _pause_before(self, opens: bool, stats: "GenerationStats") -> float:
         """Seconds of silence to add before a sentence or chunk (§931, P5.1,
@@ -1583,6 +1596,7 @@ class PodcastPipeline:
         if not pcm:
             return
         pcm = self._tidy(self._level_pace(pcm, voiced, stats), stats)
+        pcm = await self._finished(pcm, stats)
 
         # Compare audio produced against wall clock consumed. A listener hears
         # silence exactly when the second overtakes the first, so this is the

@@ -7657,6 +7657,8 @@ class ExpressionTrialRequest(BaseModel):
     temperature: Optional[float] = None
     #: Joined and checked as Packets 3 and 4 would (§979).
     finished: bool = False
+    #: Its sound finished (§983), one of `expression_trial.FINISHES`.
+    finish: str = Field("", max_length=12)
     #: A recording not in the bank, to hear it cloned (§982): base64, with the
     #: rights record a bank voice needs. The app keeps nothing; the worker
     #: that clones it holds a copy, as it does of a bank voice.
@@ -7686,7 +7688,7 @@ async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -
     asked = dict(passage=req.passage, wording=req.wording, text=req.text,
                  voice=req.voice, setting=req.setting,
                  exaggeration=req.exaggeration, cfg_weight=req.cfg_weight,
-                 cut=req.cut, temperature=req.temperature, finished=req.finished)
+                 cut=req.cut, temperature=req.temperature, finished=req.finished, finish=req.finish)
     try:
         if req.audio:
             return await expression_trial.take_recording(
