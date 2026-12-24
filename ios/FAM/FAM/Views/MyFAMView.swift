@@ -10,10 +10,10 @@ enum MixRoute: Hashable {
     case publicMix(String)
 }
 
-/// The myFAM tab (`screen-playfam`): the wordmark, then two tabs (§550,
-/// §691): Explore - the category chips, All first, over today's stories as
-/// cards - and Playlists - your mixes, "+ New playlist" and the search of
-/// public ones.
+/// The myFAM tab (`screen-playfam`): the wordmark, then two pages (§550,
+/// §995): Playlists - scores and stocks, your mixes, "+ New playlist" and
+/// the search of public ones - and Explore, one dropdown over the numbered
+/// list it names. A swipe turns the page as a tab does.
 /// Drawn to the web's measurements (PARITY.md).
 struct MyFAMView: View {
     @EnvironmentObject private var model: AppModel
@@ -26,6 +26,10 @@ struct MyFAMView: View {
     @State private var searchFailed = false
     @State private var searchRun = 0
     @FocusState private var searchFocused: Bool
+    /// This drag has turned the page already.
+    @State private var pageTurned = false
+    /// Where the scores and prices are on screen: a drag there moves them.
+    @State private var railsBox = FrameBox()
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -33,7 +37,7 @@ struct MyFAMView: View {
                 Wordmark(lead: "my", size: 28)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .padding(.top, 4)
-                // Explore | Playlists (§550; §691, the owner's 11.24 mock),
+                // Playlists | Explore (§550; §995, the screen reorganization),
                 // outside the scroller with the wordmark. "Create new mix",
                 // the pill that sat under them, is the dashed "+ New
                 // playlist" under the cards now.
@@ -46,47 +50,64 @@ struct MyFAMView: View {
                     if mixes.playfamTab == .categories {
                       // The list nudges 18 pt toward the tab chosen (round
                       // three, §642 `playfam-tabs` B); Explore is on the
-                      // left, so it comes from that side.
+                      // right, so it comes from that side.
                       VStack(alignment: .leading, spacing: 0) {
-                        // Explore's live rails (§726): Sports above
-                        // Markets, above the chips, Explore only; nothing
-                        // drawn while both are empty.
-                        ExploreLiveRails()
-                        CategoryChipsRow(state: $mixes.categoryState)
+                        ExplorePicker(state: $mixes.categoryState)
                             .padding(.top, 4)
-                        // One panel kept across All and every category:
-                        // the last one stays, inert, while the next loads
+                        // One panel kept across every list: the last one
+                        // stays, inert, for the first 300 ms of the next
                         // (§642, §646).
-                        CategoryPanel(node: mixes.categoryState.node ?? "")
+                        CategoryPanel(list: mixes.categoryState.node ?? "")
                       }
                       .padding(.bottom, 24)
-                      .transition(.tabSwap(forward: mixes.playfamTab == .mixes))
+                      .transition(.tabSwap(forward: mixes.playfamTab == .categories))
                     } else {
-                    // Playlists: the cards, "+ New playlist", then the
-                    // search of other listeners' public ones (§691: the
-                    // mock's list starts at the top). The bar keeps its
-                    // place in the stack, so opening it never loses the
-                    // caret; the cards and the button step aside.
+                    // Playlists: scores and stocks (§995), the cards,
+                    // "+ New playlist", then the search of other listeners'
+                    // public ones. The bar keeps its place in the stack, so
+                    // opening it never loses the caret; the rest steps
+                    // aside. The rails are folded away rather than removed,
+                    // so what they hold is there when the search closes.
                     VStack(alignment: .leading, spacing: 0) {
-                        if !searching {
-                            list
-                            newPlaylistRow
+                        ExploreLiveRails()
+                            .background(GeometryReader { geo in
+                                Color.clear.onChange(of: geo.frame(in: .global), initial: true) { _, now in
+                                    railsBox.frame = now
+                                }
+                            })
+                            .frame(height: searching ? 0 : nil, alignment: .top)
+                            .clipped()
+                            .opacity(searching ? 0 : 1)
+                            .allowsHitTesting(!searching)
+                            .accessibilityHidden(searching)
+                        VStack(alignment: .leading, spacing: 0) {
+                            if !searching {
+                                Text("Your playlists")
+                                    .font(FAMFont.heading(16, .semibold))
+                                    .foregroundStyle(FAMColor.text)
+                                    .padding(.horizontal, 2)
+                                    .padding(.bottom, 8)
+                                    .accessibilityAddTraits(.isHeader)
+                                list
+                                newPlaylistRow
+                            }
+                            searchBar
+                            if searching { searchResults }
                         }
-                        searchBar
-                        if searching { searchResults }
+                        .padding(.horizontal, 18)
                     }
-                    .padding(.horizontal, 18)
                     .padding(.top, 4)
                     .padding(.bottom, 24)
-                    .transition(.tabSwap(forward: mixes.playfamTab == .mixes))
+                    .transition(.tabSwap(forward: mixes.playfamTab == .categories))
                     }
                   }
                 }
                 .refreshable { await mixes.load() }
+                .simultaneousGesture(pageSwipe)
                 .onChange(of: mixes.categoryState) { old, new in
-                    // A new category goes to the top (`pickCategory`).
+                    // A new list goes to the top (`pickCategory`).
                     if old.root != new.root { proxy.scrollTo("top") }
-                    // Picking a category from anywhere opens its tab.
+                    // Picking a list from anywhere opens its page.
                     if !new.atRest && mixes.playfamTab != .categories {
                         mixes.playfamTab = .categories
                     }
@@ -117,13 +138,28 @@ struct MyFAMView: View {
         }
     }
 
-    /// Which tab is on (`showPlayfamTab`): leaving Explore forgets the
-    /// category that was open; arriving shows All.
+    /// Which page is on (`showPlayfamTab`). Explore keeps the list picked.
     private func showTab(_ which: PlayfamTab) {
-        if which == .mixes && !mixes.categoryState.atRest {
-            mixes.categoryState = CategoryState()
-        }
         mixes.playfamTab = which
+    }
+
+    /// **A swipe turns the page** (§995): left for Explore, right for
+    /// Playlists, once, as soon as the finger has clearly gone sideways.
+    /// One that starts on the scores or the prices moves that row, and one
+    /// from the screen's edge is iOS's own Back.
+    private var pageSwipe: some Gesture {
+        DragGesture(minimumDistance: 18, coordinateSpace: .global)
+            .onChanged { value in
+                let dx = value.translation.width, dy = value.translation.height
+                guard !pageTurned, !searching, abs(dx) > 56, abs(dx) > abs(dy) * 1.5 else { return }
+                let x = value.startLocation.x
+                guard x > 28, x < UIScreen.main.bounds.width - 28 else { return }
+                if mixes.playfamTab == .mixes && railsBox.frame.contains(value.startLocation) { return }
+                pageTurned = true
+                let to: PlayfamTab = dx < 0 ? .categories : .mixes
+                if to != mixes.playfamTab { showTab(to) }
+            }
+            .onEnded { _ in pageTurned = false }
     }
 
     // MARK: - Your playlists
@@ -776,4 +812,10 @@ private struct DoneTick: Shape {
         p.addLine(to: CGPoint(x: rect.minX + 19 * sx, y: rect.minY + 7.5 * sy))
         return p
     }
+}
+
+/// A frame read by a gesture and never drawn from: kept out of `@State`'s
+/// own value, so a scroll does not redraw the screen on every frame.
+final class FrameBox {
+    var frame: CGRect = .zero
 }

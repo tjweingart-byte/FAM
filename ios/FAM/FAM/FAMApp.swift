@@ -428,11 +428,10 @@ struct MainTabs: View {
             model.dailyPath = []
             Task { await model.loadRails() }
         case .myfam:
-            // Every arrival opens on Explore (§691) - on Playlists when
-            // the dot says one is new - and asks for the list afresh;
-            // looking at the tab clears its dot (`openPlayFAM`).
+            // Every arrival opens on Playlists (§995) and asks for the
+            // list afresh; looking at the tab clears its dot
+            // (`openPlayFAM`).
             model.mixPath = []
-            model.mixes.categoryState = CategoryState()
             model.mixes.arrived()
             Task { await model.mixes.load() }
         case .messages:
@@ -691,8 +690,8 @@ struct MainTabs: View {
                         model.mixDone = nil
                         show(.myfam)
                         model.mixPath = []
-                        // `closeMixDone(true)` → `openPlayFAM("mixes")` (§691).
-                        model.mixes.arrived(playlists: true)
+                        // `closeMixDone(true)` → `openPlayFAM()` (§691).
+                        model.mixes.arrived()
                         Task { await model.mixes.load() }
                     }
                     // `#mixDoneOverlay` is a `.modal-overlay`: in over 200 ms,

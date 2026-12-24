@@ -985,3 +985,4 @@ and `limit` = Lines.
 | 59366 | 101 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |
 | 59467 | 47 | 993. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24) |
 | 59514 | 44 | 994. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24) |
+| 59558 | 40 | 995. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24) |

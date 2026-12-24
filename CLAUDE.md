@@ -92,8 +92,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
   lettered (`/api/myfam/catalog`); typing shows the closest; rows
   say the day made, a date past six days. [dailyfam-catalogue]
-- **Explore is a tab**: myFAM is Explore | Playlists (§691); trending
-  first; chips; cache. [your-categories] [explore-live-rails]
+- **myFAM is Playlists | Explore** (§995): scores on top; one dropdown
+  of lists; cache. [your-categories] [explore-live-rails]
 - **A queue**: Add to / Go to Queue, player's and tile's ⋯; client state;
   before the grid; a mix survives Go Deeper; drag, swipes §954. [queue]
 

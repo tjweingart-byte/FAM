@@ -81,12 +81,12 @@ def test_the_switch_slides_the_knob_that_is_there():
     assert "if(body._drawn === html && body.innerHTML) return;" in _fn("renderMixBody")
 
 
-def test_the_tabs_and_chips():
+def test_the_tabs():
     tab = _fn("showPlayfamTab")
     assert "Motion.panels(" in tab and 'how.type === "click" && how.detail > 0' in tab
-    # Explore ("cats") is the left tab since §691; the rule slides right for Playlists.
-    assert ".pf-tabs:not(.cats)::after{ transform:translateX(100%); }" in INDEX
-    assert "Motion.panels(scroller, cats ? -1 : 1, change)" in tab
+    # Playlists is the left tab since §995; the rule slides right for Explore.
+    assert ".pf-tabs:not(.first)::after{ transform:translateX(100%); }" in INDEX
+    assert "Motion.panels(scroller, cats ? 1 : -1, change)" in tab
     load = _fn("loadCategoryEpisodes")
     assert "Motion.DUR.spinnerAfter" in load and "Motion.DUR.spinnerMin" in load
 

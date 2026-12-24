@@ -595,7 +595,7 @@ def load_fixtures() -> dict:
                  "sourced_age_seconds": 0, "explicit": False, "node": tag,
                  "node_label": label, "thumb": "", "trending": False,
                  "hook": c.get("angle", "")}
-                for c in interest.get(tag, [])][:8]
+                for c in interest.get(tag, [])][:14]
         for row in rows:
             row["plays"] = next((e["plays"] for e in explore["episodes"]
                                  if e["query"] == row["query"]), 0)
@@ -616,6 +616,20 @@ def load_fixtures() -> dict:
     category_pages["/api/categories/episodes:all"] = {
         "id": "all", "label": "All", "facet": "", "sort": "trending", "q": "",
         "subcategories": [], "episodes": everything}
+
+    # Explore's lists (§994, §995): `/api/explore/ranked`'s shape. Nobody has
+    # listened to anything in a preview, so its numbers only show the layout.
+    def _ranked(which, label, rows, places=10):
+        return {"list": which, "label": label, "window_days": 7, "empty": "",
+                "episodes": [dict(r, rank=n) for n, r in enumerate(rows[:places], 1)],
+                "more": [dict(r, rank=0) for r in rows[places:]]}
+    category_pages["/api/explore/ranked:most_played"] = _ranked(
+        "most_played", "Most Played", everything)
+    category_pages["/api/explore/ranked:friends"] = _ranked(
+        "friends", "What your friends are listening to", everything[4:9])
+    for tag, label in topics_mod.TAG_LABELS.items():
+        category_pages["/api/explore/ranked:" + tag] = _ranked(
+            tag, label, category_pages["/api/categories/episodes:" + tag]["episodes"])
 
     # A guest's page (§154): the evergreen bank on every rail, and the example
     # DailyFAM playlist. Nothing is kept in a preview, so no tile is playable
@@ -2803,6 +2817,15 @@ __PREVIEW_PICTURE__
         threads: (gd.threads || []).filter(function (t) { return gdShown(t.thread); }),
         similar: (gd.similar || []).filter(function (t) { return gdShown(t.query); })
       });
+    }
+    if (path === "/api/explore/ranked") {
+      var rankedFixture = JSON.parse(JSON.stringify(
+        FIXTURES["/api/explore/ranked:" + (qs.get("list") || "most_played")]
+        || { episodes: [], more: [], empty: "no_listens" }));
+      rankedFixture.episodes.concat(rankedFixture.more).forEach(function (e) {
+        if (!e.thumb) e.thumb = previewPicture(e.query + " " + (e.title || ""));
+      });
+      return json(rankedFixture);
     }
     if (path === "/api/categories/episodes") {
       var catPageFixture = JSON.parse(JSON.stringify(

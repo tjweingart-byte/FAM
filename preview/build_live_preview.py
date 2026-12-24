@@ -2621,6 +2621,15 @@ __FOLLOW_JS__
 
     // Explore (§691): reference data from the fixtures, as the fixture
     // preview answers it - a published page writes no episodes to file.
+    if (path === "/api/explore/ranked") {
+      var rankedFixture = JSON.parse(JSON.stringify(
+        FIXTURES["/api/explore/ranked:" + (qs.get("list") || "most_played")]
+        || { episodes: [], more: [], empty: "no_listens" }));
+      rankedFixture.episodes.concat(rankedFixture.more).forEach(function (e) {
+        if (!e.thumb) e.thumb = previewPicture(e.query + " " + (e.title || ""));
+      });
+      return json(rankedFixture);
+    }
     if (path === "/api/categories/episodes") {
       var catPageFixture = JSON.parse(JSON.stringify(
         FIXTURES["/api/categories/episodes:" + (qs.get("id") || "")]

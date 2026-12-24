@@ -59554,3 +59554,43 @@ Tests: `tests/test_ranked_lists_994.py`.
 
 **Not verified here:** no list has been read off production. This machine has
 no listeners, and the branch is not deployed.
+
+## 995. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24)
+
+Phase 3 of `docs/screen-reorg-spec.md`, on the web app and the iPhone app.
+The rules are `rule:your-categories` and `rule:explore-live-rails`, amended.
+
+- **Two pages, Playlists first**, by the toggle or a swipe. Scores and stocks
+  moved from the top of Explore to the top of Playlists, whole.
+- **Explore is one dropdown** over phase 2's lists. The spec replaces the
+  Categories tab; the owner said "Todays explore stays". Read together: the
+  chips became the dropdown, and everything under them stayed.
+- **The unnumbered stories sit under "More stories"**, so that the end of the
+  ten is seen, and not only the absence of a number.
+- **Read-only surfaces kept for installed apps**: `/api/categories/episodes`,
+  `/api/explore`, `/api/explorenew`. Phase 4 decides about the screens.
+
+Four things that went wrong on the way:
+
+- **The new route was in neither app's list of timed reads**
+  (`TIMED_READS`), so a stalled server would have left it waiting instead of
+  asking again after 8 seconds. The test that compares the two lists found it.
+- **The last list stayed under the next one's name** until the answer came:
+  harmless between two categories' cards, wrong for a numbered list. It stays
+  300 ms, then the waiting cards.
+- **The iPhone's 300 ms timer read the view's own copy of the list**, which
+  never changes inside it, so a quick second pick could have been wiped by the
+  first one's timer. It reads the newest load's name from the state.
+- **The dropdown's own padding rule lost to the sport filter's**, whose class
+  it borrows, and it opened narrower than its heading.
+
+No usage counting was added: the app has no analytics for screens, and the
+spec says to skip it then.
+
+Tests: `tests/test_explore_pages_995.py`; the browser's check is "Explore is
+one dropdown of numbered lists" in `tools/smoke_preview.py`, in place of the
+chips'.
+
+**Not verified here:** the iPhone app is only compiled, by CI; the swipe and
+the dropdown have not been tried on a phone. The numbers in the preview are
+sample data.

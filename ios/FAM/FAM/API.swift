@@ -766,7 +766,7 @@ final class FAMAPI: @unchecked Sendable {
     /// server itself. Twenty-five in all.
     static let timedReads: Set<String> = [
         "messages", "mixes", "mixes/fresh", "topics", "profile", "profile/stats", "circle",
-        "friends", "friends/joined", "preferences", "categories", "categories/episodes",
+        "friends", "friends/joined", "preferences", "categories", "explore/ranked",
         "explore/live", "godeeper", "auth/me", "notifications",
         "myfam", "saved", "voices", "consent", "invite", "waitlist/me", "live/now",
         "health", "client-status",
@@ -812,12 +812,11 @@ final class FAMAPI: @unchecked Sendable {
         try await getKeeping("api/v1/messages", [], as: InboxPage.self)
     }
 
-    /// Explore's stories with their bytes (§782, `famLastExplore`): All is
-    /// kept on the device for the next launch.
-    func categoryEpisodesKeeping(_ id: String) async throws -> (CategoryEpisodes, Data) {
-        try await getKeeping("api/v1/categories/episodes", [URLQueryItem(name: "id", value: id),
-                                                            URLQueryItem(name: "sort", value: "trending")],
-                             as: CategoryEpisodes.self)
+    /// One of Explore's lists with its bytes (§782, `famLastRanked`): Most
+    /// Played is kept on the device for the next launch.
+    func exploreListKeeping(_ id: String) async throws -> (ExploreList, Data) {
+        try await getKeeping("api/v1/explore/ranked", [URLQueryItem(name: "list", value: id)],
+                             as: ExploreList.self)
     }
 
     /// The category chips' tree with its bytes (§782).
@@ -3451,17 +3450,10 @@ extension FAMAPI {
         _ = try await send("POST", "api/v1/categories/mine", body: ["categories": ids], as: Ignored.self)
     }
 
-    /// Today's cached episodes filed under a node - or, for `exploreAll`,
-    /// under every one (§691, Explore's "All" chip) - the Trending
-    /// edition's stories first, then the most played (`sort=trending`).
-    /// `EXPLORE_ALL`: the id that asks for every category at once.
-    static let exploreAll = "all"
-
-    func categoryEpisodes(_ id: String) async throws -> CategoryEpisodes {
-        try await get("api/v1/categories/episodes", [URLQueryItem(name: "id", value: id),
-                                                     URLQueryItem(name: "sort", value: "trending")],
-                      as: CategoryEpisodes.self)
-    }
+    /// Explore's two lists that are not a category (§994), by the server's
+    /// names for them.
+    static let mostPlayed = "most_played"
+    static let friendsList = "friends"
 }
 
 struct CategoriesPage: Decodable {
@@ -3497,18 +3489,17 @@ struct CategoryNode: Decodable, Identifiable, Hashable {
     let today: Int?
 }
 
-struct CategoryEpisodes: Decodable {
-    let id: String
+/// `GET /api/explore/ranked` (§994): the ten most heard this week, each
+/// with its `rank`, then `more`, unnumbered. `empty` says why nothing is
+/// numbered: `no_friends`, `no_listens`, or "".
+struct ExploreList: Decodable {
     let label: String
-    let facet: String?
-    let subcategories: [CategorySub]
     let episodes: [CategoryEpisode]
-}
+    let more: [CategoryEpisode]
+    let empty: String?
 
-struct CategorySub: Decodable, Identifiable, Hashable {
-    let id: String
-    let label: String
-    let count: Int
+    /// In the order drawn, and played by Play all.
+    var all: [CategoryEpisode] { episodes + more }
 }
 
 struct CategoryEpisode: Decodable, Identifiable, Hashable {
@@ -3535,6 +3526,9 @@ struct CategoryEpisode: Decodable, Identifiable, Hashable {
     /// How long ago it was made (`made_age_seconds`): the card's "Today",
     /// "Yesterday", then a date. Nil when the server does not say.
     let madeAgeSeconds: Double?
+    /// Its place on one of Explore's lists (§994), 1 to 10; 0 or nil is a
+    /// story with no number.
+    let rank: Int?
     /// Its team logos (§821), a pair in the picture's corner (§823).
     @LenientLogos var logos: [EpisodeLogo]?
 

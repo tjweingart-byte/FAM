@@ -250,7 +250,7 @@ def test_every_word_says_playlist():
         assert words in drawn and words in home, words
     for text in re.findall(r">([^<>']*[a-z][^<>']*)<", drawn) + re.findall(r'(?:Text|create)\("([^"]+)"\)', home):
         assert not re.search(r"\bmix(es)?\b", text, re.I), text
-    assert "openPlayFAM(\\'mixes\\')" in drawn and "model.openPlaylists()" in home
+    assert "openPlayFAM()" in drawn and "model.openPlaylists()" in home
 
 
 def test_recently_listened_is_on_yourfam():

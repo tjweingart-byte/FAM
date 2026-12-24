@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAUNCH_READS = (
     "auth/me", "preferences", "myfam?minutes=1.5", "mixes", "mixes/fresh",
     "profile", "profile/stats", "circle", "friends", "friends/joined",
-    "categories", "categories/episodes", "explore/live", "saved", "voices",
+    "categories", "explore/ranked", "explore/live", "saved", "voices",
     "consent", "invite", "messages", "notifications", "topics", "live/now",
 )
 

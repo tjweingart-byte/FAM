@@ -319,8 +319,8 @@ def test_the_players_side_channels_decode_what_the_server_sends():
                    # card, Q5's bubbles inside the mix.
                    "MixSignal", "MixSince", "MixSinceSide",
                    # The category chips and panel on the myFAM tab (§500).
-                   "CategoriesPage", "CategoryFacet", "CategoryNode", "CategoryEpisodes",
-                   "CategorySub", "CategoryEpisode",
+                   "CategoriesPage", "CategoryFacet", "CategoryNode", "ExploreList",
+                   "CategoryEpisode",
                    # Mixes | Categories' list and the morning dot (§550).
                    "CategoryChild", "FreshMixes",
                    # Messages, friends and a friend's profile (§213, §282, §285).
@@ -1038,10 +1038,10 @@ def test_the_tour_has_the_webs_seven_steps_594():
     web = _web_tour()
     swift = _unescape_swift(_swift("Tour.swift"))
     swift = swift[swift.index("static var steps"):swift.index("@Published private(set) var visible")]
-    # Explore | Playlists (§691) is on the iPhone since build 12 (§692): the
-    # two myFAM cards are compared like the rest, Explore first.
+    # Playlists | Explore since §995: the two myFAM cards are compared like
+    # the rest, Playlists first.
     assert len(re.findall(r'title: "([^"]+)"', web)) == 7
-    assert re.findall(r"target: \.(\w+)Tab, kicker: \"myFAM\"", swift) == ["categories", "mixes"]
+    assert re.findall(r"target: \.(\w+)Tab, kicker: \"myFAM\"", swift) == ["mixes", "categories"]
     for field in ("kicker", "title", "next"):
         mine = re.findall(field + r': "([^"]+)"', swift)
         theirs = re.findall(field + r': "([^"]+)"', web)

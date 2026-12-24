@@ -151,13 +151,13 @@ def test_the_same_order_for_everybody_heard_or_not(client):
 def test_a_search_in_other_words_counts_for_the_episode_it_played(client, monkeypatch):
     """A near match plays a kept episode and records the words searched.
     Those words have no episode, so the listen used to count for nothing."""
-    key = _put("the bears", key="bears-2")
+    key = _put("the bears", key="b" * 64)
     _put("other")
     _hear("u1", "the bears")
     for who in ("u1", "u2"):
         _hear(who, "how the bears did")
         appmod.SAVED.note_listen(who, "about how the bears did", 2, "search",
-                                 episode=f"{key}-1700000000")
+                                 episode=f"{key}.1700000000")
     _hear("u3", "other")
     # Three listens by two people: u1, who asked both ways, is one listener.
     assert _ranked(client) == [(1, "The Bears"), (2, "Other")]

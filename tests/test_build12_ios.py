@@ -37,30 +37,29 @@ def test_the_build_is_twelve_and_the_registry_agrees():
     assert ios[0]["build"] == build
 
 
-def test_explore_asks_a_route_the_contract_already_holds():
-    """No route was added, so the contract was not recut: Explore's All is
-    the category route with `id=all` and `sort=trending`."""
+def test_an_installed_apps_explore_route_is_still_answered():
+    """The app asks `/api/explore/ranked` since §995. Every build before it
+    asks the category route, which the contract holds and the server keeps."""
     api = _swift("API.swift")
-    assert 'static let exploreAll = "all"' in api
-    call = api[api.index("func categoryEpisodes("):][:400]
-    assert '"api/v1/categories/episodes"' in call and 'value: "trending"' in call
+    assert '"api/v1/explore/ranked"' in api and "categories/episodes" not in api
     contract = json.loads((ROOT / "releases" / "contracts" / "ios-1.0.0.json").read_text())
     assert "/api/categories/episodes" in json.dumps(contract)
+    assert '@app.get("/api/categories/episodes")' in (ROOT / "app.py").read_text()
 
 
-# --- Explore | Playlists (§691) on the iPhone --------------------------------
+# --- Playlists | Explore (§691, §995) on the iPhone----------------------------
 
-def test_the_tabs_are_explore_then_playlists_and_an_arrival_opens_on_explore():
+def test_the_tabs_are_playlists_then_explore_and_an_arrival_opens_on_playlists():
     tabs = _struct(_swift("Views/CategoryViews.swift"), "PlayfamTabs")
-    assert tabs.index('button(.categories, "Explore")') < tabs.index('button(.mixes, "Playlists")')
-    assert "index: tab == .categories ? 0 : 1" in tabs
+    assert tabs.index('button(.mixes, "Playlists")') < tabs.index('button(.categories, "Explore")')
+    assert "index: tab == .mixes ? 0 : 1" in tabs
     mixes = _swift("Mixes.swift")
-    assert "@Published var playfamTab: PlayfamTab = .categories" in mixes
-    arrived = mixes[mixes.index("func arrived(playlists: Bool = false)"):][:400]
-    assert "playfamTab = (playlists || fresh) ? .mixes : .categories" in arrived
+    assert "@Published var playfamTab: PlayfamTab = .mixes" in mixes
+    arrived = mixes[mixes.index("func arrived()"):][:200]
+    assert "playfamTab = .mixes" in arrived
     # A flow that is about a playlist comes back to Playlists.
-    assert "model.mixes.arrived(playlists: true)" in _swift("FAMApp.swift")
-    assert "mixes.arrived(playlists: true)" in _swift("Views/MixScreens.swift")
+    assert "model.mixes.arrived()" in _swift("FAMApp.swift")
+    assert "mixes.arrived()" in _swift("Views/MixScreens.swift")
     back = _swift("Views/MixView.swift")
     back = back[back.index("private func back()"):][:200]
     assert "mixes.playfamTab = .mixes" in back
@@ -69,19 +68,14 @@ def test_the_tabs_are_explore_then_playlists_and_an_arrival_opens_on_explore():
         assert "mixes.playfamTab = .mixes" in body[body.index(opener):][:300], opener
 
 
-def test_all_is_the_first_chip_and_the_panel_draws_cards():
+def test_most_played_is_the_first_list_and_the_panel_draws_cards():
     views = _swift("Views/CategoryViews.swift")
-    chips = _struct(views, "CategoryChipsRow")
-    # The 11.25 packet: All is lit only at rest, and the row is the facets.
-    assert chips.index('CategoryChip(label: "All", on: state.atRest)') < chips.index("ForEach(page.facets)")
     panel = _struct(views, "CategoryPanel")
-    assert "node.isEmpty ? FAMAPI.exploreAll : node" in panel
+    assert "list.isEmpty ? FAMAPI.mostPlayed : list" in panel
     assert "ExploreCard(episode: e" in panel and "AddToMixSheet(query: e.query" in panel
     # §500's hero and §550's list of categories went, as on the web.
     assert "struct CategoryHome" not in views and "private func hero(" not in views
-    # Play all and Follow only inside a category.
-    assert "if !node.isEmpty { actions(page) }" in panel
-    # Asked again on every arrival, so All is never yesterday's.
+    # Asked again on every arrival, so it is never yesterday's.
     assert "mixes.exploreAsk" in panel and "exploreAsk += 1" in _swift("Mixes.swift")
 
 
@@ -106,7 +100,7 @@ def test_a_playlist_is_a_row_card_and_new_playlist_is_under_them():
     assert "PlaylistCard(mix: mix" in page and "MixDeckCard(mix:" not in page
     assert 'Text("Create new mix")' not in page and 'Text("New playlist")' in page
     # The search bar keeps its place in the stack, so opening it keeps the caret.
-    pane = page[page.index("if !searching {"):][:400]
+    pane = page[page.index("if !searching {"):][:900]
     assert pane.index("newPlaylistRow") < pane.index("searchBar") < pane.index("if searching { searchResults }")
     line = _swift("Views/Playlists.swift")
     assert 'names.prefix(3).joined(separator: ", ") + " and \\(names.count - 3) more"' in line

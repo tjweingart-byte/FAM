@@ -76,7 +76,7 @@ def test_the_new_mix_button_is_the_dashed_row():
     css = INDEX.split("  .pl-create{", 1)[1].split("}", 1)[0]
     assert "border:1px dashed var(--border-strong)" in css
     # Still hidden until /api/mixes answers (`showNewMixButton`).
-    assert ".pl-create[hidden], .pl-create.searching{ display:none; }" in INDEX
+    assert ".pl-create[hidden], .pl-create.searching, .pl-h[hidden], .pl-h.searching{ display:none; }" in INDEX
 
 
 def test_old_clients_still_get_starters():

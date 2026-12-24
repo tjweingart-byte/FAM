@@ -1824,13 +1824,13 @@ final class AppModel: ObservableObject {
         noteLaunch("categories", ok: ok, fromKept: kept)
     }
 
-    /// Explore's All (§740): the device's copy into memory first (§782),
+    /// Explore's Most Played (§740): the device's copy into memory first (§782),
     /// so the tab's first frame has it, then the answer.
     private func warmExplore() async {
         if Task.isCancelled { return }
-        mixes.restoreExploreAll()
-        let kept = mixes.keptExploreAll != nil
-        let ok = await mixes.warmExploreAll()
+        mixes.restoreMostPlayed()
+        let kept = mixes.keptMostPlayed != nil
+        let ok = await mixes.warmMostPlayed()
         noteLaunch("explore", ok: ok, fromKept: kept)
     }
 

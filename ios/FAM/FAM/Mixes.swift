@@ -39,30 +39,30 @@ final class MixesModel: ObservableObject {
     /// Your own profile: the face on a mix that is yours alone, and the
     /// interests the local recommendation order starts from.
     @Published private(set) var me: ProfileSummary?
-    /// The category chips' tree and what you follow (§500).
+    /// The categories Explore's dropdown lists, and what you follow (§500).
     @Published private(set) var categories: CategoriesPage?
-    /// Which chip is on; every arrival on the tab opens on All.
+    /// Which of Explore's lists is on show: Most Played on every launch,
+    /// then whatever was picked, for as long as the app is open (§995).
     @Published var categoryState = CategoryState()
     /// Bumped by every arrival on the tab (`load`): Explore asks for its
-    /// stories again, so All is never yesterday's list (§691).
+    /// list again, so it is never yesterday's (§691).
     @Published private(set) var exploreAsk = 0
-    /// Explore's All as last answered, and when (§740, the owner 12.2:
+    /// Explore's Most Played as last answered, and when (§740, the owner 12.2:
     /// "always taking so long to load"): asked at launch beside DailyFAM's
     /// feed and kept from every answer, so an arrival draws it on its first
     /// frame and the answer then replaces it. Kept on the device too (§782,
-    /// `OfflineShelf.exploreFile`, the web's `famLastExplore`), so the next
+    /// `OfflineShelf.exploreFile`, the web's `famLastRanked`), so the next
     /// launch opens on it; never drawn past `exploreKeptFor`, when a card
     /// in it may no longer be kept.
-    @Published private(set) var exploreAll: CategoryEpisodes?
-    private(set) var exploreAllAt: Date?
+    @Published private(set) var mostPlayed: ExploreList?
+    private(set) var mostPlayedAt: Date?
     /// The device's copy has been looked for (§782): once per listener, so
     /// a copy dropped by a block or a report is never read back.
     private var exploreRestored = false
     static let exploreKeptFor: TimeInterval = 6 * 3600
-    /// Which of myFAM's two tabs is on (§550, `playfamTab`): an arrival
-    /// opens on Explore, the first tab (§691), unless it is about a
-    /// playlist (`arrived`).
-    @Published var playfamTab: PlayfamTab = .categories
+    /// Which of myFAM's two pages is on (§550, `playfamTab`): every arrival
+    /// opens on Playlists, the first (§995).
+    @Published var playfamTab: PlayfamTab = .mixes
     /// The morning's new mixes (§550, `freshMixes`): the server's word
     /// (`/api/mixes/fresh`) on which mixes this morning's edition wrote and
     /// nobody has played since, and the edition it is.
@@ -114,12 +114,12 @@ final class MixesModel: ObservableObject {
         // Screened for whoever asked it (blocks, reports): theirs alone,
         // on the device as in memory (§782; the shelf's `clear()` empties
         // the rest).
-        exploreAll = nil
-        exploreAllAt = nil
+        mostPlayed = nil
+        mostPlayedAt = nil
         exploreRestored = false
         shelf?.forgetRow(OfflineShelf.exploreFile)
         categoryState = CategoryState()
-        playfamTab = .categories
+        playfamTab = .mixes
         // The previous listener's new mix is not this one's.
         freshIDs = []
         freshEdition = ""
@@ -173,16 +173,11 @@ final class MixesModel: ObservableObject {
         }
     }
 
-    /// Every arrival on the screen (`openPlayFAM(tab)`, §691): no category
-    /// left open, and the dot looked at. It opens on **Explore**, the first
-    /// tab - reversing §550's "every arrival opens on Mixes" - unless the
-    /// flow is about a playlist (`playlists`: back from one, one just made
-    /// or cancelled), or the tab's dot says a playlist is new this morning,
-    /// which is what the tap was for.
-    func arrived(playlists: Bool = false) {
-        let fresh = !freshIDs.isEmpty && !freshEdition.isEmpty && mixDotSeen != freshEdition
-        categoryState = CategoryState()
-        playfamTab = (playlists || fresh) ? .mixes : .categories
+    /// Every arrival on the screen (`openPlayFAM`): it opens on
+    /// **Playlists**, the first page (§995, reversing §691's Explore first),
+    /// and the dot is looked at. Explore keeps the list picked.
+    func arrived() {
+        playfamTab = .mixes
         clearMixDot()
     }
 
@@ -195,7 +190,7 @@ final class MixesModel: ObservableObject {
     /// yet the read asks again by itself (`FirstLoad`).
     func load() async {
         exploreAsk += 1
-        restoreExploreAll()
+        restoreMostPlayed()
         Task { await loadCategories() }
         if state == .failed { state = .loading }
         paintKept()
@@ -274,19 +269,19 @@ final class MixesModel: ObservableObject {
         return Array((placed + rest).prefix(4))
     }
 
-    /// The category chips' tree; true when it was answered.
+    /// The categories; true when it was answered.
     func warmCategories() async -> Bool {
         await loadCategories()
     }
 
-    /// Explore's All (§740), the tab's first screen; true when it was
+    /// Explore's Most Played (§740), its first list; true when it was
     /// answered for the listener who asked.
-    func warmExploreAll() async -> Bool {
+    func warmMostPlayed() async -> Bool {
         let asker = resets
         let asked = shelf?.account ?? 0
-        guard let read = try? await api.categoryEpisodesKeeping(FAMAPI.exploreAll),
+        guard let read = try? await api.exploreListKeeping(FAMAPI.mostPlayed),
               asker == resets else { return false }
-        keepExploreAll(read.0, bytes: read.1, asked: asked)
+        keepMostPlayed(read.0, bytes: read.1, asked: asked)
         return true
     }
 
@@ -296,22 +291,22 @@ final class MixesModel: ObservableObject {
 
     /// A block or a report changes what Explore may show (§740): no page
     /// screened before it is drawn again.
-    func forgetExploreAll() {
-        exploreAll = nil
-        exploreAllAt = nil
+    func forgetMostPlayed() {
+        mostPlayed = nil
+        mostPlayedAt = nil
         // The device's copy too (§782), and it is not looked for again.
         exploreRestored = true
         shelf?.forgetRow(OfflineShelf.exploreFile)
     }
 
-    /// Explore's All, kept from an answer (§740) - and, with the bytes it
+    /// Explore's Most Played, kept from an answer (§740) - and, with the bytes it
     /// came as, on the device for the next launch (§782). `asked`: the
     /// shelf's account when the read went out (`shelfAccount`), so an
     /// answer that lands after a sign-out is never kept for the next
     /// listener.
-    func keepExploreAll(_ page: CategoryEpisodes, bytes: Data? = nil, asked: Int = 0) {
-        exploreAll = page
-        exploreAllAt = Date()
+    func keepMostPlayed(_ page: ExploreList, bytes: Data? = nil, asked: Int = 0) {
+        mostPlayed = page
+        mostPlayedAt = Date()
         guard let bytes else { return }
         shelf?.rememberRow(bytes, as: OfflineShelf.exploreFile, atMost: Self.exploreKeepMax, asked: asked)
     }
@@ -320,33 +315,33 @@ final class MixesModel: ObservableObject {
     /// answer will be kept.
     var shelfAccount: Int { shelf?.account ?? 0 }
 
-    /// The largest All or category tree worth keeping on the device.
+    /// The largest list or category tree worth keeping on the device.
     static let exploreKeepMax = 600_000
 
-    /// The device's copy of All into memory when memory holds none (§782),
+    /// The device's copy of Most Played into memory when memory holds none (§782),
     /// with the time it was kept - the file's own date - so `exploreKeptFor`
     /// still decides whether it is drawn.
-    func restoreExploreAll() {
-        guard exploreAll == nil, !exploreRestored, let shelf else { return }
+    func restoreMostPlayed() {
+        guard mostPlayed == nil, !exploreRestored, let shelf else { return }
         exploreRestored = true
         guard let at = shelf.rememberedRowDate(OfflineShelf.exploreFile),
               Date().timeIntervalSince(at) < Self.exploreKeptFor,
               let data = shelf.rememberedRow(OfflineShelf.exploreFile),
-              let kept = try? FAMAPI.decoder.decode(CategoryEpisodes.self, from: data) else { return }
-        exploreAll = kept
-        exploreAllAt = at
+              let kept = try? FAMAPI.decoder.decode(ExploreList.self, from: data) else { return }
+        mostPlayed = kept
+        mostPlayedAt = at
     }
 
-    /// The kept All, or nil when there is none or it is too old to draw.
-    var keptExploreAll: CategoryEpisodes? {
-        guard let page = exploreAll, let at = exploreAllAt,
+    /// The kept Most Played, or nil when there is none or it is too old to draw.
+    var keptMostPlayed: ExploreList? {
+        guard let page = mostPlayed, let at = mostPlayedAt,
               Date().timeIntervalSince(at) < Self.exploreKeptFor else { return nil }
         return page
     }
 
     /// Asked with every arrival on the tab; a failure keeps the last
     /// answer. The tree as last answered is kept on the device (§782) and
-    /// drawn while the first read is out, so the chips are there on a cold
+    /// drawn while the first read is out, so the dropdown's names are there on a cold
     /// open. True when the server answered.
     @discardableResult
     func loadCategories() async -> Bool {
@@ -740,7 +735,7 @@ final class MixesModel: ObservableObject {
 }
 
 /// myFAM's two tabs (§550, `showPlayfamTab`; §691): `categories`, shown as
-/// **Explore** and first, and `mixes`, shown as **Playlists**. The cases
+/// **Explore**, and `mixes`, shown as **Playlists** and first (§995). The cases
 /// keep the old names, as the web's ids do (`names-swapped`).
 enum PlayfamTab: Equatable {
     case mixes

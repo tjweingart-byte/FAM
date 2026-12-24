@@ -699,9 +699,10 @@ private struct LeagueSquareMark: View {
     }
 }
 
-// MARK: - Explore's live rails (§726)
+// MARK: - The live rails (§726)
 
-/// The top of Explore (`#liveRails`, §726, the owner 12.1: "build B, but
+/// The top of myFAM's Playlists since §995, and of Explore before it
+/// (`#liveRails`, §726, the owner 12.1: "build B, but
 /// take away the big yellow plus in the top right"; "sports on a rail
 /// above markets"): Sports, then Markets, each a sideways row of the same
 /// cards as DailyFAM's strip - the listener's own filled, popular ones

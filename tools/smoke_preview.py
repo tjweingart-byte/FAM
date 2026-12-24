@@ -1851,7 +1851,7 @@ def main() -> int:
         def the_account_gate_reads_as_a_choice():
             """Skipping the account step has to look like a decision, not a
             broken screen - and it has to offer the way out of itself."""
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             # After the load settles, not with it: loadMixes writes the same
             # element asynchronously and would paint over this.
             page.wait_for_timeout(1200)
@@ -2035,7 +2035,7 @@ def main() -> int:
 
         def dailyfam():
             ensure_account()
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card", timeout=10000, state="attached")
             assert page.eval_on_selector_all("#mixList .pl-card", "e => e.length") >= 1
 
@@ -2051,7 +2051,7 @@ def main() -> int:
             episode's length is not what is being checked.
             """
             ensure_account()
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card", timeout=10000, state="attached")
             page.evaluate("() => openMix(mixes[0].id)")
             page.wait_for_timeout(400)
@@ -2107,7 +2107,7 @@ def main() -> int:
             the failure and plays the next one; two failures in a row end it.
             """
             ensure_account()
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card", timeout=10000, state="attached")
             page.evaluate("() => openMix(mixes[0].id)")
             page.wait_for_timeout(400)
@@ -2155,7 +2155,7 @@ def main() -> int:
             and this one took two screens to say so. The sign-up buttons the
             locked note already draws are the way in.
             """
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_timeout(1200)
             assert page.eval_on_selector("#newMixBtn", "e => !e.hidden"), \
                 "the new-mix + is hidden from a listener who has an account"
@@ -2195,7 +2195,7 @@ def main() -> int:
                     topicBank = [];
                 }""")
             try:
-                page.evaluate("openPlayFAM('mixes')")
+                page.evaluate("openPlayFAM()")
                 page.wait_for_timeout(1000)
                 assert page.query_selector("#screen-playfam .locked-note"), \
                     "the stubbed 401 did not reach the locked branch"
@@ -2209,7 +2209,7 @@ def main() -> int:
                 # serialise, and the failure it raises names fetch, so it
                 # reads exactly like the thing this check is testing.
                 page.evaluate("() => { window.fetch = window.__realFetch; }")
-                page.evaluate("openPlayFAM('mixes')")
+                page.evaluate("openPlayFAM()")
                 page.wait_for_timeout(1000)
 
         def the_search_page_picks_its_voice_from_the_bank():
@@ -2768,25 +2768,26 @@ def main() -> int:
             page.evaluate("Tour.on() && Tour.skip(); stopSpeech(); clearGenOverlay();"
                           " document.querySelectorAll('.modal-overlay.active, .sheet-overlay.active')"
                           ".forEach(function(e){ e.classList.remove('active'); })")
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card[data-mix]", timeout=10000)
             page.wait_for_timeout(600)
             assert page.evaluate("Motion.DUR.glide") == 300 and page.evaluate("Motion.DUR.knob") == 220
             # Tabs: one underline, slid; the old list leaves as a copy.
             page.click("#pfTabCats")
-            moved = page.evaluate("""() => ({ cats: document.querySelector('#screen-playfam .pf-tabs').classList.contains('cats'),
+            moved = page.evaluate("""() => ({ cats: !document.querySelector('#screen-playfam .pf-tabs').classList.contains('first'),
                 copy: document.querySelectorAll('.motion-panel').length })""")
             assert moved["cats"] and moved["copy"] == 1, f"the tab did not slide its underline and nudge: {moved}"
             page.wait_for_timeout(500)
             assert page.evaluate("document.querySelectorAll('.motion-panel').length") == 0, "the old tab's copy was left"
-            # A chip: lit on the tap, in the row that does not move (§694).
-            if page.query_selector("#catChips .catchip[data-cat]"):
-                page.evaluate("document.querySelector('#catChips .catchip[data-cat]').click()")
-                assert page.query_selector("#catChips .catchip.on[data-cat]"), "the chip did not light on the tap"
-                assert "Loading" not in (page.text_content("#catPanel") or ""), "the loading line flashed on the tap"
-                page.wait_for_timeout(900)
-                page.click("#catChips [data-chip=all]")
-                page.wait_for_timeout(500)
+            # A list picked: its name on the tap, with no loading flash.
+            page.click("#explorePick .ex-pick")
+            page.evaluate("document.querySelector('#exMenu [role=group]:last-child .ex-opt').click()")
+            assert page.inner_text("#explorePick .ex-pick") == page.evaluate("catData.facets[0].label"), \
+                "the dropdown did not say the list picked"
+            assert not page.query_selector("#catPanel .xp-wait"), "the waiting cards flashed on the tap"
+            page.wait_for_timeout(900)
+            page.evaluate("pickCategory('')")
+            page.wait_for_timeout(500)
             page.click("#pfTabMixes")
             page.wait_for_timeout(500)
             # Cards not seen are dealt; a card whose stack changed reshuffles.
@@ -3875,7 +3876,7 @@ def main() -> int:
 
             **A long prompt is never shown whole** (the owner's "most important
             thing"): it goes in under a short name."""
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card", timeout=10000, state="attached")
             page.evaluate("document.querySelectorAll('#mixList .pl-card')[0].click()")
             page.wait_for_selector("#screen-mixdetail.active", timeout=5000)
@@ -3924,7 +3925,7 @@ def main() -> int:
 
             Every step is a screen the listener meets, so every step is
             asserted on the screen rather than in a variable alone."""
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card", timeout=10000, state="attached")
             assert page.is_visible("#newMixBtn"), "no New playlist row"
             assert "New playlist" in page.inner_text("#newMixBtn")
@@ -4012,7 +4013,7 @@ def main() -> int:
             assert "Cover only Eagles, not NFL in general" in text, text
             assert str(time.localtime().tm_year) in text and "{date}" not in text, text
             assert title.endswith("today") and bank == "", (title, bank)
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_timeout(300)
 
         def dailyfam_searches_other_peoples_mixes():
@@ -4023,7 +4024,7 @@ def main() -> int:
             The live build's database has one listener in it, so there is
             nobody else's mix to find - there the check is that the bar opens
             and says so rather than showing a blank."""
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#screen-playfam.active", timeout=5000)
             page.click("#dailySearch")
             page.wait_for_timeout(600)
@@ -4058,7 +4059,7 @@ def main() -> int:
             page.evaluate("showPersonShelf('mixes')")
             page.wait_for_selector("#screen-person.active .yf-pic-wrap .mix-add",
                                    timeout=5000, state="attached")
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_timeout(300)
 
         def an_added_mix_is_removed_by_the_same_button():
@@ -4066,7 +4067,7 @@ def main() -> int:
             your myFAM?" and on yes takes the copy back out. Runs after
             the add above; with nobody else's mix to find there is nothing
             to remove."""
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#screen-playfam.active", timeout=5000)
             page.click("#dailySearch")
             page.wait_for_timeout(600)
@@ -4094,7 +4095,7 @@ def main() -> int:
             episode does - people and every destination - worded for a mix.
             A private mix asks before it goes public, since the link opens it
             for whoever follows it."""
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card", timeout=10000, state="attached")
             page.evaluate("openMix(mixes[0].id)")
             page.wait_for_selector("#screen-mixdetail.active", timeout=5000)
@@ -4631,7 +4632,7 @@ def main() -> int:
 
             The switch means **public** (at the owner's direction): on is
             Public with an open lock, off is Private with a closed one."""
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card", timeout=10000, state="attached")
             page.wait_for_timeout(400)
             page.evaluate("document.querySelectorAll('#mixList .pl-card')[0].click()")
@@ -4947,7 +4948,7 @@ def main() -> int:
             page.evaluate("""id => { myFamTopics[id].friendKeys = []; myFamTopics[id].friends_listened = 0;
                                      stopSpeech(); clearGenOverlay(); }""", plain)
 
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card", timeout=10000, state="attached")
             page.evaluate("() => openMix(mixes[0].id)")
             page.wait_for_timeout(400)
@@ -5198,10 +5199,10 @@ def main() -> int:
                           " document.querySelectorAll('.modal-overlay.active, .sheet-overlay.active')"
                           ".forEach(function(e){ e.classList.remove('active'); })")
             page.evaluate("exploreKept = null; exploreAheadAsked = false;"
-                          " try { localStorage.removeItem('famLastExplore'); } catch(e){}")
+                          " try { localStorage.removeItem('famLastRanked'); } catch(e){}")
             page.evaluate("setTab('myfam'); loadMyFamFeed()")
             page.wait_for_function("exploreKept && exploreKept.episodes.length > 0", timeout=8000)
-            drawn = page.evaluate("""() => { openPlayFAM('mixes');
+            drawn = page.evaluate("""() => { openPlayFAM();
                 document.getElementById('catPanel').innerHTML = '';
                 showPlayfamTab('categories');
                 var p = document.getElementById('catPanel');
@@ -5212,10 +5213,10 @@ def main() -> int:
                 "Explore showed its loading line with an answer in hand"
             # A reload's first frame: only the device's copy, no answer yet.
             kept = page.evaluate("""() => { exploreKept = null;
-                var k = JSON.parse(localStorage.getItem('famLastExplore') || 'null');
+                var k = JSON.parse(localStorage.getItem('famLastRanked') || 'null');
                 return !!(k && k.data && k.data.episodes && k.data.episodes.length); }""")
             assert kept, "Explore's answer was not kept on the device"
-            again = page.evaluate("""() => { openPlayFAM('mixes');
+            again = page.evaluate("""() => { openPlayFAM();
                 document.getElementById('catPanel').innerHTML = '';
                 showPlayfamTab('categories');
                 return document.querySelectorAll('#catPanel .xp-card').length; }""")
@@ -5256,72 +5257,120 @@ def main() -> int:
             page.evaluate("setTab('myfam')")
             page.wait_for_timeout(300)
 
-        def category_chips_filter_the_page_in_place():
-            """§691, the owner's 11.24 mock, over the 11.3 packet's chips:
-            the screen that shows "myFAM" opens on Explore - All on, cards
-            with FAM and Add to playlist; a chip shows that category as the
-            same cards under Play all; the X goes back to All; Playlists
-            brings the playlists back."""
+        def explore_is_one_dropdown_of_numbered_lists():
+            """§995, the owner's screen reorganization: myFAM opens on
+            Playlists with the scores and stocks on top; Explore is one
+            dropdown - Most Played, friends, every category - over ten
+            numbered cards and then the rest without a number; a swipe turns
+            the page, except on a row that scrolls sideways itself."""
+            ensure_account()
+            page.evaluate("Tour.on() && Tour.skip(); stopSpeech(); clearGenOverlay();"
+                          " document.querySelectorAll('.modal-overlay.active, .sheet-overlay.active')"
+                          ".forEach(function(e){ e.classList.remove('active'); })")
             page.evaluate("openPlayFAM()")
-            assert page.is_visible("#pfTabCats.on"), "myFAM did not open on Explore"
-            assert page.inner_text("#pfTabCats") == "Explore" and page.inner_text("#pfTabMixes") == "Playlists"
-            assert page.eval_on_selector("#mixesPane", "e => e.hidden"), \
-                "the playlists showed under Explore"
-            page.wait_for_selector("#catChips .catchip[data-cat]", timeout=10000)
-            chips = page.eval_on_selector_all("#catChips .catchip",
-                                              "e => e.map(x => x.textContent.trim())")
-            # §694: All and the main categories only - no More, no X.
-            assert chips[0] == "All" and "More" not in chips and len(chips) >= 5, f"the chip row reads {chips}"
-            assert page.query_selector("#catChips .catchip.on[data-chip=all]"), "All is not the chip that is on"
+            assert page.is_visible("#pfTabMixes.on"), "myFAM did not open on Playlists"
+            tabs = page.eval_on_selector_all("#screen-playfam .pf-tab", "e => e.map(x => x.textContent)")
+            assert tabs == ["Playlists", "Explore"], f"the pages read {tabs}"
+            page.wait_for_selector("#liveRails .lr-rail", timeout=5000)
+            page.wait_for_selector("#mixList .pl-card, #mixList .mix-empty", timeout=5000)
+            order = page.evaluate("""() => ['liveRails', 'mixListHead', 'mixList'].map(
+                id => document.getElementById(id).getBoundingClientRect().top)""")
+            assert order == sorted(order), f"scores and stocks are not above the playlists: {order}"
+            # A finger across the page turns it; across the scores it does not.
+            swipe = """([sel, dx]) => { var el = document.querySelector(sel), r = el.getBoundingClientRect();
+                var x = r.left + Math.min(200, r.width / 2), y = r.top + r.height / 2;
+                var say = (type, at) => { var t = new Touch({ identifier: 1, target: el, clientX: at, clientY: y });
+                  el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [t],
+                                                          changedTouches: [t] })); };
+                say('touchstart', x); for(var n = 1; n <= 6; n++) say('touchmove', x + dx * n / 6); say('touchend', x + dx);
+                return playfamTab; }"""
+            row = page.query_selector("#liveRails .lr-row")
+            if row and row.evaluate("e => e.scrollWidth > e.clientWidth + 1"):
+                assert page.evaluate(swipe, ["#liveRails .lr-row .lr-card", -120]) == "mixes", \
+                    "a swipe on the scores turned the page"
+            assert page.evaluate(swipe, ["#mixListHead", -120]) == "categories", "a swipe left did not open Explore"
             page.wait_for_selector("#catPanel:not([hidden]) .xp-card", timeout=5000)
+            assert page.evaluate(swipe, ["#catPanel .xp-title", 120]) == "mixes", "a swipe right did not go back"
+            page.wait_for_timeout(400)
+            page.click("#pfTabCats")
+            page.wait_for_selector("#catPanel:not([hidden]) .xp-card", timeout=5000)
+            assert page.eval_on_selector("#mixesPane", "e => e.hidden"), "the playlists showed under Explore"
+            assert page.inner_text("#explorePick .ex-pick") == "Most Played", "Explore did not open on Most Played"
+            page.wait_for_timeout(400)
+            seen = page.evaluate("""() => ({
+                ranks: Array.from(document.querySelectorAll('#catPanel .xp-card')).map(
+                  c => c.querySelector('.xp-rank') ? c.querySelector('.xp-rank').textContent : ''),
+                more: !!document.querySelector('#catPanel .xp-more') })""")
+            assert seen["ranks"][:10] == [str(n) for n in range(1, 11)], f"the ten read {seen['ranks']}"
+            assert seen["more"] and len(seen["ranks"]) > 10 and not any(seen["ranks"][10:]), \
+                f"what follows the ten is numbered or missing: {seen}"
             card = page.eval_on_selector("#catPanel .xp-card", """e => ({
                 title: !!e.querySelector('.xp-title').textContent.trim(),
                 kick: !!e.querySelector('.xp-kick').textContent.trim(),
-                play: !!e.querySelector('.xp-play'),
                 playText: e.querySelector('.xp-play').textContent.trim(),
                 playWide: e.querySelector('.xp-play').offsetWidth,
                 playTall: e.querySelector('.xp-play').offsetHeight,
                 when: e.querySelector('.xp-when').textContent.trim(),
+                say: e.querySelector('.xp-rank').getAttribute('aria-label'),
                 add: e.querySelector('.xp-add').textContent.trim() })""")
-            assert card["title"] and card["kick"] and card["play"] and card["add"] == "Add to playlist", \
+            assert card["title"] and card["kick"] and card["add"] == "Add to playlist", \
                 f"an Explore card is missing a part: {card}"
-            # §694: the play is a round play button with no wordmark in it,
-            # and the card says the day its episode was made.
             assert card["playText"] == "" and card["playWide"] == card["playTall"] >= 44, \
                 f"the play button is not a round play button: {card}"
-            assert card["when"], "an Explore card does not say when it was made"
-            target = page.eval_on_selector(
-                "#catChips .catchip[data-cat]:not([data-cat=''])",
-                "e => e.getAttribute('data-cat')")
-            page.click(f'#catChips .catchip[data-cat="{target}"]')
-            page.wait_for_selector("#catPanel:not([hidden]) .catp-play, #catPanel:not([hidden]) .sv-empty",
-                                   timeout=5000)
-            # §694: the row is the same row with that chip lit - every main
-            # category still there, no X and nothing from the level below.
-            inside = page.eval_on_selector_all("#catChips .catchip",
-                                               "e => e.map(x => x.textContent.trim())")
-            assert inside == chips, f"the chip row changed inside a category: {inside}"
-            assert page.query_selector(f'#catChips .catchip.on[data-cat="{target}"]'), \
-                "the category picked is not the chip that is on"
-            assert not page.query_selector("#catChips .catchip-x"), "the X is back on the chip row"
-            if page.query_selector("#catPanel .catp-play"):
-                assert page.query_selector("#catPanel .xp-card"), "the category has Play all and no cards"
-            page.click("#catChips .catchip[data-chip=all]")
-            page.wait_for_selector("#catChips .catchip.on[data-chip=all]", timeout=3000)
-            page.wait_for_selector("#catPanel:not([hidden]) .xp-card", timeout=5000)
-            assert not page.query_selector("#catPanel .catp-play"), "All left the category showing"
+            assert card["when"] and card["say"] == "Number 1", f"the card's day or place is not said: {card}"
+            # The dropdown: the two lists first, then the server's categories.
+            page.click("#explorePick .ex-pick")
+            menu = page.evaluate("""() => { var o = Array.from(document.querySelectorAll('#exMenu .ex-opt'));
+                return { names: o.map(x => x.textContent), want: catData.facets.map(f => f.label),
+                         tall: Math.min.apply(null, o.map(x => x.offsetHeight)),
+                         focus: document.activeElement.textContent }; }""")
+            assert menu["names"] == ["Most Played", "What your friends are listening to"] + menu["want"], \
+                f"the dropdown reads {menu['names']}"
+            assert menu["tall"] >= 44 and menu["focus"] == "Most Played", f"a row is hard to press or reach: {menu}"
+            page.keyboard.press("Escape")
+            assert not page.query_selector("#exMenu"), "Escape left the dropdown open"
+            page.click("#explorePick .ex-pick")
+            target = page.evaluate("catData.facets[0].id")
+            page.click(f'#exMenu .ex-opt[data-list="{target}"]')
+            page.wait_for_selector("#catPanel .catp-play", timeout=5000)
+            assert page.inner_text("#explorePick .ex-pick") == menu["want"][0]
+            assert page.query_selector("#catPanel .cat-follow"), "a category has no Follow"
+            # Away and back, the list picked is still the one on show.
             page.click("#pfTabMixes")
             page.wait_for_timeout(300)
-            assert not page.eval_on_selector("#mixesPane", "e => e.hidden")
-            assert page.eval_on_selector("#catChips", "e => e.hidden")
-            assert page.eval_on_selector("#catPanel", "e => e.hidden")
+            assert page.eval_on_selector("#catPanel", "e => e.hidden") and page.eval_on_selector("#explorePick", "e => e.hidden")
+            page.evaluate("openPlayFAM(); showPlayfamTab('categories')")
+            assert page.inner_text("#explorePick .ex-pick") == menu["want"][0], "Explore forgot the list picked"
+            # Each quiet list says why, and a failure can be tried again.
+            for pick, answer, words in (
+                    ("friends", {"empty": "no_friends"}, "Add friends to see what they\u2019re listening to."),
+                    ("friends", {"empty": "no_listens"}, "Your friends haven\u2019t listened to anything this week."),
+                    (target, {"empty": "no_listens"}, f"No top stories in {menu['want'][0]} this week."),
+                    ("", {"empty": "no_listens"}, "Nothing played yet this week. Check back soon."),
+                    (target, None, "Could not load this list right now.")):
+                said = page.evaluate("""([pick, answer]) => { var real = window.fetch;
+                    window.fetch = function(u){ return String(u).indexOf('/api/explore/ranked') === 0
+                      ? (answer ? Promise.resolve(new Response(JSON.stringify(answer))) : Promise.reject(new Error('down')))
+                      : real.apply(window, arguments); };
+                    catPage.root = 'x'; exploreKept = null; exploreAsking = null;
+                    try { localStorage.removeItem('famLastRanked'); } catch(e){}
+                    pickCategory(pick);
+                    return new Promise(res => setTimeout(() => { window.fetch = real;
+                      var n = document.querySelector('#catPanel .xp-none');
+                      res({ text: n ? n.textContent : '', button: n && n.querySelector('button')
+                            ? n.querySelector('button').textContent : '' }); }, 120)); }""", [pick, answer])
+                assert said["text"].startswith(words), f"{pick or 'most played'} with {answer} says {said}"
+                want = "Find friends" if answer == {"empty": "no_friends"} else "" if answer else "Try again"
+                assert said["button"] == want, f"{said} should offer {want!r}"
+            page.evaluate("exploreKept = null; pickCategory(''); showPlayfamTab('mixes')")
+            page.wait_for_timeout(300)
 
         def a_playlists_page_follows_what_plays():
             """§691: a playlist's card is a row with a play button; its page
             says "myFAM Playlist", and while it plays the pill says where it
             has got to and the rows read heard, now playing, up next."""
             ensure_account()
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card[data-mix]", timeout=10000)
             card = page.eval_on_selector("#mixList .pl-card", """e => ({
                 meta: e.querySelector('.pl-meta').textContent.toLowerCase(),
@@ -5797,7 +5846,7 @@ def main() -> int:
         check("Follow this? after a search, a reason on a card, the teams strip",
               following_reaches_dailyfam)
         check("Not interested takes a tile off the page", not_interested_takes_a_tile_off_the_page)
-        check("Category chips filter the page in place", category_chips_filter_the_page_in_place)
+        check("Explore is one dropdown of numbered lists", explore_is_one_dropdown_of_numbered_lists)
         check("Explore is asked for ahead and drawn at once", explore_is_asked_for_ahead_and_drawn_at_once)
         check("yourFAM is drawn on its first frame", your_fam_is_drawn_on_its_first_frame)
         check("A playlist's page follows what plays", a_playlists_page_follows_what_plays)
@@ -6097,7 +6146,7 @@ def main() -> int:
             page.evaluate("stopSpeech(); clearGenOverlay()")
 
             # Edit topics: an X on every topic, and one press removes it.
-            page.evaluate("openPlayFAM('mixes')")
+            page.evaluate("openPlayFAM()")
             page.wait_for_selector("#mixList .pl-card", timeout=10000, state="attached")
             mix = page.evaluate(
                 "() => { var m = mixes.filter(function(x){ return (x.items || []).length >= 2; })[0];"

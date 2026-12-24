@@ -1,46 +1,13 @@
 import SwiftUI
 
-/// Where Explore's category chips stand (§229, §500, §550, §691): at rest
-/// (All - every category's stories) or inside one main category. Since the
-/// 11.25 packet the row holds nothing narrower, so `root` and `node` are
-/// the same chip.
+/// Which of Explore's lists is on show (§995): Most Played (nil), the
+/// friends' (`FAMAPI.friendsList`) or a main category. `root` and `node`
+/// are the same list.
 struct CategoryState: Equatable {
     var root: String?
     var node: String?
 
     var atRest: Bool { root == nil }
-}
-
-/// A chip (`.catchip`): 32 tall, white, a strong border; on, filled dark.
-struct CategoryChip: View {
-    let label: String
-    var on = false
-    var starred = false
-    var dashed = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                if starred {
-                    StarShape().fill(on ? FAMColor.background : FAMColor.copper).frame(width: 11, height: 11)
-                        .accessibilityLabel("Following")
-                }
-                Text(label)
-                    .font(FAMFont.body(12.5, .semibold))
-                    .foregroundStyle(on ? FAMColor.background : (dashed ? FAMColor.textMuted : FAMColor.text))
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .padding(.horizontal, 13)
-            .frame(minHeight: 32)
-            .background(on ? FAMColor.text : FAMColor.background, in: Capsule())
-            .overlay(Capsule().stroke(on ? FAMColor.text : FAMColor.borderStrong,
-                                      style: StrokeStyle(lineWidth: 1, dash: dashed ? [3, 2] : [])))
-        }
-        .buttonStyle(.press)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
 }
 
 /// The followed star (`M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z`).
@@ -58,67 +25,137 @@ struct StarShape: Shape {
     }
 }
 
-/// The chips row, edge to edge (`renderCategoryChips`). **Only the main
-/// categories, and it never changes** (11.25 packet #5, the owner: "I only
-/// want the main categories and I don't want them to ever disappear"):
-/// All, then the facets in the server's order - the same chips in the same
-/// places whether or not one is picked. Picking one lights it and loads
-/// that category; All, or the lit chip again, goes back to All. A followed
-/// main category keeps its star and its place. The X, the sub-categories,
-/// the listener's followed sub-categories and "More" (with its find) are
-/// gone from the row.
-struct CategoryChipsRow: View {
+/// **Explore's dropdown** (§995, `renderExplorePick`, `openExploreMenu`):
+/// the list on show is the page's heading, and a tap on it drops the
+/// others - Most Played, what your friends are listening to, then every
+/// main category in the server's order. A popover from the heading, as the
+/// league grid is (§853), never a sheet from the bottom.
+struct ExplorePicker: View {
     @EnvironmentObject private var mixes: MixesModel
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var state: CategoryState
+    @State private var open = false
 
-    var body: some View {
-        if let page = mixes.categories {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 7) {
-                    CategoryChip(label: "All", on: state.atRest) { state = CategoryState() }
-                    ForEach(page.facets) { f in
-                        CategoryChip(label: f.label, on: state.node == f.id,
-                                     starred: mixes.follows(f.id)) { pick(f.id) }
-                    }
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 2)
-                .padding(.bottom, 10)
-            }
-            .accessibilityLabel("Categories")
-        }
+    private func label(_ id: String) -> String {
+        if id.isEmpty { return "Most Played" }
+        if id == FAMAPI.friendsList { return "What your friends are listening to" }
+        return mixes.categoryLabel(id)
     }
 
-    /// The lit chip again is All.
-    private func pick(_ id: String) {
-        state = state.node == id ? CategoryState() : CategoryState(root: id, node: id)
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 15)
+        let now = label(state.node ?? "")
+        Button { open = true } label: {
+            HStack(spacing: 10) {
+                Text(now)
+                    .font(FAMFont.heading(17, .semibold))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                WebIcon(path: Icons.chevron, size: 18, line: 2.6)
+                    .rotationEffect(.degrees(open ? -90 : 90))
+            }
+            .foregroundStyle(FAMColor.text)
+            .padding(.leading, 16)
+            .padding(.trailing, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(FAMColor.surface, in: shape)
+            .overlay(shape.stroke(FAMColor.borderStrong))
+            .contentShape(shape)
+        }
+        .buttonStyle(.press)
+        .accessibilityLabel("Showing \(now)")
+        .accessibilityHint("Chooses another list")
+        .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+            menu.presentationCompactAdaptation(.popover)
+        }
+        .padding(.horizontal, 18)
+        .padding(.bottom, 12)
+    }
+
+    /// The first two stay put while the categories scroll under them; at
+    /// the accessibility sizes they scroll too, or they would be all there
+    /// is room for (`large-text`).
+    private var menu: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !typeSize.isAccessibilitySize { pinned }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if typeSize.isAccessibilitySize { pinned }
+                    ForEach(mixes.categories?.facets ?? []) { row($0.id) }
+                }
+                .padding(.vertical, 6)
+            }
+        }
+        .padding(.horizontal, 7)
+        .frame(width: 320, height: 490)
+        .background(FAMColor.surface)
+    }
+
+    private var pinned: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            row("")
+            row(FAMAPI.friendsList)
+            Rectangle().fill(FAMColor.border).frame(height: 1).padding(.top, 6)
+        }
+        .padding(.top, 7)
+    }
+
+    private func row(_ id: String) -> some View {
+        let on = (state.node ?? "") == id
+        return Button {
+            open = false
+            state = id.isEmpty ? CategoryState() : CategoryState(root: id, node: id)
+        } label: {
+            HStack(spacing: 9) {
+                Text(label(id))
+                    .font(FAMFont.body(15, on ? .bold : .medium))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if !id.isEmpty && mixes.follows(id) {
+                    StarShape().fill(FAMColor.copper).frame(width: 11, height: 11)
+                        .accessibilityLabel("Following")
+                }
+                if on { WebIcon(path: Icons.check, size: 13, line: 3).accessibilityHidden(true) }
+            }
+            .foregroundStyle(on ? FAMColor.copper : FAMColor.text)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
-/// Explore's panel (`drawCategoryPanel`; §691, the owner's 11.24 mock):
-/// a story to a card. With no category picked (`node` "") it is **All** -
-/// every category, the Trending edition's stories first, then today's most
-/// played; inside a category the same cards sit under Play all and Follow.
-/// The server's order is the order drawn. §500's 16:9 hero and its rows
-/// are gone, as on the web.
+/// Explore's panel (`drawCategoryPanel`; §691's cards, §994's order): the
+/// ten most heard this week with their numbers, then "More stories" without
+/// any. A category's sit under Play all and Follow. The server's order is
+/// the order drawn.
 struct CategoryPanel: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var mixes: MixesModel
-    /// The category, or "" for All.
-    let node: String
+    /// "" is Most Played, else `FAMAPI.friendsList` or a category.
+    let list: String
 
-    @State private var page: CategoryEpisodes?
+    @State private var page: ExploreList?
     @State private var failed = false
     @State private var following = false
     /// What `page` was asked for; while another loads, the last page stays,
     /// inert (`aria-busy`, `inert`, §642/§646).
     @State private var pageNode = ""
-    /// The first page has waited 300 ms: "Loading…" may show.
+    /// The answer has taken 300 ms: the waiting cards may show.
     @State private var slow = false
+    /// The list the newest load is for, read by its 300 ms timer.
+    @State private var loading = ""
     /// The story whose "Add to playlist" was tapped (`addExploreToPlaylist`).
     @State private var adding: CategoryEpisode?
-    /// What the server is asked for: the category, or every one.
-    private var asked: String { node.isEmpty ? FAMAPI.exploreAll : node }
+    /// What the server is asked for.
+    private var asked: String { list.isEmpty ? FAMAPI.mostPlayed : list }
+    private var isCategory: Bool { !list.isEmpty && list != FAMAPI.friendsList }
     private var busy: Bool { page != nil && pageNode != asked }
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -131,63 +168,35 @@ struct CategoryPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let page {
-                if page.episodes.isEmpty {
-                    if node.isEmpty {
-                        note("Nothing has been made today yet. Stories come up here as FAM writes them and people play them.")
-                    } else {
-                        // The heading and Follow side by side; at the
-                        // accessibility sizes Follow goes under it (`large-text`).
-                        let layout = typeSize.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                            : AnyLayout(HStackLayout(spacing: 10))
-                        layout {
-                            Text(page.label).font(FAMFont.heading(19, .semibold)).foregroundStyle(FAMColor.text)
-                                .fixedSize(horizontal: false, vertical: true)
-                            followButton
-                        }
-                        .padding(.top, 6)
-                        .padding(.bottom, 12)
-                        note("Nothing has been made in \(page.label) today yet. Episodes come up here as people play and FAM writes them.")
-                    }
-                } else {
-                    if !node.isEmpty { actions(page) }
-                    ForEach(Array(page.episodes.enumerated()), id: \.offset) { _, e in
-                        ExploreCard(episode: e, kicker: mixes.exploreKicker(e),
-                                    tone: Self.tones[mixes.facet(of: e.node ?? "")] ?? FAMColor.surface2,
-                                    // One card, one episode: nothing of the
-                                    // page is queued behind it, so it ends on
-                                    // What's next (11.25 packet #1). Play
-                                    // all still queues the page.
-                                    play: { model.playExplore(e) },
-                                    add: { adding = e })
-                    }
+                if isCategory { actions(page.all) }
+                if page.episodes.isEmpty { none(page) }
+                cards(page.episodes)
+                if !page.more.isEmpty {
+                    Text("More stories")
+                        .font(FAMFont.heading(16, .semibold))
+                        .foregroundStyle(FAMColor.text)
+                        .padding(.horizontal, 2)
+                        .padding(.top, 8)
+                        .padding(.bottom, 10)
+                        .accessibilityAddTraits(.isHeader)
+                    cards(page.more)
                 }
             } else if failed {
-                VStack(spacing: 6) {
-                    note(node.isEmpty ? "Could not load today’s stories right now."
-                                      : "Could not load this category right now.")
-                    // `.sample-note-btn`: the copper pill.
-                    Button { Task { await load() } } label: {
-                        Text("Try again")
-                            .font(FAMFont.body(12, .bold))
-                            .foregroundStyle(FAMColor.ink)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(FAMColor.copper, in: Capsule())
-                    }
-                    .buttonStyle(.press)
-                }
-                .frame(maxWidth: .infinity)
+                note("Could not load this list right now.", button: "Try again") { Task { await load() } }
             } else if slow {
-                note("Loading today’s stories…")
+                waiting
             }
         }
         .padding(.horizontal, 18)
         // Play all, Follow and the cards do nothing while the next loads.
         .allowsHitTesting(!busy)
-        // Asked again with every arrival on the tab (`exploreAsk`), so All
+        // Asked again with every arrival on the tab (`exploreAsk`), so it
         // is never yesterday's.
         .task(id: asked + "|" + String(mixes.exploreAsk)) { await load() }
+        // Back from "Find friends": somebody added there fills this list.
+        .onReceive(model.social.$cover.dropFirst()) { cover in
+            if cover == nil && list == FAMAPI.friendsList { Task { await load() } }
+        }
         .famSheet(item: $adding) { e in
             AddToMixSheet(query: e.query, title: e.title.isEmpty ? e.query : e.title)
                 .environmentObject(model)
@@ -196,30 +205,42 @@ struct CategoryPanel: View {
         }
     }
 
+    private func cards(_ stories: [CategoryEpisode]) -> some View {
+        ForEach(Array(stories.enumerated()), id: \.offset) { _, e in
+            ExploreCard(episode: e, kicker: mixes.exploreKicker(e),
+                        tone: Self.tones[mixes.facet(of: e.node ?? "")] ?? FAMColor.surface2,
+                        // One card, one episode: nothing of the page is
+                        // queued behind it, so it ends on What's next (11.25
+                        // packet #1). Play all still queues the page.
+                        play: { model.playExplore(e) },
+                        add: { adding = e })
+        }
+    }
+
     private func load() async {
         failed = false
         let wanted = asked
-        // Nothing of a category left stays under the All chip while All
-        // loads (§691 review).
-        if node.isEmpty && page != nil && pageNode != wanted {
-            page = nil
-            pageNode = ""
-        }
-        // All as last answered (§740), on this frame and live to the touch:
-        // asked at launch beside DailyFAM's feed, so the first arrival is answered
-        // too. The answer below replaces it. A new launch reads it off the
-        // device (§782).
-        if node.isEmpty && page == nil { mixes.restoreExploreAll() }
-        if node.isEmpty && page == nil, let kept = mixes.keptExploreAll {
+        loading = wanted
+        // Most Played as last answered (§740), on this frame and
+        // live to the touch: asked at launch beside DailyFAM's feed, so the
+        // first arrival is answered too. The answer below replaces it. A new
+        // launch reads it off the device (§782).
+        if list.isEmpty && pageNode != wanted { mixes.restoreMostPlayed() }
+        if list.isEmpty && pageNode != wanted, let kept = mixes.keptMostPlayed {
             page = kept
             pageNode = wanted
         }
-        if page == nil {
-            // The line only after 300 ms (`lateLoader`).
+        if pageNode != wanted {
+            // The waiting cards only after 300 ms (`lateLoader`); until then
+            // the last list stays, inert, and never longer than that under
+            // another's name.
             slow = false
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 300_000_000)
-                if page == nil && asked == wanted { slow = true }
+                guard loading == wanted, pageNode != wanted, !failed else { return }
+                page = nil
+                pageNode = ""
+                slow = true
             }
         }
         do {
@@ -227,8 +248,8 @@ struct CategoryPanel: View {
             let account = mixes.shelfAccount
             // With nothing drawn a failed read asks again by itself
             // (§782, `FirstLoad`); over a drawn page it is asked once.
-            let read = try await FirstLoad.read(retrying: page == nil) {
-                try await model.api.categoryEpisodesKeeping(wanted)
+            let read = try await FirstLoad.read(retrying: pageNode != wanted) {
+                try await model.api.exploreListKeeping(wanted)
             }
             if Task.isCancelled { return }
             // Asked for the listener before a sign-out: not this one's.
@@ -236,12 +257,12 @@ struct CategoryPanel: View {
             let answer = read.0
             page = answer
             pageNode = wanted
-            // All is kept, on the device too (§782).
-            if wanted == FAMAPI.exploreAll { mixes.keepExploreAll(answer, bytes: read.1, asked: account) }
+            // Most Played is kept, on the device too (§782).
+            if wanted == FAMAPI.mostPlayed { mixes.keepMostPlayed(answer, bytes: read.1, asked: account) }
         } catch {
             // A load overtaken by the next node's says nothing.
             if Task.isCancelled { return }
-            // What is drawn is this page's own (All as last answered): it
+            // What is drawn is this list's own, as last answered: it
             // stays, and still plays (§740).
             if page != nil && pageNode == wanted { return }
             failed = true
@@ -250,35 +271,81 @@ struct CategoryPanel: View {
         }
     }
 
-    private func note(_ text: String) -> some View {
-        Text(text)
-            .font(FAMFont.body(11))
-            .foregroundStyle(FAMColor.textFaint)
-            .multilineTextAlignment(.center)
-            .lineSpacing(4)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 30)
-            .padding(.horizontal, 18)
+    /// Why nothing on this list is numbered (`exploreNoneHTML`).
+    @ViewBuilder
+    private func none(_ page: ExploreList) -> some View {
+        if list == FAMAPI.friendsList && page.empty == "no_friends" {
+            note("Add friends to see what they\u{2019}re listening to.",
+                 button: "Find friends") { model.social.open(.friends) }
+        } else if list == FAMAPI.friendsList {
+            note("Your friends haven\u{2019}t listened to anything this week.")
+        } else if isCategory {
+            note("No top stories in \(page.label) this week.")
+        } else {
+            note("Nothing played yet this week. Check back soon.")
+        }
     }
 
-    private func actions(_ page: CategoryEpisodes) -> some View {
-        let total = max(1, Int(page.episodes.reduce(0) { $0 + ($1.minutes ?? FAMAPI.browseMinutes) }.rounded()))
+    /// `.xp-none`, and its copper button when there is something to do.
+    private func note(_ text: String, button: String = "", action: @escaping () -> Void = {}) -> some View {
+        VStack(spacing: 12) {
+            Text(text)
+                .font(FAMFont.body(13))
+                .foregroundStyle(FAMColor.textMuted)
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+            if !button.isEmpty {
+                Button(action: action) {
+                    Text(button)
+                        .font(FAMFont.body(13, .bold))
+                        .foregroundStyle(FAMColor.ink)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 44)
+                        .background(FAMColor.copper, in: Capsule())
+                }
+                .buttonStyle(.press)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(18)
+    }
+
+    /// Three cards' room while the first answer is out (`.xp-wait`).
+    private var waiting: some View {
+        VStack(spacing: 12) {
+            ForEach(0..<3, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: 18).fill(FAMColor.surface)
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(FAMColor.border))
+                    .frame(height: 148)
+            }
+        }
+        .opacity(0.6)
+        .accessibilityElement()
+        .accessibilityLabel("Loading stories")
+    }
+
+    private func actions(_ stories: [CategoryEpisode]) -> some View {
+        let total = max(1, Int(stories.reduce(0) { $0 + ($1.minutes ?? FAMAPI.browseMinutes) }.rounded()))
         // Follow under Play all at the accessibility sizes (`large-text`).
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(spacing: 8))
         return layout {
-            Button { model.playCategory(page.episodes, from: 0) } label: {
-                HStack(spacing: 7) {
-                    PlayTriangle().fill(FAMColor.ink).frame(width: 13, height: 13)
-                    Text("Play all \(page.episodes.count) · \(total) min")
+            if !stories.isEmpty {
+                Button { model.playCategory(stories, from: 0) } label: {
+                    HStack(spacing: 7) {
+                        PlayTriangle().fill(FAMColor.ink).frame(width: 13, height: 13)
+                        Text("Play all \(stories.count) · \(total) min")
+                    }
+                    .font(FAMFont.body(13, .bold))
+                    .foregroundStyle(FAMColor.ink)
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .background(FAMColor.copper, in: Capsule())
                 }
-                .font(FAMFont.body(13, .bold))
-                .foregroundStyle(FAMColor.ink)
-                .frame(maxWidth: .infinity, minHeight: 38)
-                .background(FAMColor.copper, in: Capsule())
+                .buttonStyle(.press)
             }
-            .buttonStyle(.press)
             followButton
         }
         .padding(.top, 4)
@@ -286,13 +353,13 @@ struct CategoryPanel: View {
     }
 
     private var followButton: some View {
-        let on = mixes.follows(node)
+        let on = mixes.follows(list)
         return Button {
             guard mixes.categories?.saved == true else { return }
             guard !following else { return }
             following = true
             // Following on the tap (§642); refused, it flips back.
-            Task { _ = await mixes.toggleFollow(node); following = false }
+            Task { _ = await mixes.toggleFollow(list); following = false }
         } label: {
             Text(on ? "Following" : "Follow")
                 .font(FAMFont.body(12, .bold))
@@ -321,21 +388,20 @@ struct ExplicitBadge: View {
     }
 }
 
-// MARK: - Explore | Playlists (§550, §691)
+// MARK: - Playlists | Explore (§550, §995)
 
 /// Two equal tabs under the wordmark, a copper rule under the one that is
-/// on, as Groups | Messages (`.pf-tabs`, `showPlayfamTab`): **Explore** -
-/// today's stories, the trending ones first, filtered by a row of category
-/// chips - and **Playlists**, the listener's mixes. Explore is the first
-/// tab and the one an arrival opens on (§691, the owner's 11.24 mock).
+/// on, as Groups | Messages (`.pf-tabs`, `showPlayfamTab`): **Playlists** -
+/// scores, stocks and the listener's mixes - and **Explore**. Playlists is
+/// the first page and the one an arrival opens on (§995).
 struct PlayfamTabs: View {
     let tab: PlayfamTab
     let pick: (PlayfamTab) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
-            button(.categories, "Explore")
             button(.mixes, "Playlists")
+            button(.categories, "Explore")
         }
         // The hairline under both; the copper rule of the one on is drawn
         // over it (`margin-bottom:-1px`) - one rule that slides between
@@ -345,7 +411,7 @@ struct PlayfamTabs: View {
             Rectangle().fill(FAMColor.border).frame(height: 1)
         }
         .overlay(alignment: .bottom) {
-            SlidingRule(count: 2, index: tab == .categories ? 0 : 1, height: 2.5, duration: 0.24)
+            SlidingRule(count: 2, index: tab == .mixes ? 0 : 1, height: 2.5, duration: 0.24)
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 12)

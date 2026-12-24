@@ -171,13 +171,12 @@ struct NewMixView: View {
         }
     }
 
-    /// `cancelNewMix` → `openPlayFAM`: back on All, the list asked afresh.
+    /// `cancelNewMix` → `openPlayFAM`: the list asked afresh.
     private func cancel() {
         path.removeAll()
-        mixes.categoryState = CategoryState()
         // Back on Playlists, where New playlist is, and the tab looked at
         // (`closeMixPage` → `showPlayfamTab("mixes")`, §691).
-        mixes.arrived(playlists: true)
+        mixes.arrived()
         Task { await mixes.load() }
     }
 

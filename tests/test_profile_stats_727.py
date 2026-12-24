@@ -238,5 +238,5 @@ def test_signing_out_forgets_the_stats_and_playlists_opens_playlists():
     index = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                               "static", "index.html")).read()
     assert "resetProfileStats();" in index
-    assert "onclick=\"openPlayFAM(\\'mixes\\')\"" in index
+    assert "onclick=\"openPlayFAM()\"" in index
     assert "Pull down" not in index[index.index("function drawProfileStats"):][:3000]

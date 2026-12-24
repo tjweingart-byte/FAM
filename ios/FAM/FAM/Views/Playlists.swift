@@ -37,6 +37,17 @@ struct ExploreCard: View {
         let shape = RoundedRectangle(cornerRadius: 18)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 9) {
+                // Its place in the ten (§995, `.xp-rank`), before the
+                // picture; two figures wide, so the pictures line up.
+                if let rank = episode.rank, rank > 0 {
+                    Text("\(rank)")
+                        .font(FAMFont.heading(25, .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(FAMColor.copper)
+                        .fixedSize()
+                        .frame(minWidth: 30, alignment: .leading)
+                        .accessibilityLabel("Number \(rank)")
+                }
                 thumb
                 Text(kicker)
                     .font(FAMFont.mono(9.5))
@@ -98,6 +109,9 @@ struct ExploreCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(FAMColor.surface, in: shape)
         .overlay(shape.stroke(FAMColor.border))
+        // The whole card plays it (§995); its two buttons keep their own.
+        .contentShape(shape)
+        .onTapGesture(perform: play)
         .padding(.bottom, 12)
     }
 

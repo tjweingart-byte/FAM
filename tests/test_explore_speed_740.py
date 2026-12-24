@@ -276,7 +276,7 @@ def test_explore_is_asked_for_once_the_dailyfam_page_has_drawn():
 def test_all_shares_one_request_and_keeps_its_answer_for_this_account():
     ask = _fn("askExploreAll")
     assert "if(exploreAsking && exploreAskingWho === who) return exploreAsking;" in ask
-    assert 'rememberLateRow("famLastExplore"' in ask
+    assert 'rememberLateRow("famLastRanked"' in ask
     # Screened for whoever asked: an answer that lands after a change of
     # account is neither drawn nor kept as the next one's.
     assert ask.index('if(who !== (AUTH.user_id || "")) throw') < ask.index("exploreKept = {")
@@ -290,8 +290,8 @@ def test_a_kept_answer_is_drawn_on_the_arrivals_frame_and_replaced_only_if_it_di
     assert kept.index("drawCategoryPanel();") < kept.index("askExploreAll()")
     assert "catPage.loading = false;" in kept and "catPanelIdle(el);" in kept
     assert "if(changed) drawCategoryPanel();" in kept
-    # Only All is kept: a category's page is asked for as before.
-    assert "var kept = node ? null : keptExploreAll();" in load
+    # Only Most Played is kept: any other list is asked for as before.
+    assert "var kept = list ? null : keptExploreAll();" in load
 
 
 def test_a_kept_copy_is_never_drawn_old_and_ages_with_the_clock():
@@ -304,7 +304,7 @@ def test_a_kept_copy_is_never_drawn_old_and_ages_with_the_clock():
 
 def test_the_kept_copy_leaves_with_the_listener():
     forget = _fn("forgetOfflineCopies")
-    assert 'localStorage.removeItem("famLastExplore")' in forget
+    assert 'localStorage.removeItem("famLastRanked")' in forget
     assert "exploreKept = null;" in forget and "exploreAheadAsked = false;" in forget
     assert "exploreAsking = null;" in forget
 
@@ -320,15 +320,15 @@ def test_the_iphone_warms_explore_and_draws_it_as_last_answered():
     # Build 18 (§782): `warm()` - the playlists, then the categories, then
     # All, one after the other - became three reads asked at once beside the
     # feed, and All is asked with its bytes so the device keeps it too.
-    warm = mixes.split("func warmExploreAll() async -> Bool {", 1)[1].split("\n    }\n", 1)[0]
-    assert "api.categoryEpisodesKeeping(FAMAPI.exploreAll)" in warm and "keepExploreAll(read.0" in warm
+    warm = mixes.split("func warmMostPlayed() async -> Bool {", 1)[1].split("\n    }\n", 1)[0]
+    assert "api.exploreListKeeping(FAMAPI.mostPlayed)" in warm and "keepMostPlayed(read.0" in warm
     reset = mixes.split("func reset() {", 1)[1].split("\n    }\n", 1)[0]
-    assert "exploreAll = nil" in reset and "resets += 1" in reset
+    assert "mostPlayed = nil" in reset and "resets += 1" in reset
     assert "static let exploreKeptFor: TimeInterval = 6 * 3600" in mixes
     load = panel.split("private func load() async {", 1)[1].split("\n    }\n", 1)[0]
-    assert "let kept = mixes.keptExploreAll" in load
-    assert load.index("mixes.keptExploreAll") < load.index("model.api.categoryEpisodesKeeping(wanted)")
-    assert "mixes.keepExploreAll(answer, bytes: read.1, asked: account)" in load
+    assert "let kept = mixes.keptMostPlayed" in load
+    assert load.index("mixes.keptMostPlayed") < load.index("model.api.exploreListKeeping(wanted)")
+    assert "mixes.keepMostPlayed(answer, bytes: read.1, asked: account)" in load
     assert "if asker != mixes.resets { return }" in load and "asker == resets" in warm
     assert "if page != nil && pageNode == wanted { return }" in load
 
@@ -371,12 +371,12 @@ def test_a_wipe_drops_the_filing_it_was_made_from(client):
 def test_blocking_or_reporting_drops_the_kept_explore():
     forget = _fn("forgetExploreAll")
     assert "exploreKept = null;" in forget and "exploreAsking = null;" in forget
-    assert 'localStorage.removeItem("famLastExplore")' in forget
+    assert 'localStorage.removeItem("famLastRanked")' in forget
     assert "forgetExploreAll();" in _fn("sendReport")
     block = _fn("blockPerson")
     assert block.index('toast("Blocked");') < block.index("forgetExploreAll();")
     social = (IOS / "Views" / "SocialParts.swift").read_text(encoding="utf-8")
-    assert "MixesModel.live?.forgetExploreAll()" in social
-    assert "model.mixes.forgetExploreAll()" in social
+    assert "MixesModel.live?.forgetMostPlayed()" in social
+    assert "model.mixes.forgetMostPlayed()" in social
     mixes = (IOS / "Mixes.swift").read_text(encoding="utf-8")
     assert "static weak var live: MixesModel?" in mixes and "Self.live = self" in mixes
