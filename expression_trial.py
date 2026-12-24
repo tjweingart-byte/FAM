@@ -354,10 +354,10 @@ def numbers(takes: list) -> dict:
 
 
 #: /admin's before and after (§983), each the same reading, packed as an
-#: episode is: `(the chain's own numbers or None for no chain, Opus's mode or
-#: "" for the one in use)`.
-FINISHES = {"now": (None, ""), "finished": ({}, ""), "warm": ({"warmth": 2.5}, ""),
-            "louder": ({"lufs": -14.0}, ""), "clear": ({}, "lowdelay")}
+#: episode is: `(the chain's own numbers or None for no chain, Opus's mode)`.
+#: "now" is how every episode sounded before, "clear" what they get.
+FINISHES = {"now": (None, "voip"), "finished": ({}, "voip"), "warm": ({"warmth": 2.5}, "lowdelay"),
+            "louder": ({"lufs": -14.0}, "lowdelay"), "clear": ({}, "lowdelay")}
 
 
 def _lufs(audio: bytes, rate: int) -> Optional[float]:

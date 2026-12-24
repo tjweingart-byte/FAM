@@ -89,9 +89,10 @@ def test_what_cannot_be_finished_plays_as_it_came(monkeypatch):
     assert finishing.Finish().clip(voice(1), RATE) == voice(1)
 
 
-def test_an_episode_is_untouched_until_it_is_switched_on(monkeypatch):
+def test_on_by_default_and_0_is_the_way_back(monkeypatch):
     now = config.Settings()
-    assert (now.voice_finish, now.finish_lufs, now.audio_opus_mode) == (False, -16.0, "voip")
+    assert (now.voice_finish, now.finish_lufs, now.audio_opus_mode) == (True, -16.0, "clear")
+    assert now.finish_warmth_db == 0
     plain, before = speak(monkeypatch, voice_finish=False)
     monkeypatch.setattr(finishing, "Finish", lambda: pytest.fail("finished while off"))
     assert speak(monkeypatch, voice_finish=False)[0] == plain and before.finish is None
@@ -99,7 +100,7 @@ def test_an_episode_is_untouched_until_it_is_switched_on(monkeypatch):
 
 @pytest.mark.parametrize("seams_on", [False, True])
 def test_a_real_episode_is_finished_and_its_captions_do_not_move(monkeypatch, seams_on):
-    plain, before = speak(monkeypatch, on=seams_on)
+    plain, before = speak(monkeypatch, on=seams_on, voice_finish=False)
     done, stats = speak(monkeypatch, on=seams_on, voice_finish=True)
     assert len(done) == len(plain) and stats.starts == before.starts
     assert abs(lufs(done) + 16) < 1

@@ -352,9 +352,9 @@ kept episodes would replay in another voice. A new recording is a new voice.
 settings by category, not voices. It is worth building only once the first
 recording has been heard and is not enough.
 
-## Packet 8: the finish, built, switched off (§983)
+## Packet 8: the finish, on (§983)
 
-`VOICE_FINISH=1` puts every clip through rumble cut below 70 Hz, light 2:1 compression and one loudness, -16 LUFS. It runs clip
+`VOICE_FINISH` (1; 0 is the way back) puts every clip through rumble cut below 70 Hz, light 2:1 compression and one loudness, -16 LUFS. It runs clip
 by clip, so a tap still streams, and no clip changes length. Four episodes in the
 built-in voice:
 
@@ -368,7 +368,7 @@ The meter agrees with ffmpeg's to 0.02 LUFS.
 
 **Found: storing an episode dulls it.** Opus's speech mode, used since §237, hands
 back 4 to 8 kHz 3 to 7 dB quieter: "s", "t", "f". More bitrate does not fix it (the
-same at 48 kbps). `AUDIO_OPUS_MODE=clear` keeps that band within half a dB for about
+same at 48 kbps). `AUDIO_OPUS_MODE=clear`, now the default, keeps that band within half a dB for about
 a tenth more bytes. The plan guessed the voice itself was thin; part of it is this.
 
 **To hear:** /admin's Finish card, one reading five ways. **Heard, 24
@@ -418,7 +418,7 @@ few minutes of the voice worker.
 - **Packet 4**: built, see above.
 - **Packet 5**: the page is built and the settings measured, see above.
 - **Packet 6**: on, see above.
-- **Packet 8**: built, see above.
+- **Packet 8**: on, see above.
 - **Packet 7**: ready to record, see above. **No reference has a rights record in
   this repository**, so the written permission comes first.
 - **Packet 9**: nothing to do if 1.2x was a personal choice.

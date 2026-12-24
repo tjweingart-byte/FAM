@@ -58941,7 +58941,7 @@ lawyer to read.
 Packet 8 of the voice plan. The owner skipped Packet 7's recording for now ("Skip
 to Packet 8"); what §982 built for it stays.
 
-**The chain** (`finishing.py`, `VOICE_FINISH`, off): high-pass, low shelf, 2:1
+**The chain** (`finishing.py`, `VOICE_FINISH`): high-pass, low shelf, 2:1
 compression, loudness, ceiling, on each clip as it is voiced. Loudness is a whole
 episode's number and a tap streams, so the gain is what puts the episode *so far*
 on the target and moves only between clips. Four episodes went from -17.3 to -18.0
@@ -58955,8 +58955,8 @@ asked, 4 to 8 kHz came back 3 to 7 dB down (`application=voip`, §237 and §242)
 24 kbps and still at 48; `audio` mode the same until 64. `lowdelay` holds the band
 within half a dB at 24 kbps for about 10% more bytes. `AUDIO_OPUS_MODE=clear` uses
 it for kept and streamed audio alike; the packets are ordinary Opus and the
-pre-skip already travels in the header. Off: at this bitrate it could trade dull
-for grainy, which only an ear can say. PCM clients never had the loss on a first
+pre-skip already travels in the header. At this bitrate it could trade dull for
+grainy, which only an ear can say. PCM clients never had the loss on a first
 play, only on replays.
 
 Heard on /admin's Finish card: one reading, five ways, each packed as an episode is.
@@ -58965,7 +58965,9 @@ Tests: `tests/test_finishing_983.py`.
 
 **The owner chose the fourth of four clips** ("clip 4 sounds best"): finished,
 `clear`, no added warmth. `FINISH_WARMTH_DB` is 0; the figures above had 2.5 and
-move by less than 0.1 LUFS without it.
+move by less than 0.1 LUFS without it. Then "Open it switched on": both are the
+default, `VOICE_FINISH=0` and `AUDIO_OPUS_MODE=voip` the way back. Episodes
+already kept are not voiced or packed again.
 
 **Not verified:** one reading, in the built-in voice only. A real
 browser played `clear` live and as a replay, sample for sample

@@ -1077,7 +1077,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     <section class="card section" id="finishCard">
       <h2>Finish</h2>
-      <p class="sub">The last touch on every episode: rumble cut, loud syllables eased and every episode brought to one loudness. The same reading is played five ways, packed as an episode is, so the sound is the only difference. "Packed clearer" keeps more of the s and t sounds that storing an episode dulls (<code>AUDIO_OPUS_MODE</code>). <b>Nothing here changes what listeners hear</b>: <code>VOICE_FINISH</code> turns the finish on. Listen on a phone, beside another audio app at the same volume, and once in headphones for anything muddy.</p>
+      <p class="sub">The last touch on every episode: rumble cut, loud syllables eased and every episode brought to one loudness. The same reading is played five ways, packed as an episode is, so the sound is the only difference. "Packed clearer" keeps more of the s and t sounds that storing an episode dulls (<code>AUDIO_OPUS_MODE</code>). <b>Nothing here changes what listeners hear</b>: <code>VOICE_FINISH=0</code> turns the finish off. Listen on a phone, beside another audio app at the same volume, and once in headphones for anything muddy.</p>
       <form id="finishForm" class="feelform">
         <label>Voice <select id="finishVoice"></select></label>
         <label>Words <select id="finishWords"></select></label>
@@ -4367,11 +4367,11 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   // voice's, so each is the same performance.
   $("finishForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var ways = [["now", "As it is now"], ["finished", "Finished"], ["clear", "Finished, and packed clearer"], ["warm", "Finished, warmer"], ["louder", "Finished, louder"]]
+    var ways = [["now", "As it was"], ["finished", "Finished"], ["clear", "What listeners hear: finished, packed clearer"], ["warm", "Finished, warmer"], ["louder", "Finished, louder"]]
       .map(function (w) { return { id: w[0], label: w[1] }; });
     var draw = function () {
       $("finishOut").innerHTML = ways.map(function (w) {
-        return '<div class="way' + (w.id === "now" ? ' today' : '') + '"><b>' + esc(w.label) + '</b>' +
+        return '<div class="way' + (w.id === "clear" ? ' today' : '') + '"><b>' + esc(w.label) + '</b>' +
           (w.error ? '<br><span class="err">' + esc(w.error) + '</span>' : w.audio ? '<br><span class="faint">loudness ' + esc(w.lufs) + ' LUFS</span><audio controls src="' + esc(w.audio) + '"></audio>' : '<br><span class="faint">' + (w.asked ? 'speaking…' : 'waiting') + '</span>') + '</div>';
       }).join("");
     };

@@ -1927,9 +1927,10 @@ class Settings:
     # has had; it came back 3 to 7 dB quieter between 4 and 8 kHz, where "s",
     # "t" and "f" live, at 24 and at 48 kbps alike. `clear` (libopus's
     # `lowdelay`) keeps that band at about a tenth more bytes. The packets are
-    # ordinary Opus either way. **`voip` until the owner has heard both.**
+    # ordinary Opus either way. `clear` since the owner heard
+    # both (2026-12-24); episodes already kept stay as they were packed.
     audio_opus_mode: str = field(
-        default_factory=lambda: os.environ.get("AUDIO_OPUS_MODE", "voip").strip().lower() or "voip")
+        default_factory=lambda: os.environ.get("AUDIO_OPUS_MODE", "clear").strip().lower() or "clear")
     # §242: send Opus to a client that asks for it (`/api/audio?fmt=opus`),
     # at AUDIO_OPUS_BITRATE - about a sixteenth of raw PCM's bytes. A kept
     # Opus episode is passed through as stored; anything else is encoded as it
@@ -2812,9 +2813,10 @@ class Settings:
     # and the episode brought to `FINISH_LUFS` with peaks under
     # `FINISH_PEAK_DB`: -2, since Opus adds 1 to 2 dB back when it packs an
     # episode, and what is heard must not reach 0. -16 LUFS is what
-    # Apple asks of a podcast; four takes measured about -17.8 without it. **Off until the owner has heard it.**
+    # Apple asks of a podcast; four takes measured about -17.8 without it. On since
+    # the owner heard it (2026-12-24); 0 plays the voice as it comes.
     voice_finish: bool = field(
-        default_factory=lambda: os.environ.get("VOICE_FINISH", "0")
+        default_factory=lambda: os.environ.get("VOICE_FINISH", "1")
         in ("1", "true", "True"))
     finish_highpass_hz: float = field(
         default_factory=lambda: _env_float("FINISH_HIGHPASS_HZ", 70.0))
