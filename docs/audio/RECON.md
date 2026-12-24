@@ -80,8 +80,8 @@ database or the owner). Nobody listened to anything for this.
 | Tagged sections, not JSON | `STRUCTURED_FORMAT=tags` (§930) | Built, off: waits for the examples |
 | Normaliser | `spoken_text.py`, `pronunciation.py`: about 1,800 respellings | On; what it still misread is fixed here, on since §995 (below) |
 | Provider interface | `tts.TTSEngine`; `remote_voice.py` is one | On |
-| Chunks of 2-3 sentences | `VOICE_CHUNKING=thought` (§975) | Built, off, unheard |
-| Trims, pauses, fades | `VOICE_SEAMS=1` (§976) | Built, off, unheard |
+| Chunks of 2-3 sentences | `VOICE_CHUNKING=thought` (§975) | On since §997, chosen by ear |
+| Trims, pauses, fades | `VOICE_SEAMS=1` (§976) | On since §993 |
 | Two takes, choose the closest | `VOICE_GATE=ahead` (§978): a second take only when the first is off. 95% of takes in range for 36% more voicing, where two of everything costs 110% more | Built, off, unheard |
 | Transcript check | `voice_worker/transcribe.py`, Whisper on the same card | Built, not in the image |
 | -16 LUFS mastering | **Nothing measures or sets LUFS** | Not built. An episode streams as it is made, so its loudness cannot be known before it plays: this needs a level per voice, not a master per episode |

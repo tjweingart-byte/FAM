@@ -39,6 +39,14 @@ from tests.test_pipeline import FakeGenerator
 ENGINE = DebugEngine()
 
 
+@pytest.fixture(autouse=True)
+def a_sentence_at_a_time(monkeypatch):
+    """The two paths are compared cut the way legacy cuts. Production sends a
+    thought at a time since §997: `test_voice_chunking_975` holds that one."""
+    monkeypatch.setattr(pipeline_module, "settings", dataclasses.replace(
+        pipeline_module.settings, voice_chunking="sentence"))
+
+
 async def _close(pump, budget: float = 0.5) -> float:
     """Close a pump without inheriting legacy's hang. Returns seconds taken.
 

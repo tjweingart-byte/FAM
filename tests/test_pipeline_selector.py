@@ -42,8 +42,10 @@ def flag(monkeypatch):
     one that keeps `__post_init__` validation in play.
     """
     def choose(value=None):
-        replaced = (settings if value is None
-                    else dataclasses.replace(settings, streaming_pipeline=value))
+        # Cut the way legacy cuts, so only the path differs (§997).
+        cut = dataclasses.replace(settings, voice_chunking="sentence")
+        replaced = (cut if value is None
+                    else dataclasses.replace(cut, streaming_pipeline=value))
         monkeypatch.setattr(pipeline_module, "settings", replaced)
         return replaced
     return choose

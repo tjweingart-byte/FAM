@@ -171,7 +171,7 @@ def test_a_kept_script_keeps_its_section_starts(monkeypatch, tmp_path, kind):
     def opens():
         return [i for i, s in enumerate(P._with_sections(store, "k", plain)) if starts_section(s)]
 
-    monkeypatch.setattr(P, "settings", dataclasses.replace(P.settings, voice_seams=False))
+    monkeypatch.setattr(P, "settings", dataclasses.replace(P.settings, voice_seams=False, voice_chunking="sentence"))
     assert opens() == []                                # off: exactly as before
     monkeypatch.setattr(P, "settings", dataclasses.replace(P.settings, voice_seams=True))
     assert opens() == [1, 3]

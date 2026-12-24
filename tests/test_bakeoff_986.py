@@ -264,7 +264,10 @@ def test_fams_voice_goes_through_the_path_an_episode_takes(monkeypatch):
     said = {}
     for arm in fam_voice.ARMS:
         engine = _Voice()
-        take = fam_voice.Fam(arm, engine).speak(item)
+        # A0 is as served, a thought at a time since §997; held here to the old
+        # cut, so that fewer calls still shows A1's switches are really on.
+        with corpus.switched(**({"voice_chunking": "sentence"} if arm == "A0" else {})):
+            take = fam_voice.Fam(arm, engine).speak(item)
         assert not take.error, take.error
         assert {v for _, v in engine.asked} == {"sinco-aussie"}
         assert take.seconds > 20 and take.first_ms > 0 and take.arrivals

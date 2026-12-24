@@ -372,7 +372,8 @@ def test_the_gate_hands_on_where_a_section_starts(monkeypatch):
         read = reader.feed(json.dumps(doc)) + reader.finish()
         return [sg.starts_section(sg._gate(s, _plan())) for s in read]
 
-    monkeypatch.setattr(sg, "settings", dataclasses.replace(config.settings, voice_seams=False))
+    monkeypatch.setattr(sg, "settings", dataclasses.replace(
+        config.settings, voice_seams=False, voice_chunking="sentence"))
     assert opens() == [False] * 5                     # the old joins, unchanged
     for on in (dict(voice_seams=True), dict(voice_seams=False, voice_chunking="thought")):
         monkeypatch.setattr(sg, "settings", dataclasses.replace(config.settings, **on))

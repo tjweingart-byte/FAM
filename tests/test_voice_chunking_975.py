@@ -38,19 +38,20 @@ def use(monkeypatch, mode: str) -> None:
 # --- the setting -------------------------------------------------------------
 
 @pytest.mark.parametrize("given,used", [
-    ("", "sentence"), ("sentence", "sentence"), (" Thought ", "thought"),
-    ("joined", "joined"), ("typo", "sentence")])
+    ("", "thought"), ("sentence", "sentence"), (" Thought ", "thought"),
+    ("joined", "joined"), ("typo", "thought")])
 def test_the_setting_and_its_default(monkeypatch, given, used):
     from config import Settings
 
     monkeypatch.setenv("VOICE_CHUNKING", given)
     assert Settings().voice_chunking == used
     monkeypatch.delenv("VOICE_CHUNKING")
-    assert Settings().voice_chunking == "sentence"
-    assert "\nVOICE_CHUNKING=sentence\n" in (ROOT / ".env.example").read_text()
+    assert Settings().voice_chunking == "thought"          # §997
+    assert "\nVOICE_CHUNKING=thought\n" in (ROOT / ".env.example").read_text()
 
 
-def test_by_default_the_clock_is_the_one_it_was(monkeypatch):
+def test_a_sentence_at_a_time_the_clock_is_the_one_it_was(monkeypatch):
+    use(monkeypatch, "sentence")
     stats = GenerationStats()
     stats.started_at -= 20.0
     stats.first_audio_at = 18.0
@@ -186,6 +187,34 @@ def test_every_sentence_is_said_once_in_order(monkeypatch, ahead):
     assert stats.script == script and " ".join(calls) == " ".join(script)
     assert calls[-1] == "It ends here."
     assert (len(calls[0]) > 200) is ahead           # a whole lede when nobody waits
+
+
+def test_a_last_sentence_with_time_to_spare_is_said(monkeypatch):
+    """§997: the planned speed is the one that fills the time exactly, so a gap
+    counted for every sentence of a take put the last one over. It was dropped
+    with six seconds to go."""
+    from speech_assembly import AssembledChunk
+    from tts import DebugEngine
+
+    use(monkeypatch, "thought")
+    parts = [" ".join(["word"] * n) + "." for n in (5, 19, 15, 5)]
+    stats = GenerationStats()
+    pace = PaceController(target_seconds=60, total_words=120)
+    pace.spoken_words = 76
+    pace.emitted_bytes = int(38.0 * 24000) * 2
+
+    class Voice(DebugEngine):
+        async def synth(self, text, wpm, voice=None, **_):
+            return await DebugEngine.synth(self, text, 160.0)
+
+    async def say():
+        pipe = P.PodcastPipeline(generator=None, engine=Voice(), cache=None)
+        chunk = AssembledChunk(text=" ".join(parts), parts=parts, words=44, index=3,
+                               reason="a thought")
+        return [c async for c in pipe._speak_chunk(chunk, pace, stats)]
+
+    asyncio.run(say())
+    assert stats.script == parts and not stats.truncated
 
 
 @pytest.mark.parametrize("minutes", [1, 3, 5])
