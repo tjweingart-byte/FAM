@@ -60,6 +60,16 @@ def test_every_voice_is_sent_the_same_words_with_no_figure_or_symbol():
         assert not re.search(r"[\d$%&]", corpus.spoken(item)), item["id"]
 
 
+def test_the_switches_reach_settings_held_from_before_config_was_reloaded(monkeypatch):
+    """What CI met and one machine did not: another test had reloaded `config`,
+    so the settings everything held were of a class it no longer named."""
+    import config
+
+    monkeypatch.setattr(config, "Settings", type("Settings", (), {"__module__": "config"}))
+    with corpus.switched(voice_chunking="thought"):
+        assert config.settings.voice_chunking == "thought"
+
+
 def test_a_figure_left_over_is_refused_not_sent(monkeypatch):
     import spoken_text
 

@@ -51,12 +51,13 @@ def switched(**flags):
     environment: nothing the server reads is touched."""
     import sys
 
-    import config
-
     # Every module keeps the settings it imported. One missed here would be an
-    # arm that says it has the packets on and does not.
+    # arm that says it has the packets on and does not. By name: once `config`
+    # has been reloaded, the settings held from before are of another class
+    # with the same one, and were passed over (CI, §992).
     held = {id(s): s for m in list(sys.modules.values())
-            if type(s := getattr(m, "settings", None)) is config.Settings}.values()
+            if (type(s := getattr(m, "settings", None)).__module__, type(s).__name__)
+            == ("config", "Settings")}.values()
     before = [(s, k, getattr(s, k)) for s in held for k in flags]
     try:
         for s, k, _ in before:
