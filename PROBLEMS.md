@@ -59487,7 +59487,20 @@ Tests: `test_voice_speed_925.py`, `test_voice_seams_976.py`, `test_voice_pace_98
 made by `seams.py`. Nobody has heard a real episode with both on, nor Tom, Filip or
 Arthur by name at 1.12. The rates after are estimates.
 
-## 994. Labels unsaid and figures said right, on (2026-12-24)
+## 994. The bake-off's recordings leave production in pieces (2026-12-24)
+
+Checked before the owner was sent to Render's shell. `ship` built one zip in
+memory, copied it to hand it to the bucket, and again to send it: some 900 MB of
+takes for `--runs 3`, three times over, on the 2 GB machine that serves
+listeners. Now 40 MB at a time, a link each. The instructions ask for one reading
+of everything first (`--runs 1`); the panel only hears the first.
+
+**Not verified:** nothing has been shipped from production yet. `make` itself
+still uses that machine's processor for the finish, so the quiet hour stands.
+
+Tests: `tests/test_bakeoff_986.py`.
+
+## 995. Labels unsaid and figures said right, on (2026-12-24)
 
 Offered the three voice switches still off, the owner said "Yes, prepare it" to the
 first: `VOICE_SPEAKABLE_TEXT` (§974, §985) is on by default, `=0` the way back.
@@ -59507,3 +59520,9 @@ Two tests of §925 pinned "December twelve"; they now say "twelfth".
 
 **Not verified:** nobody has heard it. No label was found in those scripts, so that
 half has run only on made-up ones.
+
+**Found on the way, not fixed here:** `score_guard` lets a result's own date and
+start time vouch for a score. "beat Dallas Cowboys 36 to 10 on Saturday 19 December
+at 19:31 EST" allows 31-10 and 36-19. `test_league_scoreboard_883.py` uses the real
+clock, so it fails in the 31st minute of any hour, as it did in this change's full
+check. §951 settled this for a live game's clock, not for a finished game's date.

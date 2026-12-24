@@ -754,12 +754,12 @@ _VULGAR = re.compile(r"(?<![\d½¼¾⅓⅔])([½¼¾⅓⅔])(\s*%)?")
 _MIXED_APART = re.compile(r"(?<=\d)\s(?=[½¼¾⅓⅔])")
 #: A race or a lap: "1:27.4", said "one twenty-seven.four".
 _LAP = re.compile(r"(?<![\d:])(\d{1,2}):([0-5]\d)\.(\d{1,3})(?!\d)")
-#: A marathon or a flight: "2:01:09", said "two oh one:nine" (§994).
+#: A marathon or a flight: "2:01:09", said "two oh one:nine" (§995).
 _DURATION = re.compile(r"(?<![\d:])(\d{1,2}):([0-5]\d):([0-5]\d)(?![\d:]|\.\d)")
-#: "US$5", said "USfive dollars" (§994). Other dollars keep their letter: whose
+#: "US$5", said "USfive dollars" (§995). Other dollars keep their letter: whose
 #: they are matters, and dropping it would say something untrue.
 _US_DOLLARS = re.compile(r"\bUS\$(?=\s?\d)")
-#: "a .45 caliber pistol" is "forty-five", not "point four five" (§994).
+#: "a .45 caliber pistol" is "forty-five", not "point four five" (§995).
 _CALIBER = re.compile(r"(?<![\w.])\.(22|25|32|38|40|44|45|50)(?=[- ](?:caliber|calibre|rifle|pistol"
                       r"|handgun|revolver|Magnum|magnum|rounds?|bullets?|cartridges?|gun)\b)")
 _LETTER_PAIR = re.compile(r"\b([A-Z])/([A-Z])\b")

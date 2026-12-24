@@ -2,7 +2,7 @@
 
 A script's own label is never said, a record is read as a record, and what
 the voice was sent is kept beside the audio. The first two are behind
-`VOICE_SPEAKABLE_TEXT`, on since §994.
+`VOICE_SPEAKABLE_TEXT`, on since §995.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def off(monkeypatch):
 
 
 def test_it_is_on_copied_where_settings_are_and_0_is_the_way_back(off):
-    assert config.Settings().speakable_text is True       # §994
+    assert config.Settings().speakable_text is True       # §995
     assert "\nVOICE_SPEAKABLE_TEXT=1\n" in Path(".env.example").read_text()
     assert T.speakable("They are 5-9.") == "They are five to nine."
 

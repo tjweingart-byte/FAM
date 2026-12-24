@@ -100,7 +100,7 @@ cannot sit far from their own middle, and short takes vary more by nature.
 The pitch range did not change with the cut. This supports testing Packet 2;
 it does not settle it. Other settings were not run (Packet 5).
 
-## Packet 1: on since 24 December (§974, §994)
+## Packet 1: on since 24 December (§974, §995)
 
 `VOICE_SPEAKABLE_TEXT` (1; 0 is the way back) does two things. A script's part name typed as a
 sentence is not said, captioned or kept ("Angle: Dallas is back." keeps its

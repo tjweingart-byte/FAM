@@ -11,7 +11,8 @@ database or the owner). Nobody listened to anything for this.
 
 > **Since then, on `Main` (24 December):** scripts are written for the ear, on
 > (§980, §981); every episode is finished to -16 LUFS and packed clearer, on
-> (§983); a new voice's recording can be tried on /admin (§982). So "nothing
+> (§983); joins are made on purpose and three voices are 12% quicker, on (§993), so
+> Packet 3 below is no longer off; a new voice's recording can be tried on /admin (§982). So "nothing
 > measures or sets LUFS" and D7 below are as they were on 22 December. The trials
 > on this branch (§988, §989, §992) were run on the writing before that.
 
@@ -77,7 +78,7 @@ database or the owner). Nobody listened to anything for this.
 | Gold set and blind judging | `tools/editor_eval.py`: 50 frozen questions, paired, Opus blind | Built; costs $5-9 a comparison |
 | Standing room | Mclovin's nightly review; `tools/drop_off.py`, `tools/editor_trial.py` | Partly |
 | Tagged sections, not JSON | `STRUCTURED_FORMAT=tags` (§930) | Built, off: waits for the examples |
-| Normaliser | `spoken_text.py`, `pronunciation.py`: about 1,800 respellings | On; what it still misread is fixed here, on since §994 (below) |
+| Normaliser | `spoken_text.py`, `pronunciation.py`: about 1,800 respellings | On; what it still misread is fixed here, on since §995 (below) |
 | Provider interface | `tts.TTSEngine`; `remote_voice.py` is one | On |
 | Chunks of 2-3 sentences | `VOICE_CHUNKING=thought` (§975) | Built, off, unheard |
 | Trims, pauses, fades | `VOICE_SEAMS=1` (§976) | Built, off, unheard |
@@ -114,7 +115,7 @@ every episode is written to, so they are measured first.
   code that owns them. The hosted prices are the plan's and were not re-checked.
 - The plan's normaliser examples were run through `spoken_text.py`. Most were
   already right. These were not, and are now, **behind `VOICE_SPEAKABLE_TEXT`,
-  on since §994**:
+  on since §995**:
 
 | Written | Said today | With the switch |
 |---|---|---|

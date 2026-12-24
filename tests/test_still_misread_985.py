@@ -2,7 +2,7 @@
 
 The audio plan of 2026-12-22 asked for a normaliser. One exists
 (`spoken_text.py`); these are the shapes in the plan, and beside it, that it
-got wrong. All behind `VOICE_SPEAKABLE_TEXT`, on since §994.
+got wrong. All behind `VOICE_SPEAKABLE_TEXT`, on since §995.
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ RIGHT = [
     ("CO2 fell", "C O two fell"),
     ("Apple (NASDAQ: AAPL) rose.", "Apple rose."),
     ("MSFT rose.", "Microsoft rose."),
-    # Found by trying to break it before it was switched on (§994).
+    # Found by trying to break it before it was switched on (§995).
     ("a .45 caliber pistol", "a forty-five caliber pistol"),
     ("a .22 rifle", "a twenty-two rifle"),
     ("It raised US$5 million.", "It raised five million dollars."),
