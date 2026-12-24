@@ -59000,3 +59000,30 @@ Tests: `tests/test_voice_pace_984.py`.
 **Not verified:** no FAM voice has been copied from a quicker recording; whether it
 still sounds like itself is for the ear. Clips sent to the owner were one public
 sample edited (pauses cut, stretched), not a new reading.
+
+## 985. Quicker voices and shorter pauses, on (2026-12-24)
+
+The owner heard four clips of one public sample and said "Clip 3 feels right"
+(pauses held to 0.30 s, then 1.12x), was shown what that means for each voice, and
+said "Yes, switch it on".
+
+**On:** `VOICE_SEAMS=1` by default (§976), and `voice_speed` 1.12 for tom, filip and
+arthur (measured 161, 162 and 175 words a minute, EPISODE_QUALITY_PLAN section 1a).
+ellie stays at 1.22 (1.12 more would pass the 1.35 clamp) and sinco as voiced: at 206
+it is the quickest, and the owner has already refused to have it changed. With
+`VOICE_SEAMS` on, section starts reach the voice, so the 0.50 s pause between parts
+(§931, §980) is heard on real episodes for the first time.
+
+**What it costs.** Episodes run about a sixth shorter in those three voices, words
+unchanged; the budgets still count 150 words a minute. A tap has less audio in hand:
+`tools/chunk_plan.py` with what a second of voicing buys cut by 1.2 gives 3 silences
+in 14 episodes instead of 2 at 2.7x, and 1 as before at 4.6x.
+
+/admin's Pace card now says "now" with both on, beside "as it was".
+
+Tests: `test_voice_speed_925.py`, `test_voice_seams_976.py`, `test_voice_pace_984.py`,
+`test_ear_rules_980.py`. Kept audio is not voiced again.
+
+**Not verified:** the clip was one voice, edited after the fact by cutting pauses, not
+made by `seams.py`. Nobody has heard a real episode with both on, nor Tom, Filip or
+Arthur by name at 1.12. The rates after are estimates.

@@ -34,12 +34,13 @@ def cfg(live):
     return base
 
 
-def test_it_ships_ellie_on_and_sinco_as_voiced():
-    """§973: the owner heard both (12.21) - ellie at 1.22 is on, sinco at
-    0.87 did not sound good and stays as voiced."""
+def test_it_ships_the_slower_voices_quicker_and_sinco_as_voiced():
+    """§973: ellie at 1.22 is on, sinco at 0.87 did not sound good and stays
+    as voiced. §985: the other three at 1.12, the clip the owner chose."""
     shipped = episode_length.config()
-    assert shipped["voice_speed"] == {"ellie-scottish": 1.22}
-    assert shipped["voice_speed_proposed"] == {"ellie-scottish": 1.22}
+    assert shipped["voice_speed"] == {"ellie-scottish": 1.22, "tom-south-african": 1.12,
+                                      "filip-english": 1.12, "arthur-english": 1.12}
+    assert shipped["voice_speed_proposed"] == shipped["voice_speed"]
     assert episode_length.voice_speed("ellie-scottish") == 1.22
     assert episode_length.voice_speed("remote:ellie-scottish") == 1.22
     assert episode_length.voice_speed("sinco-aussie") == 1.0

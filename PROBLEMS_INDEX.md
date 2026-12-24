@@ -975,3 +975,4 @@ and `limit` = Lines.
 | 58904 | 35 | 982. A new voice can be tried before it is a voice (2026-12-24) |
 | 58939 | 38 | 983. One finish for every episode, and storing one dulls it (2026-12-24) |
 | 58977 | 27 | 984. The voices feel slow at 1x (2026-12-24) |
+| 59004 | 27 | 985. Quicker voices and shorter pauses, on (2026-12-24) |

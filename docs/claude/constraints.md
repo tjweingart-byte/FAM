@@ -161,6 +161,7 @@
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
 <!-- rule:section-gap -->
+> **Current (PROBLEMS.md §985):** `VOICE_SEAMS=1` is the default since 2026-12-24, so the heard gaps are 0.30 s inside a section and 0.50 s before a new one, on every episode voiced from then. `VOICE_SEAMS=0` is the old delivery.
 > **Current (PROBLEMS.md §980):** the section start never reached the voice from the real writer: the last gate before the pipeline (`script_generator._gate`) dropped the mark, so `SECTION_GAP` has not been heard on any episode. It is handed on with `VOICE_SEAMS=1` or `VOICE_CHUNKING=thought`; with neither, today's sound (0.12 s everywhere) stands until the owner has heard the change.
 > **Current (PROBLEMS.md §976):** with `VOICE_SEAMS=1` (off until the owner has heard it) the gaps are what is *heard*: every clip is trimmed, levelled and faded (`seams.py`), then `SEAM_GAP` 0.30 s inside a section, `SEAM_SECTION_GAP` 0.50 s before a new one, 1.5 s after the last word. `SECTION_GAP` is not read. Section starts are stored with a script now (`cache.sections`), and used only with this or `VOICE_CHUNKING=thought`.
 > **Current (PROBLEMS.md §975):** with `VOICE_CHUNKING=thought` (off until the owner has compared them) a section is what one call to the voice holds, or takes of 200-350 characters when it is long. It still never crosses a section start, and on a tap the first sentence still goes alone so the first sound is no later.
@@ -2789,6 +2790,7 @@
   > Start listening gathers the picks into the button on the same frame
   > the wordmark's hand-off starts.
 <!-- rule:speed-pitch -->
+> **Current (PROBLEMS.md §985):** the owner finds the voices slow at 1x and chose shorter pauses at 1.12: tom, filip and arthur play at 1.12 beside ellie's 1.22; sinco, the quickest, as voiced. The player still starts at 1x.
 > **Current (PROBLEMS.md §925, §973):** a bank voice may have its own playback speed (`voice_speed` in `episode_length_config.json`, set only once the owner has heard it): the same WSOLA stretch, multiplied into the pace leveller's correction and applied once, clamped to 0.75-1.35. The listener's speed control is unchanged. Since 12.21 ellie plays at 1.22 (heard, "sounds great"); sinco was heard at 0.87, rejected, and stays as voiced - its episodes may run a little short, which the owner accepts.
 - **A speed change must not change the voice.** *(§95, `fam-audio.js`.)*
   `playbackRate` on a buffer source resamples, so 1.5x came back a fifth
