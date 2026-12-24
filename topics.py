@@ -156,6 +156,13 @@ MISSED_QUIET = 3 * 86400
 #: screen's three samples are the top of this same ranking.
 MOST_PLAYED_WINDOW = 24 * 3600
 
+#: **Explore's numbered lists** (§987, the owner's screen reorganization):
+#: how far back a listen counts, and how many places are numbered. The one
+#: window for all three - Most Played, friends, a category - and never wider
+#: than `CROWD_SPAN`, so they read the snapshot every crowd rail shares.
+RANKED_WINDOW = 7 * 86400
+RANKED_PLACES = 10
+
 #: **The crowd's listens are read once and shared** (§548). Every crowd rail
 #: - Most played (24 h), What you missed (3-7 days), the friends rail and the
 #: friends' faces (14 days) - is a window over the same plays and heard
@@ -177,7 +184,7 @@ CROWD_CHECK_SECONDS = 1.0
 #: How far back the snapshot reads: the widest crowd window. A read reaching
 #: further back than this (a tool, a test with an old clock) goes straight
 #: to the database, as every read used to.
-CROWD_SPAN = max(FRIENDS_WINDOW, MISSED_WINDOW, MOST_PLAYED_WINDOW)
+CROWD_SPAN = max(FRIENDS_WINDOW, MISSED_WINDOW, MOST_PLAYED_WINDOW, RANKED_WINDOW)
 
 _CROWD_LOCK = threading.Lock()
 #: database path -> how many crowd-changing writes this process has made.
@@ -6922,6 +6929,59 @@ def rank_most_played(
     rows = _crowd_tiles(tallies, known, exclude, episode_info, heard,
                         limit=limit)
     return [topic for topic, _entry in rows]
+
+
+def heard_tallies(store: EventStore, people: Optional[Iterable[str]] = None,
+                  now: Optional[float] = None) -> dict[str, _Tally]:
+    """Every episode heard in the last `RANKED_WINDOW`, by its normalised
+    question: who heard it, and how many times (`rule:heard-not-tapped`).
+    `people` keeps only those listeners; None is everybody."""
+    now = time.time() if now is None else now
+    since = now - RANKED_WINDOW
+    rows = store.listens_between(since, now + 1)
+    if people is not None:
+        people = {p for p in people if p}
+        rows = [r for r in rows if r[0] in people]
+    return _tally_listens(rows, known_topics(now), store.heard_since(since))
+
+
+def rank_heard(tallies: dict[str, _Tally], episodes: Iterable[dict]) -> list[dict]:
+    """The kept episodes somebody heard, most heard first (§987): Explore's
+    numbered lists, before they are cut to ten.
+
+    `episodes` are the shelf's rows (`app._file_shelf`: `query`, `title`,
+    `created`, `plays`, `current`), so what is ranked is what can be played,
+    at whatever length it was made.
+
+    Ordered by **how many people** heard it - one listener is one, however
+    often they replay it - then by total listens, then the newer story. An
+    episode is its question, so two lengths of one are one place (the copy a
+    new request would still be served, then the more played), and so are two
+    questions whose episodes carry the same title. **Nothing nobody heard is
+    here**: a short week is a short list. The same for everybody: what a
+    listener has already heard keeps its place."""
+    copies: dict[str, dict] = {}
+    best = lambda r: (bool(r.get("current")), r.get("plays") or 0,  # noqa: E731
+                      r.get("created") or 0.0)
+    for row in episodes:
+        norm = _norm_question(row.get("query") or "")
+        if norm not in tallies:
+            continue
+        if norm not in copies or best(row) > best(copies[norm]):
+            copies[norm] = row
+
+    def place(norm: str) -> tuple:
+        entry = tallies[norm]
+        return (-len(entry.users), -entry.listens,
+                -(copies[norm].get("created") or 0.0), norm)
+    out, titles = [], set()
+    for norm in sorted(copies, key=place):
+        title = (copies[norm].get("title") or "").casefold()
+        if title and title in titles:
+            continue
+        titles.add(title)
+        out.append(copies[norm])
+    return out
 
 
 def _ready_set(topics: Iterable[Topic], written=None) -> set[str]:

@@ -419,8 +419,9 @@ Browse surfaces
   under **Start here**, written ahead at every Trending slot so a card names
   its subject (`STARTUP_WRITE_AHEAD`, §174); `cold` is derived; startup plays never feed
   `popular_facets`; tiles claim no results or digits. [card-hook-startup]
-- **What you missed last week**: off the page §986 (cached episodes
-  others heard 3-7 days ago, unheard by you; no live-feed or top-up, §141). [missed-rail]
+- **What you missed last week**: off the page §986. [missed-rail]
+- **Explore's ten** (§987): most heard, 7 days; the rest
+  unnumbered. [ranked-lists]
 - **Heard, not tapped**: crowd rows and faces count 30s/30% (server
   clock) or a finish; people first. [heard-not-tapped]
 - Trending is chosen first, from its own edition, so it never

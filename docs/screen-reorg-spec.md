@@ -379,3 +379,6 @@ Update this table whenever Brady confirms or changes a decision. Do not edit sec
 | 2026-12-24 | 3.3 | Explore's listens list is called **"Most Played"**, not "Trending" | The owner |
 | 2026-12-24 | 3.3 | Today's Explore stays. Its top 10 are numbered; the ones after are still there, not numbered | The owner |
 | 2026-12-24 | D4 | No "Saved episodes" link. An unfinished episode is carried on from Recently listened in yourFAM (built in Phase 1, where Pick up goes) | The owner |
+| 2026-12-24 | D13 | Resolved: seven days (`topics.RANKED_WINDOW`), on the app's existing listen (30 seconds, or 30% of a shorter episode, or a finish), one per listener per story | Built in Phase 2 |
+| 2026-12-24 | D14 | Resolved: a story is a shared kept episode, known by its question; a tap replays that exact episode by its id | Built in Phase 2 |
+| 2026-12-24 | 7.2 | The news fallback is **not** built. It follows from the two answers above: a list called "Most Played" cannot number stories nobody played, and the unnumbered cards after the ten already carry the day's news first | Built in Phase 2; the owner to confirm |

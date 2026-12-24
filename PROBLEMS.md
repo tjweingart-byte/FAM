@@ -58951,3 +58951,42 @@ what replaced them or taken out with them.
 
 **Not verified here:** the Swift is compiled by the iOS workflow, not on this
 machine, and nobody has seen it on a phone.
+
+## 987. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24)
+
+Phase 2 of `docs/screen-reorg-spec.md`, started on the owner's word after
+phase 1 (§986). **Nothing on either app changes.** `/api/explore/ranked?list=`
+answers `most_played`, `friends` or any category: at most ten numbered
+episodes, and `more`, the unnumbered ones after them. The rule is
+`rule:ranked-lists`.
+
+**Not extended from "Most played episodes today", which the spec suggested
+where practical.** `topics.rank_most_played` asks the cache for each question
+at the browse length only, so an episode searched at three minutes could never
+place, and it is what the website's samples are chosen from. The lists instead
+join the week's heard listens to the filing Explore already keeps, which holds
+every kept episode at any length with its category.
+
+- **The filing left out what no category holds.** Right for a category's page,
+  wrong for Most Played, so those rows are kept beside it (`unplaced`).
+- **The filing reads the newest 1,000 episodes.** A week's favourite can be
+  older than all of them once more than that are kept, and would vanish without
+  a word. When the read comes back full, the most heard questions it left out
+  are looked up by their keys (`_ranked_shelf`).
+- **The filing can be ten minutes old**, so what a list is about to send is
+  checked against the cache once more.
+- **Counting a heavy week cost 0.14 s an ask** (25,000 listens, 1,000
+  episodes, on this machine), so everybody's listens are counted once a minute
+  and shared. Friends' are counted on each ask, over their own rows only.
+- `_explore_cards` is the tail of `/api/categories/episodes`, moved out so
+  both pages send the same card.
+
+**The spec's news fallback is not built**, and why is in its decision log.
+
+`python tools/explore_rankings.py` prints the lists with how many people and
+listens stand behind each place, for the check the spec asks for.
+
+Tests: `tests/test_ranked_lists_987.py`.
+
+**Not verified here:** no list has been read off production. This machine has
+no listeners, and the branch is not deployed.

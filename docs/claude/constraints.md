@@ -1375,8 +1375,39 @@
   floor: a pool of one cannot fill the row however it is shared out, so
   holding that story back would cost the personal rail its tile and still
   leave Trending short.
+<!-- rule:ranked-lists -->
+- **Explore's numbered lists are what people heard, in seven days** *(PROBLEMS.md
+  §987, the owner's screen reorganization, phase 2; `/api/explore/ranked`,
+  `topics.heard_tallies`, `topics.rank_heard`.)* Three kinds from one
+  endpoint: **Most Played** (the owner's name for it, 2026-12-24, so it is
+  never confused with Trending, the news), **What your friends are listening
+  to**, and one for each category the server knows.
+  * **Ranked by people**, on the existing listen (`rule:heard-not-tapped`):
+    one listener is one however often they replay; then total listens; then
+    the newer story. `RANKED_WINDOW` is the one window for all three.
+  * **Ten are numbered and never one more**, and **nothing is numbered that
+    nobody heard**. The spec's fallback, filling a short list from the day's
+    news, is not built: the owner named the list Most Played, and a story
+    nobody played is not that (`rule:two-crowd-rows`). What was asked for
+    instead ("the next ones after that should still be there, but not
+    numered") is `more`, `rank` 0: the eleventh on, then the rest of today's
+    Explore in its own order, Trending's stories first.
+  * **Friends' `more` is friends' only.** The heading is a claim about them.
+    Friends are `social.circle_of`, without anybody in private mode; which
+    friend, and how many people, never leave the server.
+  * **An episode is its question, at any length it was made**, from the
+    shared filing (`_filed_shelf`): two lengths are one place, follow-ups are
+    never there, and one no category holds is on Most Played alone. The crowd
+    rails still look only at the browse length; these do not.
+  * **Kept is enough; current is not asked.** It is a list of what was
+    played, so an episode past its clock stays while it can be replayed, by
+    its `episode` id (`rule:cache-week`). One a tap could not play is left
+    out.
+  * The same order for everybody: what a listener has heard keeps its place.
+    `rank_most_played` and `rank_friends` are untouched: the website's
+    samples and installed apps read them.
 <!-- rule:two-crowd-rows -->
-> **Current (PROBLEMS.md §986, the owner's screen reorganization):** "Most played episodes today" is off DailyFAM on both clients; Trending stays. The count behind it is kept: it returns as Explore's "Most Played" in a later phase.
+> **Current (PROBLEMS.md §986, the owner's screen reorganization):** "Most played episodes today" is off DailyFAM on both clients; Trending stays. The count behind it is kept for installed apps and the website's samples; Explore's "Most Played" (§987, `rule:ranked-lists`) is its own ranking, over seven days.
 > **Current (PROBLEMS.md §267):** a tap still researches from scratch and `why_now` is still never evidence; research now also searches the tapped story's own outlets beside the first rung (never waited for) and appends the provider's dated measurement (`stories.context_for`), never the composer's words, never read by EI.
 - **Two rows on myFAM, two questions, and they are not blended.** *(§90,
   `trending.py`, `TRENDING.md`.)* **"What FAM can't stop listening to"** is this

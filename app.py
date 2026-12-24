@@ -10026,7 +10026,7 @@ app.add_middleware(security_headers)
 COALESCED_READS = frozenset({
     "messages", "mixes", "mixes/fresh", "topics", "profile", "profile/stats", "circle",
     "friends", "friends/joined", "preferences", "categories", "categories/episodes",
-    "explore/live", "godeeper", "auth/me", "myfam", "saved", "voices", "consent",
+    "explore/live", "explore/ranked", "godeeper", "auth/me", "myfam", "saved", "voices", "consent",
     "invite", "waitlist/me", "live/now", "explore", "searches/trending",
 })
 #: (session, path, query, clock, client) -> the future of the one build running.
@@ -15634,6 +15634,9 @@ def _forget_filing() -> bool:
     with _CATEGORY_LOCK:
         _CATEGORY_MEMO.clear()
         _CATEGORY_MEMO["at"] = 0.0
+    with _RANKED_LOCK:
+        _RANKED_MEMO.clear()
+        _RANKED_MEMO["at"] = 0.0
     _HOOK_MEMO.update(store=None, lines={})
     return True
 
@@ -15664,16 +15667,30 @@ def _file_shelf(stores: tuple) -> list[dict]:
         return []
     started = time.monotonic()
     entries = store.recent(CATEGORY_SCAN)
-    mixed = _mix_counts()
     since = time.time() - FILED_SHELF_DAYS * 86400.0
     cold = _cold_buckets(entries)
+    # A follow-up is never a card: it presumes another episode was heard.
+    filed = _file_entries(e for e in entries if not _is_follow_up(e, cold))
+    filed = [row for row in filed if row["created"] >= since]
+    rows = [row for row in filed if row["node"]]
+    # What no category holds is on no category's page, and can still be the
+    # most played episode in FAM (`_ranked_shelf`, §987). `full`: the cache
+    # may hold more than was read.
+    _CATEGORY_MEMO.update(at=time.monotonic(), stores=stores, rows=rows,
+                          unplaced=[row for row in filed if not row["node"]],
+                          full=len(entries) >= CATEGORY_SCAN)
+    log.debug("filed %d kept episode(s) in %.0f ms", len(rows),
+              (time.monotonic() - started) * 1000)
+    return rows
+
+
+def _file_entries(entries) -> list[dict]:
+    """Cache rows (`cache.recent`) as the shelf holds them: titled, filed
+    under one category (`node` is "" when nothing places it) and counted."""
+    mixed = _mix_counts()
     rows = []
     for entry in entries:
         made = float(entry.get("created") or entry.get("sourced_at") or 0.0)
-        if made < since:
-            continue
-        if _is_follow_up(entry, cold):
-            continue  # never a card: it presumes another episode was heard
         query = entry.get("query") or ""
         title = episode_title.shown(entry.get("title") or "", query)
         if not title:
@@ -15681,8 +15698,6 @@ def _file_shelf(stores: tuple) -> list[dict]:
         node, chain, written = _filed_under_read(entry)
         if "category_node" not in entry and "category" not in entry:
             written = None  # not read with the row: its picture reads it
-        if not node:
-            continue
         plays = int(entry.get("plays") or 0)
         in_mixes = int(mixed.get(query, 0))
         sourced = float(entry.get("sourced_at") or made)
@@ -15714,9 +15729,6 @@ def _file_shelf(stores: tuple) -> list[dict]:
             "summary": entry.get("summary_raw"),  # unscrubbed; scrubbed when shown
             "written": written,
         })
-    _CATEGORY_MEMO.update(at=time.monotonic(), stores=stores, rows=rows)
-    log.debug("filed %d kept episode(s) in %.0f ms", len(rows),
-              (time.monotonic() - started) * 1000)
     return rows
 
 
@@ -16005,6 +16017,48 @@ async def follow_categories(req: CategoryFollowRequest, request: Request) -> dic
     return {"categories": list(prefs.categories)}
 
 
+async def _explore_cards(inside: list[dict], viewer: str, leading: dict,
+                         now: float) -> list[dict]:
+    """Filed rows as Explore's cards: the row, its one line, its reactions
+    and its picture. `leading` is `_trending_keys`' answer. What every page
+    of Explore sends (`/api/categories/episodes`, `/api/explore/ranked`)."""
+    episodes = [_category_row(row, now) for row in inside]
+    for episode in episodes:
+        episode["trending"] = bool(episode["key"]) and episode["key"] in leading
+    # What each row was read with (§740): its summary and its category, so
+    # neither its line nor its picture reads the cache again.
+    summaries = {row["key"]: row["summary"] for row in inside
+                 if row.get("key") and row.get("summary") is not None}
+    known = {(row["query"], as_minutes(row["minutes"])): (row["written"], row["key"])
+             for row in inside if row.get("written") is not None and row.get("key")}
+    # Off the event loop, as the other store reads here are.
+    await asyncio.to_thread(_hook_episodes, episodes, summaries)
+    # The numbers down a reel card's right side (the category's reel, as
+    # Explore's): vibes, likes and comments, and this listener's own thumb
+    # and vibe so the buttons open in the right state. A count is never
+    # worth a failed page.
+    try:
+        pairs = [(e["query"], e["minutes"]) for e in episodes]
+        counts = SOCIAL.episode_counts_many(pairs, viewer)
+        comments = SOCIAL.comment_counts_many(pairs)
+        for e, pair in zip(episodes, pairs):
+            c = counts.get(pair) or {}
+            e.update({"vibes": c.get("vibes", 0), "likes": c.get("likes", 0),
+                      "rating": c.get("rating", 0),
+                      "my_vibe": bool(c.get("vibed")),
+                      "comments": comments.get(pair, 0)})
+    except Exception:  # noqa: BLE001
+        log.exception("could not count a category page's reactions")
+    # The picture the player would draw for each (11.3 packet, the chips'
+    # hero and rows), as the A to Z catalogue's rows carry it: local reads
+    # only, "" when nothing is approved.
+    try:
+        await asyncio.to_thread(_picture_episodes, episodes, known)
+    except Exception:  # noqa: BLE001 - a picture is never worth a failed page
+        log.exception("could not picture a category's episodes")
+    return episodes
+
+
 @app.get("/api/categories/episodes")
 async def category_episodes(
     request: Request,
@@ -16070,43 +16124,151 @@ async def category_episodes(
         inside = _explore_order(inside, "" if everything else node, leading)
     if everything:
         inside = inside[:EXPLORE_ALL_LIMIT]
-    episodes = [_category_row(row, now) for row in inside]
-    for episode in episodes:
-        episode["trending"] = bool(episode["key"]) and episode["key"] in leading
-    # What each row was read with (§740): its summary and its category, so
-    # neither its line nor its picture reads the cache again.
-    summaries = {row["key"]: row["summary"] for row in inside
-                 if row.get("key") and row.get("summary") is not None}
-    known = {(row["query"], as_minutes(row["minutes"])): (row["written"], row["key"])
-             for row in inside if row.get("written") is not None and row.get("key")}
-    # Off the event loop, as the other store reads here are.
-    await asyncio.to_thread(_hook_episodes, episodes, summaries)
-    # The numbers down a reel card's right side (the category's reel, as
-    # Explore's): vibes, likes and comments, and this listener's own thumb
-    # and vibe so the buttons open in the right state. A count is never
-    # worth a failed page.
-    try:
-        pairs = [(e["query"], e["minutes"]) for e in episodes]
-        counts = SOCIAL.episode_counts_many(pairs, _listener(request))
-        comments = SOCIAL.comment_counts_many(pairs)
-        for e, pair in zip(episodes, pairs):
-            c = counts.get(pair) or {}
-            e.update({"vibes": c.get("vibes", 0), "likes": c.get("likes", 0),
-                      "rating": c.get("rating", 0),
-                      "my_vibe": bool(c.get("vibed")),
-                      "comments": comments.get(pair, 0)})
-    except Exception:  # noqa: BLE001
-        log.exception("could not count a category page's reactions")
-    # The picture the player would draw for each (11.3 packet, the chips'
-    # hero and rows), as the A to Z catalogue's rows carry it: local reads
-    # only, "" when nothing is approved.
-    try:
-        await asyncio.to_thread(_picture_episodes, episodes, known)
-    except Exception:  # noqa: BLE001 - a picture is never worth a failed page
-        log.exception("could not picture a category's episodes")
+    episodes = await _explore_cards(inside, _listener(request), leading, now)
     return {"id": node, "label": "All" if everything else _category_label(node),
             "facet": "" if everything else topics_mod._root_facet(node), "sort": order,
             "q": q.strip(), "subcategories": subs, "episodes": episodes}
+
+
+# --------------------------------------------------------------------------
+# Explore's numbered lists (§987)
+# --------------------------------------------------------------------------
+#: The two that are not a category, by what `list` calls them.
+RANKED_MOST_PLAYED = "most_played"
+RANKED_FRIENDS = "friends"
+#: How many heard questions the shelf does not hold are looked up by their
+#: key, when the cache holds more than one filing reads (`CATEGORY_SCAN`).
+RANKED_LOOK_UP = 40
+#: How long one count of everybody's listens serves every list but the
+#: friends one (a week of 25,000 listens took 0.14 s to count, on each ask).
+#: Dropped with the filing (`_forget_filing`, [wipe-derived]).
+RANKED_MEMO_SECONDS = 60.0
+_RANKED_MEMO: dict = {"at": 0.0}
+_RANKED_LOCK = threading.Lock()
+
+
+def _everybodys_listens() -> dict:
+    """`topics.heard_tallies` for every listener, counted once a minute."""
+    with _RANKED_LOCK:
+        memo = _RANKED_MEMO
+        # The store itself, not its id: an id is reused once a store is gone.
+        if (memo["at"] and memo.get("store") is EVENTS
+                and time.monotonic() - memo["at"] < RANKED_MEMO_SECONDS):
+            return memo["tallies"]
+        tallies = topics_mod.heard_tallies(EVENTS)
+        memo.update(at=time.monotonic(), store=EVENTS, tallies=tallies)
+        return tallies
+
+
+def _ranked_shelf(viewer: str, tallies: dict) -> list[dict]:
+    """Every kept episode the numbered lists may hold, as `viewer` may see
+    them: the shared filing, what no category holds, and - only when the
+    cache holds more than the filing read - the most heard questions it left
+    out, looked up by their keys."""
+    rows = [*_filed_shelf(), *_CATEGORY_MEMO.get("unplaced", ())]
+    if _CATEGORY_MEMO.get("full"):
+        held = {topics_mod._norm_question(row["query"]) for row in rows}
+        missing = sorted((t for n, t in tallies.items() if n not in held),
+                         key=topics_mod._by_listens)[:RANKED_LOOK_UP]
+        keys = []
+        for entry in missing:
+            for minutes in (BROWSE_MINUTES, 1, 2, 3, 4, 5):
+                try:
+                    keys.append(_episode_key(_validated_plan(entry.query, minutes)))
+                except HTTPException:
+                    continue
+        keys = [key for key in keys if key]
+        if keys:
+            rows += _file_entries(SCRIPT_CACHE.recent(len(keys), keys=keys))
+    return _visible_episodes(viewer, rows)
+
+
+def _still_kept(rows: list[dict]) -> list[dict]:
+    """Without the ones a tap could not play. The filing may be some minutes
+    old (`CATEGORY_STALE_SECONDS`), and an episode can go in that time."""
+    many = getattr(SCRIPT_CACHE, "holds_many", None)
+    if many is None or not rows:
+        return rows
+    held = many([row["key"] for row in rows], False)
+    return [row for row in rows if row["key"] in held]
+
+
+def _ranked_list(viewer: str, which: str, leading: dict) -> dict:
+    """One numbered list, as rows: `ranked` (at most `RANKED_PLACES`), `more`
+    (what follows them, unnumbered) and `empty`, why nothing is numbered."""
+    friends = which == RANKED_FRIENDS
+    category = "" if friends or which == RANKED_MOST_PLAYED else which
+    if friends:
+        mine = SOCIAL.circle_of(viewer)
+        if not mine:
+            return {"ranked": [], "more": [], "empty": "no_friends"}
+        # Nobody in private mode counts (`rule:private-mode`). One whose
+        # friends are all private is told what a quiet week is told.
+        tallies = topics_mod.heard_tallies(EVENTS, _listening_shown(mine))
+    else:
+        tallies = _everybodys_listens()
+    heard = topics_mod.rank_heard(tallies, _ranked_shelf(viewer, tallies)) if tallies else []
+    if category:
+        # Placed first, then narrowed: an episode is in one category only.
+        heard = [row for row in heard if category in row["chain"]]
+    heard = _still_kept(heard)
+    ranked, more = heard[:topics_mod.RANKED_PLACES], heard[topics_mod.RANKED_PLACES:]
+    if not friends:
+        # Then the rest of today's Explore, in its own order: never numbered,
+        # and never on the friends list, whose heading is a claim about them.
+        shown = {row["title"].casefold() for row in heard}
+        rest = [row for row in _todays_for(viewer, True)
+                if row["title"].casefold() not in shown
+                and (not category or category in row["chain"])]
+        more = more + _explore_order(rest, category, leading)
+    if not category:
+        more = more[:max(0, EXPLORE_ALL_LIMIT - len(ranked))]
+    return {"ranked": ranked, "more": more, "empty": "" if ranked else "no_listens"}
+
+
+@app.get("/api/explore/ranked")
+async def explore_ranked(
+    request: Request,
+    which: str = Query(RANKED_MOST_PLAYED, alias="list", min_length=1, max_length=120),
+) -> dict:
+    """**One of Explore's numbered lists** (§987): `most_played`, `friends`,
+    or any category's id (`/api/categories`).
+
+    `episodes` are the ten most heard in the last `RANKED_WINDOW`, `rank` 1
+    to 10, each a card as `/api/categories/episodes` sends one. Ranked by
+    how many people heard it (`topics.rank_heard`). Fewer when fewer were
+    heard: nothing is numbered that nobody listened to, and never a news
+    story in its place (`rule:two-crowd-rows`).
+
+    `more` follows them with `rank` 0: the eleventh on, then the rest of
+    today's Explore. On `friends` it is only what friends heard.
+
+    `empty` says why nothing is numbered: `no_friends`, `no_listens`, or "".
+    Which friend, and how many people, never leave the server.
+
+    Cached episodes only; nothing here writes one."""
+    _read_limit(request)
+    node = which.strip().lower()
+    if node not in (RANKED_MOST_PLAYED, RANKED_FRIENDS) and not _category_known(node):
+        raise HTTPException(status_code=404, detail="There is no such list.")
+    viewer = _listener(request)
+    now = time.time()
+    leading = _trending_keys(now)
+    try:
+        found = await asyncio.to_thread(_ranked_list, viewer, node, leading)
+    except Exception:  # noqa: BLE001 - said as a failure, never as an empty week
+        log.exception("could not rank Explore's %r list", node)
+        raise HTTPException(status_code=503, detail="Could not read this list.")
+    cards = await _explore_cards(found["ranked"] + found["more"], viewer, leading, now)
+    places = len(found["ranked"])
+    for n, card in enumerate(cards, 1):
+        card["rank"] = n if n <= places else 0
+    label = {RANKED_MOST_PLAYED: "Most Played",
+             RANKED_FRIENDS: "What your friends are listening to"}.get(node)
+    return {"list": node, "label": label or _category_label(node),
+            "window_days": topics_mod.RANKED_WINDOW // 86400,
+            "episodes": cards[:places], "more": cards[places:],
+            "empty": found["empty"]}
 
 
 #: How many of today's most-played episodes the sign-up screen rotates

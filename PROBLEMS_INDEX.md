@@ -973,3 +973,4 @@ and `limit` = Lines.
 | 58724 | 161 | 980. Written for the ear: the voice quality plan, Packet 6 (2026-12-23) |
 | 58885 | 23 | 981. The new writing is on (2026-12-23) |
 | 58908 | 47 | 986. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24) |
+| 58955 | 39 | 987. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24) |

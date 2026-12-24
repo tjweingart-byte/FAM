@@ -307,7 +307,8 @@ def test_the_panel_is_play_all_follow_and_cards():
 
 def test_category_episodes_carry_their_picture(monkeypatch):
     import inspect
-    assert "_picture_episodes, episodes" in inspect.getsource(appmod.category_episodes)
+    assert "_explore_cards(" in inspect.getsource(appmod.category_episodes)
+    assert "_picture_episodes, episodes" in inspect.getsource(appmod._explore_cards)
 
 
 def test_a_tap_plays_what_is_cached_and_nothing_else():
