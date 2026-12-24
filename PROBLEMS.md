@@ -58679,7 +58679,7 @@ worker's half has run only against a stand-in for the model, and
 the 20-episode acceptance run needs production. In 7 of the 90 takes a
 recogniser heard one word as another; whether the voice slurred it is for the ear.
 
-## 979. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22)
+## 985. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22)
 
 A second audio plan was handed over: move the voice to a hosted provider, put
 a "writers' room" of several calls in front of it, and add a normaliser, checks
@@ -58719,7 +58719,7 @@ identical to before. Switch on, the changed ones were read by sample, which
 found three faults of this change's own ("a four dollar billion", "$3 to $47"
 as a range, "a $0.03"), fixed and kept as tests where they recur.
 
-Tests: `tests/test_still_misread_979.py`.
+Tests: `tests/test_still_misread_985.py`.
 
 **Found on the way, not fixed:** live, `/api/health` says
 `cache.embedding.error`: "'tokenizers.Tokenizer' object has no attribute
@@ -58733,7 +58733,7 @@ it; it is another change, so it is left for the owner.
 real month's volumes need production's database, and `/api/health` does not
 say which voice packets are on.
 
-## 980. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22)
+## 986. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22)
 
 The owner, asked whether hosted voices could be let into a
 listening test: "Build the bake-off". Step 6 of the second audio plan. A test
@@ -58777,9 +58777,9 @@ takes v4 Turbo on this request, Alibaba's shared address, and how each
 provider's stream is really cut are read, not tried. FAM's own arms have run
 only with a stand-in engine. Nobody has heard a voice in it.
 
-Tests: `tests/test_bakeoff_980.py`.
+Tests: `tests/test_bakeoff_986.py`.
 
-## 981. The bake-off's first pass: Mistral and Fish (2026-12-23)
+## 987. The bake-off's first pass: Mistral and Fish (2026-12-23)
 
 **Done.** The owner set up both accounts and asked for four voices to be picked
 for them. Fish: Rhona (Scottish) and Gareth (Australian). Mistral: Sky and
@@ -58813,9 +58813,9 @@ was said about how either sounds, and neither is chosen for the app.
 same; Fish's paid model; the bills themselves. The "jumps at a pause" count is
 high for both and has not been checked against an ear.
 
-Tests: `tests/test_bakeoff_980.py`.
+Tests: `tests/test_bakeoff_986.py`.
 
-## 982. The writers' room, tried: more accurate, not better (2026-12-23)
+## 988. The writers' room, tried: more accurate, not better (2026-12-23)
 
 **The owner's yes:** "Build the trial", at about $7-9. Two ideas from the audio
 plan's section 4 had not been measured here: editors who give notes on the
@@ -58875,18 +58875,18 @@ packets. It is strict: it called March 2021 unsupported for the Ever Given.
 One of 50 pairs is out of the notes comparison, short of a full grade. In 5 of
 50 the pitches could not be used and `room` was written without one.
 
-Tests: `tests/test_writers_room_982.py`.
+Tests: `tests/test_writers_room_988.py`.
 
-## 983. Mclovin against the trial's fact checker: he catches none of it (2026-12-23)
+## 989. Mclovin against the trial's fact checker: he catches none of it (2026-12-23)
 
-**The question §982 left open.** Its scripts were written with Mclovin off, and
+**The question §988 left open.** Its scripts were written with Mclovin off, and
 he is on in production, so its fact checker might have been finding what he
 already stops. The owner: "Test the fact checker", at "about $1-2".
 
 **How.** `tools/fact_check_trial.py`, run by `tools/editor_eval.py --facts`. One
 script for each of the 50 questions, as an edition writes it, read against the
 same packets by both: Mclovin as production sets him (code, a sentence at a
-time), and §982's fact checker (Haiku, the whole script). Then Opus judged the
+time), and §988's fact checker (Haiku, the whole script). Then Opus judged the
 flags in two turns: first its own list of mistakes, before it was told of any
 flag; then a ruling on each flag, not told who raised it. Judging stopped at a
 ceiling of $1.60: 19 of the 31 flagged scripts, whichever finished first.
@@ -58914,7 +58914,7 @@ and it had four; the fifth called a pledge in euros dollars. It missed most of
 the small ones: 17 of 30.
 
 **What it costs:** $0.0012 a script and 5.6 s (median), before any rewrite. With
-the rewrites and no ear editor, about $0.003 an episode (estimate, from §982's
+the rewrites and no ear editor, about $0.003 an episode (estimate, from §988's
 $0.0041 with both). Ahead of the tap only: on searchFAM those seconds would be
 in front of the first word.
 
@@ -58932,13 +58932,13 @@ how many mistakes both missed there is unknown. Opus is a model too, and nobody
 has checked its rulings against the packets. Four serious mistakes is a small
 number. Mclovin was run after the script, not while it was written, and his
 source screen (§434) was off. Whether a rewrite for facts alone fixes the
-mistake without adding one was not measured here; §982 re-read 18 rewrites.
+mistake without adding one was not measured here; §988 re-read 18 rewrites.
 
-Tests: `tests/test_fact_check_trial_983.py`.
+Tests: `tests/test_fact_check_trial_989.py`.
 
-## 984. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23)
+## 990. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23)
 
-The owner, on §983's result: "Build it switched off".
+The owner, on §989's result: "Build it switched off".
 
 **What it does.** When an edition, the write-ahead or prefetch has finished a
 script, Mclovin's one new call reads it whole against the packets
@@ -58946,7 +58946,7 @@ script, Mclovin's one new call reads it whole against the packets
 Where it names a sentence they do not support, the writer rewrites from the
 notes, the rewrite is read once more, and a body sentence still unsupported is
 left out. The opening, the nut graf and the close always stay. Never on a
-search, never on a tap: the read took 5.6 s in §983, and there it would be in
+search, never on a tap: the read took 5.6 s in §989, and there it would be in
 front of the first word.
 
 **Two locks, and only one is a switch.** `SUPERVISOR_FACT_CHECK` is 0. Set to 1
@@ -58988,27 +58988,27 @@ record what was flagged, why, and what became of it.
 
 **To turn it on:** sign v4 (`docs/agent_rule_proposals/README.md`), deploy, set
 `SUPERVISOR_FACT_CHECK=1` with `AGENTS` and `SUPERVISOR` already on. About 0.3
-cents an episode (estimate, §983); at most two reads and two rewrites.
+cents an episode (estimate, §989); at most two reads and two rewrites.
 
 **The full check of the commit before this one had one failure**, in
 `test_nando_teaching_380.py::test_learned_examples_join_in_the_background`: a
-background thread's timing, in code neither §983 nor this touches. It passed
+background thread's timing, in code neither §989 nor this touches. It passed
 three times in three alone.
 
 **Not verified:** this code has made no real call: every test answers for the
-model. The numbers in §983 are the trial's checker, whose answer is read
+model. The numbers in §989 are the trial's checker, whose answer is read
 differently and which had no rule book in front of it, so its catch rate and its
-false alarms (6 of 20) are owed again for this one: about $1 to $2 by §983's
+false alarms (6 of 20) are owed again for this one: about $1 to $2 by §989's
 bill, on the owner's yes. The title is not re-read, so one that repeats a
 claim the rewrite took out would keep it. In the worst case it adds about five
 minutes to one script's turn in an edition, which was not measured against the
 edition's own time.
 
-Tests: `tests/test_script_read_984.py`.
+Tests: `tests/test_script_read_990.py`.
 
-## 985. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23)
+## 991. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23)
 
-The owner signed `MANIFEST.pending.json` (version 11, §984) with
+The owner signed `MANIFEST.pending.json` (version 11, §990) with
 `tools/sign_rulebooks.py` and uploaded `mclovin.md`, `MANIFEST.json` and
 `MANIFEST.json.sig` to `docs/agent_rules/` on the branch (07eb977e, 6af4203c):
 those three and nothing else. Verified before anything else touched them:
@@ -59029,24 +59029,24 @@ The proposal and the pending manifest are deleted. The owner updates the copy
 held outside Claude.
 
 **A test that failed now and then was a small real fault.**
-`test_learned_examples_join_in_the_background` failed in two runs since §984
+`test_learned_examples_join_in_the_background` failed in two runs since §990
 and passed alone. `category_examples.reset()` left a background read running,
 and one that finished late wrote its old examples over the new state - which a
 data wipe calls too, so wiped examples could come back until the next read. A
 read begun before a reset is now thrown away; a test holds it.
 
-**Not verified:** nothing new about the read itself. §984's measurement is still
+**Not verified:** nothing new about the read itself. §990's measurement is still
 owed before the switch: about $1 to $2, on the owner's yes.
 
-Tests: `tests/test_script_read_984.py` (the signed book allows it, one that does
+Tests: `tests/test_script_read_990.py` (the signed book allows it, one that does
 not keeps it off, and a broken signature closes it), `test_nando_teaching_380.py`.
 
-## 986. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24)
+## 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24)
 
-The owner, on §984's owed measurement: "Run the test". `tools/editor_eval.py
+The owner, on §990's owed measurement: "Run the test". `tools/editor_eval.py
 --read` runs production's own `_settle_facts`, under the signed book, over a
 script an edition would write with Mclovin checking each sentence. Same 50
-questions as §982 and §983, new research and new scripts. The judge (Opus) first
+questions as §988 and §989, new research and new scripts. The judge (Opus) first
 reads the finished script and is not told it was changed; then the draft and
 each objection: was it a mistake, is the finished script right on that point,
 was something true lost.
@@ -59072,7 +59072,7 @@ mistakes in sentences he let stand, mostly a "because" or a "that is why" the
 packets do not state, and one serious one, which he had called "unsure". He is
 no guarantee.
 
-**Four faults of §984's, found by reading the results, fixed:**
+**Four faults of §990's, found by reading the results, fixed:**
 
 1. **The checker was shown less than the writer.** The numbered sheet is
    Shakespeare's, who is spared a page dump of over 150 words
@@ -59084,7 +59084,7 @@ no guarantee.
    false alarms above, though the judge ruled them serious. The sheet now holds all of it (`number_packets(whole=True)`,
    dumps cut into pieces). Run again, the Yankees were clean, with 154 words on
    the sheet that had not been there; 5 of 11 questions looked at had some
-   missing. §983's figures were taken with the old sheet.
+   missing. §989's figures were taken with the old sheet.
 2. **A second opinion took out a sentence.** Called "unsure" on the first read
    and "unsupported" on the second, it went without the writer being asked. The
    rule says *still* not supported: only one he objected to the first time, or
@@ -59095,7 +59095,7 @@ no guarantee.
 4. **Why a rewrite was refused was not kept.** Both tries failed on one script
    and nothing said why. `refused`, on the length record.
 
-**What it costs:** $0.0019 a script, reads and rewrites, against §983's
+**What it costs:** $0.0019 a script, reads and rewrites, against §989's
 estimate of $0.003. A clean script waits about 5 seconds, a rewritten one 12 to
 29. Nobody is waiting.
 
@@ -59110,4 +59110,4 @@ identity of the missing Yankees moves was inferred from the clean second run,
 since a run's packets are not kept. The 34 scripts he passed were not judged.
 Opus is a model too. Nobody has listened to a rewritten script.
 
-Tests: `tests/test_script_read_984.py`, `tests/test_fact_check_trial_983.py`.
+Tests: `tests/test_script_read_990.py`, `tests/test_fact_check_trial_989.py`.

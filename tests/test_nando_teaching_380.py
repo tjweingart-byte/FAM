@@ -75,7 +75,7 @@ def test_learned_examples_join_in_the_background(tree, monkeypatch):
 
 
 def test_a_read_begun_before_a_reset_never_puts_the_old_ones_back(tree, monkeypatch):
-    """A wipe resets this while a background read may still be running (§985):
+    """A wipe resets this while a background read may still be running (§991):
     finishing late, it wrote what it had read over the new state."""
     import threading
 

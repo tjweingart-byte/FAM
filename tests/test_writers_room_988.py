@@ -1,4 +1,4 @@
-"""The writers' room trial (PROBLEMS.md §982): `tools/writers_room.py` and
+"""The writers' room trial (PROBLEMS.md §988): `tools/writers_room.py` and
 `tools/editor_eval.py --room`, with a stand-in for the model. No key."""
 from __future__ import annotations
 

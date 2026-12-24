@@ -698,7 +698,7 @@ class StructuredStream:
 
     def holding(self, texts: dict, paragraphs: list) -> "StructuredStream":
         """A copy holding other words, with the same limits and planning
-        fields: what a rewrite of the script *as spoken* starts from (§984).
+        fields: what a rewrite of the script *as spoken* starts from (§990).
         `texts` is the lede, the nut graf and the close."""
         import copy
 

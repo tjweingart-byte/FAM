@@ -1,4 +1,4 @@
-"""Mclovin reads the finished script (§984, `agents/supervisor_facts.py`):
+"""Mclovin reads the finished script (§990, `agents/supervisor_facts.py`):
 off, and only under the rule book the owner signed to allow it."""
 from __future__ import annotations
 
@@ -154,7 +154,7 @@ def test_a_rule_book_that_does_not_allow_it_keeps_it_off(monkeypatch):
 
 
 def test_the_signed_book_allows_it_and_a_broken_signature_does_not(monkeypatch):
-    """mclovin.md v4, signed 2026-12-23 (manifest version 11, §985)."""
+    """mclovin.md v4, signed 2026-12-23 (manifest version 11, §991)."""
     rulebooks.reset()
     assert facts.allowed() == ""
     _lock(monkeypatch, BOOK.read_text(), ok=False, reason="the signature does not match")
@@ -276,7 +276,7 @@ def test_a_body_sentence_still_unsupported_is_left_out(monkeypatch, on):
 
 
 def test_a_sentence_he_let_stand_is_not_left_out_on_a_second_opinion(monkeypatch, on):
-    """§986's pilot: "unsure" on the first read, "unsupported" on the second,
+    """§992's pilot: "unsure" on the first read, "unsupported" on the second,
     and a sentence nobody had asked the writer about was gone."""
     first = [_note(), _note(sentence=1, verdict="unsure")]
     out, notes, _, _ = _settle(monkeypatch, [first, [_note(sentence=1)]], [FIXED])
@@ -358,7 +358,7 @@ def test_the_kept_script_may_still_be_kept(monkeypatch, on):
 # --------------------------------------------------------------- the pieces
 def test_the_sheet_holds_all_the_writer_had():
     """A club's transaction log is one long run of words, which Shakespeare is
-    spared: without it the checker called real moves invented (§986)."""
+    spared: without it the checker called real moves invented (§992)."""
     from agents import editor
 
     log = "Transactions " + " ".join(

@@ -2,7 +2,7 @@
 
 Step 1 of `FAM-audio-quality-implementation-plan.md` (22 December 2026), whose
 section 3 asks these questions before anything is changed. The plan was written
-without sight of the repository. Read at `a1e9e02`. PROBLEMS.md §979.
+without sight of the repository. Read at `a1e9e02`. PROBLEMS.md §985.
 
 Labels: **code** (read here), **measured** (a real run or bill, with its §),
 **live** (production's `/api/health`, read once on 22 December at about 18:40
@@ -138,14 +138,14 @@ has had three fair tests. What has not is notes *after* it, and three pitches
 instead of one. Both fit `tools/editor_eval.py` as one more arm, for episodes
 written ahead only, at about $7-9 on the owner's key. Build the room if it wins.
 
-> **Done, 23 December (PROBLEMS.md §982):** it did not win. Notes +0.03 and the
+> **Done, 23 December (PROBLEMS.md §988):** it did not win. Notes +0.03 and the
 > full room +0.07 out of 5 over 50 questions, neither clear of chance; accuracy
 > alone rose, +0.17, with the notes. The room is not built. It added 0.65 cents
 > an episode, not the 0.8 estimated here.
-> Mclovin catches none of what its fact checker finds (§983); adopting that one
+> Mclovin catches none of what its fact checker finds (§989); adopting that one
 > part is the owner's decision, and needs his rule book changed. **Built and switched
-> off (§984); the rule book was signed the same day (§985). Measured
-> on 50 scripts (§986): 15 of the 16 real mistakes it found put right, $0.0019 a script.**
+> off (§990); the rule book was signed the same day (§991). Measured
+> on 50 scripts (§992): 15 of the 16 real mistakes it found put right, $0.0019 a script.**
 
 ## Decisions
 

@@ -51,7 +51,7 @@ _STOP = frozenset("a an the of in on at to for and or is are was were be what ho
 
 _LOCK = threading.Lock()
 _STATE: dict = {"file": None, "learned": [], "at": 0.0, "running": False,
-                #: Bumped by `reset`: a read begun before it is not kept (§985).
+                #: Bumped by `reset`: a read begun before it is not kept (§991).
                 "epoch": 0}
 _SOURCES: list = []
 

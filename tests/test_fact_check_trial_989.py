@@ -1,4 +1,4 @@
-"""Mclovin against the trial's fact checker (PROBLEMS.md §983):
+"""Mclovin against the trial's fact checker (PROBLEMS.md §989):
 `tools/fact_check_trial.py` and `tools/editor_eval.py --facts`, with a
 stand-in for the model. No key."""
 from __future__ import annotations
@@ -12,7 +12,7 @@ import subprocess
 import sys
 from types import SimpleNamespace as NS
 
-import test_writers_room_982 as W
+import test_writers_room_988 as W
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -142,10 +142,10 @@ def test_nothing_in_the_app_uses_it():
     used = subprocess.run(["git", "grep", "-l", "fact_check_trial", "--", "*.py"], cwd=ROOT,
                           capture_output=True, text=True).stdout.split()
     assert set(used) <= {"tools/editor_eval.py", "tools/fact_check_trial.py",
-                         "tests/test_fact_check_trial_983.py"}
+                         "tests/test_fact_check_trial_989.py"}
 
 
-# ---------------------------------------------- production's own read, judged (§986)
+# ---------------------------------------------- production's own read, judged (§992)
 def _reads(monkeypatch, reads, **say):
     """`one_read` with the read's answers given, and everything else real."""
     import dataclasses

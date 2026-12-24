@@ -69,7 +69,7 @@ no pair:
 
 `none_candidates` shows every candidate, that example among them.
 
-And the writers' room (§982), the audio quality plan's two ideas that had
+And the writers' room (§988), the audio quality plan's two ideas that had
 not been tried: editors who give notes on the finished script, and a choice of
 three pitches before it. Three arms written together, as a myFAM tile ahead of
 the tap - `today`, `today_notes`, `room` (`tools/writers_room.py` says what
@@ -453,7 +453,7 @@ async def grade(client, frozen: dict, result: dict) -> dict:
 
 def _marks_of(result: dict) -> list:
     """Every grade a script was given: the second and later ones are in
-    `more_grades` (§982)."""
+    `more_grades` (§988)."""
     return [g for g in [result.get("grade"), *(result.get("more_grades") or [])] if g]
 
 
@@ -612,8 +612,8 @@ async def run_room(generator, out: pathlib.Path, only: list, at_once: int,
 async def run_facts(generator, out: pathlib.Path, only: list, at_once: int,
                     ceiling: float, own: bool = False) -> None:
     """One script a frozen question, read by Mclovin and by the trial's fact
-    checker, and their flags judged (§983); or, with `own`, production's own
-    read of it and what became of each flag (§986). Kept in `facts/`, beside
+    checker, and their flags judged (§989); or, with `own`, production's own
+    read of it and what became of each flag (§992). Kept in `facts/`, beside
     the arms."""
     trial, room = _load("fact_check_trial"), _load("writers_room")
     kept = out / "facts"
@@ -743,7 +743,7 @@ def seen_questions() -> set:
 def _graded(result: dict) -> dict:
     """The grader's marks on one script: each metric, their mean, and the
     count of claims it found no support for. {} when it was not graded. Given
-    more than one grade (§982), the mean of those that hold all six."""
+    more than one grade (§988), the mean of those that hold all six."""
     each = [m for m in (_graded_once(g) for g in _marks_of(result)) if m]
     if not each:
         return {}
@@ -835,11 +835,11 @@ async def main() -> int:
     ap.add_argument("--only", default="", help="question numbers, e.g. 0,1,2")
     ap.add_argument("--no-grade", action="store_true")
     ap.add_argument("--room", action="store_true",
-                    help="write and grade the writers' room's three arms (§982)")
+                    help="write and grade the writers' room's three arms (§988)")
     ap.add_argument("--facts", action="store_true",
-                    help="Mclovin and the trial's fact checker on the same scripts (§983)")
+                    help="Mclovin and the trial's fact checker on the same scripts (§989)")
     ap.add_argument("--read", action="store_true",
-                    help="production's own read of the finished script, judged (§986): needs "
+                    help="production's own read of the finished script, judged (§992): needs "
                          "AGENTS=1 SUPERVISOR=1 SUPERVISOR_FACT_CHECK=1")
     ap.add_argument("--ceiling", type=float, default=1.0,
                     help="dollars, for --facts and --read: no new script is judged past it")

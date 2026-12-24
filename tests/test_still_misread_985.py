@@ -1,4 +1,4 @@
-"""What the voice still misread, and the cost model (PROBLEMS.md §979).
+"""What the voice still misread, and the cost model (PROBLEMS.md §985).
 
 The audio plan of 2026-12-22 asked for a normaliser. One exists
 (`spoken_text.py`); these are the shapes in the plan, and beside it, that it

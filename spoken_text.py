@@ -682,7 +682,7 @@ def _dashes(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# What was still misread (§979), said right with `VOICE_SPEAKABLE_TEXT` on
+# What was still misread (§985), said right with `VOICE_SPEAKABLE_TEXT` on
 # ---------------------------------------------------------------------------
 _LARGE = r"(?:\s?(" + _SCALE_WORDS + r"|[kKmMbB]n?)\b)?"
 #: "$3-$4 billion", "$900 million-$1.2 billion", "$20-25": said "three dollars-four

@@ -316,7 +316,7 @@ def test_it_is_signed_and_on_the_roster():
     for role, (_n, book, _s, _m) in names.AGENTS.items():
         assert rulebooks.check(book).ok, role
     # In the signed manifest, and in one another agent's change may have
-    # waiting (§984): her book itself waits for nothing.
+    # waiting (§990): her book itself waits for nothing.
     for name in (rulebooks.MANIFEST, rulebooks.PENDING):
         if (RULES / name).exists():
             assert json.loads((RULES / name).read_text())["books"]["hermione.md"] == \

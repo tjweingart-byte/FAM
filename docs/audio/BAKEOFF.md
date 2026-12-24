@@ -1,12 +1,12 @@
 # The bake-off: FAM's voice against four hosted ones
 
-Step 6 of the second audio plan (PROBLEMS.md §979, §980). The owner asked for
+Step 6 of the second audio plan (PROBLEMS.md §985, §986). The owner asked for
 it on 22 December 2026. It is a **listening test**. No listener's episode is
 read by a hosted voice, the app cannot reach the test's code, and choosing one
 for production is a separate decision nobody has made.
 
 **Where it stands: a first pass of Mistral and Fish was made on 23 December
-2026** (PROBLEMS.md §981). **The owner kept both in the test** the same day. That is
+2026** (PROBLEMS.md §987). **The owner kept both in the test** the same day. That is
 not a choice of either for the app. FAM's own two are still to be recorded;
 with them there are the four voices a blind test takes. Alibaba and ElevenLabs
 have not been tried.
@@ -188,7 +188,7 @@ first word's wait (D4), terms, privacy, load, previews, and a fallback.
 - Whisper judges the words, and it mishears. Every wrong name or figure is
   listed in the report for an ear to settle.
 - Whisper can also drop the last line of a long take. A missing ending is
-  listened to again on its own before it is called cut (§981).
+  listened to again on its own before it is called cut (§987).
 - A0 and A1 are asked one episode at a time at a quiet hour. Their time to
   first audio starts at the voice, not at a listener's tap.
 - FAM's normaliser reads the aircraft "737-800" as "seven hundred thirty-seven

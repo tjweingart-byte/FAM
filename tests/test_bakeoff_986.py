@@ -1,4 +1,4 @@
-"""The bake-off (PROBLEMS.md §980): hosted voices in a listening test, and
+"""The bake-off (PROBLEMS.md §986): hosted voices in a listening test, and
 nowhere else. No key and no network here: each provider is a small stand-in
 that answers in the shape its documents give."""
 from __future__ import annotations

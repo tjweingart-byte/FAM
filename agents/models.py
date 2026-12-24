@@ -813,7 +813,7 @@ def health() -> dict:
             "max_per_episode": settings.supervisor_max_repairs}
         from agents import supervisor_facts
 
-        # His read of the finished script (§984): the switch, whether the
+        # His read of the finished script (§990): the switch, whether the
         # signed rule book allows it, and what it did.
         out["supervisor"]["fact_check"] = supervisor_facts.report()
     except Exception:  # noqa: BLE001

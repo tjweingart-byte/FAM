@@ -345,7 +345,7 @@ STEPS = (
     ("evidence cut", "Evidence cut"),
     ("writer first word", "Writer thinking (request to first word)"),
     ("writer", "Writer (request to last word)"),
-    ("script read", "Mclovin's read of the finished script (§984)"),
+    ("script read", "Mclovin's read of the finished script (§990)"),
 )
 #: Outcomes that mean a step failed at its job - the page's failure rate.
 #: Anything else is an ending the step was built to have (`ok`, a cut not

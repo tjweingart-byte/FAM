@@ -969,11 +969,11 @@ and `limit` = Lines.
 | 58527 | 36 | 976. The joins are made on purpose: Packet 3 of the voice plan (2026-12-21) |
 | 58563 | 48 | 977. The voice quality plan, phase 0: how it sounds, measured (2026-12-21) |
 | 58611 | 71 | 978. A take that does not sound like its episode is read again: Packet 4 of the voice plan (2026-12-22) |
-| 58682 | 54 | 979. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22) |
-| 58736 | 46 | 980. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22) |
-| 58782 | 36 | 981. The bake-off's first pass: Mistral and Fish (2026-12-23) |
-| 58818 | 62 | 982. The writers' room, tried: more accurate, not better (2026-12-23) |
-| 58880 | 59 | 983. Mclovin against the trial's fact checker: he catches none of it (2026-12-23) |
-| 58939 | 70 | 984. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23) |
-| 59009 | 35 | 985. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23) |
-| 59044 | 71 | 986. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |
+| 58682 | 54 | 985. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22) |
+| 58736 | 46 | 986. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22) |
+| 58782 | 36 | 987. The bake-off's first pass: Mistral and Fish (2026-12-23) |
+| 58818 | 62 | 988. The writers' room, tried: more accurate, not better (2026-12-23) |
+| 58880 | 59 | 989. Mclovin against the trial's fact checker: he catches none of it (2026-12-23) |
+| 58939 | 70 | 990. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23) |
+| 59009 | 35 | 991. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23) |
+| 59044 | 71 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |

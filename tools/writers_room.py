@@ -1,4 +1,4 @@
-"""The writers' room, as a trial (audio quality plan, section 4; PROBLEMS.md §982).
+"""The writers' room, as a trial (audio quality plan, section 4; PROBLEMS.md §988).
 
 Not production code: nothing in the app imports it, and it changes no
 listener's episode. `tools/editor_eval.py --room` runs it and grades it.
@@ -139,7 +139,7 @@ class Note:
 
 
 # ------------------------------------------------------------------ the sheet
-# The sheet and the numbering are Mclovin's now (§984): one copy, in the app.
+# The sheet and the numbering are Mclovin's now (§990): one copy, in the app.
 def script_parts(notes, sentences: list) -> dict:
     """The spoken sentences by part, from the structured reader. `{}` when the
     writer did not answer in sections: there is nothing to number."""
@@ -333,7 +333,7 @@ async def revise(generator, plan, notes, sentences: list, stream, found: list,
 
     `ScriptGenerator._structured_revision` with room to think: that one asks for
     2,000 tokens, and on the first five questions half of the rewrites from
-    notes came back cut off (§982)."""
+    notes came back cut off (§988)."""
     import json
 
     import script_generator as sg

@@ -120,7 +120,7 @@ def _split(text: str, dropped: Optional[collections.Counter] = None,
     markup taken off, and invitations to click, fragments, whole-page dumps
     and repeats left out - each counted in `dropped`. With `whole`, a fragment
     stays and a dump is cut into pieces: a checker shown less than the writer
-    read calls what it was not shown invented (§986)."""
+    read calls what it was not shown invented (§992)."""
     from agents import dedupe
     from agents.housekeeper import _whole
     import evidence_digest

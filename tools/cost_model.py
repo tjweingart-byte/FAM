@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What an episode costs with each voice, and with a writers' room.
 
-Workstream C of the audio plan of 2026-12-22 (PROBLEMS.md §979). The plan's
+Workstream C of the audio plan of 2026-12-22 (PROBLEMS.md §985). The plan's
 own script assumed FAM pays Resemble by the second and makes one small Claude
 call. Neither is so: FAM runs Chatterbox on its own rented card, and an episode
 is a three-part brief, a search and a writer. This is that script with FAM's
@@ -65,12 +65,12 @@ TWO_TAKES = 2.1 * 1.10
 TEXT_NOW = financials.NEW_EPISODE_TEXT_USD       # CODE: brief, search, writer
 HAIKU = "claude-haiku-5-5"
 SONNET = "claude-sonnet-5-5"
-#: What the room added to an episode on Haiku (MEASURED, §982, 50 questions):
+#: What the room added to an episode on Haiku (MEASURED, §988, 50 questions):
 #: two editors' notes and the rewrites they asked for, then with three pitches.
 NOTES_HAIKU = 0.0041
 ROOM_HAIKU = 0.0065
 WRITER = (12_200, 2_000)     # tokens in, out (docs/FINANCIAL.md 0.2)
-REVISED = 0.46               # MEASURED: 23 of 50 pitched drafts were rewritten (§982)
+REVISED = 0.46               # MEASURED: 23 of 50 pitched drafts were rewritten (§988)
 
 
 def call(model: str, tokens: tuple) -> float:

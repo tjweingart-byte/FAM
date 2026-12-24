@@ -1367,7 +1367,7 @@ class ScriptNotes:
     #: §882): its sections and what it cut, for the one revision written
     #: ahead. In memory only.
     structured_stream: object = None
-    #: The plan that script was written from, its packets on it (§984): a
+    #: The plan that script was written from, its packets on it (§990): a
     #: caller that streamed holds the one from before the research. In
     #: memory only.
     structured_plan: object = None
@@ -5475,7 +5475,7 @@ class ScriptGenerator:
     async def _settle_facts(self, plan: EpisodePlan, notes: ScriptNotes,
                             sentences: list) -> list:
         """Mclovin's one read of the finished script against the packets, and
-        what follows from it (§984, `agents/supervisor_facts.py`): the writer's
+        what follows from it (§990, `agents/supervisor_facts.py`): the writer's
         rewrite, one more read, and a body sentence still unsupported left
         out. The same list while it is off, for a tap, and whenever anything
         goes wrong. Never raises, and never leaves an episode unkeepable."""
@@ -5519,7 +5519,7 @@ class ScriptGenerator:
                 # "Still not supported" (mclovin.md, always 10): one he was asked
                 # about, or one the rewrite wrote. A sentence he let stand the
                 # first time, unchanged, is not left out on a second opinion
-                # the writer never saw (§986).
+                # the writer never saw (§992).
                 stood = {x.text for x in said} - {line.text for line, _note in wrong}
                 wrong = [f for f in left or [] if f[1].verdict == "unsupported"]
                 record["second_thoughts"] = sum(f[0].text in stood for f in wrong)
@@ -5605,7 +5605,7 @@ class ScriptGenerator:
         its numbers, and the material. `(sentences, stream)` read by a fresh
         structured reader - so every guard runs again - or `([], None)`.
         `beside` is what the writer had next to the packets, for a rewrite
-        asked about facts (§984)."""
+        asked about facts (§990)."""
         import json
 
         model, _effort = writer_for(notes)

@@ -1,9 +1,9 @@
-"""Does Mclovin already catch what the trial's fact checker catches? (§983)
+"""Does Mclovin already catch what the trial's fact checker catches? (§989)
 
 Not production code: nothing in the app imports it. `tools/editor_eval.py
 --facts` runs it on frozen packets.
 
-The writers' room trial (§982) had a fact checker read each finished script,
+The writers' room trial (§988) had a fact checker read each finished script,
 and his notes were the one thing in it that helped. But those scripts were
 written with Mclovin (`agents/supervisor_checks.py`) off, and he is on in
 production. So here one script a question - what an edition writes - is read by
@@ -24,7 +24,7 @@ A script nobody flagged is not judged, so what both missed is known only for the
 scripts that were flagged. `--ceiling` stops new judging once that much is
 spent on it.
 
-**`--read` measures the one FAM has (§984, §986)**: production's own
+**`--read` measures the one FAM has (§990, §992)**: production's own
 `ScriptGenerator._settle_facts`, under the signed rule book, over a script
 Mclovin checked as it was written. The judge is first shown only the script a
 listener would get, and lists its mistakes, not told that anything was changed;
@@ -259,7 +259,7 @@ def table(results: list) -> dict:
     return out
 
 
-# ------------------------------------------------------- the one FAM has (§986)
+# ------------------------------------------------------- the one FAM has (§992)
 DRAFT = """The script above was edited from the draft below. Somebody objected to some of the draft's sentences, and the objections are listed after it. Whoever objected may be wrong, and so may the edit.
 
 For each objection:
@@ -355,7 +355,7 @@ async def one_read(generator, prepared, room, may_judge) -> dict:
     finally:
         editor.SENTENCES_PER_SOURCE = kept
     out = {"sentences": before, "after": after, "read": record,
-           # What the sheet of §984 left out of the same packets (§986).
+           # What the sheet of §990 left out of the same packets (§992).
            "sheet": {"words": whole, "not shown before": whole - cut}, "flags": [], "judged": None,
            "dollars": round(written, 5),
            "check": {"seconds": round(time.perf_counter() - began, 1), "dollars": round(

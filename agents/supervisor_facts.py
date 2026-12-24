@@ -1,4 +1,4 @@
-"""Mclovin reads the finished script against the packets (PROBLEMS.md §984).
+"""Mclovin reads the finished script against the packets (PROBLEMS.md §990).
 
 **Off by default.** It runs only when all of these hold, and
 otherwise nothing here is asked and the script is the same list:
@@ -6,12 +6,12 @@ otherwise nothing here is asked and the script is the same list:
 * `SUPERVISOR_FACT_CHECK=1`, under `AGENTS=1` and `SUPERVISOR=1`, and
   Netenyahu lets Mclovin work on the episode;
 * **the rule book the owner signed allows it** (`allowed`): v3 said "no model
-  reads the whole script"; v4, signed 2026-12-23 (§985), carries `CLAUSE`.
+  reads the whole script"; v4, signed 2026-12-23 (§991), carries `CLAUSE`.
   Under a book without it the switch does nothing, and `/api/health` says so;
 * the script was written ahead of the tap, in sections. Never on searchFAM:
   the read takes seconds, and there they would be in front of the first word.
 
-**Why it exists** (§983): his code checks ask whether a number, a quote or a
+**Why it exists** (§989): his code checks ask whether a number, a quote or a
 "first" is in the packets. A true number in a false sentence passes them -
 "they finish the season at 4-10" with games still to play. Over 50 scripts the
 trial's reader found four serious mistakes in the 20 of its flags that were
@@ -42,10 +42,10 @@ log = logging.getLogger("fam.agents")
 #: What the signed `mclovin.md` must say before this may run, spacing aside.
 CLAUSE = "you may read the finished script once, whole, against the packets"
 #: Rewrites asked for before the script stands as it was: the second is told
-#: which limits the first broke (§982: half of the first ones broke one).
+#: which limits the first broke (§988: half of the first ones broke one).
 REWRITES = 2
 #: The rewrite's room. The limits' own revision asks for 2,000 tokens, and
-#: half of the rewrites from notes came back cut off at that (§982).
+#: half of the rewrites from notes came back cut off at that (§988).
 REWRITE_TOKENS = 8000
 REWRITE_SECONDS = 90
 PARTS = (("LEDE", "lede"), ("NUT", "nut_graf"), ("BODY", "body"), ("CLOSE", "close"))
@@ -84,7 +84,7 @@ def switched_on() -> bool:
 def beside(plan) -> str:
     """What the writer is given beside the packets - the live state, the
     players' reports, the forecast, a town's findings - in its own words. A
-    checker not shown the injury report calls the injury invented (§982)."""
+    checker not shown the injury report calls the injury invented (§988)."""
     parts = []
     for name in ("live", "players", "forecast"):
         try:
@@ -105,7 +105,7 @@ def fact_sheet(plan) -> tuple:
     """`(text, {number: sentence})`: the two packets and the live state,
     numbered as Shakespeare's are but whole, then whatever else the writer was
     given. Cut to forty sentences a source, and without the page dumps he is
-    spared, it called a club's real transactions invented (§986)."""
+    spared, it called a club's real transactions invented (§992)."""
     from agents import editor
 
     sources = editor.number_packets(plan, whole=True)
@@ -275,7 +275,7 @@ def ask_for(found: list, limit: int, broke: list = ()) -> str:
 
 
 #: A sentence that says nothing without the one before it: "The government
-#: wants to take his place in that case" once the case is gone (§986).
+#: wants to take his place in that case" once the case is gone (§992).
 _LEANS = re.compile(r"^(?:it|its|he|his|she|her|they|their|that|this|these|those|both)\b"
                     r"|\b(?:in|of|to|from|for|on|at|with|by|after|before) (?:that|this|these|those) "
                     r"[a-z]", re.I)
