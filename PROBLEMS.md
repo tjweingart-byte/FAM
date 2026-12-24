@@ -59447,6 +59447,9 @@ the two sides did to each other:
 * Both sides had widened `_structured_revision`. The structure's revision keeps
   §980's room and its record; the facts' rewrite keeps its own (`facts_revision`).
 * A body sentence left out that opened a section hands the pause to the next.
+* Two sets of rules read fractions. With `VOICE_SPEAKABLE_TEXT` on (it is off)
+  "Up ½ point" lost a space and "4½%" its percent. §980's reads a mixed number;
+  §985's now reads only a fraction on its own.
 * The table above is of the writing before §981. How often he is right on scripts
   written for the ear **is not measured**.
 

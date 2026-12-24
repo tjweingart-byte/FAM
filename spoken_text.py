@@ -748,7 +748,10 @@ _AND_MORE = re.compile(r"(?<=\d)\+(?![\d\w])")
 _ABOUT = re.compile(r"(?<!\w)~\s?(?=[$€£¥]?\d)")
 _HASH = re.compile(r"(?<![\w&])#(?=\d)")
 _HALVES = {"½": "half", "¼": "quarter", "¾": "three quarters", "⅓": "third", "⅔": "two thirds"}
-_VULGAR = re.compile(r"(\d+)?\s?([½¼¾⅓⅔])")
+#: A fraction with no whole number before it; "4½" is `_MIXED`'s (§980), and
+#: "4 ½" is closed up for it.
+_VULGAR = re.compile(r"(?<![\d½¼¾⅓⅔])([½¼¾⅓⅔])(\s*%)?")
+_MIXED_APART = re.compile(r"(?<=\d)\s(?=[½¼¾⅓⅔])")
 #: A race or a lap: "1:27.4", said "one twenty-seven.four".
 _LAP = re.compile(r"(?<![\d:])(\d{1,2}):([0-5]\d)\.(\d{1,3})(?!\d)")
 _LETTER_PAIR = re.compile(r"\b([A-Z])/([A-Z])\b")
@@ -826,10 +829,8 @@ def _bare_decimal(m: re.Match) -> str:
 
 
 def _vulgar(m: re.Match) -> str:
-    part = _HALVES[m.group(2)]
-    if m.group(1):
-        return m.group(1) + " and " + ("" if " " in part else "a ") + part
-    return part if " " in part else "one " + part
+    part = _HALVES[m.group(1)]
+    return (part if " " in part else "one " + part) + (" percent" if m.group(2) else "")
 
 
 def _lap(m: re.Match) -> str:
@@ -848,7 +849,7 @@ def _still_misread(text: str) -> str:
     out = _YEARS_SHORT.sub("-year", out)
     out = _HASH.sub("number ", out)
     out = _ABOUT.sub("roughly ", out)
-    out = _VULGAR.sub(_vulgar, out)
+    out = _VULGAR.sub(_vulgar, _MIXED_APART.sub("", out))
     out = _LAP.sub(_lap, out)
     out = _MONEY_RANGE.sub(_money_range, out)
     out = _MONEY_TO.sub(_money_range, out)

@@ -982,4 +982,4 @@ and `limit` = Lines.
 | 59202 | 59 | 989. Mclovin against the trial's fact checker: he catches none of it (2026-12-23) |
 | 59261 | 70 | 990. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23) |
 | 59331 | 35 | 991. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23) |
-| 59366 | 94 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |
+| 59366 | 97 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |

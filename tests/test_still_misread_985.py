@@ -106,3 +106,16 @@ def test_at_the_crossover_the_two_voices_cost_the_same():
     for price in M.API.values():
         n = M.crossover(price)
         assert M.own_voice_month(n) == pytest.approx(n * M.api_episode(price), rel=0.001)
+
+
+@pytest.mark.parametrize("written, said", [
+    ("Up ½ point.", "Up one half point."),
+    ("It fell ¼%.", "It fell one quarter percent."),
+    ("It rose 4½% in May.", "It rose four and a half percent in May."),
+    ("He is 6 ½ years old.", "He is six and a half years old."),
+    ("Kept at 4 to 4-1/4 percent.", "Kept at four to four and a quarter percent."),
+])
+def test_fractions_beside_the_ones_section_980_reads(on, written, said):
+    """`Main`'s mixed numbers and these, merged: "Up ½ point" lost its space
+    and "4½%" its percent."""
+    assert T.speakable(written) == said
