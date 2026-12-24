@@ -50,10 +50,21 @@ def _framed(**parts):
     return C.Script(**base)
 
 
+# --- the default ---
+
+def test_on_by_default_and_0_is_the_way_back(monkeypatch):
+    """The owner, 12.23: "New rules sound better", "Turn it on" (§981)."""
+    assert config.Settings().write_for_ear is True and E.on()
+    assert "one voice to say" in sg.system_prompt()
+    monkeypatch.setenv("WRITE_FOR_EAR", "0")
+    assert config.Settings().write_for_ear is False
+
+
 # --- off ---------------------------------------------------------------------
 
-def test_off_by_default_and_nothing_changes():
-    assert config.Settings().write_for_ear is False and not E.on()
+@pytest.mark.before_ear
+def test_off_nothing_changes():
+    assert not E.on()
     assert sg.house_rules() is sg.SYSTEM_PROMPT
     assert L.structure("myfam").max_sentence_words == 25
     for text in (sg.system_prompt(), sg.system_prompt(True), sg.build_prompt(_plan())):
@@ -101,6 +112,7 @@ def test_it_wins_over_the_older_note(monkeypatch, ear):
     assert sg.VOICE_SHAPE_NOTE[:60] not in sg.house_rules()
 
 
+@pytest.mark.before_ear
 def test_the_words_stay_the_same_only_the_sentences_grow():
     now = L.structure("myfam")
     with E.using(True):
@@ -235,6 +247,7 @@ def test_scores_and_hyphens_are_not_dashes():
         assert not E._MARKS.search(fine), fine
 
 
+@pytest.mark.before_ear
 def test_the_one_revision_is_asked_to_split_and_never_to_drop_a_fact():
     doc = {"angle": "a", "lede": "The Eagles beat the Giants 24-17 on Sunday. It was close.",
            "nut_graf": "That puts them first in the East. Dallas is second.",
@@ -253,6 +266,7 @@ def test_the_one_revision_is_asked_to_split_and_never_to_drop_a_fact():
     assert "Never cut a fact the story needs" in request
 
 
+@pytest.mark.before_ear
 def test_the_rewrite_has_room_for_what_it_is_asked():
     assert sg._revision_room("medium") == {"max_tokens": 2000}
     with E.using(True):
@@ -284,6 +298,7 @@ def test_a_refused_rewrite_says_why():
     assert notes.length["revision"]["stop"] == "max_tokens" and notes.length["revision"]["left"]
 
 
+@pytest.mark.before_ear
 def test_a_search_is_told_part_by_part():
     """A tap has no rewrite, so its writer is told where each part is
     described: 0 of 6 searches kept it as a general rule."""
@@ -293,6 +308,7 @@ def test_a_search_is_told_part_by_part():
         assert sg.selected_structure(200).count(asked) == 3
 
 
+@pytest.mark.before_ear
 def test_the_rewrite_leaves_what_broke_nothing():
     import structured_script
 
@@ -327,6 +343,7 @@ class _Gen:
         return sentences
 
 
+@pytest.mark.before_ear
 def test_the_ear_arm_writes_both_ways_from_one_retrieval():
     gen = _Gen()
     row = asyncio.run(length_eval.ear_one(gen, "myfam", "the eagles"))

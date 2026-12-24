@@ -72,6 +72,7 @@ def test_any_chunking_speaks_the_same_text():
     assert "<lede>" not in out and "<p>" not in out
 
 
+@pytest.mark.before_ear
 def test_a_section_past_its_sentence_limit_is_cut():
     stream = _stream()
     out = _feed(stream, _tags(_doc(lede="One. Two. Three. Four.")))
@@ -92,6 +93,7 @@ def test_the_body_is_trimmed_from_the_bottom_and_the_close_kept():
     assert any("The body is" in v for v in stream.violations())
 
 
+@pytest.mark.before_ear
 def test_a_clean_script_has_no_violations():
     stream = _stream()
     _feed(stream, _tags(_doc()))
@@ -123,6 +125,7 @@ def test_an_answer_cut_off_mid_lede_hands_on_its_tail():
     assert out.strip() == "The Eagles won. They are fir"
 
 
+@pytest.mark.before_ear
 def test_json_written_anyway_is_read_as_json():
     import json
 
@@ -133,6 +136,7 @@ def test_json_written_anyway_is_read_as_json():
 
 
 # --- the forgiving cases ------------------------------------------------------
+@pytest.mark.before_ear
 def test_a_missing_close_body_tag_is_closed_by_the_next_section():
     text = _tags(_doc()).replace("</body>", "")
     stream = _stream()
@@ -233,6 +237,7 @@ def test_tags_ask_for_tags_and_say_lines_before_the_angle(tags_on):
     assert "before <angle> - every one of them" in sg.build_prompt(plan)
 
 
+@pytest.mark.before_ear
 def test_the_revision_shows_the_tags():
     stream = _stream()
     _feed(stream, _tags(_doc()))

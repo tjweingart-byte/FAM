@@ -123,6 +123,7 @@ def test_apply_mode_never_touches_go_deeper_or_search():
     assert L.apply_mode(search, "search") is search
 
 
+@pytest.mark.before_ear
 def test_the_planned_prompt_has_beats_intro_close_and_no_duration():
     plan = dataclasses.replace(browse(), length_plan=lplan())
     prompt = sg.build_prompt(plan)

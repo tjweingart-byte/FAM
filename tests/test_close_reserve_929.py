@@ -80,6 +80,7 @@ def test_a_script_at_its_budget_is_said_whole():
     assert _words(said) <= plan.word_budget
 
 
+@pytest.mark.before_ear
 def test_a_script_at_140_percent_loses_its_middle_and_ends_on_its_close(_errors):
     plan = _plan()
     n = int(plan.word_budget * 1.4) // 15
@@ -404,6 +405,7 @@ def test_the_reader_puts_the_frame_on_the_length_record():
 
 
 # -- P3.2: the writer is told what the code does -------------------------------
+@pytest.mark.before_ear
 def test_the_writer_is_told_the_close_is_kept(monkeypatch):
     text = sg.selected_structure(225)
     assert "Past 225 words the body is cut from the bottom" in text

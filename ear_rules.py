@@ -6,8 +6,8 @@ script; a radio host's lines average about 8 and swing between very short and lo
 a rhythm: short on average, never three long sentences running, one short one
 in every part, one figure to a sentence.
 
-One switch, `WRITE_FOR_EAR`, off until the owner prefers scripts written this
-way. Off, nothing here is read: the prompts, the limits and the checks are
+One switch, `WRITE_FOR_EAR`, on since the owner heard both and preferred this
+(§981). Off, nothing here is read: the prompts, the limits and the checks are
 what they were, byte for byte. On:
 
 * `note()` goes into the house rules, and the examples are `examples/ear/`;

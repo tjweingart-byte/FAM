@@ -96,6 +96,7 @@ def test_a_structured_script_starts_a_section_at_the_nut_each_paragraph_and_the_
     assert settings is not None
 
 
+@pytest.mark.before_ear
 def test_the_close_after_a_cut_body_is_its_own_section():
     plan = sg.plan_episode("why did the fed hold rates", 1.5)
     reader = sg._ScriptReader(plan, ScriptNotes())

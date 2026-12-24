@@ -1150,7 +1150,7 @@ not state the conclusion.
 > every writer and every format.
 
 <!-- rule:one-contract -->
-> **Current (PROBLEMS.md §980):** with `WRITE_FOR_EAR` on (off by default), the
+> **Current (PROBLEMS.md §980):** with `WRITE_FOR_EAR` on (the default since §981), the
 > contract also counts the rhythm the voice needs - `ear_rules.CODES`: the
 > average sentence, three long ones running, a short one in every part, one
 > figure to a sentence, one question, no dashes, no labels - and the one

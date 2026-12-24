@@ -58879,6 +58879,28 @@ sixty scripts and the older run logs, only garbled lines changed.
 Tests: `tests/test_ear_rules_980.py` (40), `tests/test_trail_blazers_980.py`,
 `tests/test_spoken_fractions_980.py`.
 
+**Not verified:** three runs of ten and two voiced pairs, all in the model's
+built-in voice; nothing in FAM's own voices, and nothing at production's volume.
+
+## 981. The new writing is on (2026-12-23)
+
+The owner compared two episodes voiced both ways - a spacewalk made ahead and a
+Fed search, today's writing first - and said "New rules sound better", then
+"Turn it on after merge". `WRITE_FOR_EAR` is 1 by default; 0 is the way back,
+byte for byte, and the 34 tests of that writing stay, marked `before_ear`.
+
+What was accepted with it: the plan also asked for every rule to be kept on all
+ten, and the third ten kept them on 4. A script is still written, revised once
+ahead of a tap, and said as it stands.
+
+What changes: every new script - editions, prefetch, taps, search, Go Deeper.
+Episodes already kept are not rewritten. Writing cost $0.054 for ten against
+$0.035 in the third run; 7 of 10 needed the revision against 4.
+
+To watch after the deploy: storytelling (short sentences were marked lower once,
+§629), short sentences that say nothing, the revision's share and cost in the
+length report, and how it sounds in FAM's own voices.
+
 **Not verified here:** no script has been written with it on (no key here), so
 whether the writer keeps the rules, how often the revision fires and what it
 costs are unknown. Nobody has heard one.

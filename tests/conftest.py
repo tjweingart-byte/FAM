@@ -454,6 +454,9 @@ def pytest_configure(config):
     config.addinivalue_line(
         "markers",
         "continuation: the tap's continuation of a short episode stays on (§903)")
+    config.addinivalue_line(
+        "markers",
+        "before_ear: about the writing with WRITE_FOR_EAR=0, the way back to it (§981)")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -512,6 +515,20 @@ def a_test_is_a_request():
         db.end_request(token)
     except ValueError:
         pass  # the test ran on another context; nothing of ours to undo
+
+
+@pytest.fixture(autouse=True)
+def the_writing_before_ear(request):
+    """`@pytest.mark.before_ear`: a test of the words, limits and checks as
+    they are with `WRITE_FOR_EAR=0`. On is the default since §981; off must
+    stay what it was, so its tests stay too."""
+    import ear_rules
+
+    if request.node.get_closest_marker("before_ear") is None:
+        yield
+        return
+    with ear_rules.using(False):
+        yield
 
 
 @pytest.fixture(autouse=True)

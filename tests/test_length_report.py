@@ -1,6 +1,7 @@
 """tools/length_report.py: true lengths by episode type, from the real stores."""
 from __future__ import annotations
 
+import pytest
 import json
 import sys
 import time
@@ -95,6 +96,7 @@ def test_a_machine_with_no_episodes_reports_nothing(tmp_path, capsys):
     assert "no kept episode audio" in R.render(R.summarise([], 135, 90))
 
 
+@pytest.mark.before_ear
 def test_structured_episodes_are_reported(capsys):
     """§882: the frame's sentence counts, trims and revisions, per type."""
     def ep(lede, trimmed, revised):
