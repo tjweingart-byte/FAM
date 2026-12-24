@@ -59486,3 +59486,16 @@ Tests: `test_voice_speed_925.py`, `test_voice_seams_976.py`, `test_voice_pace_98
 **Not verified:** the clip was one voice, edited after the fact by cutting pauses, not
 made by `seams.py`. Nobody has heard a real episode with both on, nor Tom, Filip or
 Arthur by name at 1.12. The rates after are estimates.
+
+## 994. The bake-off's recordings leave production in pieces (2026-12-24)
+
+Checked before the owner was sent to Render's shell. `ship` built one zip in
+memory, copied it to hand it to the bucket, and again to send it: some 900 MB of
+takes for `--runs 3`, three times over, on the 2 GB machine that serves
+listeners. Now 40 MB at a time, a link each. The instructions ask for one reading
+of everything first (`--runs 1`); the panel only hears the first.
+
+**Not verified:** nothing has been shipped from production yet. `make` itself
+still uses that machine's processor for the finish, so the quiet hour stands.
+
+Tests: `tests/test_bakeoff_986.py`.
