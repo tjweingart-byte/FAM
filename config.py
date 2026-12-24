@@ -2713,12 +2713,12 @@ class Settings:
     # examples), counted by the one contract and asked for by the revision
     # an episode written ahead already gets. The voice takes its rhythm from
     # the words; these scripts averaged about 17 words a sentence, all long.
-    # Wins over `VOICE_SHAPE`, which says some of the same things. **Off
-    # until the owner prefers it** (`tools/length_eval.py --arms ear`): short
-    # sentences were marked lower as storytelling once (§629). Off: the
-    # prompts, limits and checks byte for byte.
+    # Wins over `VOICE_SHAPE`, which says some of the same things. On
+    # since the owner heard two pairs and preferred it (§981); its rules are
+    # not kept by every script (`tools/length_eval.py --arms ear`). 0: the
+    # prompts, limits and checks as they were, byte for byte.
     write_for_ear: bool = field(
-        default_factory=lambda: os.environ.get("WRITE_FOR_EAR", "0")
+        default_factory=lambda: os.environ.get("WRITE_FOR_EAR", "1")
         not in ("0", "false", "False", ""))
     # How many sentences the voice gets at a time (§975, Packet 2). Pitch and
     # pace carry from one sentence to the next only inside one call, so every

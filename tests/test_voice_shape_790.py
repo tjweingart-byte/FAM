@@ -9,6 +9,7 @@ first (§629 is why).
 """
 from __future__ import annotations
 
+import pytest
 import dataclasses
 import importlib.util
 import os
@@ -34,12 +35,14 @@ def _on(monkeypatch):
     monkeypatch.setattr(sg, "settings", dataclasses.replace(sg.settings, voice_shape=True))
 
 
+@pytest.mark.before_ear
 def test_off_by_default_and_the_instructions_are_untouched():
     assert config.Settings().voice_shape is False
     assert sg.house_rules() is sg.SYSTEM_PROMPT
     assert sg.VOICE_SHAPE_NOTE[:60] not in sg.system_prompt()
 
 
+@pytest.mark.before_ear
 def test_on_it_is_one_bullet_among_the_format_rules(monkeypatch):
     plain = sg.system_prompt()
     _on(monkeypatch)
@@ -94,6 +97,7 @@ def test_the_candidate_example_is_written_the_way_the_note_asks():
     assert not measured["checks"]["ending"]["question"]
 
 
+@pytest.mark.before_ear
 def test_the_arms_measure_the_note_alone_and_with_its_example():
     tool = _eval()
     plain = sg.system_prompt()

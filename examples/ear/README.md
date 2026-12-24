@@ -1,7 +1,7 @@
 # The house examples, said for the ear (PROBLEMS.md §980)
 
 Shown to the writer in place of `examples/*.txt` and `examples/structured/*.json`
-when `WRITE_FOR_EAR=1`, and never otherwise. Off by default.
+when `WRITE_FOR_EAR=1`, and never otherwise. On by default (§981).
 
 Each says what its original says, from the same vetted facts, in the rhythm the
 voice needs: about 10 to 12 words a sentence, long and short mixed, a sentence of

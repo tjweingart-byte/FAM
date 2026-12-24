@@ -254,7 +254,7 @@ pitch and pace, and the table adds up every voice tried, first readings only, so
 retakes do not flatter a setting. It needs a voice worker built since §978 to
 read a take again; an older one is said to be.
 
-## Packet 6: write for the ear, built, switched off (§980)
+## Packet 6: write for the ear, on (§980, §981)
 
 `WRITE_FOR_EAR=1`. The rules are in one place, `ear_rules.py`, said to every
 writer, shown by ten rewritten examples (`examples/ear/`) and counted by code.
@@ -311,7 +311,13 @@ carry a new fact, and to keep the rest at 10 to 18 words.
 only one choppy script, but 4 of 10 keep every rule. The six that do not are
 missing a short sentence in the opening, the second part or the close. More
 rewording trades one fault for the other, so two pairs were voiced in the
-model's built-in voice for the owner to compare. Leave this off until then.
+model's built-in voice for the owner to compare.
+
+**Heard, 23 December.** The owner compared a spacewalk and a Fed episode, each
+said both ways, and said "New rules sound better". It is on by default from
+§981. That is the plan's own test of preference; its other one, every rule kept
+on all ten, is not met and was accepted as it is. `WRITE_FOR_EAR=0` is the way
+back. Heard only in the model's built-in voice: listen to a few in FAM's.
 
 **A risk to listen for:** in §629 short-sentence before-and-after pairs were
 marked lower for storytelling. The examples here mix long and short for that

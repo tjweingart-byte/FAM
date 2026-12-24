@@ -708,6 +708,7 @@ def test_the_brief_no_longer_imposes_a_section_template():
 # --------------------------------------------------------------------------
 
 
+@pytest.mark.before_ear
 def test_no_examples_leaves_the_prompt_untouched(monkeypatch):
     import script_generator as sg
 
@@ -717,6 +718,7 @@ def test_no_examples_leaves_the_prompt_untouched(monkeypatch):
     assert sg.system_prompt() == sg.SYSTEM_PROMPT
 
 
+@pytest.mark.before_ear
 def test_examples_reach_the_model_framed_as_voice_not_fact(monkeypatch):
     """A borrowed fact would be a hallucination; only the sound should carry."""
     import script_generator as sg

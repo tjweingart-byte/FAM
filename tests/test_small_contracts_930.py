@@ -7,6 +7,7 @@ object. No key.
 """
 from __future__ import annotations
 
+import pytest
 import dataclasses
 
 import episode_length as L
@@ -26,6 +27,7 @@ def _structure(monkeypatch, **over):
     monkeypatch.setattr(L, "structure", changed)
 
 
+@pytest.mark.before_ear
 def test_the_close_and_the_limit_come_from_the_structure(monkeypatch):
     assert "1 to 2 sentences" in sg.the_close()
     assert sg.the_sentence_limit() == "No sentence over 25 words."
