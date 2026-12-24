@@ -78,7 +78,7 @@ database or the owner). Nobody listened to anything for this.
 | Gold set and blind judging | `tools/editor_eval.py`: 50 frozen questions, paired, Opus blind | Built; costs $5-9 a comparison |
 | Standing room | Mclovin's nightly review; `tools/drop_off.py`, `tools/editor_trial.py` | Partly |
 | Tagged sections, not JSON | `STRUCTURED_FORMAT=tags` (§930) | Built, off: waits for the examples |
-| Normaliser | `spoken_text.py`, `pronunciation.py`: about 1,800 respellings | On; what it still misread is fixed here, off (below) |
+| Normaliser | `spoken_text.py`, `pronunciation.py`: about 1,800 respellings | On; what it still misread is fixed here, on since §995 (below) |
 | Provider interface | `tts.TTSEngine`; `remote_voice.py` is one | On |
 | Chunks of 2-3 sentences | `VOICE_CHUNKING=thought` (§975) | Built, off, unheard |
 | Trims, pauses, fades | `VOICE_SEAMS=1` (§976) | Built, off, unheard |
@@ -115,7 +115,7 @@ every episode is written to, so they are measured first.
   code that owns them. The hosted prices are the plan's and were not re-checked.
 - The plan's normaliser examples were run through `spoken_text.py`. Most were
   already right. These were not, and are now, **behind `VOICE_SPEAKABLE_TEXT`,
-  still off**:
+  on since §995**:
 
 | Written | Said today | With the switch |
 |---|---|---|

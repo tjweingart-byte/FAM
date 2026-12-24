@@ -187,6 +187,13 @@ def scores_at(text: str) -> list:
 #: "38.4 left"): never a score's numbers.
 _CLOCK_LEFT = re.compile(r"\b(?:\d{1,2}:)?\d{1,2}(?:\.\d+)? left\b")
 
+#: The day and the clock a game started at, as the scoreboard says them ("on
+#: Saturday 19 December at 19:31 EST", `balldontlie_scores._when`), with a
+#: zone that has only an offset ("+0530"): never a score's numbers (§996).
+_DAY_AND_CLOCK = re.compile(
+    rf"\b\d{{1,2}} (?:{_MONTHS})\b|\b(?:{_MONTHS}) \d{{1,2}}\b"
+    r"|\b\d{1,2}:\d{2}\b(?:\s*(?:UTC|GMT)?[+-]\d{1,2}(?::?\d{2})?\b)?", re.I)
+
 
 def _pairs_in_facts(sentences) -> set:
     """Every unordered pair of numbers a scoreboard sentence contains.
@@ -199,7 +206,9 @@ def _pairs_in_facts(sentences) -> set:
         # A clock is not a score (§952): "with 5:21 left" shares a sentence
         # with the score now, and its numbers paired with the score's would
         # vouch for "60 to 21".
-        sentence = _CLOCK_LEFT.sub(" ", sentence)
+        # Nor is the day it was played or the time it began (§996): "36 to
+        # 10 on Saturday 19 December at 19:31" vouched for "31 to 10".
+        sentence = _DAY_AND_CLOCK.sub(" ", _CLOCK_LEFT.sub(" ", sentence))
         numbers = [_value(n) for n in re.findall(rf"\b{_NUM}\b", sentence, re.I)]
         numbers = [n for n in numbers if n is not None]
         for i, a in enumerate(numbers):

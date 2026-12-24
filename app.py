@@ -7782,7 +7782,7 @@ class VoiceTrialPickRequest(BaseModel):
 
 @app.get("/admin/voices", include_in_schema=False)
 async def admin_voice_trials_page(request: Request):
-    """Hosted voices' recordings beside FAM's own (§996). A shell like the
+    """Hosted voices' recordings beside FAM's own (§997). A shell like the
     other admin pages; `/api/admin/voice/trials` checks who is asking."""
     if not _admin_configured():
         raise HTTPException(status_code=404, detail="Not found")

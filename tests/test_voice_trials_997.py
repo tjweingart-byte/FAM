@@ -1,4 +1,4 @@
-"""/admin/voices (§996): other services' recordings beside FAM's own voice."""
+"""/admin/voices (§997): other services' recordings beside FAM's own voice."""
 from __future__ import annotations
 
 import asyncio

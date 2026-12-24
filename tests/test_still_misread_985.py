@@ -2,7 +2,7 @@
 
 The audio plan of 2026-12-22 asked for a normaliser. One exists
 (`spoken_text.py`); these are the shapes in the plan, and beside it, that it
-got wrong. All behind `VOICE_SPEAKABLE_TEXT`, off until the owner has heard it.
+got wrong. All behind `VOICE_SPEAKABLE_TEXT`, on since §995.
 """
 from __future__ import annotations
 
@@ -49,6 +49,14 @@ RIGHT = [
     ("CO2 fell", "C O two fell"),
     ("Apple (NASDAQ: AAPL) rose.", "Apple rose."),
     ("MSFT rose.", "Microsoft rose."),
+    # Found by trying to break it before it was switched on (§995).
+    ("a .45 caliber pistol", "a forty-five caliber pistol"),
+    ("a .22 rifle", "a twenty-two rifle"),
+    ("It raised US$5 million.", "It raised five million dollars."),
+    ("She ran 2:01:09.", "She ran two hours, one minute and nine seconds."),
+    ("It took 3:00:00.", "It took three hours."),
+    ("The Dallas Cowboys are 5-8 after a 36-10 loss.",
+     "The Dallas Cowboys are five and eight after a thirty-six to ten loss."),
 ]
 
 #: Each looks like one of the shapes and is not one.
@@ -62,6 +70,9 @@ NOT_THAT = [
     ("It won 27-24.", "It won twenty-seven to twenty-four."),
     ("3 -4%", "three to four percent"),
     ("It cost $5.50.", "It cost five dollars fifty."),
+    ("a .45 share", "a point four five share"),
+    ("The teams are 1-1 after 90 minutes.", "The teams are one to one after ninety minutes."),
+    ("at 1:07 p.m. on", "at one oh seven P M on"),
     ("$0.5 billion", "zero point five billion dollars"),
     ("NASA (NASA)", "Nasa (Nasa)"),
 ]
@@ -79,7 +90,13 @@ def test_it_is_said_as_a_person_would(on, written, said):
     assert T.residue(said) == []
 
 
-def test_off_the_voice_is_handed_what_it_was():
+@pytest.fixture
+def off(monkeypatch):
+    monkeypatch.setattr(config, "settings",
+                        dataclasses.replace(config.settings, speakable_text=False))
+
+
+def test_off_the_voice_is_handed_what_it_was(off):
     assert T.speakable("It cost $0.35 on Dec. 3.") == "It cost zero dollars thirty-five on December three."
     assert T.speakable("He hit .312.") == "He hit .312."
 

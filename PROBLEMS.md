@@ -59500,7 +59500,46 @@ still uses that machine's processor for the finish, so the quiet hour stands.
 
 Tests: `tests/test_bakeoff_986.py`.
 
-## 996. Hosted voices beside FAM's own, on /admin (2026-12-24)
+## 995. Labels unsaid and figures said right, on (2026-12-24)
+
+Offered the three voice switches still off, the owner said "Yes, prepare it" to the
+first: `VOICE_SPEAKABLE_TEXT` (§974, §985) is on by default, `=0` the way back.
+
+**Tried first, to break it.** 130 invented lines, off and on. Every change was an
+improvement but one the switch itself brings: "a .45 caliber pistol" was "point four
+five". Two more were wrong either way: "US$5" ("USfive dollars") and "2:01:09" ("two
+oh one:nine"). All three are fixed. Then 3,229 sentences from the writing runs and
+`examples/`: 118 changed, mostly "December ninth" for "December nine" and "nine and
+five" for "nine to five". One record was still a score, "are 5-8 after a 36-10 loss";
+fixed, with "1-1 after 90 minutes" still a score.
+
+**Left as they are:** "C$3.50" ("Cthree dollars fifty"), "B2B", "and/or", a ratio
+"2:1", "a $10-a-month plan". Rare, and each is reported by `residue` or harmless.
+
+Two tests of §925 pinned "December twelve"; they now say "twelfth".
+
+**Not verified:** nobody has heard it. No label was found in those scripts, so that
+half has run only on made-up ones.
+
+**Found on the way:** the score check let a game's date vouch for a score (§996).
+
+## 996. A game's day and start time are not a score (2026-12-24)
+
+The owner: "Fix the score check". `score_guard._pairs_in_facts` pairs every number in
+a scoreboard's sentence. "Seattle Seahawks beat Dallas Cowboys 36 to 10 on Saturday
+19 December at 19:31 EST" so vouched for 31-10 and 36-19, and a wrong score could be
+spoken. §952 took out a live game's clock; the date and start time are now out too
+(`_DAY_AND_CLOCK`), wherever the board says them.
+
+It showed because `test_league_scoreboard_883.py` uses the real clock and failed in
+the 31st minute of any hour. A new test tries all sixty, in four time zones.
+
+A start time a script says ("4:25 p.m.", "four twenty-five") is kept as before: seven
+such sentences were judged the same by the old check and the new.
+
+**Not verified:** how often a wrong score got through this way. Nothing records it.
+
+## 997. Hosted voices beside FAM's own, on /admin (2026-12-24)
 
 The owner: "I need a place in the admin page where I can hear the Fish and
 Mistral trials and properly compare them against the chatterbox voice we have
@@ -59545,4 +59584,4 @@ Mistral cost $0.69 for all of its 44; Fish's 45 were free.
 voice; it was driven here with a stand-in for both. An iPhone. Whether the
 directed readings are better.
 
-Tests: `tests/test_voice_trials_996.py`.
+Tests: `tests/test_voice_trials_997.py`.

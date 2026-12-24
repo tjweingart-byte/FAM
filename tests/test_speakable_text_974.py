@@ -2,7 +2,7 @@
 
 A script's own label is never said, a record is read as a record, and what
 the voice was sent is kept beside the audio. The first two are behind
-`VOICE_SPEAKABLE_TEXT`, off until the owner has heard them.
+`VOICE_SPEAKABLE_TEXT`, on since §995.
 """
 from __future__ import annotations
 
@@ -34,9 +34,15 @@ def on(monkeypatch):
                         dataclasses.replace(config.settings, speakable_text=True))
 
 
-def test_it_is_off_until_heard_and_copied_where_settings_are():
-    assert config.Settings().speakable_text is False
-    assert "\nVOICE_SPEAKABLE_TEXT=0\n" in Path(".env.example").read_text()
+@pytest.fixture
+def off(monkeypatch):
+    monkeypatch.setattr(config, "settings",
+                        dataclasses.replace(config.settings, speakable_text=False))
+
+
+def test_it_is_on_copied_where_settings_are_and_0_is_the_way_back(off):
+    assert config.Settings().speakable_text is True       # §995
+    assert "\nVOICE_SPEAKABLE_TEXT=1\n" in Path(".env.example").read_text()
     assert T.speakable("They are 5-9.") == "They are five to nine."
 
 
@@ -142,7 +148,7 @@ def test_no_label_is_voiced_captioned_or_counted(on, monkeypatch, architecture):
     assert sum("label" in str(a) for a in recorded) == 2
 
 
-def test_off_the_voice_is_given_what_it_was():
+def test_off_the_voice_is_given_what_it_was(off):
     _, stats = asyncio.run(_replayed(SCRIPT))
     assert stats.script == SCRIPT and "angle" in " ".join(s["text"] for s in stats.sent)
 

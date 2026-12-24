@@ -1,4 +1,4 @@
-"""/admin/voices: recordings of other services' voices beside FAM's own (§996).
+"""/admin/voices: recordings of other services' voices beside FAM's own (§997).
 
 The owner, 24 December 2026: "I need a place in the admin page where I can hear
 the Fish and Mistral trials and properly compare them against the chatterbox

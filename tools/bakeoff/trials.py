@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Recordings for /admin/voices, where the owner hears hosted voices beside
-FAM's own (PROBLEMS.md §996).
+FAM's own (PROBLEMS.md §997).
 
     trials.py                    what it would cost; nothing is sent
     trials.py --spend 2          make the takes, stopping at $2
