@@ -1,4 +1,4 @@
-"""Print Explore's numbered lists as this machine's databases have them (§987).
+"""Print Explore's numbered lists as this machine's databases have them (§994).
 
     python tools/explore_rankings.py                      Most Played
     python tools/explore_rankings.py --friends brady      what @brady's friends heard

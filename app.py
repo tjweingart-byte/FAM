@@ -11036,7 +11036,7 @@ def list_mixes(request: Request):
     profile = _mix_taste(user) if shown else {}
     # And one read of the stories, each story's subject worked out once.
     today = _today_context_or_none() if shown else None
-    # The four dailyFAM shows at its top, 1 to 4 (§986); 0 for the rest.
+    # The four dailyFAM shows at its top, 1 to 4 (§993); 0 for the rest.
     top = {mix_id: n + 1 for n, mix_id in enumerate(MIXES.top_for_user(user, shown, joint))}
     return {
         # Each with its pictures, what changed since this listener last
@@ -11914,7 +11914,7 @@ async def open_mix(mix_id: str, request: Request,
         # A member's play keeps a joint mix in the edition as surely as the
         # owner's: it is stamped on the mix, whoever pressed play.
         MIXES.note_played(mix.user_id, mix_id)
-        # And counted for the listener who pressed it (§986): what orders
+        # And counted for the listener who pressed it (§993): what orders
         # their own four on dailyFAM.
         MIXES.count_play(account, mix_id)
     return {"ok": True, "dormant": dormant, "writing": bool(writing)}
@@ -15674,7 +15674,7 @@ def _file_shelf(stores: tuple) -> list[dict]:
     filed = [row for row in filed if row["created"] >= since]
     rows = [row for row in filed if row["node"]]
     # What no category holds is on no category's page, and can still be the
-    # most played episode in FAM (`_ranked_shelf`, §987). `full`: the cache
+    # most played episode in FAM (`_ranked_shelf`, §994). `full`: the cache
     # may hold more than was read.
     _CATEGORY_MEMO.update(at=time.monotonic(), stores=stores, rows=rows,
                           unplaced=[row for row in filed if not row["node"]],
@@ -16131,7 +16131,7 @@ async def category_episodes(
 
 
 # --------------------------------------------------------------------------
-# Explore's numbered lists (§987)
+# Explore's numbered lists (§994)
 # --------------------------------------------------------------------------
 #: The two that are not a category, by what `list` calls them.
 RANKED_MOST_PLAYED = "most_played"
@@ -16231,7 +16231,7 @@ async def explore_ranked(
     request: Request,
     which: str = Query(RANKED_MOST_PLAYED, alias="list", min_length=1, max_length=120),
 ) -> dict:
-    """**One of Explore's numbered lists** (§987): `most_played`, `friends`,
+    """**One of Explore's numbered lists** (§994): `most_played`, `friends`,
     or any category's id (`/api/categories`).
 
     `episodes` are the ten most heard in the last `RANKED_WINDOW`, `rank` 1
@@ -16770,7 +16770,7 @@ async def myfam(request: Request, interests: str = Query("", max_length=200),
                 shelves: bool = Query(False, description="Also send a row per "
                                       "followed topic (§713)"),
                 rails: str = Query("", max_length=200, description="The rails "
-                                   "this client draws, by key (§986); empty "
+                                   "this client draws, by key (§993); empty "
                                    "is all of them")):
     """The myFAM rails, ranked for this listener.
 
@@ -17934,7 +17934,7 @@ async def history_read(request: Request,
                        surface: str = Query("", max_length=16)) -> dict:
     """Two weeks of listening, newest first, optionally one surface only.
 
-    `seconds` is where an unfinished episode was left (§986), 0 for one that
+    `seconds` is where an unfinished episode was left (§993), 0 for one that
     was finished or barely begun, and `duration` its real length when the
     player has reported one: a tap carries on from there."""
     _read_limit(request)
@@ -17950,7 +17950,7 @@ async def history_read(request: Request,
             item["episode"] = _kept_under_question(item)
         if not item["episode"]:
             # Nothing kept to carry on with: played again it is another
-            # episode, and a place in this one is no place in that (§986).
+            # episode, and a place in this one is no place in that (§993).
             item["seconds"] = item["duration"] = 0.0
     return {"items": items,
             "surfaces": list(saved_mod.HISTORY_SURFACES),

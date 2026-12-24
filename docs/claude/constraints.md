@@ -1050,7 +1050,7 @@
   outcome-dependent. `tools/verify_weather.py` makes the real calls.
 
 <!-- rule:bank-for-guests -->
-> **Current (PROBLEMS.md §986):** the page draws two rails, Made for you and Trending, still eight each; a guest's page the same two (`rails`).
+> **Current (PROBLEMS.md §993):** the page draws two rails, Made for you and Trending, still eight each; a guest's page the same two (`rails`).
 > **Current (PROBLEMS.md §803, the owner 12.7: "Take away the see more entirely. It should show all 8 episodes for each rail that they can scroll through. There are other places within the app to get other kinds of information"):** every rail shows **eight** (`SECTION_SIZE`), scrolled sideways, and no rail ends in "View more" - web and iOS. Made for you's floor (`RAIL_MINIMUM`) is eight; the crowd rows and friends still never invent a tile. A guest's page deals the bank evenly (`topics.guest_rail_size`: eight, or fewer when five rails of eight would put a tile on two rails - never under four). The section screens and `/api/myfam/section` stay for installed clients. "Every rail shows four" below is history.
 > **Current (PROBLEMS.md §191):** sports are no longer asked every fifteen minutes with nobody looking: only followed leagues, only while one of their games is on, and only when somebody drew myFAM recently; Finnhub is every two hours (rule:sweep-on-demand). "Only sports and markets are asked that often" below is history.
 > **Current (PROBLEMS.md §174):** Trending cards no longer say the place (the card shows its subject like every rail), and View more is grouped by **continent** - Worldwide, the listener's own, then the rest busiest first; no Antarctica (`geography.continent_for`). "Each card says the place" below is history.
@@ -1294,7 +1294,7 @@
     A wipe and an account deletion take `heard_listens` with the log.
 
 <!-- rule:missed-rail -->
-> **Current (PROBLEMS.md §986, the owner's screen reorganization):** off DailyFAM on both clients. The ranking stays and installed apps are still sent it.
+> **Current (PROBLEMS.md §993, the owner's screen reorganization):** off DailyFAM on both clients. The ranking stays and installed apps are still sent it.
 
 - **The weekly recap is a rail, not a popup.** *(`topics.rank_missed`,
   `MYFAM.md`.)* It was one episode *about* somebody's week, fired on the first
@@ -1377,7 +1377,7 @@
   leave Trending short.
 <!-- rule:ranked-lists -->
 - **Explore's numbered lists are what people heard, in seven days** *(PROBLEMS.md
-  §987, the owner's screen reorganization, phase 2; `/api/explore/ranked`,
+  §994, the owner's screen reorganization, phase 2; `/api/explore/ranked`,
   `topics.heard_tallies`, `topics.rank_heard`.)* Three kinds from one
   endpoint: **Most Played** (the owner's name for it, 2026-12-24, so it is
   never confused with Trending, the news), **What your friends are listening
@@ -1407,7 +1407,7 @@
     `rank_most_played` and `rank_friends` are untouched: the website's
     samples and installed apps read them.
 <!-- rule:two-crowd-rows -->
-> **Current (PROBLEMS.md §986, the owner's screen reorganization):** "Most played episodes today" is off DailyFAM on both clients; Trending stays. The count behind it is kept for installed apps and the website's samples; Explore's "Most Played" (§987, `rule:ranked-lists`) is its own ranking, over seven days.
+> **Current (PROBLEMS.md §993, the owner's screen reorganization):** "Most played episodes today" is off DailyFAM on both clients; Trending stays. The count behind it is kept for installed apps and the website's samples; Explore's "Most Played" (§994, `rule:ranked-lists`) is its own ranking, over seven days.
 > **Current (PROBLEMS.md §267):** a tap still researches from scratch and `why_now` is still never evidence; research now also searches the tapped story's own outlets beside the first rung (never waited for) and appends the provider's dated measurement (`stories.context_for`), never the composer's words, never read by EI.
 - **Two rows on myFAM, two questions, and they are not blended.** *(§90,
   `trending.py`, `TRENDING.md`.)* **"What FAM can't stop listening to"** is this
@@ -1470,7 +1470,7 @@
   archive copy's audio only when an id names it (`named`). Held is never
   current. Lengths are read with `as_minutes`, never `int` (1.5 is a key).
 <!-- rule:heard-is-kept -->
-> **Current (PROBLEMS.md §986):** a history row also says where an unfinished episode was left, and carries on from there. Only within the episode the row names: a position in another day's answer to the same question is not used.
+> **Current (PROBLEMS.md §993):** a history row also says where an unfinished episode was left, and carries on from there. Only within the episode the row names: a position in another day's answer to the same question is not used.
 - **A heard episode is kept, and the same question is the same episode.**
   *(§173, at the owner's direction: "all episodes in recent listening history
   should be cached, there are no exceptions".)* Every served episode has an

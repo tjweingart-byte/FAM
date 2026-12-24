@@ -48,7 +48,7 @@ def test_the_strip_says_teams_and_stocks_whatever_it_holds():
 
 
 def test_room_between_the_playlists_and_the_strip():
-    """Pick up's room (§833), kept by Your playlists in its place (§986)."""
+    """Pick up's room (§833), kept by Your playlists in its place (§993)."""
     assert "#homeMixes + #myfamFeed > .team-strip:first-child{ margin-top:22px; }" in HTML
     daily = (IOS / "DailyView.swift").read_text(encoding="utf-8")
     assert ".padding(.bottom, model.teams.isEmpty && model.quotes.isEmpty ? 0 : 12)" in daily

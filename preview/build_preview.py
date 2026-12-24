@@ -502,7 +502,7 @@ def load_fixtures() -> dict:
         ],
         "starters": [{"name": n, "topic_ids": list(i)} for n, i in mixes_mod.STARTER_MIXES],
     }
-    # dailyFAM's order (§986, `mixes.top_for_user`): three of the four
+    # dailyFAM's order (§993, `mixes.top_for_user`): three of the four
     # places, so the "Create playlist" tile shows too.
     for place, one in enumerate(mixes["mixes"], 1):
         one["top"] = place

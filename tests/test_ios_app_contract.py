@@ -300,7 +300,7 @@ def test_the_players_side_channels_decode_what_the_server_sends():
                    "SharePayload", "BankTopic", "BankPage",
                    # DailyFAM: View more, the faces row, the library.
                    "SectionPage", "TileGroup",
-                   # Recently listened, with where each was left (§986).
+                   # Recently listened, with where each was left (§993).
                    "HistoryPage", "HistoryItem",
                    "SavedPage", "SavedItem", "CirclePage", "CirclePerson", "CircleMe", "Story",
                    # The story editor's layout, its stickers and @tags (§213, §297).
@@ -1223,7 +1223,7 @@ def test_the_iphone_catches_up_part_two_652():
     # Rails arrive out of a blur, six tiles at most; Refresh deals.
     assert "blur: 2, duration: Motion.Dur.arrive" in motion
     daily = (views / "DailyView.swift").read_text()
-    assert ".foldAway" in daily  # Not interested; Pick up's went with it (§986)
+    assert ".foldAway" in daily  # Not interested; Pick up's went with it (§993)
     assert "dx: round > 1 ? 24 : 0" in daily
     # Voice search grows from the mic, a ripple per word.
     voice = (SWIFT / "VoiceSearch.swift").read_text()

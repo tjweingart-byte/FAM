@@ -4019,7 +4019,7 @@
      (§696; score cards and prices §720, after Google's: where the game
      stands and a Live mark on top, the two sides with their scores below). */
   .team-strip{ margin:0 0 16px; }
-  /* Room between "Your playlists" (§986) and the strip under it, as Pick up
+  /* Room between "Your playlists" (§993) and the strip under it, as Pick up
      had (12.9.26 packet, §833): the strip's heading sat directly on the
      cards' bottom edges and read as part of them. */
   #homeMixes + #myfamFeed > .team-strip:first-child{ margin-top:22px; }
@@ -4473,7 +4473,7 @@
     white-space:nowrap; }
   .sv-meta{ font-family:'Geist Mono', monospace; font-size:8px;
     color:var(--text-faint); letter-spacing:0.04em; }
-  /* An unfinished episode in the history (§986): how much is left, and how
+  /* An unfinished episode in the history (§993): how much is left, and how
      far it got. */
   .sv-meta b{ font-weight:700; color:var(--copper); }
   .hist-bar{ height:3px; margin-top:7px; border-radius:2px; overflow:hidden;
@@ -4643,7 +4643,7 @@
   /* "Your playlists" sits close under the faces, as the first rail did
      (the owner, after the Saturday screenshot). */
   .myfam-circle:not([hidden]){ margin-bottom:0; }
-  /* **Your playlists** (§986): the listener's four, two by two, under the
+  /* **Your playlists** (§993): the listener's four, two by two, under the
      faces. Heights are floors and a name takes two lines (`large-text`). */
   .hm-head{ display:flex; flex-wrap:wrap; align-items:center;
     justify-content:space-between; column-gap:12px; margin:8px 0 6px; }
@@ -5186,7 +5186,7 @@
   .is-following > .motion-follow-paint{ background:transparent; border-color:var(--border-strong); }
   /* Vibes | Mixes: one underline the CSS slides (shelf-switch: A), a
      transition, so a quick second tap turns it round. */
-  /* **Recently listened** (§986): the way to the two weeks of episodes,
+  /* **Recently listened** (§993): the way to the two weeks of episodes,
      where an unfinished one carries on. */
   .yf-recent{ display:flex; align-items:center; gap:12px; width:100%; min-height:56px;
     margin-top:18px; padding:10px 14px; text-align:left; cursor:pointer;
@@ -6801,7 +6801,7 @@
           </div>
           <div class="fm-card" id="freeMonthCard" hidden></div>
           <div class="myfam-circle" id="myfamCircle" hidden></div>
-          <!-- The listener's own four playlists (§986), where "Pick up where
+          <!-- The listener's own four playlists (§993), where "Pick up where
                you left off" was. An unfinished episode is carried on from
                yourFAM's Recently listened. -->
           <div id="homeMixes"></div>
@@ -11518,7 +11518,7 @@
     stopWelcomeSampleLeaving(id);
     if(id === "welcome") loadWelcomeSamples();
     if(id === "home") loadTrendSearches();
-    // A playlist made, renamed or deleted since is drawn as it is (§986).
+    // A playlist made, renamed or deleted since is drawn as it is (§993).
     if(id === "myfam" && AUTH.authenticated && homeMixesState !== "wait") paintHomeMixes();
     // A finished listen, or one left part way, shows as it now is.
     if(id === "history" && how === "player-close") loadHistory(true);
@@ -18887,7 +18887,7 @@
     if(JSON.stringify(mixes).length <= MIXES_KEEP_MAX) rememberLateRow("famLastMixes", mixes);
   }
 
-  // ---- dailyFAM's **Your playlists** (§986, the owner's screen
+  // ---- dailyFAM's **Your playlists** (§993, the owner's screen
   // reorganization) ----
   //
   // The listener's four, two by two, under the faces; the rest are behind
@@ -22221,7 +22221,7 @@
     if(!saved || !saved.id) return;
     var at = -1;
     mixes.forEach(function(x, i){ if(x.id === saved.id) at = i; });
-    // Its place on dailyFAM (§986) is the list's to say, not one answer's.
+    // Its place on dailyFAM (§993) is the list's to say, not one answer's.
     if(at !== -1 && saved.top === undefined) saved.top = mixes[at].top;
     if(at === -1) mixes.push(saved); else mixes[at] = saved;
   }
@@ -22853,7 +22853,7 @@
   // the rail fell back to the server's own title, which is the same string,
   // so nothing looked wrong. The "View more" screen reads this map too, and
   // there a miss is visible - it is the heading.
-  //: The rails this page draws (§986, the owner's screen reorganization), in
+  //: The rails this page draws (§993, the owner's screen reorganization), in
   //: the server's order. What you missed, Most played and the friends' rail
   //: are off it. Asked for by name, so a rail nobody sees takes no tile from
   //: Made for you; and kept to here too, for a page kept on the device from
@@ -25061,7 +25061,7 @@
 
   // ---------------- Where an episode was left ----------------
   // An episode left part way carries on from there: from yourFAM's Recently
-  // listened (§986), where it was dailyFAM's "Pick up where you left off".
+  // listened (§993), where it was dailyFAM's "Pick up where you left off".
   //
   // **Positions are kept on the account, not the phone** (PROBLEMS.md §127).
   // They used to live in localStorage, which is per-device by nature - so they
@@ -26955,7 +26955,7 @@
     // Vibes / Playlists grid; the header above is unchanged. Drawn from
     // `/api/profile/stats` by `drawProfileStats`.
     profileVibes = p.echoes || [];
-    // Recently listened (§986, the owner: "You should be able to listen to
+    // Recently listened (§993, the owner: "You should be able to listen to
     // the episodes you didnt finish in the recently listened episodes in
     // YourFAM"): the history was only behind Settings.
     if(AUTH.authenticated)
@@ -33981,7 +33981,7 @@
               { weekday: "short", month: "short", day: "numeric" }).toUpperCase()))
           + '</div>';
       }
-      // Unfinished (§986): how much is left, and a tap carries on from there.
+      // Unfinished (§993): how much is left, and a tap carries on from there.
       var total = item.duration || item.minutes * 60;
       var left = item.seconds > 0 ? Math.max(0, total - item.seconds) : 0;
       var meta = (left ? "<b>" + formatTime(left) + " LEFT</b>" : item.minutes + " MIN")
@@ -34017,7 +34017,7 @@
                     episode: item.episode || "",
                     // Heard again, it stays under the tab it was first heard on.
                     surface: item.surface };
-    // One left part way carries on from there (§986).
+    // One left part way carries on from there (§993).
     pendingResumeSeek = item.seconds > 0
       ? { query: item.query, minutes: item.minutes, at: item.seconds } : null;
     generate(key);
