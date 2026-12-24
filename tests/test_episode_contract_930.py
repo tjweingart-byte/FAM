@@ -6,6 +6,7 @@ it. No key, no voice.
 """
 from __future__ import annotations
 
+import pytest
 import episode_contract as C
 import episode_length as L
 import structured_script
@@ -31,10 +32,12 @@ def _clean(kind="myfam"):
         close=[_sentence(20)])
 
 
+@pytest.mark.before_ear
 def test_a_script_that_holds_every_limit_has_no_violations():
     assert C.check(_clean()) == []
 
 
+@pytest.mark.before_ear
 def test_every_code_is_known_and_counted():
     script = _clean()
     script.close = ["So what happens next?"]
