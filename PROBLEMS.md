@@ -59533,6 +59533,14 @@ Found in a browser, not by the tests: moving within a recording did nothing wher
 the server sends the bytes (no byte ranges), and a round without the names showed
 each recording's length, which the list above gives beside its name.
 
+Whisper checks every recording, and what it could not make out is shown on the
+page beside the voice. It wrote "forth" for "fourth" in every voice, which is one
+sound and no longer counts. **One recording is really broken:** Mistral's Sky at
+`expressiveness` 2.5 slurs the last half minute of the Suez story ("all three
+pulled out" is heard as "all threw them down"). It stays, marked: that is what
+the setting costs, and Mistral's own page says it trades stability for delivery.
+Mistral cost $0.69 for all of its 44; Fish's 45 were free.
+
 **Not verified:** the page on production, with the real bucket and FAM's real
 voice; it was driven here with a stand-in for both. An iPhone. Whether the
 directed readings are better.
