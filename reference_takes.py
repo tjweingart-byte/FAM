@@ -46,7 +46,7 @@ FLAT_SEMITONES = 6.0       # the plan's own floor for pitch range is 6.3
 CLIPPED_RUN = 3            # samples in a row at the ceiling
 
 
-def _pcm(audio: bytes) -> tuple:
+def pcm_of(audio: bytes) -> tuple:
     """(samples, rate) of a 16-bit WAV, one channel."""
     with wave.open(io.BytesIO(audio)) as wav:
         rate, channels = wav.getframerate(), wav.getnchannels()
@@ -55,7 +55,7 @@ def _pcm(audio: bytes) -> tuple:
             if channels > 1 else x), rate
 
 
-def _wav(x: np.ndarray, rate: int) -> bytes:
+def wav_of(x: np.ndarray, rate: int) -> bytes:
     out = io.BytesIO()
     with wave.open(out, "wb") as wav:
         wav.setnchannels(1)
@@ -85,7 +85,7 @@ def tidy(audio: bytes) -> tuple:
         voice_bank.check_recording(audio)   # says why, in its own words
         raise voice_bank.VoiceBankError("this file could not be read; export "
                                         "it as a WAV or an M4A")
-    x, rate = _pcm(audio)
+    x, rate = pcm_of(audio)
     full = np.abs(x) >= 0.999
     clipped = sum(b - a >= CLIPPED_RUN for a, b in N.runs(full))
     if not len(x) or not np.any(x):
@@ -95,14 +95,14 @@ def tidy(audio: bytes) -> tuple:
         raise voice_bank.VoiceBankError("no speech was found in the recording")
     start = max(0.0, spoken[0] * N.HOP - voice_bank.KEEP_LEAD)
     end = (spoken[-1] + 1) * N.HOP + KEEP_TAIL
-    kept, _ = voice_bank.prepare_upload(_wav(x[int(start * rate): int(end * rate)], rate))
+    kept, _ = voice_bank.prepare_upload(wav_of(x[int(start * rate): int(end * rate)], rate))
     voice_bank.check_recording(kept)
     return kept, clipped
 
 
 def check(audio: bytes, clipped: int = 0) -> dict:
     """The numbers of one tidied take and what to listen for, in words."""
-    x, rate = _pcm(audio)
+    x, rate = pcm_of(audio)
     take = N.take(x, rate, SCRIPT)
     db = N.level_db(x, rate)
     on = N.speech(db)

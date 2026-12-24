@@ -381,6 +381,44 @@ than a stereo podcast at -16.
 Peaks leave the chain under -2 dB and come out of Opus between -1 and 0. The plan
 asked for -1 at most: true before packing, not always after.
 
+## Packet 9: pace at 1x, ready to choose (§984)
+
+1.2x is nobody's default: the website and the iPhone app both start at 1x and
+keep the listener's choice. The owner listens at 1.2x because the voices "feel
+slow" (24 December), so the plan's second branch applies: fix it at the source.
+
+**What makes it slow.** The three public samples, real FAM voices:
+
+| Sample | Syllables a second, talking | Silence | Words a minute |
+|---|---|---|---|
+| What Is FAM | 5.6 | 21% | 204 |
+| Why It Feels Like Time Moves Faster | 6.4 | 16% | 223 |
+| Why Walking Might Be... | 5.8 | 18% | 182 |
+
+- **Silence is a real part of it.** Holding every pause to 0.30 s takes 6 to 8% off
+  an episode without touching a word. That is `VOICE_SEAMS` (Packet 3), built and off.
+- **The voices differ**, so one speed for all is wrong. Ellie already plays at 1.22.
+- **The feeling settings do nothing for pace**: 6.2 to 6.4 syllables a second at all
+  five of Packet 5's.
+- **A voice talks at its recording's pace, about half as strongly.** The built-in
+  voice, copied from its own speech played at other speeds (pitch kept):
+
+| Recording's speed | A race | B collapse |
+|---|---|---|
+| 0.75 | 5.4 | 5.4 |
+| 1.0 | 6.1 | 7.0 |
+| 1.2 | 6.8 | 7.8 |
+
+  Syllables a second, two or three takes a cell: the direction is clear, the size
+  is not exact. This is pace at the source: nothing made is stretched afterwards.
+
+**To choose, a voice at a time:** /admin > Voice bank > Pace says one reading five
+ways: now, shorter pauses, shorter pauses with a 1.25x recording, shorter pauses
+sped up 12%, and now at 1.2x. Prefer the recording way if it still sounds like the
+voice. It would go in as a new voice, since a voice's recording is locked.
+
+**The gaps** in Packet 3 (0.30 and 0.50 s) are for 1x, as the plan asks.
+
 ## The tools
 
 | | |
@@ -421,12 +459,12 @@ few minutes of the voice worker.
 - **Packet 8**: on, see above.
 - **Packet 7**: ready to record, see above. **No reference has a rights record in
   this repository**, so the written permission comes first.
-- **Packet 9**: nothing to do if 1.2x was a personal choice.
+- **Packet 9**: the owner finds 1x slow; see above.
 
 ## For Brady
 
 1. ~~Is "The angle." a leaked label?~~ Yes (2026-12-21).
-2. Was 1.2x your own setting? (It is not a default.)
+2. Answered: 1.2x because the voices feel slow. Next: each voice's pace, by ear.
 3. How much longer may a tap wait for better sound? Suggested: none.
 4. ~~Does the gate run on a tap, or only for audio made ahead?~~ Ahead only
    (2026-12-22): `VOICE_GATE=ahead`, two retakes, once it has been heard.

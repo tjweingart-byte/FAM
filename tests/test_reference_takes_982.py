@@ -49,7 +49,7 @@ def wav(x, width=2, channels=1):
 def test_a_take_is_trimmed_at_both_ends_and_otherwise_left_alone():
     said = speech()
     kept, clipped = reference_takes.tidy(wav(np.concatenate([quiet(2), said, quiet(3)])))
-    x, rate = reference_takes._pcm(kept)
+    x, rate = reference_takes.pcm_of(kept)
     assert rate == RATE and clipped == 0
     assert 13.7 <= len(x) / rate <= 14.3
     assert abs(np.max(np.abs(x)) - np.max(np.abs(said))) < 0.01   # not levelled

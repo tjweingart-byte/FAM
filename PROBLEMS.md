@@ -58973,3 +58973,30 @@ already kept are not voiced or packed again.
 browser played `clear` live and as a replay, sample for sample
 (`tools/smoke_opus.py`); no iPhone has, though its decoder reads the same packets.
 Opus puts 1 to 2 dB of peak back, so a finished episode can reach just under 0 dB.
+
+## 984. The voices feel slow at 1x (2026-12-24)
+
+Packet 9 of the voice plan. Asked whether they listen at 1.2x because the voices
+feel slow, the owner said "Yes, they feel slow". No default is 1.2x (web and iPhone
+start at 1x), so it is the pace itself.
+
+**Measured** on the three public samples: 16 to 21% of each is silence, and they talk
+at 5.6 to 6.4 syllables a second. Pauses held to 0.30 s take 6 to 8% off. Exaggeration
+and cfg_weight move pace by under 3% (Packet 5's takes). What does move it is the
+recording: the built-in voice copied from its own speech at 1.2x talked 11 to 12%
+faster at the same or a lower pitch, and from 0.75x 11 to 23% slower. Ten takes and
+one voice, so a direction, not a formula.
+
+**Built, admin only:** /admin's Pace card (`expression_trial.PACES`, `take_pace`), one
+reading five ways in any bank voice, packed as listeners hear it. The quicker
+recording is stretched for that take and held by `voice_bank.trying`: the bank's own
+is untouched. No setting and no listener's audio changed.
+
+**Next, on the owner's ear:** `VOICE_SEAMS=1` for the pauses, and per voice either a
+quicker recording added as a new voice or a `voice_speed` line, as ellie has.
+
+Tests: `tests/test_voice_pace_984.py`.
+
+**Not verified:** no FAM voice has been copied from a quicker recording; whether it
+still sounds like itself is for the ear. Clips sent to the owner were one public
+sample edited (pauses cut, stretched), not a new reading.

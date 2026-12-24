@@ -7730,6 +7730,8 @@ async def admin_check_recording(req: RecordingRequest, request: Request) -> dict
 class VoiceSpeedTrialRequest(BaseModel):
     voice: str = Field("", max_length=60)
     speed: float = Field(1.0, ge=0.5, le=2.0)
+    #: One of `expression_trial.PACES` (§984): `speed` is then not read.
+    pace: str = Field("", max_length=20)
 
 
 @app.get("/api/admin/voice/speed")
@@ -7752,6 +7754,8 @@ async def admin_hear_voice_speed(req: VoiceSpeedTrialRequest, request: Request) 
     import voice_check
 
     try:
+        if req.pace:
+            return await expression_trial.take_pace(req.voice, req.pace)
         return await expression_trial.take(
             text=expression_trial.SPEED_SENTENCES, voice=req.voice,
             speed=req.speed)

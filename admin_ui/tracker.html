@@ -1063,6 +1063,15 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       <div id="speedList"></div>
       <p class="sub" id="speedState"></p>
     </section>
+    <section class="card section" id="paceCard">
+      <h2>Pace</h2>
+      <p class="sub">For a voice that feels slow at 1x. The same reading five ways: as listeners hear it, with the extra silence between sentences trimmed, with a voice copied from a quicker version of its own recording, with the finished audio sped up a little, and as it sounds at 1.2x. Pick the one that feels right at 1x and still sounds like the voice. <b>Nothing here changes what listeners hear.</b></p>
+      <form id="paceForm" class="feelform">
+        <label>Voice <select id="paceVoice"></select></label>
+        <button class="go" id="paceBtn" type="submit">Hear them</button>
+      </form>
+      <div id="paceOut"></div>
+    </section>
     <section class="card section" id="pauseCard">
       <h2>Pauses</h2>
       <p class="sub">A lede, a nut graf and a close, said as an episode says them. Between sections there is now a pause (<code>SECTION_GAP</code>, 0.35 s; it was 0.12 s, the gap between sentences) and after the last sentence 1.5 s of silence (<code>MAX_TAIL_SILENCE</code>; it was up to 6 s). Hear each and say which is right. <b>Nothing here changes what listeners hear.</b></p>
@@ -4363,6 +4372,28 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     }).catch(function (e) { $("pauseState").textContent = e.message; })
       .then(function () { b.disabled = false; });
   });
+  // Pace (§984, Packet 9): one reading, five paces.
+  $("paceForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var ways = [["now", "What listeners hear at 1x"], ["pauses", "Shorter pauses"], ["recording", "Shorter pauses, quicker recording"], ["stretched", "Shorter pauses, sped up 12%"], ["matched", "What listeners hear at 1.2x"]]
+      .map(function (w) { return { id: w[0], label: w[1] }; });
+    var draw = function () {
+      $("paceOut").innerHTML = ways.map(function (w) {
+        return '<div class="way' + (w.id === "now" ? ' today' : '') + '"><b>' + esc(w.label) + '</b>' +
+          (w.error ? '<br><span class="err">' + esc(w.error) + '</span>' : w.audio ? '<br><span class="faint">' + esc(w.wpm) + ' words a minute' + (w.talking ? ', ' + esc(w.talking) + ' syllables a second while talking' : '') + '</span><audio controls src="' + esc(w.audio) + '"></audio>' : '<br><span class="faint">' + (w.asked ? 'speaking…' : 'waiting') + '</span>') + '</div>';
+      }).join("");
+    };
+    var voice = $("paceVoice").value, chain = Promise.resolve();
+    $("paceBtn").disabled = true;
+    ways.forEach(function (w) {
+      chain = chain.then(function () {
+        w.asked = true; draw();
+        return api("/api/admin/voice/speed", { voice: voice, pace: w.id })
+          .then(function (r) { w.audio = r.audio; w.wpm = r.wpm; w.talking = r.talking; }).catch(function (e) { w.error = e.message; });
+      });
+    });
+    chain.then(function () { draw(); $("paceBtn").disabled = false; });
+  });
   // Finish (§983): one reading, five finishes. The seed is the words' and the
   // voice's, so each is the same performance.
   $("finishForm").addEventListener("submit", function (ev) {
@@ -4523,7 +4554,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       $("feelVoice").innerHTML = (d.voices.length ? d.voices : [{ slug: "", label: "The built-in recording" }]).map(function (v) {
         return '<option value="' + esc(v.slug) + '"' + (v.slug === d.house ? " selected" : "") + '>' + esc(v.label) + '</option>';
       }).join("");
-      $("tryVoice").innerHTML = $("finishVoice").innerHTML = $("feelVoice").innerHTML;
+      $("tryVoice").innerHTML = $("finishVoice").innerHTML = $("paceVoice").innerHTML = $("feelVoice").innerHTML;
       $("finishWords").innerHTML = d.test_passages.map(function (id) {
         return '<option value="' + esc(id) + '">' + esc(d.passages.filter(function (p) { return p.id === id; })[0].label) + '</option>';
       }).join("");
