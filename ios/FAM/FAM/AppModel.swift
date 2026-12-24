@@ -1774,12 +1774,12 @@ final class AppModel: ObservableObject {
         async let names: Void = warmVocabulary()
         async let invite: Void = warmInvite()
         async let playlists: Void = warmPlaylists()
-        async let chips: Void = warmCategories()
+        async let categories: Void = warmCategories()
         async let explore: Void = warmExplore()
         async let page: Void = warmProfile()
         async let numbers: Void = warmStats()
         _ = await (asked, prefs, bank, names, invite)
-        _ = await (playlists, chips, explore, page, numbers)
+        _ = await (playlists, categories, explore, page, numbers)
     }
 
     private func warmConsent() async {
@@ -1967,10 +1967,6 @@ final class AppModel: ObservableObject {
     static func sectionTitle(_ key: String) -> String {
         switch key {
         case "world_trending": return "Trending"
-        case "missed": return "What you missed last week"
-        case "most_played": return "Most played episodes today"
-        case "followers": return "What your friends are listening to"
-        case "might_like": return "Explore New"
         default: return ""
         }
     }
@@ -2643,7 +2639,7 @@ final class AppModel: ObservableObject {
             guard var again = pending else { return false }
             again.episodeID = ""
             loading.stop()
-            // A resumed episode (Pick up, a playlist's after a detour) still
+            // A resumed episode (Recently listened, a playlist's after a detour) still
             // goes back to where it was, behind the same loading screen.
             if again.own {
                 play(again, resumeAt: resumeAt)
@@ -2905,7 +2901,7 @@ extension AppModel {
 
     /// The detour is over (ended, skipped or failed): the interrupted
     /// episode resumes from where it was - the same audio by its episode id,
-    /// sought once that much has arrived, as Pick up's resume does - and the
+    /// sought once that much has arrived, as a resume from Recently listened does - and the
     /// playlist carries on after it. The owner's call; the web's §519 moves
     /// on to the next episode instead (PARITY.md, the player).
     private func resumeMix() -> Bool {

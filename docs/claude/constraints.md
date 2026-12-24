@@ -2613,6 +2613,7 @@
   what shipped and keeps the type it shipped with.
 
 <!-- rule:large-text -->
+> **Current (PROBLEMS.md §998):** a line height in px is a fixed height too: on a score or price card it is a share of the letters' size, and those cards' widest width grows with the text. A row whose words run out of room wraps its last item under; it never splits a word (`.xp-top`, `ExploreCard`).
 - **Larger text on the phone never breaks a screen** *(PROBLEMS.md §499, the
   owner's 11.3 packet: "When someone has their phone settings set so that the
   font of the text is bigger, the layout gets messed up on FAM. Please make

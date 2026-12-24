@@ -92,10 +92,10 @@ def test_every_launch_read_has_the_limit_and_one_re_ask():
     block = _between(api, "static let timedReads: Set<String> = [", "]")
     timed = set(re.findall(r'"([^"]+)"', block))
     for read in ("myfam", "saved", "voices", "consent", "invite", "waitlist/me", "live/now", "health",
-                 "client-status", "godeeper", "circle", "auth/me", "mixes", "categories",
+                 "client-status", "circle", "auth/me", "mixes", "categories",
                  "explore/ranked", "profile", "profile/stats", "preferences", "explore/live"):
         assert read in timed, read
-    assert len(timed) == 25 and "Twenty-five in all." in api
+    assert len(timed) == 24 and "Twenty-four in all." in api
     # Never audio, a search, or one conversation's long poll.
     for never in ("audio", "next", "messages/thread", "captions/live", "search"):
         assert never not in timed

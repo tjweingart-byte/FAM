@@ -758,16 +758,16 @@ final class FAMAPI: @unchecked Sendable {
     /// `TIMED_READS`: the reads a screen draws from, each a plain GET
     /// answered from stores. Never audio, a search, or anything that
     /// writes - those are long on purpose or must not be sent twice.
-    /// The web's sixteen, then the nine more this app asks at launch
+    /// The web's fifteen, then the nine more this app asks at launch
     /// (§782: the owner's recording, a stalled server and every picture
     /// and tab blank for 50 s on URLSession's 60 s): the feed, the
     /// bookmarks, the voices, the Terms, the invite link, the waitlist's
     /// status, the strip's scores and the two questions asked of the
-    /// server itself. Twenty-five in all.
+    /// server itself. Twenty-four in all.
     static let timedReads: Set<String> = [
         "messages", "mixes", "mixes/fresh", "topics", "profile", "profile/stats", "circle",
         "friends", "friends/joined", "preferences", "categories", "explore/ranked",
-        "explore/live", "godeeper", "auth/me", "notifications",
+        "explore/live", "auth/me", "notifications",
         "myfam", "saved", "voices", "consent", "invite", "waitlist/me", "live/now",
         "health", "client-status",
     ]
@@ -819,7 +819,7 @@ final class FAMAPI: @unchecked Sendable {
                              as: ExploreList.self)
     }
 
-    /// The category chips' tree with its bytes (§782).
+    /// Explore's categories with their bytes (§782).
     func categoriesKeeping() async throws -> (CategoriesPage, Data) {
         try await getKeeping("api/v1/categories", [], as: CategoriesPage.self)
     }
@@ -1985,8 +1985,6 @@ struct Rail: Decodable, Identifiable, Equatable {
     var topics: [Tile]
     /// What an empty rail says, in the server's words (`_empty_reason`).
     let emptyReason: String?
-    /// The friends rail: does this listener follow anyone at all?
-    let hasCircle: Bool?
     /// A followed topic's own "More X" row (§713): no screen behind it, so
     /// no View more; and with nothing left in it, not a row at all (§716).
     let shelf: Bool?
@@ -3465,15 +3463,6 @@ struct CategoriesPage: Decodable {
 }
 
 struct CategoryFacet: Decodable, Identifiable, Hashable {
-    let id: String
-    let label: String
-    /// The tree's first level under it (§550: the Categories tab's row
-    /// names a few of them). Nil from a server before it.
-    let children: [CategoryChild]?
-}
-
-/// A facet's child on `/api/categories` (`facets[].children`).
-struct CategoryChild: Decodable, Hashable {
     let id: String
     let label: String
 }

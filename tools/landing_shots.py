@@ -1,7 +1,7 @@
 """Retake the pictures of the app on the waitlist page's homepage.
 
 The page shows the real interface rather than a drawing of it (PROBLEMS.md
-§198, §698). Four of the six screens are photographs of the preview build -
+§198, §698). The six screens are photographs of the preview build -
 the shipped `static/index.html` answered from its fixtures - at phone size,
 in the dark theme the app opens in, with the preview's own banner removed
 and a sample account signed in. These things are changed for the camera, at
@@ -26,12 +26,13 @@ Retake them whenever a screen they show changes:
     python preview/build_preview.py
     python tools/landing_shots.py
 
-Writes `static/landing/home/{dailyfam,explore,search,messages,profile}.jpg`
-(Explore since the 12.1.26 packet, with `CAMERA_LIVE`'s stocks and games).
-The rest of that folder is cut from the owner's own screenshots and is not
-retaken here: `mixes.jpg` (myFAM's Playlists tab, the status bar painted
-out), `playlists.jpg` (the same screen with Locking in cut out, for the
-playlists band, §801) and the three episode cards.
+Writes `static/landing/home/{dailyfam,explore,myfam,search,messages,profile}.jpg`;
+name some to retake only those (`tools/landing_shots.py dailyfam explore`).
+`myfam` is myFAM's Playlists page, with `CAMERA_LIVE`'s stocks and games on
+top since §998; until then the tour showed `mixes.jpg`, the owner's own
+screenshot. That file is kept in `tools/landing/stills/`, and is where `playlists.jpg` comes from (the
+playlists band, §801). The three episode cards are the owner's too, and none
+of those are retaken here.
 `static/landing/player.jpg` is `STILLS`, as before.
 """
 from __future__ import annotations
@@ -72,10 +73,10 @@ FAKE_INITIALS = {"RS": "E", "MS": "I", "NO": "AK"}
 #: the section it was for).
 SHOTS = [
     ("dailyfam", "openMyFamTab()", "dark"),
-    # Explore with its Sports and Markets rails (§726, §731; the 12.1.26
-    # packet: "Update the website demo with all the new updates"). It was
-    # cut from the owner's screenshot from before the rails.
-    ("explore", "openPlayFAM()", "dark"),
+    # myFAM's two pages (§997): Playlists under the scores and stocks, then
+    # Explore's numbered list.
+    ("myfam", "openPlayFAM()", "dark"),
+    ("explore", "openPlayFAM(); showPlayfamTab('categories')", "dark"),
     ("search", "setTab('home')", "dark"),
     ("messages", "openMessages()", "dark"),
     ("profile", "openProfile()", "dark"),
@@ -332,7 +333,10 @@ async def capture() -> int:
                                                                 int(p.stem.split("-")[1]))):
             cards.setdefault(path.stem.split("-")[0], []).append(
                 "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode())
+        only = set(sys.argv[1:])
         for name, script, theme in SHOTS:
+            if only and name not in only:
+                continue
             await page.evaluate("(t) => setTheme(t)", theme)
             await page.evaluate(TIDY)
             try:
@@ -354,6 +358,8 @@ async def capture() -> int:
             print(f"  {name:15} captured")
         await browser.close()
     for name, _why in STILLS:
+        if only and name not in only:
+            continue
         still = Image.open(ROOT / "tools" / "landing" / "stills" / f"{name}.jpg").convert("RGB")
         still = still.resize((780, round(780 * still.height / still.width)))
         still.save(STILL_OUT / f"{name}.jpg", quality=82, optimize=True, progressive=True)

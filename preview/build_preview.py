@@ -580,14 +580,13 @@ def load_fixtures() -> dict:
                               "angle": t.subtitle})
         interest[tag] = cards
 
-    # Categories as filter chips (the 11.3 packet): `/api/categories`'s
-    # shape with the eight facets and nothing followed, and each facet's
-    # episodes today from the Explore fixture and the bank, most played
-    # first - so the chips have something to filter to in a preview.
+    # Explore's dropdown (§997): `/api/categories`'s shape with the eight
+    # facets and nothing followed, and each facet's episodes from the Explore
+    # fixture and the bank, most played first, for its lists below.
     categories = {"facets": [{"id": tag, "label": label, "children": []}
                              for tag, label in topics_mod.TAG_LABELS.items()],
                   "all": [], "mine": [], "saved": False}
-    category_pages = {}
+    by_category, explore_lists = {}, {}
     for tag, label in topics_mod.TAG_LABELS.items():
         rows = [{"query": c["query"], "title": c["title"],
                  "minutes": c["minutes"] or 1.5, "plays": 0, "key": "",
@@ -600,22 +599,17 @@ def load_fixtures() -> dict:
             row["plays"] = next((e["plays"] for e in explore["episodes"]
                                  if e["query"] == row["query"]), 0)
         rows.sort(key=lambda row: -row["plays"])
-        category_pages["/api/categories/episodes:" + tag] = {
-            "id": tag, "label": label, "facet": tag, "sort": "popular", "q": "",
-            "subcategories": [], "episodes": rows}
+        by_category[tag] = rows
     # Explore's "All" (§691): a couple from every facet, one row a story,
     # the first few marked as the Trending edition's.
     everything, seen_all = [], set()
     for depth in range(2):
-        for page in list(category_pages.values()):
-            if depth < len(page["episodes"]):
-                row = page["episodes"][depth]
+        for rows in by_category.values():
+            if depth < len(rows):
+                row = rows[depth]
                 if row["query"] not in seen_all:
                     seen_all.add(row["query"])
                     everything.append(dict(row, trending=len(everything) < 3))
-    category_pages["/api/categories/episodes:all"] = {
-        "id": "all", "label": "All", "facet": "", "sort": "trending", "q": "",
-        "subcategories": [], "episodes": everything}
 
     # Explore's lists (§996, §997): `/api/explore/ranked`'s shape. Nobody has
     # listened to anything in a preview, so its numbers only show the layout.
@@ -623,13 +617,13 @@ def load_fixtures() -> dict:
         return {"list": which, "label": label, "window_days": 7, "empty": "",
                 "episodes": [dict(r, rank=n) for n, r in enumerate(rows[:places], 1)],
                 "more": [dict(r, rank=0) for r in rows[places:]]}
-    category_pages["/api/explore/ranked:most_played"] = _ranked(
+    explore_lists["/api/explore/ranked:most_played"] = _ranked(
         "most_played", "Most Played", everything)
-    category_pages["/api/explore/ranked:friends"] = _ranked(
+    explore_lists["/api/explore/ranked:friends"] = _ranked(
         "friends", "What your friends are listening to", everything[4:9])
     for tag, label in topics_mod.TAG_LABELS.items():
-        category_pages["/api/explore/ranked:" + tag] = _ranked(
-            tag, label, category_pages["/api/categories/episodes:" + tag]["episodes"])
+        explore_lists["/api/explore/ranked:" + tag] = _ranked(
+            tag, label, by_category[tag])
 
     # A guest's page (§154): the evergreen bank on every rail, and the example
     # DailyFAM playlist. Nothing is kept in a preview, so no tile is playable
@@ -696,7 +690,7 @@ def load_fixtures() -> dict:
                         "preview": "A stand-in for extracted text."},
         "/api/explore": explore,
         "/api/categories": categories,
-        **category_pages,
+        **explore_lists,
         # Search DailyFAM's A to Z catalogue (10.2 feedback), in
         # `/api/myfam/catalog`'s shape: the Explore fixture's episodes by
         # title, each with the letter it is filed under.
@@ -766,35 +760,6 @@ def load_fixtures() -> dict:
             "Traders have been reading this strait for fifty years and they "
             "price the insurance, not the headlines.",
         ]},
-        # Two open threads; the shim seeds two part-heard episodes alongside
-        # them, so Go Deeper opens as a full grid rather than one lonely card.
-        # "Pick up where you left off": two part-heard episodes and two
-        # follow-ups, each with the one-line summary the section draws (§127).
-        "/api/godeeper": {
-            "resume": [
-                {"query": "why everyone is talking about AI agents", "minutes": 7,
-                 "seconds": 259, "title": "The Agents Are Coming for Your Inbox",
-                 "summary": "What an AI agent actually does, and why every big "
-                            "lab shipped one in the same month.", "at": 0},
-                {"query": "who actually makes the world's chips", "minutes": 6,
-                 "seconds": 50, "title": "Who Actually Makes the World's Chips",
-                 "summary": "One company in Taiwan, the machines it cannot live "
-                            "without, and why that worries everyone.", "at": 0},
-            ],
-            "threads": [
-                {"thread": "why the shipping lanes run through Omani water",
-                 "title": "The Two-Mile Lane That Moves the Oil",
-                 "from_title": "Why the Strait of Hormuz Moves the Oil Price",
-                 "summary": "Follows on from Why the Strait of Hormuz Moves "
-                            "the Oil Price.", "at": 0},
-                {"thread": "how NIL money changed college football recruiting",
-                 "title": "The New College Football Arms Race",
-                 "from_title": "Who Really Pays for a Stadium",
-                 "summary": "Follows on from Who Really Pays for a Stadium.",
-                 "at": 0},
-            ],
-            "similar": [],
-        },
         # A deployment with a bank of voices (§147, §703: the bank and
         # nothing else, its oldest the one a search starts on). A search is
         # spoken in the one chosen; every
@@ -952,15 +917,6 @@ def load_fixtures() -> dict:
             "topics": [by_id[i] for i in
                        ["energy-grid", "chip-supply", "space-race", "housing-market"]
                        if i in by_id],
-            "algo": topics_mod.ALGO_VERSION,
-        },
-        "/api/explorenew": {
-            "topics": [by_id[i] for i in
-                       ["hollywood-comebacks", "food-supply", "anxiety-loop",
-                        "training-load", "pricing-psychology", "space-race"]
-                       if i in by_id],
-            "personalised": True,
-            "reason": "Next to what you already listen to, rather than more of it.",
             "algo": topics_mod.ALGO_VERSION,
         },
         # The shelf, with two episodes already on it. Not empty, because an
@@ -1443,7 +1399,6 @@ SHIM = """
 __MIX_ITEMS__
   var mixes = JSON.parse(JSON.stringify(FIXTURES["/api/mixes"]));
   //: Go Deeper tiles closed with their X, for this page's lifetime.
-  var GD_DISMISSED = {};
   var nextMixId = 100;
   //: Other listeners' public mixes. Mutable: adding one marks it added.
   var PUBLIC_MIXES = JSON.parse(JSON.stringify(FIXTURES["/api/mixes/public"])).mixes;
@@ -2805,19 +2760,6 @@ __PREVIEW_PICTURE__
       return json({ share: { id: "preview" }, url: link, public: false,
                     card: "/api/share/card?share=preview", targets: made });
     }
-    if (path === "/api/godeeper/dismiss") {
-      GD_DISMISSED[String(JSON.parse((init && init.body) || "{}").query || "").toLowerCase()] = true;
-      return json({ ok: true });
-    }
-    if (path === "/api/godeeper") {
-      var gd = FIXTURES["/api/godeeper"] || {};
-      var gdShown = function (q) { return !GD_DISMISSED[String(q || "").toLowerCase()]; };
-      return json({
-        resume: (gd.resume || []).filter(function (r) { return gdShown(r.query); }),
-        threads: (gd.threads || []).filter(function (t) { return gdShown(t.thread); }),
-        similar: (gd.similar || []).filter(function (t) { return gdShown(t.query); })
-      });
-    }
     if (path === "/api/explore/ranked") {
       var rankedFixture = JSON.parse(JSON.stringify(
         FIXTURES["/api/explore/ranked:" + (qs.get("list") || "most_played")]
@@ -2826,16 +2768,6 @@ __PREVIEW_PICTURE__
         if (!e.thumb) e.thumb = previewPicture(e.query + " " + (e.title || ""));
       });
       return json(rankedFixture);
-    }
-    if (path === "/api/categories/episodes") {
-      var catPageFixture = JSON.parse(JSON.stringify(
-        FIXTURES["/api/categories/episodes:" + (qs.get("id") || "")]
-        || { episodes: [], subcategories: [] }));
-      // A preview has no approved photos: the stand-in the player draws.
-      catPageFixture.episodes.forEach(function (e) {
-        if (!e.thumb) e.thumb = previewPicture(e.query + " " + (e.title || ""));
-      });
-      return json(catPageFixture);
     }
     if (path === "/api/follow" && method === "POST") {
       var fwBody = JSON.parse((init && init.body) || "{}");
@@ -2874,9 +2806,6 @@ __FOLLOW_JS__
              custom_count: items.filter(function (i) { return i.custom; }).length,
              public: !!isPublic, created_at: 0, updated_at: 0 };
   }
-
-  // Part-heard episodes are the server's now (§127) - see the
-  // `/api/godeeper` fixture, which carries two of them.
 
   // Say what this is, once, without covering anything up.
   window.addEventListener("load", function () {

@@ -646,16 +646,8 @@ def main() -> int:
                 "the This month card came back"
             assert not page.query_selector("#screen-profile .thread-row"), \
                 "the conversation list came back onto the hub"
-            # Explore New is off myFAM at the owner's direction, but the
-            # ranking, the endpoint and the screen are all still here - which
-            # is what makes putting the rail back a one-line change rather
-            # than a rebuild. Driven directly, because nothing links to it.
-            page.evaluate("openExploreNew()")
-            page.wait_for_selector("#screen-explorenew.active .xn-card",
-                                   timeout=10000, state="attached")
-            assert page.eval_on_selector_all(".xn-card", "e => e.length") >= 4
-            assert page.text_content("#xnReason").strip(), \
-                "Explore New did not say why it was showing these"
+            # The old Explore New screen went with the reorganization (§998).
+            assert not page.query_selector("#screen-explorenew"), "Explore New came back"
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
@@ -2894,7 +2886,7 @@ def main() -> int:
             page.evaluate("closeMixDone(false)")
             page.evaluate("stack = ['playfam']; setTab('home')")
             page.wait_for_timeout(500)
-            left = page.evaluate("""() => document.querySelectorAll('.motion-panel, .motion-star, .motion-cover,'
+            left = page.evaluate("""() => document.querySelectorAll('.motion-panel, .motion-cover,'
                 + ' .motion-name, .motion-copy, .motion-leave, .motion-line-was, .motion-loader-out').length""")
             assert left == 0, f"{left} of myFAM's motion copies were left behind"
 

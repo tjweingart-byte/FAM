@@ -15,6 +15,7 @@ import SwiftUI
 /// (`no-dead-controls`).
 struct ExploreCard: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
     let episode: CategoryEpisode
     /// "SPORT · NBA" (`exploreKicker`).
     let kicker: String
@@ -33,6 +34,32 @@ struct ExploreCard: View {
         return VibePostPlay.dayLabel(age)
     }
 
+    private var kickerText: some View {
+        Text(kicker)
+            .font(FAMFont.mono(9.5))
+            .tracking(1.33)
+            .textCase(.uppercase)
+            .foregroundStyle(FAMColor.textFaint)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// When it was made, trailing, in the kicker's own small mono label; it
+    /// never wraps or squeezes (`large-text`).
+    @ViewBuilder
+    private var madeText: some View {
+        if !made.isEmpty {
+            Text(made)
+                .font(FAMFont.mono(9.5))
+                .tracking(1.33)
+                .textCase(.uppercase)
+                .foregroundStyle(FAMColor.textFaint)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityLabel("Made " + made)
+        }
+    }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 18)
         VStack(alignment: .leading, spacing: 0) {
@@ -49,25 +76,19 @@ struct ExploreCard: View {
                         .accessibilityLabel("Number \(rank)")
                 }
                 thumb
-                Text(kicker)
-                    .font(FAMFont.mono(9.5))
-                    .tracking(1.33)
-                    .textCase(.uppercase)
-                    .foregroundStyle(FAMColor.textFaint)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                // When it was made, trailing, in the kicker's own small
-                // mono label; it never wraps or squeezes (`large-text`).
-                if !made.isEmpty {
-                    Text(made)
-                        .font(FAMFont.mono(9.5))
-                        .tracking(1.33)
-                        .textCase(.uppercase)
-                        .foregroundStyle(FAMColor.textFaint)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .accessibilityLabel("Made " + made)
+                // The date goes under the category at the accessibility
+                // sizes, or a long one is split mid-word (`large-text`,
+                // §998; the web's row wraps the same way).
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 4) {
+                        kickerText
+                        madeText
+                    }
+                    Spacer(minLength: 0)
+                } else {
+                    kickerText
+                    Spacer(minLength: 0)
+                    madeText
                 }
             }
             .padding(.bottom, 9)
@@ -166,7 +187,7 @@ struct ExploreCard: View {
             .foregroundStyle(FAMColor.text)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .frame(minHeight: 40)
+            .frame(minHeight: 44)
             .overlay(Capsule().stroke(FAMColor.borderStrong))
             .contentShape(Capsule())
         }

@@ -23,12 +23,12 @@ def _fn(name):
 def test_every_new_time_is_a_token_read_by_motion():
     for token in ("--dur-glide:300ms", "--dur-glide-in:120ms", "--dur-glide-out:150ms",
                   "--dur-deck-stagger:40ms", "--dur-fan:240ms", "--dur-underline:240ms",
-                  "--dur-chip:260ms", "--dur-swap:300ms", "--ease-swap:cubic-bezier(.25,.1,0,1)",
+                  "--dur-swap:300ms", "--ease-swap:cubic-bezier(.25,.1,0,1)",
                   "--dur-knob:220ms", "--dur-shackle:180ms", "--dur-rec-slot:250ms",
                   "--dur-sort:200ms", "--dur-drop:260ms", "--dur-dot-in:240ms", "--dur-square:300ms"):
         assert token in INDEX, token
     motion = _motion()
-    for name in ("--dur-glide", "--dur-knob", "--dur-chip", "--dur-square", "--ease-swap"):
+    for name in ("--dur-glide", "--dur-knob", "--dur-square", "--ease-swap"):
         assert '("' + name + '"' in motion, name
 
 

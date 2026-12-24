@@ -82,8 +82,18 @@ def test_the_ring_is_sized_to_the_box_and_placed_on_the_picture_alone():
 
 def test_explores_tab_mark_is_where_its_retaken_tab_bar_is():
     assert '{ name: "Explore", where: "Second tab: myFAM, under Explore", mark: [33.3, 95.4],' in PAGE
-    # The Playlists still is the owner's own, with its own bar.
-    assert '{ name: "Playlists", where: "Second tab: myFAM, under Playlists", mark: [30.9, 92.7],' in PAGE
+    # Playlists is photographed as the rest are since §998, so its bar is theirs.
+    assert '{ name: "Playlists", where: "Second tab: myFAM, under Playlists", mark: [33.3, 95.4],' in PAGE
+
+
+def test_the_tour_shows_the_reorganized_screens():
+    """§998: the pictures and their callouts are of the app after the screen
+    reorganization; nothing taken off it is still described."""
+    assert "Pick up where you left off" not in PAGE and "category chips" not in PAGE.lower()
+    daily = [m[1] for m in re.findall(BOX, _screen("DailyFAM"))]
+    assert "Your playlists" in daily and "See all playlists" in daily
+    assert "The top ten" in [m[1] for m in re.findall(BOX, _screen("Explore"))]
+    assert "Markets" in [m[1] for m in re.findall(BOX, _screen("Playlists"))]
 
 
 def test_the_cards_turn_every_six_seconds():

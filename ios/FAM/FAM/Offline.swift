@@ -188,7 +188,7 @@ final class OfflineShelf {
         }
     }
 
-    /// Another late part of the page, kept as last drawn (Pick up, the
+    /// Another late part of the page, kept as last drawn (the
     /// faces row: `rememberLateRow`, §641) - cleared with everything else.
     func rememberRow(_ data: Data, as name: String) {
         let url = folder.appendingPathComponent(name)

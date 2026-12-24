@@ -59637,3 +59637,54 @@ chips'.
 **Not verified here:** the iPhone app is only compiled, by CI; the swipe and
 the dropdown have not been tried on a phone. The numbers in the preview are
 sample data.
+
+## 998. The screen reorganization, phase 4: the clean-up (2026-12-24)
+
+Phase 4 of `docs/screen-reorg-spec.md`, at the owner's "Double check 1-3 then
+start phase 4", which answers D6 and D9: what phases 1 and 3 unlinked is
+deleted. What changed, screen by screen, is `docs/screen-reorg-summary.md`.
+
+**Deleted from the apps** (nothing else used it): the Explore New screen, the
+category chips and their motion, the old category list's leftovers, the four
+rows' titles, hooks and "See all" doors, and the reads and sample data behind
+them. **Kept on the server** for installed apps: every route and field those
+used. No link pointed at a removed screen: `/?mixes=1`, from a notification,
+opens Playlists as before.
+
+**What the double-check of phases 1 to 3 found:**
+
+- **Five buttons were under the spec's 44 points**, on both apps: the two page
+  names (42), Add to playlist (40), Play all (38) and Follow (34).
+  Phase 3's report had not measured them.
+- **The website's tour still showed the old screens**: Pick up, the category
+  chips, Explore first. Three pictures are retaken and their callouts placed
+  again. The Playlists picture was the owner's own screenshot; it is the app's
+  now, as the other five are, and the original is kept in
+  `tools/landing/stills/mixes.jpg`. The Sports rail is empty in it: there is no
+  BALLDONTLIE key here.
+
+**What the pass over sizes found**, on 192 screens (320 and 430 wide, light
+and dark, text at 1 and 1.7, and four accounts: nothing, a few, many, no
+friends). The faults were at 1.7 only:
+
+- **A game's card printed its clock over its odds, and its odds over the
+  teams.** Its line heights were in px and its width stopped at 320. The card
+  is older than this work, but it is now the first thing on myFAM.
+- **A price's percentage ran out of its card**, and **a category's name was
+  split mid-word** ("MARKET S") beside a story's number.
+
+The first run of that pass reported a dozen faults that were not there: it
+scaled the same words again on every screen. Each screen is measured from its
+own size now.
+
+**Left alone, and said to the owner:** the "View more" screen (`openSection`,
+`SectionView`), unreachable since §803 and not part of this; the owner's
+screenshot in the website's playlists band, which shows the tabs in their old
+order.
+
+Tests: `tests/test_reorg_cleanup_998.py`, and one each in
+`test_explore_pages_997.py` (44 points) and `test_website_737.py` (the tour).
+
+**Not verified here:** nothing has been seen on a phone, and the iPhone app is
+only compiled, by CI. Text sizes were tried by scaling every font in a browser,
+not by a phone's setting. The rankings have not met real listening.

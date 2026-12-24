@@ -137,7 +137,7 @@
     --dur-card-in:260ms; --dur-card-out:150ms; --dur-reflow:200ms;
     --dur-deal-out:160ms; --dur-deal-out-stagger:20ms; --dur-deal-in:260ms; --dur-deal-turn:400ms;
     --dur-spinner-after:300ms; --dur-spinner-min:500ms;
-    --dur-digit:320ms; --dur-mark:600ms; --dur-bar:300ms;
+    --dur-digit:320ms; --dur-mark:600ms;
     --dur-story-grow:300ms; --dur-story-shrink:240ms; --dur-ring:200ms;
     --dur-story-hide:150ms; --dur-story-show:200ms;
     --dur-story-turn:340ms; --dur-story-spring:400ms;
@@ -149,7 +149,6 @@
     --dur-glide-step:200ms; --dur-glide-lift-at:160ms; --dur-glide-stamp-at:180ms; --dur-glide-first-at:220ms;
     --dur-deck-stagger:40ms; --dur-fan:240ms; --dur-fan-lag:100ms;
     --dur-underline:240ms; --dur-panel-out:110ms; --dur-panel-in:200ms; --dur-panel-lag:90ms;
-    --dur-chip:260ms; --dur-chip-out:120ms; --dur-chip-in:160ms;
     --dur-swap:300ms; --ease-swap:cubic-bezier(.25,.1,0,1);
     --dur-dip:160ms; --dur-deck-slot:220ms; --dur-deck-top:300ms; --dur-deck-top-at:60ms;
     --dur-ready-at:360ms; --dur-ready:160ms; --dur-deck-apart:60ms;
@@ -158,7 +157,7 @@
     --dur-lift:150ms; --dur-sort:200ms; --dur-drop:260ms;
     --dur-knob:220ms; --dur-shackle:180ms;
     --dur-name-at:40ms; --dur-next-step-at:420ms; --dur-empty-at:510ms;
-    --dur-tick:220ms; --dur-tick-at:80ms; --dur-star:160ms;
+    --dur-tick:220ms; --dur-tick-at:80ms;
     --dur-dot-in:240ms; --dur-dot-out:160ms;
     --dur-square:300ms;
     /* search (round three, §643): the bar, the loader and its five steps,
@@ -636,7 +635,7 @@
      wordmark, so they stay put. */
   .pf-tabs{ flex:none; display:flex; margin:0 18px 12px; border-bottom:1px solid var(--border);
     background:var(--bg); position:relative; z-index:2; }
-  .pf-tab{ flex:1; min-height:42px; padding:8px 0 9px; background:none; border:0;
+  .pf-tab{ flex:1; min-height:44px; padding:8px 0 9px; background:none; border:0;
     margin-bottom:-1px; cursor:pointer; transition:color var(--dur-colour) var(--ease-out);
     font-family:'Geist', sans-serif; font-size:15px; font-weight:600; color:var(--text-muted); }
   .pf-tab.on{ color:var(--text); }
@@ -670,12 +669,12 @@
     font-weight:700; cursor:pointer; }
   .xp-wait{ height:148px; margin:0 0 12px; border-radius:18px; background:var(--surface);
     border:1px solid var(--border); opacity:.6; }
-  .xp-top{ display:flex; align-items:center; gap:9px; margin-bottom:9px; }
+  .xp-top{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px; margin-bottom:9px; }
   .xp-thumb{ flex:none; width:34px; height:34px; border-radius:9px; overflow:hidden;
     background-color:var(--surface-2); }
   .xp-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
-  .xp-kick{ flex:1 1 auto; min-width:0; font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
-    text-transform:uppercase; color:var(--text-faint); overflow-wrap:anywhere; }
+  .xp-kick{ flex:1 1 0; min-width:min-content; font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--text-faint); overflow-wrap:break-word; }
   .xp-when{ flex:none; margin-left:auto; padding-left:8px; font-family:'Geist Mono', monospace;
     font-size:9.5px; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-faint);
     white-space:nowrap; }
@@ -693,7 +692,7 @@
   .xp-play:active, .xp-add:active{ opacity:0.75; }
   html[data-theme="light"] .xp-play{ background:var(--text); color:var(--bg); }
   .xp-add{ display:inline-flex; align-items:center; justify-content:center; gap:7px;
-    min-height:40px; padding:8px 16px; border-radius:20px; background:transparent;
+    min-height:44px; padding:8px 16px; border-radius:22px; background:transparent;
     color:var(--text); border:1px solid var(--border-strong); font-family:'Geist', sans-serif;
     font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
   /* **A playlist's card** (§691): picture, name, count, topics, play. */
@@ -1254,14 +1253,15 @@
      Play all and Follow, then the rest. */
   .catp-acts{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
   .catp-play{ flex:1; min-width:150px; display:flex; align-items:center; justify-content:center; gap:7px;
-    min-height:38px; padding:8px 14px; border:0; border-radius:19px; background:var(--copper);
+    min-height:44px; padding:8px 14px; border:0; border-radius:22px; background:var(--copper);
     color:var(--ink); font-family:'Geist', sans-serif; font-size:13px; font-weight:700; cursor:pointer; }
+  .catp-play svg{ flex:none; }
   .cat-f-sports{ background-color:#56402F; } .cat-f-money{ background-color:#2F4A3E; }
   .cat-f-business{ background-color:#4A4632; } .cat-f-tech{ background-color:#3B3A66; }
   .cat-f-science{ background-color:#2C4A55; } .cat-f-health{ background-color:#3D4A30; }
   .cat-f-culture{ background-color:#5A3A30; } .cat-f-world{ background-color:#2C415A; }
   .hist-tabs[hidden]{ display:none; }
-  .cat-follow{ flex:none; min-height:34px; padding:0 14px; border-radius:17px;
+  .cat-follow{ flex:none; min-height:44px; padding:0 14px; border-radius:22px;
     background:transparent; color:var(--text); border:1px solid var(--border-strong);
     font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;
     /* Wide enough for the tick and "Following", so the label swaps in
@@ -2399,12 +2399,6 @@
      are here, in the display face rather than a mono kicker. */
   .feed-title{ font-family:'Bricolage Grotesque', sans-serif; font-weight:400; font-size:20px;
     line-height:1.25; color:var(--text); margin:26px 0 12px; text-wrap:balance; }
-  /* A rail whose heading opens something says so. Without this the tap target
-     is invisible and nobody finds the surface behind it - which is how Explore
-     New became unreachable the first time. */
-  .feed-see{ font-family:'Geist Mono', monospace; font-size:9px;
-    letter-spacing:0.1em; text-transform:uppercase; color:var(--copper);
-    vertical-align:middle; margin-left:6px; white-space:nowrap; }
 
   /* Cards carry their reason. A recommendation that cannot say why it is
      there reads as arbitrary, and the tag doubles as the picture's caption. */
@@ -2673,12 +2667,8 @@
   .motion-title{ position:absolute !important; margin:0 !important; pointer-events:none; }
   /* A removed row leaving over the rows that have already closed up. */
   .motion-row{ position:absolute !important; margin:0 !important; z-index:1; pointer-events:none; }
-  /* myFAM's copies (§642): the list a tab leaves, the star that flies to a
-     chip, New mix's folder and name on their way to the mix's page. */
+  /* myFAM's copies (§642): the list a tab leaves, New mix's folder and name on their way to the mix's page. */
   .motion-panel{ position:absolute !important; z-index:1; pointer-events:none; overflow:hidden !important; }
-  .motion-star{ position:absolute; z-index:61; pointer-events:none; color:var(--copper);
-    display:flex; align-items:center; justify-content:center; }
-  .motion-star svg{ width:100%; height:100%; }
   .motion-cover{ position:absolute !important; z-index:61; margin:0 !important; pointer-events:none;
     transform-origin:0 0; }
   .motion-name{ position:absolute; z-index:62; pointer-events:none; white-space:nowrap; transform-origin:0 0; }
@@ -4062,7 +4052,7 @@
      thinner"): one height whatever its state (58 since §918), Polymarket's lines included,
      and 240 wide - room for "BOS −6.5 · O/U 224.5" between the moneylines -
      so a game starting never narrows it; long names widen it. */
-  .team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:6px 12px; }
+  .team-game.is-game{ width:auto; min-width:240px; max-width:max(320px, 24em); gap:0; padding:6px 12px; }
   .team-game.is-quote{ width:172px; gap:4px; justify-content:space-between; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
@@ -4070,25 +4060,26 @@
   /* Logos with a centre clock (§913): a logo and its short name either
      side, the big line (start time, then score) over the small one (day,
      then the clock, then Final). Both lines always drawn, so a game is one
-     height before, during and after; heights are floors (large text). */
+     height before, during and after; heights are floors, and a line's
+     height is a share of its letters' (large text, §998). */
   .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; }
   /* Lines on one grid: a name beside the day or clock, a moneyline beside
      the spread and total, so each row reads across the card. */
   .sc-side{ flex:0 0 auto; min-width:34px; display:flex; flex-direction:column; align-items:center; }
   .sc-side .sc-badge{ width:20px; height:20px; }
-  .sc-ab{ font-family:'Geist Mono', monospace; font-size:10px; line-height:12px; color:var(--text-muted);
+  .sc-ab{ font-family:'Geist Mono', monospace; font-size:10px; line-height:1.2; color:var(--text-muted);
     white-space:nowrap; }
-  .sc-ml{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:12px;
+  .sc-ml{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:1.2;
     color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums; }
   .sc-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:center; }
-  .sc-line{ font-family:'Geist Mono', monospace; font-size:10px; line-height:12px; color:var(--text-muted);
+  .sc-line{ font-family:'Geist Mono', monospace; font-size:10px; line-height:1.2; color:var(--text-muted);
     white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:11px; letter-spacing:.08em;
+  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:1.375; letter-spacing:.08em;
     text-transform:uppercase; color:var(--text-faint); white-space:nowrap; }
-  .sc-nums{ font-family:'Geist Mono', monospace; font-size:18px; font-weight:600; line-height:20px;
+  .sc-nums{ font-family:'Geist Mono', monospace; font-size:18px; font-weight:600; line-height:1.1111;
     font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--text); }
   .sc-nums i{ font-style:normal; margin:0 2px; color:var(--text-muted); }
-  .sc-clock{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
+  .sc-clock{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:1.3;
     color:var(--text-muted); white-space:nowrap; }
   .sc-clock.is-live{ color:var(--coral); }
   /* A game's league (12.16.26, every game card): a label on its top border,
@@ -4097,15 +4088,15 @@
   .team-game.is-game{ position:relative; }
   .lr-card > .team-game.is-game{ position:static; }
   .team-game > .sc-sport{ position:absolute; top:-7px; right:11px; padding:0 5px; background:var(--bg);
-    font-family:'Geist Mono', monospace; font-size:8.5px; line-height:13px; letter-spacing:.1em;
+    font-family:'Geist Mono', monospace; font-size:8.5px; line-height:1.5294; letter-spacing:.1em;
     text-transform:uppercase; color:var(--copper); white-space:nowrap; pointer-events:none; }
   .team-strip .team-rail{ padding-top:7px; margin-top:-7px; }
   /* A card without prices - live, final, or a game nobody priced - fills
      the same 44 with larger logos and score, centred (§913, §918). */
   .sc-row.is-big .sc-side .sc-badge{ width:28px; height:28px; font-size:10px; }
   .sc-row.is-big .sc-ab{ margin-top:2px; }
-  .sc-row.is-big .sc-nums{ font-size:22px; line-height:26px; }
-  .sc-row.is-big .sc-clock{ font-size:11px; line-height:14px; }
+  .sc-row.is-big .sc-nums{ font-size:22px; line-height:1.1818; }
+  .sc-row.is-big .sc-clock{ font-size:11px; line-height:1.2727; }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
   [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
@@ -4124,12 +4115,12 @@
     color:var(--text-muted); white-space:nowrap; }
   .qt-top .qt-at{ margin-left:auto; }
   .qt-name{ flex:0 1 auto; min-width:0; font-size:12.5px; font-weight:600; line-height:1.25; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-  .qt-price{ display:flex; align-items:baseline; gap:8px; }
+  .qt-price{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:8px; }
   .qt-price b{ font-family:'Geist Mono', monospace; font-size:16px; font-weight:600; }
   .team-game .qt-price b{ font-size:18px; }
   .team-game .qt-move{ font-size:12px; }
   .qt-up{ color:#2e9e5b; } .qt-down{ color:#d0453b; }
-  .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; }
+  .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; white-space:nowrap; }
   /* Explore's live rails (§726): Sports above Markets, the same cards as
      the strip above, the listener's own filled, popular ones outlined with
      a line saying why. Every card that can be followed has a star in its
@@ -4149,8 +4140,8 @@
      the question is up. */
   .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-wrap:wrap; position:relative; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); }
-  .lr-card.is-game{ width:auto; min-width:240px; max-width:320px; } .lr-card.is-quote{ width:172px; }
-  .lr-card.is-game.has-star{ min-width:284px; max-width:364px; } .lr-card.is-quote.has-star{ width:216px; }
+  .lr-card.is-game{ width:auto; min-width:240px; max-width:max(320px, 20em); } .lr-card.is-quote{ width:172px; }
+  .lr-card.is-game.has-star{ min-width:284px; max-width:max(364px, 22.75em); } .lr-card.is-quote.has-star{ width:216px; }
   .lr-card.lr-pop{ background:transparent; border-color:var(--border-strong); }
   .lr-card > .team-game{ width:auto; max-width:none; flex:1 1 auto; min-width:0; background:none; border:0; border-radius:14px; }
   .lr-card > .lr-still{ cursor:default; }
@@ -4426,16 +4417,8 @@
   .mixdone-sub{ font-size:12px; line-height:1.55; color:var(--text-muted); }
 
 
-  /* ============ EXPLORE NEW ============ */
-  .xn-reason{ font-size:12.5px; line-height:1.55; color:var(--text-muted);
+  .sec-reason{ font-size:12.5px; line-height:1.55; color:var(--text-muted);
     margin:2px 0 16px; }
-  .xn-grid{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
-  .xn-card{ padding:13px; border-radius:14px; background:var(--surface);
-    border:1px solid var(--border); cursor:pointer; }
-  .xn-card-title{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:12.5px;
-    line-height:1.3; color:var(--text); margin-bottom:5px; }
-  .xn-card-sub{ font-size:11px; line-height:1.4; color:var(--text-faint); }
-
   /* An account gate has to read as a choice, not as a broken screen. */
   .sample-note{ display:flex; align-items:center; gap:10px; margin:0 0 16px;
     padding:11px 12px; border-radius:12px; background:var(--surface);
@@ -6477,23 +6460,6 @@
 
       </section>
 
-      <!-- ============ EXPLORE NEW ============
-           Reached from Your FAM. This is `rank_might_like`, the one ranking
-           in the app that offers something outside an established taste; it
-           has existed and been tested since myFAM was built and has been
-           shown nowhere since its shelf came off that page. -->
-      <section class="screen" id="screen-explorenew">
-        <div class="screen-top" aria-hidden="true"></div>
-        <div class="back-row">
-          <span class="back" onclick="goBack()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6l-6 6 6 6"/><path d="M10 6l-6 6 6 6"/></svg></span>
-          <h2>Explore New</h2>
-        </div>
-        <div class="scroll" style="padding:0 18px 20px;">
-          <p class="xn-reason" id="xnReason">Loading…</p>
-          <div class="xn-grid" id="xnGrid"></div>
-        </div>
-      </section>
-
       <!-- ============ SETTINGS ============
            Everything a listener can change about their own copy of FAM, in
            one place, reachable from the profile's gear. It was scattered
@@ -6607,7 +6573,7 @@
           <button class="sec-refresh" id="sectionRefresh" hidden onclick="refreshSection()" aria-label="Show 16 different episodes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>Refresh</span></button>
         </div>
         <div class="scroll" id="sectionScroll" style="padding:0 18px 20px;">
-          <p class="xn-reason" id="sectionReason">Loading…</p>
+          <p class="sec-reason" id="sectionReason">Loading…</p>
           <div class="sec-grid" id="sectionGrid"></div>
         </div>
       </section>
@@ -7368,10 +7334,6 @@
         </div>
       </div>
 
-      <!-- What plays next, offered when an episode ends. Deliberately NOT
-           shown on Explore or Explore New: both are already continuous
-           exploration, and a popup between cards there interrupts rather
-           than helps. -->
       <!-- The end of a DailyFAM playlist (§134). Everything in it has been
            played, so nothing else starts: no countdown, no recommendation. -->
       <div class="modal-overlay" id="mixDoneOverlay">
@@ -8039,7 +8001,7 @@
   //: The reads this covers: the ones a screen draws from, each a plain GET
   //: answered from stores. Never audio, a search, or anything that writes -
   //: those are long on purpose or must not be sent twice.
-  var TIMED_READS = /^\/api\/(messages|mixes|mixes\/fresh|topics|profile|profile\/stats|circle|friends|friends\/joined|preferences|categories|explore\/ranked|explore\/live|godeeper|auth\/me|notifications)(\?|$)/;
+  var TIMED_READS = /^\/api\/(messages|mixes|mixes\/fresh|topics|profile|profile\/stats|circle|friends|friends\/joined|preferences|categories|explore\/ranked|explore\/live|auth\/me|notifications)(\?|$)/;
   (function(){
     var raw = window.fetch;
     if(!raw) return;
@@ -8324,7 +8286,7 @@
       dealOut: msToken("--dur-deal-out", 160), dealOutStagger: msToken("--dur-deal-out-stagger", 20),
       dealIn: msToken("--dur-deal-in", 260), dealTurn: msToken("--dur-deal-turn", 400),
       spinnerAfter: msToken("--dur-spinner-after", 300), spinnerMin: msToken("--dur-spinner-min", 500),
-      digit: msToken("--dur-digit", 320), mark: msToken("--dur-mark", 600), bar: msToken("--dur-bar", 300),
+      digit: msToken("--dur-digit", 320), mark: msToken("--dur-mark", 600),
       storyGrow: msToken("--dur-story-grow", 300), storyShrink: msToken("--dur-story-shrink", 240),
       ring: msToken("--dur-ring", 200),
       storyHide: msToken("--dur-story-hide", 150), storyShow: msToken("--dur-story-show", 200),
@@ -8341,7 +8303,6 @@
       fanLag: msToken("--dur-fan-lag", 100),
       underline: msToken("--dur-underline", 240), panelOut: msToken("--dur-panel-out", 110),
       panelIn: msToken("--dur-panel-in", 200), panelLag: msToken("--dur-panel-lag", 90),
-      chip: msToken("--dur-chip", 260), chipOut: msToken("--dur-chip-out", 120), chipIn: msToken("--dur-chip-in", 160),
       swap: msToken("--dur-swap", 300),
       dip: msToken("--dur-dip", 160), deckSlot: msToken("--dur-deck-slot", 220),
       deckTop: msToken("--dur-deck-top", 300), deckTopAt: msToken("--dur-deck-top-at", 60),
@@ -8354,7 +8315,7 @@
       knob: msToken("--dur-knob", 220), shackle: msToken("--dur-shackle", 180),
       nameAt: msToken("--dur-name-at", 40), nextStepAt: msToken("--dur-next-step-at", 420),
       emptyAt: msToken("--dur-empty-at", 510),
-      tick: msToken("--dur-tick", 220), tickAt: msToken("--dur-tick-at", 80), star: msToken("--dur-star", 160),
+      tick: msToken("--dur-tick", 220), tickAt: msToken("--dur-tick-at", 80),
       dotIn: msToken("--dur-dot-in", 240), dotOut: msToken("--dur-dot-out", 160),
       square: msToken("--dur-square", 300),
       // search (§643)
@@ -8932,7 +8893,7 @@
     // The classes that had a press style of their own before this one
     // replaced them all, named too in case one is ever drawn without onclick.
     var PRESSABLE = 'button, a[href], [role="button"], [onclick], .tab, .seed-card, .seed-act, '
-      + '.mix-card, .nextup-tile, .xn-card, .story-act, .yf-round, '
+      + '.mix-card, .nextup-tile, .story-act, .yf-round, '
       + '.yf-btn, .yf-stat, .yf-pic, .topic-row, .deeper-chip, .share-contact, .sh-target, .trend-chip';
     document.addEventListener("pointerdown", function(e){
       if(!on() || e.button > 0) return;
@@ -10137,13 +10098,6 @@
       run(el, [{ color: base }, { color: copper, offset: 0.25 }, { color: base }], DUR.mark,
           { easing: EASE_IO, fill: "none" });
     }
-    // A Pick up card's bar fills on from where it was, 300 ms `in-out`;
-    // never backward (a restarted episode is simply drawn).
-    function fillBar(span, from, to){
-      if(!span || !on() || !(to > from) || !onActive(span)) return;
-      run(span, [{ transform: "scaleX(" + from + ")" }, { transform: "scaleX(" + to + ")" }], DUR.bar,
-          { easing: EASE_IO, fill: "none" });
-    }
 
     // ---- View more's Refresh (section-refresh: B) ----
     // The next page is dealt: the cards that were on screen slip 24 px to
@@ -10434,46 +10388,6 @@
       track([out].concat(ins), done);
     }
 
-    // ---- category chips (category-chips: B) ----
-    // The tapped chip is the same chip before and after: it slides to its
-    // new place (260 ms `in-out`, FLIP) while the chips that go fade as
-    // copies (120 ms `in`) and the narrower ones fade in beside it once it
-    // has landed (160 ms `out`, 30 ms apart); the X comes at once. With
-    // `together` (the X tapped) the others fade in as the chip goes back.
-    var chipsUntil = 0;
-    function chips(row, before, together){
-      if(!on() || !row || !before) return;
-      var key = function(el){ return el.getAttribute("data-chip"); };
-      var after = layout(row, "[data-chip]", key), moved = false, fresh = [];
-      Object.keys(after).forEach(function(k){
-        var a = after[k], b = before[k];
-        if(!a.shown) return;
-        if(!b || !b.shown){ fresh.push(a.el); return; }
-        var dx = b.b.x - a.b.x;
-        if(Math.abs(dx) < 1) return;
-        moved = true;
-        run(a.el, [{ transform: "translateX(" + dx + "px)" }, { transform: "translateX(0px)" }], DUR.chip,
-            { easing: EASE_IO, fill: "backwards", add: true });
-      });
-      if(moved) chipsUntil = Date.now() + DUR.chip;
-      var lag = together ? 0 : Math.max(0, chipsUntil - Date.now()), j = 0;
-      fresh.forEach(function(el){
-        var d = el.getAttribute("data-chip") === "x" ? 0 : lag + (j++) * DUR.stagger;
-        run(el, [{ opacity: 0 }, { opacity: 1 }], DUR.chipIn, { delay: d, fill: "backwards" });
-      });
-      Object.keys(before).forEach(function(k){
-        var b = before[k];
-        if(after[k] || !b.shown) return;
-        var g = leaveCopy(b, row);
-        if(!g) return;
-        g.removeAttribute("data-chip"); g.removeAttribute("data-cat");
-        run(g, [{ opacity: 1 }, { opacity: 0 }], DUR.chipOut, { easing: EASE_IN }).finished.then(gone(g), gone(g));
-      });
-    }
-    function chipLayout(row){
-      return on() && row ? layout(row, "[data-chip]", function(el){ return el.getAttribute("data-chip"); }) : null;
-    }
-
     // ---- a curve between two points (the queue's, shared) ----
     // Quadratic, bulging `bulge` of the way it goes on whichever side is up,
     // sampled into keyframes; `extra(t)` adds to each frame.
@@ -10494,12 +10408,8 @@
     // ---- following a category (category-follow: B) ----
     // The button changes on the tap, as Follow on a person does (§298):
     // it fills (150 ms, the CSS) and a tick draws in (220 ms `out`, 80 ms
-    // in) - its width fixed, so nothing resizes. Following, a copper star
-    // lifts off the button and arcs (15%, 360 ms `in-out`, swelling to 1.2
-    // at the top) to the category's chip, whose own star - drawn on the
-    // tap - pops in when it lands (.5 -> 1, 160 ms). No flight when the
-    // chip is scrolled out of its row. Unfollowing is quiet.
-    function followCategory(btn, chip, following){
+    // in) - its width fixed, so nothing resizes. Unfollowing is quiet.
+    function followCategory(btn, following){
       if(!btn) return;
       btn.classList.toggle("on", following);
       btn.innerHTML = following ? TICK + "Following" : "Follow";
@@ -10507,25 +10417,6 @@
       if(!following || !on() || !onActive(btn)) return;
       var tick = btn.querySelector(".motion-tick path");
       if(tick) run(tick, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], DUR.tick, { delay: DUR.tickAt, fill: "backwards" });
-      var star = chip && chip.querySelector(".cat-star"), row = chip && chip.parentNode;
-      if(!star || !seen(star)) return;
-      var rr = row.getBoundingClientRect(), cr = chip.getBoundingClientRect();
-      if(cr.left < rr.left || cr.right > rr.right) return;
-      var s = box(btn), e = box(star);
-      var g = document.createElement("span");
-      g.className = "motion-star";
-      g.setAttribute("aria-hidden", "true");
-      g.innerHTML = star.outerHTML;
-      var sx = s.x + s.w / 2 - e.w / 2, sy = s.y + s.h / 2 - e.h / 2;
-      g.style.left = sx + "px"; g.style.top = sy + "px";
-      g.style.width = e.w + "px"; g.style.height = e.h + "px";
-      frameEl().appendChild(g);
-      var frames = arcFrames(e.x - sx, e.y - sy, 0.15, function(t){
-        return { transform: "scale(" + (1 + 0.2 * Math.sin(Math.PI * t)) + ")" };
-      });
-      run(g, frames, DUR.flight, { easing: EASE_IO }).finished.then(gone(g), gone(g));
-      run(star, [{ transform: "scale(.5)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], DUR.star,
-          { delay: DUR.flight, fill: "backwards" });
     }
 
     // ---- the async button (public-mix-add: A; Create) ----
@@ -11292,13 +11183,13 @@
              growStory: growStory, shrinkStory: shrinkStory, turnStory: turnStory,
              ringFade: ringFade, storyHome: storyHome, cubeDrag: cubeDrag, cubeSet: cubeSet, cubeLetGo: cubeLetGo, cubeEnd: cubeEnd,
              sendWords: sendWords, intoLoader: intoLoader, handOff: handOff, layout: layout, relist: relist, toYourFam: toYourFam,
-             changed: changed, fillBar: fillBar, deal: deal, turnIcon: turnIcon, moving: moving,
+             changed: changed, deal: deal, turnIcon: turnIcon, moving: moving,
              badge: badge, follow: follow, removeRow: removeRow, steps: steps,
              column: column, columnCarry: columnCarry, dotsToMessage: dotsToMessage, copyAt: copyAt,
              fadeCopy: fadeCopy, fadeAway: fadeAway, fadeUp: fadeUp, react: react, reorder: reorder, crossFade: crossFade,
              gather: gather, ungather: ungather, landed: landed,
-             glide: glide, deckLayout: deckLayout, mixDeck: mixDeck, panels: panels, chips: chips,
-             chipLayout: chipLayout, followCategory: followCategory, pending: pending, newMixLands: newMixLands,
+             glide: glide, deckLayout: deckLayout, mixDeck: mixDeck, panels: panels,
+             followCategory: followCategory, pending: pending, newMixLands: newMixLands,
              blocks: blocks, joinRow: joinRow, putBack: putBack, shuffleRows: shuffleRows, liftRow: liftRow,
              band: band, dropRow: dropRow, undim: undim, dot: dot, fileIn: fileIn, movingFor: movingFor,
              searchLoader: searchLoader, loaderIn: loaderIn, loaderLeave: loaderLeave, stepRing: stepRing,
@@ -19503,8 +19394,6 @@
     document.getElementById("catPanel").hidden = !cats;
     document.getElementById("mixesPane").hidden = cats;
   }
-  var CAT_FACET_ICONS = { sports: "ball", business: "briefcase", money: "chart",
-    tech: "chip", science: "atom", health: "pulse", culture: "palette", world: "news" };
   // A list chosen from the dropdown: "" is Most Played.
   function pickCategory(id){
     id = id || "";
@@ -19555,7 +19444,7 @@
     var mark = function(following, mine){
       catData.mine = mine;
       document.querySelectorAll("#catPanel .cat-follow").forEach(function(btn){
-        Motion.followCategory(btn, null, following);
+        Motion.followCategory(btn, following);
       });
     };
     mark(at === -1, at === -1 ? kept.concat([{ id: node, label: categoryLabelOf(node), facet: categoryFacetOf(node) }])
@@ -19727,11 +19616,6 @@
             + '<button type="button" onclick="loadCategoryEpisodes()">Try again</button></div>';
         });
       });
-  }
-  function catRowMeta(ep){
-    var meta = [String(ep.node_label || "").toUpperCase(), (ep.minutes || BROWSE_MINUTES) + " MIN"];
-    if(ep.plays) meta.push(ep.plays + (ep.plays === 1 ? " PLAY" : " PLAYS"));
-    return meta.filter(Boolean).join(" · ");
   }
   // **Explore's cards** (§691, the owner's 11.24 mock): each story is a
   // card - its picture small beside its category and the day it was made,
@@ -22890,38 +22774,18 @@
   // would otherwise imply a social graph this app does not have.
   // Each section says what it is in its own voice. The old mono kickers
   // labelled the machinery ("co-listener overlap"); these speak to the person.
-  // Keys, exactly as `topics.SECTIONS` spells them. `trending` was left here
-  // when the key became `most_played` and has been matching nothing since:
-  // the rail fell back to the server's own title, which is the same string,
-  // so nothing looked wrong. The "View more" screen reads this map too, and
-  // there a miss is visible - it is the heading.
   //: The rails this page draws (§995, the owner's screen reorganization), in
   //: the server's order. What you missed, Most played and the friends' rail
   //: are off it. Asked for by name, so a rail nobody sees takes no tile from
   //: Made for you; and kept to here too, for a page kept on the device from
   //: before, or a server that sends all five.
   var HOME_RAILS = ["from_history", "world_trending"];
+  // Keys, exactly as `topics.SECTIONS` spells them; a followed topic's own row
+  // is headed by the server's title.
   var SECTION_TITLE = {
     from_history:   null,          // built per-listener, see madeForTitle()
-    might_like:     "Explore New",  // ranked, reachable, no longer a rail
-    // Renamed with the rail behind it: this reads the follow graph now, not
-    // co-listener overlap. The old heading said "your circle" about people
-    // the listener had never heard of.
-    followers:      "What your friends are listening to",
-    most_played:    "Most played episodes today",
-    world_trending: "Trending",
-    // The weekly recap's replacement. A shelf rather than the popup it
-    // replaces: the recap was one episode *about* somebody's week, so a thin
-    // week produced an episode about having had a thin week.
-    missed:         "What you missed last week"
+    world_trending: "Trending"
   };
-
-  // Which rails open a fuller surface from the heading itself. Nothing does
-  // any more: Explore New was the only one, and it has come off the page -
-  // every rail now opens its own full-length view from the "View more" card
-  // at the end of it, which is one affordance rather than two doing the same
-  // job in different places.
-  var SECTION_OPENS = {};
 
   // What ordered the first rail, from the last feed the server sent. Held
   // here rather than passed down through `renderMyFamFeed`, because the
@@ -23009,9 +22873,6 @@
       return escapeHtml(capFirst(topic.card_angle || topic.angle));
     }
     if(topic && topic.subtitle) return escapeHtml(capFirst(topic.subtitle));
-    if(sectionKey === "missed")       return "<b>Went past you</b> this week";
-    if(sectionKey === "followers")    return "<b>Your friends</b> played this";
-    if(sectionKey === "might_like")   return "<b>Next to</b> your taste, not more of it";
     if(sectionKey === "from_history") return "Because of what you have played";
     return "Playing across FAM now";
   }
@@ -24702,11 +24563,7 @@
     var html = sections.map(function(sec){
       var title = SECTION_TITLE[sec.key];
       if(sec.key === "from_history") title = madeForTitle();
-      var opens = SECTION_OPENS[sec.key];
-      var heading = '<div class="feed-title"'
-        + (opens ? ' onclick="' + opens + '" style="cursor:pointer;"' : '')
-        + '>' + escapeHtml(title || sec.title).replace(/\n/g, "<br>")
-        + (opens ? ' <span class="feed-see">See all</span>' : '')
+      var heading = '<div class="feed-title">' + escapeHtml(title || sec.title).replace(/\n/g, "<br>")
         + '</div>';
 
       // Before the empty rail returns, so a rail that empties is not opened
@@ -39396,50 +39253,6 @@
   // Settings' "Take the tour": the same tour, started over from the top.
   function startTourFromSettings(){
     Tour.start();
-  }
-
-  // --- Explore New ---------------------------------------------------------
-  function openExploreNew(){
-    navigate("explorenew");
-    loadExploreNew();
-  }
-
-  function loadExploreNew(){
-    var grid = document.getElementById("xnGrid");
-    var reason = document.getElementById("xnReason");
-    grid.innerHTML = "";
-    reason.textContent = "Loading…";
-    fetch(withInterests("/api/explorenew"))
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      .then(function(d){
-        reason.textContent = d.reason || "";
-        grid.innerHTML = (d.topics || []).map(function(t){
-          return '<div class="xn-card" onclick="playExploreNew(\'' + t.id + '\')">'
-            + '<div class="xn-card-title">' + escapeHtml(t.title) + '</div>'
-            + '<div class="xn-card-sub">' + escapeHtml(t.subtitle || "") + '</div>'
-            + '</div>';
-        }).join("");
-        exploreNewTopics = {};
-        (d.topics || []).forEach(function(t){ exploreNewTopics[t.id] = t; });
-      })
-      .catch(function(){
-        reason.textContent = "Could not reach the feed — search still works, "
-          + "and this fills in when the server is back.";
-      });
-  }
-
-  var exploreNewTopics = {};
-  function playExploreNew(id){
-    var t = exploreNewTopics[id];
-    if(!t) return;
-    var key = "xn_" + id + "_" + Date.now();
-    TOPICS[key] = {
-      title: t.title, source: "Explore New",
-      caption: "Live captions will appear here as this plays—",
-      prompt: t.query, bankTopicId: t.id,
-      exploreMinutes: myfamLengthMinutes, titleOverridden: true
-    };
-    generate(key);
   }
 
   // ---------------- After an episode: the Go Deeper sheet ----------------

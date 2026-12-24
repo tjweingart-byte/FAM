@@ -341,7 +341,7 @@ struct CategoryPanel: View {
                     }
                     .font(FAMFont.body(13, .bold))
                     .foregroundStyle(FAMColor.ink)
-                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background(FAMColor.copper, in: Capsule())
                 }
                 .buttonStyle(.press)
@@ -365,7 +365,7 @@ struct CategoryPanel: View {
                 .font(FAMFont.body(12, .bold))
                 .foregroundStyle(on ? FAMColor.ink : FAMColor.text)
                 .padding(.horizontal, 14)
-                .frame(minHeight: 34)
+                .frame(minHeight: 44)
                 .background(on ? FAMColor.paper : Color.clear, in: Capsule())
                 .overlay(Capsule().stroke(on ? FAMColor.paper : FAMColor.borderStrong))
         }
@@ -429,7 +429,7 @@ struct PlayfamTabs: View {
                 .lineLimit(1)
                 .padding(.top, 8)
                 .padding(.bottom, 9 + 2.5)
-                .frame(maxWidth: .infinity, minHeight: 42)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.press)

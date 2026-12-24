@@ -108,16 +108,12 @@ __MIX_ITEMS__
   //: Conversations, for the life of the page only - see the note on
   //: `/api/messages` below for why they are not in the artifact db.
   var THREADS = {}, NEXT_MSG_ID = 1;
-  //: Part-heard episodes for this page's account, newest first (§127).
-  var PROGRESS = [];
   //: Listening time this page measured (§727), as the server's
   //: `listen_time` does: the audio the position advanced, held to the clock
   //: at 2x. Kept for this visit only - the preview's database has no table
   //: for it - and so it starts at nothing on every load.
   var LISTEN = { seconds: 0, since: 0, query: "", pos: 0, at: 0 };
-  //: Go Deeper tiles closed with their X, for this page's lifetime.
-  var DISMISSED = {};
-  //: Listening history (§142), in this page's memory like PROGRESS.
+  //: Listening history (§142), in this page's memory.
   var PREVIEW_HISTORY = [];
   var PREVIEW_AUTHED = function () { return !!EMAIL; };
   //: Followers already announced to this listener (§142), as `social.announced`.
@@ -1554,18 +1550,6 @@ __WRITING_SIM__
     // Nothing for a guest, and resume positions from this page's own memory
     // for an account - the server keeps them per account (§127), and a
     // preview with no second device has nothing to gain from a table.
-    if (path === "/api/godeeper/dismiss") {
-      if (!EMAIL) return json({ error: "Sign up to keep this." }, 401);
-      DISMISSED[String(body.query || "").toLowerCase()] = true;
-      return json({ ok: true });
-    }
-    if (path === "/api/godeeper") {
-      if (!EMAIL) return json({ threads: [], resume: [], similar: [] });
-      var shown = function (q) { return !DISMISSED[String(q || "").toLowerCase()]; };
-      return json({ threads: threads().filter(function (t) { return shown(t.thread); }),
-                    resume: PROGRESS.filter(function (r) { return shown(r.query); }).slice(0, 4),
-                    similar: [] });
-    }
     if (path === "/api/progress") {
       if (!EMAIL) return json({ ok: true, remembered: false });
       var pq = String(body.query || ""), pm = Number(body.minutes || 0);
@@ -1577,7 +1561,6 @@ __WRITING_SIM__
         LISTEN.seconds += credit;
       }
       LISTEN.query = pq; LISTEN.pos = ps; LISTEN.at = tnow;
-      PROGRESS = PROGRESS.filter(function (r) { return !(r.query === pq && r.minutes === pm); });
       // Kept until 85% heard (§995): the history carries on from it.
       var whole = Number(body.duration || 0) || pm * 60;
       var keep = ps >= 20 && ps <= pm * 60 - 30;
@@ -1586,8 +1569,6 @@ __WRITING_SIM__
           h.seconds = ps >= 20 && ps < whole * 0.85 ? ps : 0; h.duration = Number(body.duration || 0);
         }
       });
-      if (keep) PROGRESS.unshift({ query: pq, minutes: pm, seconds: ps,
-                                   title: body.title || "", summary: "", at: now() });
       return json({ ok: true, remembered: true, resumable: keep });
     }
     if (path === "/api/messages/typing") return json({ ok: true });
@@ -2356,9 +2337,6 @@ __FOLLOW_JS__
       return json(nextUpBody(qs.get("topic_id") || "", qs.get("q") || "",
                              hintedInterests(qs)));
     }
-    if (path === "/api/explorenew") {
-      return json(exploreNewBody(hintedInterests(qs)));
-    }
 
     // Other listeners' public mixes - DailyFAM's search. This build's
     // database is shared by everybody looking at the link, so a mix another
@@ -2629,15 +2607,6 @@ __FOLLOW_JS__
         if (!e.thumb) e.thumb = previewPicture(e.query + " " + (e.title || ""));
       });
       return json(rankedFixture);
-    }
-    if (path === "/api/categories/episodes") {
-      var catPageFixture = JSON.parse(JSON.stringify(
-        FIXTURES["/api/categories/episodes:" + (qs.get("id") || "")]
-        || { episodes: [], subcategories: [] }));
-      catPageFixture.episodes.forEach(function (e) {
-        if (!e.thumb) e.thumb = previewPicture(e.query + " " + (e.title || ""));
-      });
-      return json(catPageFixture);
     }
     if (FIXTURES[path]) return json(FIXTURES[path]);
     return json({ error: "Not available in this build." }, 404);

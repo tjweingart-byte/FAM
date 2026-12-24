@@ -108,6 +108,18 @@ def test_a_tap_anywhere_on_a_card_plays_it():
     assert ".onTapGesture(perform: play)" in swift
 
 
+def test_the_pages_buttons_are_big_enough_to_tap():
+    """The spec's 44 points (8.3), found short in the double-check (§998)."""
+    for css in (".pf-tab{", ".xp-add{", ".catp-play{", ".cat-follow{"):
+        rule = HTML.split("  " + css, 1)[1].split("}", 1)[0]
+        assert "min-height:44px" in rule, css
+    views = _swift("Views/CategoryViews.swift")
+    heights = [int(h) for h in re.findall(r"minHeight: (\d+)", views.split("struct ExplicitBadge", 1)[0])]
+    assert heights and min(heights) >= 44, heights
+    assert "minHeight: 44" in _struct(views, "PlayfamTabs")
+    assert "minHeight: 44" in _swift("Views/Playlists.swift").split("private var addButton", 1)[1].split("\n    }\n", 1)[0]
+
+
 def test_both_apps_say_the_same_of_a_quiet_list():
     web = HTML.replace("\\u2019", "\u2019")
     app = _swift("Views/CategoryViews.swift").replace("\\u{2019}", "\u2019")

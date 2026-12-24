@@ -924,16 +924,13 @@ struct TileCard: View {
     }
 
     /// The hook: the angle, else the subtitle, else the rail's own reason
-    /// with its bold part in copper (`seedHook`).
+    /// (`seedHook`).
     private var hook: some View {
         let text: Text
         if !tile.hook.isEmpty {
             text = Text(tile.hook)
         } else {
             switch railKey {
-            case "missed": text = Text("Went past you").bold().foregroundColor(FAMColor.copper) + Text(" this week")
-            case "followers": text = Text("Your friends").bold().foregroundColor(FAMColor.copper) + Text(" played this")
-            case "might_like": text = Text("Next to").bold().foregroundColor(FAMColor.copper) + Text(" your taste, not more of it")
             case "from_history": text = Text("Because of what you have played")
             default: text = Text("Playing across FAM now")
             }

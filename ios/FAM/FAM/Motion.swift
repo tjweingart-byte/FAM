@@ -1465,7 +1465,7 @@ private struct FoldAway: ViewModifier {
 }
 
 extension AnyTransition {
-    /// Taking a tile away (Not interested, Pick up's X): it folds away over
+    /// Taking a tile away (Not interested): it folds away over
     /// 220 ms on `--ease-in` while the others close in; one put back by
     /// Undo rises 8 pt as it fades in. Reduce Motion: at once.
     static var foldAway: AnyTransition {

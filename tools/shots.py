@@ -42,12 +42,11 @@ SURFACES = [
     ("welcome", "try{ localStorage.removeItem('fam.prefs'); }catch(e){}; startEntry()"),
     ("auth", "openAuth('signup'); showAuthForm()"),
     ("intro", "renderIntro(); showScreen('intro')"),
-    ("explorenew", "openExploreNew()"),
     # The screen behind a rail's "View more". (The topic catalogue that used
     # to sit behind the intro is the intro itself since §142, so "intro"
     # covers it; Listening history is photographed further down.) A surface
     # nobody photographs is one nobody notices has broken.
-    ("section", "openSection('most_played')"),
+    ("section", "openSection('from_history')"),
     ("settings", "openProfile(); setTimeout(function(){ openSettings(); }, 400)"),
     ("myvibe", "openProfile(); setTimeout(function(){ openMyVibe(); }, 400)"),
     ("friends", "openProfile(); setTimeout(function(){ openFriends(); }, 400)"),
