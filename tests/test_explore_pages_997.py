@@ -121,8 +121,9 @@ def test_both_apps_say_the_same_of_a_quiet_list():
 
 def test_a_list_is_never_read_under_anothers_name_for_long():
     load = _fn("loadCategoryEpisodes")
-    assert "el.dataset.list === list" in load and "xp-wait" in load
-    assert "el.dataset.list = catPage.root;" in _fn("drawCategoryPanel")
+    assert "xp-wait" in load
+    # The web clears the last list on the tap; the iPhone within 300 ms.
+    assert 'panel.innerHTML = "";' in _fn("pickCategory")
     swift = _swift("Views/CategoryViews.swift").split("private func load() async {", 1)[1]
     assert "guard loading == wanted, pageNode != wanted, !failed else { return }" in swift
 

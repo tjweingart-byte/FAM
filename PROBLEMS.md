@@ -59615,9 +59615,10 @@ Four things that went wrong on the way:
 - **The new route was in neither app's list of timed reads**
   (`TIMED_READS`), so a stalled server would have left it waiting instead of
   asking again after 8 seconds. The test that compares the two lists found it.
-- **The last list stayed under the next one's name** until the answer came:
-  harmless between two categories' cards, wrong for a numbered list. It stays
-  300 ms, then the waiting cards.
+- **On the iPhone the last list stayed under the next one's name** until the
+  answer came: harmless between two categories' cards, wrong for a numbered
+  list. It stays 300 ms, then the waiting cards. (The web clears it on the
+  tap.)
 - **The iPhone's 300 ms timer read the view's own copy of the list**, which
   never changes inside it, so a quick second pick could have been wiped by the
   first one's timer. It reads the newest load's name from the state.

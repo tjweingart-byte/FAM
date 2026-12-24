@@ -19687,15 +19687,15 @@
     }
     catPage.episodes = [];
     catPage.loading = true;
-    // No flash (§642): what was there stays, and says it is busy, for 300 ms;
-    // then the waiting cards, so one list is never read under another's name,
-    // for at least 500 ms. A list asked for again keeps its own cards. The
-    // dropdown works throughout.
+    // No flash (§642): the waiting cards come only once the answer has taken
+    // 300 ms, and then stay at least 500 ms; the same list asked for again
+    // keeps its cards, and says it is busy. (Another list's are already gone:
+    // `pickCategory`.) The dropdown works throughout.
     el.setAttribute("aria-busy", "true");
     el.inert = true;
     var shownAt = 0;
     var wait = setTimeout(function(){
-      if(req !== catReq || (el.dataset.list === list && el.querySelector(".xp-card"))) return;
+      if(req !== catReq || el.querySelector(".xp-card")) return;
       shownAt = Date.now();
       el.innerHTML = '<div role="status" aria-label="Loading stories"><div class="xp-wait"></div>'
         + '<div class="xp-wait"></div><div class="xp-wait"></div></div>';
@@ -19791,7 +19791,6 @@
   function drawCategoryPanel(){
     var el = document.getElementById("catPanel");
     if(!el) return;
-    el.dataset.list = catPage.root;
     var eps = catPage.episodes;
     var ranked = eps.filter(function(ep){ return ep.rank > 0; }).length;
     var list = (ranked ? "" : exploreNoneHTML()) + eps.map(function(ep, i){
