@@ -87,7 +87,7 @@ def reset() -> None:
                       epoch=_STATE["epoch"] + 1)
 
 
-def _refresh(epoch: int) -> None:
+def _refresh(epoch: int | None = None) -> None:
     rows: list = []
     for source in list(_SOURCES):
         try:
@@ -95,7 +95,7 @@ def _refresh(epoch: int) -> None:
         except Exception:  # noqa: BLE001 - a source never costs a request
             log.exception("a learned-examples source failed")
     with _LOCK:
-        if _STATE["epoch"] == epoch:
+        if epoch is None or _STATE["epoch"] == epoch:
             _STATE.update(learned=rows, at=time.monotonic(), running=False)
 
 
