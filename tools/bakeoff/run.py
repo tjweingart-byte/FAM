@@ -363,7 +363,7 @@ def ship(args) -> int:
     already uses, each with a link good for a day. Under `recent/`, which the
     bucket empties after eight days, so nobody has to remember to. In pieces
     of `PIECE` bytes: it runs on the machine that serves listeners, and the
-    whole set, some 900 MB, was held in its memory three times over (§993)."""
+    whole set, some 900 MB, was held in its memory three times over (§994)."""
     import audio_store
 
     store = audio_store.get_store()

@@ -464,7 +464,7 @@ def test_the_ranking_has_the_right_order_and_an_interval(tmp_path):
 
 
 def test_the_takes_leave_production_in_pieces(monkeypatch, tmp_path, capsys):
-    """Never the whole set in the memory of the machine serving listeners (§993)."""
+    """Never the whole set in the memory of the machine serving listeners (§994)."""
     import io
     import zipfile
 

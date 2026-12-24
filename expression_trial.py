@@ -528,15 +528,15 @@ async def take_recording(audio: bytes, rights: dict, **asked) -> dict:
 #: How much quicker the recording a voice copies is played to it on /admin's
 #: Pace card. The voice takes on only part of it (§984).
 QUICKER_RECORDING = 1.25
-#: /admin's Pace card (§984, Packet 9): one reading, five paces. Each is
-#: `(times the voice's own speed, trimmed pauses, a quicker recording)`.
-#: "matched" is what a listener at 1.2x hears.
+#: /admin's Pace card (§984, §993): one reading, five paces. Each is `(its
+#: speed as voiced, or None for the voice's own, times that, trimmed pauses or
+#: None for the setting, a quicker recording)`. "now" is what listeners hear.
 PACES = {
-    "now": (1.0, False, False),
-    "pauses": (1.0, True, False),
-    "recording": (1.0, True, True),
-    "stretched": (1.12, True, False),
-    "matched": (1.2, False, False),
+    "was": (1.0, 1.0, False, False),
+    "pauses": (1.0, 1.0, True, False),
+    "now": (None, 1.0, None, False),
+    "recording": (1.0, 1.0, True, True),
+    "stretched": (None, 1.12, True, False),
 }
 
 
@@ -578,13 +578,15 @@ async def take_pace(voice: str = "", pace: str = "now", passage: str = "canal") 
     Changes nothing: a recording tried quicker is held for this take only."""
     import episode_length
     import voice_bank
+    from config import settings as config
 
     if pace not in PACES:
         raise TrialError(f"{pace!r} is not a pace; use {', '.join(PACES)}.")
-    times, trimmed, quicker = PACES[pace]
+    own, times, trimmed, quicker = PACES[pace]
     slug = voice_for(voice)
-    asked = dict(passage=passage, wording="voiced", trimmed=trimmed, finish="clear",
-                 speed=times * episode_length.voice_speed(slug))
+    asked = dict(passage=passage, wording="voiced", finish="clear",
+                 trimmed=config.voice_seams if trimmed is None else trimmed,
+                 speed=times * (own or episode_length.voice_speed(slug)))
     if not quicker:
         return {**await take(voice=slug, **asked), "pace": pace}
     recording, rights = await asyncio.to_thread(_quicker, slug)
