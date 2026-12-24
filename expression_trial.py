@@ -23,9 +23,9 @@ without changing anything a listener gets:
 
 A take is made the way an episode is: the same sentence cut
 (`script_generator.split_sentences`), the same chunks (`SpeechAssembler`),
-the same respelling and `speakable`, the same seed per chunk, and the same
-pace levelling - so the only differences between two takes are the ones on
-their labels. It is **kept nowhere**: not in the cache, the audio store or
+the same respelling and `speakable`, the same seed per chunk, the same
+pauses and the same pace levelling - so the only differences between two
+takes are the ones on their labels. It is **kept nowhere**: not in the cache, the audio store or
 the voice checks.
 
 Nothing here changes `CHATTERBOX_GENERATION`. The settings are the voice,
@@ -35,8 +35,12 @@ the worker rebuilt (`docs/voice_expression.md`).
 """
 from __future__ import annotations
 
+import asyncio
 import base64
+import logging
 from typing import Optional
+
+log = logging.getLogger(__name__)
 
 #: Steps to hear beside today's, least feeling first, as (id, label,
 #: exaggeration, cfg_weight). Today's is read from `tts.CHATTERBOX_GENERATION`
@@ -46,6 +50,7 @@ from typing import Optional
 #: "lively" is what every episode was read at from §812 to §854.
 STEPS = (
     ("neutral", "The old neutral", 0.5, 0.5),
+    ("gentle", "Between the two", 0.6, 0.4),
     ("warmer", "A little more", 0.65, 0.4),
     ("lively", "Lively", 0.75, 0.3),
     ("most", "As far as it goes", 0.9, 0.3),
@@ -130,6 +135,28 @@ PASSAGES = (
          "to climb with them.")},
 )
 
+#: The voice plan's third passage (§979): figures and a hard name. Word for
+#: word `tools/voice_passages.json`'s C (a test holds them together), so what is
+#: heard here is what `tools/voice_takes.py` measured. One wording: it was
+#: written for the voice.
+CANAL = {"id": "canal", "label": "The Suez Canal", "voiced": (
+    "The Suez Canal is a hundred and twenty miles of water across the Egyptian "
+    "desert. It saves a ship sailing between Asia and Europe the trip around "
+    "Africa.\n\n"
+    "That shortcut carries roughly twelve percent of world trade. Because it is "
+    "a single channel, it is also a single point of failure.\n\n"
+    "Ferdinand de Lesseps opened it in 1869. In March 2021 the Ever Given was "
+    "blown sideways in a sandstorm and wedged itself across the canal. For six "
+    "days nothing moved, and the delays rippled through supply chains for "
+    "months.\n\n"
+    "Egypt has run the canal since 1956, and the fees ships pay are one of its "
+    "biggest sources of foreign money.\n\n"
+    "A ship stuck in that channel is felt in Cairo as much as in the shops of "
+    "Europe.")}
+
+#: The plan's A, B and C, in the wording every voice test uses.
+TEST_PASSAGES = ("race", "collapse", "canal")
+
 WORDINGS = ("written", "voiced")
 
 
@@ -185,11 +212,13 @@ def text_for(passage: str = "", wording: str = "written", text: str = "") -> str
                 f"That is {len(own)} characters; a trial says at most "
                 f"{MAX_CHARACTERS}, about a minute.")
         return own
-    found = next((p for p in PASSAGES if p["id"] == passage), None)
+    found = next((p for p in (*PASSAGES, CANAL) if p["id"] == passage), None)
     if found is None:
         raise TrialError(f"{passage!r} is not one of the trial's passages.")
     if wording not in WORDINGS:
         raise TrialError(f"{wording!r} is not a wording; use written or voiced.")
+    if wording not in found:
+        raise TrialError(f"The {found['label']} passage has one wording: voiced.")
     return found[wording]
 
 
@@ -200,30 +229,34 @@ CUTS = ("alone", "joined", "thought")
 
 
 def chunks(text: str, cut: str = "joined") -> list[str]:
-    """`text` as an episode would hand it to the voice, chunk by chunk: the
-    stream's sentence cut, the assembler's sizes (its clock stopped, so the
+    """The words of `pieces`."""
+    return [said for said, _ in pieces(text, cut)]
+
+
+def pieces(text: str, cut: str = "joined") -> list[tuple]:
+    """`(words, whether they open a section)`: `text` as an episode would hand
+    it to the voice, chunk by chunk: the stream's sentence cut, the assembler's sizes (its clock stopped, so the
     wait timer never fires), then the respelling and `speakable`."""
     if cut not in CUTS:
         raise TrialError(f"{cut!r} is not a way to cut; use {', '.join(CUTS)}.")
     import pronunciation
-    from script_generator import clean_for_speech, split_sentences
+    from script_generator import SectionStart, clean_for_speech, split_sentences
     from speech_assembly import SpeechAssembler, by_thought
     from spoken_text import speakable
 
+    assembler, made = SpeechAssembler(clock=lambda: 0.0), []
+    for n, section in enumerate(text.split("\n\n")):
+        sentences = split_sentences(clean_for_speech(section))
+        if cut == "joined":
+            for i, sentence in enumerate(sentences):
+                made += assembler.offer(SectionStart(sentence) if n and not i else sentence)
+        else:
+            groups = [[s] for s in sentences] if cut == "alone" else by_thought(sentences)
+            made += [(" ".join(g), bool(n) and not i) for i, g in enumerate(groups)]
     if cut == "joined":
-        assembler = SpeechAssembler(clock=lambda: 0.0)
-        made = []
-        for sentence in split_sentences(clean_for_speech(text)):
-            made += assembler.offer(sentence)
-        made = [c.text for c in made + assembler.flush()]
-    else:
-        made = []
-        for section in text.split("\n\n"):
-            sentences = split_sentences(clean_for_speech(section))
-            made += (sentences if cut == "alone" else
-                     [" ".join(group) for group in by_thought(sentences)])
-    return [said for said in
-            (speakable(pronunciation.respell(c)).strip() for c in made) if said]
+        made = [(c.text, c.starts_section) for c in made + assembler.flush()]
+    made = [(speakable(pronunciation.respell(c)).strip(), opens) for c, opens in made]
+    return [piece for piece in made if piece[0]]
 
 
 def voice_for(voice: str = "") -> str:
@@ -239,22 +272,80 @@ def voice_for(voice: str = "") -> str:
     return voice_bank.house_slug()
 
 
-async def _say(text: str, voice: str, generation: dict):
-    """(pcm, rate) for one chunk from whatever speaks here."""
+async def _say(text: str, voice: str, generation: dict, ask: Optional[dict] = None):
+    """(pcm, rate) for one chunk from whatever speaks here. `ask` names the
+    seed of a second reading and is told whether it was used (§978)."""
     import voice_check
     from tts import ChatterboxEngine, build_engine
 
     engine = build_engine()
+    more = {"ask": ask} if ask else {}
     if hasattr(engine, "trial"):
-        pcm = await engine.trial(text, voice or None, generation)
+        pcm = await engine.trial(text, voice or None, generation, **more)
         return pcm, engine.sample_rate
     if isinstance(engine, ChatterboxEngine):
         pcm = await engine.synth(text, wpm=0.0, voice=voice or None,
-                                 generation=generation)
+                                 generation=generation, **more)
         return pcm, engine.sample_rate
     raise voice_check.VoiceCheckUnavailable(
         "No voice speaks on this server (the placeholder tone is playing), so "
         "there is nothing to hear. The trial needs the Chatterbox worker.")
+
+
+async def _matched(chunk: str, voice: str, generation: dict, gate, first: tuple) -> bytes:
+    """`first` or, when it does not match the takes before it, the best of it
+    and two more readings: `VOICE_GATE` with two retakes, as an episode has it
+    (`pipeline._matched`)."""
+    from tts import chunk_seed
+
+    (pcm, rate), tries = first, 0
+    best = await asyncio.to_thread(gate.judge, pcm, rate, chunk)
+    while best.faults and tries < 2 and not gate.stuck:
+        tries += 1
+        ask = {"seed": chunk_seed(f"retake {tries}", chunk)}
+        try:
+            again, rate = await _say(chunk, voice, generation, ask)
+        except Exception as exc:  # noqa: BLE001 - there is a take already
+            log.warning("trial: could not be read again (%s)", exc)
+            break
+        if ask.get("seed_used") is None:
+            gate.stuck = True
+            break
+        gate.retakes += 1
+        judged = await asyncio.to_thread(gate.judge, again, rate, chunk)
+        if judged.cost < best.cost:
+            pcm, best = again, judged
+    gate.accept(best)
+    gate.kept_failing += bool(best.faults)
+    return pcm
+
+
+def numbers(takes: list) -> dict:
+    """How steady one reading was, from its first takes `[(pcm, rate, words)]`
+    exactly as the voice made them - before any retake, levelling or trimming,
+    which would hide what the setting did. `judged` counts the takes with
+    enough speech to say; the two `_in` counts are of those. {} when nothing
+    could be measured."""
+    import statistics
+
+    import take_gate
+    import voice_numbers as N
+
+    every = [N.take(N.from_pcm(pcm), rate, words) for pcm, rate, words in takes]
+    good = [m for m in every if m.get("speech_seconds", 0) >= take_gate.ENOUGH_SPEECH
+            and "pitch" in m and m.get("syllables_a_second")]
+    if not good:
+        return {}
+    middle = lambda name: statistics.median(m[name] for m in good if name in m)  # noqa: E731
+    pitch, pace = middle("pitch"), middle("syllables_a_second")
+    off = [m["pitch"] - pitch for m in good]
+    return {
+        "judged": len(good), "pitch_hz": round(2 ** (pitch / 12)), "pace": round(pace, 2),
+        "pitch_in": sum(abs(o) <= N.PITCH_GATE for o in off),
+        "pace_in": sum(abs(m["syllables_a_second"] / pace - 1) <= N.PACE_GATE for m in good),
+        "furthest": round(max(abs(o) for o in off), 1),
+        "pitch_range": round(middle("pitch_range"), 1),
+    }
 
 
 async def take(passage: str = "", wording: str = "written", text: str = "",
@@ -262,17 +353,25 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
                exaggeration: Optional[float] = None,
                cfg_weight: Optional[float] = None,
                speed: float = 1.0, cut: str = "joined",
-               temperature: Optional[float] = None) -> dict:
+               temperature: Optional[float] = None,
+               finished: bool = False) -> dict:
     """One take: the words, the voice and the two settings, and its audio.
 
     `speed` (§925, P2.5) plays the take as a voice listed in `voice_speed`
     would be played: through the pace leveller, one stretch, clamped.
     `temperature` (§978) is how far each draw may stray; None is today's.
+    `finished` (§979) joins and checks the takes as `VOICE_SEAMS` and
+    `VOICE_GATE` with two retakes would.
 
     Raises `TrialError` (the request), `voice_check.VoiceCheckUnavailable`
     (nothing speaks) or the voice's own error. Keeps nothing."""
     import pace_level
+    import seams
+    import take_gate
     import voice_check
+    from audio_utils import silence
+    from config import settings as config
+    from pipeline import SENTENCE_GAP
 
     words = text_for(passage, wording, text)
     generation = generation_for(setting, exaggeration, cfg_weight)
@@ -285,14 +384,31 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
         except ValueError as exc:
             raise TrialError(str(exc)[:1].upper() + str(exc)[1:] + ".") from exc
     slug = voice_for(voice)
-    said = chunks(words, cut)
+    cuts = pieces(words, cut)
+    said = [c for c, _ in cuts]
     if not said:
         raise TrialError("There are no words there to say.")
     leveller = pace_level.PaceLeveller()
-    audio, rate = b"", 24000
-    for chunk in said:
+    audio, rate, firsts = b"", 24000, []
+    gate = take_gate.Gate(levelled=config.pace_level_max if config.pace_level else 0.0)
+    clips = seams.Seams()
+    inside, between = ((seams.inserted(config.seam_gap), seams.inserted(config.seam_section_gap))
+                       if finished else
+                       (SENTENCE_GAP, max(SENTENCE_GAP, float(config.section_gap))))
+    for n, (chunk, opens) in enumerate(cuts):
         pcm, rate = await _say(chunk, slug, generation)
-        audio += leveller.level(pcm, rate, chunk, speed)
+        firsts.append((pcm, rate, chunk))
+        if finished:
+            pcm = await _matched(chunk, slug, generation, gate, (pcm, rate))
+        pcm = leveller.level(pcm, rate, chunk, speed)
+        if n:
+            audio += silence(between if opens else inside, rate)
+        audio += clips.tidy(pcm, rate) if finished else pcm
+    try:
+        measured = await asyncio.to_thread(numbers, firsts)
+    except Exception:  # noqa: BLE001 - a take is heard without its numbers
+        log.exception("a trial take could not be measured")
+        measured = {}
     seconds = len(audio) / float(rate * 2) if rate else 0.0
     count = len(words.split())
     today = settings()[0]
@@ -300,6 +416,8 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
         "voice": slug, "generation": generation, "speed": speed, "cut": cut,
         "today": temperature is None and all(generation[k] == today[k] for k in generation),
         "sent": said, "chunks": len(said), "words": count,
+        "finished": finished, "numbers": measured, "retakes": gate.retakes,
+        "kept_failing": gate.kept_failing, "retakes_ignored": gate.stuck,
         "seconds": round(seconds, 1),
         # Higher exaggeration reads faster; this is how much.
         "wpm": round(count / seconds * 60) if seconds else None,
@@ -385,7 +503,8 @@ def describe() -> dict:
         "bounds": {k: list(v) for k, v in GENERATION_BOUNDS.items()},
         "passages": [{"id": p["id"], "label": p["label"],
                       "written": p["written"], "voiced": p["voiced"]}
-                     for p in PASSAGES],
+                     for p in PASSAGES] + [dict(CANAL)],
+        "test_passages": list(TEST_PASSAGES),
         "voices": [{"slug": v.slug, "label": v.label}
                    for v in voice_bank.catalogue()],
         "house": voice_bank.house_slug(),

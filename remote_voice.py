@@ -1028,7 +1028,7 @@ class RemoteChatterboxEngine(TTSEngine):
                 "heard_by": str(output.get("heard_by") or "")}
 
     async def trial(self, text: str, voice: str | None = None,
-                    generation: dict | None = None) -> bytes:
+                    generation: dict | None = None, ask: dict | None = None) -> bytes:
         """Say `text` with a listening trial's settings: PCM, kept nowhere.
 
         For /admin's "How much feeling" only (`expression_trial.py`) - one
@@ -1036,6 +1036,8 @@ class RemoteChatterboxEngine(TTSEngine):
         episode's path, as `hear` is. A worker built before the trial ignores
         `generation` and speaks today's settings; its reply does not echo the
         field, and that is said rather than played as a different take.
+        `ask` (§979) names a `seed`, for a second reading; `ask["seed_used"]`
+        answers that the worker used it, as in `synth`.
         """
         config = self.config()
         endpoint = await self._endpoint(config)
@@ -1047,9 +1049,11 @@ class RemoteChatterboxEngine(TTSEngine):
             payload = self._payload(text, config, voice, with_recording)
             if generation:
                 payload["generation"] = dict(generation)
+            if ask:
+                payload["seed"] = ask["seed"]
             return payload
 
-        async def ask(payload: dict) -> dict:
+        async def send(payload: dict) -> dict:
             output = await self._speak(payload, config, endpoint)
             # A serverless worker reports a failure inside a successful job.
             if (isinstance(output, dict) and not output.get("audio")
@@ -1061,14 +1065,14 @@ class RemoteChatterboxEngine(TTSEngine):
 
         try:
             try:
-                output = await ask(body())
+                output = await send(body())
             except RemoteVoiceError as exc:
                 import voice_bank
 
                 if voice_bank.MISSING_MARKER not in str(exc):
                     raise
                 # The worker has not been sent this voice yet (§147).
-                output = await ask(body(with_recording=True))
+                output = await send(body(with_recording=True))
         except RemoteVoiceError:
             raise
         except Exception as exc:
@@ -1081,6 +1085,8 @@ class RemoteChatterboxEngine(TTSEngine):
                 "the voice worker spoke, but with today's settings: its image "
                 "was built before the listening trial and ignores the ones "
                 "asked for. Rebuild and redeploy Dockerfile.voice.")
+        if ask and isinstance(output, dict) and output.get("seed") is not None:
+            ask["seed_used"] = output["seed"]
         return pcm
 
     async def _speak(self, payload: dict, config: RemoteConfig, endpoint) -> dict:

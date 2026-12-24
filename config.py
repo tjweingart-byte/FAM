@@ -2707,6 +2707,19 @@ class Settings:
     voice_shape: bool = field(
         default_factory=lambda: os.environ.get("VOICE_SHAPE", "0")
         not in ("0", "false", "False", ""))
+    # Written for the ear (§980, voice quality plan, Packet 6): the rhythm
+    # the voice needs, said to every writer (`ear_rules.note`), shown by
+    # examples written that way (`examples/ear/`, in place of the house
+    # examples), counted by the one contract and asked for by the revision
+    # an episode written ahead already gets. The voice takes its rhythm from
+    # the words; these scripts averaged about 17 words a sentence, all long.
+    # Wins over `VOICE_SHAPE`, which says some of the same things. **Off
+    # until the owner prefers it** (`tools/length_eval.py --arms ear`): short
+    # sentences were marked lower as storytelling once (§629). Off: the
+    # prompts, limits and checks byte for byte.
+    write_for_ear: bool = field(
+        default_factory=lambda: os.environ.get("WRITE_FOR_EAR", "0")
+        not in ("0", "false", "False", ""))
     # How many sentences the voice gets at a time (§975, Packet 2). Pitch and
     # pace carry from one sentence to the next only inside one call, so every
     # boundary between calls is a seam. `sentence` is how it has always been:

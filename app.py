@@ -7655,6 +7655,8 @@ class ExpressionTrialRequest(BaseModel):
     cut: str = Field("joined", max_length=12)
     #: How far each draw may stray (§978); None is today's.
     temperature: Optional[float] = None
+    #: Joined and checked as Packets 3 and 4 would (§979).
+    finished: bool = False
 
 
 @app.get("/api/admin/voice/expression")
@@ -7681,7 +7683,7 @@ async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -
             passage=req.passage, wording=req.wording, text=req.text,
             voice=req.voice, setting=req.setting,
             exaggeration=req.exaggeration, cfg_weight=req.cfg_weight,
-            cut=req.cut, temperature=req.temperature)
+            cut=req.cut, temperature=req.temperature, finished=req.finished)
     except expression_trial.TrialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except voice_check.VoiceCheckUnavailable as exc:

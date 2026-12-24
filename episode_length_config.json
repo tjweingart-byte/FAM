@@ -107,5 +107,13 @@
    "startup": true,
    "push": true
   }
+ },
+ "structure_for_ear": {
+  "_doc": "Laid over `structure` when WRITE_FOR_EAR is on (PROBLEMS.md §980): the same words in each part, in more and shorter sentences. ear_rules.py holds the rhythm; a sentence past its part's count is not spoken, so the counts have to leave room for it.",
+  "max_sentence_words": 24,
+  "lede": {"sentences": [1, 3], "max_words": 40},
+  "nut_graf": {"sentences": [2, 5], "max_words": 60},
+  "close": {"sentences": [1, 3], "max_words": 35},
+  "body": {"paragraph_sentences": [1, 5]}
  }
 }

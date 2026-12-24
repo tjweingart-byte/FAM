@@ -229,7 +229,7 @@ _ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50}
 #: Names after which a numeral is counted ("World War Two", "Super Bowl
 #: Sixty"); after any other name it is a regnal number ("Henry the Eighth").
 _ROMAN_COUNTED = frozenset("""War Bowl Part Chapter Book Round Phase Title Act
-Volume Episode Season Stage Level Grade Class Category Type Apollo Rocky Mark
+Volume Episode Season Stage Level Grade Class Category Type Apollo Artemis Rocky Mark
 Gemini Vatican Olympiad Wrestlemania WrestleMania Rule Article Section Tier""".split())
 _CAPS = re.compile(r"\b([A-Z]{2,12})(s|'s|’s)?\b")
 
@@ -432,6 +432,16 @@ _YEAR_RANGE = re.compile(r"\b(1[1-9]\d\d|20\d\d)[-–](1[1-9]\d\d|20\d\d|\d\d)\b
 _SLASH = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?![\d/])")
 _FRACTIONS = {(1, 2): "one half", (1, 3): "one third", (2, 3): "two thirds",
               (1, 4): "one quarter", (3, 4): "three quarters"}
+#: A whole number and a fraction ("4-1/4 percent", "5 1/2", "4¼"), or a
+#: fraction of a percent. Read before percents and pairs: "4 to 4-1/4 percent",
+#: as the Fed writes its range, was said "four to four to one/four percent"
+#: (§980).
+_MIXED = re.compile(r"(?<![\d/.,-])(\d{1,3})(?:[- ](1/2|1/3|2/3|1/4|3/4)(?![\d/])|([½⅓⅔¼¾]))(\s*%)?")
+_PART_PERCENT = re.compile(r"(?<![\d/])(1/2|1/3|2/3|1/4|3/4)(?:(\s*%)|(?=\s*(?:percent|per cent)\b))")
+_AND_A = {"1/2": "a half", "1/3": "a third", "2/3": "two thirds",
+          "1/4": "a quarter", "3/4": "three quarters",
+          "½": "a half", "⅓": "a third", "⅔": "two thirds",
+          "¼": "a quarter", "¾": "three quarters"}
 #: A minus sign in front of a number, not a hyphen inside a word ("COVID-19").
 _NEGATIVE = re.compile(r"(?<![\w)\]])[-−](?=\d)")
 _SPECIAL = [(re.compile(r"\b401\(k\)", re.I), "four oh one K")]
@@ -616,6 +626,16 @@ def _slash(m: re.Match) -> str:
     return _FRACTIONS.get((a, b)) or f"{cardinal(a)} {cardinal(b)}"
 
 
+def _mixed(m: re.Match) -> str:
+    return f"{cardinal(int(m.group(1)))} and {_AND_A[m.group(2) or m.group(3)]}" + (
+        " percent" if m.group(4) else "")
+
+
+def _part_percent(m: re.Match) -> str:
+    return _FRACTIONS[tuple(int(n) for n in m.group(1).split("/"))] + (
+        " percent" if m.group(2) else "")
+
+
 def _pair(m: re.Match) -> str:
     return cardinal(int(m.group(1))) + " to " + cardinal(int(m.group(2)))
 
@@ -779,6 +799,8 @@ def speakable(text: str) -> str:
         out = _NUMBER_ERS.sub(_number_ers, out)
         out = _LETTER_NUMBER.sub(_letter_number, out)
         out = _MONEY.sub(_money, out)
+        out = _MIXED.sub(_mixed, out)
+        out = _PART_PERCENT.sub(_part_percent, out)
         out = _PERCENT_RANGE.sub(_percent_range, out)
         out = _PERCENT.sub(_percent, out)
         out = _DECIMAL_RANGE.sub(_decimal_range, out)
