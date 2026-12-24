@@ -10,6 +10,10 @@
 ## Open problems, in the order they hurt
 
 <!-- rule:op-voice -->
+> **Current (PROBLEMS.md §979):** 0.7 / 0.35 was measured against four other
+> settings with takes a thought long: none steadier or livelier. It stays until
+> the owner picks another by ear on /admin.
+
 > **Current (PROBLEMS.md §978):** two switches, both off, change how a take is
 > seeded. `VOICE_SEED=episode` reads a whole episode from one seed (measured: no
 > better). `VOICE_GATE=ahead|all` holds each take against its episode's others

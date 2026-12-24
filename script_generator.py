@@ -57,6 +57,27 @@ EXAMPLE_MINUTES: dict[str, int] = {}
 EXAMPLE_STEMS: dict[str, str] = {}
 
 
+def load_ear_examples() -> list[tuple[str, str, int]]:
+    """`examples/ear/*.txt`: `(query, script, minutes)`, the house examples
+    said for the ear (§980), shown in place of them when `WRITE_FOR_EAR` is
+    on. Read once at import."""
+    import pathlib
+
+    found = []
+    directory = pathlib.Path(__file__).resolve().parent / "examples" / "ear"
+    for path in sorted(directory.glob("*.txt")):
+        head, _, body = path.read_text(encoding="utf-8").partition("\n\n")
+        minutes = path.name.split("-", 1)[0]
+        if head.strip() and body.strip() and minutes.isdigit():
+            found.append((head.strip(), body.strip(), as_minutes(minutes)))
+        else:
+            log.warning("skipping ear example %s", path.name)
+    return found
+
+
+EAR_EXAMPLES = load_ear_examples()
+
+
 def load_style_examples() -> list[tuple[str, str]]:
     """Briefings from examples/ that show the model the house voice.
 
@@ -101,7 +122,12 @@ STYLE_EXAMPLES = load_style_examples()
 
 def style_example_block() -> str:
     """The examples, formatted for the system prompt. Empty when there are none."""
-    if not STYLE_EXAMPLES:
+    import ear_rules
+
+    shown = [(q, s, EXAMPLE_MINUTES.get(q)) for q, s in STYLE_EXAMPLES]
+    if ear_rules.on():
+        shown = EAR_EXAMPLES or shown
+    if not shown:
         return ""
     parts = [
         "\nThis is the house voice. Match its rhythm, its directness and the way "
@@ -111,9 +137,8 @@ def style_example_block() -> str:
         "the spoken script only; you must still end with all five closing "
         "lines, <<TITLE:>> through <<THREADS:>>:\n"
     ]
-    for query, script in STYLE_EXAMPLES:
+    for query, script, minutes in shown:
         words = len(script.split())
-        minutes = EXAMPLE_MINUTES.get(query)
         length = f' minutes="{minutes}"' if minutes else ""
         parts.append(f'<example query="{query}"{length} words="{words}">\n{script}\n</example>\n')
     return "\n".join(parts)
@@ -1044,10 +1069,46 @@ _VOICE_SHAPE_AFTER = NUMBERS_RULE + "\n"
 def house_rules() -> str:
     """`SYSTEM_PROMPT`, with `VOICE_SHAPE_NOTE` among its format rules when
     `VOICE_SHAPE` is on. Off, the text is `SYSTEM_PROMPT` itself."""
+    import ear_rules
+
+    if ear_rules.on():
+        return _rules_for_the_ear()
     if not getattr(settings, "voice_shape", False):
         return SYSTEM_PROMPT
     head, found, tail = SYSTEM_PROMPT.partition(_VOICE_SHAPE_AFTER)
     return head + found + VOICE_SHAPE_NOTE + tail if found else SYSTEM_PROMPT
+
+
+def _rules_for_the_ear() -> str:
+    """`SYSTEM_PROMPT` with `ear_rules.note()` among its format rules and the
+    sentence counts of the switched-on structure in place of the old ones
+    (§980), so the rules never ask for two different things."""
+    import episode_length as L
+
+    nut = L.structure("search").nut_graf
+    text = SYSTEM_PROMPT
+    for old, new in (
+            (CLOSE_DEFINITION, the_close("search")),
+            (_NUT_COUNT, f"nut graf**, {_sentences(nut.min_sentences, nut.max_sentences)}:"),
+            (_VARY + NUMBERS_RULE + "\n",
+             "- Spoken English. " + NUMBERS_RULE + "\n" + ear_note())):
+        if old not in text:
+            log.error("the house rules no longer hold %r; the ear rules go "
+                      "without that change", old[:60])
+            continue
+        text = text.replace(old, new)
+    return text
+
+
+#: The two passages of `SYSTEM_PROMPT` the ear rules replace.
+_NUT_COUNT = "nut graf**, two or three sentences:"
+_VARY = "- Flowing spoken English. Vary your sentence lengths - a short one lands a point. "
+
+
+def ear_note() -> str:
+    import ear_rules
+
+    return ear_rules.note()
 
 
 def system_prompt(structured: bool = False) -> str:
@@ -1059,13 +1120,13 @@ def system_prompt(structured: bool = False) -> str:
     return house_rules() + examples + teaching_pair_block()
 
 
-def load_structured_examples() -> list:
+def load_structured_examples(folder: str = "structured") -> list:
     """`examples/structured/*.json`: `(query, script object)` pairs (§882).
     Read once at import; a file that is not one is skipped and logged."""
     import json
     import pathlib
 
-    directory = pathlib.Path(__file__).resolve().parent / "examples" / "structured"
+    directory = pathlib.Path(__file__).resolve().parent / "examples" / folder
     found: list = []
     for path in sorted(directory.glob("*.json")):
         try:
@@ -1079,6 +1140,8 @@ def load_structured_examples() -> list:
 
 
 STRUCTURED_EXAMPLES = load_structured_examples()
+#: The same, said for the ear (§980): shown in their place when it is on.
+EAR_STRUCTURED_EXAMPLES = load_structured_examples("ear/structured")
 
 
 def structured_example_block() -> str:
@@ -1087,14 +1150,19 @@ def structured_example_block() -> str:
     beside an example was read as a length to reach (§881)."""
     import json
 
-    if not STRUCTURED_EXAMPLES:
+    import ear_rules
+
+    shown = STRUCTURED_EXAMPLES
+    if ear_rules.on():
+        shown = EAR_STRUCTURED_EXAMPLES or shown
+    if not shown:
         return ""
     parts = ["\nThis is the house voice, in the shape these episodes are "
              "written in. Match its rhythm, its directness and how little it "
              "needs. Do not borrow its facts or its topics. They show the JSON "
              "object only; you must still end with all five closing lines, "
              "<<TITLE:>> through <<THREADS:>>, after it:\n"]
-    for query, script in STRUCTURED_EXAMPLES:
+    for query, script in shown:
         body = json.dumps(script, ensure_ascii=False, indent=1)
         parts.append(f'<example query="{query}">\n{body}\n</example>\n')
     return "\n".join(parts)
@@ -2270,18 +2338,24 @@ def selected_structure(budget: int) -> str:
         return ""
     lede, nut, close = s.lede, s.nut_graf, s.close
     body = max(0, int(budget) - s.typical_frame_words)
+    import ear_rules
+
+    # Said where the part is described (§980): a tap has no rewrite, and none
+    # of the first six searches kept it when it was only a general rule.
+    short = (f", one of them {ear_rules.SHORT_WORDS} words or fewer"
+             if ear_rules.on() else "")
     return f"""
 
 Build it in four parts, in this order, without naming them:
-- the lede, {_sentences(lede.min_sentences, lede.max_sentences)}: the subject
+- the lede, {_sentences(lede.min_sentences, lede.max_sentences)}{short}: the subject
   and what has happened, in particulars. No greeting.
-- the nut graf, {_sentences(nut.min_sentences, nut.max_sentences)}: why it
+- the nut graf, {_sentences(nut.min_sentences, nut.max_sentences)}{short}: why it
   matters now.
 - the body: the rest of the time, about {body} words, in short paragraphs, the
   most important first.
-- the close, {_sentences(close.min_sentences, close.max_sentences)}: the most
+- the close, {_sentences(close.min_sentences, close.max_sentences)}{short}: the most
   concrete thing you have. No recap.
-No sentence over {s.max_sentence_words} words. {_the_ceiling(budget)}"""
+No sentence over {s.max_sentence_words} words. {_the_ceiling(budget)}{_ear_reminder()}"""
 
 
 def _the_ceiling(budget: int) -> str:
@@ -2390,6 +2464,33 @@ Never:
   Never rush the lead."""
 
 
+def _ear_reminder() -> str:
+    """The ear rules the writer kept least, said again beside the parts they
+    bind (§980). "" while it is off."""
+    import ear_rules
+
+    return "\n\n" + ear_rules.reminder() if ear_rules.on() else ""
+
+
+def _most_numbers() -> str:
+    import ear_rules
+
+    return "One number" if ear_rules.on() else "One or two numbers"
+
+
+def _content_for_the_ear(text: str, kind: str) -> str:
+    """The plain-text writer's length passage with the switched-on counts in
+    place of the old ones (§980). The passage itself while it is off."""
+    import ear_rules
+
+    if not ear_rules.on():
+        return text
+    return (text.replace(CLOSE_DEFINITION, the_close(kind))
+            .replace("At most one or two numbers per sentence",
+                     "At most one number per sentence")
+            + "\n\n" + ear_rules.reminder())
+
+
 def _sentences(low: int, high: int) -> str:
     return f"{low} sentence" if low == high == 1 else (
         f"{low} to {high} sentences" if low != high else f"{low} sentences")
@@ -2480,11 +2581,11 @@ minimum. When in doubt, shorter: an episode under that is a success. Past
 {s.script_cap_words} words the body is cut from the bottom.
 
 Every sentence: at most {s.max_sentence_words} words, one idea, active voice,
-written for the ear. One or two numbers at most, rounded unless the precision
+written for the ear. {_most_numbers()} at most, rounded unless the precision
 is the point. {ATTRIBUTION} Never speculate beyond the sources or add
 anything that is not in the material. When there is more than fits, leave out
 the least important points whole - never squeeze them into denser
-sentences.{candidates}"""
+sentences.{_ear_reminder()}{candidates}"""
     finish = ("Do not tease what you are not covering and do not end on a "
               "question.")
     return body, finish, ""
@@ -2560,7 +2661,7 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
                 f"whole.\n\n{CONTENT_HOW}")
     finish = ("Do not tease what you are not covering and do not end on a "
               "question.")
-    return body, finish, ""
+    return _content_for_the_ear(body, kind), finish, ""
 
 
 #: Which session a markets episode reports (§882): the most recent one the
@@ -4189,6 +4290,18 @@ def writer_for(notes: "ScriptNotes | None" = None) -> tuple:
     return writer, settings.effort
 
 
+def _revision_room(effort: str) -> dict:
+    """What the one structured revision may spend. Thinking and the script
+    share `max_tokens`, and with the ear rules on (§980) it is asked to fix
+    several things at once: 2,000 at the model's own effort left too little,
+    and a cut-off answer is thrown away. Off, the call it always was."""
+    import ear_rules
+
+    if not ear_rules.on():
+        return {"max_tokens": 2000}
+    return {"max_tokens": 6000, "output_config": {"effort": effort or "medium"}}
+
+
 def nobody_waits(notes) -> bool:
     """Whether this episode is written before anybody taps (§522): an
     edition, an episode written ahead of the tap, or a prefetch warm."""
@@ -4236,6 +4349,14 @@ def _gate(sentence, plan):
             "writer", "a sentence was mended before the voice" if kept else
             "a sentence that was not speech was kept from the voice",
             f"{why}: {sentence[:200]}", getattr(plan, "query", ""))
+    # The gate made a plain `str` of every sentence, so where a section starts
+    # (§931) never left the writer: no section pause was ever heard, and the
+    # voice's thoughts and seams (§975, §976) had no sections to work with
+    # (found by §980). Kept for those two, which need it. Without either it
+    # is what has always been heard: a pause is the owner's to add.
+    if kept and starts_section(sentence) and (
+            settings.voice_seams or settings.voice_chunking == "thought"):
+        return SectionStart(kept)
     return kept
 
 
@@ -5497,8 +5618,9 @@ class ScriptGenerator:
                "add anything that is not in the material."))
         try:
             message = await asyncio.wait_for(self.client.messages.create(
-                model=model, max_tokens=2000, system=writer_system(True),
-                messages=[{"role": "user", "content": content}]), timeout=60)
+                model=model, system=writer_system(True),
+                messages=[{"role": "user", "content": content}],
+                **_revision_room(_effort)), timeout=60)
         except Exception as exc:  # noqa: BLE001
             log.warning("structure revision failed for %r: %s", plan.query, exc)
             return [], None
@@ -5515,6 +5637,13 @@ class ScriptGenerator:
         for start in range(0, len(text), _BATCH_SLICE):
             out.extend(reader.feed(text[start:start + _BATCH_SLICE]))
         out.extend(reader.finish())
+        if notes is not None and isinstance(notes.length, dict):
+            # Why a rewrite was refused could not be told from its record (§980).
+            notes.length["revision"] = {
+                "stop": str(getattr(message, "stop_reason", "") or ""),
+                "words": count_words(" ".join(str(x) for x in out)),
+                "left": (reader.structured.violations()
+                         if reader.structured is not None else ["no script came back"])}
         if reader.structured is None or reader.structured.mode == "prose":
             return [], None
         if credit and out:

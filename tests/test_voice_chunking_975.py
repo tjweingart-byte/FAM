@@ -258,4 +258,4 @@ def test_the_trial_says_the_same_words_each_way():
     with pytest.raises(expression_trial.TrialError, match="way to cut"):
         expression_trial.chunks(words, "sideways")
     page = (ROOT / "admin_ui" / "tracker.html").read_text()
-    assert all(f'<option value="{how}">' in page for how in expression_trial.CUTS)
+    assert all(f'<option value="{how}"' in page for how in expression_trial.CUTS)

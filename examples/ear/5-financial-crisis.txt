@@ -1,0 +1,35 @@
+what caused the 2008 financial crisis
+
+On September 15, 2008, a 158-year-old Wall Street bank filed for bankruptcy. It was Lehman Brothers. Within days the whole financial system was close to seizing up.
+
+It was the largest bankruptcy in American history. And what brought it there was an ordinary thing. Home loans. Millions of them had gone to people who were never going to be able to pay them back.
+
+It starts with house prices. Through the early 2000s they rose year after year, and a rising market makes almost any loan look safe. If a borrower can't pay, the house can be sold for more than is owed. So lenders loosened up.
+
+They lent to people with weak credit, and called the loans subprime. Some of the loans had low teaser rates that jumped after two years, and on others nobody checked the borrower's income at all.
+
+They could do that because they didn't keep the loans. A mortgage company sold them on to a bigger bank, which pooled thousands of them and turned the pool into bonds. Investors were paid out of homeowners' monthly payments.
+
+Then the bank sliced those bonds into layers. The top layer was paid first and was meant to be almost riskless. The bottom one took the first losses and paid the most. Some of the riskier ones were put together and cut up a second time. The risk was getting hard to see.
+
+The credit rating agencies stamped much of it AAA. That's the grade of the safest government debt. Their models assumed that homeowners across the country wouldn't all default at once. Nothing like that had ever happened. So it looked safe.
+
+Pension funds bought it, and so did insurers and banks all over the world. It paid more than government bonds, and it was rated just as safe.
+
+The banks borrowed heavily to hold it. Some had more than $30 of borrowed money for every dollar of their own. Much of that was borrowed overnight and rolled over every day. So a small fall in value could wipe them out, and their lenders could vanish by morning.
+
+Then house prices stopped rising. They peaked in 2006, and by 2007 they were falling across the country. The teaser rates were jumping, too. Borrowers had counted on selling or refinancing. Now they couldn't do either.
+
+They defaulted, and they did it everywhere at once. It was the one thing nobody had planned for, and now even the safe layers were taking losses.
+
+The worst of it was that nobody could tell who held what. Every bank suspected every other bank of being the next to fail. So they stopped lending to each other. In March 2008 Bear Stearns ran out of cash. The Federal Reserve arranged its sale to JPMorgan.
+
+By early September the government had to take over Fannie Mae and Freddie Mac, the two giants behind much of the country's mortgage market. Then Lehman went looking for the same kind of rescue. It was refused.
+
+Officials believed the markets had had time to prepare. They hadn't. Lending froze almost overnight. The next day the government lent $85 billion to the insurer AIG. AIG had sold protection against exactly these bonds, and it couldn't pay out.
+
+A money market fund that held Lehman's debt fell below a dollar a share. People treated those funds as cash. That was never supposed to happen.
+
+In October Congress passed a rescue fund of $700 billion. The government put money straight into the largest banks. The Fed cut interest rates to almost zero and began buying bonds on a scale it never had before.
+
+The system held. The economy didn't. By the autumn of 2009, unemployment had reached 10 percent.
