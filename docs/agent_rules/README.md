@@ -5,8 +5,8 @@ Each is written in plain English: the rules an agent **must follow and cannot
 break**.
 
 **These files are version 1** (written 2026-10-28, signed by the owner
-2026-10-30, PROBLEMS.md §352), except `mclovin.md`, version 3 (signed
-2026-11-04, §443), and the later signed changes to `nando.md` (§392) and
+2026-10-30, PROBLEMS.md §352), except `mclovin.md`, version 4 (manifest
+version 11, signed 2026-12-23, §985; v3 was §443), and the later signed changes to `nando.md` (§392) and
 `consuela.md` (§412), `nando.md` again (§505), the journalism
 playbook's v2 (Part 3's story shapes, manifest version 8, §534), and
 `egan.md`, a new agent's (manifest version 9, signed 2026-11-13, §583), and

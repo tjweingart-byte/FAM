@@ -1,6 +1,5 @@
 """Mclovin reads the finished script (§984, `agents/supervisor_facts.py`):
-off, and not possible to switch on until the owner signs the rule book that
-allows it."""
+off, and only under the rule book the owner signed to allow it."""
 from __future__ import annotations
 
 import asyncio
@@ -8,8 +7,6 @@ import copy
 import dataclasses
 import json
 import pathlib
-import re
-import shutil
 from types import SimpleNamespace as NS
 
 import pytest
@@ -20,7 +17,7 @@ from agents import models, names, rulebooks
 from agents import supervisor_facts as facts
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PROPOSED = ROOT / "docs" / "agent_rule_proposals" / "mclovin.md"
+BOOK = ROOT / "docs" / "agent_rules" / "mclovin.md"
 
 EVIDENCE = """SOURCE 1
 Title: Eagles beat Giants 24-17
@@ -139,61 +136,43 @@ def test_off_asks_nothing_not_even_the_lock(monkeypatch):
     assert "facts" not in before
 
 
-def test_the_signed_rule_book_does_not_allow_it_yet(monkeypatch):
-    """v3 says no model reads the whole script: the switch alone does nothing."""
-    _switch(monkeypatch, True)
-    if not PROPOSED.exists():             # signed: v3's words, for the same refusal
-        _lock(monkeypatch, "No model reads the whole script.")
-    facts.reset()
-    assert facts.allowed()
-    out, notes, asked, _ = _settle(monkeypatch, [])
-    assert not asked and FALSE in out and "facts" not in notes.length
-    assert facts.report()["allowed"] is False and facts.report()["why_not"]
-    assert facts.SINCE_BOOT["not_allowed"] == 1
-
-
 def _lock(monkeypatch, text, ok=True, reason=""):
     monkeypatch.setattr(rulebooks, "check",
                         lambda book: rulebooks.Lock(ok=ok, reason=reason, text=text))
 
 
-def test_the_proposal_is_what_would_open_it(monkeypatch):
-    signed = (ROOT / "docs" / "agent_rules" / "mclovin.md").read_text()
-    if PROPOSED.exists():
-        _lock(monkeypatch, signed)
-        assert "waits for the owner to sign it" in facts.allowed()
-        signed = PROPOSED.read_text()
-    _lock(monkeypatch, signed)
+def test_a_rule_book_that_does_not_allow_it_keeps_it_off(monkeypatch):
+    """v3 said no model reads the whole script: the switch alone did nothing."""
+    _switch(monkeypatch, True)
+    _lock(monkeypatch, "These checks are done by FAM's code - no model reads the whole\n   script.")
+    facts.reset()
+    out, notes, asked, _ = _settle(monkeypatch, [])
+    assert not asked and FALSE in out and "facts" not in notes.length
+    assert facts.report()["allowed"] is False
+    assert "does not allow" in facts.report()["why_not"]
+    assert facts.SINCE_BOOT["not_allowed"] == 1
+
+
+def test_the_signed_book_allows_it_and_a_broken_signature_does_not(monkeypatch):
+    """mclovin.md v4, signed 2026-12-23 (manifest version 11, §985)."""
+    rulebooks.reset()
     assert facts.allowed() == ""
-    _lock(monkeypatch, signed, ok=False, reason="the signature does not match")
+    _lock(monkeypatch, BOOK.read_text(), ok=False, reason="the signature does not match")
     assert facts.allowed() == "the signature does not match"
 
 
-def test_the_pending_manifest_changes_one_book_only(tmp_path):
-    pending = ROOT / "docs" / "agent_rules" / rulebooks.PENDING
-    if not PROPOSED.exists():
-        assert not pending.exists(), "signed: the pending manifest goes with the proposal"
-        return
-    for path in (ROOT / "docs" / "agent_rules").glob("*.md"):
-        shutil.copy(path, tmp_path / path.name)
-    shutil.copy(PROPOSED, tmp_path / PROPOSED.name)
-    signed = json.loads((ROOT / "docs" / "agent_rules" / rulebooks.MANIFEST).read_text())
-    want = rulebooks.manifest_for(rulebooks.book_paths(tmp_path), signed["version"] + 1)
-    assert pending.read_bytes() == want
-    books = json.loads(want)["books"]
-    assert [b for b in books if books[b] != signed["books"][b]] == ["mclovin.md"]
+def test_the_signed_book_says_what_the_code_holds_it_to():
+    book = " ".join(BOOK.read_text().split())
+    for said in ("never on searchFAM, never while a listener waits",
+                 'If you are not certain, say "unsure"',
+                 "You may read the rewrite once, and that is the last read",
+                 "the close are never left out by this read",
+                 "the script stands as written and the miss is recorded"):
+        assert said in book, said
 
 
-def test_only_always_6_changes_and_always_10_is_new():
-    if not PROPOSED.exists():
-        return                              # signed: there is no older book here to compare
-    def rules(path):
-        text = " ".join(path.read_text().split("## You must always")[1].split())
-        return re.split(r" (?=\d+\. )", text)
-    old, new = rules(ROOT / "docs" / "agent_rules" / "mclovin.md"), rules(PROPOSED)
-    changed = [a[:2] for a, b in zip(old, [n for n in new if not n.startswith("10. ")])
-               if a.split(" ## ")[0] != b.split(" ## ")[0]]
-    assert changed == ["6."] and len(new) == len(old) + 1
+def test_nothing_is_left_waiting_to_be_signed():
+    assert not (ROOT / "docs" / "agent_rule_proposals" / "mclovin.md").exists()
 
 
 # ---------------------------------------------------------- where it may run

@@ -50,7 +50,9 @@ _STOP = frozenset("a an the of in on at to for and or is are was were be what ho
                   "my me i you we they".split())
 
 _LOCK = threading.Lock()
-_STATE: dict = {"file": None, "learned": [], "at": 0.0, "running": False}
+_STATE: dict = {"file": None, "learned": [], "at": 0.0, "running": False,
+                #: Bumped by `reset`: a read begun before it is not kept (§985).
+                "epoch": 0}
 _SOURCES: list = []
 
 
@@ -81,10 +83,11 @@ def add_source(source: Callable[[], list]) -> None:
 
 def reset() -> None:
     with _LOCK:
-        _STATE.update(file=None, learned=[], at=0.0, running=False)
+        _STATE.update(file=None, learned=[], at=0.0, running=False,
+                      epoch=_STATE["epoch"] + 1)
 
 
-def _refresh() -> None:
+def _refresh(epoch: int) -> None:
     rows: list = []
     for source in list(_SOURCES):
         try:
@@ -92,7 +95,8 @@ def _refresh() -> None:
         except Exception:  # noqa: BLE001 - a source never costs a request
             log.exception("a learned-examples source failed")
     with _LOCK:
-        _STATE.update(learned=rows, at=time.monotonic(), running=False)
+        if _STATE["epoch"] == epoch:
+            _STATE.update(learned=rows, at=time.monotonic(), running=False)
 
 
 def examples() -> list:
@@ -105,7 +109,8 @@ def examples() -> list:
         if _SOURCES and stale and not _STATE["running"]:
             _STATE["running"] = True
             _STATE["at"] = time.monotonic()
-            threading.Thread(target=_refresh, name="category-examples", daemon=True).start()
+            threading.Thread(target=_refresh, args=(_STATE["epoch"],),
+                             name="category-examples", daemon=True).start()
         return list(_STATE["file"]) + list(_STATE["learned"])
 
 

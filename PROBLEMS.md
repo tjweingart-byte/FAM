@@ -59005,3 +59005,38 @@ minutes to one script's turn in an edition, which was not measured against the
 edition's own time.
 
 Tests: `tests/test_script_read_984.py`.
+
+## 985. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23)
+
+The owner signed `MANIFEST.pending.json` (version 11, §984) with
+`tools/sign_rulebooks.py` and uploaded `mclovin.md`, `MANIFEST.json` and
+`MANIFEST.json.sig` to `docs/agent_rules/` on the branch (07eb977e, 6af4203c):
+those three and nothing else. Verified before anything else touched them:
+`python tools/rulebook_manifest.py --verify` passes and every one of the ten
+agents may run; the signed manifest is the pending one byte for byte,
+`mclovin.md` the proposal byte for byte, and `owner.pub` unchanged.
+
+**What it changes.** The code's second lock is open: `facts.allowed()` is empty
+and `SUPERVISOR_FACT_CHECK` alone now keeps the read off. It is 0, and no
+service has it set. Production runs the book its own branch holds, version 3,
+until this branch is merged and deployed.
+
+**It went first time.** The three files came down with one `curl` into a fresh
+folder under their exact names, where §708's browser downloads took three tries.
+The proposals README says to give that step first.
+
+The proposal and the pending manifest are deleted. The owner updates the copy
+held outside Claude.
+
+**A test that failed now and then was a small real fault.**
+`test_learned_examples_join_in_the_background` failed in two runs since §984
+and passed alone. `category_examples.reset()` left a background read running,
+and one that finished late wrote its old examples over the new state - which a
+data wipe calls too, so wiped examples could come back until the next read. A
+read begun before a reset is now thrown away; a test holds it.
+
+**Not verified:** nothing new about the read itself. §984's measurement is still
+owed before the switch: about $1 to $2, on the owner's yes.
+
+Tests: `tests/test_script_read_984.py` (the signed book allows it, one that does
+not keeps it off, and a broken signature closes it), `test_nando_teaching_380.py`.

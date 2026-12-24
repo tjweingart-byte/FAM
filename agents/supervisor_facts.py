@@ -1,14 +1,13 @@
 """Mclovin reads the finished script against the packets (PROBLEMS.md §984).
 
-**Off, and it cannot be on yet.** It runs only when all of these hold, and
+**Off by default.** It runs only when all of these hold, and
 otherwise nothing here is asked and the script is the same list:
 
 * `SUPERVISOR_FACT_CHECK=1`, under `AGENTS=1` and `SUPERVISOR=1`, and
   Netenyahu lets Mclovin work on the episode;
-* **the rule book the owner signed allows it** (`allowed`): v3 says "no model
-  reads the whole script". The proposed v4 (`docs/agent_rule_proposals/`)
-  carries `CLAUSE`; until a manifest signed over it is in place the switch does
-  nothing, and `/api/health` says so;
+* **the rule book the owner signed allows it** (`allowed`): v3 said "no model
+  reads the whole script"; v4, signed 2026-12-23 (§985), carries `CLAUSE`.
+  Under a book without it the switch does nothing, and `/api/health` says so;
 * the script was written ahead of the tap, in sections. Never on searchFAM:
   the read takes seconds, and there they would be in front of the first word.
 
@@ -73,7 +72,7 @@ def allowed() -> str:
         return lock.reason
     if CLAUSE not in " ".join(lock.text.split()).lower():
         return ("the signed mclovin.md does not allow a model to read a whole script: "
-                "the change waits for the owner to sign it")
+                "only the owner can sign one that does")
     return ""
 
 

@@ -2835,8 +2835,8 @@ class Settings:
     supervisor_max_tokens: int = _env_int("SUPERVISOR_MAX_TOKENS", 500)
     # **Mclovin reads the finished script** (§984, `agents/supervisor_facts.py`):
     # one call against the packets, ahead of the tap only, then the writer's
-    # rewrite. Off; and on does nothing until the owner has signed a
-    # `mclovin.md` that lets a model read a whole script.
+    # rewrite. Off; and on does nothing under a `mclovin.md` that does not
+    # let a model read a whole script (v4, signed 2026-12-23, does: §985).
     supervisor_fact_check: bool = field(
         default_factory=lambda: os.environ.get("SUPERVISOR_FACT_CHECK", "0")
         not in ("0", "false", "False", ""))

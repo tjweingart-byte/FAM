@@ -3242,7 +3242,7 @@
   (manifest files only, no service worker). iOS binaries are not kept in git.
 
 <!-- rule:agent-model-layer -->
-> **Current (PROBLEMS.md §984, the owner 2026-12-23: "Build it switched off"):** a feature that needs a rule book to say something new asks the signed book for the words: `agents/supervisor_facts.py` (Mclovin's one read of a finished script, ahead of the tap only) runs only when the lock passes `mclovin.md` **and** that text holds its `CLAUSE`. `SUPERVISOR_FACT_CHECK=1` on its own does nothing, and `/api/health` says why. Never widen it by a setting.
+> **Current (PROBLEMS.md §984, the owner 2026-12-23: "Build it switched off"):** a feature that needs a rule book to say something new asks the signed book for the words: `agents/supervisor_facts.py` (Mclovin's one read of a finished script, ahead of the tap only) runs only when the lock passes `mclovin.md` **and** that text holds its `CLAUSE`. Under a book without it `SUPERVISOR_FACT_CHECK=1` does nothing, and `/api/health` says why (v4, which has it, was signed 2026-12-23, §985; the switch is still 0). Never widen it by a setting.
 
 - **An agent reaches a model only through `agents/models.py`** *(§347, the
   owner's decision of 2026-10-29).* FAM's own thin layer - no agent

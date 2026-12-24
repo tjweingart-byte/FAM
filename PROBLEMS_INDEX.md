@@ -975,3 +975,4 @@ and `limit` = Lines.
 | 58818 | 62 | 982. The writers' room, tried: more accurate, not better (2026-12-23) |
 | 58880 | 59 | 983. Mclovin against the trial's fact checker: he catches none of it (2026-12-23) |
 | 58939 | 70 | 984. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23) |
+| 59009 | 35 | 985. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23) |

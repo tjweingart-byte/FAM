@@ -1155,7 +1155,7 @@ outside model without the consent change.
 | One repair per sentence | No loops | **Code:** a second failure drops the sentence |
 | Named hard failures only | Never block on taste | **Code:** figure not in the packets; quote not said or not by that person; unsupported volatile fact; contradicted fact; unsupported first or superlative; wrong date; unchecked mixed stories; outcome from a preview; hostname in speech |
 | Independent of the writer | A checker sharing the writer's blind spots passes its mistakes | **Code:** code and a grounding checker that cannot write decide every check; a model is asked only the narrow question "does this source sentence support this claim?" on the few sentences the checker cannot settle |
-| No whole-script model check | The owner's rule: check the named things, every time, cheaply | **Code:** every check is code or the grounding checker; no model reads the whole script. **Proposed (§984), built and switched off:** one read of a finished script, ahead of the tap only, once the owner signs `mclovin.md` v4 |
+| No whole-script model check | The owner's rule: check the named things, every time, cheaply | **Code:** every check is code or the grounding checker; no model reads the whole script. **Since `mclovin.md` v4 (signed 2026-12-23, §985), one exception, built and switched off (§984):** one read of a finished script, ahead of the tap only |
 
 ### Prompting it, and breaking it
 
@@ -1249,7 +1249,7 @@ unsure sentence (~1.5k in / 50 out); costs at **10k episodes/month**
 | `SUPERVISOR_MODEL`, `SUPERVISOR_GROUNDING` | `anthropic:claude-haiku-5-5` on unsure sentences (decided 2026-10-30); the grounding checker, empty - measured and not installed (§451-§453) |
 | `SUPERVISOR_GROUNDING_HIGH`, `SUPERVISOR_GROUNDING_LOW` | 0.8, 0.2: the checker's score band sent to the model (built under these names; proposed as `SUPERVISOR_UNSURE_BAND`) |
 | `SUPERVISOR_MAX_REPAIRS`, `SUPERVISOR_REPAIR_TIMEOUT_SECONDS`, `SUPERVISOR_ENFORCE` | 4 rewrites an episode at most, one per sentence, 2 s each; the checks that send a sentence back (`quote,quote_length,website,advice,superlative,dates,mixed`) |
-| `SUPERVISOR_FACT_CHECK` | `0`: one read of the finished script against the packets, ahead of the tap only, then the writer's rewrite (§984, `agents/supervisor_facts.py`). `1` does nothing until the owner signs `mclovin.md` v4; `SUPERVISOR_FACTS_TIMEOUT_SECONDS` 60, `SUPERVISOR_FACTS_MAX_TOKENS` 4000 |
+| `SUPERVISOR_FACT_CHECK` | `0`: one read of the finished script against the packets, ahead of the tap only, then the writer's rewrite (§984, `agents/supervisor_facts.py`). The owner signed the `mclovin.md` v4 that allows it (§985); under a book that does not, `1` does nothing; `SUPERVISOR_FACTS_TIMEOUT_SECONDS` 60, `SUPERVISOR_FACTS_MAX_TOKENS` 4000 |
 | `SUPERVISOR_TIMEOUT_SECONDS` | 2 s (§453): per-sentence ceiling; past it the sentence plays unchecked, and the miss is recorded and reported to Keith (decided 2026-10-29) |
 
 Decided: an opinion is kept only when the request explicitly asks for a
