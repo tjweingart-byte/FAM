@@ -47714,7 +47714,7 @@ run before it.
 estimate from the log, and the first run on the branch is the
 measurement. Whether any test depends on a file in another part having
 run first; the plain `test` job runs them in one process and would hide
-that. The `test` job itself (85 minutes of its 120) is untouched.
+that. The `test` job itself (85 minutes of its 120) is untouched. **Since (2026-12-24):** splitting the job renamed its check, and `Main` still required "postgres", which nothing reported, so each merge needed an admin's bypass; the job `postgres-all` reports it, green only when all three parts are.
 
 ## 786. The website gets an Our team section (2026-12-06)
 
