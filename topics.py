@@ -7969,8 +7969,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                rails: Iterable[str] = ()) -> dict:
     """The whole myFAM page for one listener.
 
-    `rails` names the rails this client draws (§986); empty is all of them,
-    which is what every client before it is sent. A rail nobody will see
+    `rails` names the rails the app asking draws (§986); empty is all of
+    them, which is what every app before it is sent. A rail nobody will see
     chooses nothing: `missed` fills before Made for you, so leaving it to
     choose and dropping it afterwards would take Made for you's best tiles
     off the page altogether.
