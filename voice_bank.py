@@ -45,6 +45,8 @@ record travels with the recording, so the worker's own gate checks it again.
 from __future__ import annotations
 
 import base64
+import contextlib
+import contextvars
 import hashlib
 import io
 import json
@@ -372,8 +374,8 @@ def check_recording(audio: bytes) -> float:
             frames, rate = wav.getnframes(), wav.getframerate()
     except (wave.Error, EOFError) as exc:
         raise VoiceBankError(
-            "the recording is not a WAV or M4A file this server can read "
-            f"({exc}); export it from Voice Memos or as a WAV") from exc
+            "the recording is not a WAV or M4A file this server can read"
+            f"{f' ({exc})' if str(exc) else ''}; export it from Voice Memos or as a WAV") from exc
     seconds = frames / float(rate or 1)
     if seconds < 3:
         raise VoiceBankError(
@@ -849,6 +851,38 @@ def redeal_signature() -> str:
 
 
 # ---------------------------------------------------------------------------
+# A recording being tried (§982)
+# ---------------------------------------------------------------------------
+#: The recording an admin is hearing cloned before it is a voice: `(slug, sha,
+#: audio, rights)`, for the call that says it and nothing else. It is in no
+#: table, no catalogue and no draw, so a listener can never be given it.
+_TRYING: contextvars.ContextVar = contextvars.ContextVar("voice_being_tried", default=None)
+
+
+@contextlib.contextmanager
+def trying(audio: bytes, rights: dict):
+    """Let this call, and only it, speak in `audio`; yields the slug to ask
+    for. The rights record is asked for as `add` asks for it: trying a voice
+    is cloning it."""
+    check_rights(rights)
+    check_recording(audio)
+    sha = hashlib.sha256(audio).hexdigest()
+    # Only the three answers travel to the machine that speaks.
+    held = {field: "yes" for field in RIGHTS_FIELDS}
+    token = _TRYING.set((f"trying-{sha[:12]}", sha, audio, held))
+    try:
+        yield _TRYING.get()[0]
+    finally:
+        _TRYING.reset(token)
+
+
+def _tried(slug: str) -> Optional[tuple[bytes, dict, str]]:
+    """`VoiceBank.recording`'s answer for the recording being tried."""
+    held = _TRYING.get()
+    return (held[2], held[3], held[1]) if held and held[0] == slug_of(slug) else None
+
+
+# ---------------------------------------------------------------------------
 # The recording on the machine that speaks
 # ---------------------------------------------------------------------------
 def local_dir() -> Path:
@@ -900,7 +934,7 @@ def reference_from_bank(slug: str) -> Optional[Path]:
     with the database, so there is nothing to send anybody.
     """
     try:
-        held = bank().recording(slug)
+        held = _tried(slug) or bank().recording(slug)
     except Exception:  # noqa: BLE001
         log.exception("voice bank: could not read %s", slug)
         return None
@@ -923,12 +957,15 @@ def wire_fields(slug: str, with_recording: bool = False) -> dict:
     """
     if is_default(slug):
         return {}
+    held = _tried(slug)
+    if held is not None and not with_recording:
+        return {"voice_sha": held[2]}
     if not with_recording:
         # Every sentence carries this, so it reads the fingerprint and never
         # the recording itself.
         voice = bank().get(slug)
         return {"voice_sha": voice.sha256} if voice else {}
-    held = bank().recording(slug)
+    held = held or bank().recording(slug)
     if held is None:
         return {}
     audio, rights, sha = held

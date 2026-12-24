@@ -13,7 +13,15 @@
 > **Current (PROBLEMS.md §979):** 0.7 / 0.35 was measured against four other
 > settings with takes a thought long: none steadier or livelier. It stays until
 > the owner picks another by ear on /admin.
-
+>
+> **Current (PROBLEMS.md §986):** the owner, 22 December 2026: "Build the
+> bake-off". Hosted voices may be asked in a **listening test only**
+> (`tools/bakeoff/`, `docs/audio/BAKEOFF.md`). Everything below still governs
+> what a listener hears: Chatterbox, or nothing and everything says so. The app
+> may not import the test or hold a hosted voice's address
+> (`tests/test_bakeoff_986.py`), and it refuses to run on a deployed service.
+> Adopting one is a decision nobody has made.
+>
 > **Current (PROBLEMS.md §978):** two switches, both off, change how a take is
 > seeded. `VOICE_SEED=episode` reads a whole episode from one seed (measured: no
 > better). `VOICE_GATE=ahead|all` holds each take against its episode's others
@@ -160,10 +168,15 @@
 >
 > **How much feeling the voice has (PROBLEMS.md §790, the owner 12.6: "a lot of the time it sounds pretty monotone and there's not enough excitement in the voices").** Every sentence is read at Chatterbox's neutral setting (`tts.CHATTERBOX_GENERATION`: exaggeration 0.5, cfg_weight 0.5), the delivery is copied from the first six seconds of each bank recording, and only `. , ? !` survive to the voice. /admin's **How much feeling** (Voice bank page; `expression_trial.py`, `/api/admin/voice/expression`) says a passage at today's setting and livelier ones, as written and rewritten for the voice, made as an episode is and kept nowhere. **It changes nothing a listener hears.** A trial may ask for exaggeration and cfg_weight only, inside `tts.GENERATION_BOUNDS`, refused rather than clamped; the worker echoes what it used, and one built before the trial is said to be. An episode's request carries no settings: the worker holds them, so adopting new ones is two numbers changed on purpose after listening, shipped to the worker, with the respellings heard again (`docs/voice_expression.md` is the procedure, lever by lever). The writer's half - `VOICE_SHAPE` (one format rule: a turn in its own sentence, short sentences where the piece turns, a question in the middle, a rare exclamation mark) and the candidate example `2-miracle-on-ice` - is **built and off until `tools/editor_eval.py --arms none,none_voice_note,none_voice` has measured it** (§629 is why). Unheard: there is no GPU where it was built.
 <!-- rule:voice-text-is-words -->
+> **Current (PROBLEMS.md §985):** the same switch, `VOICE_SPEAKABLE_TEXT=1`, also says right the figures the voice still misread: "$0.35", "Dec. 3", "$3-$4 billion", "a $4.2 billion deal", ".25 percent", an average, a minus sign, "#1", fractions, lap times, CO2, and six tickers as their companies. Each is a rule with its test in `spoken_text._still_misread`. The switch stays off until the owner has heard it. Do not add a ticker that is also a word or a name ("ALL", "CAR", "V").
 > **Current (PROBLEMS.md §974):** with `VOICE_SPEAKABLE_TEXT=1` (off until the owner has heard it) one kind of sentence *is* dropped: a script's own part name typed as a sentence ("The angle."), because it is not the story. `pipeline._without_labels` does it once, where every new and kept sentence passes on its way to the voice, and records each. A team's record is read "five and nine". Everything else is still report only. What the voice was sent is kept with the audio (`cache.sent`).
 >
 **What reaches the voice is words** (PROBLEMS.md §925, from the owner's episode-quality plan, P2.2). After `speakable(respell())`, the text handed to Chatterbox should hold only letters, apostrophes, in-word hyphens, spaces and `. , ? !`; quotes and brackets are silent, and colons, semicolons and ellipses become pauses in Chatterbox's own `punc_norm`. Anything else - a digit, `=`, `°`, `€`, `+` - is a reading the voice guesses at. `spoken_text.residue` names those tokens and `pipeline._note_voice_residue` records one NOTICE, "voice text residue", once an episode, with the tokens and the question; /admin's **Symbols the voice was handed** lists them by episodes over two weeks. **Report only**: the chunk is voiced as it is, because dropping a sentence for a symbol costs more than the symbol. A token that recurs gets its own rule and test in `spoken_text.py` (the §925 gaps were found this way, by reproduction rather than by ear). Do not widen the allowed marks to quiet the report.
 <!-- rule:op-voice-bank -->
+> **Current (PROBLEMS.md §982):** a recording can be heard cloned on /admin
+> before it is in the bank (`voice_bank.trying`): held for the one call, in no
+> table, catalogue or draw, and refused without the same rights record.
+
 > **Current (PROBLEMS.md §703, at the owner's direction, 11.27):** the original voice - the recording every worker is built with, shown as "Ian" - is **not part of the bank** ("That was the original voice and should no longer be a part of the app"). The bank is its stored voices only: nothing lists, offers or draws the original. No voice named means the **house voice** (`voice_bank.house_slug`, the bank's oldest), under whose name that audio is kept. The last voice cannot be removed; the built-in recording speaks only while the bank is empty. Wherever "the default voice" is written below, read the house voice.
 > **Current (PROBLEMS.md §702, at the owner's direction, 11.27):** "the voice it was already made in" is asked of the episode the search will be *answered from*, not only its exact key: a reworded search served by a near match (`CACHE_VECTOR`) plays the voice the neighbour's audio is kept in (`app._served_keys`), and a cached episode with no audio kept is voiced in the voice beside its script (`voice_of`) before the listener's standing choice. Only a voice picked for that search (`voice_picked=1`) overrides it.
 > **Current (PROBLEMS.md §693, at the owner's direction, 11.24):** the player has no Voice row, on the web or the iPhone ("You shouldn't even have the option to switch voices mid episode"). A pick there re-made the searched episode playing from its start. A voice is picked on the search page or in Settings, for the next search; wherever "or in the player" is written below, it is history. **And Length, 11.25** ("take length off the player too"): the Playback modal is Speed alone; `regenerateAtNewLength` and the iPhone's `lengthItems` are deleted, and a length picked on the search page is for the next search.

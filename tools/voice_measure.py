@@ -25,7 +25,7 @@ time of a take's first sentence is measured, not estimated
 
 What the numbers are not: a verdict. Pitch is tracked by autocorrelation
 (checked against Praat, §977), syllables are counted from spelling, and
-"level" is RMS over speech, not LUFS. The ear decides.
+"level" is RMS over speech; "lufs" is the whole episode's loudness (§983). The ear decides.
 """
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ sys.path.insert(0, str(ROOT))
 
 import numpy as np  # noqa: E402
 
+import finishing  # noqa: E402
 from voice_numbers import (  # noqa: E402,F401 - tests and tools read them here
     DEAD_DBFS, DEAD_SECONDS, HOP, PACE_GATE, PITCH_GATE, SPEECH_DB, differences,
     from_pcm, level_db, pitch, pops, runs, said, speech, syllables, take)
@@ -167,6 +168,10 @@ def finished(x: np.ndarray, rate: int, sentences: list, starts: list, **about) -
     out = episode([(clip, rate, text) for clip, text, _ in parts], gaps,
                   total=len(x) / rate, end_silence=end_silence(x, rate), **about)
     out["sentences"] = len(sentences)
+    # What other audio apps publish (§983): the episode's loudness and true peak.
+    loud = finishing.loudness(finishing.blocks(x, rate))
+    out["lufs"] = None if loud is None else round(loud, 1)
+    out["true_peak_db"] = round(finishing.peak_db(x), 1)
     out["sentences_a_take"] = round(len(sentences) / max(1, len(parts)), 2)
     return out
 

@@ -7657,6 +7657,13 @@ class ExpressionTrialRequest(BaseModel):
     temperature: Optional[float] = None
     #: Joined and checked as Packets 3 and 4 would (§979).
     finished: bool = False
+    #: Its sound finished (§983), one of `expression_trial.FINISHES`.
+    finish: str = Field("", max_length=12)
+    #: A recording not in the bank, to hear it cloned (§982): base64, with the
+    #: rights record a bank voice needs. The app keeps nothing; the worker
+    #: that clones it holds a copy, as it does of a bank voice.
+    audio: str = Field("", max_length=12 * 1024 * 1024)
+    rights: dict = Field(default_factory=dict)
 
 
 @app.get("/api/admin/voice/expression")
@@ -7678,13 +7685,17 @@ async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -
     import expression_trial
     import voice_check
 
+    asked = dict(passage=req.passage, wording=req.wording, text=req.text,
+                 voice=req.voice, setting=req.setting,
+                 exaggeration=req.exaggeration, cfg_weight=req.cfg_weight,
+                 cut=req.cut, temperature=req.temperature, finished=req.finished, finish=req.finish)
     try:
-        return await expression_trial.take(
-            passage=req.passage, wording=req.wording, text=req.text,
-            voice=req.voice, setting=req.setting,
-            exaggeration=req.exaggeration, cfg_weight=req.cfg_weight,
-            cut=req.cut, temperature=req.temperature, finished=req.finished)
-    except expression_trial.TrialError as exc:
+        if req.audio:
+            return await expression_trial.take_recording(
+                base64.b64decode(req.audio, validate=True), req.rights, **asked)
+        return await expression_trial.take(**asked)
+    except (expression_trial.TrialError, voice_bank.VoiceBankError,
+            binascii.Error) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except voice_check.VoiceCheckUnavailable as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -7693,9 +7704,34 @@ async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -
             f"The voice could not be heard: {exc}")[:400]) from exc
 
 
+class RecordingRequest(BaseModel):
+    audio: str = Field(..., max_length=12 * 1024 * 1024)
+
+
+@app.post("/api/admin/voice/recording")
+async def admin_check_recording(req: RecordingRequest, request: Request) -> dict:
+    """One recorded take of the reference script (§982): trimmed to its first
+    and last word, measured, and handed back as the WAV that would be cloned.
+    Nothing is cloned and nothing is kept."""
+    _require_admin(request)
+    import reference_takes
+
+    def work() -> dict:
+        kept, clipped = reference_takes.tidy(base64.b64decode(req.audio, validate=True))
+        return {**reference_takes.check(kept, clipped),
+                "audio": base64.b64encode(kept).decode("ascii")}
+
+    try:
+        return await asyncio.to_thread(work)
+    except (ValueError, voice_bank.VoiceBankError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 class VoiceSpeedTrialRequest(BaseModel):
     voice: str = Field("", max_length=60)
     speed: float = Field(1.0, ge=0.5, le=2.0)
+    #: One of `expression_trial.PACES` (§984): `speed` is then not read.
+    pace: str = Field("", max_length=20)
 
 
 @app.get("/api/admin/voice/speed")
@@ -7718,6 +7754,8 @@ async def admin_hear_voice_speed(req: VoiceSpeedTrialRequest, request: Request) 
     import voice_check
 
     try:
+        if req.pace:
+            return await expression_trial.take_pace(req.voice, req.pace)
         return await expression_trial.take(
             text=expression_trial.SPEED_SENTENCES, voice=req.voice,
             speed=req.speed)
@@ -16147,17 +16185,23 @@ _RANKED_MEMO: dict = {"at": 0.0}
 _RANKED_LOCK = threading.Lock()
 
 
-def _everybodys_listens() -> dict:
-    """`topics.heard_tallies` for every listener, counted once a minute."""
+def _everybodys_listens() -> tuple[dict, dict]:
+    """`topics.heard_tallies` for every listener, and the cache key of the
+    episode each question was played as; both read once a minute."""
     with _RANKED_LOCK:
         memo = _RANKED_MEMO
         # The store itself, not its id: an id is reused once a store is gone.
         if (memo["at"] and memo.get("store") is EVENTS
                 and time.monotonic() - memo["at"] < RANKED_MEMO_SECONDS):
-            return memo["tallies"]
+            return memo["tallies"], memo["played_as"]
         tallies = topics_mod.heard_tallies(EVENTS)
-        memo.update(at=time.monotonic(), store=EVENTS, tallies=tallies)
-        return tallies
+        played_as = {
+            words: found[0] for words, episode in
+            SAVED.played_as(time.time() - topics_mod.RANKED_WINDOW).items()
+            if (found := parse_episode_id(episode))}
+        memo.update(at=time.monotonic(), store=EVENTS, tallies=tallies,
+                    played_as=played_as)
+        return tallies, played_as
 
 
 def _ranked_shelf(viewer: str, tallies: dict) -> list[dict]:
@@ -16198,6 +16242,7 @@ def _ranked_list(viewer: str, which: str, leading: dict) -> dict:
     (what follows them, unnumbered) and `empty`, why nothing is numbered."""
     friends = which == RANKED_FRIENDS
     category = "" if friends or which == RANKED_MOST_PLAYED else which
+    tallies, played_as = _everybodys_listens()
     if friends:
         mine = SOCIAL.circle_of(viewer)
         if not mine:
@@ -16205,9 +16250,9 @@ def _ranked_list(viewer: str, which: str, leading: dict) -> dict:
         # Nobody in private mode counts (`rule:private-mode`). One whose
         # friends are all private is told what a quiet week is told.
         tallies = topics_mod.heard_tallies(EVENTS, _listening_shown(mine))
-    else:
-        tallies = _everybodys_listens()
-    heard = topics_mod.rank_heard(tallies, _ranked_shelf(viewer, tallies)) if tallies else []
+    shelf = _ranked_shelf(viewer, tallies) if tallies else []
+    heard = topics_mod.rank_heard(
+        topics_mod.heard_as_kept(tallies, shelf, played_as), shelf)
     if category:
         # Placed first, then narrowed: an episode is in one category only.
         heard = [row for row in heard if category in row["chain"]]

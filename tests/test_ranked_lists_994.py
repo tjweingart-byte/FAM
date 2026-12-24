@@ -18,6 +18,7 @@ import categories as C  # noqa: E402
 import mixes as M  # noqa: E402
 import moderation as MOD  # noqa: E402
 import preferences as P  # noqa: E402
+import saved as SV  # noqa: E402
 import topics as T  # noqa: E402
 from cache import SqliteScriptCache  # noqa: E402
 
@@ -33,6 +34,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(appmod, "MIXES", M.MixStore(str(tmp_path / "m.db")))
     monkeypatch.setattr(appmod, "PREFS", P.PreferenceStore(str(tmp_path / "p.db")))
     monkeypatch.setattr(appmod, "EVENTS", T.EventStore(str(tmp_path / "e.db")))
+    monkeypatch.setattr(appmod, "SAVED", SV.SavedStore(str(tmp_path / "s.db")))
     monkeypatch.setattr(appmod, "MODERATION", MOD.ModerationStore(str(tmp_path / "mod.db")))
     monkeypatch.setattr(appmod, "_day_start", lambda: time.time() - 3600)
     monkeypatch.setattr(appmod, "_trending_keys", lambda now: {})
@@ -144,6 +146,30 @@ def test_the_same_order_for_everybody_heard_or_not(client):
     assert listener.status_code == 200
     _hear(client.get("/api/auth/me").json()["user_id"], "mine")
     assert _ranked(client) == [(1, "Mine")]
+
+
+def test_a_search_in_other_words_counts_for_the_episode_it_played(client, monkeypatch):
+    """A near match plays a kept episode and records the words searched.
+    Those words have no episode, so the listen used to count for nothing."""
+    key = _put("the bears", key="bears-2")
+    _put("other")
+    _hear("u1", "the bears")
+    for who in ("u1", "u2"):
+        _hear(who, "how the bears did")
+        appmod.SAVED.note_listen(who, "about how the bears did", 2, "search",
+                                 episode=f"{key}-1700000000")
+    _hear("u3", "other")
+    # Three listens by two people: u1, who asked both ways, is one listener.
+    assert _ranked(client) == [(1, "The Bears"), (2, "Other")]
+    tallies, played_as = appmod._everybodys_listens()
+    entry = T.heard_as_kept(tallies, appmod._ranked_shelf("", tallies), played_as)[
+        T._norm_question("about the bears")]
+    assert (len(entry.users), entry.listens) == (2, 3)
+    _friends_are(monkeypatch, "u2")
+    assert _ranked(client, "friends") == [(1, "The Bears")]
+    # Words with an episode of their own keep their listens.
+    _put("how the bears did")
+    assert len(_ranked(client)) == 3
 
 
 # --- how many, and what follows ---------------------------------------------
@@ -340,11 +366,12 @@ def test_everybodys_listens_are_counted_once_a_minute(client, monkeypatch):
     for which in ("most_played", "sports", "most_played"):
         _list(client, which)
     assert counted == [None]
+    counted.clear()
     # Friends are counted each time, for this listener alone.
     _friends_are(monkeypatch, "ann")
     _list(client, "friends")
     _list(client, "friends")
-    assert counted == [None, ["ann"], ["ann"]]
+    assert counted == [["ann"], ["ann"]]
     # A wipe drops the count with the filing.
     assert appmod._forget_filing() and _list(client) and counted[-1] is None
 

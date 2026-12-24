@@ -10,6 +10,7 @@
 ## Constraints that are settled — do not undo without discussing
 
 <!-- rule:no-audio-files -->
+> **Current (PROBLEMS.md §983):** `AUDIO_OPUS_MODE=clear` packs with libopus's `lowdelay` mode instead of `voip`, which gives back 4 to 8 kHz 3 to 7 dB quieter; same bitrate, 8 to 21% more bytes. The default since the owner heard both; kept episodes stay as packed. `VOICE_FINISH` (on; 0 is the way back) finishes every clip before it is streamed or kept, so a tap and its replay sound alike.
 > **Current (PROBLEMS.md §294):** a player that cannot decode an Opus stream
 > but can decode a whole Ogg Opus file (`decodeAudioData`, Safari mostly -
 > probed once with 0.1 s of silence) asks `fmt=pcm&link=1` and is handed the
@@ -1399,6 +1400,9 @@
     shared filing (`_filed_shelf`): two lengths are one place, follow-ups are
     never there, and one no category holds is on Most Played alone. The crowd
     rails still look only at the browse length; these do not.
+  * **A search in other words counts for the episode it played**
+    (`topics.heard_as_kept`): a near match records the words searched, and
+    the history row's episode id says what was heard.
   * **Kept is enough; current is not asked.** It is a list of what was
     played, so an episode past its clock stays while it can be replayed, by
     its `episode` id (`rule:cache-week`). One a tap could not play is left
@@ -3285,6 +3289,8 @@
   (manifest files only, no service worker). iOS binaries are not kept in git.
 
 <!-- rule:agent-model-layer -->
+> **Current (PROBLEMS.md §990, the owner 2026-12-23: "Build it switched off"):** a feature that needs a rule book to say something new asks the signed book for the words: `agents/supervisor_facts.py` (Mclovin's one read of a finished script, ahead of the tap only) runs only when the lock passes `mclovin.md` **and** that text holds its `CLAUSE`. Under a book without it `SUPERVISOR_FACT_CHECK=1` does nothing, and `/api/health` says why (v4, which has it, was signed 2026-12-23, §991; the switch is still 0). Never widen it by a setting.
+
 - **An agent reaches a model only through `agents/models.py`** *(§347, the
   owner's decision of 2026-10-29).* FAM's own thin layer - no agent
   framework (not PydanticAI or LangGraph) and no gateway (not LiteLLM):

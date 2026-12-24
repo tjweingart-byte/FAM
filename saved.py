@@ -764,6 +764,20 @@ class SavedStore:
             out.append(dict(row, seconds=seconds, duration=duration))
         return out
 
+    def played_as(self, since: float) -> dict:
+        """`{question: episode id}` for what was played since `since`, by
+        anybody: which kept episode answered each question (§994). A search
+        can be answered by an episode first asked for in other words, and
+        only this row says which. Follow-ups are left out."""
+        try:
+            return dict(self._conn().execute(
+                "SELECT query, episode FROM history WHERE at >= ?"
+                " AND episode != '' AND context = '' ORDER BY at",
+                (float(since),)).fetchall())
+        except Exception:
+            log.exception("could not read which episodes answered what")
+            return {}
+
     def _places(self, user_id: str) -> dict:
         """`{(query, minutes, context): (seconds, duration, episode)}`: where
         each unfinished episode was left (§993)."""

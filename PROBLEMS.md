@@ -58901,6 +58901,565 @@ To watch after the deploy: storytelling (short sentences were marked lower once,
 §629), short sentences that say nothing, the revision's share and cost in the
 length report, and how it sounds in FAM's own voices.
 
+## 982. A new voice can be tried before it is a voice (2026-12-24)
+
+Packet 7 of the voice plan: a recording made for FAM, since the recording sets a
+voice's tone, pace and energy and the settings only push around it. It needs a
+speaker and their written permission, which only the owner can get. This is the
+rest.
+
+**The gap.** The only way to hear a recording cloned was to add it to the bank,
+and a bank voice is live at once: listeners can pick it and new episodes are
+drawn in it. Comparing ten takes meant ten public voices.
+
+**Now.** `voice_bank.trying` holds one recording for the one call that speaks it
+(a context variable: no table, no catalogue, no draw), and `wire_fields` sends it
+to the worker as it sends a bank voice. No worker change, so no rebuild. It
+refuses a recording without the same three permissions, because trying a voice is
+cloning it, and only those three answers travel. `reference_takes.py` trims a take
+at both ends (the bank's upload trims the start only) and names the faults the
+plan's brief warns of. /admin's "Try a new recording" does both and puts the
+plan's numbers beside a current voice; `expression_trial.numbers` gained `arc`.
+What is added to the bank is byte for byte what was heard.
+
+**Found on the way:** the room was first measured in the gaps between words, and
+a loud room counts as speech, so the worst rooms passed. It is now the quietest
+0.15 s of the take.
+
+**Known:** the worker that clones a take keeps its copy until that machine is
+replaced, as it keeps a removed voice's. The page says so. The limits in
+`reference_takes.py` are first settings; no recording made to this brief exists.
+
+Tests: `tests/test_reference_takes_982.py`.
+
+**Not verified:** no real recording and no real voice worker has been through it,
+only synthetic takes and a stand-in voice. The permission form is a draft for a
+lawyer to read.
+
+## 983. One finish for every episode, and storing one dulls it (2026-12-24)
+
+Packet 8 of the voice plan. The owner skipped Packet 7's recording for now ("Skip
+to Packet 8"); what §982 built for it stays.
+
+**The chain** (`finishing.py`, `VOICE_FINISH`): high-pass, low shelf, 2:1
+compression, loudness, ceiling, on each clip as it is voiced. Loudness is a whole
+episode's number and a tap streams, so the gain is what puts the episode *so far*
+on the target and moves only between clips. Four episodes went from -17.3 to -18.0
+LUFS to -15.9 to -16.3, each first clip already within 0.2. It runs in a thread:
+0.07 to 0.18 s a clip would hold up every other listener. Lengths never change, so
+captions and seeking do not move. numpy only: filters are applied as frequency
+responses, checked against ffmpeg's meter.
+
+**Opus's speech mode dulls the voice.** Checking the export format, as the plan
+asked, 4 to 8 kHz came back 3 to 7 dB down (`application=voip`, §237 and §242), at
+24 kbps and still at 48; `audio` mode the same until 64. `lowdelay` holds the band
+within half a dB at 24 kbps for 8 to 21% more bytes. `AUDIO_OPUS_MODE=clear` uses
+it for kept and streamed audio alike; the packets are ordinary Opus and the
+pre-skip already travels in the header. At this bitrate it could trade dull for
+grainy, which only an ear can say. PCM clients never had the loss on a first
+play, only on replays.
+
+Heard on /admin's Finish card: one reading, five ways, each packed as an episode is.
+
+Tests: `tests/test_finishing_983.py`.
+
+**The owner chose the fourth of four clips** ("clip 4 sounds best"): finished,
+`clear`, no added warmth. `FINISH_WARMTH_DB` is 0; the figures above had 2.5 and
+move by less than 0.1 LUFS without it. Then "Open it switched on": both are the
+default, `VOICE_FINISH=0` and `AUDIO_OPUS_MODE=voip` the way back. Episodes
+already kept are not voiced or packed again.
+
+**Not verified:** one reading, in the built-in voice only. A real
+browser played `clear` live and as a replay, sample for sample
+(`tools/smoke_opus.py`); no iPhone has, though its decoder reads the same packets.
+Opus puts 1 to 2 dB of peak back, so a finished episode can reach just under 0 dB.
+
+## 984. The voices feel slow at 1x (2026-12-24)
+
+Packet 9 of the voice plan. Asked whether they listen at 1.2x because the voices
+feel slow, the owner said "Yes, they feel slow". No default is 1.2x (web and iPhone
+start at 1x), so it is the pace itself.
+
+**Measured** on the three public samples: 16 to 21% of each is silence, and they talk
+at 5.6 to 6.4 syllables a second. Pauses held to 0.30 s take 6 to 8% off. Exaggeration
+and cfg_weight move pace by under 3% (Packet 5's takes). What does move it is the
+recording: the built-in voice copied from its own speech at 1.2x talked 11 to 12%
+faster at the same or a lower pitch, and from 0.75x 11 to 23% slower. Ten takes and
+one voice, so a direction, not a formula.
+
+**Built, admin only:** /admin's Pace card (`expression_trial.PACES`, `take_pace`), one
+reading five ways in any bank voice, packed as listeners hear it. The quicker
+recording is stretched for that take and held by `voice_bank.trying`: the bank's own
+is untouched. No setting and no listener's audio changed.
+
+**Next, on the owner's ear:** `VOICE_SEAMS=1` for the pauses, and per voice either a
+quicker recording added as a new voice or a `voice_speed` line, as ellie has.
+
+Tests: `tests/test_voice_pace_984.py`.
+
+**Not verified:** no FAM voice has been copied from a quicker recording; whether it
+still sounds like itself is for the ear. Clips sent to the owner were one public
+sample edited (pauses cut, stretched), not a new reading.
+
+## 985. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22)
+
+A second audio plan was handed over: move the voice to a hosted provider, put
+a "writers' room" of several calls in front of it, and add a normaliser, checks
+and mastering. It was written without the repository and says to start by
+reading it. `docs/audio/RECON.md` answers its questions and lists what it asks
+for that exists, where it disagrees with decided things, and its eight
+decisions. No behaviour changed.
+
+**What overturns the plan:**
+
+- FAM hosts Chatterbox itself. Resemble closing switches nothing off.
+- An episode is about 1.2 cents, not 4.6; the plan's stacks come to about three
+  times today's, not half.
+- But the always-on worker is about $420 a month whatever is played, so below
+  about 23,000 new episodes a month a cheap hosted voice costs less than it
+  does. Live, about 900 are voiced (217 kept, audio kept a week). "No hosted voices" is the owner's rule; only the owner reopens it.
+- A plan before the draft was measured three times and gained nothing clear
+  (§437, §527, §530). Notes after the draft, and three pitches, are unmeasured.
+- An editor after the draft cannot sit in front of a search: live, the first
+  word is ready at 9.5 s and the whole draft at 19.0 s (medians of 10).
+
+**Built:**
+
+- `tools/cost_model.py`: the plan's cost sheet with FAM's figures, read from
+  `metering`, `financials` and `episode_length` so it cannot drift from them.
+- `spoken_text._still_misread`, behind `VOICE_SPEAKABLE_TEXT` (off): "$0.35" was
+  "zero dollars thirty-five", "Dec. 3" "December three", "$3-$4 billion" "three
+  dollars-four billion dollars", "a $4.2 billion deal" "dollars deal", ".25
+  percent" ".twenty-five percent"; "-0.4%", "#1", "4½", "1:27.4", "35¢" and
+  "CO2" reached the voice as symbols. Six tickers are said as their companies.
+
+**Not built, on purpose:** the bake-off, the room and mastering. Each waits for
+an answer from the owner.
+
+**Verified:** switch off, 103,937 sentences from the repository come out
+identical to before. Switch on, the changed ones were read by sample, which
+found three faults of this change's own ("a four dollar billion", "$3 to $47"
+as a range, "a $0.03"), fixed and kept as tests where they recur.
+
+Tests: `tests/test_still_misread_985.py`.
+
+**Found on the way, not fixed:** live, `/api/health` says
+`cache.embedding.error`: "'tokenizers.Tokenizer' object has no attribute
+'no_padding'" (`embeddings.py:224`). The meaning model did not load, so
+matching a reworded question falls back to comparing words. The
+cause: tokenizers 1.0.0 dropped that method (checked by installing it), and
+`requirements-embed.txt` asks for `>=0.15` with no ceiling. `<1` would restore
+it; it is another change, so it is left for the owner.
+
+**Not verified:** nobody has heard any of it. Hosted prices are the plan's. A
+real month's volumes need production's database, and `/api/health` does not
+say which voice packets are on.
+
+## 986. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22)
+
+The owner, asked whether hosted voices could be let into a
+listening test: "Build the bake-off". Step 6 of the second audio plan. A test
+only: `[op-voice]` still says what a listener hears.
+
+**Built**, in `tools/bakeoff/`, with `docs/audio/BAKEOFF.md` as its page:
+
+- the frozen words: 30 episodes FAM wrote ahead (never one a person asked
+  for), six house scripts to start with, and 40 hard sentences;
+- four hosted voices, each request written from the provider's current pages,
+  and FAM's own two ways through the same pump a listener's episode uses;
+- a cost printed before anything is sent, and a ceiling it stops at;
+- measurements: endings, words, names and figures, speed, stalls, drift;
+- a named page for the first cut, and a blind one for a phone that gives its
+  answers as a short code, so there is no server and no name;
+- the plan's rule for choosing, which refuses to call it on too few people.
+
+**What trying it on real speech found**, with espeak standing in for the
+providers:
+
+- Whisper returns "47,562" as "47" and ",562". Joined with a space, a figure
+  said correctly was scored as wrong: enough to fail a good voice at the 98%
+  gate. The pieces are now joined as the recogniser means them.
+- "They will record a new record" is written the same whichever way it is
+  said. Those five sentences are left out of the score and put on the page.
+- A take with its last 7% cut off is caught. "By then" heard as "my man" was
+  called cut too; an ending is cut only when little was said in its place.
+- In the tests `pipeline` and `config` hold different settings objects, so
+  FAM's best arm ran with its packets off and said they were on. Every copy is
+  switched now.
+- ElevenLabs' streaming request has no WAV output, only raw samples; the
+  adapter asked for WAV and would have been refused on the first paid call.
+- A link written from memory led to a page its provider calls deprecated.
+  Every link was then opened.
+
+**Found, not fixed:** `speakable` reads the aircraft "737-800" as "seven
+hundred thirty-seven to eight hundred".
+
+**Not verified:** no provider has been asked for anything. Whether ElevenLabs
+takes v4 Turbo on this request, Alibaba's shared address, and how each
+provider's stream is really cut are read, not tried. FAM's own arms have run
+only with a stand-in engine. Nobody has heard a voice in it.
+
+Tests: `tests/test_bakeoff_986.py`.
+
+## 987. The bake-off's first pass: Mistral and Fish (2026-12-23)
+
+**Done.** The owner set up both accounts and asked for four voices to be picked
+for them. Fish: Rhona (Scottish) and Gareth (Australian). Mistral: Sky and
+Howard (both British; it lists nothing nearer). They were picked by pace beside
+the parts' targets (160 and 180 words a minute), words heard right and what the
+provider says the voice is for. **Nobody chose them by ear.** 92 takes, none failed, $0.16 by our own
+count plus about 5 cents of auditions. The table is in `docs/audio/BAKEOFF.md`.
+
+**What the numbers say, and no more:** both say names and figures right. Mistral
+starts sooner and makes audio three times as fast; Fish holds a steadier level.
+Mistral's two misses, by the recogniser: "declined to comment" lost its "to",
+and "Fema" was heard as "Famer".
+
+**The measuring was wrong before the voices were:**
+
+- Whisper dropped the last line of a 109-second story that says it. Mistral
+  failed the "nothing cut off" gate, which would have dropped it from the test.
+  Played its last seconds alone, the line is there. A missing ending is now
+  listened to again before it counts.
+- A telephone number written back as "202 555 0143" was scored as a wrong
+  figure in both voices, and an accent ("Šviontek") as a wrong name.
+
+**Also learnt:** Mistral refuses a new account (402) until credit is bought
+*and* pay-as-you-go is on. Fish's library is mostly people's uploads, so only
+its own voices, made from a description, and licensed ones are listed.
+
+**Decided:** given the listening page, the owner kept both in the test. Nothing
+was said about how either sounds, and neither is chosen for the app.
+
+**Not verified:** how any of it sounds; whether a second take would score the
+same; Fish's paid model; the bills themselves. The "jumps at a pause" count is
+high for both and has not been checked against an ear.
+
+Tests: `tests/test_bakeoff_986.py`.
+
+## 988. The writers' room, tried: more accurate, not better (2026-12-23)
+
+**The owner's yes:** "Build the trial", at about $7-9. Two ideas from the audio
+plan's section 4 had not been measured here: editors who give notes on the
+finished draft, and a choice of three pitches before it.
+
+**Built, for the evaluation only.** `tools/writers_room.py`, run and graded by
+`tools/editor_eval.py --room`. Nothing in the app imports it. 50 questions,
+each written three ways from one frozen packet as a myFAM tile ahead of the tap:
+`today`; `today_notes` (the same script, then an ear editor and a fact checker,
+then a rewrite if either says something must be fixed); `room` (pitches, a pick,
+the draft, then the same editors). Graded blind by Sonnet (`QUALITY_GRADER_MODEL`'s default), twice a script.
+
+| Against today, out of 5 | Notes | Pitches and notes |
+|---|---|---|
+| Mean of six | +0.03 [-0.05, +0.11] | +0.07 [-0.08, +0.22] |
+| Information | **+0.17 [+0.03, +0.32]** | +0.19 [0.00, +0.40] |
+| Flow | +0.01 [-0.07, +0.11] | +0.15 [0.00, +0.31] |
+| Depth | -0.05 [-0.12, +0.02] | +0.06 [-0.11, +0.23] |
+| Repetition | +0.07 [-0.14, +0.33] | +0.10 [-0.30, +0.51] |
+| Hook | +0.04 [-0.06, +0.14] | +0.01 [-0.19, +0.21] |
+| Storytelling | -0.08 [-0.26, +0.08] | -0.10 [-0.34, +0.15] |
+| Unsupported claims | -0.05 [-0.17, +0.07] | -0.05 [-0.22, +0.11] |
+| Added cost an episode (measured) | $0.0041 | $0.0065 |
+| Median time to write (34.7 s today) | 50.5 s | 69.2 s |
+
+**Neither version won, so the room is not built.** Pitches against notes alone:
++0.02 [-0.12, +0.17]. That is the fourth fair test of deciding the story before
+the draft (§437, §527, §530) and the fourth with no clear gain.
+
+**What the notes did do.** Something had to be fixed in 25 of 50 scripts: the
+fact checker said so in 21, the ear editor in 10. 18 were rewritten, 8 sentences
+were dropped, and 31 scripts were left as they were. By its account of the
+packets a judge's *tentative* ruling had been told as a denial, and every figure
+in a UK episode credited to the ONS when some were Reuters', the OECD's and the
+Bank of England's. Information is what a fact checker should move, and it moved; but it
+is one measure of nine in two comparisons, where one clear of zero is expected
+by chance, and the grader's own count of unsupported claims hardly fell.
+
+**Two faults in the trial, found on five questions before the paid run:**
+
+- Six of nine rewrites were thrown away: over the sentence limit, or cut off.
+  They used the app's own rewrite call, which allows 2,000 tokens. With 8,000,
+  the limit said again and a second try, nine of ten scripts that needed one got
+  a rewrite; in the full run, 18 of 25 with notes and 23 of 28 with pitches. **Not checked: whether `_structured_revision` is cut off the same
+  way in production.** It asks for one rewrite on the scripts that break a limit.
+- The fact checker was not shown the injury report the writer had, and called a
+  listed injury invented. It and the grader now read all the writer read.
+
+**Cost:** about $8.20 by our own count: $6.18 grading and $1.25 writing and
+research for the 50, about $0.77 for three small runs first.
+
+**Not verified:** nobody has read or heard these but a model. `today` here has
+no Shakespeare and no Mclovin, who are on in production, so how many of these
+mistakes Mclovin already catches is unknown: the first thing to measure if the
+fact checker alone is wanted. The checker was not itself checked against the
+packets. It is strict: it called March 2021 unsupported for the Ever Given.
+One of 50 pairs is out of the notes comparison, short of a full grade. In 5 of
+50 the pitches could not be used and `room` was written without one.
+
+Tests: `tests/test_writers_room_988.py`.
+
+## 989. Mclovin against the trial's fact checker: he catches none of it (2026-12-23)
+
+**The question §988 left open.** Its scripts were written with Mclovin off, and
+he is on in production, so its fact checker might have been finding what he
+already stops. The owner: "Test the fact checker", at "about $1-2".
+
+**How.** `tools/fact_check_trial.py`, run by `tools/editor_eval.py --facts`. One
+script for each of the 50 questions, as an edition writes it, read against the
+same packets by both: Mclovin as production sets him (code, a sentence at a
+time), and §988's fact checker (Haiku, the whole script). Then Opus judged the
+flags in two turns: first its own list of mistakes, before it was told of any
+flag; then a ruling on each flag, not told who raised it. Judging stopped at a
+ceiling of $1.60: 19 of the 31 flagged scripts, whichever finished first.
+
+| 50 scripts, 634 sentences | Fact checker | Mclovin, enforced | Mclovin, counted |
+|---|---|---|---|
+| Flags about facts | 31 | 3 | 6 |
+| Judged | 20 | 1 | 2 |
+| - serious | 4 | 0 | 0 |
+| - small | 10 | 0 | 0 |
+| - not a mistake | 6 | 1 | 2 |
+
+**He catches none of them.** No sentence was flagged by both for the same
+reason. It is what he is: his checks ask whether a number, a quote or a "first"
+is somewhere in the packets, and these figures and names are. "They finish the
+regular season at 4-10" has the right figure and games still to play. "Throwing
+two touchdowns" was one thrown and one run. A Supreme Court map "was possible
+because of" a ruling the packet only puts before it. Ferrari's chief executive
+"has taken charge" of a team he is only finding a principal for.
+
+**What the fact checker is worth.** 4 of its 20 judged flags were serious, 14
+were real, 6 were not (30%). Carried over the unjudged ones, about six serious
+mistakes in 50 scripts. On the 19 judged scripts Opus knew of five serious ones
+and it had four; the fifth called a pledge in euros dollars. It missed most of
+the small ones: 17 of 30.
+
+**What it costs:** $0.0012 a script and 5.6 s (median), before any rewrite. With
+the rewrites and no ear editor, about $0.003 an episode (estimate, from §988's
+$0.0041 with both). Ahead of the tap only: on searchFAM those seconds would be
+in front of the first word.
+
+**Not built: it is the owner's to decide, and to sign.** `mclovin.md` "always" 6
+says no model reads the whole script. That sentence would have to change before
+this could run in FAM, through `agents/models.py`
+([agent-model-layer]). It is not §452's support check, which asked Haiku about
+one sentence and its three nearest sources and met no bar.
+
+**Cost of the test, by our own count: $1.93** - $1.43 judging, $0.29 writing,
+$0.16 research, $0.06 the fact checker.
+
+**Not verified:** the 19 scripts nobody flagged were not read by the judge, so
+how many mistakes both missed there is unknown. Opus is a model too, and nobody
+has checked its rulings against the packets. Four serious mistakes is a small
+number. Mclovin was run after the script, not while it was written, and his
+source screen (§434) was off. Whether a rewrite for facts alone fixes the
+mistake without adding one was not measured here; §988 re-read 18 rewrites.
+
+Tests: `tests/test_fact_check_trial_989.py`.
+
+## 990. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23)
+
+The owner, on §989's result: "Build it switched off".
+
+**What it does.** When an edition, the write-ahead or prefetch has finished a
+script, Mclovin's one new call reads it whole against the packets
+(`agents/supervisor_facts.py`, called from `ScriptGenerator._settle_facts`).
+Where it names a sentence they do not support, the writer rewrites from the
+notes, the rewrite is read once more, and a body sentence still unsupported is
+left out. The opening, the nut graf and the close always stay. Never on a
+search, never on a tap: the read took 5.6 s in §989, and there it would be in
+front of the first word.
+
+**Two locks, and only one is a switch.** `SUPERVISOR_FACT_CHECK` is 0. Set to 1
+it still does nothing, because `mclovin.md` v3, which the owner signed, says no
+model reads the whole script: the code asks the signed text for the sentence
+that allows it (`CLAUSE`), and an unsigned edit to the book fails the signature
+instead. The change is written out as v4 in `docs/agent_rule_proposals/` with
+its manifest, version 11, beside the signed one. "Always" 6 and a new "always"
+10 are the only lines that differ. No agent is held while it waits.
+
+**Two general rules it touches, said in v4 rather than left to be found.** An
+agent has one call an episode plus one retry (`every-agent.md` "always" 3): the
+two reads are that, beside the call that screens unsettled pages. And no agent
+judges a number itself ("never" 3): he may point at a figure the packets do not
+hold, and never supplies one.
+
+**What differs from the trial's checker:** its answer is typed instead of lines
+of text; "unsure" is recorded and changes nothing; it runs under his rule book;
+the rewrite starts from what the listener would hear, so a sentence a guard
+dropped cannot come back; a rewrite with a new sentence his own code checks
+would stop is thrown away; and an episode is never left too short to keep
+(§903). The sheet, its forty sentences a source and the numbering are the
+trial's, now one copy that the trial reads.
+
+**A fault found by reading it back, before it shipped:** a script streamed one
+at a time - an edition or Trending without the batch - is settled with the plan
+from *before* its research, so the read would have had no packets and passed
+over every one. The reader now keeps the plan it wrote from
+(`ScriptNotes.structured_plan`); a test holds it.
+
+**Any failure leaves the script as it was:** a read that times out, is refused
+or does not fit its schema; two rewrites that are not whole; anything raised.
+Off, the generator does not even ask the lock.
+
+**Where it shows:** `/api/health` under the supervisor (`fact_check`: the
+switch, whether the rule book allows it, what it did since boot); a "script
+read" step on `/admin` with its time and ending; and on each episode's length
+record what was flagged, why, and what became of it.
+
+**To turn it on:** sign v4 (`docs/agent_rule_proposals/README.md`), deploy, set
+`SUPERVISOR_FACT_CHECK=1` with `AGENTS` and `SUPERVISOR` already on. About 0.3
+cents an episode (estimate, §989); at most two reads and two rewrites.
+
+**The full check of the commit before this one had one failure**, in
+`test_nando_teaching_380.py::test_learned_examples_join_in_the_background`: a
+background thread's timing, in code neither §989 nor this touches. It passed
+three times in three alone.
+
+**Not verified:** this code has made no real call: every test answers for the
+model. The numbers in §989 are the trial's checker, whose answer is read
+differently and which had no rule book in front of it, so its catch rate and its
+false alarms (6 of 20) are owed again for this one: about $1 to $2 by §989's
+bill, on the owner's yes. The title is not re-read, so one that repeats a
+claim the rewrite took out would keep it. In the worst case it adds about five
+minutes to one script's turn in an edition, which was not measured against the
+edition's own time.
+
+Tests: `tests/test_script_read_990.py`.
+
+## 991. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23)
+
+The owner signed `MANIFEST.pending.json` (version 11, §990) with
+`tools/sign_rulebooks.py` and uploaded `mclovin.md`, `MANIFEST.json` and
+`MANIFEST.json.sig` to `docs/agent_rules/` on the branch (07eb977e, 6af4203c):
+those three and nothing else. Verified before anything else touched them:
+`python tools/rulebook_manifest.py --verify` passes and every one of the ten
+agents may run; the signed manifest is the pending one byte for byte,
+`mclovin.md` the proposal byte for byte, and `owner.pub` unchanged.
+
+**What it changes.** The code's second lock is open: `facts.allowed()` is empty
+and `SUPERVISOR_FACT_CHECK` alone now keeps the read off. It is 0, and no
+service has it set. Production runs the book its own branch holds, version 3,
+until this branch is merged and deployed.
+
+**It went first time.** The three files came down with one `curl` into a fresh
+folder under their exact names, where §708's browser downloads took three tries.
+The proposals README says to give that step first.
+
+The proposal and the pending manifest are deleted. The owner updates the copy
+held outside Claude.
+
+**A test that failed now and then was a small real fault.**
+`test_learned_examples_join_in_the_background` failed in two runs since §990
+and passed alone. `category_examples.reset()` left a background read running,
+and one that finished late wrote its old examples over the new state - which a
+data wipe calls too, so wiped examples could come back until the next read. A
+read begun before a reset is now thrown away; a test holds it.
+
+**Not verified:** nothing new about the read itself. §990's measurement is still
+owed before the switch: about $1 to $2, on the owner's yes.
+
+Tests: `tests/test_script_read_990.py` (the signed book allows it, one that does
+not keeps it off, and a broken signature closes it), `test_nando_teaching_380.py`.
+
+## 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24)
+
+The owner, on §990's owed measurement: "Run the test". `tools/editor_eval.py
+--read` runs production's own `_settle_facts`, under the signed book, over a
+script an edition would write with Mclovin checking each sentence. Same 50
+questions as §988 and §989, new research and new scripts. The judge (Opus) first
+reads the finished script and is not told it was changed; then the draft and
+each objection: was it a mistake, is the finished script right on that point,
+was something true lost.
+
+| 50 scripts | |
+|---|---|
+| Left alone | 34 |
+| Changed | 16 |
+| Sentences he objected to | 21 |
+| - serious mistakes | 7 |
+| - small ones | 9 |
+| - false alarms | 5: 2 by the judge, and 3 the sheet's fault (below) |
+| Real mistakes put right | 15 of 16 (the other small) |
+| Something true lost | 2, both from false alarms |
+| New mistakes put in by a rewrite | 1, small |
+
+"The Los Angeles Lakers are in Denver tonight": Denver were in Los Angeles. An
+"11th seed" upset was a 7th seed's. A report nobody confirmed was told as done.
+All three were put right.
+
+**What it missed.** In those 16 finished scripts the judge found 22 more small
+mistakes in sentences he let stand, mostly a "because" or a "that is why" the
+packets do not state, and one serious one, which he had called "unsure". He is
+no guarantee.
+
+**Four faults of §990's, found by reading the results, fixed:**
+
+1. **The checker was shown less than the writer.** The numbered sheet is
+   Shakespeare's, who is spared a page dump of over 150 words
+   (`editor.MAX_WORDS`, "a transactions log"), and it was cut at forty sentences
+   a source. The Yankees' real transactions were in that log: he called three
+   sentences of them invented, the writer named two more real moves from the
+   same log, and he called those invented too. The judge had the same sheet and
+   agreed with all five. So the three he flagged in the draft are counted as
+   false alarms above, though the judge ruled them serious. The sheet now holds all of it (`number_packets(whole=True)`,
+   dumps cut into pieces). Run again, the Yankees were clean, with 154 words on
+   the sheet that had not been there; 5 of 11 questions looked at had some
+   missing. §989's figures were taken with the old sheet.
+2. **A second opinion took out a sentence.** Called "unsure" on the first read
+   and "unsupported" on the second, it went without the writer being asked. The
+   rule says *still* not supported: only one he objected to the first time, or
+   one the rewrite wrote, is left out now.
+3. **A sentence left out took the sense of the next.** With the Carroll case
+   gone, "The federal government wants to take his place in that case" stood
+   alone. A sentence in the same paragraph that leans on one left out goes too.
+4. **Why a rewrite was refused was not kept.** Both tries failed on one script
+   and nothing said why. `refused`, on the length record.
+
+**What it costs:** $0.0019 a script, reads and rewrites, against §989's
+estimate of $0.003. A clean script waits about 5 seconds, a rewritten one 12 to
+29. Nobody is waiting.
+
+**Cost of the test, by our own count: $1.98** (judging $1.32, writing $0.35,
+research $0.19, the reads $0.13).
+
+**Not verified:** the 11 scripts run again after the fixes were read by this
+session, not judged, so the figures above are the version before them. Six of
+the eleven were left alone; one rewrite added a sentence that says little
+("Whether that bet pays off is not yet known"), which no check stops. The
+identity of the missing Yankees moves was inferred from the clean second run,
+since a run's packets are not kept. The 34 scripts he passed were not judged.
+Opus is a model too. Nobody has listened to a rewritten script.
+
+Tests: `tests/test_script_read_990.py`, `tests/test_fact_check_trial_989.py`.
+
+**Merged with the ear writing (§980, §981), the finish (§983) and the pace page
+(§984), 2026-12-24.** The sections above were 979 to 986 on their branch; `Main`
+had taken the numbers, so commit messages before the merge say six less. What
+the two sides did to each other:
+
+* The rewrite for facts is refused when it breaks more limits than the script it
+  replaces, and rhythm now counts among the limits. A true sentence with two
+  figures in it would have been thrown away and the mistake kept. Rhythm is left
+  out of that one comparison ("these come after accuracy", `ear_rules.note`) and
+  still counted on the record.
+* Both sides had widened `_structured_revision`. The structure's revision keeps
+  §980's room and its record; the facts' rewrite keeps its own (`facts_revision`).
+* A body sentence left out that opened a section hands the pause to the next.
+* Two sets of rules read fractions. With `VOICE_SPEAKABLE_TEXT` on (it is off)
+  "Up ½ point" lost a space and "4½%" its percent. §980's reads a mixed number;
+  §985's now reads only a fraction on its own.
+* The table above is of the writing before §981. How often he is right on scripts
+  written for the ear **is not measured**.
+
+**CI had been failing on this branch since the bake-off, and nobody had looked.**
+Five of its tests passed here and failed there. `corpus.switched` found FAM's
+settings by their class; a test that had reloaded `config` in the same process
+left settings of the old class, which were passed over, so the switches did
+nothing. It depended on which tests shared a process. Found by reproducing the
+reload; matched by name now.
+
 **Not verified here:** no script has been written with it on (no key here), so
 whether the writer keeps the rules, how often the revision fires and what it
 costs are unknown. Nobody has heard one.
@@ -58978,6 +59537,11 @@ every kept episode at any length with its category.
 - **Counting a heavy week cost 0.14 s an ask** (25,000 listens, 1,000
   episodes, on this machine), so everybody's listens are counted once a minute
   and shared. Friends' are counted on each ask, over their own rows only.
+- **A search answered by a similar episode counted for nothing** (found on
+  the owner's "double check phase 2"). A near match plays the kept episode and
+  records the words that were searched, which have no episode of their own.
+  The history row says which episode answered (§173), so the listen moves to
+  that one (`topics.heard_as_kept`). The older crowd rails still miss these.
 - `_explore_cards` is the tail of `/api/categories/episodes`, moved out so
   both pages send the same card.
 

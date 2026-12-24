@@ -6945,6 +6945,31 @@ def heard_tallies(store: EventStore, people: Optional[Iterable[str]] = None,
     return _tally_listens(rows, known_topics(now), store.heard_since(since))
 
 
+def heard_as_kept(tallies: dict[str, _Tally], episodes: Iterable[dict],
+                  played_as: dict[str, str]) -> dict[str, _Tally]:
+    """`tallies` with each listen under the question of the episode that was
+    really played (§994).
+
+    A search close enough to a kept question is answered by that question's
+    episode, and its play is recorded in the words that were searched. Those
+    words have no episode of their own, so the listen counted for nothing.
+    `played_as` is `saved.SavedStore.played_as` by cache key. Only words with
+    no kept episode are moved, and somebody who heard it both ways is still
+    one listener."""
+    norms = {row["key"]: _norm_question(row.get("query") or "") for row in episodes}
+    held = set(norms.values())
+    out = dict(tallies)
+    for words, key in played_as.items():
+        norm, kept = _norm_question(words), norms.get(key)
+        if norm in held or norm not in out or not kept:
+            continue
+        moved, there = out.pop(norm), out.get(kept)
+        out[kept] = moved if there is None else _Tally(
+            there.query, there.listens + moved.listens, there.users | moved.users,
+            max(there.last, moved.last), {**moved.ids, **there.ids})
+    return out
+
+
 def rank_heard(tallies: dict[str, _Tally], episodes: Iterable[dict]) -> list[dict]:
     """The kept episodes somebody heard, most heard first (§994): Explore's
     numbered lists, before they are cut to ten.

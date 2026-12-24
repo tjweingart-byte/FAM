@@ -130,18 +130,32 @@ def slices(codec: str, blob: bytes, sample_rate: int,
         yield bytes(pending)
 
 
+def _application() -> str:
+    """libopus's name for `AUDIO_OPUS_MODE` (§983)."""
+    return "lowdelay" if settings.audio_opus_mode == "clear" else "voip"
+
+
 def _bitrate() -> int:
     return max(6000, int(settings.audio_opus_bitrate))
 
 
-def _encode_opus(pcm: bytes, sample_rate: int) -> bytes:
+def as_heard(pcm: bytes, sample_rate: int, application: str = "") -> bytes:
+    """`pcm` packed and unpacked: what a listener gets of it (§983), for
+    /admin's before and after. As it came where Opus cannot carry it."""
+    if chosen(sample_rate) != OPUS or len(pcm) < SAMPLE_BYTES:
+        return pcm
+    packed = _encode_opus(pcm, int(sample_rate), application)
+    return decode(OPUS, packed, sample_rate, len(pcm) // SAMPLE_BYTES)
+
+
+def _encode_opus(pcm: bytes, sample_rate: int, application: str = "") -> bytes:
     pcm = pcm[: len(pcm) - (len(pcm) % SAMPLE_BYTES)]
     out = io.BytesIO()
     with av.open(out, mode="w", format="ogg") as container:
         stream = container.add_stream("libopus", rate=sample_rate)
         stream.bit_rate = _bitrate()
         stream.layout = "mono"
-        stream.options = {"application": "voip"}
+        stream.options = {"application": application or _application()}
         codec = stream.codec_context
         size = codec.frame_size or (sample_rate // 50)
         step = size * SAMPLE_BYTES
@@ -179,6 +193,7 @@ def describe() -> dict:
     wanted = str(settings.audio_codec).lower()
     return {"codec": OPUS if (ok and wanted == OPUS) else ZLIB,
             "wanted": wanted, "opus_bitrate": _bitrate(),
+            "opus_mode": "clear" if _application() == "lowdelay" else "voip",
             **({"why_not_opus": why} if wanted == OPUS and not ok else {})}
 
 
@@ -300,7 +315,7 @@ class OpusStream:
         codec.layout = "mono"
         codec.format = "s16"
         codec.bit_rate = _bitrate()
-        codec.options = {"application": "voip"}
+        codec.options = {"application": _application()}
         codec.open()
         self._codec = codec
         self._size = codec.frame_size or (self.sample_rate // 50)

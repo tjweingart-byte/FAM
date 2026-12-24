@@ -7,7 +7,14 @@ file, until the owner signs it. Nothing reads this folder at run time.
 
 ## Waiting now
 
-Nothing. Manifest version 10 - `hermione.md`, a new agent, Hermione
+Nothing. Manifest version 11 - `mclovin.md` v4, one read of a finished script
+ahead of the tap only (§990) - was signed on 2026-12-23 with
+`tools/sign_rulebooks.py` and uploaded with the book; the session verified it
+and deleted the proposal (§991). The files came down with one `curl` of the
+branch's raw addresses into a fresh folder, under their exact names: give that
+step first (§708's three tries were browser downloads).
+
+Before that: manifest version 10 - `hermione.md`, a new agent, Hermione
 (§707) - was signed on 2026-11-30 on the owner's MacBook Air with
 `tools/sign_rulebooks.py` and uploaded with the book; the session verified
 it, registered it and deleted the proposal (§708).

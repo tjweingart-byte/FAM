@@ -696,6 +696,22 @@ class StructuredStream:
             close=split_sentences(self.sections["close"].raw),
             lede_lost=self.lede_lost, close_lost=self.close_lost)
 
+    def holding(self, texts: dict, paragraphs: list) -> "StructuredStream":
+        """A copy holding other words, with the same limits and planning
+        fields: what a rewrite of the script *as spoken* starts from (§990).
+        `texts` is the lede, the nut graf and the close."""
+        import copy
+
+        out = copy.copy(self)
+        out.sections = {}
+        for name in _STREAMED:
+            section = out.sections[name] = _Section(name)
+            section.raw = str(texts.get(name) or "")
+            section.spoken = split_sentences(section.raw)
+        out.paragraphs = [p for p in paragraphs if p]
+        out.kept, out.trimmed = list(range(len(out.paragraphs))), []
+        return out
+
     def as_json(self) -> dict:
         """The script as the writer wrote it, every sentence included, for a
         revision to start from."""

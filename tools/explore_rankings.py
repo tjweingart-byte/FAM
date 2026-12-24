@@ -25,6 +25,8 @@ def show(appmod, topics, heading: str, viewer: str, which: str) -> None:
     if which == appmod.RANKED_FRIENDS:
         people = appmod._listening_shown(appmod.SOCIAL.circle_of(viewer))
     tallies = topics.heard_tallies(appmod.EVENTS, people)
+    tallies = topics.heard_as_kept(tallies, appmod._ranked_shelf(viewer, tallies),
+                                   appmod._everybodys_listens()[1])
     found = appmod._ranked_list(viewer, which, {})
     print(f"\n{heading} (last {topics.RANKED_WINDOW // 86400} days)")
     if not found["ranked"]:
