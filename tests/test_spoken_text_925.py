@@ -17,9 +17,9 @@ from spoken_text import speakable
      "The Dow closed at forty-eight thousand seven hundred twelve point three five."),
     ("It rose 3.5.", "It rose three point five."),
     # Month abbreviations before a day or a year.
-    ("On Dec. 12.", "On December twelve."),
-    ("Jan. 6 and Feb. 3rd.", "January six and February third."),
-    ("Since Sept. 11, 2001.", "Since September eleven, two thousand one."),
+    ("On Dec. 12.", "On December twelfth."),
+    ("Jan. 6 and Feb. 3rd.", "January sixth and February third."),
+    ("Since Sept. 11, 2001.", "Since September eleventh, two thousand one."),
     ("By Aug. 2027.", "By August twenty twenty-seven."),
     # Units after a number.
     ("100m in 9.58 seconds.", "one hundred meters in nine point five eight seconds."),
