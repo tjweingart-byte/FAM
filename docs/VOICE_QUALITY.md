@@ -150,7 +150,7 @@ Simulated over the 14 examples, voice at 2.7x real time, one listener:
 - **Not done:** FAM's own voices, both modes, a listen. /admin's How much
   feeling card says the same words each way ("Said").
 
-## Packet 3: built, switched off (§976)
+## Packet 3: on since 24 December (§976, §993)
 
 `VOICE_SEAMS=1` trims every clip to its speech, brings it to the level of the
 episode's first, fades both ends over 8 ms, and makes the gaps the ones asked
@@ -385,7 +385,29 @@ than a stereo podcast at -16.
 Peaks leave the chain under -2 dB and come out of Opus between -1 and 0. The plan
 asked for -1 at most: true before packing, not always after.
 
-## Packet 9: pace at 1x, ready to choose (§984)
+## Packet 9: pace at 1x, on (§984, §993)
+
+**Chosen, 24 December.** Of four clips of one real FAM voice the owner said "Clip 3
+feels right" (shorter pauses, 12% quicker) and then "Yes, switch it on". Per voice,
+from the rates measured in production on 15 December:
+
+| Voice | Words a minute, measured | Speed | About, with shorter pauses |
+|---|---|---|---|
+| Ellie | 131 | 1.22, as before | 171 |
+| Tom | 161 | 1.12 | 193 |
+| Filip | 162 | 1.12 | 194 |
+| Arthur | 175 | 1.12 | 210 |
+| Sinco | 206 | 1.0, the quickest already | 220 |
+
+The last column is an estimate (7% for the pauses): measure it with
+`python tools/length_calibrate.py --days 7` once a week of new audio is kept.
+
+- **Episodes get shorter**, words unchanged: about a sixth for Tom, Filip and Arthur.
+- **A little less in hand on a tap.** `chunk_plan.py`, 14 episodes: 3 short silences
+  instead of 2 on a 2.7x card, 1 and 1 on a 4.6x one.
+- **The way back:** `VOICE_SEAMS=0`, and the voice's line out of `voice_speed`.
+- **This does stretch the voice** by 12% before it is kept, so the plan's "unstretched
+  audio" is met for Sinco only. The Pace card's quicker recording is how the rest get there.
 
 1.2x is nobody's default: the website and the iPhone app both start at 1x and
 keep the listener's choice. The owner listens at 1.2x because the voices "feel
@@ -400,7 +422,7 @@ slow" (24 December), so the plan's second branch applies: fix it at the source.
 | Why Walking Might Be... | 5.8 | 18% | 182 |
 
 - **Silence is a real part of it.** Holding every pause to 0.30 s takes 6 to 8% off
-  an episode without touching a word. That is `VOICE_SEAMS` (Packet 3), built and off.
+  an episode without touching a word. That is `VOICE_SEAMS` (Packet 3).
 - **The voices differ**, so one speed for all is wrong. Ellie already plays at 1.22.
 - **The feeling settings do nothing for pace**: 6.2 to 6.4 syllables a second at all
   five of Packet 5's.
@@ -416,9 +438,9 @@ slow" (24 December), so the plan's second branch applies: fix it at the source.
   Syllables a second, two or three takes a cell: the direction is clear, the size
   is not exact. This is pace at the source: nothing made is stretched afterwards.
 
-**To choose, a voice at a time:** /admin > Voice bank > Pace says one reading five
-ways: now, shorter pauses, shorter pauses with a 1.25x recording, shorter pauses
-sped up 12%, and now at 1.2x. Prefer the recording way if it still sounds like the
+**To go further, a voice at a time:** /admin > Voice bank > Pace says one reading five
+ways: now, as it was, shorter pauses only, shorter pauses with a 1.25x recording,
+and 12% quicker than now. Prefer the recording way if it still sounds like the
 voice. It would go in as a new voice, since a voice's recording is locked.
 
 **The gaps** in Packet 3 (0.30 and 0.50 s) are for 1x, as the plan asks.

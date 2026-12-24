@@ -1059,13 +1059,13 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     <section class="card section" id="speedCard">
       <h2>Voice speed</h2>
-      <p class="sub">ellie read near 131 words a minute; she now plays 1.22 times as fast (about 160), stretched after the voice speaks so the pitch does not move - on since 12.21, when the owner heard it. sinco (near 206) was heard at 0.87 and stays as voiced. Hear ellie as she was and as listeners hear her now. A speed is changed only in <code>voice_speed</code> in episode_length_config.json; nothing here changes it.</p>
+      <p class="sub">ellie read near 131 words a minute; she now plays 1.22 times as fast (about 160), stretched after the voice speaks so the pitch does not move - on since 12.21, when the owner heard it. sinco (near 206) was heard at 0.87 and stays as voiced. Arthur, Filip and Tom play 1.12 times as fast since 12.24, when the owner found the voices slow at 1x. Hear each as it was and as listeners hear it now. A speed is changed only in <code>voice_speed</code> in episode_length_config.json; nothing here changes it.</p>
       <div id="speedList"></div>
       <p class="sub" id="speedState"></p>
     </section>
     <section class="card section" id="paceCard">
       <h2>Pace</h2>
-      <p class="sub">For a voice that feels slow at 1x. The same reading five ways: as listeners hear it, with the extra silence between sentences trimmed, with a voice copied from a quicker version of its own recording, with the finished audio sped up a little, and as it sounds at 1.2x. Pick the one that feels right at 1x and still sounds like the voice. <b>Nothing here changes what listeners hear.</b></p>
+      <p class="sub">For a voice that feels slow at 1x. The same reading five ways: as listeners hear it, as it was before 12.24, with only the extra silence between sentences trimmed, with a voice copied from a quicker version of its own recording instead of being sped up afterwards, and 12% quicker again. Pick the one that feels right at 1x and still sounds like the voice. <b>Nothing here changes what listeners hear.</b></p>
       <form id="paceForm" class="feelform">
         <label>Voice <select id="paceVoice"></select></label>
         <button class="go" id="paceBtn" type="submit">Hear them</button>
@@ -1074,12 +1074,12 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     <section class="card section" id="pauseCard">
       <h2>Pauses</h2>
-      <p class="sub">A lede, a nut graf and a close, said as an episode says them. Between sections there is now a pause (<code>SECTION_GAP</code>, 0.35 s; it was 0.12 s, the gap between sentences) and after the last sentence 1.5 s of silence (<code>MAX_TAIL_SILENCE</code>; it was up to 6 s). Hear each and say which is right. <b>Nothing here changes what listeners hear.</b></p>
+      <p class="sub">A lede, a nut graf and a close, said as an episode says them. Since 12.24 every clip is trimmed and the pause is what is heard (<code>VOICE_SEAMS</code>): 0.3 s between clips, 0.5 s between sections and after the last sentence 1.5 s of silence (<code>MAX_TAIL_SILENCE</code>; it was up to 6 s). Hear each and say which is right. <b>Nothing here changes what listeners hear.</b></p>
       <div class="sayacts" id="pauseBtns">
         <button class="ghost tiny" type="button" data-gap="0.12" data-tail="6">As it was: 0.12 s, 6 s after</button>
-        <button class="ghost tiny" type="button" data-gap="0.35" data-tail="1.5">Now: 0.35 s, 1.5 s after</button>
+        <button class="ghost tiny" type="button" data-gap="0.35" data-tail="1.5">Until 12.24: 0.35 s, 1.5 s after</button>
         <button class="ghost tiny" type="button" data-gap="0.5" data-tail="1.5">Longer: 0.5 s, 1.5 s after</button>
-        <button class="ghost tiny" type="button" data-gap="0.5" data-tail="1.5" data-seams="1">New, not on: 0.5 s exactly, clips trimmed</button>
+        <button class="ghost tiny" type="button" data-gap="0.5" data-tail="1.5" data-seams="1">Now: 0.5 s exactly, clips trimmed</button>
       </div>
       <div id="pauseOut"></div>
       <p class="sub" id="pauseState"></p>
@@ -4375,7 +4375,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   // Pace (§984, Packet 9): one reading, five paces.
   $("paceForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var ways = [["now", "What listeners hear at 1x"], ["pauses", "Shorter pauses"], ["recording", "Shorter pauses, quicker recording"], ["stretched", "Shorter pauses, sped up 12%"], ["matched", "What listeners hear at 1.2x"]]
+    var ways = [["now", "What listeners hear"], ["was", "As it was: longer pauses, the voice's own speed"], ["pauses", "Shorter pauses only"], ["recording", "Shorter pauses, copied from a quicker recording"], ["stretched", "12% quicker than now"]]
       .map(function (w) { return { id: w[0], label: w[1] }; });
     var draw = function () {
       $("paceOut").innerHTML = ways.map(function (w) {
@@ -4398,7 +4398,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   // voice's, so each is the same performance.
   $("finishForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var ways = [["now", "As it was"], ["finished", "Finished"], ["clear", "What listeners hear: finished, packed clearer"], ["warm", "Finished, warmer"], ["louder", "Finished, louder"]]
+    var ways = [["now", "As it was"], ["finished", "Finished"], ["clear", "Finished, packed clearer: on"], ["warm", "Finished, warmer"], ["louder", "Finished, louder"]]
       .map(function (w) { return { id: w[0], label: w[1] }; });
     var draw = function () {
       $("finishOut").innerHTML = ways.map(function (w) {

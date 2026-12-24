@@ -2799,9 +2799,10 @@ class Settings:
     # trimmed to its speech, levelled and faded, and the two numbers below are
     # what is heard, to 0.05 s: `SEAM_GAP` between takes in a section,
     # `SEAM_SECTION_GAP` before a new one (`SECTION_GAP` is then not read).
-    # **Off until the owner has heard it.**
+    # On since the owner heard shorter pauses at 1x (§993, 2026-12-24); 0 is
+    # the old joins.
     voice_seams: bool = field(
-        default_factory=lambda: os.environ.get("VOICE_SEAMS", "0")
+        default_factory=lambda: os.environ.get("VOICE_SEAMS", "1")
         in ("1", "true", "True"))
     seam_gap: float = field(default_factory=lambda: _env_float("SEAM_GAP", 0.30))
     seam_section_gap: float = field(

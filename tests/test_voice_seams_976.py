@@ -154,7 +154,7 @@ def test_off_or_not_a_voice_nothing_is_touched(monkeypatch):
     from config import Settings
     monkeypatch.delenv("VOICE_SEAMS", raising=False)
     now = Settings()
-    assert (now.voice_seams, now.seam_gap, now.seam_section_gap) == (False, .30, .50)
+    assert (now.voice_seams, now.seam_gap, now.seam_section_gap) == (True, .30, .50)
 
 
 # --- a kept script remembers its sections ------------------------------------
@@ -171,6 +171,7 @@ def test_a_kept_script_keeps_its_section_starts(monkeypatch, tmp_path, kind):
     def opens():
         return [i for i, s in enumerate(P._with_sections(store, "k", plain)) if starts_section(s)]
 
+    monkeypatch.setattr(P, "settings", dataclasses.replace(P.settings, voice_seams=False))
     assert opens() == []                                # off: exactly as before
     monkeypatch.setattr(P, "settings", dataclasses.replace(P.settings, voice_seams=True))
     assert opens() == [1, 3]
