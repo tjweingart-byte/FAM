@@ -169,7 +169,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 ## Open problems (`open-problems.md`)
 
 - **Voice**: Chatterbox is the only voice: it speaks, or a
-  placeholder **tone** plays and everything says so. No hosted voices. The owner hears episodes in it (§635, §678); a recorded
+  placeholder **tone** plays and everything says so. Hosted: a test only §986. The owner hears it (§635, §678); a recorded
   listening test is still owed (`verify_voice.py`). Hard names are
   respelled: EI's brief, the writer's `<<SAY:>>` lines,
   Wikipedia (§289, over both) and seeded famous names (Iran, §663) feed a lexicon (rules: `pronunciation` skill); an

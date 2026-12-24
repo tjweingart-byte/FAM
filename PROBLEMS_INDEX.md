@@ -975,4 +975,12 @@ and `limit` = Lines.
 | 58904 | 35 | 982. A new voice can be tried before it is a voice (2026-12-24) |
 | 58939 | 38 | 983. One finish for every episode, and storing one dulls it (2026-12-24) |
 | 58977 | 27 | 984. The voices feel slow at 1x (2026-12-24) |
-| 59004 | 27 | 985. Quicker voices and shorter pauses, on (2026-12-24) |
+| 59004 | 54 | 985. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22) |
+| 59058 | 46 | 986. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22) |
+| 59104 | 36 | 987. The bake-off's first pass: Mistral and Fish (2026-12-23) |
+| 59140 | 62 | 988. The writers' room, tried: more accurate, not better (2026-12-23) |
+| 59202 | 59 | 989. Mclovin against the trial's fact checker: he catches none of it (2026-12-23) |
+| 59261 | 70 | 990. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23) |
+| 59331 | 35 | 991. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23) |
+| 59366 | 97 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |
+| 59463 | 27 | 993. Quicker voices and shorter pauses, on (2026-12-24) |

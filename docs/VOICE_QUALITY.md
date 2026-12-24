@@ -108,6 +108,10 @@ sentence). A record is read as a record: "They are 5-9", "fell to 5-9", "a 5-9
 start". A singular one ("Dallas is 5-9") is still read as a score: "the game
 is 3-1" has the same shape.
 
+Since §985 it also says right the figures the voice still misread: cents,
+"Dec. 3", ranges of money, signs, fractions, averages, lap times and six
+tickers. The table is in [`audio/RECON.md`](audio/RECON.md).
+
 Always on, and silent: the exact text of every call to the voice is kept with
 its audio, and `voice_measure.py --kept` uses it.
 
@@ -146,7 +150,7 @@ Simulated over the 14 examples, voice at 2.7x real time, one listener:
 - **Not done:** FAM's own voices, both modes, a listen. /admin's How much
   feeling card says the same words each way ("Said").
 
-## Packet 3: on since 24 December (§976, §985)
+## Packet 3: on since 24 December (§976, §993)
 
 `VOICE_SEAMS=1` trims every clip to its speech, brings it to the level of the
 episode's first, fades both ends over 8 ms, and makes the gaps the ones asked
@@ -381,7 +385,7 @@ than a stereo podcast at -16.
 Peaks leave the chain under -2 dB and come out of Opus between -1 and 0. The plan
 asked for -1 at most: true before packing, not always after.
 
-## Packet 9: pace at 1x, on (§984, §985)
+## Packet 9: pace at 1x, on (§984, §993)
 
 **Chosen, 24 December.** Of four clips of one real FAM voice the owner said "Clip 3
 feels right" (shorter pauses, 12% quicker) and then "Yes, switch it on". Per voice,

@@ -375,8 +375,11 @@ def test_nothing_on_the_listener_path_imports_the_model_layer():
         # (§434): code only, no model.
         # His sentence checks (§435) sit in the reader beside the guards:
         # code only; the one rewrite is the writer's own call, not his.
+        # His read of the finished script (§990) does call a model, and only
+        # ahead of the tap: `test_script_read_990` holds it off a listener's.
         "script_generator.py": {"netenyahu", "contextualizer", "categorizer", "retriever",
-                                "supervisor", "supervisor_checks", "editor", "grounding"},
+                                "supervisor", "supervisor_checks", "supervisor_facts",
+                                "editor", "grounding"},
         # The screen itself, read inside `screen_results`, the packet's
         # opinion label and the archive's merge (§434): code only.
         "research.py": {"supervisor"},

@@ -74,6 +74,30 @@ def test_learned_examples_join_in_the_background(tree, monkeypatch):
         E._SOURCES.clear()
 
 
+def test_a_read_begun_before_a_reset_never_puts_the_old_ones_back(tree, monkeypatch):
+    """A wipe resets this while a background read may still be running (§991):
+    finishing late, it wrote what it had read over the new state."""
+    import threading
+
+    started, let_go = threading.Event(), threading.Event()
+
+    def slow():
+        started.set()
+        let_go.wait(5)
+        return [{"question": "wiped", "node": "biology"}]
+
+    monkeypatch.setattr(E, "_SOURCES", [slow])
+    E.examples()
+    assert started.wait(5)
+    old = [t for t in threading.enumerate() if t.name == "category-examples"]
+    E.reset()
+    monkeypatch.setattr(E, "_SOURCES", [])
+    let_go.set()
+    for thread in old:
+        thread.join(5)
+    assert all(e["question"] != "wiped" for e in E.examples())
+
+
 def test_hints_say_they_are_hints(tree):
     hints = categorizer.hint_block("Detroit lions at the zoo")
     assert "often wrong" in hints and "detroit lions" in hints

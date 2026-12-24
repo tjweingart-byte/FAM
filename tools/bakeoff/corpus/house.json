@@ -1,0 +1,80 @@
+[
+ {
+  "id": "house-singapore-sprint",
+  "kind": "sports",
+  "title": "how did max verstappen do in the singapore sprint and what did mclaren's collision change",
+  "voice": "ellie",
+  "sections": [
+   "Max Verstappen won the Singapore sprint on Saturday the tenth of October by two and a half seconds from Lewis Hamilton - from pole, after being beaten off the line, because the driver who beat him, George Russell, threw the whole race away inside the first lap.",
+   "Half the track was wet and half was drying, and in those conditions a clean launch is worth more than raw pace. Russell's was cleaner. He took the lead into Turn One and looked gone. Then, at the final corner of the opening lap, he ran too wide over the kerb, lost the rear, speared into the inside wall and bounced back across the track. Nobody hit him, which at those closing speeds was its own small miracle, but his race was over and the safety car came out.",
+   "Verstappen inherited the lead clean, no passing required. From the restart he managed it - intermediate tyres on a drying track, Hamilton and Charles Leclerc chasing, and the grip changing under all of them lap by lap. By his own admission afterwards his start had been \"horrendous\" again; he won on Russell's mistake and his own tyre management, not on pace off the line.",
+   "The other story was McLaren colliding with itself on the final lap. Lando Norris went for Oscar Piastri at Turn Five, got alongside legitimately, Piastri held his line, the cars touched and both spun. Piastri hit the barrier and was out; Norris kept going but fell to eighth. The stewards called it a racing incident between team-mates and handed out no penalty.",
+   "The real winner of that crash was Mercedes' Kimi Antonelli, who inherited fourth from a collision he was nowhere near - on the afternoon his own team-mate, the man who had led at the first corner, scored nothing."
+  ]
+ },
+ {
+  "id": "house-fed-raises-rates",
+  "kind": "markets",
+  "title": "what does it mean when the fed raises rates",
+  "voice": "sinco",
+  "sections": [
+   "When the Federal Reserve raises rates, it is raising one number - the rate banks charge each other to borrow money overnight - and that number quietly sets the price of almost every loan in the country.",
+   "The Fed doesn't lend to you. It moves what's called the federal funds rate, and banks build their own prices on top of it. So when the Fed lifts it by a quarter of a point, credit card rates follow within weeks, car loans and business loans get dearer, and mortgage rates, which track longer-term borrowing costs, tend to climb with them.",
+   "That is the whole point, and it works through a slightly uncomfortable mechanism. The Fed raises rates when prices are rising too fast. Borrowing becomes more expensive, so people buy fewer houses and cars on credit, companies put off building the new warehouse, and spending across the economy cools. Less money chasing the same goods takes the pressure off prices. The cost is that a slower economy means slower hiring, and sometimes job losses.",
+   "It also pays savers. The same rise that makes a loan dearer makes a savings account, a money market fund or a Treasury bond pay more, which is another reason people spend less and keep more.",
+   "And it is slow. A rate change takes months, often more than a year, to work its way through to prices and jobs, which is why the Fed moves in small steps and watches. It is steering something heavy, with a long delay between turning the wheel and feeling the car move - and every rate decision is a bet about where the road will be by then."
+  ]
+ },
+ {
+  "id": "house-flight-cancellations",
+  "kind": "answers",
+  "title": "why do flights get cancelled for weather that isn't where I am",
+  "voice": "ellie",
+  "sections": [
+   "Your plane is in Denver. You're in Atlanta, the sky is clear, and the board says cancelled — and the reason is that the aircraft you were going to fly on is a physical object that has to get here, and right now it isn't moving.",
+   "Airlines don't keep spare planes sitting at airports. A single airframe might fly Denver to Atlanta to Boston and back to Atlanta in one day, and every one of those legs is scheduled on the assumption that the leg before it landed on time. That chain is called a rotation, and it's deliberately tight, because an aircraft parked at a gate earns nothing.",
+   "So a thunderstorm over Denver at six in the morning doesn't cancel one flight. It cancels the fourth flight that airframe was supposed to make, eleven hours later, in a city with perfect weather.",
+   "Then there's the second chain, and this is the one that actually does the damage. Pilots and cabin crew run on a legal clock — a hard ceiling on how many hours they can be on duty, set by the regulator, not by the airline. When a crew runs out of hours they stop, wherever they happen to be standing. They can't be asked to fly one more leg. There's no discretion in it and no arguing with it.",
+   "That's what puts a cliff edge in the middle of a delay. An hour of weather gets absorbed. Three hours of weather pushes a crew past their limit, and now the airline doesn't need a plane — it needs a plane and four rested humans in the same place at the same time, at nine at night, when nobody else is starting a shift.",
+   "Which is why the cancellation so often lands after the weather has cleared. You're watching the sky. The airline is watching a spreadsheet of where its aircraft and its crews physically are, and the moment those two things can't be made to meet, the flight is gone, whatever it looks like out of the window.",
+   "The tell is the timing. A cancellation hours before departure on a clear day is almost always a rotation problem somewhere upstream. A cancellation forty minutes before boarding, with the plane sitting right there at the gate, is usually crew — somebody timed out, and their replacement is in another state."
+  ]
+ },
+ {
+  "id": "house-passkeys",
+  "kind": "answers",
+  "title": "how do passkeys work",
+  "voice": "sinco",
+  "sections": [
+   "A passkey replaces your password with a pair of keys, and the clever part is that the website never gets the one that matters.",
+   "When you create a passkey, your phone or laptop makes two matching keys. One is public: it goes to the website, which stores it against your account. The other is private, and it never goes to the website - it stays with you, in your device's secure hardware or your encrypted password manager, locked behind your fingerprint, your face or your screen PIN.",
+   "The two are linked by a piece of mathematics with one useful property. Something signed with the private key can be checked with the public key, but the public key can't be used to work out the private one. So when you log in, the website sends your device a random challenge, a one-off string of characters. Your device asks for your face or fingerprint, signs the challenge with the private key, and sends the signature back. The site checks it against the public key it has on file, and if it matches, you're in.",
+   "Look at what that removes. There is no secret travelling over the internet to be intercepted. A hacker who breaks into the website's database finds only public keys, which are no use for logging in anywhere. And there is nothing for you to type, so there is nothing for a fake site to trick out of you - your device ties each passkey to the real website's address, and simply won't sign a challenge from a lookalike.",
+   "That last part is the one that matters most. Most stolen accounts aren't cracked. Somebody is talked into typing their password into the wrong page - and with a passkey, there is nothing to type."
+  ]
+ },
+ {
+  "id": "house-house-music",
+  "kind": "answers",
+  "title": "where did house music originate in america",
+  "voice": "ellie",
+  "sections": [
+   "A bar on the South Side of Chicago, around 1981. Frankie Knuckles is stopped at a light with a friend, sees a sign in the window that says \"we play house music\", and asks what that is. His friend tells him: it's the music you play at your club. Knuckles didn't know his own sound had a name.",
+   "The club was the Warehouse, on South Jefferson Street in the West Loop, and Knuckles had been its resident DJ since 1977, when a promoter named Robert Williams brought him in from New York to recreate the Manhattan discotheque scene in Chicago. The crowd was overwhelmingly Black and gay - people shut out of a lot of the city's other clubs - so this became their own room.",
+   "Disco had collapsed commercially around 1980, and the labels had stopped releasing new records. Knuckles had a dancefloor to feed and nothing new to feed it, so he dug into old soul, funk, gospel and jazz, re-editing tracks on reel-to-reel tape, stretching the breaks and layering them into something that had never existed as a single record. When drum machines like Roland's got cheap in the early eighties, he put that relentless four-on-the-floor pulse underneath. Disco's wreckage, gospel's voice and a machine's heartbeat - that combination is what people outside the club started calling house, after the Warehouse itself.",
+   "In 1984, Jesse Saunders and Vince Lawrence pressed what's widely considered the first house record, \"On and On\". Two years later Farley \"Jackmaster\" Funk's \"Love Can't Turn Around\" went into the British top ten, and that was the pivot: a sound built in after-hours clubs by Black, gay Chicagoans, with almost no commercial backing at home, was picked up by Europe first and sold back to America as something new."
+  ]
+ },
+ {
+  "id": "house-autoimmune",
+  "kind": "answers",
+  "title": "autoimmune",
+  "voice": "sinco",
+  "sections": [
+   "Your body kills off most of the immune cells it makes, in your bone marrow and your thymus, on purpose. It's a quality check: any immune cell that reacts to your own tissue is destroyed before it's ever released into circulation. An autoimmune disease is what happens when that check misses one.",
+   "A cell slips through with a shape that happens to match something in your own body - your joints, your skin, your thyroid. It gets out, finds a target that looks foreign to it, and calls in an attack: the same machinery that's supposed to go after a virus, aimed at you instead. Rheumatoid arthritis is that process landing on the lining of the joints. Type one diabetes is it landing on the cells in the pancreas that make insulin. Alopecia areata is it landing on hair follicles. Same mistake, different address - more than eighty diseases are this one failure showing up in different tissue.",
+   "Why the checkpoint fails in one person and not another isn't fully mapped, but the pattern that keeps showing up is a collision: genes that make the screening slightly leaky, plus something in the environment - often an infection - that stirs the immune system up at the wrong moment and gives a borderline cell its opening. That's why these conditions cluster in families without ever being simply inherited.",
+   "Treatment follows directly from the mechanism, because you can't go back and fix a check that failed years ago - so instead you turn the volume down on the attack itself. Steroids blunt inflammation broadly. Newer biologic drugs are narrower: each blocks one specific signal the misfiring cells use to recruit backup. Which is why a drug that transforms rheumatoid arthritis can do nothing for lupus - they're disarming different messengers in different misdirected attacks."
+  ]
+ }
+]

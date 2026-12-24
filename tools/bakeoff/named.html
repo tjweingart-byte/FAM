@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice comparison</title>
+<meta name="claude:search" content="A page of short recordings grouped by script, each labelled with the voice that read it, for comparing voices by ear.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b2b26);--ink:light-dark(#10231f,#f3f7ee);--dim:light-dark(#4b5f59,#a9beb6);--line:light-dark(#d5dfda,#28493f);--top:#00463c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Inter Tight",Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--top);color:#fff;padding:36px max(5vw,16px)}h1{margin:0;font-size:36px;line-height:1.05}
+header p{max-width:62ch;margin:12px 0 0;color:#e6f5c8}
+main{max-width:900px;margin:auto;padding:12px max(5vw,16px) 60px}
+h2{font-size:21px;line-height:1.25;margin:34px 0 6px}
+.clip{padding:12px 0;border-top:1px solid var(--line)}.clip b{display:block}.clip span{color:var(--dim);font-size:15px;overflow-wrap:anywhere}
+audio{width:100%;margin-top:8px;height:44px}
+</style></head><body><header><h1 id="t"></h1><p id="i"></p></header><main id="m"></main>
+<script>{
+const D=/*DATA*/null,el=(n,t,p)=>{const e=document.createElement(n);if(t)e.textContent=t;p.append(e);return e};
+document.title=D.title;t.textContent=D.title;i.textContent=D.intro;
+for(const g of D.groups){el('h2',g.title,m);for(const c of g.clips){const d=el('div','',m);d.className='clip';el('b',c.label,d);
+if(c.about)el('span',c.about,d);const a=el('audio','',d);a.controls=true;a.preload='none';a.src=c.src;a.setAttribute('aria-label',c.label+', '+g.title)}}
+m.addEventListener('play',e=>{for(const a of m.querySelectorAll('audio'))if(a!==e.target)a.pause()},true);
+}</script></body></html>

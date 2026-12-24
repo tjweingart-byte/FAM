@@ -528,7 +528,7 @@ async def take_recording(audio: bytes, rights: dict, **asked) -> dict:
 #: How much quicker the recording a voice copies is played to it on /admin's
 #: Pace card. The voice takes on only part of it (§984).
 QUICKER_RECORDING = 1.25
-#: /admin's Pace card (§984, §985): one reading, five paces. Each is `(its
+#: /admin's Pace card (§984, §993): one reading, five paces. Each is `(its
 #: speed as voiced, or None for the voice's own, times that, trimmed pauses or
 #: None for the setting, a quicker recording)`. "now" is what listeners hear.
 PACES = {

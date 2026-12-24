@@ -2799,7 +2799,7 @@ class Settings:
     # trimmed to its speech, levelled and faded, and the two numbers below are
     # what is heard, to 0.05 s: `SEAM_GAP` between takes in a section,
     # `SEAM_SECTION_GAP` before a new one (`SECTION_GAP` is then not read).
-    # On since the owner heard shorter pauses at 1x (§985, 2026-12-24); 0 is
+    # On since the owner heard shorter pauses at 1x (§993, 2026-12-24); 0 is
     # the old joins.
     voice_seams: bool = field(
         default_factory=lambda: os.environ.get("VOICE_SEAMS", "1")
@@ -2879,6 +2879,16 @@ class Settings:
         "SUPERVISOR_SCREEN_TIMEOUT_SECONDS", 20.0)
     supervisor_screen_max_tokens: int = _env_int("SUPERVISOR_SCREEN_MAX_TOKENS", 2000)
     supervisor_max_tokens: int = _env_int("SUPERVISOR_MAX_TOKENS", 500)
+    # **Mclovin reads the finished script** (§990, `agents/supervisor_facts.py`):
+    # one call against the packets, ahead of the tap only, then the writer's
+    # rewrite. Off; and on does nothing under a `mclovin.md` that does not
+    # let a model read a whole script (v4, signed 2026-12-23, does: §991).
+    supervisor_fact_check: bool = field(
+        default_factory=lambda: os.environ.get("SUPERVISOR_FACT_CHECK", "0")
+        not in ("0", "false", "False", ""))
+    supervisor_facts_timeout_seconds: float = _env_float(
+        "SUPERVISOR_FACTS_TIMEOUT_SECONDS", 60.0)
+    supervisor_facts_max_tokens: int = _env_int("SUPERVISOR_FACTS_MAX_TOKENS", 4000)
     # **Mclovin's sentence checks** (§435): which ones send a failing
     # sentence back to the writer; the rest only count. A check joins this
     # list once the planted-mistake eval passes it (§440,
