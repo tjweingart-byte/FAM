@@ -27,6 +27,7 @@ import episode_length as L
 CODES = ("frame_sentences", "frame_words", "body_room", "paragraph_sentences",
          "lede_lost", "close_lost", "repeat", "long_sentence",
          "unterminated_end", "close_question", "recap", "residue")
+#: With `WRITE_FOR_EAR` on, `ear_rules.CODES` follow these (§980).
 
 #: A recap or a summary at the end ([speak-from-inside]); the same words
 #: `episode_quality` has always counted.
@@ -162,6 +163,12 @@ def _check(script: Script, kind: str) -> list:
             sentence))
     found.extend(_ending(script))
     found.extend(_residue(script))
+    import ear_rules
+
+    if ear_rules.on():
+        # Rhythm, figures and marks for the voice (§980), counted here so
+        # every surface counts them the same way.
+        found.extend(Violation(*broken) for broken in ear_rules.check(script))
     return found
 
 

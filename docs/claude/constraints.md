@@ -10,6 +10,7 @@
 ## Constraints that are settled — do not undo without discussing
 
 <!-- rule:no-audio-files -->
+> **Current (PROBLEMS.md §983):** `AUDIO_OPUS_MODE=clear` packs with libopus's `lowdelay` mode instead of `voip`, which gives back 4 to 8 kHz 3 to 7 dB quieter; same bitrate, 8 to 21% more bytes. The default since the owner heard both; kept episodes stay as packed. `VOICE_FINISH` (on; 0 is the way back) finishes every clip before it is streamed or kept, so a tap and its replay sound alike.
 > **Current (PROBLEMS.md §294):** a player that cannot decode an Opus stream
 > but can decode a whole Ogg Opus file (`decodeAudioData`, Safari mostly -
 > probed once with 0.1 s of silence) asks `fmt=pcm&link=1` and is handed the
@@ -160,6 +161,7 @@
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
 <!-- rule:section-gap -->
+> **Current (PROBLEMS.md §980):** the section start never reached the voice from the real writer: the last gate before the pipeline (`script_generator._gate`) dropped the mark, so `SECTION_GAP` has not been heard on any episode. It is handed on with `VOICE_SEAMS=1` or `VOICE_CHUNKING=thought`; with neither, today's sound (0.12 s everywhere) stands until the owner has heard the change.
 > **Current (PROBLEMS.md §976):** with `VOICE_SEAMS=1` (off until the owner has heard it) the gaps are what is *heard*: every clip is trimmed, levelled and faded (`seams.py`), then `SEAM_GAP` 0.30 s inside a section, `SEAM_SECTION_GAP` 0.50 s before a new one, 1.5 s after the last word. `SECTION_GAP` is not read. Section starts are stored with a script now (`cache.sections`), and used only with this or `VOICE_CHUNKING=thought`.
 > **Current (PROBLEMS.md §975):** with `VOICE_CHUNKING=thought` (off until the owner has compared them) a section is what one call to the voice holds, or takes of 200-350 characters when it is long. It still never crosses a section start, and on a tap the first sentence still goes alone so the first sound is no later.
 - **The structure is heard** *(PROBLEMS.md §931, Phase 5 of
@@ -236,6 +238,10 @@
      (`rule:no-filler`): it is the rest of the same piece, from the same
      material, and nothing plays until it is written.
 <!-- rule:structured-scripts -->
+> **Current (PROBLEMS.md §980):** `WRITE_FOR_EAR` (on since §981) lays `structure_for_ear`
+> over `structure`: the same words in each part and the same cap, in more and
+> shorter sentences (24 words at most), because a sentence past its part's
+> count is not spoken.
 > **Current (PROBLEMS.md §903):** the floor is now enforced, not only reported: see `rule:cutoff-guards`.
 - **A browse episode is a lede, a nut graf, a body and a close, under a hard
   cap held in code** *(PROBLEMS.md §882, the owner, 2026-12-11: "Concise first,
@@ -680,6 +686,8 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §980):** "Trail" in the Portland Trail Blazers is a name, never who is ahead.
+
 > **Current (PROBLEMS.md §952, the owner 12.17: "Each kept score should be attached to the time of the game"):** a live score is handed to the writer, and kept, in one sentence with its moment of the game (`balldontlie_scores.game_time`: "at halftime", "at the end of the 3rd quarter", "with 5:21 left in the 2nd quarter"), read from the provider's fields only; a word in the clock field ("Half") is a break, never time left. The board's quarter implies its half and halftime the first half (`score_guard._halves_of`), so a halftime score is never said in the second half.
 
 > **Current (PROBLEMS.md §946, the branch review):** a trailing "with" is no record word; a decided game is never a perfect tense or a look ahead; a source's score belongs to its own clause; a past lead is never history on a board not final or about a board side by any name; on a question about tonight or now no report makes a period or lead history; a competition, linking word or possessive day is no side, and a sentence naming a side of another game is that game's.

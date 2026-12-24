@@ -9,6 +9,12 @@ Labels: **code** (read here), **measured** (a real run or bill, with its §),
 UTC, 18 hours after it started), **estimate**, **owed** (needs production's
 database or the owner). Nobody listened to anything for this.
 
+> **Since then, on `Main` (24 December):** scripts are written for the ear, on
+> (§980, §981); every episode is finished to -16 LUFS and packed clearer, on
+> (§983); a new voice's recording can be tried on /admin (§982). So "nothing
+> measures or sets LUFS" and D7 below are as they were on 22 December. The trials
+> on this branch (§988, §989, §992) were run on the writing before that.
+
 ## What the plan did not know
 
 1. **There is no Resemble service to lose.** FAM runs the open Chatterbox model

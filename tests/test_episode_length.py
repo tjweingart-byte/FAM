@@ -218,6 +218,7 @@ def test_numbers_per_sentence_is_a_warning_only():
 
 
 # -- search and Go Deeper are untouched ---------------------------------------
+@pytest.mark.before_ear
 def test_search_and_go_deeper_prompts_are_byte_identical():
     from tests import legacy_prompts
 

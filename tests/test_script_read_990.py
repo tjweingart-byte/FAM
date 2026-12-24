@@ -16,6 +16,10 @@ import script_generator as sg
 from agents import models, names, rulebooks
 from agents import supervisor_facts as facts
 
+#: The scripts here break the ear rules (§980), which would ask for the
+#: structure's own revision before the read; the two together are tested below.
+pytestmark = pytest.mark.before_ear
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BOOK = ROOT / "docs" / "agent_rules" / "mclovin.md"
 
@@ -384,6 +388,35 @@ def test_a_sentence_that_leans_on_one_left_out_goes_with_it(monkeypatch, on):
     kept, dropped = facts.leave_out(said, [(case, _note())], lines)
     assert dropped == 2 and "Philadelphia is 11-4." in kept
     assert not any("that case" in s for s in kept)
+
+
+def test_a_rule_of_rhythm_never_costs_a_true_sentence(monkeypatch, on):
+    """As production writes since §981: its one structure revision first, then
+    the read. The rewrite says only what the packets hold and breaks one more
+    rule of rhythm; it was thrown away for that, and the mistake stayed."""
+    import ear_rules
+
+    true = "They have 2 games left and are 4 games clear of last place."
+    fixed = dict(DOC, body=[DOC["body"][0],
+                            f"Saquon Barkley ran for 112 yards and a touchdown. {true}"])
+    monkeypatch.setattr("agents.supervisor_checks.Checker.check",
+                        lambda *_a, **_k: NS(failing=False))
+    with ear_rules.using(True):
+        out, notes, _, wrote = _settle(monkeypatch, [[_note()], []], [DOC, fixed])
+    assert len(wrote) == 2 and true in out and FALSE not in out
+    record = notes.length
+    assert record["facts"]["outcome"] == "rewritten" and "refused" not in record["facts"]
+    assert len(record["facts_revision"]["left"]) > len(record["violations"]), "still counted"
+    assert record["revision"]["left"] == record["violations"], "and the first one's record kept"
+
+
+def test_a_section_whose_first_sentence_goes_still_opens():
+    from script_generator import SectionStart, starts_section
+
+    said = ["Lede.", SectionStart("Wrong."), "Right.", "Close."]
+    kept, dropped = facts.leave_out(said, [(facts.Line(1, "body", 0, "Wrong."), _note())])
+    assert (kept, dropped) == (["Lede.", "Right.", "Close."], 1)
+    assert [starts_section(s) for s in kept] == [False, True, False]
 
 
 def test_why_a_rewrite_was_refused_is_kept(monkeypatch, on):

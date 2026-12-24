@@ -10,8 +10,13 @@ import re
 import sys
 from types import SimpleNamespace as NS
 
+import pytest
+
 import episode_length as L
 import script_generator as sg
+
+#: The trial was run on the writing as it was before §981.
+pytestmark = pytest.mark.before_ear
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 

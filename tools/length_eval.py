@@ -9,6 +9,7 @@ Phase 7). Not production code; spends the owner's key, so it runs from the
     python tools/length_eval.py --arms search --only 1   # one search, 3 lengths + Go Deeper
     python tools/length_eval.py --arms names          # the six hard names
     python tools/length_eval.py --arms all            # browse, search and names
+    python tools/length_eval.py --arms ear            # ten episodes, now and for the ear
 
 The search arm (§948) writes each of `SEARCH_TOPICS` as a search at 1, 1.5
 and 3 minutes, and after the 1-minute one the Go Deeper its own `<<NEXT:>>`
@@ -16,6 +17,10 @@ names, reading it as its parent. The names arm writes `HARD_NAMES`. Both
 report the contract's codes, voice and marker residue, whether the close was
 said last, and for a hard name whether its SAY line was learned and never
 voiced. `--only` and `--skip` count questions in whichever arms run.
+
+The ear arm (§980, voice quality plan, Packet 6) writes each of `EAR_TOPICS`
+twice from one retrieval, as today and with `WRITE_FOR_EAR` on, and says which
+of the rules code can count each version broke. It is not part of `all`.
 
 For each topic the brief and the evidence are prepared **once**, then the
 episode is written twice from that same retrieval: legacy (the fixed minute
@@ -39,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import dataclasses
 import json
 import re
@@ -109,6 +115,24 @@ HARD_NAMES = (
     ("Wojciechowska", "Why is Wojciechowska in the news"),
     ("Khan Younis", "What is happening in Khan Younis"),
 )
+
+#: The ear arm (§980): ten episodes a listener would get, seven written ahead
+#: and three searched, across sport, money, the world, technology and a
+#: question that does not move. (kind, question); edit freely.
+EAR_TOPICS = (
+    ("dailyfam", "What's new with the Philadelphia Eagles"),
+    ("trending", "The biggest world news story today: what is happening and why it matters"),
+    ("search", "Why did the Federal Reserve hold rates this week"),
+    ("myfam", "What's new with Nvidia this week"),
+    ("dailyfam", "What's new in Formula 1"),
+    ("search", "how did the Apollo 13 crew get home"),
+    ("startup", "What is new in space exploration this week"),
+    ("push", "What happened with oil prices today"),
+    ("search", "Why are egg prices so high"),
+    ("myfam", "What's new with the Boston Celtics"),
+)
+#: The rules the plan asks to pass on all ten, by its numbers.
+EAR_MUST_PASS = (1, 2, 3, 9)
 
 #: The contract's codes that mean the close was not the last thing said.
 _CLOSE_CODES = {"close_lost", "close_question", "recap", "unterminated_end"}
@@ -185,6 +209,152 @@ async def search_one(gen, question: str, minutes: float, name: str = "") -> dict
                             "write_seconds": round(d_seconds, 1),
                             **checks(d_said, d_notes)}
     return row
+
+
+def by_part(sentences):
+    """What was spoken as `episode_contract` reads it: its parts from where
+    each section starts (§931) - the first the lede, the second the nut graf,
+    the last the close. Fewer than three: the parts are not known."""
+    import episode_contract
+    from script_generator import starts_section
+
+    groups: list = []
+    for sentence in sentences:
+        if not groups or starts_section(sentence):
+            groups.append([])
+        groups[-1].append(str(sentence))
+    if len(groups) < 3:
+        return episode_contract.from_sentences(sentences)
+    return episode_contract.Script(lede=groups[0], nut_graf=groups[1],
+                                   body=groups[2:-1], close=groups[-1])
+
+
+@contextlib.contextmanager
+def _sections_kept():
+    """Where each part starts, kept as the writer hands sentences on
+    (`script_generator._gate`): nothing is voiced here, and without it the
+    parts, and so the short sentence each needs, could not be checked."""
+    import script_generator
+
+    before = script_generator.settings
+    script_generator.settings = dataclasses.replace(before, voice_seams=True)
+    try:
+        yield
+    finally:
+        script_generator.settings = before
+
+
+async def ear_one(gen, kind: str, question: str) -> dict:
+    """One episode written twice from one retrieval (§980): `now`, as
+    production writes it, and `ear`, with `WRITE_FOR_EAR` on. A browse kind is
+    written as an edition writes it, its one revision included; a search as a
+    tap writes it, with none."""
+    import ear_rules
+    import episode_length as L
+    import prefetch
+    from config import BROWSE_MINUTES
+    from script_generator import ScriptNotes, plan_episode, settle_length
+
+    browse = kind != "search"
+    base = plan_episode(question, BROWSE_MINUTES)
+    shared = ScriptNotes()
+    shared.ahead = browse
+    prepared = await gen.prepare(base, shared)
+    if browse:
+        # As `one` does: the arm production writes.
+        prepared = dataclasses.replace(
+            prepared, length_mode="content_driven", length_kind=kind,
+            structured=L.structured_output(kind), target_seconds=L.valve_seconds(kind))
+        prepared = await gen._with_length(prepared, shared)
+    row: dict = {"arm": "ear", "kind": kind, "question": question,
+                 "prepare_dollars": round(float(prefetch._dollars(shared) or 0.0), 4)}
+    for name, switched in (("now", False), ("ear", True)):
+        notes = ScriptNotes()
+        notes.ahead = notes.edition = browse
+        with ear_rules.using(switched), _sections_kept():
+            started = time.monotonic()
+            said = [s async for s in gen.stream_prepared(prepared, notes)]
+            if browse:
+                said = await settle_length(gen, prepared, notes, said)
+            seconds = time.monotonic() - started
+        script = by_part(said)
+        words = L.count_words(" ".join(str(s) for s in said))
+        record = notes.length if isinstance(notes.length, dict) else {}
+        row[name] = {"script": [str(s) for s in said],
+                     "parts": [[str(s) for s in p] for _n, p in ear_rules.parts(script)],
+                     "words": words, "estimated_sec": L.estimated_seconds(words),
+                     "ear": ear_rules.measure(script),
+                     "contract": _contract(said),
+                     "removed": len(checked_sentences(notes)),
+                     "revised": bool(record.get("revised")),
+                     "asked_to_revise": len(record.get("violations") or ()),
+                     "revision_rejected": record.get("revision_rejected"),
+                     "revision": record.get("revision"),
+                     "trimmed": bool((record.get("structure") or {}).get("trimmed")),
+                     "write_seconds": round(seconds, 1),
+                     "dollars": round(float(prefetch._dollars(notes) or 0.0), 4)}
+    return row
+
+
+def checked_sentences(notes) -> list:
+    """What the score check removed or altered in this script (S5)."""
+    return [dict(d) for d in getattr(notes, "score_check", ()) or ()]
+
+
+def ear_report(rows: list) -> list:
+    """The ear arm: the plan's acceptance, then each pair to read."""
+    import ear_rules
+    import episode_length as L
+
+    done = [r for r in rows if "ear" in r]
+    out = ["## Written for the ear (§980)", ""]
+    if not done:
+        return out + [f"Failed: {r['question']}: {r.get('error')}" for r in rows] + [""]
+    cap = L.structure("myfam").hard_cap_seconds
+    out += ["| | now | for the ear |", "|---|---|---|"]
+
+    def both(label, value):
+        out.append(f"| {label} | {value('now')} | {value('ear')} |")
+
+    def mean(arm, read):
+        return statistics.mean(read(r[arm]) for r in done)
+
+    n = len(done)
+    both("words a sentence, on average", lambda a: f"{mean(a, lambda x: x['ear'].get('average', 0)):.1f}")
+    both(f"sentences over {ear_rules.MAX_WORDS} words",
+         lambda a: sum(r[a]["ear"].get("over_limit", 0) for r in done))
+    for number in sorted(set(ear_rules.RULES.values())):
+        both(f"rule {number} held" + (" (must be all)" if number in EAR_MUST_PASS else ""),
+             lambda a, k=number: f"{sum(k not in r[a]['ear'].get('broken_rules', ()) for r in done)} of {n}")
+    both(f"choppy: under {ear_rules.CHOPPY_WORDS} words a sentence",
+         lambda a: f"{sum(r[a]['ear']['average'] < ear_rules.CHOPPY_WORDS for r in done)} of {n}")
+    both("parts known (else rule 1's short sentence is unchecked)",
+         lambda a: f"{sum(r[a]['ear'].get('parts_without_a_short_one') is not None for r in done)} of {n}")
+    both("seconds: median (longest)", lambda a: f"{statistics.median(r[a]['estimated_sec'] for r in done):.0f} "
+         f"({max(r[a]['estimated_sec'] for r in done):.0f})")
+    both(f"over {cap:g} seconds", lambda a: sum(r[a]["estimated_sec"] > cap for r in done))
+    both("words", lambda a: f"{mean(a, lambda x: x['words']):.0f}")
+    both("needed a rewrite", lambda a: sum(r[a]["asked_to_revise"] > 0 for r in done))
+    both("rewritten / trimmed", lambda a: f"{sum(r[a]['revised'] for r in done)} / "
+         f"{sum(r[a]['trimmed'] for r in done)}")
+    both("sentences the score check touched", lambda a: sum(r[a]["removed"] for r in done))
+    both("dollars", lambda a: f"{sum(r[a]['dollars'] for r in done):.3f}")
+    out += ["", f"Research and planning, shared: ${sum(r['prepare_dollars'] for r in done):.3f} "
+            "of model calls, web searches not counted.", ""]
+    for r in rows:
+        out += [f"### {r['question']} ({r.get('kind')})", ""]
+        if "ear" not in r:
+            out += [f"Failed: {r.get('error')}", ""]
+            continue
+        for arm, title in (("now", "As now"), ("ear", "For the ear")):
+            x = r[arm]
+            out += [f"**{title}** - {x['words']} words, ~{x['estimated_sec']}s; broke rules "
+                    f"{x['ear'].get('broken_rules') or 'none'}; {x['ear']}", ""]
+            if x["asked_to_revise"]:
+                out += [f"Rewrite {'kept' if x['revised'] else 'refused'}: "
+                        f"{x['asked_to_revise']} breaks before; {x['revision']}", ""]
+            out += [" ".join(part) + "\n" for part in x["parts"]]
+    return out
 
 
 def search_report(rows: list) -> list:
@@ -498,11 +668,12 @@ async def main() -> int:
     parser.add_argument("--arms", default="browse",
                         help="browse (the default), search (search and Go Deeper "
                              "at 1, 1.5 and 3 minutes), names (the hard names), "
-                             "or several, comma-separated, or all (§948)")
+                             "or several, comma-separated, or all (§948); or ear, "
+                             "ten episodes as now and for the ear (§980)")
     args = parser.parse_args()
     arms = {"browse", "search", "names"} if args.arms == "all" else \
         {a.strip() for a in args.arms.split(",") if a.strip()}
-    if not arms <= {"browse", "search", "names"}:
+    if not arms <= {"browse", "search", "names", "ear"}:
         parser.error(f"unknown arm in {args.arms!r}")
     topics = topics_from(args.topics) if args.topics else list(TOPICS)
     if args.skip:
@@ -541,6 +712,16 @@ async def main() -> int:
             except Exception as exc:  # noqa: BLE001
                 searches.append({"arm": "names", "question": question, "minutes": 1.5,
                                  "error": f"{type(exc).__name__}: {exc}"})
+    ears = []
+    if "ear" in arms:
+        asked = list(EAR_TOPICS)[args.skip:]
+        for kind, question in asked[:args.only] if args.only else asked:
+            print(f"... ear {kind}: {question}", flush=True)
+            try:
+                ears.append(await ear_one(gen, kind, question))
+            except Exception as exc:  # noqa: BLE001
+                ears.append({"arm": "ear", "kind": kind, "question": question,
+                             "error": f"{type(exc).__name__}: {exc}"})
     if "browse" not in arms:
         topics = []
     for kind, expect, question in topics:
@@ -554,13 +735,16 @@ async def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     # The rows first: what was paid for is kept even if the report fails.
     (out.with_suffix(".json")).write_text(json.dumps(
-        {"browse": rows, "search": searches} if searches else rows, indent=1, default=str))
+        {"browse": rows, "search": searches, "ear": ears} if searches or ears else rows,
+        indent=1, default=str))
     # In a thread: the regression check renders prompts with its own
     # `asyncio.run`, which cannot run inside this loop.
     text = await asyncio.to_thread(report, rows, {q: e for _k, e, q in topics}) \
         if rows else "# Length evaluation\n\n"
     if searches:
         text += "\n".join(search_report(searches)) + "\n"
+    if ears:
+        text += "\n".join(ear_report(ears)) + "\n"
     out.write_text(text)
     print(text)
     print(f"wrote {out}")

@@ -1,0 +1,19 @@
+{
+ "query": "how did max verstappen do in the singapore sprint",
+ "script": {
+  "angle": "Verstappen won a race he had lost at the first corner, because the man who beat him crashed.",
+  "lede": "Max Verstappen won the Singapore sprint on Saturday, October 10, and beat Lewis Hamilton by 2.5 seconds. He started on pole. He was beaten off the line anyway.",
+  "nut_graf": "The driver who beat him, George Russell, threw the whole race away inside the first lap. That decided it.",
+  "body_points": [
+   "Russell's crash",
+   "the drying track",
+   "McLaren's collision"
+  ],
+  "body": [
+   "At the last corner of the opening lap he ran too wide over the kerb, lost the rear and hit the inside wall. The car bounced back across the track. Nobody hit him.",
+   "Verstappen inherited the lead and managed it on intermediate tyres, with the grip changing every lap. By his own account his start had been \"horrendous\".",
+   "On the final lap Lando Norris went for his own team-mate, Oscar Piastri, the cars touched, and both of them spun. Piastri was out. Norris fell to eighth, and the stewards penalised nobody."
+  ],
+  "close": "The man who gained was Kimi Antonelli of Mercedes. He was nowhere near the crash. It gave him fourth."
+ }
+}

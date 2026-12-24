@@ -8,6 +8,7 @@ effort buys.
 """
 from __future__ import annotations
 
+import pytest
 import dataclasses
 import importlib.util
 import os
@@ -82,6 +83,7 @@ def _adopt(monkeypatch, tool):
     return query, pairs
 
 
+@pytest.mark.before_ear
 def test_the_arms_that_measured_what_the_adoption_bought(monkeypatch):
     tool = _eval()
     assert {"none_unpaired", "none_before_625"} <= set(tool.ARMS)
@@ -144,6 +146,7 @@ def test_a_comparison_is_paired_and_leaves_out_what_it_should(tmp_path):
 
 
 # ------------------------------------------------------------------ §633
+@pytest.mark.before_ear
 def test_candidates_can_be_measured_without_adopting_them(monkeypatch):
     import dataclasses
 

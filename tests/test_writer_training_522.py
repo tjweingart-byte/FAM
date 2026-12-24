@@ -171,6 +171,7 @@ def test_a_pair_round_trips_and_the_writer_reads_it(monkeypatch):
     assert sg.teaching_pair_block() == ""
 
 
+@pytest.mark.before_ear
 def test_with_no_pairs_the_instructions_are_unchanged():
     assert sg.TEACHING_PAIRS == [] or all(sg.TEACHING_PAIRS)
     if not sg.TEACHING_PAIRS:

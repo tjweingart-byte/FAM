@@ -58679,6 +58679,328 @@ worker's half has run only against a stand-in for the model, and
 the 20-episode acceptance run needs production. In 7 of the 90 takes a
 recogniser heard one word as another; whether the voice slurred it is for the ear.
 
+## 979. The settings, heard again with longer takes: Packet 5 of the voice plan (2026-12-22)
+
+The owner: "Start Packet 5". Packet 4 went to `Main` as pull request 572.
+
+0.7 / 0.35 was chosen (§854) while most sentences were voiced alone. With takes
+a thought long the best setting might be another, and the plan expected a calmer
+one to be steadier.
+
+**Built:** /admin's "How much feeling" offers the plan's five settings (0.6 / 0.4
+is new, "Between the two"), its three passages in one press (the Suez Canal is
+new here, word for word what `tools/voice_takes.py` says), and a tick for even
+gaps and re-reading, on whatever the server is set to. Each take shows how many
+of its readings matched in pitch and pace, how far the furthest was, and the
+pitch range; a table adds them up per setting. They are of the first readings as
+the voice made them: after retakes and levelling every setting looks alike.
+
+**Also corrected there:** a trial joined its clips with no pause at all, though
+the card said a take is made as an episode is. It now has an episode's pauses,
+so a trial runs a little longer and its words a minute a little lower.
+
+**Measured** (100 takes, two draws, built-in voice):
+
+| Setting (exaggeration / cfg weight) | Within 1.5 semitones | Average distance | Within 10% pace | Pitch range |
+|---|---|---|---|---|
+| 0.5 / 0.5 (the old neutral) | 56% | 1.26 | 89% | 17.0 |
+| 0.6 / 0.4 | 67% | 0.99 | 100% | 16.6 |
+| 0.65 / 0.4 | 84% | 1.04 | 100% | 16.5 |
+| **0.7 / 0.35 (today)** | 78% | 1.07 | 91% | 16.6 |
+| 0.75 / 0.3 (Lively) | 79% | 0.98 | 88% | 16.6 |
+
+No setting differs from today by more than chance would give (95% intervals:
+about 0.6 semitones either way on distance, 1 on range). The plan's expectation
+is not supported. Recommended: stay at 0.7 / 0.35, `VOICE_REGISTER` off. Nothing
+a listener hears was changed.
+
+Tests: `tests/test_voice_settings_979.py` (9).
+
+**Not verified here:** nobody has heard any of it. FAM's own voices were not
+used, and a recording can matter more than a setting. Twenty takes a setting
+cannot show a small difference. The new seed on the trial's request has run only
+against a stand-in for the worker.
+
+## 980. Written for the ear: the voice quality plan, Packet 6 (2026-12-23)
+
+The voice takes its rhythm from the words. The plan gives ten rules for them
+and asks for the measurable ones to be held in code. Built behind
+`WRITE_FOR_EAR`, off: prompts, limits and checks are byte for byte as before.
+
+- **`ear_rules.py`**: the numbers, the note the writer reads, and what code
+  counts - average 14 words, none over 24, a sentence of six or fewer in every
+  part, never three over 14 in a row, one figure to a sentence and two to a
+  chunk, one question, no dash, semicolon or bracket, no label.
+- **The prompt**: the note joins the house rules. Where they already said
+  something else ("two or three sentences", "one or two numbers", "vary your
+  sentence lengths") that is replaced, not argued with.
+- **`structure_for_ear`** (`episode_length_config.json`): the same words in each
+  part, in more sentences. Without it the fix defeats itself: the reader does
+  not speak a sentence past its part's count, so a lede split in three lost the
+  third.
+- **`examples/ear/`**: seven prose and three structured, from the house
+  examples' own facts, begun from the tuning page's rewrites. The first drafts
+  averaged 8 to 9 words and read as staccato; they were joined up to 10 to 12.
+  A test holds each to the rules, and to no figure its original lacks.
+- **The contract** counts them (`episode_contract`), so the one revision an
+  episode made ahead already gets is asked to fix them - by splitting, in no
+  more words, never dropping a fact the story needs. At a tap they are counted
+  and nothing else.
+- **`tools/length_eval.py --arms ear`**: ten episodes, each written both ways
+  from one retrieval, with the rules, length, revisions and cost side by side.
+
+**Measured, for nothing**, on 126 real scripts in earlier runs' logs: 15 to 16
+words a sentence (the plan said about 17); 107 of 126 break the length rule, 61
+have three long sentences running, 90 crowd their figures. The browse writer
+says something of six words or fewer 0.4 times an episode.
+
+**Risk.** §629: short-sentence pairs in the instructions were marked lower for
+storytelling. This may do the same, which is why it is off.
+
+**Found on the way: the section pause (§931) has never been heard.** Every
+sentence leaves the writer through `script_generator._gate` (§918), which made
+each a plain `str`, so the `SectionStart` mark was gone before the pipeline saw
+it. The tests of §931, §975 and §976 fed the pipeline marked sentences by hand
+and passed. So on a new episode no section got its 0.35 s, none was stored for a
+replay, and `VOICE_CHUNKING=thought` and `VOICE_SEAMS` would have had no
+sections to work with. The gate now hands the mark on **with either of those
+two on**. Without them today's sound is unchanged: adding a pause is audible,
+and the plan has those heard first.
+
+**The first ten, written both ways (2026-12-23, run 51239829745, $0.117 of
+model calls, web searches not counted): the acceptance is not met.**
+
+| | now | for the ear |
+|---|---|---|
+| words a sentence | 15.7 | 12.8 |
+| sentences over 24 words | 10 | 4 |
+| rule 1 held | 0 of 10 | 2 of 10 |
+| rule 2 held | 5 of 10 | 7 of 10 |
+| rule 3 held | 5 of 10 | 7 of 10 |
+| rule 9 held | 10 of 10 | 10 of 10 |
+| median seconds (longest) | 78 (88) | 81 (89) |
+
+Rule 1 fails nearly always for one reason: a part with no sentence of six words
+or fewer. Two scripts also averaged over 14 (14.6, 14.9), and three had a
+sentence past 24 words (Apollo 13 had two). Read, not only counted: some of the
+short sentences written to order say nothing ("It was a clean, final answer.",
+"Not a rescue."). Only two of the browse scripts were rewritten though most
+broke a rule, and the record did not say why the others were refused.
+
+Changed, and **not yet run**: the two rules kept least are said again beside
+the parts they bind (`ear_rules.reminder`), with a short sentence to come from
+the material and never be a comment on it; the one rewrite made ahead has
+6,000 tokens and the writer's own effort when the switch is on, where 2,000 at
+the model's default was shared by its thinking and the script (that the limit
+is what refused them is a guess); and a refused rewrite now records how it
+stopped and what it still broke (`length["revision"]`).
+
+Seen, not changed: the score check took the Celtics' whole opening out of the
+new version ("have won nine straight games, and they host the Portland Trail
+Blazers") as a claim about who is ahead in a game not yet played, so it opens
+on "Their last game". It is the existing check and today's writing can lose a
+lede the same way. (The cause was found in the second ten, below.)
+
+**The second ten, with those changes (run 51407968146, $0.121 of model calls,
+web searches not counted): closer, still not met.** Fresh research, so its
+"now" column is not the first run's.
+
+| | now | for the ear |
+|---|---|---|
+| words a sentence | 15.8 | 10.3 |
+| sentences over 24 words | 9 | 1 |
+| rule 1 held | 0 of 10 | 6 of 10 |
+| rule 2 held | 4 of 10 | 10 of 10 |
+| rule 3 held | 3 of 10 | 8 of 10 |
+| rule 9 held | 10 of 10 | 10 of 10 |
+| median seconds (longest) | 70 (105) | 70 (88) |
+
+- Written ahead: 6 of 7 keep rules 1, 2, 3 and 9, every one of the seven after
+  its one rewrite. On a tap: 0 of 3, because a tap has no rewrite.
+- Read, not only counted: the six that pass average 9.0 words a sentence, under
+  the 10 to 12 of the house examples, and it shows. "Vasseur is gone.", "Their
+  season goes on.", "So every repair is slow." are there for the rule. Rule 1
+  asks for a short sentence in *every* part, and that is what makes them.
+  Asked of the episode instead, 8 of these 10 would pass. That is the plan's
+  rule, so it is the owner's to change.
+- The guess about the limit was right, and today's writing has it too: the
+  "now" Nvidia rewrite stopped at `max_tokens` with nothing usable, so a broken
+  script was kept. The larger limit applies only with the switch on.
+
+**"Trail" is a name.** The score check read the verb in "the Portland Trail
+Blazers" and took out sentences naming them as a claim about who is ahead: both
+Celtics episodes lost their opening in this run, and one in the first. Fixed in
+`score_guard` for live episodes too; "the Celtics trail the Trail Blazers" is
+still held.
+
+**The owner, 12.23: "Keep one per part".** The rule stands as the plan has it.
+Changed within it, and run below: a search is told of the short sentence in
+the line that describes each part, not only as a general rule (0 of 6 searches
+kept it); one a part is said to be enough, carrying a fact not already said,
+with the other sentences at 10 to 18 words and joined; the rewrite splits only
+what it is told broke a rule and leaves the rest as it is. The report counts
+scripts under 10 words a sentence as choppy (`ear_rules.CHOPPY_WORDS`), which
+is reported and never a rule.
+
+**The third ten (run 51420666096, $0.136 of model calls, web searches not
+counted): fewer keep every rule, and it reads better.**
+
+| | now | for the ear |
+|---|---|---|
+| words a sentence | 17.8 | 11.5 |
+| sentences over 24 words | 18 | 1 |
+| rule 1 held | 0 of 10 | 4 of 10 |
+| rule 2 held | 4 of 10 | 9 of 10 |
+| rule 3 held | 5 of 10 | 9 of 10 |
+| rule 9 held | 10 of 10 | 10 of 10 |
+| choppy (under 10 words a sentence) | 0 of 10 | 1 of 10 |
+| median seconds (longest) | 76 (94) | 76 (97) |
+
+- 4 of the 7 written ahead keep all four rules; again none of the 3 searches.
+  All six failures miss a short sentence in the opening, the second part or the
+  close; nearly everything else holds.
+- Three rounds: told harder, the writer keeps the rule and says nothing with it
+  (second ten, 9.0 words a sentence); told that it must carry a fact, it leaves
+  it out (third). There is still filler ("Christmas Day brings Miami.", "Hamas
+  was the other target."). Another rewording is not expected to reach ten of
+  ten, so two pairs were put through the voice instead, for the owner's ear.
+- Today's rewrite ran out of room again, on 2 of the 4 that needed one (Nvidia,
+  the Celtics); over the second and third tens, 3 of 8. The larger limit was
+  not enough for Nvidia either. Not changed for live writing: it is the owner's
+  money and was not asked for.
+
+**"4 to 4-1/4 percent" was said "four to four to one/four percent".** Found in
+the words about to be voiced. That is how the Fed writes its range, so a live
+Fed episode said it. `spoken_text` now reads a whole number with a fraction,
+and a fraction of a percent, before pairs and percents ("four and a quarter
+percent"); "Artemis III" is counted, not "the Third". In the three runs'
+sixty scripts and the older run logs, only garbled lines changed.
+
+Tests: `tests/test_ear_rules_980.py` (40), `tests/test_trail_blazers_980.py`,
+`tests/test_spoken_fractions_980.py`.
+
+**Not verified:** three runs of ten and two voiced pairs, all in the model's
+built-in voice; nothing in FAM's own voices, and nothing at production's volume.
+
+## 981. The new writing is on (2026-12-23)
+
+The owner compared two episodes voiced both ways - a spacewalk made ahead and a
+Fed search, today's writing first - and said "New rules sound better", then
+"Turn it on after merge". `WRITE_FOR_EAR` is 1 by default; 0 is the way back,
+byte for byte, and the 34 tests of that writing stay, marked `before_ear`.
+
+What was accepted with it: the plan also asked for every rule to be kept on all
+ten, and the third ten kept them on 4. A script is still written, revised once
+ahead of a tap, and said as it stands.
+
+What changes: every new script - editions, prefetch, taps, search, Go Deeper.
+Episodes already kept are not rewritten. Writing cost $0.054 for ten against
+$0.035 in the third run; 7 of 10 needed the revision against 4.
+
+To watch after the deploy: storytelling (short sentences were marked lower once,
+§629), short sentences that say nothing, the revision's share and cost in the
+length report, and how it sounds in FAM's own voices.
+
+## 982. A new voice can be tried before it is a voice (2026-12-24)
+
+Packet 7 of the voice plan: a recording made for FAM, since the recording sets a
+voice's tone, pace and energy and the settings only push around it. It needs a
+speaker and their written permission, which only the owner can get. This is the
+rest.
+
+**The gap.** The only way to hear a recording cloned was to add it to the bank,
+and a bank voice is live at once: listeners can pick it and new episodes are
+drawn in it. Comparing ten takes meant ten public voices.
+
+**Now.** `voice_bank.trying` holds one recording for the one call that speaks it
+(a context variable: no table, no catalogue, no draw), and `wire_fields` sends it
+to the worker as it sends a bank voice. No worker change, so no rebuild. It
+refuses a recording without the same three permissions, because trying a voice is
+cloning it, and only those three answers travel. `reference_takes.py` trims a take
+at both ends (the bank's upload trims the start only) and names the faults the
+plan's brief warns of. /admin's "Try a new recording" does both and puts the
+plan's numbers beside a current voice; `expression_trial.numbers` gained `arc`.
+What is added to the bank is byte for byte what was heard.
+
+**Found on the way:** the room was first measured in the gaps between words, and
+a loud room counts as speech, so the worst rooms passed. It is now the quietest
+0.15 s of the take.
+
+**Known:** the worker that clones a take keeps its copy until that machine is
+replaced, as it keeps a removed voice's. The page says so. The limits in
+`reference_takes.py` are first settings; no recording made to this brief exists.
+
+Tests: `tests/test_reference_takes_982.py`.
+
+**Not verified:** no real recording and no real voice worker has been through it,
+only synthetic takes and a stand-in voice. The permission form is a draft for a
+lawyer to read.
+
+## 983. One finish for every episode, and storing one dulls it (2026-12-24)
+
+Packet 8 of the voice plan. The owner skipped Packet 7's recording for now ("Skip
+to Packet 8"); what §982 built for it stays.
+
+**The chain** (`finishing.py`, `VOICE_FINISH`): high-pass, low shelf, 2:1
+compression, loudness, ceiling, on each clip as it is voiced. Loudness is a whole
+episode's number and a tap streams, so the gain is what puts the episode *so far*
+on the target and moves only between clips. Four episodes went from -17.3 to -18.0
+LUFS to -15.9 to -16.3, each first clip already within 0.2. It runs in a thread:
+0.07 to 0.18 s a clip would hold up every other listener. Lengths never change, so
+captions and seeking do not move. numpy only: filters are applied as frequency
+responses, checked against ffmpeg's meter.
+
+**Opus's speech mode dulls the voice.** Checking the export format, as the plan
+asked, 4 to 8 kHz came back 3 to 7 dB down (`application=voip`, §237 and §242), at
+24 kbps and still at 48; `audio` mode the same until 64. `lowdelay` holds the band
+within half a dB at 24 kbps for 8 to 21% more bytes. `AUDIO_OPUS_MODE=clear` uses
+it for kept and streamed audio alike; the packets are ordinary Opus and the
+pre-skip already travels in the header. At this bitrate it could trade dull for
+grainy, which only an ear can say. PCM clients never had the loss on a first
+play, only on replays.
+
+Heard on /admin's Finish card: one reading, five ways, each packed as an episode is.
+
+Tests: `tests/test_finishing_983.py`.
+
+**The owner chose the fourth of four clips** ("clip 4 sounds best"): finished,
+`clear`, no added warmth. `FINISH_WARMTH_DB` is 0; the figures above had 2.5 and
+move by less than 0.1 LUFS without it. Then "Open it switched on": both are the
+default, `VOICE_FINISH=0` and `AUDIO_OPUS_MODE=voip` the way back. Episodes
+already kept are not voiced or packed again.
+
+**Not verified:** one reading, in the built-in voice only. A real
+browser played `clear` live and as a replay, sample for sample
+(`tools/smoke_opus.py`); no iPhone has, though its decoder reads the same packets.
+Opus puts 1 to 2 dB of peak back, so a finished episode can reach just under 0 dB.
+
+## 984. The voices feel slow at 1x (2026-12-24)
+
+Packet 9 of the voice plan. Asked whether they listen at 1.2x because the voices
+feel slow, the owner said "Yes, they feel slow". No default is 1.2x (web and iPhone
+start at 1x), so it is the pace itself.
+
+**Measured** on the three public samples: 16 to 21% of each is silence, and they talk
+at 5.6 to 6.4 syllables a second. Pauses held to 0.30 s take 6 to 8% off. Exaggeration
+and cfg_weight move pace by under 3% (Packet 5's takes). What does move it is the
+recording: the built-in voice copied from its own speech at 1.2x talked 11 to 12%
+faster at the same or a lower pitch, and from 0.75x 11 to 23% slower. Ten takes and
+one voice, so a direction, not a formula.
+
+**Built, admin only:** /admin's Pace card (`expression_trial.PACES`, `take_pace`), one
+reading five ways in any bank voice, packed as listeners hear it. The quicker
+recording is stretched for that take and held by `voice_bank.trying`: the bank's own
+is untouched. No setting and no listener's audio changed.
+
+**Next, on the owner's ear:** `VOICE_SEAMS=1` for the pauses, and per voice either a
+quicker recording added as a new voice or a `voice_speed` line, as ellie has.
+
+Tests: `tests/test_voice_pace_984.py`.
+
+**Not verified:** no FAM voice has been copied from a quicker recording; whether it
+still sounds like itself is for the ear. Clips sent to the owner were one public
+sample edited (pauses cut, stretched), not a new reading.
+
 ## 985. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22)
 
 A second audio plan was handed over: move the voice to a hosted provider, put
@@ -59111,3 +59433,26 @@ since a run's packets are not kept. The 34 scripts he passed were not judged.
 Opus is a model too. Nobody has listened to a rewritten script.
 
 Tests: `tests/test_script_read_990.py`, `tests/test_fact_check_trial_989.py`.
+
+**Merged with the ear writing (§980, §981), the finish (§983) and the pace page
+(§984), 2026-12-24.** The sections above were 979 to 986 on their branch; `Main`
+had taken the numbers, so commit messages before the merge say six less. What
+the two sides did to each other:
+
+* The rewrite for facts is refused when it breaks more limits than the script it
+  replaces, and rhythm now counts among the limits. A true sentence with two
+  figures in it would have been thrown away and the mistake kept. Rhythm is left
+  out of that one comparison ("these come after accuracy", `ear_rules.note`) and
+  still counted on the record.
+* Both sides had widened `_structured_revision`. The structure's revision keeps
+  §980's room and its record; the facts' rewrite keeps its own (`facts_revision`).
+* A body sentence left out that opened a section hands the pause to the next.
+* The table above is of the writing before §981. How often he is right on scripts
+  written for the ear **is not measured**.
+
+**CI had been failing on this branch since the bake-off, and nobody had looked.**
+Five of its tests passed here and failed there. `corpus.switched` found FAM's
+settings by their class; a test that had reloaded `config` in the same process
+left settings of the old class, which were passed over, so the switches did
+nothing. It depended on which tests shared a process. Found by reproducing the
+reload; matched by name now.

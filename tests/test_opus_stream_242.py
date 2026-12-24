@@ -117,7 +117,9 @@ def test_a_kept_episode_is_passed_through_as_stored():
         stored = [bytes(p) for p in container.demux(audio=0) if p.size]
     assert packets == stored, "the stored packets were not sent as they are"
     assert total == len(pcm) // 2
-    assert preskip == 312
+    # libopus's own start-up delay, stated in the header: 120 for `clear`, 312
+    # for `voip` (§983). Players read it, none assumes it.
+    assert preskip == (120 if audio_codec._application() == "lowdelay" else 312)
     # Each chunk says how much PCM it stands for, so priming still counts
     # seconds and not Opus bytes.
     assert sum(audio_codec.pcm_len(c) for c in framed) >= len(pcm)

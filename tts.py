@@ -340,6 +340,10 @@ class DebugEngine(TTSEngine):
 #: §854, the owner 12.10, after hearing "Your own" on the same card: 0.7 /
 #: 0.35 - Lively was "just a little too excited". Still every voice and
 #: every category.
+#:
+#: §979: measured against 0.5/0.5, 0.6/0.4, 0.65/0.4 and 0.75/0.3 with takes a
+#: thought long, 20 each: none was steadier or had more range. Kept; the
+#: owner's choice by ear is still to come.
 CHATTERBOX_GENERATION = {
     "exaggeration": 0.7,
     "cfg_weight": 0.35,

@@ -290,7 +290,16 @@ def leave_out(sentences: list, found: list, said: list = ()) -> tuple:
         if (line.at in gone and after.part == "body" and after.paragraph == line.paragraph
                 and _LEANS.search(after.text)):
             gone.add(after.at)
-    kept = [s for i, s in enumerate(sentences) if i not in gone]
+    from script_generator import SectionStart, starts_section
+
+    kept, opens = [], False
+    for i, sentence in enumerate(sentences):
+        opens = opens or starts_section(sentence)
+        if i in gone:
+            continue
+        # One left out that opened a section hands that on, so its pause stays.
+        kept.append(SectionStart(sentence) if opens else sentence)
+        opens = False
     return kept, len(sentences) - len(kept)
 
 

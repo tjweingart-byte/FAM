@@ -54,7 +54,7 @@ FAM_ENVIRONMENT = (
     "CACHE_VECTOR_OVERLAP", "CACHE_VECTOR_SCAN", "CACHE_VECTOR_THRESHOLD",
     "AUDIO_CACHE", "AUDIO_CACHE_MAX_MB",
     # §237: how kept audio is packed, and where it lives.
-    "AUDIO_CODEC", "AUDIO_OPUS_BITRATE", "AUDIO_STREAM_OPUS", "AUDIO_STORE", "AUDIO_BUCKET",
+    "AUDIO_CODEC", "AUDIO_OPUS_BITRATE", "AUDIO_OPUS_MODE", "AUDIO_STREAM_OPUS", "AUDIO_STORE", "AUDIO_BUCKET",
     "R2_ACCOUNT_ID", "AUDIO_RECENT_DAYS",
     # §252: replays read straight from the bucket.
     "AUDIO_LINKS", "AUDIO_LINK_SECONDS",
@@ -263,7 +263,9 @@ FAM_ENVIRONMENT = (
     "REMOTE_VOICE_TOKEN", "REMOTE_VOICE_SAMPLE_RATE", "REMOTE_VOICE_TIMEOUT",
     "REMOTE_VOICE_CONNECT_TIMEOUT", "REMOTE_VOICE_CONCURRENCY",
     "REMOTE_VOICE_ID", "REMOTE_VOICE_WAKE_INTERVAL", "REMOTE_VOICE_ACTIVE_WORKERS", "REMOTE_VOICE_FLEX_WORKERS", "REMOTE_VOICE_WORKERS_FROM_RUNPOD", "REMOTE_VOICE_HYBRID", "HYBRID_OVERFLOW_SECONDS", "HYBRID_COLD_START_SECONDS", "POD_WATCHDOG", "POD_WATCHDOG_MINUTES", "POD_WATCHDOG_COOLDOWN_HOURS", "POD_BRIDGE_HOURS", "POD_TEMPLATE_ID", "POD_GPU_TYPES", "POD_NAME_PREFIX", "VOICE_LEAD_SECONDS",
-    "VOICE_AHEAD", "VOICE_SHAPE", "VOICE_SPEAKABLE_TEXT", "VOICE_CHUNKING", "VOICE_SEAMS", "SEAM_GAP", "SEAM_SECTION_GAP", "VOICE_GATE", "VOICE_GATE_RETAKES", "VOICE_SEED", "VOICE_REGISTER", "VOICE_AHEAD_ORIGINS", "VOICE_AHEAD_QUIET_SECONDS", "VOICE_AHEAD_SCAN",
+    "VOICE_AHEAD", "VOICE_SHAPE", "WRITE_FOR_EAR", "VOICE_SPEAKABLE_TEXT", "VOICE_CHUNKING", "VOICE_SEAMS", "SEAM_GAP", "SEAM_SECTION_GAP",
+    "VOICE_FINISH", "FINISH_HIGHPASS_HZ", "FINISH_WARMTH_DB", "FINISH_WARMTH_HZ",
+    "FINISH_COMPRESS_RATIO", "FINISH_COMPRESS_FROM_DB", "FINISH_LUFS", "FINISH_PEAK_DB", "VOICE_GATE", "VOICE_GATE_RETAKES", "VOICE_SEED", "VOICE_REGISTER", "VOICE_AHEAD_ORIGINS", "VOICE_AHEAD_QUIET_SECONDS", "VOICE_AHEAD_SCAN",
     "RUNPOD_ENDPOINT_ID", "RUNPOD_API_KEY", "RUNPOD_BASE_URL",
     # How the worker is *found* rather than what it is (§112). A developer
     # with VOICE_REGISTRY_TOKEN or RUNPOD_POD set must not run a suite whose
@@ -455,6 +457,9 @@ def pytest_configure(config):
     config.addinivalue_line(
         "markers",
         "continuation: the tap's continuation of a short episode stays on (§903)")
+    config.addinivalue_line(
+        "markers",
+        "before_ear: about the writing with WRITE_FOR_EAR=0, the way back to it (§981)")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -513,6 +518,20 @@ def a_test_is_a_request():
         db.end_request(token)
     except ValueError:
         pass  # the test ran on another context; nothing of ours to undo
+
+
+@pytest.fixture(autouse=True)
+def the_writing_before_ear(request):
+    """`@pytest.mark.before_ear`: a test of the words, limits and checks as
+    they are with `WRITE_FOR_EAR=0`. On is the default since §981; off must
+    stay what it was, so its tests stay too."""
+    import ear_rules
+
+    if request.node.get_closest_marker("before_ear") is None:
+        yield
+        return
+    with ear_rules.using(False):
+        yield
 
 
 @pytest.fixture(autouse=True)

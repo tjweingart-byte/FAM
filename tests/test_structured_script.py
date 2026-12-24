@@ -1,5 +1,6 @@
 """Structured scripts (PROBLEMS.md §882): the JSON reader, its limits, the
 config's derived numbers and the writer's reader around it. No key, no model."""
+import pytest
 import dataclasses
 import json
 import random
@@ -93,6 +94,7 @@ def test_escapes_and_unicode_are_read():
     assert 'Their "fifth" win. It came in Crèvecoeur.' in out
 
 
+@pytest.mark.before_ear
 def test_a_section_past_its_sentence_limit_is_cut():
     doc = _doc(lede="One. Two. Three. Four.")
     stream = _stream()
@@ -117,6 +119,7 @@ def test_the_body_is_trimmed_from_the_bottom_and_the_close_kept():
     assert any("The body is" in v for v in stream.violations())
 
 
+@pytest.mark.before_ear
 def test_a_clean_script_has_no_violations():
     stream = _stream()
     _feed(stream, json.dumps(_doc()))
@@ -210,6 +213,7 @@ def test_the_structured_system_shows_short_examples_without_counts():
     assert sg.system_prompt(False) == sg.system_prompt()
 
 
+@pytest.mark.before_ear
 def test_every_structured_example_holds_the_limits():
     assert len(sg.STRUCTURED_EXAMPLES) >= 2
     for query, script in sg.STRUCTURED_EXAMPLES:
@@ -253,6 +257,7 @@ def _written(doc):
     return notes, sentences
 
 
+@pytest.mark.before_ear
 def test_a_script_that_broke_a_limit_is_revised_once():
     import asyncio
 
@@ -277,6 +282,7 @@ def test_a_revision_that_is_no_better_is_not_kept():
     assert notes.length["revised"] is False
 
 
+@pytest.mark.before_ear
 def test_a_clean_script_costs_no_call():
     import asyncio
 

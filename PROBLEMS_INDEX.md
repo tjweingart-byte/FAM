@@ -969,11 +969,17 @@ and `limit` = Lines.
 | 58527 | 36 | 976. The joins are made on purpose: Packet 3 of the voice plan (2026-12-21) |
 | 58563 | 48 | 977. The voice quality plan, phase 0: how it sounds, measured (2026-12-21) |
 | 58611 | 71 | 978. A take that does not sound like its episode is read again: Packet 4 of the voice plan (2026-12-22) |
-| 58682 | 54 | 985. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22) |
-| 58736 | 46 | 986. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22) |
-| 58782 | 36 | 987. The bake-off's first pass: Mistral and Fish (2026-12-23) |
-| 58818 | 62 | 988. The writers' room, tried: more accurate, not better (2026-12-23) |
-| 58880 | 59 | 989. Mclovin against the trial's fact checker: he catches none of it (2026-12-23) |
-| 58939 | 70 | 990. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23) |
-| 59009 | 35 | 991. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23) |
-| 59044 | 71 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |
+| 58682 | 42 | 979. The settings, heard again with longer takes: Packet 5 of the voice plan (2026-12-22) |
+| 58724 | 161 | 980. Written for the ear: the voice quality plan, Packet 6 (2026-12-23) |
+| 58885 | 19 | 981. The new writing is on (2026-12-23) |
+| 58904 | 35 | 982. A new voice can be tried before it is a voice (2026-12-24) |
+| 58939 | 38 | 983. One finish for every episode, and storing one dulls it (2026-12-24) |
+| 58977 | 27 | 984. The voices feel slow at 1x (2026-12-24) |
+| 59004 | 54 | 985. The second audio plan, step 1: what is already here, what it costs, and the figures still misread (2026-12-22) |
+| 59058 | 46 | 986. The bake-off: a blind listening test, hosted voices and FAM's own (2026-12-22) |
+| 59104 | 36 | 987. The bake-off's first pass: Mistral and Fish (2026-12-23) |
+| 59140 | 62 | 988. The writers' room, tried: more accurate, not better (2026-12-23) |
+| 59202 | 59 | 989. Mclovin against the trial's fact checker: he catches none of it (2026-12-23) |
+| 59261 | 70 | 990. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23) |
+| 59331 | 35 | 991. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23) |
+| 59366 | 94 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |

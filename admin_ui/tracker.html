@@ -264,7 +264,10 @@
   .feelform { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; }
   .feelform label { font-size:12.5px; color:var(--muted); display:flex; gap:6px; align-items:center; }
   .feelform textarea { flex-basis:100%; }
+  .feelform label { flex-wrap:wrap; max-width:100%; } .feelform select { max-width:100%; min-width:0; }
   .feelform input[type=number] { width:70px; }
+  .feelsum { overflow-x:auto; } .feelsum table { font-size:12.5px; border-collapse:collapse; margin:8px 0; }
+  .feelsum th, .feelsum td { text-align:left; padding:4px 14px 4px 0; border-bottom:1px solid var(--line); white-space:nowrap; }
   .feelsets { display:flex; gap:10px; flex-wrap:wrap; flex-basis:100%; }
   .feelsaid { grid-column:1 / -1; font-size:12px; color:var(--muted); }
   .ways { grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin:6px 0; }
@@ -1034,11 +1037,40 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         </form>
       </details>
     </section>
+    <section class="card section" id="tryCard">
+      <h2>Try a new recording</h2>
+      <p class="sub">A voice copies its recording: the tone, the pace and the energy of the first six seconds. Have the speaker read the script below 8 to 10 times, add the takes here, and hear the best ones cloned beside a voice you have. <b>No listener hears a take</b> until you add it to the voice bank. FAM stores none of them before that; the voice machine keeps a copy of each take it clones until that machine is replaced.</p>
+      <blockquote id="tryScript" style="margin:8px 0;padding-left:12px;border-left:3px solid var(--amber)">Hey, good to have you. Here's what's worth knowing today. Three stories are moving fast this morning, and one of them is going to surprise you. I'll keep it short, I'll keep it clear, and I'll tell you exactly why it matters. Ready? Let's get into it.</blockquote>
+      <form id="tryForm" class="feelform">
+        <label>Takes <input id="tryFiles" type="file" multiple accept=".wav,.m4a,audio/wav,audio/mp4,audio/x-m4a" required></label>
+        <label class="capssent"><input type="checkbox" id="tryConsent" required> The speaker agreed in writing to being cloned</label>
+        <label class="capssent"><input type="checkbox" id="tryCommercial" required> For commercial use</label>
+        <label class="capssent"><input type="checkbox" id="trySynthetic" required> For a synthetic voice</label>
+        <button class="go" id="tryBtn" type="submit">Check the takes</button>
+      </form>
+      <p class="sub" id="tryState"></p>
+      <div id="tryTakes"></div>
+      <div class="feelform" id="tryHear" hidden>
+        <label>Beside <select id="tryVoice"></select></label>
+        <button class="go" id="tryHearBtn" type="button">Hear the ticked takes cloned</button>
+      </div>
+      <div id="trySum"></div>
+      <div id="tryOut"></div>
+    </section>
     <section class="card section" id="speedCard">
       <h2>Voice speed</h2>
       <p class="sub">ellie read near 131 words a minute; she now plays 1.22 times as fast (about 160), stretched after the voice speaks so the pitch does not move - on since 12.21, when the owner heard it. sinco (near 206) was heard at 0.87 and stays as voiced. Hear ellie as she was and as listeners hear her now. A speed is changed only in <code>voice_speed</code> in episode_length_config.json; nothing here changes it.</p>
       <div id="speedList"></div>
       <p class="sub" id="speedState"></p>
+    </section>
+    <section class="card section" id="paceCard">
+      <h2>Pace</h2>
+      <p class="sub">For a voice that feels slow at 1x. The same reading five ways: as listeners hear it, with the extra silence between sentences trimmed, with a voice copied from a quicker version of its own recording, with the finished audio sped up a little, and as it sounds at 1.2x. Pick the one that feels right at 1x and still sounds like the voice. <b>Nothing here changes what listeners hear.</b></p>
+      <form id="paceForm" class="feelform">
+        <label>Voice <select id="paceVoice"></select></label>
+        <button class="go" id="paceBtn" type="submit">Hear them</button>
+      </form>
+      <div id="paceOut"></div>
     </section>
     <section class="card section" id="pauseCard">
       <h2>Pauses</h2>
@@ -1052,14 +1084,26 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       <div id="pauseOut"></div>
       <p class="sub" id="pauseState"></p>
     </section>
+    <section class="card section" id="finishCard">
+      <h2>Finish</h2>
+      <p class="sub">The last touch on every episode: rumble cut, loud syllables eased and every episode brought to one loudness. The same reading is played five ways, packed as an episode is, so the sound is the only difference. "Packed clearer" keeps more of the s and t sounds that storing an episode dulls (<code>AUDIO_OPUS_MODE</code>). <b>Nothing here changes what listeners hear</b>: <code>VOICE_FINISH=0</code> turns the finish off. Listen on a phone, beside another audio app at the same volume, and once in headphones for anything muddy.</p>
+      <form id="finishForm" class="feelform">
+        <label>Voice <select id="finishVoice"></select></label>
+        <label>Words <select id="finishWords"></select></label>
+        <button class="go" id="finishBtn" type="submit">Hear them</button>
+      </form>
+      <p class="sub" id="finishState"></p>
+      <div class="ways" id="finishOut"></div>
+    </section>
     <section class="card section" id="feelCard">
       <h2>How much feeling</h2>
-      <p class="sub">Every sentence of every episode is read at 0.7 / 0.35 (since 12.10, a little under Lively's 0.75 / 0.3; the old neutral was 0.5 / 0.5). Hear the same words at today's setting and at others, in any voice in the bank, and hear a passage as it is written beside the same facts rewritten for the voice (shorter sentences, a question in the middle). A take is made the way an episode is and kept nowhere. <b>Nothing here changes what listeners hear</b>: a setting you prefer is adopted on purpose afterwards. Listen for three things: the race should lift, the collapse should not sound cheerful, and no word should slur or repeat.</p>
+      <p class="sub">Every sentence of every episode is read at 0.7 / 0.35 (since 12.10, a little under Lively's 0.75 / 0.3; the old neutral was 0.5 / 0.5). Hear the same words at today's setting and at others, in any voice in the bank. The three test passages are the voice plan's: a race, a collapse and the Suez Canal. A passage can also be heard as it is written beside the same facts rewritten for the voice. A take is made the way an episode is and kept nowhere. <b>Nothing here changes what listeners hear</b>: a setting you prefer is adopted on purpose afterwards. Listen for three things: the race should lift, the collapse should not sound cheerful, and no word should slur or repeat.</p>
       <form id="feelForm" class="feelform">
         <label>Voice <select id="feelVoice"></select></label>
         <label>Words <select id="feelWords"></select></label>
-        <label>Said <select id="feelCut"><option value="joined">about 28 words at a time</option><option value="alone">one sentence at a time (most of an episode today)</option><option value="thought">a thought at a time (new)</option></select></label>
+        <label>Said <select id="feelCut"><option value="joined">about 28 words at a time</option><option value="alone">one sentence at a time (most of an episode today)</option><option value="thought" selected>a thought at a time (new)</option></select></label>
         <label>Variety <select id="feelTemp"><option value="">as today (0.8)</option><option value="0.7">a little less (0.7)</option><option value="0.6">less (0.6)</option></select></label>
+        <label class="capssent"><input type="checkbox" id="feelDone" checked> Even gaps, and a take that does not match is read again (new)</label>
         <textarea id="feelText" rows="4" maxlength="1200" placeholder="Your own words, up to about a minute" hidden></textarea>
         <div class="feelsets" id="feelSets"></div>
         <label class="capssent">Your own: exaggeration <input id="feelEx" type="number" step="0.05" inputmode="decimal"> cfg weight <input id="feelCfg" type="number" step="0.05" inputmode="decimal"></label>
@@ -1067,6 +1111,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       </form>
       <p class="sub" id="feelRegister"></p>
       <p class="sub" id="feelState"></p>
+      <div id="feelSum"></div>
       <div id="feelOut"></div>
     </section>
 
@@ -4327,6 +4372,181 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     }).catch(function (e) { $("pauseState").textContent = e.message; })
       .then(function () { b.disabled = false; });
   });
+  // Pace (§984, Packet 9): one reading, five paces.
+  $("paceForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var ways = [["now", "What listeners hear at 1x"], ["pauses", "Shorter pauses"], ["recording", "Shorter pauses, quicker recording"], ["stretched", "Shorter pauses, sped up 12%"], ["matched", "What listeners hear at 1.2x"]]
+      .map(function (w) { return { id: w[0], label: w[1] }; });
+    var draw = function () {
+      $("paceOut").innerHTML = ways.map(function (w) {
+        return '<div class="way' + (w.id === "now" ? ' today' : '') + '"><b>' + esc(w.label) + '</b>' +
+          (w.error ? '<br><span class="err">' + esc(w.error) + '</span>' : w.audio ? '<br><span class="faint">' + esc(w.wpm) + ' words a minute' + (w.talking ? ', ' + esc(w.talking) + ' syllables a second while talking' : '') + '</span><audio controls src="' + esc(w.audio) + '"></audio>' : '<br><span class="faint">' + (w.asked ? 'speaking…' : 'waiting') + '</span>') + '</div>';
+      }).join("");
+    };
+    var voice = $("paceVoice").value, chain = Promise.resolve();
+    $("paceBtn").disabled = true;
+    ways.forEach(function (w) {
+      chain = chain.then(function () {
+        w.asked = true; draw();
+        return api("/api/admin/voice/speed", { voice: voice, pace: w.id })
+          .then(function (r) { w.audio = r.audio; w.wpm = r.wpm; w.talking = r.talking; }).catch(function (e) { w.error = e.message; });
+      });
+    });
+    chain.then(function () { draw(); $("paceBtn").disabled = false; });
+  });
+  // Finish (§983): one reading, five finishes. The seed is the words' and the
+  // voice's, so each is the same performance.
+  $("finishForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var ways = [["now", "As it was"], ["finished", "Finished"], ["clear", "What listeners hear: finished, packed clearer"], ["warm", "Finished, warmer"], ["louder", "Finished, louder"]]
+      .map(function (w) { return { id: w[0], label: w[1] }; });
+    var draw = function () {
+      $("finishOut").innerHTML = ways.map(function (w) {
+        return '<div class="way' + (w.id === "clear" ? ' today' : '') + '"><b>' + esc(w.label) + '</b>' +
+          (w.error ? '<br><span class="err">' + esc(w.error) + '</span>' : w.audio ? '<br><span class="faint">loudness ' + esc(w.lufs) + ' LUFS</span><audio controls src="' + esc(w.audio) + '"></audio>' : '<br><span class="faint">' + (w.asked ? 'speaking…' : 'waiting') + '</span>') + '</div>';
+      }).join("");
+    };
+    $("finishBtn").disabled = true; $("finishState").textContent = "";
+    var voice = $("finishVoice").value, words = $("finishWords").value, chain = Promise.resolve();
+    ways.forEach(function (w) {
+      chain = chain.then(function () {
+        w.asked = true; draw();
+        return api("/api/admin/voice/expression", { voice: voice, passage: words, wording: "voiced", cut: "thought", finish: w.id })
+          .then(function (r) { w.audio = r.audio; w.lufs = r.lufs; }).catch(function (e) { w.error = e.message; });
+      });
+    });
+    chain.then(function () { draw(); $("finishBtn").disabled = false; });
+  });
+  // Try a new recording (§982, Packet 7): each take trimmed and measured,
+  // then the ticked ones cloned on the three test passages beside a bank
+  // voice. The page holds the takes; the server keeps none of them.
+  var tryRows = [], tryRuns = [], TRY_AT_ONCE = 3;
+  function tryRights() {
+    return { consent: $("tryConsent").checked ? "yes" : "no",
+             commercial_use: $("tryCommercial").checked ? "yes" : "no",
+             synthetic_voice_cleared: $("trySynthetic").checked ? "yes" : "no" };
+  }
+  function readFile(file) {
+    return new Promise(function (done, fail) {
+      var reader = new FileReader();
+      reader.onload = function () { done(String(reader.result).split(",")[1] || ""); };
+      reader.onerror = function () { fail(new Error("could not be opened")); };
+      reader.readAsDataURL(file);
+    });
+  }
+  function drawTakes() {
+    $("tryHear").hidden = !tryRows.some(function (t) { return t.audio; });
+    $("tryTakes").innerHTML = tryRows.map(function (t, i) {
+      if (t.error) return '<div class="vrow"><b>' + esc(t.name) + '</b> <span class="err">' + esc(t.error) + '</span></div>';
+      if (!t.audio) return '<div class="vrow"><b>' + esc(t.name) + '</b> <span class="faint">checking…</span></div>';
+      return '<div class="vrow sayrow"><div class="sayname"><label><input type="checkbox" data-try-pick="' + i + '"' + (t.pick ? " checked" : "") + '> <b>' + esc(t.name) + '</b></label> <span class="faint">' +
+        esc(t.seconds) + ' s' + (t.opening_range != null ? ' · moves ' + esc(t.opening_range) + ' semitones in the first six seconds' : '') + (t.pace ? ' · ' + esc(t.pace) + ' syllables a second' : '') + '</span><br>' +
+        (t.listen_for.length ? '<span class="err">' + t.listen_for.map(esc).join(" · ") + '</span>' : '<span class="faint">nothing wrong found</span>') + '</div>' +
+        '<div class="sayacts">' +
+        '<button class="ghost tiny" type="button" data-try-add="' + i + '">' + (t.added ? 'In the bank as ' + esc(t.added) : 'Add to the voice bank') + '</button></div><div class="ways"><audio controls src="data:audio/wav;base64,' + t.audio + '"></audio></div></div>';
+    }).join("");
+  }
+  $("tryForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var files = Array.prototype.slice.call($("tryFiles").files);
+    tryRows = files.map(function (f) { return { name: f.name }; });
+    $("tryBtn").disabled = true; $("tryState").textContent = ""; drawTakes();
+    var chain = Promise.resolve();
+    files.forEach(function (f, i) {
+      chain = chain.then(function () { return readFile(f); })
+        .then(function (b64) { return api("/api/admin/voice/recording", { audio: b64 }); })
+        .then(function (r) { tryRows[i] = Object.assign({ name: f.name }, r); })
+        .catch(function (e) { tryRows[i].error = e.message; }).then(drawTakes);
+    });
+    chain.then(function () {
+      // The fewest faults first, then the most movement where it is copied.
+      tryRows.sort(function (a, b) {
+        return (a.error ? 1 : 0) - (b.error ? 1 : 0) || (a.error ? 0 : a.listen_for.length - b.listen_for.length || (b.opening_range || 0) - (a.opening_range || 0));
+      });
+      tryRows.forEach(function (t, i) { t.pick = !t.error && i < TRY_AT_ONCE; });
+      drawTakes(); $("tryBtn").disabled = false;
+      $("tryState").textContent = "Listen to each yourself first: these numbers cannot hear whether it sounds like a friend talking.";
+    });
+  });
+  $("tryTakes").addEventListener("change", function (ev) {
+    var i = ev.target.getAttribute("data-try-pick"); if (i !== null) tryRows[i].pick = ev.target.checked;
+  });
+  $("tryTakes").addEventListener("click", function (ev) {
+    var i = ev.target.getAttribute("data-try-add"); if (i === null || tryRows[i].added) return;
+    var label = (prompt("The name listeners will see. From then on it is one of FAM's voices: listeners can pick it, and new episodes can be drawn in it.") || "").trim();
+    if (!label) return;
+    var b = ev.target; b.disabled = true;
+    api("/api/admin/voices", { slug: label.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40),
+                               label: label, audio: tryRows[i].audio, rights: tryRights() })
+      .then(function () { tryRows[i].added = label; loadVoices(); })
+      .catch(function (e) { $("tryState").textContent = e.message; })
+      .then(function () { b.disabled = false; drawTakes(); });
+  });
+  function middle(list) {
+    var n = list.filter(function (x) { return typeof x === "number"; }).sort(function (a, b) { return a - b; });
+    return n.length ? n[Math.floor(n.length / 2)] : null;
+  }
+  function drawTry() {
+    var by = {}, order = [];
+    tryRuns.forEach(function (t) {
+      if (!t.numbers || !t.numbers.judged) return;
+      var key = t.voice + "|" + t.at;
+      if (!by[key]) { by[key] = { voice: t.voice, at: t.at, range: [], arc: [], judged: 0, pitch: 0, pace: 0 }; order.push(key); }
+      var s = by[key], n = t.numbers;
+      if (t.passage === "race") { s.range.push(n.pitch_range); s.arc.push(n.arc); }
+      s.judged += n.judged; s.pitch += n.pitch_in; s.pace += n.pace_in;
+    });
+    var say = function (v) { return v === null ? "–" : v.toFixed(1); };
+    $("trySum").innerHTML = order.length ? '<div class="feelsum"><table><tr><th>Voice</th><th>Setting</th><th>Race: pitch range</th><th>Race: falls by</th><th>Same pitch</th><th>Same pace</th></tr>' +
+      order.map(function (k) {
+        var s = by[k];
+        return '<tr><td>' + esc(s.voice) + '</td><td>' + esc(s.at) + '</td><td>' + say(middle(s.range)) + '</td><td>' + say(middle(s.arc)) + '</td><td>' + s.pitch + ' of ' + s.judged + '</td><td>' + s.pace + ' of ' + s.judged + '</td></tr>';
+      }).join("") + '</table></div><p class="sub">In semitones. A new voice should beat the one you have on the first two and match it on the last two, and must not sound cheerful in the collapse: only your ear can tell that.</p>' : '';
+    var groups = [];
+    tryRuns.forEach(function (t) {
+      var last = groups[groups.length - 1], name = t.words + " at " + t.at;
+      if (!last || last.name !== name) groups.push(last = { name: name, takes: [] });
+      last.takes.push(t);
+    });
+    $("tryOut").innerHTML = groups.map(function (g) {
+      return '<div class="vrow sayrow"><div class="sayname"><b>' + esc(g.name) + '</b></div><div class="ways">' + g.takes.map(function (t) {
+        return '<div class="way' + (t.reference ? '' : ' today') + '"><b>' + esc(t.voice) + '</b>' +
+          (t.error ? '<br><span class="err">' + esc(t.error) + '</span>' : t.audio ? '<audio controls src="' + esc(t.audio) + '"></audio>' : '<br><span class="faint">' + (t.asked ? 'speaking…' : 'waiting') + '</span>') + '</div>';
+      }).join("") + '</div></div>';
+    }).join("");
+  }
+  $("tryHearBtn").addEventListener("click", function () {
+    var picked = tryRows.filter(function (t) { return t.pick && t.audio; });
+    if (!feelInfo) { $("tryState").textContent = "The voices are still loading. Try again in a moment."; return; }
+    if (!picked.length) { $("tryState").textContent = "Tick at least one take."; return; }
+    var box = $("tryVoice"), now = feelInfo.settings[0];
+    var voices = [{ name: box.options[box.selectedIndex].textContent, slug: box.value }].concat(
+      picked.map(function (t) { return { name: t.name, audio: t.audio }; }));
+    var settings = [[now.exaggeration, now.cfg_weight]];
+    if (now.exaggeration !== 0.5 || now.cfg_weight !== 0.5) settings.push([0.5, 0.5]);
+    tryRuns = [];
+    feelInfo.test_passages.forEach(function (id) {
+      settings.forEach(function (x) {
+        voices.forEach(function (v) {
+          tryRuns.push({ passage: id, voice: v.name, slug: v.slug, reference: v.audio, set: x, at: x.join(" / "),
+                         words: feelInfo.passages.filter(function (p) { return p.id === id; })[0].label });
+        });
+      });
+    });
+    $("tryHearBtn").disabled = true; $("tryState").textContent = "";
+    var chain = Promise.resolve(), rights = tryRights();
+    tryRuns.forEach(function (t, n) {
+      chain = chain.then(function () {
+        t.asked = true; drawTry(); $("tryHearBtn").textContent = "Speaking " + (n + 1) + " of " + tryRuns.length + "…";
+        var body = { passage: t.passage, wording: "voiced", cut: "thought", finished: true, exaggeration: t.set[0], cfg_weight: t.set[1] };
+        if (t.reference) { body.audio = t.reference; body.rights = rights; } else body.voice = t.slug;
+        return api("/api/admin/voice/expression", body)
+          .then(function (r) { t.audio = r.audio; t.numbers = r.numbers; })
+          .catch(function (e) { t.error = e.message; });
+      });
+    });
+    chain.then(function () { drawTry(); $("tryHearBtn").disabled = false; $("tryHearBtn").textContent = "Hear the ticked takes cloned"; });
+  });
   function loadFeel() {
     loadSpeed();
     return api("/api/admin/voice/expression").then(function (d) {
@@ -4334,12 +4554,16 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       $("feelVoice").innerHTML = (d.voices.length ? d.voices : [{ slug: "", label: "The built-in recording" }]).map(function (v) {
         return '<option value="' + esc(v.slug) + '"' + (v.slug === d.house ? " selected" : "") + '>' + esc(v.label) + '</option>';
       }).join("");
-      $("feelWords").innerHTML = d.passages.map(function (p) {
-        return '<option value="' + esc(p.id) + '|written">' + esc(p.label) + ' - as written</option>' +
+      $("tryVoice").innerHTML = $("finishVoice").innerHTML = $("paceVoice").innerHTML = $("feelVoice").innerHTML;
+      $("finishWords").innerHTML = d.test_passages.map(function (id) {
+        return '<option value="' + esc(id) + '">' + esc(d.passages.filter(function (p) { return p.id === id; })[0].label) + '</option>';
+      }).join("");
+      $("feelWords").innerHTML = '<option value="|test">The three test passages</option>' + d.passages.map(function (p) {
+        return (p.written ? '<option value="' + esc(p.id) + '|written">' + esc(p.label) + ' - as written</option>' : '') +
                '<option value="' + esc(p.id) + '|voiced">' + esc(p.label) + ' - for the voice</option>';
       }).join("") + '<option value="|own">My own words</option>';
       $("feelSets").innerHTML = d.settings.map(function (x) {
-        return '<label class="capssent"><input type="checkbox" data-feel-set="' + esc(x.id) + '" checked> ' + esc(x.label) +
+        return '<label class="capssent"><input type="checkbox" data-feel-set="' + esc(x.id) + '"' + (x.id === "most" ? "" : " checked") + '> ' + esc(x.label) +
           ' <span class="faint">' + x.exaggeration + ' / ' + x.cfg_weight + '</span></label>';
       }).join("");
       var reg = d.register;
@@ -4354,14 +4578,43 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       });
     }).catch(function (e) { $("feelState").textContent = e.message; });
   }
+  // What the voice did at each setting, over every passage and voice said
+  // since the page was opened (§979). First readings only, so a setting is
+  // not flattered by its retakes. Each way of saying it is its own table.
+  var feelTotals = {};
+  function countFeel(way, t, r) {
+    var n = r.numbers; if (!n || !n.judged) return;
+    var name = r.generation.exaggeration + " / " + r.generation.cfg_weight, box = feelTotals[way] = feelTotals[way] || {};
+    var s = box[name] = box[name] || { order: r.generation.exaggeration, today: t.today, judged: 0, pitch: 0, pace: 0, range: 0, runs: 0, takes: 0, retakes: 0, left: 0 };
+    s.judged += n.judged; s.pitch += n.pitch_in; s.pace += n.pace_in; s.range += n.pitch_range; s.runs += 1;
+    s.takes += r.chunks; s.retakes += r.retakes; s.left += r.kept_failing;
+  }
+  function drawFeelTotals() {
+    $("feelSum").innerHTML = Object.keys(feelTotals).map(function (way) {
+      var box = feelTotals[way], done = way.indexOf("read again when off") > -1;
+      return '<div class="feelsum"><table><caption class="sub" style="text-align:left">So far, ' + esc(way) + '</caption><tr><th>Setting</th><th>Same pitch</th><th>Same pace</th><th>Pitch range</th>' + (done ? '<th>Read again</th><th>Still off</th>' : '') + '</tr>' +
+        Object.keys(box).sort(function (a, b) { return box[a].order - box[b].order || (a < b ? -1 : 1); }).map(function (k) {
+          var s = box[k];
+          return '<tr><td>' + esc(k) + (s.today ? ' <span class="faint">(today)</span>' : '') + '</td><td>' + s.pitch + ' of ' + s.judged + '</td><td>' + s.pace + ' of ' + s.judged + '</td><td>' + (s.range / s.runs).toFixed(1) + ' semitones</td>' +
+            (done ? '<td>' + s.retakes + '</td><td>' + s.left + ' of ' + s.takes + '</td>' : '') + '</tr>';
+        }).join("") + '</table></div>';
+    }).join("") + (Object.keys(feelTotals).length ? '<p class="sub">Same pitch: readings within 1.5 semitones of their passage\'s middle. Same pace: within 10%. Pitch range: how far the voice moves up and down inside a reading; higher is livelier. Fewer than 30 readings a setting say little.</p>' : '');
+  }
+  function feelNumbers(t) {
+    var n = t.numbers; if (!n || !n.judged) return '';
+    return '<br><span class="faint">same pitch ' + n.pitch_in + ' of ' + n.judged + ' (furthest ' + n.furthest + ' semitones) · same pace ' + n.pace_in + ' of ' + n.judged +
+      ' · range ' + n.pitch_range + (t.retakes ? ' · ' + t.retakes + ' read again' : '') + (t.kept_failing ? ' · ' + t.kept_failing + ' still off' : '') +
+      (t.retakes_ignored ? ' · this voice worker is too old to read a take again' : '') + '</span>';
+  }
   function drawFeel() {
+    drawFeelTotals();
     $("feelOut").innerHTML = feelRuns.map(function (r) {
       return '<div class="vrow sayrow"><div class="sayname"><b>' + esc(r.words) + '</b> <span class="faint">' + esc(r.voice) + '</span></div><div class="ways">' +
         r.takes.map(function (t) {
           return '<div class="way' + (t.today ? ' today' : '') + '"><b>' + esc(t.label) + '</b>' + (t.today ? ' <span class="faint">(today)</span>' : '') +
             '<br><span class="faint">exaggeration ' + esc(t.exaggeration) + ' · cfg ' + esc(t.cfg_weight) + '</span>' +
             (t.error ? '<br><span class="err">' + esc(t.error) + '</span>'
-              : t.audio ? '<br><span class="faint">' + esc(t.seconds) + 's' + (t.wpm ? ' · ' + esc(t.wpm) + ' words a minute' : '') + '</span><audio controls src="' + esc(t.audio) + '"></audio>'
+              : t.audio ? '<br><span class="faint">' + esc(t.seconds) + 's' + (t.wpm ? ' · ' + esc(t.wpm) + ' words a minute' : '') + '</span>' + feelNumbers(t) + '<audio controls src="' + esc(t.audio) + '"></audio>'
               : '<br><span class="faint">' + (t.asked ? 'speaking…' : 'waiting') + '</span>') + '</div>';
         }).join("") + '</div>' +
         (r.sent ? '<details class="feelsaid"><summary>What the voice was handed</summary>' + r.sent.map(esc).join("<br>") + '</details>' : '') + '</div>';
@@ -4389,28 +4642,38 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
                    cfg_weight: cfg === "" ? now.cfg_weight : Number(cfg), own: true });
     }
     if (!takes.length) { $("feelState").textContent = "Tick at least one setting."; return; }
-    var chosen = $("feelWords").options[$("feelWords").selectedIndex].textContent;
+    var all = pick[1] === "test";
+    var words = all ? feelInfo.test_passages.map(function (id) {
+      return { passage: id, wording: "voiced", name: feelInfo.passages.filter(function (p) { return p.id === id; })[0].label };
+    }) : [{ passage: pick[0], wording: own ? "written" : pick[1], name: own ? "My own words" : $("feelWords").options[$("feelWords").selectedIndex].textContent }];
     var voice = $("feelVoice").value;
     var cut = $("feelCut").value, cutName = $("feelCut").options[$("feelCut").selectedIndex].textContent;
     var temp = $("feelTemp").value;
-    var run = { words: (own ? "My own words" : chosen) + ", " + cutName + (temp ? ", variety " + temp : ""), takes: takes, sent: null,
-                voice: $("feelVoice").options[$("feelVoice").selectedIndex].textContent };
-    feelRuns.unshift(run); feelRuns = feelRuns.slice(0, 6);
+    var finished = $("feelDone").checked;
+    var way = cutName + (finished ? ", even gaps, read again when off" : "") + (temp ? ", variety " + temp : "");
+    var runs = words.map(function (w) {
+      return { words: w.name + ", " + way, passage: w.passage, wording: w.wording, sent: null,
+               takes: takes.map(function (t) { return Object.assign({}, t); }),
+               voice: $("feelVoice").options[$("feelVoice").selectedIndex].textContent };
+    });
+    feelRuns = runs.concat(feelRuns).slice(0, 6);
     $("feelBtn").disabled = true; $("feelState").textContent = "";
-    var chain = Promise.resolve();
-    takes.forEach(function (t, i) {
+    var chain = Promise.resolve(), said = 0, most = runs.length * takes.length;
+    runs.forEach(function (run) { run.takes.forEach(function (t) {
       chain = chain.then(function () {
         t.asked = true; drawFeel();
-        $("feelBtn").textContent = "Speaking " + (i + 1) + " of " + takes.length + "…";
-        var body = { voice: voice, passage: pick[0], wording: own ? "written" : pick[1], text: text, cut: cut };
+        $("feelBtn").textContent = "Speaking " + (said += 1) + " of " + most + "…";
+        var body = { voice: voice, passage: run.passage, wording: run.wording, text: text, cut: cut, finished: finished };
         if (t.own) { body.exaggeration = t.exaggeration; body.cfg_weight = t.cfg_weight; }
         else body.setting = t.setting;
         if (temp) body.temperature = Number(temp);
         return api("/api/admin/voice/expression", body).then(function (r) {
           t.audio = r.audio; t.seconds = r.seconds; t.wpm = r.wpm; t.today = r.today; run.sent = r.sent;
+          t.numbers = r.numbers; t.retakes = r.retakes; t.kept_failing = r.kept_failing; t.retakes_ignored = r.retakes_ignored;
+          countFeel(way, t, r);
         }).catch(function (e) { t.error = e.message; }).then(drawFeel);
       });
-    });
+    }); });
     chain.then(function () { $("feelBtn").disabled = false; $("feelBtn").textContent = "Hear them"; });
   });
   // Checked by another reader (§549): out as a CSV, back as proposals.
