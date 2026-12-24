@@ -529,7 +529,7 @@ class SavedStore:
     #: what they came for, and a card offering its last minute is clutter.
     RESUME_MAX_FRACTION = 0.6
     #: Past this an episode is finished, as `complete` counts it. Up to it the
-    #: listening history carries on from where it was left (§995): the 60%
+    #: listening history carries on from where it was left (§997): the 60%
     #: above is only what "Pick up where you left off" offered.
     FINISHED_FRACTION = 0.85
 
@@ -766,7 +766,7 @@ class SavedStore:
 
     def played_as(self, since: float) -> dict:
         """`{question: episode id}` for what was played since `since`, by
-        anybody: which kept episode answered each question (§996). A search
+        anybody: which kept episode answered each question (§998). A search
         can be answered by an episode first asked for in other words, and
         only this row says which. Follow-ups are left out."""
         try:
@@ -780,7 +780,7 @@ class SavedStore:
 
     def _places(self, user_id: str) -> dict:
         """`{(query, minutes, context): (seconds, duration, episode)}`: where
-        each unfinished episode was left (§995)."""
+        each unfinished episode was left (§997)."""
         try:
             rows = self._conn().execute(
                 "SELECT query, minutes, context, seconds, duration, episode"

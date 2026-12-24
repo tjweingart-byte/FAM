@@ -157,7 +157,7 @@ def test_a_go_deeper_x_is_not_not_interested(client):
     feed_after = client.get("/api/myfam").json()["sections"]
     ids = lambda sections: [[t["id"] for t in s["topics"]] for s in sections]
     assert ids(feed_after) == ids(feed_before), "the X changed the myFAM feed"
-    # The section is off this client (§995); an installed one still asks.
+    # The section is off this client (§997); an installed one still asks.
 
 
 def test_dismissing_a_go_deeper_tile_needs_an_account(client):

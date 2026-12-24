@@ -187,5 +187,5 @@ def test_suggestions_are_rows_and_only_on_the_friends_page():
                  "personSuggestHTML", "loadPersonSuggestions", "Discover people</"):
         assert gone not in INDEX, gone
     assert INDEX.count("suggestRowsHTML()") == 2          # defined, drawn once
-    # dailyFAM's friends card went with its rail (§995).
+    # dailyFAM's friends card went with its rail (§997).
     assert "friendsRailFind" not in INDEX

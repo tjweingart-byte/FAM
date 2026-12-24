@@ -64,7 +64,7 @@ struct ExploreCard: View {
         let shape = RoundedRectangle(cornerRadius: 18)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 9) {
-                // Its place in the ten (§997, `.xp-rank`), before the
+                // Its place in the ten (§999, `.xp-rank`), before the
                 // picture; two figures wide, so the pictures line up.
                 if let rank = episode.rank, rank > 0 {
                     Text("\(rank)")
@@ -78,7 +78,7 @@ struct ExploreCard: View {
                 thumb
                 // The date goes under the category at the accessibility
                 // sizes, or a long one is split mid-word (`large-text`,
-                // §998; the web's row wraps the same way).
+                // §1000; the web's row wraps the same way).
                 if typeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 4) {
                         kickerText
@@ -130,7 +130,7 @@ struct ExploreCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(FAMColor.surface, in: shape)
         .overlay(shape.stroke(FAMColor.border))
-        // The whole card plays it (§997); its two buttons keep their own.
+        // The whole card plays it (§999); its two buttons keep their own.
         .contentShape(shape)
         .onTapGesture(perform: play)
         .padding(.bottom, 12)

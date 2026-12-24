@@ -428,7 +428,7 @@ struct MainTabs: View {
             model.dailyPath = []
             Task { await model.loadRails() }
         case .myfam:
-            // Every arrival opens on Playlists (§997) and asks for the
+            // Every arrival opens on Playlists (§999) and asks for the
             // list afresh; looking at the tab clears its dot
             // (`openPlayFAM`).
             model.mixPath = []

@@ -1,4 +1,4 @@
-"""Explore's numbered lists (PROBLEMS.md §996; the owner's screen
+"""Explore's numbered lists (PROBLEMS.md §998; the owner's screen
 reorganization, phase 2): Most Played, what your friends are listening to,
 and one for every category - the ten episodes most people heard in seven
 days, and then, unnumbered, the rest of today's Explore."""

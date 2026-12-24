@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Which of Explore's lists is on show (§997): Most Played (nil), the
+/// Which of Explore's lists is on show (§999): Most Played (nil), the
 /// friends' (`FAMAPI.friendsList`) or a main category. `root` and `node`
 /// are the same list.
 struct CategoryState: Equatable {
@@ -25,7 +25,7 @@ struct StarShape: Shape {
     }
 }
 
-/// **Explore's dropdown** (§997, `renderExplorePick`, `openExploreMenu`):
+/// **Explore's dropdown** (§999, `renderExplorePick`, `openExploreMenu`):
 /// the list on show is the page's heading, and a tap on it drops the
 /// others - Most Played, what your friends are listening to, then every
 /// main category in the server's order. A popover from the heading, as the
@@ -131,7 +131,7 @@ struct ExplorePicker: View {
     }
 }
 
-/// Explore's panel (`drawCategoryPanel`; §691's cards, §996's order): the
+/// Explore's panel (`drawCategoryPanel`; §691's cards, §998's order): the
 /// ten most heard this week with their numbers, then "More stories" without
 /// any. A category's sit under Play all and Follow. The server's order is
 /// the order drawn.
@@ -388,12 +388,12 @@ struct ExplicitBadge: View {
     }
 }
 
-// MARK: - Playlists | Explore (§550, §997)
+// MARK: - Playlists | Explore (§550, §999)
 
 /// Two equal tabs under the wordmark, a copper rule under the one that is
 /// on, as Groups | Messages (`.pf-tabs`, `showPlayfamTab`): **Playlists** -
 /// scores, stocks and the listener's mixes - and **Explore**. Playlists is
-/// the first page and the one an arrival opens on (§997).
+/// the first page and the one an arrival opens on (§999).
 struct PlayfamTabs: View {
     let tab: PlayfamTab
     let pick: (PlayfamTab) -> Void

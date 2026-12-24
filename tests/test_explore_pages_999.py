@@ -1,7 +1,7 @@
-"""myFAM's two pages and Explore's dropdown (§997, the screen
+"""myFAM's two pages and Explore's dropdown (§999, the screen
 reorganization, phase 3), on the web and on the iPhone. What a browser can
 show is `explore_is_one_dropdown_of_numbered_lists` in
-`tools/smoke_preview.py`; the server's lists are `test_ranked_lists_996.py`."""
+`tools/smoke_preview.py`; the server's lists are `test_ranked_lists_998.py`."""
 
 import pathlib
 import re
@@ -109,7 +109,7 @@ def test_a_tap_anywhere_on_a_card_plays_it():
 
 
 def test_the_pages_buttons_are_big_enough_to_tap():
-    """The spec's 44 points (8.3), found short in the double-check (§998)."""
+    """The spec's 44 points (8.3), found short in the double-check (§1000)."""
     for css in (".pf-tab{", ".xp-add{", ".catp-play{", ".cat-follow{"):
         rule = HTML.split("  " + css, 1)[1].split("}", 1)[0]
         assert "min-height:44px" in rule, css

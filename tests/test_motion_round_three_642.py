@@ -84,7 +84,7 @@ def test_the_switch_slides_the_knob_that_is_there():
 def test_the_tabs():
     tab = _fn("showPlayfamTab")
     assert "Motion.panels(" in tab and 'how.type === "click" && how.detail > 0' in tab
-    # Playlists is the left tab since §997; the rule slides right for Explore.
+    # Playlists is the left tab since §999; the rule slides right for Explore.
     assert ".pf-tabs:not(.first)::after{ transform:translateX(100%); }" in INDEX
     assert "Motion.panels(scroller, cats ? 1 : -1, change)" in tab
     load = _fn("loadCategoryEpisodes")

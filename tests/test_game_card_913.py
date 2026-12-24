@@ -56,7 +56,7 @@ def test_every_card_is_the_priced_card_s_height_with_no_empty_line():
     assert "(priced ? '<span class=\"sc-ml\">'" in card
     assert "(priced ? ' is-priced' : ' is-big')" in card
     assert ".sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; }" in HTML
-    assert ".sc-row.is-big .sc-nums{ font-size:22px; line-height:1.1818; }" in HTML  # 26px, and it grows with the text (§998)
+    assert ".sc-row.is-big .sc-nums{ font-size:22px; line-height:1.1818; }" in HTML  # 26px, and it grows with the text (§1000)
     # "Today" is never said; another day is, beside the time.
     assert 'start.slice(0, cut) === "Today"' in card
     assert ': c.state === "final" ? "Final" : "";' in card

@@ -48,7 +48,7 @@ def _function(name: str) -> str:
 # --- 1 and 2: YourFAM -------------------------------------------------------
 
 def test_the_invite_pill_ends_in_a_plus():
-    # "Find new friends" went with dailyFAM's friends rail (§995); the pill's
+    # "Find new friends" went with dailyFAM's friends rail (§997); the pill's
     # own look stays on the Friends page's Invite new users.
     body = _function("paintFindFriends")
     assert re.search(r'class="yf-find [^"]*" onclick="inviteFriends\(\)">Invite new users\'\s*\+ yfIcon\("plus"', body)
@@ -202,7 +202,7 @@ def test_a_written_start_here_card_takes_the_episodes_name(monkeypatch):
 def test_more_than_sixty_percent_heard_is_not_offered_back(tmp_path):
     store = saved_mod.SavedStore(str(tmp_path / "saved.db"))
     # Two minutes asked for: 72s is 60%, 73s is past it. The position is
-    # kept either way (§995: the history carries on from it) ...
+    # kept either way (§997: the history carries on from it) ...
     assert store.note_progress("u", "at sixty", 2, 72)
     assert store.note_progress("u", "past sixty", 2, 73)
     # ... and Pick up, for the installed apps that draw it, offers only one.
@@ -214,7 +214,7 @@ def test_the_real_length_decides_when_the_player_knows_it(tmp_path):
     # Three minutes asked for, but the episode ran 100s: 70s is 70% of it.
     assert store.note_progress("u", "ran short", 3, 70, duration=100)
     assert store.progress("u") == []
-    # And 85s is finished: nothing to carry on (§995).
+    # And 85s is finished: nothing to carry on (§997).
     assert not store.note_progress("u", "ran short", 3, 85, duration=100)
     assert store.note_progress("u", "ran short", 3, 50, duration=100)
     row = store.progress("u")[0]

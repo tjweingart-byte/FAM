@@ -84,7 +84,7 @@ def test_anything_else_starting_drops_what_was_held():
 
 def test_the_screen_is_two_tabs_under_the_wordmark():
     """§550's two tabs, renamed and turned round by the owner's 11.24 mock
-    (§691), and turned back by the screen reorganization (§997): Playlists
+    (§691), and turned back by the screen reorganization (§999): Playlists
     (the mixes) first, then Explore."""
     screen = INDEX.split('id="screen-playfam"', 1)[1].split("</section>", 1)[0]
     tabs = re.findall(r'class="pf-tab[^"]*" id="(\w+)"[^>]*>(\w+)</button>', screen)
@@ -103,7 +103,7 @@ def test_each_tab_shows_its_own_half():
 
 def test_explore_lists_the_categories_in_the_servers_order():
     """§550's landing list of category rows went with §691, and the chips
-    with §997: the dropdown lists them, a followed one starred in place."""
+    with §999: the dropdown lists them, a followed one starred in place."""
     menu = _fn("openExploreMenu")
     assert "catData.facets" in menu and "CAT_STAR" in menu
     assert "function renderCategoryHome" not in INDEX and 'id="catHome"' not in INDEX

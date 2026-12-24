@@ -216,7 +216,7 @@ def test_the_card_says_its_day_and_its_play_is_only_a_play_button():
 
 
 def test_the_dropdown_is_the_same_whatever_is_picked():
-    # The packet's row of chips is one dropdown since §997; its point - All
+    # The packet's row of chips is one dropdown since §999; its point - All
     # and the main categories, nothing narrower, always the same - stays.
     menu = _fn("openExploreMenu")
     assert "catData.facets" in menu

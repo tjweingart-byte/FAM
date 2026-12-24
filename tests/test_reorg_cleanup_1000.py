@@ -1,4 +1,4 @@
-"""The screen reorganization, phase 4 (PROBLEMS.md §998): what phases 1 and 3
+"""The screen reorganization, phase 4 (PROBLEMS.md §1000): what phases 1 and 3
 unlinked is deleted from both apps, and what installed apps still call stays."""
 
 from __future__ import annotations
