@@ -5514,7 +5514,14 @@ class ScriptGenerator:
                 record["outcome"] = "rewritten"
                 left = await facts.read(source, facts.lines(again, revised), notes)
                 record["read_again"] = left is not None
+                # "Still not supported" (mclovin.md, always 10): one he was asked
+                # about, or one the rewrite wrote. A sentence he let stand the
+                # first time, unchanged, is not left out on a second opinion
+                # the writer never saw (§986).
+                stood = {x.text for x in said} - {line.text for line, _note in wrong}
                 wrong = [f for f in left or [] if f[1].verdict == "unsupported"]
+                record["second_thoughts"] = sum(f[0].text in stood for f in wrong)
+                wrong = [f for f in wrong if f[0].text not in stood]
                 record["still"] = [line.text[:240] for line, _note in wrong]
             kept, dropped = facts.leave_out(sentences, wrong)
             if dropped and any(x.part == "body" for x in facts.lines(

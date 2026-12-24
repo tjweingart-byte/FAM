@@ -275,6 +275,16 @@ def test_a_body_sentence_still_unsupported_is_left_out(monkeypatch, on):
     assert notes.length["facts"]["still"] == [FALSE]
 
 
+def test_a_sentence_he_let_stand_is_not_left_out_on_a_second_opinion(monkeypatch, on):
+    """§986's pilot: "unsure" on the first read, "unsupported" on the second,
+    and a sentence nobody had asked the writer about was gone."""
+    first = [_note(), _note(sentence=1, verdict="unsure")]
+    out, notes, _, _ = _settle(monkeypatch, [first, [_note(sentence=1)]], [FIXED])
+    assert DOC["body"][0] in out
+    record = notes.length["facts"]
+    assert record["second_thoughts"] == 1 and record["still"] == [] and "left_out" not in record
+
+
 def test_the_opening_the_nut_graf_and_the_close_are_never_left_out(monkeypatch, on):
     said = [_note(part=p, sentence=1) for p in ("LEDE", "NUT", "CLOSE")]
     out, notes, _, _ = _settle(monkeypatch, [said, said], [DOC])
