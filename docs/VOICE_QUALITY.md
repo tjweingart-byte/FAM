@@ -326,6 +326,99 @@ reason. Prefer them by ear, not by the count.
 **To test:** `tools/length_eval.py --arms ear`, through the Writing run
 workflow. Ten episodes, each written both ways from one piece of research.
 
+## Packet 7: the reference voice, ready to record (§982)
+
+The recording needs a person, so it waits for one. Everything round it is done:
+
+- `docs/REFERENCE_VOICE.md` is the sheet for the speaker and a draft of the
+  written permission.
+- /admin > Voice bank > **Try a new recording** takes the 8 to 10 takes. Each is
+  trimmed to its first and last word and measured: length, clipping, long
+  pauses, the room, evenness, and how far the voice moves in the first six
+  seconds. Then the ticked ones are cloned on passages A, B and C, at 0.7 / 0.35
+  and 0.5 / 0.5, beside a voice FAM has, with the plan's numbers in one table.
+- A take is not a voice until it is added, and cannot be cloned at all without
+  the three permissions ticked.
+
+**What adding it does.** It joins the voices FAM has: listeners can pick it, and
+new episodes are drawn from all of them. The plan says "one everyday
+reference". Making it the only everyday voice means removing the others, which
+is the owner's to decide.
+
+**The lock** exists: a voice's recording cannot be replaced under its name, since
+kept episodes would replay in another voice. A new recording is a new voice.
+
+**Not built:** a second, livelier recording for sport. `VOICE_REGISTER` chooses
+settings by category, not voices. It is worth building only once the first
+recording has been heard and is not enough.
+
+## Packet 8: the finish, on (§983)
+
+`VOICE_FINISH` (1; 0 is the way back) puts every clip through rumble cut below 70 Hz, light 2:1 compression and one loudness, -16 LUFS. It runs clip
+by clip, so a tap still streams, and no clip changes length. Four episodes in the
+built-in voice:
+
+| | Before | Finished |
+|---|---|---|
+| Loudness | -17.3 to -18.0 LUFS | -15.9 to -16.3 |
+| First clip | | within 0.2 of the target |
+| Time added | | 0.07 to 0.18 s a clip |
+
+The meter agrees with ffmpeg's to 0.02 LUFS.
+
+**Found: storing an episode dulls it.** Opus's speech mode, used since §237, hands
+back 4 to 8 kHz 3 to 7 dB quieter: "s", "t", "f". More bitrate does not fix it (the
+same at 48 kbps). `AUDIO_OPUS_MODE=clear`, now the default, keeps that band within half a dB for
+8 to 21% more bytes. The plan guessed the voice itself was thin; part of it is this.
+
+**To hear:** /admin's Finish card, one reading five ways. **Heard, 24
+December:** of four clips the owner chose the finished, clearer one *without*
+added warmth, so warmth is 0. Still to hear: FAM's own voices, and -16 against
+other apps on a phone. An episode
+is one channel and a phone plays it on both speakers, so -16 sounds a little louder
+than a stereo podcast at -16.
+
+Peaks leave the chain under -2 dB and come out of Opus between -1 and 0. The plan
+asked for -1 at most: true before packing, not always after.
+
+## Packet 9: pace at 1x, ready to choose (§984)
+
+1.2x is nobody's default: the website and the iPhone app both start at 1x and
+keep the listener's choice. The owner listens at 1.2x because the voices "feel
+slow" (24 December), so the plan's second branch applies: fix it at the source.
+
+**What makes it slow.** The three public samples, real FAM voices:
+
+| Sample | Syllables a second, talking | Silence | Words a minute |
+|---|---|---|---|
+| What Is FAM | 5.6 | 21% | 204 |
+| Why It Feels Like Time Moves Faster | 6.4 | 16% | 223 |
+| Why Walking Might Be... | 5.8 | 18% | 182 |
+
+- **Silence is a real part of it.** Holding every pause to 0.30 s takes 6 to 8% off
+  an episode without touching a word. That is `VOICE_SEAMS` (Packet 3), built and off.
+- **The voices differ**, so one speed for all is wrong. Ellie already plays at 1.22.
+- **The feeling settings do nothing for pace**: 6.2 to 6.4 syllables a second at all
+  five of Packet 5's.
+- **A voice talks at its recording's pace, about half as strongly.** The built-in
+  voice, copied from its own speech played at other speeds (pitch kept):
+
+| Recording's speed | A race | B collapse |
+|---|---|---|
+| 0.75 | 5.4 | 5.4 |
+| 1.0 | 6.1 | 7.0 |
+| 1.2 | 6.8 | 7.8 |
+
+  Syllables a second, two or three takes a cell: the direction is clear, the size
+  is not exact. This is pace at the source: nothing made is stretched afterwards.
+
+**To choose, a voice at a time:** /admin > Voice bank > Pace says one reading five
+ways: now, shorter pauses, shorter pauses with a 1.25x recording, shorter pauses
+sped up 12%, and now at 1.2x. Prefer the recording way if it still sounds like the
+voice. It would go in as a new voice, since a voice's recording is locked.
+
+**The gaps** in Packet 3 (0.30 and 0.50 s) are for 1x, as the plan asks.
+
 ## The tools
 
 | | |
@@ -335,7 +428,7 @@ workflow. Ten episodes, each written both ways from one piece of research.
 | `tools/voice_passages.json` | The fixed passages: A a race, B a collapse (both from the tuning page), C the Suez Canal |
 | `tools/chunk_plan.py` | The table above |
 
-Limits. "Level" is average speech level, not LUFS. A "pop" is a hint: the
+Limits. "Level" is average speech level; `lufs` is the whole episode's loudness. A "pop" is a hint: the
 detector marks one in clean recordings of a person too. A take of one short
 sentence naturally sits further from the episode's middle than a long one, so
 the 1.5-semitone gate is stricter on short takes.
@@ -362,19 +455,20 @@ few minutes of the voice worker.
 - **Packet 3**: built, see above.
 - **Packet 4**: built, see above.
 - **Packet 5**: the page is built and the settings measured, see above.
-- **Packet 6**: built, see above; it waits for the ten-episode run.
-- **Packet 8**: as written.
-- **Packet 7**: possible today. **No reference has a rights record in this
-  repository**, so the written permission comes first.
-- **Packet 9**: nothing to do if 1.2x was a personal choice.
+- **Packet 6**: on, see above.
+- **Packet 8**: on, see above.
+- **Packet 7**: ready to record, see above. **No reference has a rights record in
+  this repository**, so the written permission comes first.
+- **Packet 9**: the owner finds 1x slow; see above.
 
 ## For Brady
 
 1. ~~Is "The angle." a leaked label?~~ Yes (2026-12-21).
-2. Was 1.2x your own setting? (It is not a default.)
+2. Answered: 1.2x because the voices feel slow. Next: each voice's pace, by ear.
 3. How much longer may a tap wait for better sound? Suggested: none.
 4. ~~Does the gate run on a tap, or only for audio made ahead?~~ Ahead only
    (2026-12-22): `VOICE_GATE=ahead`, two retakes, once it has been heard.
-5. Is recording a purpose-made voice on the table now?
-6. The loudness target, at Packet 8.
+5. ~~Is recording a purpose-made voice on the table now?~~ Yes (2026-12-24).
+   Who is the speaker, and does the new voice join the others or replace them?
+6. The loudness target: -16 LUFS is built. Right beside other apps?
 7. The everyday setting. Recommended: stay at 0.7 / 0.35 (Packet 5, above).

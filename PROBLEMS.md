@@ -58900,3 +58900,103 @@ $0.035 in the third run; 7 of 10 needed the revision against 4.
 To watch after the deploy: storytelling (short sentences were marked lower once,
 §629), short sentences that say nothing, the revision's share and cost in the
 length report, and how it sounds in FAM's own voices.
+
+## 982. A new voice can be tried before it is a voice (2026-12-24)
+
+Packet 7 of the voice plan: a recording made for FAM, since the recording sets a
+voice's tone, pace and energy and the settings only push around it. It needs a
+speaker and their written permission, which only the owner can get. This is the
+rest.
+
+**The gap.** The only way to hear a recording cloned was to add it to the bank,
+and a bank voice is live at once: listeners can pick it and new episodes are
+drawn in it. Comparing ten takes meant ten public voices.
+
+**Now.** `voice_bank.trying` holds one recording for the one call that speaks it
+(a context variable: no table, no catalogue, no draw), and `wire_fields` sends it
+to the worker as it sends a bank voice. No worker change, so no rebuild. It
+refuses a recording without the same three permissions, because trying a voice is
+cloning it, and only those three answers travel. `reference_takes.py` trims a take
+at both ends (the bank's upload trims the start only) and names the faults the
+plan's brief warns of. /admin's "Try a new recording" does both and puts the
+plan's numbers beside a current voice; `expression_trial.numbers` gained `arc`.
+What is added to the bank is byte for byte what was heard.
+
+**Found on the way:** the room was first measured in the gaps between words, and
+a loud room counts as speech, so the worst rooms passed. It is now the quietest
+0.15 s of the take.
+
+**Known:** the worker that clones a take keeps its copy until that machine is
+replaced, as it keeps a removed voice's. The page says so. The limits in
+`reference_takes.py` are first settings; no recording made to this brief exists.
+
+Tests: `tests/test_reference_takes_982.py`.
+
+**Not verified:** no real recording and no real voice worker has been through it,
+only synthetic takes and a stand-in voice. The permission form is a draft for a
+lawyer to read.
+
+## 983. One finish for every episode, and storing one dulls it (2026-12-24)
+
+Packet 8 of the voice plan. The owner skipped Packet 7's recording for now ("Skip
+to Packet 8"); what §982 built for it stays.
+
+**The chain** (`finishing.py`, `VOICE_FINISH`): high-pass, low shelf, 2:1
+compression, loudness, ceiling, on each clip as it is voiced. Loudness is a whole
+episode's number and a tap streams, so the gain is what puts the episode *so far*
+on the target and moves only between clips. Four episodes went from -17.3 to -18.0
+LUFS to -15.9 to -16.3, each first clip already within 0.2. It runs in a thread:
+0.07 to 0.18 s a clip would hold up every other listener. Lengths never change, so
+captions and seeking do not move. numpy only: filters are applied as frequency
+responses, checked against ffmpeg's meter.
+
+**Opus's speech mode dulls the voice.** Checking the export format, as the plan
+asked, 4 to 8 kHz came back 3 to 7 dB down (`application=voip`, §237 and §242), at
+24 kbps and still at 48; `audio` mode the same until 64. `lowdelay` holds the band
+within half a dB at 24 kbps for 8 to 21% more bytes. `AUDIO_OPUS_MODE=clear` uses
+it for kept and streamed audio alike; the packets are ordinary Opus and the
+pre-skip already travels in the header. At this bitrate it could trade dull for
+grainy, which only an ear can say. PCM clients never had the loss on a first
+play, only on replays.
+
+Heard on /admin's Finish card: one reading, five ways, each packed as an episode is.
+
+Tests: `tests/test_finishing_983.py`.
+
+**The owner chose the fourth of four clips** ("clip 4 sounds best"): finished,
+`clear`, no added warmth. `FINISH_WARMTH_DB` is 0; the figures above had 2.5 and
+move by less than 0.1 LUFS without it. Then "Open it switched on": both are the
+default, `VOICE_FINISH=0` and `AUDIO_OPUS_MODE=voip` the way back. Episodes
+already kept are not voiced or packed again.
+
+**Not verified:** one reading, in the built-in voice only. A real
+browser played `clear` live and as a replay, sample for sample
+(`tools/smoke_opus.py`); no iPhone has, though its decoder reads the same packets.
+Opus puts 1 to 2 dB of peak back, so a finished episode can reach just under 0 dB.
+
+## 984. The voices feel slow at 1x (2026-12-24)
+
+Packet 9 of the voice plan. Asked whether they listen at 1.2x because the voices
+feel slow, the owner said "Yes, they feel slow". No default is 1.2x (web and iPhone
+start at 1x), so it is the pace itself.
+
+**Measured** on the three public samples: 16 to 21% of each is silence, and they talk
+at 5.6 to 6.4 syllables a second. Pauses held to 0.30 s take 6 to 8% off. Exaggeration
+and cfg_weight move pace by under 3% (Packet 5's takes). What does move it is the
+recording: the built-in voice copied from its own speech at 1.2x talked 11 to 12%
+faster at the same or a lower pitch, and from 0.75x 11 to 23% slower. Ten takes and
+one voice, so a direction, not a formula.
+
+**Built, admin only:** /admin's Pace card (`expression_trial.PACES`, `take_pace`), one
+reading five ways in any bank voice, packed as listeners hear it. The quicker
+recording is stretched for that take and held by `voice_bank.trying`: the bank's own
+is untouched. No setting and no listener's audio changed.
+
+**Next, on the owner's ear:** `VOICE_SEAMS=1` for the pauses, and per voice either a
+quicker recording added as a new voice or a `voice_speed` line, as ellie has.
+
+Tests: `tests/test_voice_pace_984.py`.
+
+**Not verified:** no FAM voice has been copied from a quicker recording; whether it
+still sounds like itself is for the ear. Clips sent to the owner were one public
+sample edited (pauses cut, stretched), not a new reading.
