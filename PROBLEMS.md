@@ -59040,3 +59040,74 @@ owed before the switch: about $1 to $2, on the owner's yes.
 
 Tests: `tests/test_script_read_984.py` (the signed book allows it, one that does
 not keeps it off, and a broken signature closes it), `test_nando_teaching_380.py`.
+
+## 986. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24)
+
+The owner, on §984's owed measurement: "Run the test". `tools/editor_eval.py
+--read` runs production's own `_settle_facts`, under the signed book, over a
+script an edition would write with Mclovin checking each sentence. Same 50
+questions as §982 and §983, new research and new scripts. The judge (Opus) first
+reads the finished script and is not told it was changed; then the draft and
+each objection: was it a mistake, is the finished script right on that point,
+was something true lost.
+
+| 50 scripts | |
+|---|---|
+| Left alone | 34 |
+| Changed | 16 |
+| Sentences he objected to | 21 |
+| - serious mistakes | 7 |
+| - small ones | 9 |
+| - false alarms | 5: 2 by the judge, and 3 the sheet's fault (below) |
+| Real mistakes put right | 15 of 16 (the other small) |
+| Something true lost | 2, both from false alarms |
+| New mistakes put in by a rewrite | 1, small |
+
+"The Los Angeles Lakers are in Denver tonight": Denver were in Los Angeles. An
+"11th seed" upset was a 7th seed's. A report nobody confirmed was told as done.
+All three were put right.
+
+**What it missed.** In those 16 finished scripts the judge found 22 more small
+mistakes in sentences he let stand, mostly a "because" or a "that is why" the
+packets do not state, and one serious one, which he had called "unsure". He is
+no guarantee.
+
+**Four faults of §984's, found by reading the results, fixed:**
+
+1. **The checker was shown less than the writer.** The numbered sheet is
+   Shakespeare's, who is spared a page dump of over 150 words
+   (`editor.MAX_WORDS`, "a transactions log"), and it was cut at forty sentences
+   a source. The Yankees' real transactions were in that log: he called three
+   sentences of them invented, the writer named two more real moves from the
+   same log, and he called those invented too. The judge had the same sheet and
+   agreed, `serious`, five times. So those five are counted against him above,
+   not for him. The sheet now holds all of it (`number_packets(whole=True)`,
+   dumps cut into pieces). Run again, the Yankees were clean, with 154 words on
+   the sheet that had not been there; 5 of 11 questions looked at had some
+   missing. §983's figures were taken with the old sheet.
+2. **A second opinion took out a sentence.** Called "unsure" on the first read
+   and "unsupported" on the second, it went without the writer being asked. The
+   rule says *still* not supported: only one he objected to the first time, or
+   one the rewrite wrote, is left out now.
+3. **A sentence left out took the sense of the next.** With the Carroll case
+   gone, "The federal government wants to take his place in that case" stood
+   alone. A sentence in the same paragraph that leans on one left out goes too.
+4. **Why a rewrite was refused was not kept.** Both tries failed on one script
+   and nothing said why. `refused`, on the length record.
+
+**What it costs:** $0.0019 a script, reads and rewrites, against §983's
+estimate of $0.003. A clean script waits about 5 seconds, a rewritten one 12 to
+29. Nobody is waiting.
+
+**Cost of the test, by our own count: $2.05** (judging $1.32, writing $0.36,
+research $0.25, the reads $0.13).
+
+**Not verified:** the 11 scripts run again after the fixes were read by this
+session, not judged, so the figures above are the version before them. Six of
+the eleven were left alone; one rewrite added a sentence that says little
+("Whether that bet pays off is not yet known"), which no check stops. The
+identity of the missing Yankees moves was inferred from the clean second run,
+since a run's packets are not kept. The 34 scripts he passed were not judged.
+Opus is a model too. Nobody has listened to a rewritten script.
+
+Tests: `tests/test_script_read_984.py`, `tests/test_fact_check_trial_983.py`.
