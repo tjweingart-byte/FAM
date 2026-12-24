@@ -75,7 +75,8 @@ def test_a_ready_tile_develops_before_the_loader_can_leave():
 def test_the_rows_above_the_rails_are_drawn_as_last_seen():
     feed = _fn("loadMyFamFeed")
     assert feed.index("paintRememberedLateRows()") < feed.index("loadMyFamCircle()")
-    assert 'rememberLateRow("famLastPickUp"' in _fn("loadGoDeeper")
+    assert 'rememberLateRow("famLastMixes"' in _fn("takeMixes")   # Pick up's place, §982
+    assert "paintKeptMixes()" in _fn("loadHomeMixes")
     assert 'rememberLateRow("famLastCircle"' in _fn("loadMyFamCircle")
     forget = _fn("forgetOfflineCopies")
     assert 'removeItem("famLastPickUp")' in forget and 'removeItem("famLastCircle")' in forget
@@ -86,7 +87,7 @@ def test_the_rows_above_the_rails_are_drawn_as_last_seen():
 def test_identical_redraws_leave_the_page_alone():
     assert "if(html !== feedHtmlDrawn" in _fn("renderMyFamFeed")
     assert "el._drawn === html" in _fn("paintMyFamCircle")
-    assert "sign === goDeeperDrawn" in _fn("renderGoDeeper")
+    assert "el._drawn === html" in _fn("paintHomeMixes")
 
 
 def test_a_save_lights_on_the_tap_and_is_put_back_if_refused():
@@ -102,9 +103,6 @@ def test_a_removal_can_be_undone_and_is_sent_when_the_line_goes():
     nope = _fn("tileNotInterested")
     assert nope.index('label: "Undo"') < nope.index('recordFamEvent("not_interested"')
     assert "done: function(){" in nope
-    dismiss = _fn("dismissGoDeeper")
-    assert 'label: "Undo"' in dismiss and "loadGoDeeper" not in dismiss
-    assert ".gd-x::after{ content:\"\"; position:absolute; top:-4px; right:-4px; width:44px; height:44px; }" in INDEX
 
 
 def test_view_more_opens_on_the_rails_tiles_and_refresh_deals():

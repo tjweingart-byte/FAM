@@ -2416,6 +2416,16 @@ SECTIONS = (
 #: than a rebuild.
 UNSHELVED = ("might_like",)
 
+
+def rails_wanted(rails: Iterable[str] = ()) -> frozenset:
+    """The rails a client asked for, by key (§982). Nothing asked for, or
+    nothing it names being a rail, is every one of them: a page is never
+    empty because of a word the server does not know."""
+    known = [key for key, _title in SECTIONS]
+    asked = {str(r).strip() for r in rails or ()}
+    return frozenset([k for k in known if k in asked] or known)
+
+
 #: How much each kind of interaction says about taste. Finishing an episode is
 #: the strongest signal there is; a skip is real evidence in the other
 #: direction and must not be treated as a weak play.
@@ -7955,8 +7965,15 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                authored: Iterable[dict] = (), shelves: bool = False,
                passed: Iterable[str] = (),
                own_tiles: Optional[list] = None,
-               skipped: Iterable[str] = ()) -> dict:
+               skipped: Iterable[str] = (),
+               rails: Iterable[str] = ()) -> dict:
     """The whole myFAM page for one listener.
+
+    `rails` names the rails this client draws (§982); empty is all of them,
+    which is what every client before it is sent. A rail nobody will see
+    chooses nothing: `missed` fills before Made for you, so leaving it to
+    choose and dropping it afterwards would take Made for you's best tiles
+    off the page altogether.
 
     `passed` is what Made for you showed on an earlier day and they never
     played (`EventStore.passed_over`, §747): it is not offered there again,
@@ -8232,7 +8249,11 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         # ranking above keeps the cap, so a second interest keeps its place.
         return chosen(topic) or topic.id in kin_ids
 
+    wanted = rails_wanted(rails)
     for key in FILL_ORDER:
+        if key not in wanted and key not in UNSHELVED:
+            picked[key] = []
+            continue
         # Nothing they have already played, in any section. The feed's job is
         # to hand them the next episode; the crowd rows stay globally *ranked*,
         # they just stop offering back the one they finished this morning.
@@ -8446,7 +8467,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             # place of a sentence (10.1 #2).
             **({"has_circle": bool(circle)} if key == "followers" else {}),
         }
-        for key, title in SECTIONS
+        for key, title in SECTIONS if key in wanted
     ]
     # What ordered the first rail, said out loud. `"taste"` means this
     # listener's own behaviour and interests; `"startup"` means the prior, and

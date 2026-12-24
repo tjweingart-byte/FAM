@@ -281,11 +281,8 @@ def test_the_friends_page_invites_new_users():
     foot = _fn("paintFindFriends")
     assert 'onclick="inviteFriends()"' in foot
     assert "Invite new users" in foot
-    # Both "Find new friends" pills open this page.
+    # YourFAM's friends number opens this page.
     assert "openFriends()" in _fn("renderProfile")
-    # myFAM's is painted into the rail's slot (§669).
-    assert 'id="friendsRailFind"' in _fn("renderMyFamFeed")
-    assert "openFriends()" in _fn("friendsRailFindHTML")
 
 
 # --- 2b. No (+) in YourFAM's header ----------------------------------------

@@ -298,8 +298,10 @@ def test_the_players_side_channels_decode_what_the_server_sends():
                    # A shared /s/ link opened in the app (decision 5), and the
                    # bank's tags for Recommended topics (`itemTags`).
                    "SharePayload", "BankTopic", "BankPage",
-                   # DailyFAM: View more, Pick up, the faces row, the library.
-                   "SectionPage", "TileGroup", "PickUpPage", "PickUpThread", "PickUpResume",
+                   # DailyFAM: View more, the faces row, the library.
+                   "SectionPage", "TileGroup",
+                   # Recently listened, with where each was left (§982).
+                   "HistoryPage", "HistoryItem",
                    "SavedPage", "SavedItem", "CirclePage", "CirclePerson", "CircleMe", "Story",
                    # The story editor's layout, its stickers and @tags (§213, §297).
                    "StoryStyle", "StorySticker", "StoryTag",
@@ -1152,11 +1154,9 @@ def test_the_iphone_catches_up_part_one_651():
     assert "model.nowPlaying.flushCommit()" in app  # the app leaving sends it
     model = (SWIFT / "AppModel.swift").read_text()
     assert "await nowPlaying.flushCommitBeforeSignOut()" in model
-    # Not interested and Pick up's X send their request only when the line goes.
+    # Not interested sends its request only when the line goes.
     ni = model.split("func notInterested(", 1)[1].split("\n    }\n", 1)[0]
     assert "undoLine(" in ni and ni.index("undoLine(") < ni.index('"not_interested"')
-    pick = model.split("func dismissPickUp(", 1)[1].split("\n    }\n", 1)[0]
-    assert "undoLine(" in pick and "loadPickUp" not in pick
     # A tile's save lights on the tap; a read in flight never undoes it.
     save = model.split("func toggleSave(_ tile: Tile)", 1)[1].split("\n    }\n", 1)[0]
     assert save.index("savedTiles.insert(key)") < save.index("try await api.saveTile")
@@ -1223,7 +1223,7 @@ def test_the_iphone_catches_up_part_two_652():
     # Rails arrive out of a blur, six tiles at most; Refresh deals.
     assert "blur: 2, duration: Motion.Dur.arrive" in motion
     daily = (views / "DailyView.swift").read_text()
-    assert "RollingText(" in daily and ".transition(.foldAway)" in daily
+    assert ".foldAway" in daily  # Not interested; Pick up's went with it (§982)
     assert "dx: round > 1 ? 24 : 0" in daily
     # Voice search grows from the mic, a ripple per word.
     voice = (SWIFT / "VoiceSearch.swift").read_text()

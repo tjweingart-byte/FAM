@@ -39,6 +39,7 @@ FAM" section tells it in full (`static/waitlist.html`).
 > Still judge copy against the doctrine.
 
 <!-- rule:three-surfaces -->
+> **Current (PROBLEMS.md §982, the owner's screen reorganization):** DailyFAM (`screen-myfam`) is, top to bottom: the friends' stories, **Your playlists** (`rule:home-playlists`), the followed teams' and stocks' strip, Made for you, Trending. "What you missed last week", "Most played episodes today", the friends' rail and Pick up are off the page on both clients.
 > **Current (PROBLEMS.md §499, the owner's 11.3 packet):** Explore is out of the app: "it is a complete afterthought and not one of the main value adds of the platform. It just doesn't add anything and operates completely differently from the rest of the platform." The surfaces are searchFAM, myFAM and DailyFAM. Everything below about Explore's feeds is history; `/api/explore?feed=` still answers an installed client (`old-clients`).
 > **Current (PROBLEMS.md §255, the owner 10.12):** Explore deals what a dropdown under its wordmark picks - Made for you, Trending (that rail's already-cached tiles, in its order), Most recent (every surface's cached episodes, newest first), What people are searching (other listeners' *searched* episodes, the old feed and the default) or Explore (the whole cached catalogue, shuffled). Made for you, Trending and Most recent run out into the shuffled catalogue. Every feed is `/api/explore?feed=`, the shared cache only, `cached_only`, never your own; "searched only" now holds for What people are searching alone.
 ## Where this is going

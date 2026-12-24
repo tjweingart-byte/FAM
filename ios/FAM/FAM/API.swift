@@ -256,7 +256,10 @@ final class FAMAPI: @unchecked Sendable {
     func railsData() async throws -> Data {
         // No `shelves=1`: the "More X" rows are gone (12.1.26 packet: "Do
         // not add new rails at all ever").
-        let items = [URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes))]
+        // `rails`: the ones this page draws (§982), so a rail nobody sees
+        // takes no tile from Made for you.
+        let items = [URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes)),
+                     URLQueryItem(name: "rails", value: Rail.home.joined(separator: ","))]
         let (data, response) = try await readPaced(request("GET", "api/v1/myfam", query: items))
         try Self.check(response, data)
         return data
@@ -307,31 +310,6 @@ final class FAMAPI: @unchecked Sendable {
     func listened(query: String) async throws -> ListenedPage {
         try await get("api/v1/listened", [URLQueryItem(name: "q", value: String(query.prefix(600)))],
                       as: ListenedPage.self)
-    }
-
-    /// Pick up where you left off (`/api/godeeper`).
-    func pickUp() async throws -> PickUpPage {
-        try await get("api/v1/godeeper", [], as: PickUpPage.self)
-    }
-
-    /// Pick up as the server sent it, so the phone can keep the last one
-    /// drawn (`famLastPickUp`, §641).
-    func pickUpData() async throws -> Data {
-        let (data, response) = try await readPaced(request("GET", "api/v1/godeeper", query: []))
-        try Self.check(response, data)
-        return data
-    }
-
-    /// Never offer this one again, on any device.
-    /// True when the server took it (`dismissGoDeeper` reloads only then).
-    @discardableResult
-    func dismissPickUp(query: String) async -> Bool {
-        do {
-            _ = try await send("POST", "api/v1/godeeper/dismiss", body: ["query": query], as: Ignored.self)
-            return true
-        } catch {
-            return false
-        }
     }
 
     /// Which episodes are saved, so the cards' bookmarks are lit.
@@ -1718,31 +1696,6 @@ struct TileGroup: Decodable, Identifiable {
     var id: String { key }
 }
 
-/// `/api/godeeper`: episodes left part way, and threads to pick up.
-struct PickUpPage: Decodable {
-    let threads: [PickUpThread]
-    let resume: [PickUpResume]
-}
-
-struct PickUpThread: Decodable, Hashable {
-    let thread: String
-    let title: String
-    let summary: String?
-}
-
-struct PickUpResume: Decodable, Hashable {
-    let query: String
-    let minutes: Double
-    let seconds: Double
-    let title: String
-    let context: String?
-    let duration: Double?
-    let summary: String?
-    /// The episode that was half heard (12.1.26 packet): replayed by id.
-    /// nil from an older server or a row from before it.
-    let episode: String?
-}
-
 struct SavedPage: Decodable { let items: [SavedItem] }
 
 struct SavedItem: Decodable {
@@ -2040,6 +1993,9 @@ struct Rail: Decodable, Identifiable, Equatable {
     let shelf: Bool?
     var isShelf: Bool { shelf == true }
     var id: String { key }
+
+    /// The rails dailyFAM draws, by key (§982, the web's `HOME_RAILS`).
+    static let home = ["from_history", "world_trending"]
 }
 
 /// A tile: a title and an angle, scripted on tap (`tile-title-angle`).
@@ -3037,6 +2993,10 @@ struct Mix: Decodable, Identifiable, Equatable {
     /// The stack on the card's cover (option A, §616): today's first three
     /// stories with a picture, best first.
     let coverTiles: [MixCoverTile]
+    /// dailyFAM's four (§982): 1 to 4, or 0; nil when the answer does not
+    /// say (one playlist saved, an older server).
+    var top: Int?
+    let createdAt: Double
 
     var isOwner: Bool { role != "member" }
 
@@ -3066,12 +3026,14 @@ struct Mix: Decodable, Identifiable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, items, `public`, cover, sourceId, listenAt, role, joint, people, from, owner, mine, added
-        case signal, todayOrder, thumbs, headline, coverTiles
+        case signal, todayOrder, thumbs, headline, coverTiles, top, createdAt
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
+        top = try? c.decode(Int.self, forKey: .top)
+        createdAt = (try? c.decode(Double.self, forKey: .createdAt)) ?? 0
         name = (try? c.decode(String.self, forKey: .name)) ?? ""
         items = (try? c.decode([MixItem].self, forKey: .items)) ?? []
         `public` = (try? c.decode(Bool.self, forKey: .`public`)) ?? false
@@ -4762,6 +4724,19 @@ struct HistoryItem: Decodable, Hashable {
     let context: String?
     let at: Double
     let episode: String?
+    /// Where an unfinished episode was left, in seconds, and its real length
+    /// once known (§982); 0 when it was finished, nil from an older server.
+    let seconds: Double?
+    let duration: Double?
+
+    /// How long is left of one left part way; nil when there is nothing to
+    /// carry on.
+    var left: Double? {
+        guard let at = seconds, at > 0 else { return nil }
+        return max(0, whole - at)
+    }
+
+    var whole: Double { (duration ?? 0) > 0 ? duration ?? 0 : minutes * 60 }
 }
 
 /// `GET /api/vibes`.

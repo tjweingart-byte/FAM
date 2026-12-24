@@ -445,8 +445,9 @@ extension AppModel {
 
     /// A history row (`playHistory`): the episode that was heard, by its id
     /// (§173) - never written again; under the tab it was first heard on.
+    /// One left part way carries on from there (§982).
     func playHistory(_ item: HistoryItem) {
-        play(historyEpisode(item))
+        play(historyEpisode(item), resumeAt: item.seconds ?? 0)
     }
 
     /// A saved episode as played or queued: a pointer, by its question and

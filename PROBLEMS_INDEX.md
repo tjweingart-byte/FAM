@@ -971,3 +971,4 @@ and `limit` = Lines.
 | 58611 | 71 | 978. A take that does not sound like its episode is read again: Packet 4 of the voice plan (2026-12-22) |
 | 58682 | 42 | 979. The settings, heard again with longer takes: Packet 5 of the voice plan (2026-12-22) |
 | 58724 | 162 | 980. Written for the ear: the voice quality plan, Packet 6 (2026-12-23) |
+| 58886 | 47 | 982. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24) |

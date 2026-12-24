@@ -157,24 +157,13 @@ def test_a_go_deeper_x_is_not_not_interested(client):
     feed_after = client.get("/api/myfam").json()["sections"]
     ids = lambda sections: [[t["id"] for t in s["topics"]] for s in sections]
     assert ids(feed_after) == ids(feed_before), "the X changed the myFAM feed"
-    # And the client sends nothing but the dismiss itself.
-    with open(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"),
-              encoding="utf-8") as f:
-        html = f.read()
-    body = html.split("function dismissGoDeeper(", 1)[1].split("\n  }\n", 1)[0]
-    assert "recordFamEvent" not in body and "/api/event" not in body
+    # The section is off this client (§982); an installed one still asks.
 
 
 def test_dismissing_a_go_deeper_tile_needs_an_account(client):
     assert client.post("/api/godeeper/dismiss", json={"query": "x"}).status_code == 401
 
 
-def test_every_go_deeper_tile_has_an_x():
-    with open(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"),
-              encoding="utf-8") as f:
-        html = f.read()
-    render = html.split("function renderGoDeeper(", 1)[1].split("\n  }\n", 1)[0]
-    assert 'class="gd-x"' in render and "dismissGoDeeper(" in render
 
 
 def test_account_deletion_forgets_dismissed_tiles(tmp_path):

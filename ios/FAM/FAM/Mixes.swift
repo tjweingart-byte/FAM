@@ -259,8 +259,19 @@ final class MixesModel: ObservableObject {
             try await read()
             return true
         } catch {
+            // dailyFAM draws them too (§982): nothing to show says so
+            // rather than loading for good.
+            if !Task.isCancelled && state == .loading { state = .failed }
             return false
         }
+    }
+
+    /// dailyFAM's four (§982, `homeMixTiles`): the server's order, then any
+    /// it has not placed yet - one just made - the newest first.
+    var homeTop: [Mix] {
+        let placed = mixes.filter { ($0.top ?? 0) > 0 }.sorted { ($0.top ?? 0) < ($1.top ?? 0) }
+        let rest = mixes.filter { ($0.top ?? 0) == 0 }.sorted { $0.createdAt > $1.createdAt }
+        return Array((placed + rest).prefix(4))
     }
 
     /// The category chips' tree; true when it was answered.
@@ -422,7 +433,14 @@ final class MixesModel: ObservableObject {
 
     /// The server's answer replaces the local copy, by id (`saveMix`).
     func keep(_ mix: Mix) {
-        if let i = mixes.firstIndex(where: { $0.id == mix.id }) { mixes[i] = mix } else { mixes.append(mix) }
+        // Its place on dailyFAM is the list's to say, not one answer's.
+        if let i = mixes.firstIndex(where: { $0.id == mix.id }) {
+            var kept = mix
+            if kept.top == nil { kept.top = mixes[i].top }
+            mixes[i] = kept
+        } else {
+            mixes.append(mix)
+        }
     }
 
     func drop(_ id: String) {

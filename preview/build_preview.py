@@ -502,6 +502,10 @@ def load_fixtures() -> dict:
         ],
         "starters": [{"name": n, "topic_ids": list(i)} for n, i in mixes_mod.STARTER_MIXES],
     }
+    # dailyFAM's order (§982, `mixes.top_for_user`): three of the four
+    # places, so the "Create playlist" tile shows too.
+    for place, one in enumerate(mixes["mixes"], 1):
+        one["top"] = place
     # What changed since the listener last heard each mix (§545), the shape
     # `app._mix_signals` serves: R5 on Morning's card (trending) and At the
     # gym's (a result in), Q5's bubbles on the items. Invented, like every

@@ -58882,3 +58882,50 @@ Tests: `tests/test_ear_rules_980.py` (40), `tests/test_trail_blazers_980.py`,
 **Not verified here:** no script has been written with it on (no key here), so
 whether the writer keeps the rules, how often the revision fires and what it
 costs are unknown. Nobody has heard one.
+
+## 982. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24)
+
+**The owner's spec** is `docs/screen-reorg-spec.md`, with a decision log at its
+end; the audit it asked for is `docs/screen-reorg-audit.md`. Four phases, one at
+a time, nothing to `Main` before the last. The answers this phase was built on:
+the header keeps Search friends; "count plays and use how recently they made it
+as the backup weight if 4 haven't been played"; "Friends stories stay at the
+top"; "You should be able to listen to the episodes you didnt finish in the
+recently listened episodes in YourFAM".
+
+**What changed, on the web and the iPhone**
+- DailyFAM is the friends' stories, **Your playlists**, the teams and stocks
+  strip, Made for you, Trending. Pick up where you left off, What your friends
+  are listening to, What you missed last week and Most played episodes today are
+  off it.
+- Your playlists is four tiles, two by two (`rule:home-playlists`).
+- An unfinished episode is carried on from the listening history, which yourFAM
+  now opens from a **Recently listened** row; it was only behind Settings.
+
+**Three things that were not as simple as the spec had them**
+1. **Hiding a rail on the client would have cost Made for you its best tiles.**
+   The server fills "What you missed" *before* Made for you so the two never
+   repeat a tile. A rail filled and then not drawn still takes its tiles, and
+   logs that the listener was shown them. So the client says which rails it
+   draws (`/api/myfam?rails=`) and one not asked for chooses nothing. No
+   `rails` is all five: iPhone 1.0.0 still draws them.
+2. **A playlist play was not a playlist play.** Both clients report "played" at
+   every episode of a playlist, so a playlist of seven topics heard once would
+   have counted seven. Plays within an hour of each other are one
+   (`mixes.PLAY_GAP`). Only a last-played stamp existed before, so counts start
+   from this release; an old stamp inside 30 days is read as one play.
+3. **Positions past 60% were deleted**, because Pick up did not offer them. The
+   history needs them, so they are kept to 85%, the same line as "finished"
+   everywhere else, and Pick up's 60% is applied when it is read.
+
+**Left out on purpose.** Pick up also offered the Go Deeper prompt of an episode
+finished that day. The new page has no place for those, and nothing replaces
+them; the Go Deeper sheet at the end of an episode is unchanged. The "Find new
+friends" pill and the three-follows card went with the friends' rail.
+
+Tests: `tests/test_screen_reorg_982.py`; the browser smoke run draws every state
+of the section. 14 older tests that described the removed rows were changed to
+what replaced them or taken out with them.
+
+**Not verified here:** the Swift is compiled by the iOS workflow, not on this
+machine, and nobody has seen it on a phone.

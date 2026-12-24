@@ -510,7 +510,7 @@ struct MainTabs: View {
                     .onChange(of: geo.frame(in: .global).maxY) { _, bottom in pageBottom = bottom }
             })
             // A social screen opened from another tab: over it, with a
-            // stack of its own (a face, a story's header, Find new friends).
+            // stack of its own (a face, a story's header, Search friends).
             // Pushed aside under a player pushed in from the right.
             .modifier(UnderPlayer(stage: playerStage))
             .screenCover(item: $social.cover) { cover in

@@ -11036,11 +11036,14 @@ def list_mixes(request: Request):
     profile = _mix_taste(user) if shown else {}
     # And one read of the stories, each story's subject worked out once.
     today = _today_context_or_none() if shown else None
+    # The four dailyFAM shows at its top, 1 to 4 (§982); 0 for the rest.
+    top = {mix_id: n + 1 for n, mix_id in enumerate(MIXES.top_for_user(user, shown, joint))}
     return {
         # Each with its pictures, what changed since this listener last
         # heard it (§545) and today's order (§616), via `_mix_out`.
-        "mixes": [_mix_out(m, user, people, m.id in joint or m.user_id != user, history,
-                           profile, today)
+        "mixes": [dict(_mix_out(m, user, people, m.id in joint or m.user_id != user,
+                                history, profile, today),
+                       top=top.get(m.id, 0))
                   for m in shown],
         "starters": [
             {"name": name, "topic_ids": list(ids)}
@@ -11911,6 +11914,9 @@ async def open_mix(mix_id: str, request: Request,
         # A member's play keeps a joint mix in the edition as surely as the
         # owner's: it is stamped on the mix, whoever pressed play.
         MIXES.note_played(mix.user_id, mix_id)
+        # And counted for the listener who pressed it (§982): what orders
+        # their own four on dailyFAM.
+        MIXES.count_play(account, mix_id)
     return {"ok": True, "dormant": dormant, "writing": bool(writing)}
 
 
@@ -16508,11 +16514,13 @@ def _taken_pictures(raw: str) -> tuple:
                  if r.strip())[:MAX_TAKEN_PICTURES]
 
 
-def _draw_guest_myfam(user: str, minutes: int) -> dict:
+def _draw_guest_myfam(user: str, minutes: int, rails: tuple = ()) -> dict:
     """A guest's myFAM: the bank on every rail (see `myfam`). Synchronous, so
     the endpoint draws it in a worker thread (§548)."""
     SOCIAL.seen(user)
     feed = topics_mod.guest_feed()
+    wanted = topics_mod.rails_wanted(rails)
+    feed["sections"] = [s for s in feed["sections"] if s["key"] in wanted]
     for section in feed["sections"]:
         _mark_guest_tiles(section["topics"], minutes)
     _spread_pictures(feed["sections"])
@@ -16522,7 +16530,8 @@ def _draw_guest_myfam(user: str, minutes: int) -> dict:
 
 
 def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
-                remembers: bool, shelves: bool = False) -> dict:
+                remembers: bool, shelves: bool = False,
+                rails: tuple = ()) -> dict:
     """An account's myFAM, ranked and marked (see `myfam`). Synchronous and
     awaits nothing, so the endpoint draws it in a worker thread (§548); it
     reads the request's headers and nothing that needs the event loop."""
@@ -16554,7 +16563,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         place=place.words, place_name=place.label,
         has_account=_has_account(request),
         country=_country_for(request, place), shelves=shelves, passed=passed,
-        own_tiles=_demo_tiles(request), skipped=skipped)
+        own_tiles=_demo_tiles(request), skipped=skipped, rails=rails)
     ask = feed.get("follow_ask") or {}
     if ask and content_filter.scrub(ask.get("topic", "")) != ask.get("topic"):
         feed["follow_ask"] = {}
@@ -16597,8 +16606,11 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
 async def myfam(request: Request, interests: str = Query("", max_length=200),
                 minutes: Minutes = Query(DEFAULT_MINUTES, ge=1, le=10),
                 shelves: bool = Query(False, description="Also send a row per "
-                                      "followed topic (§713)")):
-    """The four myFAM rails, ranked for this listener.
+                                      "followed topic (§713)"),
+                rails: str = Query("", max_length=200, description="The rails "
+                                   "this client draws, by key (§982); empty "
+                                   "is all of them")):
+    """The myFAM rails, ranked for this listener.
 
     **Costs no model call and cannot cause one.** Both inventories are already
     built - the evergreen bank is fixed, and the live story pool was composed
@@ -16632,7 +16644,8 @@ async def myfam(request: Request, interests: str = Query("", max_length=200),
     # tiles plays kept audio or asks for an account; see `_guest_play_gated`.
     if not _has_account(request):
         # Off the event loop like an account's draw below (§548).
-        return await asyncio.to_thread(_draw_guest_myfam, user, minutes)
+        return await asyncio.to_thread(_draw_guest_myfam, user, minutes,
+                                       tuple(rails.split(",")))
 
     # One refresh serves every listener, so this is scheduled rather than
     # awaited: myFAM renders from whatever the shared pool holds and stays
@@ -16667,7 +16680,8 @@ async def myfam(request: Request, interests: str = Query("", max_length=200),
     # anything: every store keeps a connection per thread (`_conn`), and the
     # shared memos it touches are written whole or under a lock.
     feed = await asyncio.to_thread(_draw_myfam, request, user, minutes,
-                                   interests, _remembers(request), shelves)
+                                   interests, _remembers(request), shelves,
+                                   tuple(rails.split(",")))
 
     # Guess what this listener might tap, and pay for the *understanding* of it
     # now rather than when they are waiting (PROBLEMS.md §105).
@@ -17756,7 +17770,11 @@ async def history_write(req: HistoryRequest, request: Request) -> dict:
 @app.get("/api/history")
 async def history_read(request: Request,
                        surface: str = Query("", max_length=16)) -> dict:
-    """Two weeks of listening, newest first, optionally one surface only."""
+    """Two weeks of listening, newest first, optionally one surface only.
+
+    `seconds` is where an unfinished episode was left (§982), 0 for one that
+    was finished or barely begun, and `duration` its real length when the
+    player has reported one: a tap carries on from there."""
     _read_limit(request)
     user = _require_account(request)
     items = SAVED.history(user, surface=surface)
@@ -17768,6 +17786,10 @@ async def history_read(request: Request,
             item["episode"] = ""
         if not item.get("episode"):
             item["episode"] = _kept_under_question(item)
+        if not item["episode"]:
+            # Nothing kept to carry on with: played again it is another
+            # episode, and a place in this one is no place in that (§982).
+            item["seconds"] = item["duration"] = 0.0
     return {"items": items,
             "surfaces": list(saved_mod.HISTORY_SURFACES),
             "days": saved_mod.HISTORY_SECONDS // 86400}

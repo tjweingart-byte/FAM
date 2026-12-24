@@ -266,8 +266,7 @@ def main() -> int:
             page.wait_for_timeout(400)
 
         def no_weekly_recap_pops_up():
-            """The weekly recap popup is gone at the owner's direction, and
-            its shelf is myFAM's "What you missed last week" rail.
+            """The weekly recap popup is gone at the owner's direction.
 
             Checked as an absence because the failure it guards is the popup
             coming back: a recap that fires on the first open of a new week is
@@ -299,8 +298,9 @@ def main() -> int:
             page.evaluate("openMyFamTab()")
             page.wait_for_selector(".feed-rail .seed-card", timeout=10000, state="attached")
             rails = page.eval_on_selector_all(".feed-section", "e => e.length")
-            wanted = len(topics_mod.SECTIONS)
-            assert rails == wanted, f"expected {wanted} sections, saw {rails}"
+            wanted = page.evaluate("HOME_RAILS")
+            assert set(wanted) <= {k for k, _ in topics_mod.SECTIONS}, wanted
+            assert rails == len(wanted), f"expected {len(wanted)} sections, saw {rails}"
             titles = page.eval_on_selector_all(".feed-title", "e => e.map(x => x.textContent)")
             # No "What users are searching" rail (10.5 packet #6), and since
             # the 11.3 packet no exploreFAM pill beside Made for you either.
@@ -320,12 +320,11 @@ def main() -> int:
             # read off the page rather than off `topics.SECTIONS` - the point
             # of checking it here is that the interface has its own copy of
             # these strings (`SECTION_TITLE`) and the two have drifted before.
+            # Two since §982 (the owner's screen reorganization): what you
+            # missed, the most played and the friends' rail are off the page.
             assert [t.strip().replace("\n", " ") for t in titles[1:]] == [
                 "Trending",
-                "What you missed last week",
-                "Most played episodes today",
-                "What your friends are listening to",
-            ], f"the rails are not the ones the packet asks for: {titles}"
+            ], f"the rails are not the ones the owner asked for: {titles}"
             # No rail ends in "View more" (§803): the eight tiles scroll
             # sideways and that is the whole rail.
             assert page.eval_on_selector_all(".feed-more", "e => e.length") == 0, \
@@ -450,116 +449,80 @@ def main() -> int:
             else:
                 assert "Made for you" in heading, heading
 
-        def go_deeper_titles_fit():
-            """A clipped title is invisible to every other check.
-
-            The tiles are a fixed height, so the only thing that tells you a
-            headline is being cut mid-word is looking at a phone - which is
-            how it shipped once. Every title the bank can produce is measured
-            here, plus a thread at the longest the prompt asks for.
-            """
+        def your_playlists_lead_dailyfam():
+            """The four playlists at the top of dailyFAM (§982), and every
+            state the section has: loading, some, none, failed, a guest. A
+            tile opens its playlist and plays nothing."""
             page.evaluate("openMyFamTab()")
-            page.wait_for_selector(".gd-card-title", timeout=10000, state="attached")
-            titles = [t.title for t in topics_mod.TOPIC_BANK]
-            titles.append(
-                # `<<NEXT: six to twelve words>>` - a thread card shows this raw.
-                "What happens to the grid operators when the subsidy expires next year"
-            )
-            # Text metrics depend on the browser build and the fonts actually
-            # installed, so this check can pass on one machine and fail on
-            # another with the same markup. When it fails it therefore has to
-            # say *what it measured*, not only which titles lost - otherwise
-            # the reader cannot tell a real clipped headline from a machine
-            # rendering in a different font, and cannot reproduce either.
-            measured = page.evaluate(
-                """(xs) => {
-                    var el = document.querySelector(".gd-card-title");
-                    var original = el.textContent;
-                    var bad = xs.filter(function(x){
-                        el.textContent = x;
-                        return el.scrollHeight > el.clientHeight + 1;
-                    });
-                    var worst = null;
-                    bad.forEach(function(x){
-                        el.textContent = x;
-                        if(!worst || el.scrollHeight > worst.scrollHeight){
-                            worst = {text: x, scrollHeight: el.scrollHeight,
-                                     clientHeight: el.clientHeight};
-                        }
-                    });
-                    el.textContent = original;
-                    var style = getComputedStyle(el);
-                    return {bad: bad, worst: worst,
-                            font: style.fontFamily, size: style.fontSize,
-                            lineHeight: style.lineHeight,
-                            fonts: document.fonts ? document.fonts.status : "n/a"};
-                }""",
-                titles,
-            )
-            assert not measured["bad"], (
-                f"Go Deeper tile cuts these titles off: {measured['bad']}\n"
-                f"  worst: {measured['worst']}\n"
-                f"  rendered with: {measured['font']} at {measured['size']}"
-                f"/{measured['lineHeight']} (webfonts: {measured['fonts']})"
-            )
-
-        def a_go_deeper_tile_is_dismissed_by_its_x():
-            """Every tile under "Pick up where you left off" has an X, and
-            the X takes that tile away for good - it is not back after the
-            section reloads."""
+            page.wait_for_timeout(900)
+            order = page.evaluate("""() => ['myfamCircle', 'homeMixes', 'myfamFeed'].map(
+                id => document.getElementById(id).getBoundingClientRect().top)""")
+            assert order == sorted(order), f"the page is out of order: {order}"
+            assert not page.query_selector("#goDeeperBlock"), "Pick up is back on dailyFAM"
+            page.evaluate("""() => {
+                window.__hm = { mixes: mixes, state: homeMixesState, auth: AUTH.authenticated };
+                AUTH.authenticated = true; homeMixesReq++;
+                homeMixesState = 'ready';
+                mixes = [5,2,1,4,3].map(n => ({ id: 'hm' + n, items: [], top: n > 4 ? 0 : n, created_at: n,
+                    name: n === 1 ? 'A playlist whose name is a great deal longer than two lines of its tile will hold' : 'Mix ' + n }));
+                paintHomeMixes(); }""")
+            shown = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.dataset.mix || '')")
+            assert shown == ["hm1", "hm2", "hm3", "hm4"], shown
+            box = page.evaluate("""() => { var e = document.querySelectorAll('#homeMixes .hm-tile');
+                var r = Array.from(e).map(x => x.getBoundingClientRect()), n = e[0].querySelector('.hm-name');
+                return { square: r[0].top === r[1].top && r[2].top === r[3].top && r[2].top > r[0].bottom,
+                         small: r.some(x => x.width < 44 || x.height < 44),
+                         lines: Math.round(n.clientHeight / parseFloat(getComputedStyle(n).lineHeight)),
+                         all: document.querySelector('#homeMixes .hm-all').getBoundingClientRect().height,
+                         wide: document.documentElement.scrollWidth > innerWidth }; }""")
+            assert box["square"] and not box["small"] and box["lines"] == 2, box
+            assert box["all"] >= 44 and not box["wide"], box
+            page.evaluate("mixes = mixes.filter(m => m.top === 1 || m.top === 2); paintHomeMixes()")
+            words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
+            assert len(words) == 3 and words[2] == "Create playlist", words
+            page.evaluate("mixes = []; paintHomeMixes()")
+            words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
+            assert words == ["Create your first playlist"], words
+            page.evaluate("homeMixesState = 'wait'; paintHomeMixes()")
+            assert page.eval_on_selector_all("#homeMixes .hm-tile.wait", "e => e.length") == 4
+            page.evaluate("homeMixesState = 'failed'; paintHomeMixes()")
+            assert not page.query_selector("#homeMixes .hm-tile"), "tiles are drawn over a failure"
+            assert "could not load" in page.text_content("#homeMixes .hm-err")
+            assert page.is_visible("#homeMixes .hm-all"), "See all playlists went with the failure"
+            page.evaluate("AUTH.authenticated = false; homeMixesState = 'guest'; paintHomeMixes()")
+            page.click("#homeMixes .hm-tile.make")
+            page.wait_for_timeout(200)
+            assert page.query_selector("#guestGateOverlay.active"), "a guest's Create playlist opens nothing"
+            page.evaluate("closeGuestGate()")
+            page.evaluate("""() => { AUTH.authenticated = window.__hm.auth; mixes = window.__hm.mixes;
+                homeMixesState = window.__hm.state; paintHomeMixes(); }""")
+            page.click("#homeMixes .hm-all")
+            page.wait_for_timeout(500)
+            assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-playfam", "See all opened something else"
+            assert page.evaluate("playfamTab") == "mixes", "See all playlists did not open Playlists"
             page.evaluate("openMyFamTab()")
-            page.wait_for_timeout(800)
-            if not page.query_selector("#goDeeperBlock .gd-card"):
-                return
-            cards = page.query_selector_all("#goDeeperBlock .gd-card")
-            xs = page.query_selector_all("#goDeeperBlock .gd-card .gd-x")
-            assert len(xs) == len(cards), f"{len(cards)} tiles, {len(xs)} Xs"
-            first = page.evaluate("goDeeperCardCache[0].title")
-            xs[0].click()
+            page.wait_for_timeout(400)
+
+        def an_unfinished_episode_carries_on_from_the_history():
+            """Recently listened on yourFAM (§982) opens the history, whose
+            unfinished rows say how much is left and play on from there."""
+            page.evaluate("""() => { navigate('history'); historyTab = ''; historyItems = [
+                { query: 'half heard', title: 'Half heard', minutes: 3, surface: 'myfam',
+                  at: Date.now() / 1000 - 60, seconds: 60, duration: 100, episode: 'k@1', context: '' },
+                { query: 'all heard', title: 'All heard', minutes: 3, surface: 'myfam',
+                  at: Date.now() / 1000 - 90, seconds: 0, duration: 0, episode: 'k@2', context: '' }];
+                renderHistory(); }""")
+            page.wait_for_timeout(200)
+            rows = page.eval_on_selector_all("#histBody .sv-row",
+                "e => e.map(x => [x.querySelector('.sv-meta').textContent, x.querySelectorAll('.hist-bar').length])")
+            assert rows[0][0].startswith("0:40 LEFT") and rows[0][1] == 1, rows
+            assert rows[1][0].startswith("3 MIN") and rows[1][1] == 0, rows
+            seek = page.evaluate("""() => { var real = generate, got = []; generate = function(){ got.push(pendingResumeSeek); };
+                try { playHistory(0); playHistory(1); } finally { generate = real; }
+                pendingResumeSeek = null; return got; }""")
+            assert seek == [{"query": "half heard", "minutes": 3, "at": 60}, None], seek
+            page.evaluate("goBack()")
             page.wait_for_timeout(300)
-            assert page.query_selector("#screen-myfam.active"), \
-                "the X opened the episode instead of dismissing it"
-            titles = lambda: page.evaluate("goDeeperCardCache.map(c => c.title)")
-            assert first not in titles(), f"{first!r} is still offered after its X"
-            page.evaluate("loadGoDeeper()")
-            page.wait_for_timeout(800)
-            assert first not in titles(), f"{first!r} came back after a reload"
-
-        def go_deeper_waits_for_a_new_listener():
-            """Nothing to pick up until the listener has done something (§127).
-
-            It used to top itself up from the bank so a first run met four
-            tiles under "Pick up where you left off" - a section about coming
-            back to something, with nothing to come back to. Now a listener
-            with no part-heard episodes, threads or plays sees no section at
-            all - and since §147 there is no episode-length control on myFAM
-            at all.
-            """
-            page.evaluate(
-                """() => {
-                    var real = window.fetch;
-                    window.fetch = function(u, o){
-                        if(String(u).indexOf("/api/godeeper") === 0){
-                            return Promise.resolve({ ok: true,
-                                json: function(){ return Promise.resolve(
-                                    { threads: [], resume: [], similar: [] }); } });
-                        }
-                        return real(u, o);
-                    };
-                }"""
-            )
-            page.evaluate("openMyFamTab(); loadMyFamFeed()")
-            page.wait_for_timeout(1800)
-            cards = page.evaluate("() => goDeeperCardCache")
-            assert cards == [], f"a new listener was offered {len(cards)} Go Deeper tiles"
-            assert not page.query_selector("#goDeeperBlock .gd-kicker"), \
-                "an empty Pick up where you left off section still drew its heading"
-            # There is no length control on myFAM any more (§147): every
-            # episode that is not a search is two minutes.
-            assert not page.query_selector("#screen-myfam .gd-len"), \
-                "myFAM still offers an episode length; only searchFAM may"
-            page.reload()
-            page.wait_for_timeout(1200)
 
         def myfam_header_stays_put():
             """The wordmark, messages and the length control do not scroll
@@ -837,7 +800,7 @@ def main() -> int:
             beside the queue that opens them over the picture."""
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(300)
-            page.evaluate("document.querySelectorAll('.gd-card')[0].click()")
+            page.evaluate("document.querySelectorAll('#myfamFeed .seed-card')[0].click()")
             page.wait_for_timeout(1200)
             page.evaluate(
                 "mixPlay = { name:'Morning', id:'', pos:0, key:currentPlayingTopicKey,"
@@ -2707,21 +2670,8 @@ def main() -> int:
             page.evaluate("id => { tileNotInterested(id); hideSnack(); }", tid)
             assert page.evaluate("window.__notint.length") == 1, "not interested was not sent when its line went"
             page.evaluate("window.recordFamEvent = window.__realRecord")
-            # Pick up's X: a 44 px target, gone at once, Undo puts it back.
             page.evaluate("Tour.on() && Tour.skip()")
             page.wait_for_timeout(500)
-            if page.query_selector("#goDeeperBlock .gd-card"):
-                hit = page.evaluate("""() => { var c = document.querySelector('#goDeeperBlock .gd-card');
-                    c.scrollIntoView({ block: 'center' }); var r = c.getBoundingClientRect();
-                    var at = document.elementFromPoint(r.right - 34, r.top + 34);
-                    return !!(at && at.closest('.gd-x')); }""")
-                assert hit, "Pick up's X is not 44 px to press"
-                first = page.evaluate("goDeeperCardCache[0].title")
-                page.evaluate("dismissGoDeeper(0)")
-                assert first not in page.evaluate("goDeeperCardCache.map(c => c.title)")
-                page.click("#snackAct")
-                page.wait_for_timeout(500)
-                assert first in page.evaluate("goDeeperCardCache.map(c => c.title)"), "Undo did not bring the card back"
             # A story: pulled down it closes, pulled sideways it comes back.
             face = story_face()
             if face:
@@ -5766,9 +5716,9 @@ def main() -> int:
               no_card_describes_the_feed_instead_of_the_episode)
         check("a cold start's rail does not claim to be personal",
               a_cold_start_rail_does_not_claim_to_be_personal)
-        check("Go Deeper titles are not cut off", go_deeper_titles_fit)
-        check("A Go Deeper tile is dismissed by its X", a_go_deeper_tile_is_dismissed_by_its_x)
-        check("Go Deeper waits for a new listener", go_deeper_waits_for_a_new_listener)
+        check("Your playlists lead dailyFAM, in every state", your_playlists_lead_dailyfam)
+        check("An unfinished episode carries on from the history",
+              an_unfinished_episode_carries_on_from_the_history)
         check("myFAM's header stays put while the rails scroll", myfam_header_stays_put)
         check("The loading screen can be cancelled", the_loading_screen_can_be_cancelled)
         check("DailyFAM's picture develops or gathers friends; a mix glides", the_browse_waits_have_their_own_screens)
@@ -6118,7 +6068,7 @@ def main() -> int:
             # Captions: what was said stays above the sentence being read.
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
-            page.evaluate("document.querySelectorAll('.gd-card')[0].click()")
+            page.evaluate("document.querySelectorAll('#myfamFeed .seed-card')[0].click()")
             page.wait_for_timeout(1200)
             assert not page.evaluate("captionsOn()"), "captions were on as the episode started"
             page.evaluate("toggleCC()")
@@ -6140,7 +6090,7 @@ def main() -> int:
                         "scrolling back did not hold the captions where the listener put them"
                 page.evaluate("captionIndexNow = window.__ccNow")
             # The next episode starts with them off, whatever this one had.
-            page.evaluate("document.querySelectorAll('.gd-card')[1].click()")
+            page.evaluate("document.querySelectorAll('#myfamFeed .seed-card')[1].click()")
             page.wait_for_timeout(1200)
             assert not page.evaluate("captionsOn()"), "captions carried over to the next episode"
             assert page.evaluate("localStorage.getItem('fam.captions')") is None

@@ -163,10 +163,14 @@ def test_a_part_heard_row_keeps_its_episode(tmp_path):
     assert store.progress("u")[0]["episode"] == "ep-123"
 
 
-def test_pick_up_replays_by_id_on_both_clients():
-    play = HTML[HTML.index("function playGoDeeper(i){"):][:2400]
-    assert 'episode: c.kind === "resume" ? (c.episode || "") : ""' in play
-    assert "ep.episodeID = card.episode" in _swift("AppModel.swift")
+def test_an_unfinished_episode_replays_by_id_on_both_clients():
+    """Carried on from Recently listened since §982, by its id as before."""
+    play = HTML[HTML.index("function playHistory(i){"):][:2400]
+    assert 'episode: item.episode || ""' in play
+    assert "pendingResumeSeek = item.seconds > 0" in play
+    yours = _swift("YourFAM.swift")
+    assert 'ep.episodeID = item.episode ?? ""' in yours
+    assert "play(historyEpisode(item), resumeAt: item.seconds ?? 0)" in yours
 
 
 # --- 4. Start here named at any length ------------------------------------

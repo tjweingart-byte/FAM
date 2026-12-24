@@ -648,7 +648,9 @@ __MIX_ITEMS__
     return { ids: out.slice(0, PICKER_SIZE), source: source || "default" };
   }
 
-  function myfamBody() {
+  // `rails`: the rows this page draws, by key (§982); none asks for all.
+  function myfamBody(rails) {
+    var wanted = String(rails || "").split(",").filter(Boolean);
     // A guest's page is the evergreen bank on every rail (§154), built by
     // `topics.guest_feed` at build time exactly as the server builds it.
     if (!EMAIL) return JSON.parse(JSON.stringify(FIXTURES["/api/myfam:guest"]));
@@ -660,7 +662,9 @@ __MIX_ITEMS__
       (f.picked[k] || []).forEach(function (t) { claimed[t.id] = 1; });
     });
     f.picked.missed = missedRail(claimed);
-    var sections = SECTIONS.map(function (s) {
+    var sections = SECTIONS.filter(function (s) {
+      return !wanted.length || wanted.indexOf(s[0]) !== -1;
+    }).map(function (s) {
       var list = f.picked[s[0]] || [];
       list.forEach(function (t) { shown.push({ id: t.id, section: s[0] }); });
       return { key: s[0], title: s[1], topics: list, empty_reason: list.length ? "" : s[2] };
@@ -1246,6 +1250,15 @@ __MIX_ITEMS__
              from: m.source_user ? (function (o) { return { name: o.name, handle: o.handle }; })(
                ownerOf(m.source_user)) : undefined };
   }
+  // dailyFAM's four (§982, `mixes.top_for_user`): most played first, then
+  // the newest made. This page's own count of plays.
+  var MIX_PLAYS = {};
+  function topMixes(list) {
+    list.slice().sort(function (a, b) {
+      return (MIX_PLAYS[b.id] || 0) - (MIX_PLAYS[a.id] || 0) || b.created_at - a.created_at;
+    }).forEach(function (m, i) { m.top = i < 4 ? i + 1 : 0; });
+    return list;
+  }
   function ownerOf(uid) {
     var p = rows("people").filter(function (r) { return r.id === uid; })[0] || {};
     return { name: p.name || "", handle: p.handle || "", avatar: "" };
@@ -1501,7 +1514,7 @@ __WRITING_SIM__
     }
 
     // ---- the surfaces
-    if (path === "/api/myfam") return json(myfamBody());
+    if (path === "/api/myfam") return json(myfamBody(qs.get("rails")));
     if (path === "/api/profile") return json(profileBody());
     if (path === "/api/profile/stats") return json(statsBody(qs.get("period")));
     // The rails screen's face row (§195): nobody else is in this database.
@@ -1565,7 +1578,14 @@ __WRITING_SIM__
       }
       LISTEN.query = pq; LISTEN.pos = ps; LISTEN.at = tnow;
       PROGRESS = PROGRESS.filter(function (r) { return !(r.query === pq && r.minutes === pm); });
+      // Kept until 85% heard (§982): the history carries on from it.
+      var whole = Number(body.duration || 0) || pm * 60;
       var keep = ps >= 20 && ps <= pm * 60 - 30;
+      PREVIEW_HISTORY.forEach(function (h) {
+        if (h.query === pq && h.minutes === pm && h.context === String(body.context || "")) {
+          h.seconds = ps >= 20 && ps < whole * 0.85 ? ps : 0; h.duration = Number(body.duration || 0);
+        }
+      });
       if (keep) PROGRESS.unshift({ query: pq, minutes: pm, seconds: ps,
                                    title: body.title || "", summary: "", at: now() });
       return json({ ok: true, remembered: true, resumable: keep });
@@ -2400,7 +2420,7 @@ __FOLLOW_JS__
     }
     if (path === "/api/mixes" && method === "GET") {
       return json({
-        mixes: rows("mixes").filter(function (m) { return m.user_id === UID; }).map(shapeMix),
+        mixes: topMixes(rows("mixes").filter(function (m) { return m.user_id === UID; }).map(shapeMix)),
         starters: FIXTURES["/api/mixes"].starters
       });
     }
@@ -2456,6 +2476,7 @@ __FOLLOW_JS__
     }
     // Opening or playing a mix (§359): the preview writes nothing ahead.
     if (path.indexOf("/api/mixes/") === 0 && /\/open$/.test(path) && method === "POST") {
+      if (body.played) MIX_PLAYS[path.split("/")[3]] = (MIX_PLAYS[path.split("/")[3]] || 0) + 1;
       return json({ ok: true, dormant: false, writing: false });
     }
     if (path.indexOf("/api/mixes/") === 0) {
