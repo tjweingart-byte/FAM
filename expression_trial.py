@@ -266,6 +266,8 @@ def voice_for(voice: str = "") -> str:
 
     slug = voice_bank.slug_of(voice) if voice else ""
     if slug and not voice_bank.is_default(slug):
+        if voice_bank._tried(slug):     # a recording not in the bank yet (§982)
+            return slug
         if slug not in {v.slug for v in voice_bank.catalogue()}:
             raise TrialError(f"{slug!r} is not a voice in the bank.")
         return slug
@@ -345,6 +347,9 @@ def numbers(takes: list) -> dict:
         "pace_in": sum(abs(m["syllables_a_second"] / pace - 1) <= N.PACE_GATE for m in good),
         "furthest": round(max(abs(o) for o in off), 1),
         "pitch_range": round(middle("pitch_range"), 1),
+        # How far each reading falls from its start to its end (§982): the
+        # plan's test of a new recording. None when no take had both ends.
+        "arc": round(middle("arc"), 1) if any("arc" in m for m in good) else None,
     }
 
 
@@ -474,6 +479,15 @@ async def take_pauses(section_gap: float, tail: float, voice: str = "",
             "seconds": round(len(audio) / float(rate * 2), 1),
             "audio": "data:audio/wav;base64," + base64.b64encode(
                 voice_check.wav(audio, rate)).decode("ascii")}
+
+
+async def take_recording(audio: bytes, rights: dict, **asked) -> dict:
+    """`take`, in a recording that is not in the bank (§982, Packet 7). The
+    recording is held for this take and kept nowhere on the app."""
+    import voice_bank
+
+    with voice_bank.trying(audio, rights) as slug:
+        return await take(**{**asked, "voice": slug})
 
 
 def speed_trials() -> list:

@@ -326,6 +326,32 @@ reason. Prefer them by ear, not by the count.
 **To test:** `tools/length_eval.py --arms ear`, through the Writing run
 workflow. Ten episodes, each written both ways from one piece of research.
 
+## Packet 7: the reference voice, ready to record (§982)
+
+The recording needs a person, so it waits for one. Everything round it is done:
+
+- `docs/REFERENCE_VOICE.md` is the sheet for the speaker and a draft of the
+  written permission.
+- /admin > Voice bank > **Try a new recording** takes the 8 to 10 takes. Each is
+  trimmed to its first and last word and measured: length, clipping, long
+  pauses, the room, evenness, and how far the voice moves in the first six
+  seconds. Then the ticked ones are cloned on passages A, B and C, at 0.7 / 0.35
+  and 0.5 / 0.5, beside a voice FAM has, with the plan's numbers in one table.
+- A take is not a voice until it is added, and cannot be cloned at all without
+  the three permissions ticked.
+
+**What adding it does.** It joins the voices FAM has: listeners can pick it, and
+new episodes are drawn from all of them. The plan says "one everyday
+reference". Making it the only everyday voice means removing the others, which
+is the owner's to decide.
+
+**The lock** exists: a voice's recording cannot be replaced under its name, since
+kept episodes would replay in another voice. A new recording is a new voice.
+
+**Not built:** a second, livelier recording for sport. `VOICE_REGISTER` chooses
+settings by category, not voices. It is worth building only once the first
+recording has been heard and is not enough.
+
 ## The tools
 
 | | |
@@ -362,10 +388,10 @@ few minutes of the voice worker.
 - **Packet 3**: built, see above.
 - **Packet 4**: built, see above.
 - **Packet 5**: the page is built and the settings measured, see above.
-- **Packet 6**: built, see above; it waits for the ten-episode run.
+- **Packet 6**: on, see above.
 - **Packet 8**: as written.
-- **Packet 7**: possible today. **No reference has a rights record in this
-  repository**, so the written permission comes first.
+- **Packet 7**: ready to record, see above. **No reference has a rights record in
+  this repository**, so the written permission comes first.
 - **Packet 9**: nothing to do if 1.2x was a personal choice.
 
 ## For Brady
@@ -375,6 +401,7 @@ few minutes of the voice worker.
 3. How much longer may a tap wait for better sound? Suggested: none.
 4. ~~Does the gate run on a tap, or only for audio made ahead?~~ Ahead only
    (2026-12-22): `VOICE_GATE=ahead`, two retakes, once it has been heard.
-5. Is recording a purpose-made voice on the table now?
+5. ~~Is recording a purpose-made voice on the table now?~~ Yes (2026-12-24).
+   Who is the speaker, and does the new voice join the others or replace them?
 6. The loudness target, at Packet 8.
 7. The everyday setting. Recommended: stay at 0.7 / 0.35 (Packet 5, above).

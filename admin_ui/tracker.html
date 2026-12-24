@@ -1037,6 +1037,26 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         </form>
       </details>
     </section>
+    <section class="card section" id="tryCard">
+      <h2>Try a new recording</h2>
+      <p class="sub">A voice copies its recording: the tone, the pace and the energy of the first six seconds. Have the speaker read the script below 8 to 10 times, add the takes here, and hear the best ones cloned beside a voice you have. <b>No listener hears a take</b> until you add it to the voice bank. FAM stores none of them before that; the voice machine keeps a copy of each take it clones until that machine is replaced.</p>
+      <blockquote id="tryScript" style="margin:8px 0;padding-left:12px;border-left:3px solid var(--amber)">Hey, good to have you. Here's what's worth knowing today. Three stories are moving fast this morning, and one of them is going to surprise you. I'll keep it short, I'll keep it clear, and I'll tell you exactly why it matters. Ready? Let's get into it.</blockquote>
+      <form id="tryForm" class="feelform">
+        <label>Takes <input id="tryFiles" type="file" multiple accept=".wav,.m4a,audio/wav,audio/mp4,audio/x-m4a" required></label>
+        <label class="capssent"><input type="checkbox" id="tryConsent" required> The speaker agreed in writing to being cloned</label>
+        <label class="capssent"><input type="checkbox" id="tryCommercial" required> For commercial use</label>
+        <label class="capssent"><input type="checkbox" id="trySynthetic" required> For a synthetic voice</label>
+        <button class="go" id="tryBtn" type="submit">Check the takes</button>
+      </form>
+      <p class="sub" id="tryState"></p>
+      <div id="tryTakes"></div>
+      <div class="feelform" id="tryHear" hidden>
+        <label>Beside <select id="tryVoice"></select></label>
+        <button class="go" id="tryHearBtn" type="button">Hear the ticked takes cloned</button>
+      </div>
+      <div id="trySum"></div>
+      <div id="tryOut"></div>
+    </section>
     <section class="card section" id="speedCard">
       <h2>Voice speed</h2>
       <p class="sub">ellie read near 131 words a minute; she now plays 1.22 times as fast (about 160), stretched after the voice speaks so the pitch does not move - on since 12.21, when the owner heard it. sinco (near 206) was heard at 0.87 and stays as voiced. Hear ellie as she was and as listeners hear her now. A speed is changed only in <code>voice_speed</code> in episode_length_config.json; nothing here changes it.</p>
@@ -4332,6 +4352,136 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     }).catch(function (e) { $("pauseState").textContent = e.message; })
       .then(function () { b.disabled = false; });
   });
+  // Try a new recording (§982, Packet 7): each take trimmed and measured,
+  // then the ticked ones cloned on the three test passages beside a bank
+  // voice. The page holds the takes; the server keeps none of them.
+  var tryRows = [], tryRuns = [], TRY_AT_ONCE = 3;
+  function tryRights() {
+    return { consent: $("tryConsent").checked ? "yes" : "no",
+             commercial_use: $("tryCommercial").checked ? "yes" : "no",
+             synthetic_voice_cleared: $("trySynthetic").checked ? "yes" : "no" };
+  }
+  function readFile(file) {
+    return new Promise(function (done, fail) {
+      var reader = new FileReader();
+      reader.onload = function () { done(String(reader.result).split(",")[1] || ""); };
+      reader.onerror = function () { fail(new Error("could not be opened")); };
+      reader.readAsDataURL(file);
+    });
+  }
+  function drawTakes() {
+    $("tryHear").hidden = !tryRows.some(function (t) { return t.audio; });
+    $("tryTakes").innerHTML = tryRows.map(function (t, i) {
+      if (t.error) return '<div class="vrow"><b>' + esc(t.name) + '</b> <span class="err">' + esc(t.error) + '</span></div>';
+      if (!t.audio) return '<div class="vrow"><b>' + esc(t.name) + '</b> <span class="faint">checking…</span></div>';
+      return '<div class="vrow sayrow"><div class="sayname"><label><input type="checkbox" data-try-pick="' + i + '"' + (t.pick ? " checked" : "") + '> <b>' + esc(t.name) + '</b></label> <span class="faint">' +
+        esc(t.seconds) + ' s' + (t.opening_range != null ? ' · moves ' + esc(t.opening_range) + ' semitones in the first six seconds' : '') + (t.pace ? ' · ' + esc(t.pace) + ' syllables a second' : '') + '</span><br>' +
+        (t.listen_for.length ? '<span class="err">' + t.listen_for.map(esc).join(" · ") + '</span>' : '<span class="faint">nothing wrong found</span>') + '</div>' +
+        '<div class="sayacts">' +
+        '<button class="ghost tiny" type="button" data-try-add="' + i + '">' + (t.added ? 'In the bank as ' + esc(t.added) : 'Add to the voice bank') + '</button></div><div class="ways"><audio controls src="data:audio/wav;base64,' + t.audio + '"></audio></div></div>';
+    }).join("");
+  }
+  $("tryForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var files = Array.prototype.slice.call($("tryFiles").files);
+    tryRows = files.map(function (f) { return { name: f.name }; });
+    $("tryBtn").disabled = true; $("tryState").textContent = ""; drawTakes();
+    var chain = Promise.resolve();
+    files.forEach(function (f, i) {
+      chain = chain.then(function () { return readFile(f); })
+        .then(function (b64) { return api("/api/admin/voice/recording", { audio: b64 }); })
+        .then(function (r) { tryRows[i] = Object.assign({ name: f.name }, r); })
+        .catch(function (e) { tryRows[i].error = e.message; }).then(drawTakes);
+    });
+    chain.then(function () {
+      // The fewest faults first, then the most movement where it is copied.
+      tryRows.sort(function (a, b) {
+        return (a.error ? 1 : 0) - (b.error ? 1 : 0) || (a.error ? 0 : a.listen_for.length - b.listen_for.length || (b.opening_range || 0) - (a.opening_range || 0));
+      });
+      tryRows.forEach(function (t, i) { t.pick = !t.error && i < TRY_AT_ONCE; });
+      drawTakes(); $("tryBtn").disabled = false;
+      $("tryState").textContent = "Listen to each yourself first: these numbers cannot hear whether it sounds like a friend talking.";
+    });
+  });
+  $("tryTakes").addEventListener("change", function (ev) {
+    var i = ev.target.getAttribute("data-try-pick"); if (i !== null) tryRows[i].pick = ev.target.checked;
+  });
+  $("tryTakes").addEventListener("click", function (ev) {
+    var i = ev.target.getAttribute("data-try-add"); if (i === null || tryRows[i].added) return;
+    var label = (prompt("The name listeners will see. From then on it is one of FAM's voices: listeners can pick it, and new episodes can be drawn in it.") || "").trim();
+    if (!label) return;
+    var b = ev.target; b.disabled = true;
+    api("/api/admin/voices", { slug: label.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40),
+                               label: label, audio: tryRows[i].audio, rights: tryRights() })
+      .then(function () { tryRows[i].added = label; loadVoices(); })
+      .catch(function (e) { $("tryState").textContent = e.message; })
+      .then(function () { b.disabled = false; drawTakes(); });
+  });
+  function middle(list) {
+    var n = list.filter(function (x) { return typeof x === "number"; }).sort(function (a, b) { return a - b; });
+    return n.length ? n[Math.floor(n.length / 2)] : null;
+  }
+  function drawTry() {
+    var by = {}, order = [];
+    tryRuns.forEach(function (t) {
+      if (!t.numbers || !t.numbers.judged) return;
+      var key = t.voice + "|" + t.at;
+      if (!by[key]) { by[key] = { voice: t.voice, at: t.at, range: [], arc: [], judged: 0, pitch: 0, pace: 0 }; order.push(key); }
+      var s = by[key], n = t.numbers;
+      if (t.passage === "race") { s.range.push(n.pitch_range); s.arc.push(n.arc); }
+      s.judged += n.judged; s.pitch += n.pitch_in; s.pace += n.pace_in;
+    });
+    var say = function (v) { return v === null ? "–" : v.toFixed(1); };
+    $("trySum").innerHTML = order.length ? '<div class="feelsum"><table><tr><th>Voice</th><th>Setting</th><th>Race: pitch range</th><th>Race: falls by</th><th>Same pitch</th><th>Same pace</th></tr>' +
+      order.map(function (k) {
+        var s = by[k];
+        return '<tr><td>' + esc(s.voice) + '</td><td>' + esc(s.at) + '</td><td>' + say(middle(s.range)) + '</td><td>' + say(middle(s.arc)) + '</td><td>' + s.pitch + ' of ' + s.judged + '</td><td>' + s.pace + ' of ' + s.judged + '</td></tr>';
+      }).join("") + '</table></div><p class="sub">In semitones. A new voice should beat the one you have on the first two and match it on the last two, and must not sound cheerful in the collapse: only your ear can tell that.</p>' : '';
+    var groups = [];
+    tryRuns.forEach(function (t) {
+      var last = groups[groups.length - 1], name = t.words + " at " + t.at;
+      if (!last || last.name !== name) groups.push(last = { name: name, takes: [] });
+      last.takes.push(t);
+    });
+    $("tryOut").innerHTML = groups.map(function (g) {
+      return '<div class="vrow sayrow"><div class="sayname"><b>' + esc(g.name) + '</b></div><div class="ways">' + g.takes.map(function (t) {
+        return '<div class="way' + (t.reference ? '' : ' today') + '"><b>' + esc(t.voice) + '</b>' +
+          (t.error ? '<br><span class="err">' + esc(t.error) + '</span>' : t.audio ? '<audio controls src="' + esc(t.audio) + '"></audio>' : '<br><span class="faint">' + (t.asked ? 'speaking…' : 'waiting') + '</span>') + '</div>';
+      }).join("") + '</div></div>';
+    }).join("");
+  }
+  $("tryHearBtn").addEventListener("click", function () {
+    var picked = tryRows.filter(function (t) { return t.pick && t.audio; });
+    if (!feelInfo) { $("tryState").textContent = "The voices are still loading. Try again in a moment."; return; }
+    if (!picked.length) { $("tryState").textContent = "Tick at least one take."; return; }
+    var box = $("tryVoice"), now = feelInfo.settings[0];
+    var voices = [{ name: box.options[box.selectedIndex].textContent, slug: box.value }].concat(
+      picked.map(function (t) { return { name: t.name, audio: t.audio }; }));
+    var settings = [[now.exaggeration, now.cfg_weight]];
+    if (now.exaggeration !== 0.5 || now.cfg_weight !== 0.5) settings.push([0.5, 0.5]);
+    tryRuns = [];
+    feelInfo.test_passages.forEach(function (id) {
+      settings.forEach(function (x) {
+        voices.forEach(function (v) {
+          tryRuns.push({ passage: id, voice: v.name, slug: v.slug, reference: v.audio, set: x, at: x.join(" / "),
+                         words: feelInfo.passages.filter(function (p) { return p.id === id; })[0].label });
+        });
+      });
+    });
+    $("tryHearBtn").disabled = true; $("tryState").textContent = "";
+    var chain = Promise.resolve(), rights = tryRights();
+    tryRuns.forEach(function (t, n) {
+      chain = chain.then(function () {
+        t.asked = true; drawTry(); $("tryHearBtn").textContent = "Speaking " + (n + 1) + " of " + tryRuns.length + "…";
+        var body = { passage: t.passage, wording: "voiced", cut: "thought", finished: true, exaggeration: t.set[0], cfg_weight: t.set[1] };
+        if (t.reference) { body.audio = t.reference; body.rights = rights; } else body.voice = t.slug;
+        return api("/api/admin/voice/expression", body)
+          .then(function (r) { t.audio = r.audio; t.numbers = r.numbers; })
+          .catch(function (e) { t.error = e.message; });
+      });
+    });
+    chain.then(function () { drawTry(); $("tryHearBtn").disabled = false; $("tryHearBtn").textContent = "Hear the ticked takes cloned"; });
+  });
   function loadFeel() {
     loadSpeed();
     return api("/api/admin/voice/expression").then(function (d) {
@@ -4339,6 +4489,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       $("feelVoice").innerHTML = (d.voices.length ? d.voices : [{ slug: "", label: "The built-in recording" }]).map(function (v) {
         return '<option value="' + esc(v.slug) + '"' + (v.slug === d.house ? " selected" : "") + '>' + esc(v.label) + '</option>';
       }).join("");
+      $("tryVoice").innerHTML = $("feelVoice").innerHTML;
       $("feelWords").innerHTML = '<option value="|test">The three test passages</option>' + d.passages.map(function (p) {
         return (p.written ? '<option value="' + esc(p.id) + '|written">' + esc(p.label) + ' - as written</option>' : '') +
                '<option value="' + esc(p.id) + '|voiced">' + esc(p.label) + ' - for the voice</option>';

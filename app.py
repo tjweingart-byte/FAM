@@ -7657,6 +7657,11 @@ class ExpressionTrialRequest(BaseModel):
     temperature: Optional[float] = None
     #: Joined and checked as Packets 3 and 4 would (§979).
     finished: bool = False
+    #: A recording not in the bank, to hear it cloned (§982): base64, with the
+    #: rights record a bank voice needs. The app keeps nothing; the worker
+    #: that clones it holds a copy, as it does of a bank voice.
+    audio: str = Field("", max_length=12 * 1024 * 1024)
+    rights: dict = Field(default_factory=dict)
 
 
 @app.get("/api/admin/voice/expression")
@@ -7678,19 +7683,46 @@ async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -
     import expression_trial
     import voice_check
 
+    asked = dict(passage=req.passage, wording=req.wording, text=req.text,
+                 voice=req.voice, setting=req.setting,
+                 exaggeration=req.exaggeration, cfg_weight=req.cfg_weight,
+                 cut=req.cut, temperature=req.temperature, finished=req.finished)
     try:
-        return await expression_trial.take(
-            passage=req.passage, wording=req.wording, text=req.text,
-            voice=req.voice, setting=req.setting,
-            exaggeration=req.exaggeration, cfg_weight=req.cfg_weight,
-            cut=req.cut, temperature=req.temperature, finished=req.finished)
-    except expression_trial.TrialError as exc:
+        if req.audio:
+            return await expression_trial.take_recording(
+                base64.b64decode(req.audio, validate=True), req.rights, **asked)
+        return await expression_trial.take(**asked)
+    except (expression_trial.TrialError, voice_bank.VoiceBankError,
+            binascii.Error) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except voice_check.VoiceCheckUnavailable as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - the voice's own words
         raise HTTPException(status_code=502, detail=(
             f"The voice could not be heard: {exc}")[:400]) from exc
+
+
+class RecordingRequest(BaseModel):
+    audio: str = Field(..., max_length=12 * 1024 * 1024)
+
+
+@app.post("/api/admin/voice/recording")
+async def admin_check_recording(req: RecordingRequest, request: Request) -> dict:
+    """One recorded take of the reference script (§982): trimmed to its first
+    and last word, measured, and handed back as the WAV that would be cloned.
+    Nothing is cloned and nothing is kept."""
+    _require_admin(request)
+    import reference_takes
+
+    def work() -> dict:
+        kept, clipped = reference_takes.tidy(base64.b64decode(req.audio, validate=True))
+        return {**reference_takes.check(kept, clipped),
+                "audio": base64.b64encode(kept).decode("ascii")}
+
+    try:
+        return await asyncio.to_thread(work)
+    except (ValueError, voice_bank.VoiceBankError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 class VoiceSpeedTrialRequest(BaseModel):

@@ -972,3 +972,4 @@ and `limit` = Lines.
 | 58682 | 42 | 979. The settings, heard again with longer takes: Packet 5 of the voice plan (2026-12-22) |
 | 58724 | 161 | 980. Written for the ear: the voice quality plan, Packet 6 (2026-12-23) |
 | 58885 | 19 | 981. The new writing is on (2026-12-23) |
+| 58904 | 35 | 982. A new voice can be tried before it is a voice (2026-12-24) |

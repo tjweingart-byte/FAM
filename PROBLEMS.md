@@ -58900,3 +58900,38 @@ $0.035 in the third run; 7 of 10 needed the revision against 4.
 To watch after the deploy: storytelling (short sentences were marked lower once,
 §629), short sentences that say nothing, the revision's share and cost in the
 length report, and how it sounds in FAM's own voices.
+
+## 982. A new voice can be tried before it is a voice (2026-12-24)
+
+Packet 7 of the voice plan: a recording made for FAM, since the recording sets a
+voice's tone, pace and energy and the settings only push around it. It needs a
+speaker and their written permission, which only the owner can get. This is the
+rest.
+
+**The gap.** The only way to hear a recording cloned was to add it to the bank,
+and a bank voice is live at once: listeners can pick it and new episodes are
+drawn in it. Comparing ten takes meant ten public voices.
+
+**Now.** `voice_bank.trying` holds one recording for the one call that speaks it
+(a context variable: no table, no catalogue, no draw), and `wire_fields` sends it
+to the worker as it sends a bank voice. No worker change, so no rebuild. It
+refuses a recording without the same three permissions, because trying a voice is
+cloning it, and only those three answers travel. `reference_takes.py` trims a take
+at both ends (the bank's upload trims the start only) and names the faults the
+plan's brief warns of. /admin's "Try a new recording" does both and puts the
+plan's numbers beside a current voice; `expression_trial.numbers` gained `arc`.
+What is added to the bank is byte for byte what was heard.
+
+**Found on the way:** the room was first measured in the gaps between words, and
+a loud room counts as speech, so the worst rooms passed. It is now the quietest
+0.15 s of the take.
+
+**Known:** the worker that clones a take keeps its copy until that machine is
+replaced, as it keeps a removed voice's. The page says so. The limits in
+`reference_takes.py` are first settings; no recording made to this brief exists.
+
+Tests: `tests/test_reference_takes_982.py`.
+
+**Not verified:** no real recording and no real voice worker has been through it,
+only synthetic takes and a stand-in voice. The permission form is a draft for a
+lawyer to read.
