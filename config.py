@@ -1926,7 +1926,7 @@ class Settings:
     # How Opus packs it (§983). `voip`, its speech mode, is what every episode
     # has had; it came back 3 to 7 dB quieter between 4 and 8 kHz, where "s",
     # "t" and "f" live, at 24 and at 48 kbps alike. `clear` (libopus's
-    # `lowdelay`) keeps that band at about a tenth more bytes. The packets are
+    # `lowdelay`) keeps that band for 8 to 21% more bytes. The packets are
     # ordinary Opus either way. `clear` since the owner heard
     # both (2026-12-24); episodes already kept stay as they were packed.
     audio_opus_mode: str = field(

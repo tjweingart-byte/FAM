@@ -368,8 +368,8 @@ The meter agrees with ffmpeg's to 0.02 LUFS.
 
 **Found: storing an episode dulls it.** Opus's speech mode, used since §237, hands
 back 4 to 8 kHz 3 to 7 dB quieter: "s", "t", "f". More bitrate does not fix it (the
-same at 48 kbps). `AUDIO_OPUS_MODE=clear`, now the default, keeps that band within half a dB for about
-a tenth more bytes. The plan guessed the voice itself was thin; part of it is this.
+same at 48 kbps). `AUDIO_OPUS_MODE=clear`, now the default, keeps that band within half a dB for
+8 to 21% more bytes. The plan guessed the voice itself was thin; part of it is this.
 
 **To hear:** /admin's Finish card, one reading five ways. **Heard, 24
 December:** of four clips the owner chose the finished, clearer one *without*

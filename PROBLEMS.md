@@ -58953,7 +58953,7 @@ responses, checked against ffmpeg's meter.
 **Opus's speech mode dulls the voice.** Checking the export format, as the plan
 asked, 4 to 8 kHz came back 3 to 7 dB down (`application=voip`, §237 and §242), at
 24 kbps and still at 48; `audio` mode the same until 64. `lowdelay` holds the band
-within half a dB at 24 kbps for about 10% more bytes. `AUDIO_OPUS_MODE=clear` uses
+within half a dB at 24 kbps for 8 to 21% more bytes. `AUDIO_OPUS_MODE=clear` uses
 it for kept and streamed audio alike; the packets are ordinary Opus and the
 pre-skip already travels in the header. At this bitrate it could trade dull for
 grainy, which only an ear can say. PCM clients never had the loss on a first

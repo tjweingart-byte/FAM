@@ -10,7 +10,7 @@
 ## Constraints that are settled — do not undo without discussing
 
 <!-- rule:no-audio-files -->
-> **Current (PROBLEMS.md §983):** `AUDIO_OPUS_MODE=clear` packs with libopus's `lowdelay` mode instead of `voip`, which gives back 4 to 8 kHz 3 to 7 dB quieter; same bitrate, about a tenth more bytes. The default since the owner heard both; kept episodes stay as packed. `VOICE_FINISH` (on; 0 is the way back) finishes every clip before it is streamed or kept, so a tap and its replay sound alike.
+> **Current (PROBLEMS.md §983):** `AUDIO_OPUS_MODE=clear` packs with libopus's `lowdelay` mode instead of `voip`, which gives back 4 to 8 kHz 3 to 7 dB quieter; same bitrate, 8 to 21% more bytes. The default since the owner heard both; kept episodes stay as packed. `VOICE_FINISH` (on; 0 is the way back) finishes every clip before it is streamed or kept, so a tap and its replay sound alike.
 > **Current (PROBLEMS.md §294):** a player that cannot decode an Opus stream
 > but can decode a whole Ogg Opus file (`decodeAudioData`, Safari mostly -
 > probed once with 0.1 s of silence) asks `fmt=pcm&link=1` and is handed the
