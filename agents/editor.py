@@ -99,6 +99,8 @@ _INVITATION = re.compile(
 #: central bank's directive, a long quote - run to 60-120 words, so they stay.
 MIN_WORDS = 4
 MAX_WORDS = 150
+#: How long a piece of a dump is, for a reader who must see all of it.
+PIECE_WORDS = 40
 
 
 def _clean(text: str) -> str:
@@ -111,11 +113,14 @@ def _clean(text: str) -> str:
     return " ".join(text.split())
 
 
-def _split(text: str, dropped: Optional[collections.Counter] = None) -> list:
+def _split(text: str, dropped: Optional[collections.Counter] = None,
+           whole: bool = False) -> list:
     """A source's text as he numbers it (§529): Consuela's own sentences
     (`evidence_digest.split_sentences`, never cut at "Oct." or "p.m."), with
     markup taken off, and invitations to click, fragments, whole-page dumps
-    and repeats left out - each counted in `dropped`."""
+    and repeats left out - each counted in `dropped`. With `whole`, a fragment
+    stays and a dump is cut into pieces: a checker shown less than the writer
+    read calls what it was not shown invented (§992)."""
     from agents import dedupe
     from agents.housekeeper import _whole
     import evidence_digest
@@ -130,7 +135,11 @@ def _split(text: str, dropped: Optional[collections.Counter] = None) -> list:
             words = len(re.findall(r"[\w.%$']+", piece))   # a table's cells count
             if _INVITATION.search(piece):
                 dropped["clutter"] += 1
-            elif words < MIN_WORDS and not re.search(r"[.!?][\"'”’)]*$", piece):
+            elif whole and words > MAX_WORDS:
+                cells = piece.split()
+                out += [" ".join(cells[i:i + PIECE_WORDS])
+                        for i in range(0, len(cells), PIECE_WORDS)]
+            elif not whole and words < MIN_WORDS and not re.search(r"[.!?][\"'”’)]*$", piece):
                 # "Two members dissented." is a sentence; "The newest thing" is not.
                 dropped["fragment"] += 1
             elif words > MAX_WORDS:
@@ -177,11 +186,14 @@ def _live_sentences(live) -> list:
     return lines
 
 
-def number_packets(plan) -> list:
+def number_packets(plan, whole: bool = False) -> list:
     """The two packets as numbered sources: the evidence packet's sources
     (the archive's marked as such) and the live block, each sentence by its
-    position. Never raises."""
+    position. `whole` numbers everything the packets hold, for a checker;
+    Shakespeare's is cut to `SENTENCES_PER_SOURCE`. Never raises."""
     import research
+
+    per_source = None if whole else SENTENCES_PER_SOURCE
 
     try:
         evidence = str(getattr(plan, "evidence", "") or "")
@@ -196,7 +208,7 @@ def number_packets(plan) -> list:
             if lines:
                 counts["plugin"] += 1
                 out.append(NumberedSource("plugin", counts["plugin"], "live state", "now",
-                                          lines[:SENTENCES_PER_SOURCE]))
+                                          lines[:per_source]))
         for chunk in re.split(r"(?m)^(?=SOURCE \d+\s*$)", evidence):
             if not chunk.strip().startswith("SOURCE"):
                 continue
@@ -205,7 +217,7 @@ def number_packets(plan) -> list:
             day = (re.search(r"^Published:\s*(.*)$", chunk, re.M) or [None, ""])[1]
             body = chunk.split("Key evidence:", 1)[1] if "Key evidence:" in chunk else ""
             dropped = collections.Counter()
-            sentences = _split(body, dropped)[:SENTENCES_PER_SOURCE]
+            sentences = _split(body, dropped, whole)[:per_source]
             for kind, n in dropped.items():
                 _count(f"packet_{kind}", n)
             if not sentences:
@@ -213,7 +225,7 @@ def number_packets(plan) -> list:
             counts[packet] += 1
             out.append(NumberedSource(packet, counts[packet], title.strip(), day.strip(),
                                       sentences))
-            if len(out) >= MAX_SOURCES:
+            if len(out) >= MAX_SOURCES and not whole:
                 break
         return out
     except Exception:  # noqa: BLE001

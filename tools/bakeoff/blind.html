@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listening test</title>
+<meta name="claude:search" content="A blind listening test for a phone. A listener hears six pairs of short audio stories, says which of each two they would rather listen to, and gets a short code to send back.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b2b26);--ink:light-dark(#10231f,#f3f7ee);--dim:light-dark(#4b5f59,#a9beb6);--line:light-dark(#b9c8c1,#3d6156);--on:light-dark(#00463c,#e6f5c8);--onink:light-dark(#fff,#0b2b26);--soft:light-dark(#eaf3e0,#143b34)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Inter Tight",Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:600px;margin:auto;padding:24px max(5vw,16px) max(40px,env(safe-area-inset-bottom))}
+h1{font-size:34px;line-height:1.08;margin:8px 0 14px}h2{font-size:22px;line-height:1.25;margin:30px 0 10px}h1:focus,h2:focus{outline:0}
+p{margin:0 0 14px}.dim{color:var(--dim);font-size:16px}
+button{font:inherit;min-height:52px;border-radius:12px;border:2px solid var(--line);background:none;color:inherit;padding:10px 16px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--on);outline-offset:3px}
+button[aria-pressed=true],.go{background:var(--on);color:var(--onink);border-color:var(--on);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.go{width:100%;margin-top:24px}
+.voice{background:var(--soft);border-radius:16px;padding:16px;margin:14px 0}.voice b{font-size:20px}
+.row{display:flex;gap:10px;align-items:center}.row .play{flex:1;font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:14px 0 6px}.bar i{display:block;height:100%;width:0;background:var(--on)}
+.two,.ages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.five button{padding:0}
+.ends{display:flex;justify-content:space-between;font-size:15px;color:var(--dim);margin-top:6px}
+textarea{width:100%;font-family:inherit;font-size:16px;line-height:1.4;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+#code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+</style></head><body><main id="m"></main>
+<script>{
+const D=/*DATA*/null,KEY='fam-listen-'+D.test,HEARD=.9;
+const S=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&D.seats[s.seat])return s}catch(e){}
+ const q=+new URLSearchParams(location.search).get('seat');
+ return{seat:q>=1&&q<=D.seats.length?q-1:Math.floor(Math.random()*D.seats.length),at:-1,age:null,votes:[]}})();
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const el=(n,t,p,c)=>{const e=document.createElement(n);if(t)e.textContent=t;if(c)e.className=c;(p||m).append(e);return e};
+const btn=(t,p,c,f)=>{const b=el('button',t,p,c);b.type='button';b.onclick=f;return b};
+const open=(...a)=>{for(const x of document.querySelectorAll('audio'))x.pause();m.replaceChildren();const h=el(...a);h.tabIndex=-1;h.focus({preventScroll:true});scrollTo(0,0)};
+// One choice from several: the buttons, and what to do with it.
+const pick=(labels,p,c,now,f,names)=>{const box=el('div','',p,c),all=labels.map((t,n)=>{const b=btn(t,box,'',()=>{all.forEach((x,k)=>x.setAttribute('aria-pressed',k===n));f(n)});
+ b.setAttribute('aria-pressed',now===n);if(names)b.setAttribute('aria-label',names[n]);return b});return all};
+
+function start(){open('h1','Which voice would you rather hear?');
+ el('p','You will hear six short stories. Each is read twice, by two different voices. After each pair, tell us which voice you would rather listen to every morning.');
+ el('p','It takes about 20 minutes. You can stop and come back on this phone. Headphones help, but are not needed.');
+ el('h2','How old are you?');let go;
+ pick(D.ages,m,'ages',S.age,n=>{S.age=n;keep();go.disabled=false});
+ el('p','We ask because voices sound different to people of different ages. We do not ask your name.','','dim').style.marginTop='14px';
+ go=btn('Start',m,'go',()=>{S.at=0;keep();pair()});go.disabled=S.age===null}
+
+function pair(){const n=S.at,[l,r]=D.seats[S.seat][n],v=S.votes[n]||(S.votes[n]={won:null,scores:[null,null],heard:[0,0],said:''});
+ open('h1','Story '+(n+1)+' of 6');el('p','Listen to both voices all the way through. The words are the same.');
+ let ask;const ready=()=>v.heard.every(h=>h>=HEARD);
+ const players=[l,r].map((c,k)=>{const d=el('div','',m,'voice');el('b','Voice '+(k+1),d);const a=el('audio','',d);a.preload=k?'metadata':'auto';a.src=D.clips[c].src;
+  const bar=el('div','',d,'bar'),fill=el('i','',bar),note=el('div',v.heard[k]>=HEARD?'Heard':'Not heard yet',d,'dim');
+  const row=el('div','',d,'row');row.style.marginTop='10px';
+  const play=btn('Play',row,'play',()=>a.paused?a.play().catch(()=>{note.textContent='This did not play. Check your connection and try again.'}):a.pause());
+  const back=btn('Back 15s',row,'',()=>{a.currentTime=Math.max(0,a.currentTime-15)});
+  play.setAttribute('aria-label','Play voice '+(k+1));back.setAttribute('aria-label','Voice '+(k+1)+', back 15 seconds');
+  let last=0,got=v.heard[k];
+  a.onplay=()=>{players.forEach(p=>p!==a&&p.pause());play.textContent='Pause';play.setAttribute('aria-label','Pause voice '+(k+1))};
+  a.onpause=()=>{play.textContent=a.ended?'Play again':'Play';play.setAttribute('aria-label',play.textContent+' voice '+(k+1));keep()};
+  a.onerror=()=>{note.textContent='This did not load. Check your connection and reload the page.'};
+  // Heard is how far they have got by listening; there is nothing to skip with.
+  a.ontimeupdate=()=>{if(!a.duration)return;const at=a.currentTime/a.duration;fill.style.width=at*100+'%';got=Math.max(got,at);
+   if(v.heard[k]<HEARD&&got>=HEARD){v.heard[k]=1;keep();if(ready())show()}
+   note.textContent=v.heard[k]>=HEARD?'Heard':Math.max(1,Math.ceil(a.duration-a.currentTime))+' seconds left'};
+  a.onended=()=>{v.heard[k]=1;keep();if(ready())show()};return a});
+ ask=el('div');const wait=el('p','The questions appear once you have heard both.',ask,'dim');
+ function show(){if(ask.dataset.on)return;ask.dataset.on=1;ask.replaceChildren();let go;
+  const done=()=>{keep();go.disabled=v.won===null||v.scores.includes(null)};
+  el('h2','Which would you rather listen to every morning?',ask);
+  pick(['Voice 1','Voice 2'],ask,'two',v.won,k=>{v.won=k;done()});
+  [0,1].forEach(k=>{el('h2','Voice '+(k+1)+': did it sound like one person telling one story?',ask);
+   pick([1,2,3,4,5].map(String),ask,'five',v.scores[k]===null?-1:v.scores[k]-1,s=>{v.scores[k]=s+1;done()},['1, not at all','2','3','4','5, completely']);
+   const e=el('div','',ask,'ends');el('span','Not at all',e);el('span','Completely',e)});
+  el('h2','Anything you noticed? (optional)',ask);const t=el('textarea','',ask);t.id='said';t.rows=2;t.maxLength=200;t.value=v.said;t.setAttribute('aria-label','Anything you noticed');t.oninput=()=>{v.said=t.value;keep()};
+  go=btn(n<5?'Next story':'Finish',ask,'go',()=>{S.at=n+1;keep();S.at<6?pair():end()});done()}
+ if(ready())show()}
+
+// CRC-16/XMODEM, as Python's binascii.crc_hqx: a code cut short in a text is noticed.
+const crc=s=>{let c=0;for(const b of new TextEncoder().encode(s)){c^=b<<8;for(let k=0;k<8;k++)c=c&0x8000?(c<<1^0x1021)&0xffff:c<<1&0xffff}return c.toString(16).padStart(4,'0')};
+function code(){const two=x=>String(x).padStart(2,'0');
+ const votes=S.votes.map((v,n)=>D.seats[S.seat][n].map(two).join('')+'ab'[v.won]+v.scores.join('')).join('');
+ const said=S.votes.map(v=>v.said.trim());let notes='';
+ if(said.some(Boolean)){let b='';for(const x of new TextEncoder().encode(JSON.stringify(said)))b+=String.fromCharCode(x);notes=btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+ const body=['FAM1',D.test,S.seat,S.age,votes,notes].join('.');return body+'.'+crc(body)}
+function end(){open('h1','Thank you. One last step.');el('p','Your answers are only on this phone. Please send this code back to the person who asked you.');
+ const t=el('textarea');t.id='code';t.readOnly=true;t.value=code();t.rows=4;t.setAttribute('aria-label','Your code');t.onfocus=()=>t.select();
+ const note=el('p','','','dim');note.setAttribute('role','status');
+ const copy=async()=>{try{await navigator.clipboard.writeText(t.value);note.textContent='Copied. Paste it into a message.'}catch(e){t.focus();t.select();note.textContent='Press and hold the code to copy it.'}};
+ if(navigator.share)btn('Send my answers',m,'go',()=>navigator.share({text:t.value}).then(()=>{note.textContent='Thank you. You can close this page.'},e=>{if(e.name!=='AbortError')copy()}));
+ btn('Copy the code',m,navigator.share?'':'go',copy).style.width='100%';m.append(note);m.lastElementChild.style.marginTop='14px'}
+S.at<0?start():S.at<6?pair():end();
+}</script></body></html>

@@ -108,6 +108,10 @@ sentence). A record is read as a record: "They are 5-9", "fell to 5-9", "a 5-9
 start". A singular one ("Dallas is 5-9") is still read as a score: "the game
 is 3-1" has the same shape.
 
+Since §985 it also says right the figures the voice still misread: cents,
+"Dec. 3", ranges of money, signs, fractions, averages, lap times and six
+tickers. The table is in [`audio/RECON.md`](audio/RECON.md).
+
 Always on, and silent: the exact text of every call to the voice is kept with
 its audio, and `voice_measure.py --kept` uses it.
 

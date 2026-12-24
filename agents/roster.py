@@ -119,7 +119,9 @@ ROSTER: dict = {a.role: a for a in (
            ("screen", "check a sentence", "check the script", "review"),
            (SEARCH, AHEAD, BACKGROUND), "check",
            ((SEARCH, "supervisor_timeout_seconds", "supervisor_max_tokens"),
-            (AHEAD, "supervisor_timeout_seconds", "supervisor_max_tokens"),
+            # The longest he may take there: the one read of a finished script
+            # (§990). His second look at a sentence keeps the search limits.
+            (AHEAD, "supervisor_facts_timeout_seconds", "supervisor_facts_max_tokens"),
             # His nightly review (§440, step 4).
             (BACKGROUND, "supervisor_judge_timeout_seconds", "supervisor_judge_max_tokens")),
            "Today's code guards; a check out of time plays its sentence unchecked "
