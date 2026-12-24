@@ -356,6 +356,42 @@ def test_the_kept_script_may_still_be_kept(monkeypatch, on):
 
 
 # --------------------------------------------------------------- the pieces
+def test_the_sheet_holds_all_the_writer_had():
+    """A club's transaction log is one long run of words, which Shakespeare is
+    spared: without it the checker called real moves invented (§986)."""
+    from agents import editor
+
+    log = "Transactions " + " ".join(
+        f"December {i % 28 + 1} Yankees signed player number{i} to a minor league contract"
+        for i in range(60))
+    long = EVIDENCE + "\nSOURCE 2\nTitle: Log\nPublished: 2026-12-20\nKey evidence:\n" + log + (
+        "\nSOURCE 3\nTitle: Many\nPublished: 2026-12-20\nKey evidence:\n"
+        + " ".join(f"Team number {i} played on that day." for i in range(60)))
+    plan = dataclasses.replace(_plan(), evidence=long)
+    sheet, _ = facts.fact_sheet(plan)
+    assert "number0 " in sheet and "number59 " in sheet, "the dump, in pieces"
+    assert "Team number 59 played" in sheet, "past forty sentences"
+    assert "number59 " not in editor.packets_text(editor.number_packets(plan))[0], "his is cut"
+
+
+def test_a_sentence_that_leans_on_one_left_out_goes_with_it(monkeypatch, on):
+    doc = dict(DOC, body=[DOC["body"][0],
+                          "The Court took up the Carroll case. The government wants to take "
+                          "his place in that case. Philadelphia is 11-4."])
+    notes, said = _written(doc)
+    lines = facts.lines(notes.structured_stream, said)
+    case = next(x for x in lines if "Carroll" in x.text)
+    kept, dropped = facts.leave_out(said, [(case, _note())], lines)
+    assert dropped == 2 and "Philadelphia is 11-4." in kept
+    assert not any("that case" in s for s in kept)
+
+
+def test_why_a_rewrite_was_refused_is_kept(monkeypatch, on):
+    broken = dict(FIXED, close="")
+    _, notes, _, _ = _settle(monkeypatch, [[_note()]], [broken, broken])
+    assert notes.length["facts"]["refused"]
+
+
 def test_tiingos_credit_is_not_a_sentence_to_check():
     notes, said = _written()
     lines = facts.lines(notes.structured_stream, [*said, "Market data powered by Tiingo."])

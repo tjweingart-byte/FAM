@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import collections
 import logging
+import re
 import threading
 from dataclasses import dataclass
 from typing import Literal, Optional
@@ -40,9 +41,6 @@ log = logging.getLogger("fam.agents")
 
 #: What the signed `mclovin.md` must say before this may run, spacing aside.
 CLAUSE = "you may read the finished script once, whole, against the packets"
-#: Sentences a source may have on the sheet. Shakespeare's 12 keeps his
-#: reading short; a checker shown 12 of 30 would call the rest invented (§982).
-SHEET_SENTENCES = 40
 #: Rewrites asked for before the script stands as it was: the second is told
 #: which limits the first broke (§982: half of the first ones broke one).
 REWRITES = 2
@@ -105,10 +103,12 @@ def beside(plan) -> str:
 
 def fact_sheet(plan) -> tuple:
     """`(text, {number: sentence})`: the two packets and the live state,
-    numbered as Shakespeare's are, then whatever else the writer was given."""
+    numbered as Shakespeare's are but whole, then whatever else the writer was
+    given. Cut to forty sentences a source, and without the page dumps he is
+    spared, it called a club's real transactions invented (§986)."""
     from agents import editor
 
-    sources = editor.number_packets(plan, SHEET_SENTENCES)
+    sources = editor.number_packets(plan, whole=True)
     now, history = editor.packets_text(sources)
     facts = {f"{s.prefix}.{i}": text for s in sources
              for i, text in enumerate(s.sentences, 1)}
@@ -274,10 +274,22 @@ def ask_for(found: list, limit: int, broke: list = ()) -> str:
                + " ".join(broke)[:1200] if broke else ""))
 
 
-def leave_out(sentences: list, found: list) -> tuple:
-    """`(sentences, how many went)`: the unsupported body sentences left out.
-    The opening, the nut graf and the close stay, and a body never goes whole."""
+#: A sentence that says nothing without the one before it: "The government
+#: wants to take his place in that case" once the case is gone (§986).
+_LEANS = re.compile(r"^(?:it|its|he|his|she|her|they|their|that|this|these|those|both)\b"
+                    r"|\b(?:in|of|to|from|for|on|at|with|by|after|before) (?:that|this|these|those) "
+                    r"[a-z]", re.I)
+
+
+def leave_out(sentences: list, found: list, said: list = ()) -> tuple:
+    """`(sentences, how many went)`: the unsupported body sentences left out,
+    each with any after it in its paragraph (`said`) that leans on it. The
+    opening, the nut graf and the close stay."""
     gone = {line.at for line, _note in found if line.part == "body"}
+    for line, after in zip(said, said[1:]):
+        if (line.at in gone and after.part == "body" and after.paragraph == line.paragraph
+                and _LEANS.search(after.text)):
+            gone.add(after.at)
     kept = [s for i, s in enumerate(sentences) if i not in gone]
     return kept, len(sentences) - len(kept)
 

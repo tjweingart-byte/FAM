@@ -5507,8 +5507,10 @@ class ScriptGenerator:
             record["outcome"] = "clean" if not wrong else "stands"
             if not wrong:
                 return sentences
-            revised, again = await self._facts_rewrite(plan, notes, sentences, stream,
-                                                       said, wrong, source)
+            revised, again, broke = await self._facts_rewrite(
+                plan, notes, sentences, stream, said, wrong, source)
+            if again is None:
+                record["refused"] = [b[:200] for b in broke][:6]
             if again is not None:
                 sentences, notes.structured_stream = revised, again
                 record["outcome"] = "rewritten"
@@ -5523,7 +5525,8 @@ class ScriptGenerator:
                 record["second_thoughts"] = sum(f[0].text in stood for f in wrong)
                 wrong = [f for f in wrong if f[0].text not in stood]
                 record["still"] = [line.text[:240] for line, _note in wrong]
-            kept, dropped = facts.leave_out(sentences, wrong)
+            kept, dropped = facts.leave_out(sentences, wrong, facts.lines(
+                notes.structured_stream, sentences))
             if dropped and any(x.part == "body" for x in facts.lines(
                     notes.structured_stream, kept)) and not incomplete_reason(plan, notes, kept):
                 sentences, record["left_out"] = kept, dropped
@@ -5554,7 +5557,7 @@ class ScriptGenerator:
         """The writer's rewrite of what the packets do not support: kept only
         whole, long enough to keep, breaking no more limits than the script it
         replaces, and with no new sentence Mclovin's own checks fail.
-        `([], None)` when neither try was."""
+        `([], None, [why])` when neither try was."""
         from agents import supervisor_checks
         from agents import supervisor_facts as facts
 
@@ -5569,6 +5572,7 @@ class ScriptGenerator:
                 beside=facts.beside(source), max_tokens=facts.REWRITE_TOKENS,
                 effort="medium", timeout=facts.REWRITE_SECONDS)
             if again is None or not revised:
+                broke = broke or ["It was not in the sections asked for."]
                 continue
             broke = again.violations()
             whole = again.sections["lede"].spoken and again.sections["close"].spoken
@@ -5589,8 +5593,8 @@ class ScriptGenerator:
             if short:
                 broke.append(f"It was not whole: {short}.")
             elif fits:
-                return revised, again
-        return [], None
+                return revised, again, []
+        return [], None, broke
 
     async def _structured_revision(self, plan: EpisodePlan, notes, sentences: list,
                                    stream, ask: str, *,

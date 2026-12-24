@@ -343,7 +343,20 @@ async def one_read(generator, prepared, room, may_judge) -> dict:
     after = await generator._settle_facts(plan, notes, before)
     record = dict((notes.length or {}).get("facts") or {})
     before, after = [str(s) for s in before], [str(s) for s in after]
-    out = {"sentences": before, "after": after, "read": record, "flags": [], "judged": None,
+    from agents import editor
+
+    def words(sources: list) -> int:
+        return sum(len(s.split()) for x in sources for s in x.sentences)
+
+    whole, kept = words(editor.number_packets(plan, whole=True)), editor.SENTENCES_PER_SOURCE
+    editor.SENTENCES_PER_SOURCE = 40
+    try:
+        cut = words(editor.number_packets(plan))
+    finally:
+        editor.SENTENCES_PER_SOURCE = kept
+    out = {"sentences": before, "after": after, "read": record,
+           # What the sheet of §984 left out of the same packets (§986).
+           "sheet": {"words": whole, "not shown before": whole - cut}, "flags": [], "judged": None,
            "dollars": round(written, 5),
            "check": {"seconds": round(time.perf_counter() - began, 1), "dollars": round(
                float(metering.price_of(notes.usage).total) - written, 5)}}
