@@ -170,6 +170,23 @@ def test_the_guard_vouches_for_a_league_result_and_nothing_else(wire, monkeypatc
     assert guard.why_not("Dallas lost 31-10 to Seattle.") != ""
 
 
+@pytest.mark.parametrize("zone", ["America/New_York", "Asia/Kolkata", "America/Sao_Paulo", "UTC"])
+def test_the_day_and_the_start_time_vouch_for_no_score(zone):
+    """§996: "36 to 10 on Saturday 19 December at 19:31 EST" let "31-10" and
+    "36-19" through, and failed the test above one minute in every hour."""
+    from zoneinfo import ZoneInfo
+
+    for minute in range(60):
+        at = datetime(2026, 12, 19, 23, minute, tzinfo=timezone.utc)
+        when = at.astimezone(ZoneInfo(zone)).strftime("on %A %d %B at %H:%M %Z")
+        for said, pair in ((f"Seattle Seahawks beat Dallas Cowboys 36 to 10 {when}.", (36, 10)),
+                           (f"Their last game: the Cowboys lost to the Seahawks 36 to 10 {when}.", (36, 10)),
+                           (f"The Cowboys have won 5 and lost 8. It starts {when}.", (5, 8))):
+            assert score_guard._pairs_in_facts([said]) == {frozenset(pair)}, said
+    assert score_guard._pairs_in_facts(
+        ["The Lions beat the Bears 24 to 17 on December 5 at 1:05 PM."]) == {frozenset((24, 17))}
+
+
 def test_a_league_with_nothing_finished_and_no_table_says_nothing(wire, monkeypatch):
     use(monkeypatch)
     wire.routes["/nfl/v1/teams"] = {"data": [COWBOYS]}

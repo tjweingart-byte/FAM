@@ -59521,8 +59521,20 @@ Two tests of §925 pinned "December twelve"; they now say "twelfth".
 **Not verified:** nobody has heard it. No label was found in those scripts, so that
 half has run only on made-up ones.
 
-**Found on the way, not fixed here:** `score_guard` lets a result's own date and
-start time vouch for a score. "beat Dallas Cowboys 36 to 10 on Saturday 19 December
-at 19:31 EST" allows 31-10 and 36-19. `test_league_scoreboard_883.py` uses the real
-clock, so it fails in the 31st minute of any hour, as it did in this change's full
-check. §951 settled this for a live game's clock, not for a finished game's date.
+**Found on the way:** the score check let a game's date vouch for a score (§996).
+
+## 996. A game's day and start time are not a score (2026-12-24)
+
+The owner: "Fix the score check". `score_guard._pairs_in_facts` pairs every number in
+a scoreboard's sentence. "Seattle Seahawks beat Dallas Cowboys 36 to 10 on Saturday
+19 December at 19:31 EST" so vouched for 31-10 and 36-19, and a wrong score could be
+spoken. §952 took out a live game's clock; the date and start time are now out too
+(`_DAY_AND_CLOCK`), wherever the board says them.
+
+It showed because `test_league_scoreboard_883.py` uses the real clock and failed in
+the 31st minute of any hour. A new test tries all sixty, in four time zones.
+
+A start time a script says ("4:25 p.m.", "four twenty-five") is kept as before: seven
+such sentences were judged the same by the old check and the new.
+
+**Not verified:** how often a wrong score got through this way. Nothing records it.
