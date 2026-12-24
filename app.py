@@ -17920,8 +17920,12 @@ def _kept_under_question(item: dict) -> str:
     try:
         key = _episode_key(_validated_plan(item["query"], as_minutes(item["minutes"]),
                                            item.get("context") or ""))
+        # `_pin_heard` keeps an id whose row is still to come; here there is
+        # none coming, and an id with nothing behind it is a tap that fails.
+        if not key or not SCRIPT_CACHE.resolve_episode(key):
+            return ""
         # Pinned as a new row would be, so it stays kept while it is shown.
-        return _pin_heard(key) if key else ""
+        return _pin_heard(key)
     except Exception:  # noqa: BLE001 - a hint on an old row, never a failure
         return ""
 
@@ -17993,9 +17997,8 @@ async def history_read(request: Request,
             item["episode"] = ""
         if not item.get("episode"):
             item["episode"] = _kept_under_question(item)
-        if not item["episode"]:
-            # Nothing kept to carry on with: played again it is another
-            # episode, and a place in this one is no place in that (§997).
+            # The episode they left is not kept: what plays now is another,
+            # and a place in this one is no place in that (§997, §1000).
             item["seconds"] = item["duration"] = 0.0
     return {"items": items,
             "surfaces": list(saved_mod.HISTORY_SURFACES),

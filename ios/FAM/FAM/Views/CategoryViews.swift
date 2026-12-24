@@ -89,7 +89,10 @@ struct ExplorePicker: View {
             }
         }
         .padding(.horizontal, 7)
-        .frame(width: 320, height: 490)
+        .frame(width: 320)
+        // Shorter where the screen is: a small phone, or a heading grown
+        // tall with the text, leaves less than this under it.
+        .frame(idealHeight: 490, maxHeight: 490)
         .background(FAMColor.surface)
     }
 
@@ -254,6 +257,10 @@ struct CategoryPanel: View {
             if Task.isCancelled { return }
             // Asked for the listener before a sign-out: not this one's.
             if asker != mixes.resets { return }
+            // "Try again" and the way back from Find friends are not
+            // cancelled by a new pick: a list chosen since is the one on
+            // show (`if(req !== catReq) return`, §1000).
+            guard loading == wanted else { return }
             let answer = read.0
             page = answer
             pageNode = wanted
@@ -261,7 +268,7 @@ struct CategoryPanel: View {
             if wanted == FAMAPI.mostPlayed { mixes.keepMostPlayed(answer, bytes: read.1, asked: account) }
         } catch {
             // A load overtaken by the next node's says nothing.
-            if Task.isCancelled { return }
+            if Task.isCancelled || loading != wanted { return }
             // What is drawn is this list's own, as last answered: it
             // stays, and still plays (§740).
             if page != nil && pageNode == wanted { return }

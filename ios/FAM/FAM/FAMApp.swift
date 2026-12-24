@@ -431,6 +431,7 @@ struct MainTabs: View {
             // Every arrival opens on Playlists (§999) and asks for the
             // list afresh; looking at the tab clears its dot
             // (`openPlayFAM`).
+            model.mixFromDaily = false
             model.mixPath = []
             model.mixes.arrived()
             Task { await model.mixes.load() }
@@ -689,6 +690,7 @@ struct MainTabs: View {
                     MixDoneOverlay(name: name, pictures: model.mixDonePictures) {
                         model.mixDone = nil
                         show(.myfam)
+                        model.mixFromDaily = false
                         model.mixPath = []
                         // `closeMixDone(true)` → `openPlayFAM()` (§691).
                         model.mixes.arrived()

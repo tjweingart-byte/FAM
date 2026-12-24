@@ -239,7 +239,7 @@ def test_a_tile_opens_its_playlist_and_never_plays_it():
     assert "openMix(" in tile and "play" not in tile.lower().replace("playlist", "")
     assert "coverOf(m)" in tile and "escapeHtml(m.name)" in tile
     home = _swift("DailyView.swift").split("struct HomePlaylists", 1)[1].split("// MARK: - View more", 1)[0]
-    assert "model.openMix(mix.id)" in home and "playMix" not in home
+    assert "model.openHomeMix(mix.id)" in home and "playMix" not in home
     assert ".lineLimit(2)" in home
 
 

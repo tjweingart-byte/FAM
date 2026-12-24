@@ -54,7 +54,7 @@ def test_the_scores_and_stocks_are_the_ones_explore_had():
 def test_see_all_playlists_opens_the_playlists():
     assert 'onclick="openPlayFAM()">See all playlists<' in HTML
     opens = _swift("AppModel.swift").split("func openPlaylists() {", 1)[1][:200]
-    assert "mixes.playfamTab = .mixes" in opens
+    assert "mixes.arrived()" in opens   # the Playlists page, and its dot (§1000)
 
 
 def test_a_swipe_is_not_taken_from_what_scrolls_or_is_typed_in():

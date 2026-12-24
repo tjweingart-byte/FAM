@@ -701,6 +701,16 @@ private struct LeagueSquareMark: View {
 
 // MARK: - The live rails (§726)
 
+/// What the live rails hold between looks (`MixesModel.rails`): gone with
+/// the account and with the app, never stored.
+struct LiveRailsHold {
+    var page: ExploreLivePage?
+    var failed = false
+    var filterLabel = ""
+    var filterKeys: [String] = []
+    var narrowed = false
+}
+
 /// The top of myFAM's Playlists since §999, and of Explore before it
 /// (`#liveRails`, §726, the owner 12.1: "build B, but
 /// take away the big yellow plus in the top right"; "sports on a rail
@@ -718,10 +728,16 @@ struct ExploreLiveRails: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var page: ExploreLivePage?
+    private var page: ExploreLivePage? {
+        get { mixes.rails.page }
+        nonmutating set { mixes.rails.page = newValue }
+    }
     /// The first read, and every ask after it, went unanswered (§782):
     /// the rails say they could not load, never that there are no games.
-    @State private var failed = false
+    private var failed: Bool {
+        get { mixes.rails.failed }
+        nonmutating set { mixes.rails.failed = newValue }
+    }
     /// The card whose star is asking which of a game's two teams
     /// (`livePicking`); "" when none.
     @State private var picking = ""
@@ -730,13 +746,23 @@ struct ExploreLiveRails: View {
     /// The card whose "Hear an episode about…" is open (§833).
     @State private var asking: LiveAsk?
     /// The sport or league picked (`sportsFilter`, §839): what the pill
-    /// says ("" is All) and the server's league keys. Held here alone,
-    /// never stored, so every open starts at All.
-    @State private var filterLabel = ""
-    @State private var filterKeys: [String] = []
+    /// says ("" is All) and the server's league keys. Kept while the app is
+    /// open (`MixesModel.rails`), as the web keeps it, and never stored, so
+    /// every launch starts at All.
+    private var filterLabel: String {
+        get { mixes.rails.filterLabel }
+        nonmutating set { mixes.rails.filterLabel = newValue }
+    }
+    private var filterKeys: [String] {
+        get { mixes.rails.filterKeys }
+        nonmutating set { mixes.rails.filterKeys = newValue }
+    }
     /// A pick whose answer is still out: the cards already drawn are kept
     /// to it until the server's whole day for the league arrives.
-    @State private var narrowed = false
+    private var narrowed: Bool {
+        get { mixes.rails.narrowed }
+        nonmutating set { mixes.rails.narrowed = newValue }
+    }
     /// The league grid dropped from the pill (`openSportsFilter`, §853).
     @State private var showingLeagues = false
 
@@ -913,8 +939,9 @@ struct ExploreLiveRails: View {
             // With nothing drawn a failed read asks again by itself (§782).
             let first = page == nil && !failed
             let asked = filterKeys
+            let asker = mixes.resets
             let answer = try await FirstLoad.read(retrying: first) { try await model.api.exploreLive(leagues: asked) }
-            if Task.isCancelled || asked != filterKeys { return }
+            if Task.isCancelled || asked != filterKeys || asker != mixes.resets { return }
             narrowed = false
             picking = ""
             failed = false

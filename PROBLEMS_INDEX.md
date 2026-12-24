@@ -990,4 +990,4 @@ and `limit` = Lines.
 | 59546 | 47 | 997. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24) |
 | 59593 | 44 | 998. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24) |
 | 59637 | 43 | 999. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24) |
-| 59680 | 51 | 1000. The screen reorganization, phase 4: the clean-up (2026-12-24) |
+| 59680 | 84 | 1000. The screen reorganization, phase 4: the clean-up (2026-12-24) |

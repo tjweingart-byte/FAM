@@ -40,9 +40,9 @@ def test_launch_warms_every_tab_at_once_beside_the_feed():
     warm = _func(app, "private func warmBehindFeed() async {")
     assert "guard listener != nil, stage == .ready else { return }" in warm
     children = re.findall(r"async let (\w+): Void = ", warm)
-    assert len(children) == 10 and len(set(children)) == 10
+    assert len(children) == 11 and len(set(children)) == 11
     for call in ("warmConsent()", "warmPrefs()", "warmVoices()", "warmVocabulary()", "warmInvite()",
-                 "warmPlaylists()", "warmCategories()", "warmExplore()", "warmProfile()", "warmStats()"):
+                 "warmPlaylists()", "warmCategories()", "warmExplore()", "warmLiveRails()", "warmProfile()", "warmStats()"):
         assert "= " + call in warm, call
     # Every child is awaited, and nothing waits or runs in a chain.
     awaited = set(re.findall(r"\w+", " ".join(re.findall(r"_ = await \((.*?)\)", warm))))
@@ -191,7 +191,7 @@ def test_the_categories_tree_is_kept_the_same_way():
 
 def test_the_live_rails_never_say_no_games_before_an_answer():
     rails = _between(_swift("Views/LiveCards.swift"), "struct ExploreLiveRails", "\n}\n")
-    assert "@State private var failed = false" in rails
+    assert "get { mixes.rails.failed }" in rails   # kept across the two pages (§1000)
     quiet = _func(rails, "private func quiet(_ isEmpty: Bool, nothing: String, lost: String) -> String? {")
     assert "if page != nil { return nothing }" in quiet
     assert 'return failed ? lost : "Loading\\u{2026}"' in quiet

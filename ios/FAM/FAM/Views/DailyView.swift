@@ -1312,7 +1312,7 @@ struct HomePlaylists: View {
 
     private func tile(_ mix: Mix) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16)
-        return Button { model.openMix(mix.id) } label: {
+        return Button { model.openHomeMix(mix.id) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HomeMixArt(mix: mix)
                 Text(mix.name)

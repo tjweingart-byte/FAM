@@ -26,8 +26,10 @@ struct MyFAMView: View {
     @State private var searchFailed = false
     @State private var searchRun = 0
     @FocusState private var searchFocused: Bool
-    /// This drag has turned the page already.
-    @State private var pageTurned = false
+    /// Where the drag that last turned the page began: one drag turns it
+    /// once. Not a flag put back at the end, which a drag the scroller takes
+    /// over never reaches, so the next swipe was ignored (§1000).
+    @State private var pageTurned: CGPoint?
     /// Where the scores and prices are on screen: a drag there moves them.
     @State private var railsBox = FrameBox()
 
@@ -125,7 +127,15 @@ struct MyFAMView: View {
             // Back on the screen from a mix is looking at it (`openPlayFAM`
             // from the back row, §550): the morning's dot goes.
             .onChange(of: path) { _, now in
-                if now.isEmpty { mixes.clearMixDot() }
+                guard now.isEmpty else { return }
+                // Opened from dailyFAM's tiles: back is back there, by the
+                // arrow or the edge (`goBack`, §1000).
+                if model.mixFromDaily {
+                    model.mixFromDaily = false
+                    model.tabRequest = .daily
+                } else {
+                    mixes.clearMixDot()
+                }
             }
             .navigationDestination(for: MixRoute.self) { route in
                 switch route {
@@ -151,15 +161,15 @@ struct MyFAMView: View {
         DragGesture(minimumDistance: 18, coordinateSpace: .global)
             .onChanged { value in
                 let dx = value.translation.width, dy = value.translation.height
-                guard !pageTurned, !searching, abs(dx) > 56, abs(dx) > abs(dy) * 1.5 else { return }
+                guard pageTurned != value.startLocation, !searching, abs(dx) > 56, abs(dx) > abs(dy) * 1.5 else { return }
                 let x = value.startLocation.x
                 guard x > 28, x < UIScreen.main.bounds.width - 28 else { return }
                 if mixes.playfamTab == .mixes && railsBox.frame.contains(value.startLocation) { return }
-                pageTurned = true
+                pageTurned = value.startLocation
                 let to: PlayfamTab = dx < 0 ? .categories : .mixes
                 if to != mixes.playfamTab { showTab(to) }
             }
-            .onEnded { _ in pageTurned = false }
+            .onEnded { _ in pageTurned = nil }
     }
 
     // MARK: - Your playlists

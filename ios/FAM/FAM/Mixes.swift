@@ -63,6 +63,10 @@ final class MixesModel: ObservableObject {
     /// Which of myFAM's two pages is on (§550, `playfamTab`): every arrival
     /// opens on Playlists, the first (§999).
     @Published var playfamTab: PlayfamTab = .mixes
+    /// The scores and prices at the top of Playlists, as last answered, and
+    /// the sport picked: turning to Explore and back neither blanks them nor
+    /// moves the playlists under them (§1000).
+    @Published var rails = LiveRailsHold()
     /// The morning's new mixes (§550, `freshMixes`): the server's word
     /// (`/api/mixes/fresh`) on which mixes this morning's edition wrote and
     /// nobody has played since, and the edition it is.
@@ -119,6 +123,7 @@ final class MixesModel: ObservableObject {
         exploreRestored = false
         shelf?.forgetRow(OfflineShelf.exploreFile)
         categoryState = CategoryState()
+        rails = LiveRailsHold()
         playfamTab = .mixes
         // The previous listener's new mix is not this one's.
         freshIDs = []

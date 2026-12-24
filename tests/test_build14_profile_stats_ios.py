@@ -118,9 +118,9 @@ def test_the_vibes_number_opens_my_vibe_and_playlists_opens_playlists():
     assert "model.openPlaylists()" in stats
     assert "scrollTo" not in stats
     model = _swift("AppModel.swift")
-    opens = _body(model, "func openPlaylists() {", 300)
+    opens = _body(model, "func openPlaylists() {", 400)
     assert "tabRequest = .myfam" in opens
-    assert "mixes.playfamTab = .mixes" in opens
+    assert "mixes.arrived()" in opens   # the Playlists page, and its dot (§1000)
     # The playlists themselves, never a mix opened on them.
     assert "mixPath = []" in opens and ".mix(" not in opens
 

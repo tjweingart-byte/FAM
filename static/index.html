@@ -20938,6 +20938,7 @@
     var t = TOPICS[mixPlay.key];
     if(!r || r.key !== mixPlay.key || !t){ advanceMix(fromKey); return; }
     if(r.episode) t.episode = r.episode;
+    hideNowBar();   // the detour's bar would drop the jump (`playHistory`)
     pendingResumeSeek = r.at > 0 ? { query: r.query, minutes: r.minutes, at: r.at } : null;
     generate(mixPlay.key);
   }
@@ -25806,6 +25807,11 @@
         // redrawn when the next feed load succeeds.
         homeMixesReq++;
         homeMixesState = "wait";
+        // Nor their list in Explore, or which one they had picked (§1000).
+        catReq++;
+        catPage = { root: "", node: "", episodes: [], empty: "" };
+        var catEl = document.getElementById("catPanel");
+        if(catEl){ catPanelIdle(catEl); catEl.innerHTML = ""; }
         resumeSentFor = "";
         pendingResumeSeek = null;
         var homeMixesEl = document.getElementById("homeMixes");
@@ -33917,7 +33923,10 @@
                     episode: item.episode || "",
                     // Heard again, it stays under the tab it was first heard on.
                     surface: item.surface };
-    // One left part way carries on from there (§997).
+    // One left part way carries on from there (§997). The last episode's bar
+    // comes down first, as `playVibePostLine` says: its ticker dropped the
+    // jump, and this one began at 0:00 and lost its place (§1000).
+    hideNowBar();
     pendingResumeSeek = item.seconds > 0
       ? { query: item.query, minutes: item.minutes, at: item.seconds } : null;
     generate(key);

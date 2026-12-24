@@ -59712,7 +59712,40 @@ friends). The faults were at 1.7 only:
 - **A price's percentage ran out of its card**, and **a category's name was
   split mid-word** ("MARKET S") beside a story's number.
 
-The first run of that pass reported a dozen faults that were not there: it
+**What a second reading of the iPhone app found**, before the pull request.
+Each was right on the web and wrong only there:
+
+- **A list that failed, tried again and overtaken by another pick** drew the
+  old answer under the new name, and the page stopped answering taps.
+- **Back from one of dailyFAM's playlist tiles went to myFAM.** It goes back
+  to dailyFAM (`openHomeMix`).
+- **Turning to Explore and back blanked the scores**, put the league picked
+  back to All, and dropped the playlists under the finger as they came back.
+  `MixesModel.rails` keeps them, and they are asked for at launch.
+- **"See all playlists" left the new-playlist dot** on the tab.
+- **An unfinished episode could lose its place** while waiting to jump to it:
+  0:03 was reported, and the server drops a place under twenty seconds.
+- The dropdown was one fixed height on a small phone, and a page swipe could
+  be ignored after one the scroller had taken over.
+
+**And of the web app and the server:**
+
+- **An unfinished episode began at 0:00, and lost its place, when another was
+  in the mini player.** The old episode's ticker saw a jump that was not its
+  own and dropped it. The bar comes down first now, here and after a Go Deeper
+  inside a playlist.
+- **A row could say "2:00 LEFT" and then not play**, when the episode was left
+  before it was stored: `_kept_under_question` gave an id with nothing behind
+  it. It could also have jumped into somebody else's answer to the same
+  question. A place is shown only for the episode itself.
+- **After signing out, the next account saw the last one's friends list** in
+  Explore until its own arrived.
+
+**For the owner to decide:** an episode begun in Explore is not in Recently
+listened, finished or not, because nothing heard there is (§142, the owner,
+about the old Explore). Pick up used to offer it.
+
+The first run of that pass over sizes reported a dozen faults that were not there: it
 scaled the same words again on every screen. Each screen is measured from its
 own size now.
 

@@ -83,6 +83,9 @@ final class AppModel: ObservableObject {
     var mixDonePictures: [URL?] = []
     /// The myFAM tab's stack, and a request to show a tab.
     @Published var mixPath: [MixRoute] = []
+    /// The playlist open was opened from dailyFAM's tiles, so Back goes
+    /// there (§1000).
+    var mixFromDaily = false
     // In the class, not its extension (§754): Swift keeps no stored
     // property in an extension, and Main's iOS build failed on it there.
     /// The public mix a shared `/m/` link opened (§747): its page ends in
@@ -1563,6 +1566,7 @@ final class AppModel: ObservableObject {
         mixes.reset()
         social.reset()
         mixPlay = nil
+        mixFromDaily = false
         mixPath = []
         dailyPath = []
         inviteLink = nil
@@ -1759,7 +1763,7 @@ final class AppModel: ObservableObject {
     /// together": the owner's recording showed what that queue does when
     /// the server stalls - Explore, Playlists and yourFAM each waiting on
     /// the read before it, every tab blank for most of a minute. The read
-    /// allowance is 60 in 10 s and this is ten reads, so it is not spent.
+    /// allowance is 60 in 10 s and this is eleven reads, so it is not spent.
     /// What is asked: the AI question's answer and the search settings (so
     /// private search is on from the first search or Go Deeper), the
     /// facets' names (the tuning dial's "Tuning in to …"), the invite link
@@ -1776,10 +1780,11 @@ final class AppModel: ObservableObject {
         async let playlists: Void = warmPlaylists()
         async let categories: Void = warmCategories()
         async let explore: Void = warmExplore()
+        async let rails: Void = warmLiveRails()
         async let page: Void = warmProfile()
         async let numbers: Void = warmStats()
         _ = await (asked, prefs, bank, names, invite)
-        _ = await (playlists, categories, explore, page, numbers)
+        _ = await (playlists, categories, explore, rails, page, numbers)
     }
 
     private func warmConsent() async {
@@ -1832,6 +1837,19 @@ final class AppModel: ObservableObject {
         let kept = mixes.keptMostPlayed != nil
         let ok = await mixes.warmMostPlayed()
         noteLaunch("explore", ok: ok, fromKept: kept)
+    }
+
+    /// The scores and prices over the playlists (§1000), as the web asks a
+    /// second after launch: the playlists do not move down when they land.
+    private func warmLiveRails() async {
+        if Task.isCancelled { return }
+        guard listener?.waitlisted != true, mixes.rails.page == nil else { return }
+        let asker = mixes.resets
+        guard let answer = try? await api.exploreLive(leagues: []), asker == mixes.resets,
+              mixes.rails.page == nil, mixes.rails.filterKeys.isEmpty else { return }
+        mixes.rails.page = answer
+        seedLiveFollowed(answer.sports.flatMap(\.following) + answer.markets.flatMap(\.following),
+                         replacing: true)
     }
 
     /// yourFAM's page (§750): a first open was blank until it answered.
@@ -2596,7 +2614,9 @@ final class AppModel: ObservableObject {
         // As long as it takes, while this episode is the one playing
         // (`pendingResumeSeek`): another play, a stop or a failure ends it.
         let token = player.playToken
+        nowPlaying.seekingPlay = token
         Task {
+            defer { if nowPlaying.seekingPlay == token { nowPlaying.seekingPlay = nil } }
             while player.playToken == token {
                 if player.seekLimit >= at { player.seek(to: at); return }
                 if player.complete { player.seek(to: min(at, player.seekLimit)); return }
@@ -2740,15 +2760,25 @@ extension AppModel {
         tabRequest = .myfam
         // Back from it is back to the playlists (§691).
         mixes.playfamTab = .mixes
+        mixFromDaily = false
         mixPath = [.mix(id)]
         showPlayer = false
+    }
+
+    /// A tile of dailyFAM's "Your playlists": the same page, and Back is
+    /// dailyFAM.
+    func openHomeMix(_ id: String) {
+        openMix(id)
+        mixFromDaily = true
     }
 
     /// myFAM's playlists from anywhere (`openPlayFAM('mixes')`): yourFAM's
     /// playlists number (§727) - the list itself, no mix opened on it.
     func openPlaylists() {
         tabRequest = .myfam
-        mixes.playfamTab = .mixes
+        // Looking at the list: the morning's dot goes too.
+        mixes.arrived()
+        mixFromDaily = false
         mixPath = []
         showPlayer = false
     }
@@ -2758,6 +2788,7 @@ extension AppModel {
     func newPlaylist() {
         tabRequest = .myfam
         mixes.playfamTab = .mixes
+        mixFromDaily = false
         mixPath = [.new]
         showPlayer = false
     }
@@ -2768,6 +2799,7 @@ extension AppModel {
         linkedPublicMix = fromLink ? id : ""
         tabRequest = .myfam
         mixes.playfamTab = .mixes
+        mixFromDaily = false
         mixPath = [.publicMix(id)]
         showPlayer = false
     }
