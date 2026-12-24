@@ -53,14 +53,16 @@ FAM's own voice. It needs this branch merged and deployed.
 python tools/bakeoff/run.py freeze
 ```
 ```bash
-python tools/bakeoff/run.py make A0 A1 --spend 0
+python tools/bakeoff/run.py make A0 A1 --spend 0 --runs 1
 ```
 ```bash
 python tools/bakeoff/run.py ship
 ```
 
-The last prints a link, good for a day. Unzip it into `~/.fam/bakeoff` where
-the rest will run. Without this step the test uses six house scripts and has no
+The last prints links, good for a day, one for every 40 MB: eight or so for one
+reading of everything. Unzip them all into `~/.fam/bakeoff` where the rest will
+run. If the shell closes part way, `make` again goes on from where it stopped,
+but a deploy empties the folder. `--runs 3` later adds how much a voice varies. Without this step the test uses six house scripts and has no
 FAM voice in it.
 
 **2. Anywhere but a deployed service.** Keys come from `DASHSCOPE_API_KEY`,

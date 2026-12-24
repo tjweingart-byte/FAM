@@ -37,6 +37,8 @@ from tools.bakeoff.voices import HOSTED, VoiceError, read_wav, wav_bytes  # noqa
 
 DEFAULT = Path.home() / ".fam" / "bakeoff"
 ALL = (*fam_voice.ARMS, *HOSTED)
+#: The most `ship` holds at once.
+PIECE = 40_000_000
 
 
 def deployed() -> bool:
@@ -357,25 +359,40 @@ def choose(args) -> int:
 
 
 def ship(args) -> int:
-    """FAM's takes and the frozen words as one file in the bucket kept audio
-    already uses, with a link good for a day. Under `recent/`, which the
-    bucket empties after eight days, so nobody has to remember to."""
+    """FAM's takes and the frozen words as zip files in the bucket kept audio
+    already uses, each with a link good for a day. Under `recent/`, which the
+    bucket empties after eight days, so nobody has to remember to. In pieces
+    of `PIECE` bytes: it runs on the machine that serves listeners, and the
+    whole set, some 900 MB, was held in its memory three times over (§993)."""
     import audio_store
 
     store = audio_store.get_store()
     if store is None:
         raise SystemExit("No bucket is configured here, so there is nowhere to put them.")
     import io
-    out = io.BytesIO()
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
-        for path in [args.dir / "corpus.json", *(p for a in fam_voice.ARMS for p in sorted(
-                (args.dir / "takes" / a).glob("*")))]:
-            if path.exists():
+    pieces, size = [[]], 0
+    for path in [args.dir / "corpus.json", *(p for a in fam_voice.ARMS for p in sorted(
+            (args.dir / "takes" / a).glob("*")))]:
+        if not path.exists():
+            continue
+        if pieces[-1] and size + path.stat().st_size > PIECE:
+            pieces.append([])
+            size = 0
+        pieces[-1].append(path)
+        size += path.stat().st_size
+    if not pieces[-1]:
+        raise SystemExit("Nothing has been made here yet.")
+    stamp = int(time.time())
+    print("Good for a day; anyone with these can download the takes. Unzip all into one folder:")
+    for n, paths in enumerate(pieces, 1):
+        out = io.BytesIO()
+        # Speech packs to about four fifths; the links are fewer for it.
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+            for path in paths:
                 z.write(path, path.relative_to(args.dir))
-    name = f"{audio_store.RECENT}_bakeoff-{int(time.time())}.zip"
-    store.put(name, out.getvalue())
-    print(f"{len(out.getvalue()) / 1e6:.0f} MB. Good for a day; anyone with it can download the takes:")
-    print(store.link(name, 86400))
+        name = f"{audio_store.RECENT}_bakeoff-{stamp}-{n}.zip"
+        store.put(name, out.getvalue())
+        print(f"{n} of {len(pieces)}: {store.link(name, 86400)}", flush=True)
     return 0
 
 

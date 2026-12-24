@@ -983,3 +983,4 @@ and `limit` = Lines.
 | 59261 | 70 | 990. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23) |
 | 59331 | 35 | 991. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23) |
 | 59366 | 97 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |
+| 59463 | 13 | 993. The bake-off's recordings leave production in pieces (2026-12-24) |

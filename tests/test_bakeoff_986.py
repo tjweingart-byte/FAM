@@ -461,3 +461,30 @@ def test_the_ranking_has_the_right_order_and_an_interval(tmp_path):
     rank = report.ranking(_people(tmp_path, 15, likes), ARMS, again=100)
     assert sorted(rank, key=lambda a: -rank[a][0]) == likes
     assert all(lo <= mid <= hi for mid, lo, hi in rank.values())
+
+
+def test_the_takes_leave_production_in_pieces(monkeypatch, tmp_path, capsys):
+    """Never the whole set in the memory of the machine serving listeners (§993)."""
+    import io
+    import zipfile
+
+    import audio_store
+
+    store = audio_store.MemoryAudioStore()
+    monkeypatch.setattr(audio_store, "get_store", lambda: store)
+    with pytest.raises(SystemExit, match="Nothing has been made"):
+        run.main(["--dir", str(tmp_path), "ship"])
+    (tmp_path / "corpus.json").write_text("[]")
+    made = {"corpus.json"}
+    for arm in fam_voice.ARMS:
+        (tmp_path / "takes" / arm).mkdir(parents=True)
+        for n in range(4):
+            (tmp_path / "takes" / arm / f"e{n}-r1.wav").write_bytes(bytes([n]) * 400)
+            made.add(f"takes/{arm}/e{n}-r1.wav")
+    monkeypatch.setattr(run, "PIECE", 1000)
+    assert run.main(["--dir", str(tmp_path), "ship"]) == 0
+    packed = [zipfile.ZipFile(io.BytesIO(data)) for data, _ in store.objects.values()]
+    assert len(packed) == 4 and all(name.startswith(audio_store.RECENT) for name in store.objects)
+    assert all(sum(i.file_size for i in z.infolist()) <= 1000 for z in packed)
+    assert sorted(n for z in packed for n in z.namelist()) == sorted(made)
+    assert capsys.readouterr().out.count("memory://") == 4
