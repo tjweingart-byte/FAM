@@ -193,11 +193,11 @@ def test_a_last_sentence_with_time_to_spare_is_said(monkeypatch):
     """§997: the planned speed is the one that fills the time exactly, so a gap
     counted for every sentence of a take put the last one over. It was dropped
     with six seconds to go."""
-    from speech_assembly import AssembledChunk
+    from speech_assembly import ThoughtAssembler
     from tts import DebugEngine
 
     use(monkeypatch, "thought")
-    parts = [" ".join(["word"] * n) + "." for n in (5, 19, 15, 5)]
+    parts = [" ".join(["word"] * n) + "." for n in (5, 9, 10, 10, 5, 5)]
     stats = GenerationStats()
     pace = PaceController(target_seconds=60, total_words=120)
     pace.spoken_words = 76
@@ -209,8 +209,11 @@ def test_a_last_sentence_with_time_to_spare_is_said(monkeypatch):
 
     async def say():
         pipe = P.PodcastPipeline(generator=None, engine=Voice(), cache=None)
-        chunk = AssembledChunk(text=" ".join(parts), parts=parts, words=44, index=3,
-                               reason="a thought")
+        thinker = ThoughtAssembler(first_alone=False, ended=True)
+        for part in parts:
+            thinker.offer(part)
+        chunk = thinker.next(None)
+        assert len(chunk.parts) == len(parts)
         return [c async for c in pipe._speak_chunk(chunk, pace, stats)]
 
     asyncio.run(say())
