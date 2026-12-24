@@ -19320,9 +19320,12 @@
     });
     var first = menu.querySelector('[aria-selected="true"]') || menu.querySelector(".ex-opt");
     if(first) first.focus({ preventScroll: true });
+    // The keys at once: Escape can come before a timer does. The rest once
+    // the tap that opened it is over.
+    document.addEventListener("keydown", exploreMenuKey, true);
     setTimeout(function(){
+      if(document.getElementById("exMenu") !== menu) return;
       document.addEventListener("pointerdown", exploreMenuAway, true);
-      document.addEventListener("keydown", exploreMenuKey, true);
       window.addEventListener("resize", closeExploreMenu);
       window.addEventListener("scroll", exploreMenuAway, true);
     }, 0);

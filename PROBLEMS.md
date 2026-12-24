@@ -59610,8 +59610,10 @@ The rules are `rule:your-categories` and `rule:explore-live-rails`, amended.
 - **Read-only surfaces kept for installed apps**: `/api/categories/episodes`,
   `/api/explore`, `/api/explorenew`. Phase 4 decides about the screens.
 
-Four things that went wrong on the way:
+Five things that went wrong on the way:
 
+- **Escape pressed as the dropdown opened did nothing**: its keys were listened
+  for from a timer. They are listened for at once.
 - **The new route was in neither app's list of timed reads**
   (`TIMED_READS`), so a stalled server would have left it waiting instead of
   asking again after 8 seconds. The test that compares the two lists found it.
