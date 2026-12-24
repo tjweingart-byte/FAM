@@ -59080,8 +59080,8 @@ no guarantee.
    a source. The Yankees' real transactions were in that log: he called three
    sentences of them invented, the writer named two more real moves from the
    same log, and he called those invented too. The judge had the same sheet and
-   agreed, `serious`, five times. So those five are counted against him above,
-   not for him. The sheet now holds all of it (`number_packets(whole=True)`,
+   agreed with all five. So the three he flagged in the draft are counted as
+   false alarms above, though the judge ruled them serious. The sheet now holds all of it (`number_packets(whole=True)`,
    dumps cut into pieces). Run again, the Yankees were clean, with 154 words on
    the sheet that had not been there; 5 of 11 questions looked at had some
    missing. §983's figures were taken with the old sheet.
@@ -59099,8 +59099,8 @@ no guarantee.
 estimate of $0.003. A clean script waits about 5 seconds, a rewritten one 12 to
 29. Nobody is waiting.
 
-**Cost of the test, by our own count: $2.05** (judging $1.32, writing $0.36,
-research $0.25, the reads $0.13).
+**Cost of the test, by our own count: $1.98** (judging $1.32, writing $0.35,
+research $0.19, the reads $0.13).
 
 **Not verified:** the 11 scripts run again after the fixes were read by this
 session, not judged, so the figures above are the version before them. Six of

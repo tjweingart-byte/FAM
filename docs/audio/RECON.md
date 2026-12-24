@@ -144,7 +144,8 @@ written ahead only, at about $7-9 on the owner's key. Build the room if it wins.
 > an episode, not the 0.8 estimated here.
 > Mclovin catches none of what its fact checker finds (§983); adopting that one
 > part is the owner's decision, and needs his rule book changed. **Built and switched
-> off (§984); the rule book was signed the same day (§985).**
+> off (§984); the rule book was signed the same day (§985). Measured
+> on 50 scripts (§986): 15 of the 16 real mistakes it found put right, $0.0019 a script.**
 
 ## Decisions
 
