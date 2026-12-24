@@ -1670,7 +1670,7 @@ final class AppModel: ObservableObject {
         _ = await mixes.warmPlaylists()
     }
 
-    /// The rails dailyFAM draws (§993, `HOME_RAILS`): Made for you and
+    /// The rails dailyFAM draws (§995, `HOME_RAILS`): Made for you and
     /// Trending, and a followed topic's own row - whatever an older server,
     /// or a page kept from before, sent.
     static func homeRails(_ sections: [Rail]) -> [Rail] {
@@ -2757,7 +2757,7 @@ extension AppModel {
         showPlayer = false
     }
 
-    /// New playlist from dailyFAM (§993, `makeHomeMix`): myFAM's own
+    /// New playlist from dailyFAM (§995, `makeHomeMix`): myFAM's own
     /// screen for it, whose X goes back to the playlists.
     func newPlaylist() {
         tabRequest = .myfam

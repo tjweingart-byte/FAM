@@ -320,7 +320,7 @@ def main() -> int:
             # read off the page rather than off `topics.SECTIONS` - the point
             # of checking it here is that the interface has its own copy of
             # these strings (`SECTION_TITLE`) and the two have drifted before.
-            # Two since §993 (the owner's screen reorganization): what you
+            # Two since §995 (the owner's screen reorganization): what you
             # missed, the most played and the friends' rail are off the page.
             assert [t.strip().replace("\n", " ") for t in titles[1:]] == [
                 "Trending",
@@ -450,7 +450,7 @@ def main() -> int:
                 assert "Made for you" in heading, heading
 
         def your_playlists_lead_dailyfam():
-            """The four playlists at the top of dailyFAM (§993), and every
+            """The four playlists at the top of dailyFAM (§995), and every
             state the section has: loading, some, none, failed, a guest. A
             tile opens its playlist and plays nothing."""
             page.evaluate("openMyFamTab()")
@@ -504,7 +504,7 @@ def main() -> int:
             page.wait_for_timeout(400)
 
         def an_unfinished_episode_carries_on_from_the_history():
-            """Recently listened on yourFAM (§993) opens the history, whose
+            """Recently listened on yourFAM (§995) opens the history, whose
             unfinished rows say how much is left and play on from there."""
             page.evaluate("""() => { navigate('history'); historyTab = ''; historyItems = [
                 { query: 'half heard', title: 'Half heard', minutes: 3, surface: 'myfam',
@@ -5258,7 +5258,7 @@ def main() -> int:
             page.wait_for_timeout(300)
 
         def explore_is_one_dropdown_of_numbered_lists():
-            """§995, the owner's screen reorganization: myFAM opens on
+            """§997, the owner's screen reorganization: myFAM opens on
             Playlists with the scores and stocks on top; Explore is one
             dropdown - Most Played, friends, every category - over ten
             numbered cards and then the rest without a number; a swipe turns

@@ -1,7 +1,7 @@
-"""myFAM's two pages and Explore's dropdown (§995, the screen
+"""myFAM's two pages and Explore's dropdown (§997, the screen
 reorganization, phase 3), on the web and on the iPhone. What a browser can
 show is `explore_is_one_dropdown_of_numbered_lists` in
-`tools/smoke_preview.py`; the server's lists are `test_ranked_lists_994.py`."""
+`tools/smoke_preview.py`; the server's lists are `test_ranked_lists_996.py`."""
 
 import pathlib
 import re

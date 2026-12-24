@@ -502,7 +502,7 @@ def load_fixtures() -> dict:
         ],
         "starters": [{"name": n, "topic_ids": list(i)} for n, i in mixes_mod.STARTER_MIXES],
     }
-    # dailyFAM's order (§993, `mixes.top_for_user`): three of the four
+    # dailyFAM's order (§995, `mixes.top_for_user`): three of the four
     # places, so the "Create playlist" tile shows too.
     for place, one in enumerate(mixes["mixes"], 1):
         one["top"] = place
@@ -617,7 +617,7 @@ def load_fixtures() -> dict:
         "id": "all", "label": "All", "facet": "", "sort": "trending", "q": "",
         "subcategories": [], "episodes": everything}
 
-    # Explore's lists (§994, §995): `/api/explore/ranked`'s shape. Nobody has
+    # Explore's lists (§996, §997): `/api/explore/ranked`'s shape. Nobody has
     # listened to anything in a preview, so its numbers only show the layout.
     def _ranked(which, label, rows, places=10):
         return {"list": which, "label": label, "window_days": 7, "empty": "",

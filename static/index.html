@@ -658,7 +658,7 @@
      line, and the play is a round play button, no wordmark in it. */
   .xp-card{ margin:0 0 12px; padding:14px 14px 15px; background:var(--surface);
     border:1px solid var(--border); border-radius:18px; cursor:pointer; }
-  /* A place in the ten (§995), before the picture. Two figures wide, so
+  /* A place in the ten (§997), before the picture. Two figures wide, so
      the pictures under each other line up at 9 and at 10. */
   .xp-rank{ flex:none; min-width:1.2em; font-family:'Bricolage Grotesque', sans-serif; font-weight:700;
     font-size:25px; line-height:1; font-variant-numeric:tabular-nums; color:var(--copper); }
@@ -1223,7 +1223,7 @@
     border:1px dashed var(--border-strong); font-family:'Geist',sans-serif;
     font-size:13.5px; font-weight:600; cursor:pointer; margin-bottom:16px; }
   .pl-create[hidden], .pl-create.searching, .pl-h[hidden], .pl-h.searching{ display:none; }
-  /* **Explore's dropdown** (§995): the list on show is the page's heading,
+  /* **Explore's dropdown** (§997): the list on show is the page's heading,
      and a tap on it drops the others, in the league grid's own box. Most
      Played and the friends' list stay at its top while the categories
      scroll under them. A floor, never a height (`large-text`). */
@@ -4035,7 +4035,7 @@
      (§696; score cards and prices §720, after Google's: where the game
      stands and a Live mark on top, the two sides with their scores below). */
   .team-strip{ margin:0 0 16px; }
-  /* Room between "Your playlists" (§993) and the strip under it, as Pick up
+  /* Room between "Your playlists" (§995) and the strip under it, as Pick up
      had (12.9.26 packet, §833): the strip's heading sat directly on the
      cards' bottom edges and read as part of them. */
   #homeMixes + #myfamFeed > .team-strip:first-child{ margin-top:22px; }
@@ -4489,7 +4489,7 @@
     white-space:nowrap; }
   .sv-meta{ font-family:'Geist Mono', monospace; font-size:8px;
     color:var(--text-faint); letter-spacing:0.04em; }
-  /* An unfinished episode in the history (§993): how much is left, and how
+  /* An unfinished episode in the history (§995): how much is left, and how
      far it got. */
   .sv-meta b{ font-weight:700; color:var(--copper); }
   .hist-bar{ height:3px; margin-top:7px; border-radius:2px; overflow:hidden;
@@ -4659,7 +4659,7 @@
   /* "Your playlists" sits close under the faces, as the first rail did
      (the owner, after the Saturday screenshot). */
   .myfam-circle:not([hidden]){ margin-bottom:0; }
-  /* **Your playlists** (§993): the listener's four, two by two, under the
+  /* **Your playlists** (§995): the listener's four, two by two, under the
      faces. Heights are floors and a name takes two lines (`large-text`). */
   .hm-head{ display:flex; flex-wrap:wrap; align-items:center;
     justify-content:space-between; column-gap:12px; margin:8px 0 6px; }
@@ -5202,7 +5202,7 @@
   .is-following > .motion-follow-paint{ background:transparent; border-color:var(--border-strong); }
   /* Vibes | Mixes: one underline the CSS slides (shelf-switch: A), a
      transition, so a quick second tap turns it round. */
-  /* **Recently listened** (§993): the way to the two weeks of episodes,
+  /* **Recently listened** (§995): the way to the two weeks of episodes,
      where an unfinished one carries on. */
   .yf-recent{ display:flex; align-items:center; gap:12px; width:100%; min-height:56px;
     margin-top:18px; padding:10px 14px; text-align:left; cursor:pointer;
@@ -6817,7 +6817,7 @@
           </div>
           <div class="fm-card" id="freeMonthCard" hidden></div>
           <div class="myfam-circle" id="myfamCircle" hidden></div>
-          <!-- The listener's own four playlists (§993), where "Pick up where
+          <!-- The listener's own four playlists (§995), where "Pick up where
                you left off" was. An unfinished episode is carried on from
                yourFAM's Recently listened. -->
           <div id="homeMixes"></div>
@@ -6884,7 +6884,7 @@
                control that appears and then vanishes reads as a fault. The
                sign-up buttons `renderMixesLocked` draws are the way in. -->
         </div>
-        <!-- Two pages under the wordmark (§550; §995, the owner's screen
+        <!-- Two pages under the wordmark (§550; §997, the owner's screen
              reorganization): **Playlists** - scores and stocks, then the
              listener's own - and **Explore**. Playlists is first and the one
              an arrival opens on; a swipe turns the page as a tab does. The
@@ -6894,7 +6894,7 @@
           <button type="button" class="pf-tab" id="pfTabCats" role="tab" aria-selected="false" tabindex="-1" onclick="showPlayfamTab('categories', event)">Explore</button>
         </div>
         <div class="scroll">
-          <!-- **Explore** (§995): one dropdown - Most Played, What your
+          <!-- **Explore** (§997): one dropdown - Most Played, What your
                friends are listening to, then every category - over the list
                it names: ten numbered stories, then the rest without a
                number. Cached episodes only. -->
@@ -6903,7 +6903,7 @@
           <div id="mixesPane">
           <!-- **Live rails** (§726): Sports above Markets, each the
                listener's followed teams or stocks first, then popular ones
-               with a star to follow. On top of the playlists since §995;
+               with a star to follow. On top of the playlists since §997;
                they were Explore's. Drawn from `/api/explore/live`. -->
           <div class="lr" id="liveRails" hidden></div>
           <h3 class="lr-h pl-h" id="mixListHead" hidden>Your playlists</h3>
@@ -11528,7 +11528,7 @@
     stopWelcomeSampleLeaving(id);
     if(id === "welcome") loadWelcomeSamples();
     if(id === "home") loadTrendSearches();
-    // A playlist made, renamed or deleted since is drawn as it is (§993).
+    // A playlist made, renamed or deleted since is drawn as it is (§995).
     if(id === "myfam" && AUTH.authenticated && homeMixesState !== "wait") paintHomeMixes();
     // A finished listen, or one left part way, shows as it now is.
     if(id === "history" && how === "player-close") loadHistory(true);
@@ -16771,7 +16771,7 @@
       localStorage.removeItem("famLastPickUp");
       localStorage.removeItem("famLastCircle");
       localStorage.removeItem("famLastRanked");
-      localStorage.removeItem("famLastExplore");   // the page before §995
+      localStorage.removeItem("famLastExplore");   // the page before §997
       localStorage.removeItem("famLastProfile");
       // §762: the inbox, the playlists and the Listening tab as last seen.
       localStorage.removeItem("famLastInbox");
@@ -18858,7 +18858,7 @@
       + '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>';
   }
 
-  // Every arrival opens on **Playlists**, the first page (§995, the owner's
+  // Every arrival opens on **Playlists**, the first page (§997, the owner's
   // screen reorganization, reversing §691's Explore first). Explore keeps
   // the list picked for as long as the app is open.
   function openPlayFAM(){
@@ -18889,7 +18889,7 @@
     if(JSON.stringify(mixes).length <= MIXES_KEEP_MAX) rememberLateRow("famLastMixes", mixes);
   }
 
-  // ---- dailyFAM's **Your playlists** (§993, the owner's screen
+  // ---- dailyFAM's **Your playlists** (§995, the owner's screen
   // reorganization) ----
   //
   // The listener's four, two by two, under the faces; the rest are behind
@@ -19209,7 +19209,7 @@
     Motion.mixDeck(el, before, mixCardsSeen);
   }
 
-  // ---- Explore's lists (§995; its categories §229, §253, §694) ----
+  // ---- Explore's lists (§997; its categories §229, §253, §694) ----
   //
   // One dropdown names the list on show: **Most Played**, **What your
   // friends are listening to**, then every main category in the server's
@@ -19360,9 +19360,9 @@
     if(menu && back === true) pick.focus({ preventScroll: true });
   }
   // Which of myFAM's two pages is on (§550): "mixes" - shown as
-  // **Playlists**, the first (§995) - or "categories", shown as **Explore**.
+  // **Playlists**, the first (§997) - or "categories", shown as **Explore**.
   var playfamTab = "mixes";
-  // `how` (playfam-tabs: B, §642): the event of a tap, or "swipe" (§995),
+  // `how` (playfam-tabs: B, §642): the event of a tap, or "swipe" (§997),
   // which slides the underline and nudges the list toward the side chosen;
   // a key (arrows, or Enter / Space, whose click has no pointer) and every
   // arrival on the screen switch at once.
@@ -19455,7 +19455,7 @@
     if(b) b.focus();
   }
 
-  // **A swipe turns the page** (§995): left for Explore, right for
+  // **A swipe turns the page** (§997): left for Explore, right for
   // Playlists, once the finger has clearly gone sideways. One that starts on
   // a row that scrolls sideways itself (the scores, the prices) moves that
   // row, and one from the screen's edge is the phone's own Back.
@@ -19592,7 +19592,7 @@
   var exploreKept = null;      // { at, episodes, empty }: the last answer
   var exploreAsking = null;    // the request in flight, shared
   var exploreAskingWho = "";   // whose it is
-  // One list (§994): `episodes` in the order drawn, the ten with a `rank`,
+  // One list (§996): `episodes` in the order drawn, the ten with a `rank`,
   // then the rest with 0; `empty` says why nothing is numbered.
   function askExploreList(id){
     return fetch(EXPLORE_URL + encodeURIComponent(id))
@@ -19786,7 +19786,7 @@
       : 'Nothing played yet this week. Check back soon.';
     return '<div class="xp-none">' + say + '</div>';
   }
-  // The ten with their numbers, then **More stories** without any (§994,
+  // The ten with their numbers, then **More stories** without any (§996,
   // the owner: "the next ones after that should still be there").
   function drawCategoryPanel(){
     var el = document.getElementById("catPanel");
@@ -22261,7 +22261,7 @@
     if(!saved || !saved.id) return;
     var at = -1;
     mixes.forEach(function(x, i){ if(x.id === saved.id) at = i; });
-    // Its place on dailyFAM (§993) is the list's to say, not one answer's.
+    // Its place on dailyFAM (§995) is the list's to say, not one answer's.
     if(at !== -1 && saved.top === undefined) saved.top = mixes[at].top;
     if(at === -1) mixes.push(saved); else mixes[at] = saved;
   }
@@ -22893,7 +22893,7 @@
   // the rail fell back to the server's own title, which is the same string,
   // so nothing looked wrong. The "View more" screen reads this map too, and
   // there a miss is visible - it is the heading.
-  //: The rails this page draws (§993, the owner's screen reorganization), in
+  //: The rails this page draws (§995, the owner's screen reorganization), in
   //: the server's order. What you missed, Most played and the friends' rail
   //: are off it. Asked for by name, so a rail nobody sees takes no tile from
   //: Made for you; and kept to here too, for a page kept on the device from
@@ -25102,7 +25102,7 @@
 
   // ---------------- Where an episode was left ----------------
   // An episode left part way carries on from there: from yourFAM's Recently
-  // listened (§993), where it was dailyFAM's "Pick up where you left off".
+  // listened (§995), where it was dailyFAM's "Pick up where you left off".
   //
   // **Positions are kept on the account, not the phone** (PROBLEMS.md §127).
   // They used to live in localStorage, which is per-device by nature - so they
@@ -26996,7 +26996,7 @@
     // Vibes / Playlists grid; the header above is unchanged. Drawn from
     // `/api/profile/stats` by `drawProfileStats`.
     profileVibes = p.echoes || [];
-    // Recently listened (§993, the owner: "You should be able to listen to
+    // Recently listened (§995, the owner: "You should be able to listen to
     // the episodes you didnt finish in the recently listened episodes in
     // YourFAM"): the history was only behind Settings.
     if(AUTH.authenticated)
@@ -34022,7 +34022,7 @@
               { weekday: "short", month: "short", day: "numeric" }).toUpperCase()))
           + '</div>';
       }
-      // Unfinished (§993): how much is left, and a tap carries on from there.
+      // Unfinished (§995): how much is left, and a tap carries on from there.
       var total = item.duration || item.minutes * 60;
       var left = item.seconds > 0 ? Math.max(0, total - item.seconds) : 0;
       var meta = (left ? "<b>" + formatTime(left) + " LEFT</b>" : item.minutes + " MIN")
@@ -34058,7 +34058,7 @@
                     episode: item.episode || "",
                     // Heard again, it stays under the tab it was first heard on.
                     surface: item.surface };
-    // One left part way carries on from there (§993).
+    // One left part way carries on from there (§995).
     pendingResumeSeek = item.seconds > 0
       ? { query: item.query, minutes: item.minutes, at: item.seconds } : null;
     generate(key);

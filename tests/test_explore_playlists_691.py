@@ -154,7 +154,7 @@ def test_a_playlists_row_carries_todays_one_line(monkeypatch):
 
 
 def test_the_tabs_are_playlists_then_explore():
-    # Turned round by the screen reorganization (§995).
+    # Turned round by the screen reorganization (§997).
     tabs = HTML.split('<div class="pf-tabs first"', 1)[1].split("</div>", 1)[0]
     assert tabs.index(">Playlists<") < tabs.index(">Explore<")
     assert 'id="pfTabMixes" role="tab" aria-selected="true"' in tabs

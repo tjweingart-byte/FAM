@@ -59464,7 +59464,7 @@ reload; matched by name now.
 whether the writer keeps the rules, how often the revision fires and what it
 costs are unknown. Nobody has heard one.
 
-## 993. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24)
+## 995. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24)
 
 **The owner's spec** is `docs/screen-reorg-spec.md`, with a decision log at its
 end; the audit it asked for is `docs/screen-reorg-audit.md`. Four phases, one at
@@ -59504,17 +59504,17 @@ finished that day. The new page has no place for those, and nothing replaces
 them; the Go Deeper sheet at the end of an episode is unchanged. The "Find new
 friends" pill and the three-follows card went with the friends' rail.
 
-Tests: `tests/test_screen_reorg_993.py`; the browser smoke run draws every state
+Tests: `tests/test_screen_reorg_995.py`; the browser smoke run draws every state
 of the section. 14 older tests that described the removed rows were changed to
 what replaced them or taken out with them.
 
 **Not verified here:** the Swift is compiled by the iOS workflow, not on this
 machine, and nobody has seen it on a phone.
 
-## 994. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24)
+## 996. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24)
 
 Phase 2 of `docs/screen-reorg-spec.md`, started on the owner's word after
-phase 1 (§993). **Nothing on either app changes.** `/api/explore/ranked?list=`
+phase 1 (§995). **Nothing on either app changes.** `/api/explore/ranked?list=`
 answers `most_played`, `friends` or any category: at most ten numbered
 episodes, and `more`, the unnumbered ones after them. The rule is
 `rule:ranked-lists`.
@@ -59550,12 +59550,12 @@ every kept episode at any length with its category.
 `python tools/explore_rankings.py` prints the lists with how many people and
 listens stand behind each place, for the check the spec asks for.
 
-Tests: `tests/test_ranked_lists_994.py`.
+Tests: `tests/test_ranked_lists_996.py`.
 
 **Not verified here:** no list has been read off production. This machine has
 no listeners, and the branch is not deployed.
 
-## 995. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24)
+## 997. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24)
 
 Phase 3 of `docs/screen-reorg-spec.md`, on the web app and the iPhone app.
 The rules are `rule:your-categories` and `rule:explore-live-rails`, amended.
@@ -59587,7 +59587,7 @@ Four things that went wrong on the way:
 No usage counting was added: the app has no analytics for screens, and the
 spec says to skip it then.
 
-Tests: `tests/test_explore_pages_995.py`; the browser's check is "Explore is
+Tests: `tests/test_explore_pages_997.py`; the browser's check is "Explore is
 one dropdown of numbered lists" in `tools/smoke_preview.py`, in place of the
 chips'.
 

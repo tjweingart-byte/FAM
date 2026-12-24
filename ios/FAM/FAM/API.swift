@@ -256,7 +256,7 @@ final class FAMAPI: @unchecked Sendable {
     func railsData() async throws -> Data {
         // No `shelves=1`: the "More X" rows are gone (12.1.26 packet: "Do
         // not add new rails at all ever").
-        // `rails`: the ones this page draws (§993), so a rail nobody sees
+        // `rails`: the ones this page draws (§995), so a rail nobody sees
         // takes no tile from Made for you.
         let items = [URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes)),
                      URLQueryItem(name: "rails", value: Rail.home.joined(separator: ","))]
@@ -1993,7 +1993,7 @@ struct Rail: Decodable, Identifiable, Equatable {
     var isShelf: Bool { shelf == true }
     var id: String { key }
 
-    /// The rails dailyFAM draws, by key (§993, the web's `HOME_RAILS`).
+    /// The rails dailyFAM draws, by key (§995, the web's `HOME_RAILS`).
     static let home = ["from_history", "world_trending"]
 }
 
@@ -2992,7 +2992,7 @@ struct Mix: Decodable, Identifiable, Equatable {
     /// The stack on the card's cover (option A, §616): today's first three
     /// stories with a picture, best first.
     let coverTiles: [MixCoverTile]
-    /// dailyFAM's four (§993): 1 to 4, or 0; nil when the answer does not
+    /// dailyFAM's four (§995): 1 to 4, or 0; nil when the answer does not
     /// say (one playlist saved, an older server).
     var top: Int?
     let createdAt: Double
@@ -3450,7 +3450,7 @@ extension FAMAPI {
         _ = try await send("POST", "api/v1/categories/mine", body: ["categories": ids], as: Ignored.self)
     }
 
-    /// Explore's two lists that are not a category (§994), by the server's
+    /// Explore's two lists that are not a category (§996), by the server's
     /// names for them.
     static let mostPlayed = "most_played"
     static let friendsList = "friends"
@@ -3489,7 +3489,7 @@ struct CategoryNode: Decodable, Identifiable, Hashable {
     let today: Int?
 }
 
-/// `GET /api/explore/ranked` (§994): the ten most heard this week, each
+/// `GET /api/explore/ranked` (§996): the ten most heard this week, each
 /// with its `rank`, then `more`, unnumbered. `empty` says why nothing is
 /// numbered: `no_friends`, `no_listens`, or "".
 struct ExploreList: Decodable {
@@ -3526,7 +3526,7 @@ struct CategoryEpisode: Decodable, Identifiable, Hashable {
     /// How long ago it was made (`made_age_seconds`): the card's "Today",
     /// "Yesterday", then a date. Nil when the server does not say.
     let madeAgeSeconds: Double?
-    /// Its place on one of Explore's lists (§994), 1 to 10; 0 or nil is a
+    /// Its place on one of Explore's lists (§996), 1 to 10; 0 or nil is a
     /// story with no number.
     let rank: Int?
     /// Its team logos (§821), a pair in the picture's corner (§823).
@@ -4719,7 +4719,7 @@ struct HistoryItem: Decodable, Hashable {
     let at: Double
     let episode: String?
     /// Where an unfinished episode was left, in seconds, and its real length
-    /// once known (§993); 0 when it was finished, nil from an older server.
+    /// once known (§995); 0 when it was finished, nil from an older server.
     let seconds: Double?
     let duration: Double?
 

@@ -127,7 +127,7 @@ def test_the_cards_play_is_a_round_play_button_with_no_fam_letters():
 # --- 5. The chips ------------------------------------------------------------
 
 def test_the_dropdown_is_the_two_lists_and_the_main_categories():
-    # The row of chips is one dropdown since §995; nothing narrower in it.
+    # The row of chips is one dropdown since §997; nothing narrower in it.
     views = _swift("Views/CategoryViews.swift")
     menu = _struct(views, "ExplorePicker:")
     assert menu.index('row("")') < menu.index("row(FAMAPI.friendsList)")

@@ -730,7 +730,7 @@ def _has_word(text: str, word: str) -> bool:
     return any(token.startswith(word) for token in re.findall(r"[\w']+", text))
 
 
-#: How far back dailyFAM's "Your playlists" counts plays (§993).
+#: How far back dailyFAM's "Your playlists" counts plays (§995).
 PLAYS_WINDOW = 30 * 86400.0
 #: Episodes of one playlist started within this of each other are one listen.
 PLAY_GAP = 3600.0
@@ -793,7 +793,7 @@ class MixStore:
                    )"""
             )
             conn.execute("CREATE INDEX IF NOT EXISTS mix_members_user ON mix_members(user_id)")
-            # Each time a listener sat down to a playlist (§993): what puts
+            # Each time a listener sat down to a playlist (§995): what puts
             # their four most played at the top of dailyFAM. `at` is when it
             # began and `until` its last episode's start. Kept for
             # `PLAYS_WINDOW` and pruned on write.
@@ -912,7 +912,7 @@ class MixStore:
 
     def count_play(self, user_id: str, mix_id: str,
                    now: Optional[float] = None) -> bool:
-        """Count one listen to this playlist by this listener (§993).
+        """Count one listen to this playlist by this listener (§995).
 
         The client says so at every episode of it, so a second inside
         `PLAY_GAP` of the last belongs to the same listen: a playlist of
@@ -953,7 +953,7 @@ class MixStore:
 
     def top_for_user(self, user_id: str, shown: Sequence, joint: Iterable[str] = (),
                      limit: int = TOP_MIXES, now: Optional[float] = None) -> list:
-        """The ids of the playlists dailyFAM leads with (§993), best first.
+        """The ids of the playlists dailyFAM leads with (§995), best first.
 
         The owner's order: most played by this listener over the last 30
         days, the one played latest ahead on a tie; and when fewer than four

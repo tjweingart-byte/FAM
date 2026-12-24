@@ -300,7 +300,7 @@ def test_the_players_side_channels_decode_what_the_server_sends():
                    "SharePayload", "BankTopic", "BankPage",
                    # DailyFAM: View more, the faces row, the library.
                    "SectionPage", "TileGroup",
-                   # Recently listened, with where each was left (§993).
+                   # Recently listened, with where each was left (§995).
                    "HistoryPage", "HistoryItem",
                    "SavedPage", "SavedItem", "CirclePage", "CirclePerson", "CircleMe", "Story",
                    # The story editor's layout, its stickers and @tags (§213, §297).
@@ -1038,7 +1038,7 @@ def test_the_tour_has_the_webs_seven_steps_594():
     web = _web_tour()
     swift = _unescape_swift(_swift("Tour.swift"))
     swift = swift[swift.index("static var steps"):swift.index("@Published private(set) var visible")]
-    # Playlists | Explore since §995: the two myFAM cards are compared like
+    # Playlists | Explore since §997: the two myFAM cards are compared like
     # the rest, Playlists first.
     assert len(re.findall(r'title: "([^"]+)"', web)) == 7
     assert re.findall(r"target: \.(\w+)Tab, kicker: \"myFAM\"", swift) == ["mixes", "categories"]
@@ -1223,7 +1223,7 @@ def test_the_iphone_catches_up_part_two_652():
     # Rails arrive out of a blur, six tiles at most; Refresh deals.
     assert "blur: 2, duration: Motion.Dur.arrive" in motion
     daily = (views / "DailyView.swift").read_text()
-    assert ".foldAway" in daily  # Not interested; Pick up's went with it (§993)
+    assert ".foldAway" in daily  # Not interested; Pick up's went with it (§995)
     assert "dx: round > 1 ? 24 : 0" in daily
     # Voice search grows from the mic, a ripple per word.
     voice = (SWIFT / "VoiceSearch.swift").read_text()
