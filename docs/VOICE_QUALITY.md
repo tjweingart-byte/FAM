@@ -100,9 +100,9 @@ cannot sit far from their own middle, and short takes vary more by nature.
 The pitch range did not change with the cut. This supports testing Packet 2;
 it does not settle it. Other settings were not run (Packet 5).
 
-## Packet 1: built, switched off (§974)
+## Packet 1: on since 24 December (§974, §994)
 
-`VOICE_SPEAKABLE_TEXT=1` turns on two things. A script's part name typed as a
+`VOICE_SPEAKABLE_TEXT` (1; 0 is the way back) does two things. A script's part name typed as a
 sentence is not said, captioned or kept ("Angle: Dallas is back." keeps its
 sentence). A record is read as a record: "They are 5-9", "fell to 5-9", "a 5-9
 start". A singular one ("Dallas is 5-9") is still read as a score: "the game
@@ -115,8 +115,10 @@ tickers. The table is in [`audio/RECON.md`](audio/RECON.md).
 Always on, and silent: the exact text of every call to the voice is kept with
 its audio, and `voice_measure.py --kept` uses it.
 
-Still to do for the packet's acceptance: twenty episodes made with the switch
-on, none with a label in it, and the owner's ear. Audio already kept with a
+Before it went on, 3,229 sentences of scripts and notes were read with it off and
+on: 118 changed, all for the better but one record it missed, since fixed. Still to
+do for the packet's acceptance: twenty new episodes with no label in them, and the
+owner's ear. Audio already kept with a
 label in it stays as it is until it expires.
 
 ## Packet 2: built, switched off (§975)

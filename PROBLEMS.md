@@ -59486,3 +59486,24 @@ Tests: `test_voice_speed_925.py`, `test_voice_seams_976.py`, `test_voice_pace_98
 **Not verified:** the clip was one voice, edited after the fact by cutting pauses, not
 made by `seams.py`. Nobody has heard a real episode with both on, nor Tom, Filip or
 Arthur by name at 1.12. The rates after are estimates.
+
+## 994. Labels unsaid and figures said right, on (2026-12-24)
+
+Offered the three voice switches still off, the owner said "Yes, prepare it" to the
+first: `VOICE_SPEAKABLE_TEXT` (§974, §985) is on by default, `=0` the way back.
+
+**Tried first, to break it.** 130 invented lines, off and on. Every change was an
+improvement but one the switch itself brings: "a .45 caliber pistol" was "point four
+five". Two more were wrong either way: "US$5" ("USfive dollars") and "2:01:09" ("two
+oh one:nine"). All three are fixed. Then 3,229 sentences from the writing runs and
+`examples/`: 118 changed, mostly "December ninth" for "December nine" and "nine and
+five" for "nine to five". One record was still a score, "are 5-8 after a 36-10 loss";
+fixed, with "1-1 after 90 minutes" still a score.
+
+**Left as they are:** "C$3.50" ("Cthree dollars fifty"), "B2B", "and/or", a ratio
+"2:1", "a $10-a-month plan". Rare, and each is reported by `residue` or harmless.
+
+Two tests of §925 pinned "December twelve"; they now say "twelfth".
+
+**Not verified:** nobody has heard it. No label was found in those scripts, so that
+half has run only on made-up ones.
