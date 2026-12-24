@@ -143,3 +143,78 @@ def test_nothing_in_the_app_uses_it():
                           capture_output=True, text=True).stdout.split()
     assert set(used) <= {"tools/editor_eval.py", "tools/fact_check_trial.py",
                          "tests/test_fact_check_trial_983.py"}
+
+
+# ---------------------------------------------- production's own read, judged (§986)
+def _reads(monkeypatch, reads, **say):
+    """`one_read` with the read's answers given, and everything else real."""
+    import dataclasses
+
+    import config
+    from agents import models, netenyahu, supervisor_facts
+
+    monkeypatch.setattr(config, "settings",
+                        dataclasses.replace(config.settings, supervisor_fact_check=True))
+    monkeypatch.setattr(netenyahu, "for_episode",
+                        lambda *a, **k: netenyahu.EpisodeRun(("supervisor",), {}))
+    asked = []
+
+    async def ask(request, notes=None, client=None):
+        asked.append(request)
+        return models.AgentResult(models.OK, "supervisor", "check the script",
+                                  value=supervisor_facts.FactNotes(notes=reads.pop(0)))
+
+    monkeypatch.setattr(models, "ask", ask)
+    # The stand-in's script is shorter than an episode may be (§903).
+    monkeypatch.setattr(W.sg, "incomplete_reason", lambda *_a: "")
+    client = Client(**say)
+    return asyncio.run(T.one_read(W._generator(client), W._plan(), W.R, lambda: True)), client, asked
+
+
+def _fault(part, n, verdict="unsupported"):
+    from agents import supervisor_facts
+
+    return supervisor_facts.FactNote(part=part, sentence=n, fault="C6", verdict=verdict,
+                                     why="the sheet does not say so")
+
+
+def test_productions_read_is_run_once_and_its_script_kept_before_and_after(monkeypatch):
+    rows = [{**_row("objection", 1, "small"), "after": "right", "lost": False}]
+    got, client, asked = _reads(monkeypatch, [[_fault("NUT", 1)], []], judge=[[], rows])
+    assert len(asked) == 2, "the read and its one re-read: never read while it was drafted"
+    assert "That puts the team first in the East." in got["sentences"]
+    assert "First place in the East is theirs." in got["after"]
+    assert got["read"]["outcome"] == "rewritten" and got["check"]["dollars"] > 0
+    first, second = client.judged
+    assert "First place in the East is theirs." in str(first)
+    assert "That puts the team" not in str(first), "shown the finished script alone first"
+    assert "<draft>" in str(second[-1]) and "That puts the team" in str(second[-1])
+    assert got["flags"][0]["after"] == "right" and got["flags"][0]["weight"] == "small"
+    table = T.read_table([got])
+    assert table["mistakes put right"] == 1 and table["outcomes"] == {"rewritten": 1}
+
+
+def test_a_clean_read_costs_no_judge(monkeypatch):
+    got, client, asked = _reads(monkeypatch, [[_fault("LEDE", 1, "unsure")]])
+    assert len(asked) == 1 and not client.judged and got["after"] == got["sentences"]
+    assert T.read_table([got])["unsure"] == 1
+
+
+def test_the_read_table_tells_new_mistakes_from_old():
+    row = {"sentences": ["a", "b"], "after": ["a", "c"], "dollars": 0.01,
+           "check": {"seconds": 6.0, "dollars": 0.003},
+           "read": {"outcome": "rewritten", "flagged": [{"verdict": "unsupported"}]},
+           "flags": [{"weight": "none", "after": "wrong", "lost": True}],
+           "judged": {"found": [{"sentence": 1, "weight": "small"},
+                                {"sentence": 2, "weight": "serious"}],
+                      "dollars": 0.05, "failed": ""}}
+    got = T.read_table([row, {"error": "x", "dollars": 0.0}])
+    assert got["mistakes in rewritten sentences"] == {"serious": 1}
+    assert got["mistakes in sentences it left alone"] == {"small": 1}
+    assert (got["false alarms left wrong"], got["something true lost"], got["failed"]) == (1, 1, 1)
+
+
+def test_nothing_is_spent_while_the_switches_are_off(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["editor_eval.py", "--read", "--freeze"])
+    assert asyncio.run(W.E.main()) == 2
+    assert "nothing was spent" in capsys.readouterr().out

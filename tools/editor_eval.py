@@ -610,9 +610,11 @@ async def run_room(generator, out: pathlib.Path, only: list, at_once: int,
 
 
 async def run_facts(generator, out: pathlib.Path, only: list, at_once: int,
-                    ceiling: float) -> None:
+                    ceiling: float, own: bool = False) -> None:
     """One script a frozen question, read by Mclovin and by the trial's fact
-    checker, and their flags judged (§983). Kept in `facts/`, beside the arms."""
+    checker, and their flags judged (§983); or, with `own`, production's own
+    read of it and what became of each flag (§986). Kept in `facts/`, beside
+    the arms."""
     trial, room = _load("fact_check_trial"), _load("writers_room")
     kept = out / "facts"
     kept.mkdir(parents=True, exist_ok=True)
@@ -629,9 +631,10 @@ async def run_facts(generator, out: pathlib.Path, only: list, at_once: int,
         if (not only or i in only) and path.exists() and not (kept / f"{_slug(i)}.json").exists():
             frozen.append((_slug(i), pickle.loads(path.read_bytes())))
     with _Settings("none"):
-        await trial.run(generator, frozen, room, at_once, ceiling, keep)
+        await trial.run(generator, frozen, room, at_once, ceiling, keep,
+                        trial.one_read if own else None)
     results = [json.loads(p.read_text()) for p in sorted(kept.glob("q*.json"))]
-    print(json.dumps(trial.table(results), indent=1))
+    print(json.dumps((trial.read_table if own else trial.table)(results), indent=1))
 
 
 def _room_counts(results: list) -> dict:
@@ -835,8 +838,11 @@ async def main() -> int:
                     help="write and grade the writers' room's three arms (§982)")
     ap.add_argument("--facts", action="store_true",
                     help="Mclovin and the trial's fact checker on the same scripts (§983)")
+    ap.add_argument("--read", action="store_true",
+                    help="production's own read of the finished script, judged (§986): needs "
+                         "AGENTS=1 SUPERVISOR=1 SUPERVISOR_FACT_CHECK=1")
     ap.add_argument("--ceiling", type=float, default=1.0,
-                    help="dollars, for --facts: no new script is judged past it")
+                    help="dollars, for --facts and --read: no new script is judged past it")
     ap.add_argument("--grades", type=int, default=1,
                     help="grades of each script, for --room; their mean is used")
     ap.add_argument("--print", action="store_true", dest="show",
@@ -848,11 +854,16 @@ async def main() -> int:
     args = ap.parse_args()
     out = _dir(args.dir)
     only = [int(x) for x in args.only.split(",") if x.strip()]
-    if args.freeze or args.run or args.room or args.facts:
+    if args.read:
+        why = _load("fact_check_trial").ready()
+        if why:
+            print(f"nothing was spent: {why}")
+            return 2
+    if args.freeze or args.run or args.room or args.facts or args.read:
         from anthropic_client import build_async_client
         from script_generator import ScriptGenerator
 
-        if args.room or args.facts:
+        if args.room or args.facts or args.read:
             # The live providers the server registers at startup (§883).
             import live_sources
 
@@ -868,8 +879,8 @@ async def main() -> int:
         if args.room:
             await run_room(generator, out, only, args.at_once,
                            0 if args.no_grade else args.grades)
-        if args.facts:
-            await run_facts(generator, out, only, args.at_once, args.ceiling)
+        if args.facts or args.read:
+            await run_facts(generator, out, only, args.at_once, args.ceiling, args.read)
     if args.show:
         for path in sorted([*out.glob("q*.*.json"), *out.glob("facts/q*.json")]):
             print(f"RESULT {path.name} " + json.dumps(json.loads(path.read_text())), flush=True)

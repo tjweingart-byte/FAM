@@ -23,6 +23,14 @@ sheet, and nobody would be misled) or `none`.
 A script nobody flagged is not judged, so what both missed is known only for the
 scripts that were flagged. `--ceiling` stops new judging once that much is
 spent on it.
+
+**`--read` measures the one FAM has (§984, §986)**: production's own
+`ScriptGenerator._settle_facts`, under the signed rule book, over a script
+Mclovin checked as it was written. The judge is first shown only the script a
+listener would get, and lists its mistakes, not told that anything was changed;
+then the draft before the read, and every sentence it was asked to fix: was each
+a mistake, is the finished script right on that point, and did the change take
+out something true that mattered.
 """
 from __future__ import annotations
 
@@ -93,47 +101,65 @@ def _read(text: str, key: str, top: int) -> list:
         return []
 
 
-async def judge(client, asked: str, sheet: str, sentences: list, flags: list) -> dict:
-    """`{found, flags (each ruled on), dollars, model, failed}`."""
-    import metering
-    from config import settings
+class _Judge:
+    """One script's judging: the turns so far and what they cost."""
 
-    model, spent = settings.quality_grader_model, 0.0
-    script = "\n".join(f"{i}. {s}" for i, s in enumerate(sentences, 1))
-    talk = [{"role": "user", "content": [
-        {"type": "text", "text": f"{asked}\n<facts>\n{sheet}\n</facts>\n\n<script>\n{script}\n</script>",
-         "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": FIRST}]}]
-    out = {"model": model, "found": [], "flags": flags, "dollars": 0.0, "failed": ""}
+    def __init__(self, client) -> None:
+        from config import settings
 
-    async def turn(key: str, top: int) -> list:
-        nonlocal spent
-        answer = await client.messages.create(
-            model=model, max_tokens=8000, system=JUDGE, messages=talk,
-            output_config={"effort": settings.quality_grader_effort,
-                           "format": {"type": "json_schema", "schema": _schema(key)}})
+        self.client, self.settings = client, settings
+        self.model, self.spent, self.talk = settings.quality_grader_model, 0.0, []
+
+    async def turn(self, content, schema: dict) -> str:
+        import metering
+
+        self.talk.append({"role": "user", "content": content})
+        answer = await self.client.messages.create(
+            model=self.model, max_tokens=8000, system=JUDGE, messages=self.talk,
+            output_config={"effort": self.settings.quality_grader_effort,
+                           "format": {"type": "json_schema", "schema": schema}})
         usage = metering.Usage()
-        usage.add_model_call(model, getattr(answer, "usage", None))
-        spent += float(metering.price_of(usage).total)
-        talk.append({"role": "assistant", "content": answer.content})
+        usage.add_model_call(self.model, getattr(answer, "usage", None))
+        self.spent += float(metering.price_of(usage).total)
+        self.talk.append({"role": "assistant", "content": answer.content})
         if getattr(answer, "stop_reason", "") != "end_turn":
             raise ValueError(f"stopped: {getattr(answer, 'stop_reason', '')}")
-        text = "".join(getattr(b, "text", "") or "" for b in answer.content
+        return "".join(getattr(b, "text", "") or "" for b in answer.content
                        if getattr(b, "type", "") == "text")
-        return _read(text, key, top)
 
+    async def first(self, asked: str, sheet: str, sentences: list) -> list:
+        """The mistakes in a script it is told nothing about."""
+        text = await self.turn([
+            {"type": "text", "text": f"{asked}\n<facts>\n{sheet}\n</facts>\n\n<script>\n"
+             f"{_listed(sentences)}\n</script>", "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": FIRST}], _schema("sentence"))
+        return [x for x in _read(text, "sentence", len(sentences)) if x["weight"] != "none"]
+
+
+def _listed(sentences: list) -> str:
+    return "\n".join(f"{i}. {s}" for i, s in enumerate(sentences, 1))
+
+
+async def judge(client, asked: str, sheet: str, sentences: list, flags: list) -> dict:
+    """`{found, flags (each ruled on), dollars, model, failed}`."""
+    it = _Judge(client)
+    out = {"model": it.model, "found": [], "flags": flags, "dollars": 0.0, "failed": ""}
     try:
-        out["found"] = [r for r in await turn("sentence", len(sentences)) if r["weight"] != "none"]
+        out["found"] = await it.first(asked, sheet, sentences)
         ordered = sorted(flags, key=lambda f: (f["n"], f["why"]))
-        talk.append({"role": "user", "content": SECOND + "\n".join(
-            f"Objection {i}, to sentence {f['n']} (\"{sentences[f['n'] - 1]}\"): {f['why']}"
-            for i, f in enumerate(ordered, 1))})
-        ruled = {r["objection"]: r for r in await turn("objection", len(ordered))}
+        text = await it.turn(SECOND + _objections(ordered, sentences), _schema("objection"))
+        ruled = {r["objection"]: r for r in _read(text, "objection", len(ordered))}
         out["flags"] = [{**f, **({"weight": ruled[i]["weight"], "reason": ruled[i]["reason"]}
                                  if i in ruled else {})} for i, f in enumerate(ordered, 1)]
     except Exception as exc:  # noqa: BLE001 - one script is not the trial
         out["failed"] = f"{type(exc).__name__}: {exc}"[:300]
-    out["dollars"] = round(spent, 5)
+    out["dollars"] = round(it.spent, 5)
     return out
+
+
+def _objections(flags: list, sentences: list) -> str:
+    return "\n".join(f"Objection {i}, to sentence {f['n']} (\"{sentences[f['n'] - 1]}\"): {f['why']}"
+                     for i, f in enumerate(flags, 1))
 
 
 async def one(generator, prepared, room, may_judge) -> dict:
@@ -168,9 +194,11 @@ async def one(generator, prepared, room, may_judge) -> dict:
     return out
 
 
-async def run(generator, frozen: list, room, at_once: int, ceiling: float, keep) -> None:
+async def run(generator, frozen: list, room, at_once: int, ceiling: float, keep,
+              one=None) -> None:
     """Every `(slug, frozen question)`, several at once; `keep(slug, result)`
     writes each as it lands."""
+    one = one or globals()["one"]
     gate, spent, open_now = asyncio.Semaphore(max(1, at_once)), [0.0], [0]
     dearest = [0.08]                    # what one judging may cost, until one costs more
 
@@ -229,3 +257,139 @@ def table(results: list) -> dict:
                                              "mclovin caught": his, "both caught": both,
                                              "neither caught": missed}
     return out
+
+
+# ------------------------------------------------------- the one FAM has (§986)
+DRAFT = """The script above was edited from the draft below. Somebody objected to some of the draft's sentences, and the objections are listed after it. Whoever objected may be wrong, and so may the edit.
+
+For each objection:
+weight - was the draft's sentence a mistake? Go back to the sheet and rule on the objection as it is put.
+after - on that point, is the script above right? `right` when it now says only what the sheet supports, or no longer speaks of it; `wrong` when it still says something the sheet does not support, the same mistake or a new one.
+lost - true only when the edit took out something true that a listener would miss.
+
+Give the number of the objection. Rule on every one.
+
+"""
+
+
+def _after_schema() -> dict:
+    schema = _schema("objection")
+    row = schema["properties"]["rows"]["items"]
+    row["properties"].update(after={"type": "string", "enum": ["right", "wrong"]},
+                             lost={"type": "boolean"})
+    row["required"] = [*row["required"], "after", "lost"]
+    return schema
+
+
+async def judge_read(client, asked: str, sheet: str, before: list, after: list,
+                     flags: list) -> dict:
+    it = _Judge(client)
+    out = {"model": it.model, "found": [], "flags": flags, "dollars": 0.0, "failed": ""}
+    try:
+        out["found"] = await it.first(asked, sheet, after)
+        text = await it.turn(f"{DRAFT}<draft>\n{_listed(before)}\n</draft>\n\n"
+                             + _objections(flags, before), _after_schema())
+        rows = json.loads(re.search(r"\{.*\}", text, re.S).group(0))["rows"]
+        ruled = {int(r["objection"]): r for r in rows}
+        out["flags"] = [{**f, **({k: ruled[i][k] for k in ("weight", "after", "lost", "reason")}
+                                 if i in ruled else {})} for i, f in enumerate(flags, 1)]
+    except Exception as exc:  # noqa: BLE001 - one script is not the trial
+        out["failed"] = f"{type(exc).__name__}: {exc}"[:300]
+    out["dollars"] = round(it.spent, 5)
+    return out
+
+
+def ready() -> str:
+    """"" when production's read would run here, or why not: asked before a
+    cent is spent."""
+    from agents import netenyahu, supervisor_facts
+
+    if not supervisor_facts.switched_on():
+        return "SUPERVISOR_FACT_CHECK is not 1"
+    netenyahu.prime()                   # as a server does at boot
+    run = netenyahu.for_episode("ahead")
+    if not run.runs("supervisor"):
+        return f"Mclovin may not run: {run.why_not}"
+    return supervisor_facts.allowed()
+
+
+async def one_read(generator, prepared, room, may_judge) -> dict:
+    """One question: a script written as an edition writes it, Mclovin checking
+    each sentence, and then his read of the whole - each priced apart."""
+    import copy
+    import time
+
+    import episode_length as L
+    import metering
+    from agents import netenyahu
+    from script_generator import ScriptNotes
+
+    notes = ScriptNotes()
+    notes.ahead = notes.edition = True
+    notes.agents = netenyahu.for_episode("ahead")
+    plan = await generator._with_length(
+        dataclasses.replace(L.apply_mode(prepared, room.KIND), length_plan=None), notes)
+
+    async def held(_plan, _notes, sentences):
+        return sentences
+
+    # `settle_length` ends in the read: held here, so the script it is given
+    # can be kept, then asked for itself.
+    writer = copy.copy(generator)
+    writer._settle_facts = held
+    before = await room.draft(writer, plan, notes)
+    written = float(metering.price_of(notes.usage).total)
+    began = time.perf_counter()
+    after = await generator._settle_facts(plan, notes, before)
+    record = dict((notes.length or {}).get("facts") or {})
+    before, after = [str(s) for s in before], [str(s) for s in after]
+    out = {"sentences": before, "after": after, "read": record, "flags": [], "judged": None,
+           "dollars": round(written, 5),
+           "check": {"seconds": round(time.perf_counter() - began, 1), "dollars": round(
+               float(metering.price_of(notes.usage).total) - written, 5)}}
+    if record.get("outcome") in (None, "unread", "failed"):
+        return {**out, "error": f"the read did not finish: {record.get('outcome')}"}
+    at = {" ".join(s.split())[:240]: i for i, s in enumerate(before, 1)}
+    flags = [{"n": at[f["text"]], "check": f["fault"], "why": f["why"]}
+             for f in record["flagged"] if f["verdict"] == "unsupported" and f["text"] in at]
+    out["flags"] = flags
+    if flags and may_judge():
+        out["judged"] = await judge_read(generator.client, room._asked(plan),
+                                         room.fact_sheet(plan)[0], before, after, flags)
+        out["flags"] = out["judged"].pop("flags")
+    return out
+
+
+def read_table(results: list) -> dict:
+    """What the read found, what became of it, and what it left behind."""
+    import collections
+
+    read = [r for r in results if not r.get("error")]
+    judged = [r for r in read if r.get("judged") and not r["judged"]["failed"]]
+    flags = [f for r in judged for f in r["flags"] if "weight" in f]
+    real = [f for f in flags if f["weight"] != "none"]
+    false = [f for f in flags if f["weight"] == "none"]
+    said = [r["read"]["flagged"] for r in read]
+    new = collections.Counter(x["weight"] for r in judged for x in r["judged"]["found"]
+                              if r["after"][x["sentence"] - 1] not in r["sentences"])
+    old = collections.Counter(x["weight"] for r in judged for x in r["judged"]["found"]
+                              if r["after"][x["sentence"] - 1] in r["sentences"])
+    return {
+        "scripts": len(read), "failed": len(results) - len(read), "judged": len(judged),
+        "outcomes": dict(collections.Counter(r["read"]["outcome"] for r in read)),
+        "flags": sum(f["verdict"] == "unsupported" for x in said for f in x),
+        "unsure": sum(f["verdict"] == "unsure" for x in said for f in x),
+        "ruled": {w: sum(f["weight"] == w for f in flags) for w in VERDICTS},
+        "mistakes put right": sum(f["after"] == "right" for f in real),
+        "mistakes still wrong": sum(f["after"] == "wrong" for f in real),
+        "serious ones still wrong": sum(f["after"] == "wrong" and f["weight"] == "serious"
+                                        for f in real),
+        "false alarms left wrong": sum(f["after"] == "wrong" for f in false),
+        "something true lost": sum(bool(f["lost"]) for f in flags),
+        "mistakes in rewritten sentences": dict(new),
+        "mistakes in sentences it left alone": dict(old),
+        "sentences left out": sum(int(r["read"].get("left_out") or 0) for r in read),
+        "seconds": sorted(r["check"]["seconds"] for r in read),
+        "dollars": {"writing": sum(r["dollars"] for r in results),
+                    "the read": sum((r.get("check") or {}).get("dollars", 0) for r in results),
+                    "judge": sum((r.get("judged") or {}).get("dollars", 0) for r in results)}}
