@@ -982,7 +982,9 @@ and `limit` = Lines.
 | 59202 | 59 | 989. Mclovin against the trial's fact checker: he catches none of it (2026-12-23) |
 | 59261 | 70 | 990. The fact checker is in FAM, switched off, and waits for a signature (2026-12-23) |
 | 59331 | 35 | 991. The owner signed Mclovin's one read of a script: manifest version 11 (2026-12-23) |
-| 59366 | 101 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |
-| 59467 | 47 | 993. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24) |
-| 59514 | 44 | 994. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24) |
-| 59558 | 40 | 995. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24) |
+| 59366 | 97 | 992. Mclovin's read of a finished script, measured on 50 real ones, and four faults it showed (2026-12-24) |
+| 59463 | 27 | 993. Quicker voices and shorter pauses, on (2026-12-24) |
+| 59490 | 17 | 994. The bake-off's recordings leave production in pieces (2026-12-24) |
+| 59507 | 47 | 995. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24) |
+| 59554 | 44 | 996. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24) |
+| 59598 | 40 | 997. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24) |

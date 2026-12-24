@@ -11,7 +11,8 @@ database or the owner). Nobody listened to anything for this.
 
 > **Since then, on `Main` (24 December):** scripts are written for the ear, on
 > (§980, §981); every episode is finished to -16 LUFS and packed clearer, on
-> (§983); a new voice's recording can be tried on /admin (§982). So "nothing
+> (§983); joins are made on purpose and three voices are 12% quicker, on (§993), so
+> Packet 3 below is no longer off; a new voice's recording can be tried on /admin (§982). So "nothing
 > measures or sets LUFS" and D7 below are as they were on 22 December. The trials
 > on this branch (§988, §989, §992) were run on the writing before that.
 
