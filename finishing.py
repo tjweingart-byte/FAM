@@ -183,6 +183,14 @@ class Finish:
         now = loudness(np.concatenate(seen))
         return 0.0 if now is None else max(-MOST_DB, min(MOST_DB, self.lufs - now))
 
+    @staticmethod
+    def _under(y, rate: int, ceiling: float):
+        """`y` under the ceiling and as loud as it was: a spiky voice loses
+        level with its peaks, so what it lost is put back once."""
+        held = _held(y, rate, ceiling)
+        lost = (loudness(blocks(y, rate)) or 0) - (loudness(blocks(held, rate)) or 0)
+        return held if lost < 0.3 else _held(y * 10 ** (min(lost * 1.5, 4.0) / 20), rate, ceiling)
+
     def clip(self, pcm: bytes, rate: int) -> bytes:
         """`pcm` (16-bit mono) finished; exactly as long as it came."""
         try:
@@ -204,7 +212,7 @@ class Finish:
                             max(1.0, settings.finish_compress_ratio))
             self._made.append(blocks(y, rate))
             y *= 10 ** (self._gain(self._made) / 20)
-            y = _held(y, rate, 10 ** (settings.finish_peak_db / 20))
+            y = self._under(y, rate, 10 ** (settings.finish_peak_db / 20))
             fade = min(len(y), int(rate * 0.003))   # the filters ring on; the clip ends
             y[len(y) - fade:] *= np.linspace(1.0, 0.0, fade)
             return (np.clip(y, -1.0, 32767 / 32768) * 32768).astype("<i2").tobytes()

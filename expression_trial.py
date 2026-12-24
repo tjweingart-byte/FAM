@@ -356,7 +356,7 @@ def numbers(takes: list) -> dict:
 #: /admin's before and after (§983), each the same reading, packed as an
 #: episode is: `(the chain's own numbers or None for no chain, Opus's mode or
 #: "" for the one in use)`.
-FINISHES = {"now": (None, ""), "finished": ({}, ""), "plain": ({"warmth": 0.0}, ""),
+FINISHES = {"now": (None, ""), "finished": ({}, ""), "warm": ({"warmth": 2.5}, ""),
             "louder": ({"lufs": -14.0}, ""), "clear": ({}, "lowdelay")}
 
 

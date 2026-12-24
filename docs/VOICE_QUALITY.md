@@ -354,8 +354,7 @@ recording has been heard and is not enough.
 
 ## Packet 8: the finish, built, switched off (§983)
 
-`VOICE_FINISH=1` puts every clip through rumble cut below 70 Hz, 2.5 dB of warmth
-below about 150 Hz, light 2:1 compression and one loudness, -16 LUFS. It runs clip
+`VOICE_FINISH=1` puts every clip through rumble cut below 70 Hz, light 2:1 compression and one loudness, -16 LUFS. It runs clip
 by clip, so a tap still streams, and no clip changes length. Four episodes in the
 built-in voice:
 
@@ -372,8 +371,10 @@ back 4 to 8 kHz 3 to 7 dB quieter: "s", "t", "f". More bitrate does not fix it (
 same at 48 kbps). `AUDIO_OPUS_MODE=clear` keeps that band within half a dB for about
 a tenth more bytes. The plan guessed the voice itself was thin; part of it is this.
 
-**To hear:** /admin's Finish card, one reading five ways. **To decide:** the finish,
-the warmth, the clearer packing, and -16 against other apps on a phone. An episode
+**To hear:** /admin's Finish card, one reading five ways. **Heard, 24
+December:** of four clips the owner chose the finished, clearer one *without*
+added warmth, so warmth is 0. Still to hear: FAM's own voices, and -16 against
+other apps on a phone. An episode
 is one channel and a phone plays it on both speakers, so -16 sounds a little louder
 than a stereo podcast at -16.
 

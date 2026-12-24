@@ -58963,6 +58963,11 @@ Heard on /admin's Finish card: one reading, five ways, each packed as an episode
 
 Tests: `tests/test_finishing_983.py`.
 
-**Not verified:** nobody has said which sounds better; the clips were sent the same
-day, in the built-in voice only. No iPhone or browser has played a `clear` episode.
+**The owner chose the fourth of four clips** ("clip 4 sounds best"): finished,
+`clear`, no added warmth. `FINISH_WARMTH_DB` is 0; the figures above had 2.5 and
+move by less than 0.1 LUFS without it.
+
+**Not verified:** one reading, in the built-in voice only. A real
+browser played `clear` live and as a replay, sample for sample
+(`tools/smoke_opus.py`); no iPhone has, though its decoder reads the same packets.
 Opus puts 1 to 2 dB of peak back, so a finished episode can reach just under 0 dB.

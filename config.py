@@ -2807,7 +2807,7 @@ class Settings:
         default_factory=lambda: _env_float("SEAM_SECTION_GAP", 0.50))
     # The last touch on the sound (§983, Packet 8, `finishing.py`): rumble cut
     # below `FINISH_HIGHPASS_HZ`, `FINISH_WARMTH_DB` more below about
-    # `FINISH_WARMTH_HZ` (0 for none), loud syllables eased by
+    # `FINISH_WARMTH_HZ` (0, none: the owner heard both and chose it), loud syllables eased by
     # `FINISH_COMPRESS_RATIO` from `FINISH_COMPRESS_FROM_DB` against the target,
     # and the episode brought to `FINISH_LUFS` with peaks under
     # `FINISH_PEAK_DB`: -2, since Opus adds 1 to 2 dB back when it packs an
@@ -2819,7 +2819,7 @@ class Settings:
     finish_highpass_hz: float = field(
         default_factory=lambda: _env_float("FINISH_HIGHPASS_HZ", 70.0))
     finish_warmth_db: float = field(
-        default_factory=lambda: _env_float("FINISH_WARMTH_DB", 2.5))
+        default_factory=lambda: _env_float("FINISH_WARMTH_DB", 0.0))
     finish_warmth_hz: float = field(
         default_factory=lambda: _env_float("FINISH_WARMTH_HZ", 150.0))
     finish_compress_ratio: float = field(
