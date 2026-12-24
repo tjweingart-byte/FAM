@@ -256,7 +256,7 @@ final class FAMAPI: @unchecked Sendable {
     func railsData() async throws -> Data {
         // No `shelves=1`: the "More X" rows are gone (12.1.26 packet: "Do
         // not add new rails at all ever").
-        // `rails`: the ones this page draws (§982), so a rail nobody sees
+        // `rails`: the ones this page draws (§986), so a rail nobody sees
         // takes no tile from Made for you.
         let items = [URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes)),
                      URLQueryItem(name: "rails", value: Rail.home.joined(separator: ","))]
@@ -1994,7 +1994,7 @@ struct Rail: Decodable, Identifiable, Equatable {
     var isShelf: Bool { shelf == true }
     var id: String { key }
 
-    /// The rails dailyFAM draws, by key (§982, the web's `HOME_RAILS`).
+    /// The rails dailyFAM draws, by key (§986, the web's `HOME_RAILS`).
     static let home = ["from_history", "world_trending"]
 }
 
@@ -2993,7 +2993,7 @@ struct Mix: Decodable, Identifiable, Equatable {
     /// The stack on the card's cover (option A, §616): today's first three
     /// stories with a picture, best first.
     let coverTiles: [MixCoverTile]
-    /// dailyFAM's four (§982): 1 to 4, or 0; nil when the answer does not
+    /// dailyFAM's four (§986): 1 to 4, or 0; nil when the answer does not
     /// say (one playlist saved, an older server).
     var top: Int?
     let createdAt: Double
@@ -4725,7 +4725,7 @@ struct HistoryItem: Decodable, Hashable {
     let at: Double
     let episode: String?
     /// Where an unfinished episode was left, in seconds, and its real length
-    /// once known (§982); 0 when it was finished, nil from an older server.
+    /// once known (§986); 0 when it was finished, nil from an older server.
     let seconds: Double?
     let duration: Double?
 

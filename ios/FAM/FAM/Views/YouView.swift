@@ -448,7 +448,7 @@ struct YouView: View {
         .padding(.top, 16)
     }
 
-    /// `.yf-recent` (§982, the owner: "You should be able to listen to the
+    /// `.yf-recent` (§986, the owner: "You should be able to listen to the
     /// episodes you didnt finish in the recently listened episodes in
     /// YourFAM"): the two weeks of episodes, which were only behind Settings.
     private var recent: some View {

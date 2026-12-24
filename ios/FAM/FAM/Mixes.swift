@@ -259,14 +259,14 @@ final class MixesModel: ObservableObject {
             try await read()
             return true
         } catch {
-            // dailyFAM draws them too (§982): nothing to show says so
+            // dailyFAM draws them too (§986): nothing to show says so
             // rather than loading for good.
             if !Task.isCancelled && state == .loading { state = .failed }
             return false
         }
     }
 
-    /// dailyFAM's four (§982, `homeMixTiles`): the server's order, then any
+    /// dailyFAM's four (§986, `homeMixTiles`): the server's order, then any
     /// it has not placed yet - one just made - the newest first.
     var homeTop: [Mix] {
         let placed = mixes.filter { ($0.top ?? 0) > 0 }.sorted { ($0.top ?? 0) < ($1.top ?? 0) }

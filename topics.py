@@ -2418,7 +2418,7 @@ UNSHELVED = ("might_like",)
 
 
 def rails_wanted(rails: Iterable[str] = ()) -> frozenset:
-    """The rails a client asked for, by key (§982). Nothing asked for, or
+    """The rails a client asked for, by key (§986). Nothing asked for, or
     nothing it names being a rail, is every one of them: a page is never
     empty because of a word the server does not know."""
     known = [key for key, _title in SECTIONS]
@@ -7969,7 +7969,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                rails: Iterable[str] = ()) -> dict:
     """The whole myFAM page for one listener.
 
-    `rails` names the rails this client draws (§982); empty is all of them,
+    `rails` names the rails this client draws (§986); empty is all of them,
     which is what every client before it is sent. A rail nobody will see
     chooses nothing: `missed` fills before Made for you, so leaving it to
     choose and dropping it afterwards would take Made for you's best tiles

@@ -58905,7 +58905,7 @@ length report, and how it sounds in FAM's own voices.
 whether the writer keeps the rules, how often the revision fires and what it
 costs are unknown. Nobody has heard one.
 
-## 982. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24)
+## 986. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24)
 
 **The owner's spec** is `docs/screen-reorg-spec.md`, with a decision log at its
 end; the audit it asked for is `docs/screen-reorg-audit.md`. Four phases, one at
@@ -58945,7 +58945,7 @@ finished that day. The new page has no place for those, and nothing replaces
 them; the Go Deeper sheet at the end of an episode is unchanged. The "Find new
 friends" pill and the three-follows card went with the friends' rail.
 
-Tests: `tests/test_screen_reorg_982.py`; the browser smoke run draws every state
+Tests: `tests/test_screen_reorg_986.py`; the browser smoke run draws every state
 of the section. 14 older tests that described the removed rows were changed to
 what replaced them or taken out with them.
 

@@ -11036,7 +11036,7 @@ def list_mixes(request: Request):
     profile = _mix_taste(user) if shown else {}
     # And one read of the stories, each story's subject worked out once.
     today = _today_context_or_none() if shown else None
-    # The four dailyFAM shows at its top, 1 to 4 (§982); 0 for the rest.
+    # The four dailyFAM shows at its top, 1 to 4 (§986); 0 for the rest.
     top = {mix_id: n + 1 for n, mix_id in enumerate(MIXES.top_for_user(user, shown, joint))}
     return {
         # Each with its pictures, what changed since this listener last
@@ -11914,7 +11914,7 @@ async def open_mix(mix_id: str, request: Request,
         # A member's play keeps a joint mix in the edition as surely as the
         # owner's: it is stamped on the mix, whoever pressed play.
         MIXES.note_played(mix.user_id, mix_id)
-        # And counted for the listener who pressed it (§982): what orders
+        # And counted for the listener who pressed it (§986): what orders
         # their own four on dailyFAM.
         MIXES.count_play(account, mix_id)
     return {"ok": True, "dormant": dormant, "writing": bool(writing)}
@@ -16608,7 +16608,7 @@ async def myfam(request: Request, interests: str = Query("", max_length=200),
                 shelves: bool = Query(False, description="Also send a row per "
                                       "followed topic (§713)"),
                 rails: str = Query("", max_length=200, description="The rails "
-                                   "this client draws, by key (§982); empty "
+                                   "this client draws, by key (§986); empty "
                                    "is all of them")):
     """The myFAM rails, ranked for this listener.
 
@@ -17772,7 +17772,7 @@ async def history_read(request: Request,
                        surface: str = Query("", max_length=16)) -> dict:
     """Two weeks of listening, newest first, optionally one surface only.
 
-    `seconds` is where an unfinished episode was left (§982), 0 for one that
+    `seconds` is where an unfinished episode was left (§986), 0 for one that
     was finished or barely begun, and `duration` its real length when the
     player has reported one: a tap carries on from there."""
     _read_limit(request)
@@ -17788,7 +17788,7 @@ async def history_read(request: Request,
             item["episode"] = _kept_under_question(item)
         if not item["episode"]:
             # Nothing kept to carry on with: played again it is another
-            # episode, and a place in this one is no place in that (§982).
+            # episode, and a place in this one is no place in that (§986).
             item["seconds"] = item["duration"] = 0.0
     return {"items": items,
             "surfaces": list(saved_mod.HISTORY_SURFACES),

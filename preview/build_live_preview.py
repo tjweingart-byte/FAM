@@ -648,7 +648,7 @@ __MIX_ITEMS__
     return { ids: out.slice(0, PICKER_SIZE), source: source || "default" };
   }
 
-  // `rails`: the rows this page draws, by key (§982); none asks for all.
+  // `rails`: the rows this page draws, by key (§986); none asks for all.
   function myfamBody(rails) {
     var wanted = String(rails || "").split(",").filter(Boolean);
     // A guest's page is the evergreen bank on every rail (§154), built by
@@ -1250,7 +1250,7 @@ __MIX_ITEMS__
              from: m.source_user ? (function (o) { return { name: o.name, handle: o.handle }; })(
                ownerOf(m.source_user)) : undefined };
   }
-  // dailyFAM's four (§982, `mixes.top_for_user`): most played first, then
+  // dailyFAM's four (§986, `mixes.top_for_user`): most played first, then
   // the newest made. This page's own count of plays.
   var MIX_PLAYS = {};
   function topMixes(list) {
@@ -1578,7 +1578,7 @@ __WRITING_SIM__
       }
       LISTEN.query = pq; LISTEN.pos = ps; LISTEN.at = tnow;
       PROGRESS = PROGRESS.filter(function (r) { return !(r.query === pq && r.minutes === pm); });
-      // Kept until 85% heard (§982): the history carries on from it.
+      // Kept until 85% heard (§986): the history carries on from it.
       var whole = Number(body.duration || 0) || pm * 60;
       var keep = ps >= 20 && ps <= pm * 60 - 30;
       PREVIEW_HISTORY.forEach(function (h) {
