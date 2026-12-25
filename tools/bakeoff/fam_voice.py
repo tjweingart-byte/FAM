@@ -45,44 +45,21 @@ class Fam:
         return take
 
     async def _speak(self, item, take, started) -> None:
-        import tts
-        import voice_ahead
-        from audio_utils import PaceController
-        from pipeline import GenerationStats, PodcastPipeline, _replay
-        from script_generator import SectionStart, split_sentences
+        import voice_trials
+        from script_generator import split_sentences
 
-        voice = BANK[item["voice"]]
-        engine = self.engine or tts.engine_for_voice(voice)
-        if not self.engine and engine.name not in ("chatterbox", "remote"):
-            raise VoiceError("FAM's voice does not speak here: run this on production's shell")
-        sentences = []
-        for n, section in enumerate(item["sections"]):
-            for i, s in enumerate(split_sentences(section)):
-                sentences.append(SectionStart(s) if n and not i else s)
-        line = PodcastPipeline(generator=object(), engine=engine, cache=None, voice=voice,
-                               cache_writes=False)
-        ahead = self.arm == "A1"
-        # Room for every word: the clock never cuts a frozen script.
-        words = sum(len(s.split()) for s in sentences)
-        pace = PaceController(target_seconds=words + 60.0, total_words=words,
-                              sample_rate=engine.sample_rate)
-        stats = GenerationStats(ahead=ahead, query=item["id"])
-        stats.engine, stats.voice, stats.sample_rate = engine.name, voice, engine.sample_rate
-        if ahead:
-            line.ahead = True
-            line._ahead_wait = lambda: voice_ahead.wait_for_the_active_worker(engine)
-        take.rate, pcm = engine.sample_rate, bytearray()
-        async for chunk in line._speak_pump(
-                line._pump_for(_replay(sentences), stats, pace), pace, stats):
-            pcm.extend(chunk)
+        def heard(size: int) -> None:
             now = (time.perf_counter() - started) * 1000
             take.first_ms = take.first_ms or now
-            take.arrivals.append([round(now, 1), len(pcm)])
-        if getattr(engine, "voice_unconfirmed", False):
-            raise VoiceError(f"the worker did not confirm it spoke as {voice}")
-        take.pcm, take.requests = bytes(pcm), stats.chunks_taken
-        if not pcm:
-            raise VoiceError("no audio came back")
+            take.arrivals.append([round(now, 1), size])
+
+        try:
+            take.pcm, take.rate, stats = await voice_trials.speak(
+                [split_sentences(part) for part in item["sections"]], BANK[item["voice"]],
+                ahead=self.arm == "A1", engine=self.engine, name=item["id"], heard=heard)
+        except voice_trials.TrialsError as exc:
+            raise VoiceError(f"{exc} (it does on production's shell)") from exc
+        take.requests = stats.chunks_taken
 
 
 ARMS = ("A0", "A1")

@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Compare voices</title>
+<style>
+  /* The tracker's palette, so the admin pages read as one tool. */
+  :root {
+    --ground:#14111C; --panel:#1C1926; --surface:#262233; --raised:#302A40;
+    --line:#3A3348; --ink:#F1EEF7; --muted:#A79EBA; --faint:#7C7391;
+    --amber:#E9BC63; --green:#6BC2A8; --rose:#DE8FA8;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font:16px/1.5 var(--sans); }
+  button, input, select { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  a { color:var(--amber); }
+  :focus-visible { outline:2px solid var(--amber); outline-offset:2px; border-radius:6px; }
+  .wrap { max-width:760px; margin:0 auto; padding:max(24px, env(safe-area-inset-top)) 18px 40px; }
+  .narrow { max-width:440px; }
+  #app { padding-bottom:230px; }
+  .eyebrow { font:11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--amber); margin-bottom:10px; }
+  .eyebrow a { color:inherit; }
+  h1 { font-family:var(--serif); font-size:2rem; line-height:1.15; font-weight:600; margin:0 0 6px; }
+  h2 { font:600 20px var(--serif); margin:0 0 4px; }
+  h3 { font:600 13px var(--mono); color:var(--amber); margin:18px 0 4px; }
+  .sub, .note { color:var(--muted); font-size:14px; margin:0 0 14px; }
+  .note { margin:8px 0 0; }
+  .err { color:var(--rose); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; margin-top:18px; }
+  form { display:flex; flex-direction:column; gap:12px; }
+  /* 16px and up: iOS zooms the page for anything smaller. */
+  input[type=email], input[type=password], select { background:var(--surface); border:1px solid var(--line); border-radius:10px;
+      padding:10px 12px; min-height:46px; width:100%; font-size:16px; }
+  .go { background:var(--amber); color:#1b1408; border:0; border-radius:10px; padding:10px 16px; min-height:46px; font-weight:700; }
+  .ghost { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 14px; min-height:44px; color:var(--ink); }
+  button:disabled { opacity:.5; cursor:default; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:8px 14px; min-height:44px; font-size:14px; }
+  .chip[aria-pressed=true] { background:var(--amber); border-color:var(--amber); color:#1b1408; font-weight:600; }
+  .row { display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:12px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+  .row b { display:block; font-weight:600; }
+  .row small { display:block; color:var(--muted); font-size:13px; }
+  .row .t { font:12px var(--mono); color:var(--faint); text-align:right; }
+  .row.on b { color:var(--amber); }
+  .play { width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--surface); display:grid; place-items:center; padding:0; }
+  .row.on .play, .bar .play { background:var(--amber); border-color:var(--amber); color:#1b1408; }
+  .play svg { width:18px; height:18px; fill:currentColor; }
+  .acts { grid-column:2 / -1; display:flex; flex-wrap:wrap; gap:8px; }
+  .three { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px; }
+  .three label { font-size:13px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 8px 7px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-weight:500; color:var(--faint); font-size:12px; }
+  td.n { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:var(--raised); border-top:1px solid var(--line); padding:12px 18px max(12px, env(safe-area-inset-bottom)); }
+  .bar .in { max-width:724px; margin:0 auto; display:grid; grid-template-columns:44px minmax(0,1fr); gap:4px 12px; align-items:center; }
+  .bar b { display:block; }
+  .bar .said { grid-column:1 / -1; font-size:15px; min-height:3em; margin:0; color:var(--ink); }
+  .bar input[type=range] { grid-column:1 / -1; width:100%; accent-color:var(--amber); height:28px; margin:0; }
+  .bar .t { font:12px var(--mono); color:var(--muted); }
+  .check { display:flex; gap:8px; align-items:center; min-height:44px; font-size:14px; color:var(--muted); }
+  .check input { width:20px; height:20px; accent-color:var(--amber); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap narrow" id="gate" hidden>
+  <div class="eyebrow">FAM admin</div>
+  <h1>Compare voices</h1>
+  <p class="sub">Sign in with an admin account.</p>
+  <form id="loginForm" autocomplete="on">
+    <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+    <button class="go" id="loginBtn" type="submit">Sign in</button>
+    <p class="note err" id="loginErr" hidden></p>
+  </form>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <div class="eyebrow"><a href="/admin">FAM admin</a> · Voice</div>
+  <h1>Compare voices</h1>
+  <p class="sub">The same story in FAM's own voice and in other services' voices. Every recording has the same loudness and the same finish as an episode, so what differs is the voice. Listeners never hear these.</p>
+  <p class="note err" id="problem" role="alert" hidden></p>
+
+  <div id="have" hidden>
+    <div class="chips" id="stories" role="group" aria-label="Story"></div>
+
+    <section class="card">
+      <h2 id="storyTitle"></h2>
+      <p class="sub">Tap another voice while one is playing and it carries on from the same sentence.</p>
+      <div id="voices"></div>
+    </section>
+
+    <section class="card">
+      <h2>Compare without the names</h2>
+      <p class="sub">Choose up to three voices. They come back in a random order as A, B and C; pick the one you would rather listen to, then see which it was.</p>
+      <div id="blindSet">
+        <div class="three" id="blindWho"></div>
+        <button class="go" id="blindStart" type="button">Start</button>
+        <p class="note" id="blindNote"></p>
+      </div>
+      <div id="blindRun" hidden>
+        <div id="blindRows"></div>
+        <div class="acts" style="margin-top:10px"><button class="ghost" id="same" type="button">No difference</button><button class="ghost" id="blindStop" type="button">Stop</button></div>
+      </div>
+      <div id="blindDone" hidden>
+        <p id="reveal" style="margin:0 0 12px"></p>
+        <button class="go" id="again" type="button">Another round</button>
+      </div>
+      <div id="tally"></div>
+    </section>
+
+    <section class="card">
+      <h2>The services</h2>
+      <div id="services"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2 id="fileTitle">Add the recordings</h2>
+    <p class="sub" id="fileSub"></p>
+    <input id="file" type="file" accept=".zip,application/zip" aria-label="Recordings file">
+    <p class="note" id="fileNote" role="status"></p>
+  </section>
+</div>
+
+<div class="bar" id="bar" hidden>
+  <div class="in">
+    <button class="play" id="toggle" type="button"></button>
+    <div><b id="nowName"></b><span class="t" id="nowTime"></span></div>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position">
+    <p class="said" id="said"></p>
+    <label class="check" style="grid-column:1 / -1"><input type="checkbox" id="fromStart"> Start each voice from the beginning</label>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var PLAY = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z"/></svg>';
+  var PAUSE = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h4v14H5zM11 3h4v14h-4z"/></svg>';
+  var data = null, story = null, now = null, blind = null, timer = 0;
+  var audio = new Audio(); audio.preload = "auto";
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function clock(s) { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+  function api(path, body) {
+    return fetch(path, { method: body ? "POST" : "GET", credentials: "same-origin",
+                         headers: body ? { "Content-Type": "application/json" } : {},
+                         body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.ok) return j;
+          var e = new Error((typeof j.error === "string" ? j.error : "") || "The server did not answer (" + r.status + ").");
+          e.status = r.status; throw e;
+        });
+      });
+  }
+  function gate(on) { $("gate").hidden = !on; $("app").hidden = on; if (on) { audio.pause(); $("bar").hidden = true; } }
+  function problem(text) { $("problem").textContent = text || ""; $("problem").hidden = !text; }
+  function voice(id) { return data.voices.find(function (v) { return v.id === id; }); }
+  function clip(id) { var v = voice(id); return v && v.clips[story.id]; }
+  function named(v) { return v.service === "FAM" ? "FAM, " + v.name : v.name + ", " + v.service; }
+  function lines() { return [].concat.apply([], story.sections); }
+
+  // -- playing ---------------------------------------------------------------
+  // One <audio>: a phone lets only the element that was tapped make a sound.
+  function sentenceAt(c, t) {
+    for (var i = c.starts.length - 1; i > 0; i--) if (c.starts[i] <= t + 0.05) return i;
+    return 0;
+  }
+  function play(id, label) {
+    var c = clip(id);
+    if (!c) return;
+    if (now && now.id === id && now.story === story.id) { audio.paused ? resume() : audio.pause(); return; }
+    var at = 0, before = now && now.story === story.id && !audio.ended && now.clip;
+    if (before && !$("fromStart").checked) {
+      at = before.starts.length && c.starts.length ? c.starts[sentenceAt(before, audio.currentTime)]
+         : audio.currentTime / before.seconds * c.seconds;
+    }
+    now = { id: id, story: story.id, clip: c, label: label };
+    audio.src = "/api/admin/voice/trials/clip/" + c.file;
+    if (at > 0.3) audio.addEventListener("loadedmetadata", function () { audio.currentTime = at; }, { once: true });
+    problem("");
+    resume();
+  }
+  function resume() {
+    var mine = now;
+    audio.play().catch(function (e) {
+      // Tapping another voice stops this one's start; that is not a failure.
+      if (now === mine && e.name !== "AbortError") problem("That recording could not be played.");
+    });
+  }
+  function silence() { audio.pause(); now = null; mark(); }
+  function mark() {
+    var going = now && !audio.paused;
+    document.querySelectorAll("[data-play]").forEach(function (b) {
+      var on = !!now && now.id === b.dataset.play && now.story === story.id && b.dataset.label === (now.label || "");
+      b.closest(".row").classList.toggle("on", on);
+      b.innerHTML = on && going ? PAUSE : PLAY;
+      b.setAttribute("aria-label", (on && going ? "Pause " : "Play ") + b.dataset.name);
+    });
+    $("bar").hidden = !now;
+    if (!now) return;
+    $("toggle").innerHTML = going ? PAUSE : PLAY;
+    $("toggle").setAttribute("aria-label", going ? "Pause" : "Play");
+    $("nowName").textContent = now.label ? "Voice " + now.label : named(voice(now.id));
+    progress();
+  }
+  function progress() {
+    if (!now) return;
+    var c = now.clip, t = audio.currentTime;
+    if (document.activeElement !== $("seek") || !audio.paused) $("seek").value = Math.round(t / c.seconds * 1000);
+    // A length would say which voice it is: the list above has them all.
+    $("nowTime").textContent = clock(t) + (now.label ? "" : " of " + clock(c.seconds));
+    var of = data.stories.find(function (s) { return s.id === now.story; });
+    var all = [].concat.apply([], of.sections), said = c.starts.length ? all[sentenceAt(c, t)] : of.title;
+    if ($("said").textContent !== said) $("said").textContent = said;
+  }
+  ["play", "pause", "ended"].forEach(function (e) { audio.addEventListener(e, mark); });
+  audio.addEventListener("timeupdate", progress);
+  audio.addEventListener("error", function () { if (now) problem("That recording could not be played."); });
+  $("toggle").addEventListener("click", function () { audio.paused ? resume() : audio.pause(); });
+  $("seek").addEventListener("input", function () { if (now) { audio.currentTime = $("seek").value / 1000 * now.clip.seconds; progress(); } });
+
+  // -- the list --------------------------------------------------------------
+  function button(id, name, label) {
+    return '<button class="play" type="button" data-play="' + esc(id) + '" data-name="' + esc(name) + '" data-label="' + esc(label || "") + '"></button>';
+  }
+  function row(v) {
+    var c = v.clips[story.id], fam = v.service === "FAM", work = fam && v.work[story.id];
+    var busy = work === "waiting" || work === "reading", small = [];
+    if (v.about) small.push(v.about);
+    if (v.house) small.push("FAM's main voice");
+    if (c && c.missed) small.push("Listen for: " + c.missed);
+    if (c && c.old) small.push("Recorded before the voice last changed");
+    if (work === "waiting") small.push("Waiting for the voice machine to be free");
+    if (work === "reading") small.push("Recording now");
+    var slug = v.id.split(":")[1], left = data.stories.filter(function (s) { return !v.clips[s.id] || v.clips[s.id].old; });
+    var acts = fam && !busy && (!c || c.old)
+      ? '<div class="acts"><button class="ghost" type="button" data-read="' + esc(slug) + '">' + (c ? "Record again" : "Record this story") + "</button>" +
+        (left.length > 1 ? '<button class="ghost" type="button" data-read="' + esc(slug) + '" data-all="1">Record all ' + left.length + "</button>" : "") + "</div>" : "";
+    var bad = fam && work && !busy ? '<small class="err">' + esc(work) + "</small>" : "";
+    return '<div class="row">' + (c ? button(v.id, named(v)) : "<span></span>") +
+      "<div><b>" + esc(v.name) + "</b>" + (small.length ? "<small>" + esc(small.join(". ")) + "</small>" : "") + bad + "</div>" +
+      '<span class="t">' + (c ? clock(c.seconds) + "<br>" + Math.round(c.words / c.seconds * 60) + " wpm" : "") + "</span>" + acts + "</div>";
+  }
+  function drawVoices() {
+    var groups = [];
+    data.voices.forEach(function (v) {
+      if (v.service !== "FAM" && !v.clips[story.id]) return;
+      var g = groups.find(function (x) { return x.name === v.service; });
+      if (!g) groups.push(g = { name: v.service, rows: [] });
+      g.rows.push(row(v));
+    });
+    $("voices").innerHTML = groups.map(function (g) { return "<h3>" + esc(g.name === "FAM" ? "FAM now (Chatterbox)" : g.name) + "</h3>" + g.rows.join(""); }).join("");
+    mark();
+  }
+  function drawStories() {
+    $("stories").innerHTML = data.stories.map(function (s) {
+      return '<button class="chip" type="button" data-story="' + esc(s.id) + '" aria-pressed="' + (s === story) + '">' + esc(s.title) + "</button>";
+    }).join("");
+    $("storyTitle").textContent = story.title;
+  }
+
+  // -- without the names -----------------------------------------------------
+  function here() { return data.voices.filter(function (v) { return v.clips[story.id]; }); }
+  function drawBlind() {
+    // What the admin chose is kept; what this page chose for them is chosen again.
+    var kept = [].map.call(document.querySelectorAll("#blindWho select"), function (s) { return s.dataset.chosen ? s.value : undefined; });
+    var can = here(), first = [];
+    can.forEach(function (v) { if (!first.some(function (id) { return voice(id).service === v.service; })) first.push(v.id); });
+    can.forEach(function (v) { if (first.length < 3 && first.indexOf(v.id) < 0) first.push(v.id); });
+    $("blindWho").innerHTML = [0, 1, 2].map(function (n) {
+      var want = kept[n] !== undefined && (kept[n] === "" || can.some(function (v) { return v.id === kept[n]; })) ? kept[n] : first[n] || "";
+      return "<label>Voice " + (n + 1) + "<select" + (want === kept[n] ? ' data-chosen="1"' : "") + '><option value="">None</option>' + can.map(function (v) {
+        return '<option value="' + esc(v.id) + '"' + (v.id === want ? " selected" : "") + ">" + esc(named(v)) + "</option>";
+      }).join("") + "</select></label>";
+    }).join("");
+    $("blindNote").textContent = can.some(function (v) { return v.service === "FAM"; }) ? ""
+      : "FAM's own voice has not recorded this story yet. Record it above to have it in the comparison.";
+    var rows = data.voices.filter(function (v) { return data.tally[v.id]; }).sort(function (a, b) {
+      return data.tally[b.id].picked / data.tally[b.id].heard - data.tally[a.id].picked / data.tally[a.id].heard;
+    });
+    $("tally").innerHTML = rows.length ? "<h3>Picked so far</h3><table><tr><th>Voice</th><th>Picked</th></tr>" + rows.map(function (v) {
+      return "<tr><td>" + esc(named(v)) + '</td><td class="n">' + data.tally[v.id].picked + " of " + data.tally[v.id].heard + "</td></tr>";
+    }).join("") + "</table>" : "";
+  }
+  function show(part) { ["blindSet", "blindRun", "blindDone"].forEach(function (id) { $(id).hidden = id !== part; }); }
+  function endBlind() { if (blind) silence(); blind = null; show("blindSet"); }
+  $("blindStart").addEventListener("click", function () {
+    var ids = [].map.call(document.querySelectorAll("#blindWho select"), function (s) { return s.value; })
+      .filter(function (id, n, all) { return id && all.indexOf(id) === n; });
+    if (ids.length < 2) { $("blindNote").textContent = "Choose at least two different voices."; return; }
+    for (var i = ids.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+    silence();
+    blind = ids;
+    $("blindRows").innerHTML = ids.map(function (id, n) {
+      var letter = "ABC"[n];
+      return '<div class="row">' + button(id, "voice " + letter, letter) + "<div><b>Voice " + letter + '</b></div><button class="ghost" type="button" data-pick="' + esc(id) + '">Pick ' + letter + "</button></div>";
+    }).join("");
+    show("blindRun"); mark();
+  });
+  function pick(id) {
+    var ids = blind;
+    document.querySelectorAll("#blindRun button").forEach(function (b) { b.disabled = true; });
+    api("/api/admin/voice/trials/pick", { story: story.id, heard: ids, picked: id }).then(function (d) {
+      silence(); blind = null; take(d);
+      $("reveal").textContent = ids.map(function (x, n) { return "ABC"[n] + " was " + named(voice(x)); }).join(". ") + ". " +
+        (id ? "You picked " + named(voice(id)) + "." : "You heard no difference.");
+      show("blindDone");
+    }).catch(fail).then(function () {
+      document.querySelectorAll("#blindRun button").forEach(function (b) { b.disabled = false; });
+    });
+  }
+  $("blindWho").addEventListener("change", function (ev) { ev.target.dataset.chosen = "1"; });
+  $("same").addEventListener("click", function () { pick(""); });
+  $("blindStop").addEventListener("click", endBlind);
+  $("again").addEventListener("click", function () { show("blindSet"); });
+
+  // -- everything ------------------------------------------------------------
+  function fail(e) {
+    if (e.status === 401 || e.status === 403 || e.status === 404) { gate(true); return; }
+    problem(e.message);
+  }
+  function take(d) {
+    data = d;
+    story = (story && d.stories.find(function (s) { return s.id === story.id; })) || d.stories[0] || null;
+    $("have").hidden = !story;
+    $("fileTitle").textContent = story ? "Replace the recordings" : "Add the recordings";
+    $("fileSub").textContent = story ? "A new file replaces the Mistral and Fish recordings above. FAM's own recordings and your picks stay."
+      : "Choose the voice recordings file. The Mistral and Fish recordings appear here, and FAM's own voice can then record the same stories.";
+    if (story) {
+      drawStories(); drawVoices(); drawBlind();
+      $("services").innerHTML = d.services.map(function (s) {
+        return "<h3>" + esc(s.name) + '</h3><p class="note">' + esc([s.model, s.price, s.note].filter(Boolean).join(". ").replace(/\.\./g, ".")) + "</p>";
+      }).join("");
+    }
+    // Only while FAM's voice is recording is there anything to come back for.
+    clearTimeout(timer);
+    if (d.voices.some(function (v) { return v.work && Object.keys(v.work).some(function (k) { return v.work[k] === "waiting" || v.work[k] === "reading"; }); }))
+      timer = setTimeout(function () { api("/api/admin/voice/trials").then(take).catch(fail); }, 5000);
+  }
+  function load() {
+    return api("/api/admin/voice/trials").then(function (d) { gate(false); problem(""); take(d); })
+      .catch(function (e) { gate(false); fail(e); });
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (!b || !b.dataset) return;
+    if (b.dataset.play) play(b.dataset.play, b.dataset.label);
+    else if (b.dataset.pick) pick(b.dataset.pick);
+    else if (b.dataset.story) {
+      endBlind(); silence();
+      story = data.stories.find(function (s) { return s.id === b.dataset.story; });
+      drawStories(); drawVoices(); drawBlind();
+    } else if (b.dataset.read) {
+      var v = voice("fam:" + b.dataset.read);
+      var want = b.dataset.all ? data.stories.filter(function (s) { return !v.clips[s.id] || v.clips[s.id].old; }) : [story];
+      b.disabled = true;
+      api("/api/admin/voice/trials/read", { voice: b.dataset.read, stories: want.map(function (s) { return s.id; }) })
+        .then(load).catch(function (e) { b.disabled = false; fail(e); });
+    }
+  });
+  $("file").addEventListener("change", function () {
+    var f = $("file").files[0], x = new XMLHttpRequest(), note = $("fileNote");
+    if (!f) return;
+    note.className = "note"; $("file").disabled = true;
+    x.open("POST", "/api/admin/voice/trials/file");
+    x.upload.onprogress = function (e) {
+      if (e.lengthComputable) note.textContent = e.loaded < e.total ? "Sending: " + Math.round(e.loaded / e.total * 100) + "%" : "Keeping the recordings. This takes a minute.";
+    };
+    x.onloadend = function () {
+      var j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+      $("file").disabled = false; $("file").value = "";
+      if (x.status === 200) { note.textContent = j.recordings + " recordings in " + j.voices + " voices are here."; load(); return; }
+      note.className = "note err";
+      note.textContent = typeof j.error === "string" ? j.error : "The file did not arrive. Try again on a steadier connection.";
+    };
+    x.send(f);
+  });
+  $("loginForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("loginErr").hidden = true; $("loginBtn").disabled = true;
+    api("/api/admin/login", { email: $("email").value.trim(), password: $("password").value }).then(load)
+      .catch(function (e) { $("loginErr").textContent = e.message; $("loginErr").hidden = false; })
+      .then(function () { $("loginBtn").disabled = false; });
+  });
+  load();
+})();
+</script>
+</body>
+</html>

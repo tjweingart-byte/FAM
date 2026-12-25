@@ -42,7 +42,7 @@ def flag(monkeypatch):
     one that keeps `__post_init__` validation in play.
     """
     def choose(value=None):
-        # Cut the way legacy cuts, so only the path differs (§997).
+        # Cut the way legacy cuts, so only the path differs (§998).
         cut = dataclasses.replace(settings, voice_chunking="sentence")
         replaced = (cut if value is None
                     else dataclasses.replace(cut, streaming_pipeline=value))

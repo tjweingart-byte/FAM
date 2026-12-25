@@ -122,6 +122,22 @@ subscription. `make` prints the figure for the scripts actually frozen. A first
 pass, the six house scripts and the forty sentences once each, comes to
 **$1.05 for all four**.
 
+## Hearing them on /admin
+
+`/admin/voices` (§997) plays other services' recordings beside FAM's own, a
+story at a time, and changes voice at the same sentence. Make the file away
+from production, then add it on that page; FAM's own voices record the same
+stories from there.
+
+```bash
+python tools/bakeoff/trials.py --spend 2
+```
+```bash
+python tools/bakeoff/trials.py --pack voice-recordings.zip
+```
+
+It is for the owner's ear. The panel below is what decides.
+
 ## The rule for choosing
 
 From the plan, in `tools/bakeoff/report.py`. A hosted voice is out if an ending
@@ -192,7 +208,7 @@ first word's wait (D4), terms, privacy, load, previews, and a fallback.
 - Whisper can also drop the last line of a long take. A missing ending is
   listened to again on its own before it is called cut (§987).
 - Since §993 the voice as served already has Packet 3's joins, and since
-  §995 and §997 the figures said right and a thought at a time: A0 and A1 now differ
+  §995 and §998 the figures said right and a thought at a time: A0 and A1 now differ
   by the second takes, and by nobody waiting for A1.
 - FAM's own arms go through the finish every episode now gets (§983: rumble cut,
   loud syllables eased, -16 LUFS). The hosted ones are only brought to the same

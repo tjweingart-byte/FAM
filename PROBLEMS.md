@@ -47714,7 +47714,7 @@ run before it.
 estimate from the log, and the first run on the branch is the
 measurement. Whether any test depends on a file in another part having
 run first; the plain `test` job runs them in one process and would hide
-that. The `test` job itself (85 minutes of its 120) is untouched.
+that. The `test` job itself (85 minutes of its 120) is untouched. **Since (2026-12-24):** splitting the job renamed its check, and `Main` still required "postgres", which nothing reported, so each merge needed an admin's bypass; the job `postgres-all` reports it, green only when all three parts are.
 
 ## 786. The website gets an Our team section (2026-12-06)
 
@@ -59539,7 +59539,54 @@ such sentences were judged the same by the old check and the new.
 
 **Not verified:** how often a wrong score got through this way. Nothing records it.
 
-## 997. A thought at a time, on (2026-12-24)
+## 997. Hosted voices beside FAM's own, on /admin (2026-12-24)
+
+The owner: "I need a place in the admin page where I can hear the Fish and
+Mistral trials and properly compare them against the chatterbox voice we have
+now", and "I want to get the most of the money we put into Mistral and Fish".
+
+**`/admin/voices`** (`voice_trials.py`, `admin_ui/voices.html`). One story, every
+voice that has read it. Changing voice carries on at the same sentence. A round
+without the names shuffles up to three as A, B and C and counts the picks. FAM's
+voices record the same stories from the page, down the path an episode written
+ahead takes, waiting until no listener needs the machine; a reading made before
+the voice or its settings changed says so. Every recording gets FAM's finish,
+FAM's Opus and one MP3, so what differs is the voice.
+
+**The server still never asks a hosted voice** ([op-voice]). The recordings are
+made by `tools/bakeoff/trials.py` and added on the page as one file, kept in the
+audio bucket under `voice-trials/`. They are not in this repository: it is
+public, and Fish's are from its free model, which is for testing.
+
+**The recordings.** Seven of the house's stories in the writing listeners get now.
+33 voices say the one-minute story, so there is a cast to choose from; four of
+each service's say more; two of each say three again as directed, which
+Chatterbox cannot be (Mistral's `expressiveness` 2.5 of 4; Fish told "warm and
+curious, telling a friend a good story" before each section). The four that say
+more were chosen by their descriptions; nobody has listened to them.
+
+`fam_voice.py` now speaks through `voice_trials.speak`, so the bake-off and the
+page cannot drift apart.
+
+Found in a browser, not by the tests: moving within a recording did nothing where
+the server sends the bytes (no byte ranges), and a round without the names showed
+each recording's length, which the list above gives beside its name.
+
+Whisper checks every recording, and what it could not make out is shown on the
+page beside the voice. It wrote "forth" for "fourth" in every voice, which is one
+sound and no longer counts. **One recording is really broken:** Mistral's Sky at
+`expressiveness` 2.5 slurs the last half minute of the Suez story ("all three
+pulled out" is heard as "all threw them down"). It stays, marked: that is what
+the setting costs, and Mistral's own page says it trades stability for delivery.
+Mistral cost $0.69 for all of its 44; Fish's 45 were free.
+
+**Not verified:** the page on production, with the real bucket and FAM's real
+voice; it was driven here with a stand-in for both. An iPhone. Whether the
+directed readings are better.
+
+Tests: `tests/test_voice_trials_997.py`.
+
+## 998. A thought at a time, on (2026-12-24)
 
 The owner, after comparing the two on /admin's "How much feeling" card: "A thought
 at a time sounds better, switch it on". `VOICE_CHUNKING=thought` (§975) is the

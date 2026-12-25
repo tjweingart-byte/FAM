@@ -14,6 +14,10 @@
 > settings with takes a thought long: none steadier or livelier. It stays until
 > the owner picks another by ear on /admin.
 >
+> **Current (PROBLEMS.md §997):** /admin/voices plays recordings of hosted
+> voices beside FAM's own, at the owner's direction. The server is brought the
+> recordings; it still never asks a hosted voice, and no listener hears one.
+>
 > **Current (PROBLEMS.md §986):** the owner, 22 December 2026: "Build the
 > bake-off". Hosted voices may be asked in a **listening test only**
 > (`tools/bakeoff/`, `docs/audio/BAKEOFF.md`). Everything below still governs

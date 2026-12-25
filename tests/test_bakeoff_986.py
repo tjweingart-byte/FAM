@@ -264,7 +264,7 @@ def test_fams_voice_goes_through_the_path_an_episode_takes(monkeypatch):
     said = {}
     for arm in fam_voice.ARMS:
         engine = _Voice()
-        # A0 is as served, a thought at a time since §997; held here to the old
+        # A0 is as served, a thought at a time since §998; held here to the old
         # cut, so that fewer calls still shows A1's switches are really on.
         with corpus.switched(**({"voice_chunking": "sentence"} if arm == "A0" else {})):
             take = fam_voice.Fam(arm, engine).speak(item)
@@ -285,6 +285,12 @@ def test_fams_voice_is_refused_where_only_the_tone_would_play():
 
 def _heard(text):
     return [(" " + w, i * .4, i * .4 + .3) for i, w in enumerate(text.split())]
+
+
+def test_a_word_that_sounds_the_same_is_not_a_mistake():
+    item = {"id": "x", "sections": ["The crash handed him fourth."]}
+    r = measure.said_right(item, corpus.spoken(item), _heard("The crash handed him forth."))
+    assert not r["wrong"] and r["key"] == 1
 
 
 def test_figures_are_judged_however_the_recogniser_writes_them():
