@@ -29,7 +29,7 @@ Retake them whenever a screen they show changes:
 Writes `static/landing/home/{dailyfam,explore,myfam,search,messages,profile}.jpg`;
 name some to retake only those (`tools/landing_shots.py dailyfam explore`).
 `myfam` is myFAM's Playlists page, with `CAMERA_LIVE`'s stocks and games on
-top since §1000; until then the tour showed `mixes.jpg`, the owner's own
+top since §1001; until then the tour showed `mixes.jpg`, the owner's own
 screenshot. That file is kept in `tools/landing/stills/`, and is where `playlists.jpg` comes from (the
 playlists band, §801). The three episode cards are the owner's too, and none
 of those are retaken here.
@@ -73,7 +73,7 @@ FAKE_INITIALS = {"RS": "E", "MS": "I", "NO": "AK"}
 #: the section it was for).
 SHOTS = [
     ("dailyfam", "openMyFamTab()", "dark"),
-    # myFAM's two pages (§999): Playlists under the scores and stocks, then
+    # myFAM's two pages (§1000): Playlists under the scores and stocks, then
     # Explore's numbered list.
     ("myfam", "openPlayFAM()", "dark"),
     ("explore", "openPlayFAM(); showPlayfamTab('categories')", "dark"),

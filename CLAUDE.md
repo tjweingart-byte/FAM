@@ -92,7 +92,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
   lettered (`/api/myfam/catalog`); typing shows the closest; rows
   say the day made, a date past six days. [dailyfam-catalogue]
-- **myFAM is Playlists | Explore** (§999): scores on top; one dropdown
+- **myFAM is Playlists | Explore** (§1000): scores on top; one dropdown
   of lists; cache. [your-categories] [explore-live-rails]
 - **A queue**: Add to / Go to Queue, player's and tile's ⋯; client state;
   before the grid; a mix survives Go Deeper; drag, swipes §954. [queue]
@@ -182,7 +182,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]
 - **myFAM**: a tile is a title and an angle, scripted on tap; rails drawn:
-  Made for you, Trending; the rest for old clients (§997). Every choosing
+  Made for you, Trending; the rest for old clients (§998). Every choosing
   rail: taste -> `ready_first` (a sort, never a filter) -> no repeats
   (`topics.is_repeat`); a heard live story is never re-offered as itself (a
   "what's new" follow-up after 6h). Trending is a twice-daily GNews edition
@@ -247,9 +247,9 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **"Not interested" only in a tile's ⋯** (§499):
   `not_interested` (-1.5) keeps that tile off every rail, Trending and the
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
-- **Your playlists** lead DailyFAM under the faces (§997): four, most played
+- **Your playlists** lead DailyFAM under the faces (§998): four, most played
   in 30 days, then newest made; a tile opens, never plays. [home-playlists]
-- **Pick up is off DailyFAM** (§997): under 85% heard carries on from
+- **Pick up is off DailyFAM** (§998): under 85% heard carries on from
   yourFAM's Recently listened; installed apps keep it. [pick-up-rail]
 - Unreturned follow = friend request (§747); friend = mutual, derived,
   the only door; cards show friends' faces. [op-follow-graph] [friends-listened]
@@ -419,8 +419,8 @@ Browse surfaces
   under **Start here**, written ahead at every Trending slot so a card names
   its subject (`STARTUP_WRITE_AHEAD`, §174); `cold` is derived; startup plays never feed
   `popular_facets`; tiles claim no results or digits. [card-hook-startup]
-- **What you missed last week**: off the page §997. [missed-rail]
-- **Explore's ten** (§998): most heard, 7 days; the rest
+- **What you missed last week**: off the page §998. [missed-rail]
+- **Explore's ten** (§999): most heard, 7 days; the rest
   unnumbered. [ranked-lists]
 - **Heard, not tapped**: crowd rows and faces count 30s/30% (server
   clock) or a finish; people first. [heard-not-tapped]

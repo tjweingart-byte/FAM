@@ -43,7 +43,7 @@ def test_go_deeper_is_yellow_and_in_capitals():
 # --- 2. Find new friends on myFAM's friends rail ---------------------------
 
 def test_find_friends_is_reached_from_dailyfam_without_the_friends_rail():
-    """The rail, and the pill that ended it, are off dailyFAM (§997); its
+    """The rail, and the pill that ended it, are off dailyFAM (§998); its
     header's Search friends is the way to the same page."""
     assert "friendsRailFind" not in INDEX
     screen = INDEX.split('id="screen-myfam"', 1)[1].split("</section>", 1)[0]

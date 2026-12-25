@@ -82,12 +82,12 @@ def test_the_ring_is_sized_to_the_box_and_placed_on_the_picture_alone():
 
 def test_explores_tab_mark_is_where_its_retaken_tab_bar_is():
     assert '{ name: "Explore", where: "Second tab: myFAM, under Explore", mark: [33.3, 95.4],' in PAGE
-    # Playlists is photographed as the rest are since §1000, so its bar is theirs.
+    # Playlists is photographed as the rest are since §1001, so its bar is theirs.
     assert '{ name: "Playlists", where: "Second tab: myFAM, under Playlists", mark: [33.3, 95.4],' in PAGE
 
 
 def test_the_tour_shows_the_reorganized_screens():
-    """§1000: the pictures and their callouts are of the app after the screen
+    """§1001: the pictures and their callouts are of the app after the screen
     reorganization; nothing taken off it is still described."""
     assert "Pick up where you left off" not in PAGE and "category chips" not in PAGE.lower()
     daily = [m[1] for m in re.findall(BOX, _screen("DailyFAM"))]

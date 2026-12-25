@@ -45,7 +45,7 @@ final class TourModel: ObservableObject {
                      title: "Ask anything",
                      body: (VoiceSearchModel.available ? "Type, talk or attach a file." : "Type or attach a file.")
                         + " FAM looks it up and tells you the story, one to five minutes long."),
-            // Playlists | Explore (§999): Playlists is the first page.
+            // Playlists | Explore (§1000): Playlists is the first page.
             TourStep(screen: .myfam, target: .mixesTab, kicker: "myFAM",
                      title: "Your playlists",
                      body: "Follow a team, a market, anything, and get new episodes every morning. Scores and prices are on top."),

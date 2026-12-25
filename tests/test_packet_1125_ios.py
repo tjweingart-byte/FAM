@@ -103,7 +103,7 @@ def test_an_explore_card_says_the_day_it_was_made():
     assert "VibePostPlay.dayLabel(age)" in card
     top = card[card.index("Text(kicker)"):card.index("Text(name)")]
     # Trailing on the top line, in the kicker's own label.
-    row = card.split("isAccessibilitySize", 1)[1].split("} else {", 1)[1]   # beside, at ordinary sizes (§1000)
+    row = card.split("isAccessibilitySize", 1)[1].split("} else {", 1)[1]   # beside, at ordinary sizes (§1001)
     assert row.index("kickerText") < row.index("Spacer(minLength: 0)") < row.index("madeText")
     assert top.count("FAMFont.mono(9.5)") == 2 and top.count("FAMColor.textFaint") == 2
     assert "static func dayLabel(_ age: Double) -> String" in _swift("Views/VibePosts.swift")
@@ -128,7 +128,7 @@ def test_the_cards_play_is_a_round_play_button_with_no_fam_letters():
 # --- 5. The chips ------------------------------------------------------------
 
 def test_the_dropdown_is_the_two_lists_and_the_main_categories():
-    # The row of chips is one dropdown since §999; nothing narrower in it.
+    # The row of chips is one dropdown since §1000; nothing narrower in it.
     views = _swift("Views/CategoryViews.swift")
     menu = _struct(views, "ExplorePicker:")
     assert menu.index('row("")') < menu.index("row(FAMAPI.friendsList)")

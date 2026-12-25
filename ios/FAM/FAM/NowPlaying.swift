@@ -487,7 +487,7 @@ final class NowPlayingModel: ObservableObject {
 
     /// The play still waiting to jump to where it was left (`playToken`,
     /// `pendingResumeSeek`): until it has, its position is not a place to
-    /// keep - near nothing, it would erase the one being gone to (§1000).
+    /// keep - near nothing, it would erase the one being gone to (§1001).
     var seekingPlay: Int?
 
     private func sendResume() {

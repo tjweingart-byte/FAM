@@ -11,7 +11,7 @@ enum MixRoute: Hashable {
 }
 
 /// The myFAM tab (`screen-playfam`): the wordmark, then two pages (§550,
-/// §999): Playlists - scores and stocks, your mixes, "+ New playlist" and
+/// §1000): Playlists - scores and stocks, your mixes, "+ New playlist" and
 /// the search of public ones - and Explore, one dropdown over the numbered
 /// list it names. A swipe turns the page as a tab does.
 /// Drawn to the web's measurements (PARITY.md).
@@ -28,7 +28,7 @@ struct MyFAMView: View {
     @FocusState private var searchFocused: Bool
     /// Where the drag that last turned the page began: one drag turns it
     /// once. Not a flag put back at the end, which a drag the scroller takes
-    /// over never reaches, so the next swipe was ignored (§1000).
+    /// over never reaches, so the next swipe was ignored (§1001).
     @State private var pageTurned: CGPoint?
     /// Where the scores and prices are on screen: a drag there moves them.
     @State private var railsBox = FrameBox()
@@ -39,7 +39,7 @@ struct MyFAMView: View {
                 Wordmark(lead: "my", size: 28)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .padding(.top, 4)
-                // Playlists | Explore (§550; §999, the screen reorganization),
+                // Playlists | Explore (§550; §1000, the screen reorganization),
                 // outside the scroller with the wordmark. "Create new mix",
                 // the pill that sat under them, is the dashed "+ New
                 // playlist" under the cards now.
@@ -64,7 +64,7 @@ struct MyFAMView: View {
                       .padding(.bottom, 24)
                       .transition(.tabSwap(forward: mixes.playfamTab == .categories))
                     } else {
-                    // Playlists: scores and stocks (§999), the cards,
+                    // Playlists: scores and stocks (§1000), the cards,
                     // "+ New playlist", then the search of other listeners'
                     // public ones. The bar keeps its place in the stack, so
                     // opening it never loses the caret; the rest steps
@@ -129,7 +129,7 @@ struct MyFAMView: View {
             .onChange(of: path) { _, now in
                 guard now.isEmpty else { return }
                 // Opened from dailyFAM's tiles: back is back there, by the
-                // arrow or the edge (`goBack`, §1000).
+                // arrow or the edge (`goBack`, §1001).
                 if model.mixFromDaily {
                     model.mixFromDaily = false
                     model.tabRequest = .daily
@@ -153,7 +153,7 @@ struct MyFAMView: View {
         mixes.playfamTab = which
     }
 
-    /// **A swipe turns the page** (§999): left for Explore, right for
+    /// **A swipe turns the page** (§1000): left for Explore, right for
     /// Playlists, once, as soon as the finger has clearly gone sideways.
     /// One that starts on the scores or the prices moves that row, and one
     /// from the screen's edge is iOS's own Back.

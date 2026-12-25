@@ -957,7 +957,7 @@ def test_the_homepage_pictures_are_real_screens_that_ship():
         with Image.open(ROOT / "static" / "landing" / "home" / f"{shot}.jpg") as im:
             assert im.size == (780, int(tall)), shot
     # All six screens are retaken by one script, in the app's dark look -
-    # Playlists too since §1000; the player is cut from the owner's still.
+    # Playlists too since §1001; the player is cut from the owner's still.
     tool = (ROOT / "tools" / "landing_shots.py").read_text(encoding="utf-8")
     shots = dict((n, th) for n, th in re.findall(r'\("([\w-]+)", .*?, "(light|dark)"\)', tool, re.S))
     assert set(shots) == {"dailyfam", "explore", "myfam", "search", "messages", "profile"}

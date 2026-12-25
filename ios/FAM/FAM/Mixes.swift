@@ -42,7 +42,7 @@ final class MixesModel: ObservableObject {
     /// The categories Explore's dropdown lists, and what you follow (§500).
     @Published private(set) var categories: CategoriesPage?
     /// Which of Explore's lists is on show: Most Played on every launch,
-    /// then whatever was picked, for as long as the app is open (§999).
+    /// then whatever was picked, for as long as the app is open (§1000).
     @Published var categoryState = CategoryState()
     /// Bumped by every arrival on the tab (`load`): Explore asks for its
     /// list again, so it is never yesterday's (§691).
@@ -61,11 +61,11 @@ final class MixesModel: ObservableObject {
     private var exploreRestored = false
     static let exploreKeptFor: TimeInterval = 6 * 3600
     /// Which of myFAM's two pages is on (§550, `playfamTab`): every arrival
-    /// opens on Playlists, the first (§999).
+    /// opens on Playlists, the first (§1000).
     @Published var playfamTab: PlayfamTab = .mixes
     /// The scores and prices at the top of Playlists, as last answered, and
     /// the sport picked: turning to Explore and back neither blanks them nor
-    /// moves the playlists under them (§1000).
+    /// moves the playlists under them (§1001).
     @Published var rails = LiveRailsHold()
     /// The morning's new mixes (§550, `freshMixes`): the server's word
     /// (`/api/mixes/fresh`) on which mixes this morning's edition wrote and
@@ -179,7 +179,7 @@ final class MixesModel: ObservableObject {
     }
 
     /// Every arrival on the screen (`openPlayFAM`): it opens on
-    /// **Playlists**, the first page (§999, reversing §691's Explore first),
+    /// **Playlists**, the first page (§1000, reversing §691's Explore first),
     /// and the dot is looked at. Explore keeps the list picked.
     func arrived() {
         playfamTab = .mixes
@@ -259,14 +259,14 @@ final class MixesModel: ObservableObject {
             try await read()
             return true
         } catch {
-            // dailyFAM draws them too (§997): nothing to show says so
+            // dailyFAM draws them too (§998): nothing to show says so
             // rather than loading for good.
             if !Task.isCancelled && state == .loading { state = .failed }
             return false
         }
     }
 
-    /// dailyFAM's four (§997, `homeMixTiles`): the server's order, then any
+    /// dailyFAM's four (§998, `homeMixTiles`): the server's order, then any
     /// it has not placed yet - one just made - the newest first.
     var homeTop: [Mix] {
         let placed = mixes.filter { ($0.top ?? 0) > 0 }.sorted { ($0.top ?? 0) < ($1.top ?? 0) }
@@ -740,7 +740,7 @@ final class MixesModel: ObservableObject {
 }
 
 /// myFAM's two tabs (§550, `showPlayfamTab`; §691): `categories`, shown as
-/// **Explore**, and `mixes`, shown as **Playlists** and first (§999). The cases
+/// **Explore**, and `mixes`, shown as **Playlists** and first (§1000). The cases
 /// keep the old names, as the web's ids do (`names-swapped`).
 enum PlayfamTab: Equatable {
     case mixes

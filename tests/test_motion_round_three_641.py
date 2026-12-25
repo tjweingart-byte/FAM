@@ -75,7 +75,7 @@ def test_a_ready_tile_develops_before_the_loader_can_leave():
 def test_the_rows_above_the_rails_are_drawn_as_last_seen():
     feed = _fn("loadMyFamFeed")
     assert feed.index("paintRememberedLateRows()") < feed.index("loadMyFamCircle()")
-    assert 'rememberLateRow("famLastMixes"' in _fn("takeMixes")   # Pick up's place, §997
+    assert 'rememberLateRow("famLastMixes"' in _fn("takeMixes")   # Pick up's place, §998
     assert "paintKeptMixes()" in _fn("loadHomeMixes")
     assert 'rememberLateRow("famLastCircle"' in _fn("loadMyFamCircle")
     forget = _fn("forgetOfflineCopies")

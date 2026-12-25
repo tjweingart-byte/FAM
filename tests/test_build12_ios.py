@@ -38,7 +38,7 @@ def test_the_build_is_twelve_and_the_registry_agrees():
 
 
 def test_an_installed_apps_explore_route_is_still_answered():
-    """The app asks `/api/explore/ranked` since §999. Every build before it
+    """The app asks `/api/explore/ranked` since §1000. Every build before it
     asks the category route, which the contract holds and the server keeps."""
     api = _swift("API.swift")
     assert '"api/v1/explore/ranked"' in api and "categories/episodes" not in api
@@ -47,7 +47,7 @@ def test_an_installed_apps_explore_route_is_still_answered():
     assert '@app.get("/api/categories/episodes")' in (ROOT / "app.py").read_text()
 
 
-# --- Playlists | Explore (§691, §999) on the iPhone----------------------------
+# --- Playlists | Explore (§691, §1000) on the iPhone----------------------------
 
 def test_the_tabs_are_playlists_then_explore_and_an_arrival_opens_on_playlists():
     tabs = _struct(_swift("Views/CategoryViews.swift"), "PlayfamTabs")

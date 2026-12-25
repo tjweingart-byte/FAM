@@ -164,7 +164,7 @@ def test_a_part_heard_row_keeps_its_episode(tmp_path):
 
 
 def test_an_unfinished_episode_replays_by_id_on_both_clients():
-    """Carried on from Recently listened since §997, by its id as before."""
+    """Carried on from Recently listened since §998, by its id as before."""
     play = HTML[HTML.index("function playHistory(i){"):][:2400]
     assert 'episode: item.episode || ""' in play
     assert "pendingResumeSeek = item.seconds > 0" in play

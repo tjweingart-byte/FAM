@@ -987,7 +987,7 @@ and `limit` = Lines.
 | 59490 | 13 | 994. The bake-off's recordings leave production in pieces (2026-12-24) |
 | 59503 | 23 | 995. Labels unsaid and figures said right, on (2026-12-24) |
 | 59526 | 20 | 996. A game's day and start time are not a score (2026-12-24) |
-| 59546 | 47 | 997. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24) |
-| 59593 | 44 | 998. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24) |
-| 59637 | 43 | 999. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24) |
-| 59680 | 84 | 1000. The screen reorganization, phase 4: the clean-up (2026-12-24) |
+| 59546 | 47 | 998. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24) |
+| 59593 | 44 | 999. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24) |
+| 59637 | 43 | 1000. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24) |
+| 59680 | 84 | 1001. The screen reorganization, phase 4: the clean-up (2026-12-24) |

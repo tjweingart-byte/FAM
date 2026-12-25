@@ -2,7 +2,7 @@ import SwiftUI
 
 /// DailyFAM (`screen-myfam` in code, `names-swapped`), ported from the web's
 /// screen top to bottom: the centred wordmark; the friends' stories row;
-/// Your playlists (§997); then Made for you and Trending, the followed
+/// Your playlists (§998); then Made for you and Trending, the followed
 /// topics' rows with them, in the server's order, each headed as the web heads it, its cards carrying the web's save
 /// bookmark, ⋯ menu, ready badge, friends pill, live line and hook -
 /// eight a rail, scrolled sideways, with nothing behind them (§803).
@@ -1228,7 +1228,7 @@ struct FriendsListened: View {
 
 // MARK: - Your playlists
 
-/// `#homeMixes` (§997, the owner's screen reorganization): the listener's
+/// `#homeMixes` (§998, the owner's screen reorganization): the listener's
 /// four playlists, two by two, under the faces, in the order the server
 /// gives (`Mix.top`: most played in 30 days, then the newest made). A tile
 /// opens the playlist's page and never starts it; the rest are behind See

@@ -143,7 +143,7 @@ def test_the_page_draws_two_rails_and_no_rail_plus():
         assert needle in page, needle
     # Sports is drawn before Markets.
     assert page.index('liveRailHTML("Sports"') < page.index('liveRailHTML("Markets"')
-    # They sit above the playlists since §999, and nowhere else on the page.
+    # They sit above the playlists since §1000, and nowhere else on the page.
     pane = page[page.index('id="mixesPane"'):]
     assert pane.index('id="liveRails"') < pane.index('id="mixListHead"') < pane.index('id="mixList"')
     assert page.count('id="liveRails"') == 1

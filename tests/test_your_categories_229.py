@@ -259,7 +259,7 @@ def test_labels_read_as_headings():
 
 def test_categories_are_a_page_of_the_screen_and_no_screen_of_their_own():
     # The 11.3 packet: no grid under the mixes and no category page. The
-    # chips it drew are one dropdown since §999.
+    # chips it drew are one dropdown since §1000.
     assert 'id="explorePick"' in HTML and 'id="catPanel"' in HTML and 'id="catChips"' not in HTML
     assert "loadMyCategories();" in _fn("loadMixes")
     for gone in ('id="catSection"', 'id="catGrid"', 'id="screen-category"',
@@ -320,7 +320,7 @@ def test_no_category_opens_a_reel():
 
 def test_arriving_on_the_screen_opens_on_the_playlists():
     # A category left open never greets an arrival: the first page does.
-    # Explore keeps the list picked for the session (§999).
+    # Explore keeps the list picked for the session (§1000).
     body = HTML.split("function openPlayFAM(", 1)[1].split("\n  }\n", 1)[0]
     assert "catPage = " not in body
     assert body.index('showPlayfamTab("mixes")') < body.index("loadMixes()")

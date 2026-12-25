@@ -191,7 +191,7 @@ def test_the_categories_tree_is_kept_the_same_way():
 
 def test_the_live_rails_never_say_no_games_before_an_answer():
     rails = _between(_swift("Views/LiveCards.swift"), "struct ExploreLiveRails", "\n}\n")
-    assert "get { mixes.rails.failed }" in rails   # kept across the two pages (§1000)
+    assert "get { mixes.rails.failed }" in rails   # kept across the two pages (§1001)
     quiet = _func(rails, "private func quiet(_ isEmpty: Bool, nothing: String, lost: String) -> String? {")
     assert "if page != nil { return nothing }" in quiet
     assert 'return failed ? lost : "Loading\\u{2026}"' in quiet

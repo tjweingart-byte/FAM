@@ -84,7 +84,7 @@ final class AppModel: ObservableObject {
     /// The myFAM tab's stack, and a request to show a tab.
     @Published var mixPath: [MixRoute] = []
     /// The playlist open was opened from dailyFAM's tiles, so Back goes
-    /// there (§1000).
+    /// there (§1001).
     var mixFromDaily = false
     // In the class, not its extension (§754): Swift keeps no stored
     // property in an extension, and Main's iOS build failed on it there.
@@ -1674,7 +1674,7 @@ final class AppModel: ObservableObject {
         _ = await mixes.warmPlaylists()
     }
 
-    /// The rails dailyFAM draws (§997, `HOME_RAILS`): Made for you and
+    /// The rails dailyFAM draws (§998, `HOME_RAILS`): Made for you and
     /// Trending, and a followed topic's own row - whatever an older server,
     /// or a page kept from before, sent.
     static func homeRails(_ sections: [Rail]) -> [Rail] {
@@ -1839,7 +1839,7 @@ final class AppModel: ObservableObject {
         noteLaunch("explore", ok: ok, fromKept: kept)
     }
 
-    /// The scores and prices over the playlists (§1000), as the web asks a
+    /// The scores and prices over the playlists (§1001), as the web asks a
     /// second after launch: the playlists do not move down when they land.
     private func warmLiveRails() async {
         if Task.isCancelled { return }
@@ -2783,7 +2783,7 @@ extension AppModel {
         showPlayer = false
     }
 
-    /// New playlist from dailyFAM (§997, `makeHomeMix`): myFAM's own
+    /// New playlist from dailyFAM (§998, `makeHomeMix`): myFAM's own
     /// screen for it, whose X goes back to the playlists.
     func newPlaylist() {
         tabRequest = .myfam

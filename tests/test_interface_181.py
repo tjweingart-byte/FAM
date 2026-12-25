@@ -36,7 +36,7 @@ def test_most_played_counts_the_last_twenty_four_hours():
     assert topics.MOST_PLAYED_WINDOW == 24 * 3600
     assert dict(topics.SECTIONS)["most_played"] == "Most played episodes today"
     # The server's name for it, still sent to installed apps; the row and its
-    # title are out of ours (§997, §1000).
+    # title are out of ours (§998, §1001).
     assert "Most played episodes today" not in HTML
     assert "can't stop listening" not in HTML
 

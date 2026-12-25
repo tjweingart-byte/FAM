@@ -156,7 +156,7 @@ MISSED_QUIET = 3 * 86400
 #: screen's three samples are the top of this same ranking.
 MOST_PLAYED_WINDOW = 24 * 3600
 
-#: **Explore's numbered lists** (§998, the owner's screen reorganization):
+#: **Explore's numbered lists** (§999, the owner's screen reorganization):
 #: how far back a listen counts, and how many places are numbered. The one
 #: window for all three - Most Played, friends, a category - and never wider
 #: than `CROWD_SPAN`, so they read the snapshot every crowd rail shares.
@@ -2425,7 +2425,7 @@ UNSHELVED = ("might_like",)
 
 
 def rails_wanted(rails: Iterable[str] = ()) -> frozenset:
-    """The rails a client asked for, by key (§997). Nothing asked for, or
+    """The rails a client asked for, by key (§998). Nothing asked for, or
     nothing it names being a rail, is every one of them: a page is never
     empty because of a word the server does not know."""
     known = [key for key, _title in SECTIONS]
@@ -6948,7 +6948,7 @@ def heard_tallies(store: EventStore, people: Optional[Iterable[str]] = None,
 def heard_as_kept(tallies: dict[str, _Tally], episodes: Iterable[dict],
                   played_as: dict[str, str]) -> dict[str, _Tally]:
     """`tallies` with each listen under the question of the episode that was
-    really played (§998).
+    really played (§999).
 
     A search close enough to a kept question is answered by that question's
     episode, and its play is recorded in the words that were searched. Those
@@ -6971,7 +6971,7 @@ def heard_as_kept(tallies: dict[str, _Tally], episodes: Iterable[dict],
 
 
 def rank_heard(tallies: dict[str, _Tally], episodes: Iterable[dict]) -> list[dict]:
-    """The kept episodes somebody heard, most heard first (§998): Explore's
+    """The kept episodes somebody heard, most heard first (§999): Explore's
     numbered lists, before they are cut to ten.
 
     `episodes` are the shelf's rows (`app._file_shelf`: `query`, `title`,
@@ -8054,7 +8054,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                rails: Iterable[str] = ()) -> dict:
     """The whole myFAM page for one listener.
 
-    `rails` names the rails the app asking draws (§997); empty is all of
+    `rails` names the rails the app asking draws (§998); empty is all of
     them, which is what every app before it is sent. A rail nobody will see
     chooses nothing: `missed` fills before Made for you, so leaving it to
     choose and dropping it afterwards would take Made for you's best tiles

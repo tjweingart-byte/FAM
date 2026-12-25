@@ -472,7 +472,7 @@ struct HistoryView: View {
 
     private func row(_ item: HistoryItem, at index: Int) -> some View {
         let title = (item.title ?? "").isEmpty ? item.query : (item.title ?? "")
-        // Unfinished (§997): how much is left, first and in copper.
+        // Unfinished (§998): how much is left, first and in copper.
         let left: Double? = item.left
         let lead: String = left.map { clock($0) + " LEFT" } ?? (FAMAPI.minutes(item.minutes) + " MIN")
         var meta = " \u{00B7} " + Self.when(item.at)
