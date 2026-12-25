@@ -510,17 +510,24 @@ def main() -> int:
                 { query: 'half heard', title: 'Half heard', minutes: 3, surface: 'myfam',
                   at: Date.now() / 1000 - 60, seconds: 60, duration: 100, episode: 'k@1', context: '' },
                 { query: 'all heard', title: 'All heard', minutes: 3, surface: 'myfam',
-                  at: Date.now() / 1000 - 90, seconds: 0, duration: 0, episode: 'k@2', context: '' }];
+                  at: Date.now() / 1000 - 90, seconds: 0, duration: 0, episode: 'k@2', context: '' },
+                { query: 'begun in explore', title: 'Begun in Explore', minutes: 3, surface: 'explore',
+                  at: Date.now() / 1000 - 95, seconds: 30, duration: 90, episode: 'k@3', context: '' }];
                 renderHistory(); }""")
             page.wait_for_timeout(200)
             rows = page.eval_on_selector_all("#histBody .sv-row",
                 "e => e.map(x => [x.querySelector('.sv-meta').textContent, x.querySelectorAll('.hist-bar').length])")
             assert rows[0][0].startswith("0:40 LEFT") and rows[0][1] == 1, rows
             assert rows[1][0].startswith("3 MIN") and rows[1][1] == 0, rows
-            seek = page.evaluate("""() => { var real = generate, got = []; generate = function(){ got.push(pendingResumeSeek); };
-                try { playHistory(0); playHistory(1); } finally { generate = real; }
-                pendingResumeSeek = null; return got; }""")
-            assert seek == [{"query": "half heard", "minutes": 3, "at": 60}, None], seek
+            assert rows[2][0].startswith("1:00 LEFT") and rows[2][0].endswith("Explore & more"), rows
+            seek = page.evaluate("""() => { var real = generate, got = []; generate = function(key){ got.push(pendingResumeSeek);
+                  replays.push([!!TOPICS[key].cachedOnly, historySurface(TOPICS[key])]); }, replays = [];
+                try { playHistory(0); playHistory(1); playHistory(2); } finally { generate = real; }
+                pendingResumeSeek = null; return { got: got, replays: replays }; }""")
+            assert seek["got"] == [{"query": "half heard", "minutes": 3, "at": 60}, None,
+                                   {"query": "begun in explore", "minutes": 3, "at": 30}], seek
+            # One begun in Explore stays a replay, and is not written down (§1003).
+            assert seek["replays"] == [[False, "myfam"], [False, "myfam"], [True, ""]], seek
             page.evaluate("goBack()")
             page.wait_for_timeout(300)
 

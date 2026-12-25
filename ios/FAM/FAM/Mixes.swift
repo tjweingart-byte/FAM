@@ -122,6 +122,7 @@ final class MixesModel: ObservableObject {
         mostPlayedAt = nil
         exploreRestored = false
         shelf?.forgetRow(OfflineShelf.exploreFile)
+        explorePage = nil
         categoryState = CategoryState()
         rails = LiveRailsHold()
         playfamTab = .mixes
@@ -194,6 +195,7 @@ final class MixesModel: ObservableObject {
     /// or the kept copy, while the read is out. With nothing fresh drawn
     /// yet the read asks again by itself (`FirstLoad`).
     func load() async {
+        let asker = resets
         exploreAsk += 1
         restoreMostPlayed()
         Task { await loadCategories() }
@@ -206,6 +208,8 @@ final class MixesModel: ObservableObject {
         } catch {
             // Left before it answered: the next arrival asks again.
             if Task.isCancelled { return }
+            // Asked for the account before a sign-out: not this one's failure.
+            guard asker == resets else { return }
             // With the playlists as last seen on screen they stay, and the
             // line above them says they are not today's.
             if fromKept && !mixes.isEmpty {
@@ -230,8 +234,12 @@ final class MixesModel: ObservableObject {
 
     /// One read of the playlists, kept for the next cold open.
     private func read() async throws {
+        let asker = resets
         let asked = shelf?.account ?? 0
         let (found, data) = try await api.mixesKeeping()
+        // Another account's, asked for before a sign-out: these names are on
+        // the first screen, so they are never drawn for the next (§1004).
+        guard asker == resets else { return }
         mixes = found
         state = .ready
         fromKept = false
@@ -246,7 +254,7 @@ final class MixesModel: ObservableObject {
     }
 
     // Warmed at launch, before the tab is ever shown (a faster start):
-    // the playlists, the categories and Explore's All, each asked at once
+    // the playlists, the categories and Most Played, each asked at once
     // beside DailyFAM's feed (`AppModel.warmBehindFeed`). This reverses
     // "one request after the other - never beside anything else" (§782;
     // the owner, 12.5: yes to asking all tabs at once): a stalled server
@@ -255,10 +263,12 @@ final class MixesModel: ObservableObject {
 
     /// The playlists, asked once; true when they were answered.
     func warmPlaylists() async -> Bool {
+        let asker = resets
         do {
             try await read()
-            return true
+            return asker == resets
         } catch {
+            guard asker == resets else { return false }
             // dailyFAM draws them too (§998): nothing to show says so
             // rather than loading for good.
             if !Task.isCancelled && state == .loading { state = .failed }
@@ -290,6 +300,22 @@ final class MixesModel: ObservableObject {
         return true
     }
 
+    /// The list Explore last drew, and which it was: turning to Playlists
+    /// takes the panel down, and turning back draws it at once (§1004). Not
+    /// published: only the panel reads it, as it opens. Never older than
+    /// Most Played's own kept copy may be.
+    private var explorePage: (list: String, page: ExploreList, at: Date)?
+
+    func holdExplore(_ page: ExploreList, as list: String) {
+        explorePage = (list: list, page: page, at: Date())
+    }
+
+    func heldExplore(_ list: String) -> ExploreList? {
+        guard let held = explorePage, held.list == list,
+              Date().timeIntervalSince(held.at) < Self.exploreKeptFor else { return nil }
+        return held.page
+    }
+
     /// Counts `reset`s: an answer asked for before one (another account's,
     /// screened for them) is never kept for whoever comes after (§740).
     private(set) var resets = 0
@@ -297,6 +323,7 @@ final class MixesModel: ObservableObject {
     /// A block or a report changes what Explore may show (§740): no page
     /// screened before it is drawn again.
     func forgetMostPlayed() {
+        explorePage = nil
         mostPlayed = nil
         mostPlayedAt = nil
         // The device's copy too (§782), and it is not looked for again.

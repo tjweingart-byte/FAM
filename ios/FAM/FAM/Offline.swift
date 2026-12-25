@@ -253,7 +253,7 @@ final class OfflineShelf {
         try? Data(contentsOf: folder.appendingPathComponent(name))
     }
 
-    /// When a kept row was last written (§782): Explore's All is never
+    /// When a kept row was last written (§782): Most Played is never
     /// drawn past `MixesModel.exploreKeptFor`, on the next launch either.
     func rememberedRowDate(_ name: String) -> Date? {
         let url = folder.appendingPathComponent(name)

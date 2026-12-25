@@ -17988,6 +17988,10 @@ async def progress_write(req: ProgressRequest, request: Request) -> dict:
     kept = SAVED.note_progress(_listener(request), req.query, req.minutes,
                                req.seconds, title=req.title, context=req.context,
                                duration=req.duration, episode=req.episode)
+    if kept and req.episode:
+        # A place is only worth keeping with its episode (§1003): a history
+        # row holds one two weeks, and a play from Explore writes none.
+        await asyncio.to_thread(_pin_heard, req.episode)
     # Whether this listen has now been *heard* (§433): the crowd and friends
     # rows count only those, held to the clock of the play the server served.
     await asyncio.to_thread(EVENTS.note_progress, _listener(request), req.query,
@@ -18105,6 +18109,15 @@ async def history_read(request: Request,
             # The episode they left is not kept: what plays now is another,
             # and a place in this one is no place in that (§998, §1001).
             item["seconds"] = item["duration"] = 0.0
+    if not surface:
+        # Begun in Explore and not finished (§1003): offered back while its
+        # episode is kept, and gone once it is heard. Under All only, as
+        # what was heard from a share is.
+        items += [row for row in SAVED.left_unlisted(user)
+                  if SCRIPT_CACHE is not None
+                  and SCRIPT_CACHE.resolve_episode(row["episode"])
+                  and not _episode_removed(user, row["query"], row["minutes"])]
+        items.sort(key=lambda row: row["at"], reverse=True)
     return {"items": items,
             "surfaces": list(saved_mod.HISTORY_SURFACES),
             "days": saved_mod.HISTORY_SECONDS // 86400}

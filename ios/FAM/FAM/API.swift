@@ -3471,11 +3471,6 @@ struct CategoryNode: Decodable, Identifiable, Hashable {
     let id: String
     let label: String
     let facet: String?
-    let path: [String]?
-    /// On `mine` only (§550): the names of the level below, and how many
-    /// episodes were made in it today. Nil in `all`.
-    let children: [String]?
-    let today: Int?
 }
 
 /// `GET /api/explore/ranked` (§999): the ten most heard this week, each

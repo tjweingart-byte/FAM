@@ -19,8 +19,8 @@ listening to, Most played episodes today, What you missed last week.
 
 **Where they went:**
 - An episode you did not finish carries on from where you left it, under
-  **Recently listened** in yourFAM. Not one played from Explore: what is
-  heard there has never been written to that list.
+  **Recently listened** in yourFAM. That includes one started in Explore,
+  which leaves the list once you finish it.
 - What your friends hear, and what is played most, are lists in Explore.
 - What you missed last week has no new home.
 

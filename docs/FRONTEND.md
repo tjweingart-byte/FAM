@@ -355,11 +355,11 @@ places and are listed only where they are central.
 | `location` | Where you are | City / region / country | `/api/preferences`, `/api/places/suggest` | `saveLocation` |
 | `home` | **searchFAM** | Search bar; Length, Voice and Private bubbles; trending searches; the bookshelf (episode library, top left) | `/api/searches/trending`, `/api/spell`, `/api/attach`, `/api/voices`, `/api/voices/choice`, `/api/event`, `/api/audio`, `/api/progress` | `runSearch`, `sendSearch`, `runTrendSearch`, `openVoiceSearch`, `openAttachMenu`, `tapPrivateLock` |
 | `myfamsearch` | The episode library | The A-Z catalogue of others' cached episodes, lettered; typing shows the closest; rows say the day made (`dailyfam-catalogue`) | `/api/myfam/catalog`, `/api/myfam/search` | `openMyFamSearch`, `runMyFamSearch`, `playMyFamSearch` |
-| `myfam` | **dailyFAM** (rails) | Friends' faces (vibes first), the free-month card, Your teams and stocks strip, Pick up where you left off (one row), then the rails | `/api/myfam`, `/api/circle`, `/api/godeeper`, `/api/godeeper/dismiss`, `/api/live/now`, `/api/saved` | `openMyFamTab`, `loadMyFamFeed`, `renderMyFamFeed`, `loadGoDeeper`, `startBankTopic` |
+| `myfam` | **dailyFAM** (rails) | Friends' faces (vibes first), the free-month card, Your playlists (four, §998), Your teams and stocks strip, then Made for you and Trending | `/api/myfam`, `/api/circle`, `/api/mixes`, `/api/live/now`, `/api/saved` | `openMyFamTab`, `loadMyFamFeed`, `renderMyFamFeed`, `startBankTopic` |
 | `matchup` | A game's matchup page (§865) | The two sides, records and the betting line, one play button, season leaders and team stats | `/api/live/matchup` | `openMatchup` |
 | `stock` | A stock's page (§887) | Price and the day's move, a month's closes, the day's range and figures, one play button, "Market data powered by Tiingo." | `/api/live/stock` | `openStock` |
 | `section` | A rail in full | Kept for installed clients; nothing on a rail opens it since §803 | `/api/myfam/section` | `openSection`, `loadSectionPage`, `refreshSection` |
-| `playfam` | **myFAM**: Explore \| Playlists (§691) | Explore: live Sports and Markets rails, category chips, today's stories (Trending first, then most played). Playlists: your playlists, + New playlist, public-playlist search | `/api/categories`, `/api/categories/episodes`, `/api/categories/mine`, `/api/explore/live`, `/api/mixes`, `/api/topics`, `/api/mixes/sample`, `/api/mixes/public`, `/api/mixes/fresh` | `openPlayFAM`, `showPlayfamTab`, `loadMyCategories`, `loadCategoryEpisodes`, `loadLiveRails`, `loadMixes`, `renderMixList`, `openDailySearch` |
+| `playfam` | **myFAM**: Playlists \| Explore (§1000) | Playlists: live Sports and Markets rails, your playlists, + New playlist, public-playlist search. Explore: one dropdown (Most Played, What your friends are listening to, every category), its first ten numbered | `/api/categories`, `/api/categories/episodes`, `/api/explore/ranked`, `/api/categories/mine`, `/api/explore/live`, `/api/mixes`, `/api/topics`, `/api/mixes/sample`, `/api/mixes/public`, `/api/mixes/fresh` | `openPlayFAM`, `showPlayfamTab`, `loadMyCategories`, `loadCategoryEpisodes`, `loadLiveRails`, `loadMixes`, `renderMixList`, `openDailySearch` |
 | `livesearch` | Search teams / stock prices (§731) | Opened beside Explore's Sports and Markets headings | `/api/teams/search`, `/api/markets/search`, `/api/follow` | `runLiveSearch`, `setLiveFollow` |
 | `mixdetail` | One playlist | Its topics in order (drag to reorder), public/private, share, invite, play | `/api/mixes/<id>` (PATCH, DELETE), `/api/mixes/<id>/share`, `/api/mixes/<id>/invite` | `openMix`, `renderMixBody`, `moveMixTopic`, `playMix` |
 | `addtopics` | Add topics (the 11.7 packet) | Search and (+): a topic is in the playlist at once; anything typed is a topic, named short by the server (`topic_title.py`) | `/api/topics`, `/api/mixes/<id>` | `openAddTopics`, `renderAddTopics`, `addTypedTopicToMix` |
@@ -883,9 +883,10 @@ normal opening sentence meets it on the first chunk.
   - The free-month card (`#freeMonthCard`, `free-month`).
   - **Your teams and stocks**: the followed games and prices as cards
     (`teamStripHTML`), refreshed from memory with `/api/live/now`.
-  - **Pick up where you left off** (`/api/godeeper`, `#goDeeperBlock`): one
-    row that scrolls sideways, at most four cards (§833, `pick-up-rail`). Not
-    drawn until something exists to pick up.
+  - **Your playlists** (`#homeMixes`, §998, `home-playlists`): the four most
+    played in 30 days, filled from the newest made. A tile opens its playlist
+    and never plays it. Pick up where you left off is gone from here: an
+    unfinished episode carries on from Recently listened (`pick-up-rail`).
 - **A card is the episode's picture, its whole title and one hook line**
   (`seedHook`; `card-hook-startup`).
   - A `ready` mark shows when the episode is already written.
@@ -912,27 +913,25 @@ normal opening sentence meets it on the first chunk.
 
 ---
 
-## 10. The myFAM screen: Explore | Playlists (code: `playfam`; §691)
+## 10. The myFAM screen: Playlists | Explore (code: `playfam`; §1000)
 
-`openPlayFAM(tab)` shows the screen and picks a tab with `showPlayfamTab`:
-**Explore** first, or **Playlists** when called with `"mixes"` or when a new
-playlist is ready (the `[data-mix-dot]` badge). The ids keep the old names
+`openPlayFAM()` shows the screen, always on **Playlists**; `showPlayfamTab`
+turns to **Explore**, as a swipe does. The ids keep the old names
 (`#pfTabCats`, `#pfTabMixes`, `#catPanel`, `#mixesPane`).
 
-### 10.1 Explore (`explore-live-rails`, `your-categories`)
+### 10.1 Explore, and the live rails (`explore-live-rails`, `your-categories`)
 
-- **Live rails** (`#liveRails`, §726): Sports above Markets, each the
+- **Live rails** (`#liveRails`, §726), on top of Playlists since §1000: Sports above Markets, each the
   listener's followed teams or stocks first, then popular ones, each with
   its own + to follow (`setLiveFollow` → `/api/follow`). Drawn from
   `/api/explore/live`; hidden when neither holds anything. Finals are drawn
   too (§803). A search beside each heading opens `screen-livesearch`.
-- **Category chips** (`#catChips`): All, the ones the listener follows
-  (starred), the facets, and More to find any category in the tree.
-  Picking one filters the page in place (`#catPanel`); there is no separate
-  category page.
-- **The cards** ("All"): the Trending edition's stories first, then today's
-  most played; one category's after a chip is picked
-  (`/api/categories/episodes`). **Cached episodes only**; a category plays in
+- **One dropdown** (`#explorePick`): Most Played, What your friends are
+  listening to, then every category. Picking one draws its list in place
+  (`#catPanel`); there is no separate category page.
+- **The cards**: most heard over seven days (`ranked-lists`), the first ten
+  numbered (`/api/explore/ranked`, `/api/categories/episodes`).
+  **Cached episodes only**; a category plays in
   the player (`explore-reel`).
 
 ### 10.2 Playlists (code: mixes)
