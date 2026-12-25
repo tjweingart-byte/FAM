@@ -2734,10 +2734,11 @@ class Settings:
     # chunks of about 28 words, but any wait before the first word is taken
     # for the listener running out, and most sentences go alone. `joined` is
     # the same chunks with that clock put right. `thought` is a section at a
-    # time, 200-350 characters, sized to the audio in hand. An unknown value
-    # is `sentence`. **`sentence` until the owner has compared them by ear.**
+    # time, 200-350 characters, sized to the audio in hand. `thought` since
+    # the owner compared them by ear (§1002, 2026-12-24); unset or unknown is
+    # `thought`, and `sentence` is the way back.
     voice_chunking: str = field(
-        default_factory=lambda: (lambda v: v if v in ("joined", "thought") else "sentence")(
+        default_factory=lambda: (lambda v: v if v in ("sentence", "joined") else "thought")(
             os.environ.get("VOICE_CHUNKING", "").strip().lower()))
     # Only speakable text reaches the voice (§974, Packet 1 of the voice
     # quality plan): a section label the writer typed ("The angle.") is

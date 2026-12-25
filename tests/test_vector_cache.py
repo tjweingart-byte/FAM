@@ -236,7 +236,9 @@ def test_a_second_listener_phrased_it_differently_and_still_paid_nothing(near_ma
     assert second.match_score >= settings.cache_vector_threshold
     assert gen.calls == spent, "the second listener spent a model call"
     assert second.script == first.script
-    assert audio_second == audio_first
+    # The same words; a thought is sized to the audio in hand (§1002), so the
+    # gaps between takes may fall in other places.
+    assert audio_second == pytest.approx(audio_first, rel=0.01)
 
 
 def test_explore_never_gets_handed_a_neighbour(near_matching):

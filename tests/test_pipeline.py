@@ -575,7 +575,8 @@ def _episode(delay, minutes=2):
 @pytest.mark.parametrize("delay", [0.0, 1.0, 3.0])
 def test_duration_holds_whatever_the_research_latency(delay):
     stats, _ = _episode(delay)
-    assert abs(stats.audio_seconds - 120) <= 3.0
+    # Within one sentence: a take is fitted at one speed (§1002).
+    assert abs(stats.audio_seconds - 120) <= 3.5
 
 
 

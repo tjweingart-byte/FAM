@@ -66,7 +66,7 @@ def _pace(seconds_of_audio: float = 0.0) -> PaceController:
 def test_the_probe_measures_audio_made_against_wall_clock():
     """Headroom is what the listener has left to play, and it must be read
     live - a value captured when the last chunk finished is already stale."""
-    stats = GenerationStats()
+    stats = GenerationStats(first_audio_at=0.01)
     empty = PodcastPipeline._headroom_probe(_pace(0.0), stats)()
     full = PodcastPipeline._headroom_probe(_pace(60.0), stats)()
     assert full - empty == pytest.approx(60.0, abs=0.5), (
@@ -77,7 +77,8 @@ def test_the_probe_falls_as_wall_clock_passes():
     """Nothing new synthesised means the listener is catching up."""
     import time
 
-    probe = PodcastPipeline._headroom_probe(_pace(10.0), GenerationStats())
+    probe = PodcastPipeline._headroom_probe(
+        _pace(10.0), GenerationStats(first_audio_at=0.01))
     before = probe()
     time.sleep(0.05)
     assert probe() < before

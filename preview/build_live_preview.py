@@ -2745,7 +2745,7 @@ __FOLLOW_JS__
         return silence(mins * 60, cached);
       });
     }
-    if (path === "/api/progress") return json(writeProgress(qs.get("q") || ""));
+    if (path === "/api/progress" && method !== "POST") return json(writeProgress(qs.get("q") || ""));
     if (STATIC_SET[path] && path !== "/api/attach") return Promise.resolve(json(FIXTURES[path]));
     if (path === "/api/attach") {
       if (method === "DELETE") return Promise.resolve(json({ ok: true }));

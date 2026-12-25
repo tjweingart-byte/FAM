@@ -1110,9 +1110,14 @@ class PodcastPipeline:
         # The section's pause is time spent too (§931): the chunk must fit
         # in what is left after it, or the pause buys an overrun.
         pause = self._pause_before(chunk.starts_section, stats)
-        fit = fit_to_budget(chunk.parts, pace.remaining_seconds - pause,
-                            self._real_wpm(wpm, stats),
-                            SENTENCE_GAP, OVERRUN_GRACE)
+        # A thought is one clip with one gap after it (§1002). A gap counted
+        # for each of its sentences dropped a last one that had six seconds
+        # to spare: the planned rate is what fills the time exactly, so any
+        # extra was over it.
+        each, once = ((0.0, SENTENCE_GAP) if settings.voice_chunking == "thought"
+                      else (SENTENCE_GAP, 0.0))
+        fit = fit_to_budget(chunk.parts, pace.remaining_seconds - pause - once,
+                            self._real_wpm(wpm, stats), each, OVERRUN_GRACE)
         if fit.truncated:
             _note_cut_at_length(stats, fit.spoken or stats.script, fit.remainder)
             stats.truncated = True
