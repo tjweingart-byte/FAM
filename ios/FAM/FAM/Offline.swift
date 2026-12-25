@@ -188,7 +188,7 @@ final class OfflineShelf {
         }
     }
 
-    /// Another late part of the page, kept as last drawn (Pick up, the
+    /// Another late part of the page, kept as last drawn (the
     /// faces row: `rememberLateRow`, §641) - cleared with everything else.
     func rememberRow(_ data: Data, as name: String) {
         let url = folder.appendingPathComponent(name)
@@ -243,10 +243,10 @@ final class OfflineShelf {
     static let mixesFile = "last-mixes.json"
     static let profileFile = "last-profile.json"
     static func statsFile(_ period: String) -> String { "last-stats-\(period).json" }
-    /// Explore's All and the category chips' tree as last answered (§782):
+    /// Explore's Most Played and the categories as last answered (§782):
     /// in the shelf's folder like the rest, so `clear()` empties them at
     /// sign-out with everything else.
-    static let exploreFile = "last-explore.json"
+    static let exploreFile = "last-ranked.json"
     static let categoriesFile = "last-categories.json"
 
     func rememberedRow(_ name: String) -> Data? {

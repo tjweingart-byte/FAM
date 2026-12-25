@@ -42,7 +42,7 @@ ENGINE = DebugEngine()
 @pytest.fixture(autouse=True)
 def a_sentence_at_a_time(monkeypatch):
     """The two paths are compared cut the way legacy cuts. Production sends a
-    thought at a time since §998: `test_voice_chunking_975` holds that one."""
+    thought at a time since §1002: `test_voice_chunking_975` holds that one."""
     monkeypatch.setattr(pipeline_module, "settings", dataclasses.replace(
         pipeline_module.settings, voice_chunking="sentence"))
 

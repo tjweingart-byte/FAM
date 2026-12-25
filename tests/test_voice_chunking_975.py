@@ -46,7 +46,7 @@ def test_the_setting_and_its_default(monkeypatch, given, used):
     monkeypatch.setenv("VOICE_CHUNKING", given)
     assert Settings().voice_chunking == used
     monkeypatch.delenv("VOICE_CHUNKING")
-    assert Settings().voice_chunking == "thought"          # §998
+    assert Settings().voice_chunking == "thought"          # §1002
     assert "\nVOICE_CHUNKING=thought\n" in (ROOT / ".env.example").read_text()
 
 
@@ -190,7 +190,7 @@ def test_every_sentence_is_said_once_in_order(monkeypatch, ahead):
 
 
 def test_a_last_sentence_with_time_to_spare_is_said(monkeypatch):
-    """§998: the planned speed is the one that fills the time exactly, so a gap
+    """§1002: the planned speed is the one that fills the time exactly, so a gap
     counted for every sentence of a take put the last one over. It was dropped
     with six seconds to go."""
     from speech_assembly import ThoughtAssembler

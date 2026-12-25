@@ -40,9 +40,9 @@ def test_launch_warms_every_tab_at_once_beside_the_feed():
     warm = _func(app, "private func warmBehindFeed() async {")
     assert "guard listener != nil, stage == .ready else { return }" in warm
     children = re.findall(r"async let (\w+): Void = ", warm)
-    assert len(children) == 10 and len(set(children)) == 10
+    assert len(children) == 11 and len(set(children)) == 11
     for call in ("warmConsent()", "warmPrefs()", "warmVoices()", "warmVocabulary()", "warmInvite()",
-                 "warmPlaylists()", "warmCategories()", "warmExplore()", "warmProfile()", "warmStats()"):
+                 "warmPlaylists()", "warmCategories()", "warmExplore()", "warmLiveRails()", "warmProfile()", "warmStats()"):
         assert "= " + call in warm, call
     # Every child is awaited, and nothing waits or runs in a chain.
     awaited = set(re.findall(r"\w+", " ".join(re.findall(r"_ = await \((.*?)\)", warm))))
@@ -79,7 +79,7 @@ def test_the_warms_keep_their_guards():
                  "warmExplore", "warmProfile", "warmStats"):
         assert "if Task.isCancelled { return }" in _func(app, f"private func {name}() async {{"), name
     mixes = _swift("Mixes.swift")
-    explore = _func(mixes, "func warmExploreAll() async -> Bool {")
+    explore = _func(mixes, "func warmMostPlayed() async -> Bool {")
     assert "let asker = resets" in explore and "asker == resets" in explore
     # The polls still wait on the feed.
     assert "feedDrawn" in _swift("FAMApp.swift")
@@ -92,10 +92,10 @@ def test_every_launch_read_has_the_limit_and_one_re_ask():
     block = _between(api, "static let timedReads: Set<String> = [", "]")
     timed = set(re.findall(r'"([^"]+)"', block))
     for read in ("myfam", "saved", "voices", "consent", "invite", "waitlist/me", "live/now", "health",
-                 "client-status", "godeeper", "circle", "auth/me", "mixes", "categories",
-                 "categories/episodes", "profile", "profile/stats", "preferences", "explore/live"):
+                 "client-status", "circle", "auth/me", "mixes", "categories",
+                 "explore/ranked", "profile", "profile/stats", "preferences", "explore/live"):
         assert read in timed, read
-    assert len(timed) == 25 and "Twenty-five in all." in api
+    assert len(timed) == 24 and "Twenty-four in all." in api
     # Never audio, a search, or one conversation's long poll.
     for never in ("audio", "next", "messages/thread", "captions/live", "search"):
         assert never not in timed
@@ -127,7 +127,7 @@ def test_the_five_first_loads_use_it_only_with_nothing_drawn():
     assert "let first = profile == nil && !profileFirstAsk" in you
     assert "FirstLoad.read(retrying: first) { try await api.myProfileKeeping() }" in you
     panel = _func(_swift("Views/CategoryViews.swift"), "private func load() async {")
-    assert "FirstLoad.read(retrying: page == nil) {" in panel
+    assert "FirstLoad.read(retrying: pageNode != wanted) {" in panel
     rails = _between(_swift("Views/LiveCards.swift"), "struct ExploreLiveRails", "\n}\n")
     load = _func(rails, "private func load() async {")
     assert "let first = page == nil && !failed" in load and "FirstLoad.read(retrying: first)" in load
@@ -145,11 +145,11 @@ def test_a_load_after_a_failure_goes_back_to_loading():
     assert load.index("if Task.isCancelled { return }") < load.index("state = .failed\n")
 
 
-# --- 4: Explore's All is kept on the device ----------------------------------
+# --- 4: Explore's Most Played is kept on the device ----------------------------------
 
-def test_explore_all_is_kept_on_the_shelf_and_leaves_with_the_listener():
+def test_most_played_is_kept_on_the_shelf_and_leaves_with_the_listener():
     shelf = _swift("Offline.swift")
-    assert 'static let exploreFile = "last-explore.json"' in shelf
+    assert 'static let exploreFile = "last-ranked.json"' in shelf
     # In the shelf's folder, so sign-out's `clear()` empties it with the rest.
     clear = _between(shelf, "func clear()", "\n    }\n")
     assert "removeItem(at: dir)" in clear and "account += 1" in clear
@@ -157,25 +157,25 @@ def test_explore_all_is_kept_on_the_shelf_and_leaves_with_the_listener():
         assert helper in shelf, helper
     assert "folder.appendingPathComponent(name)" in _func(shelf, "func forgetRow(_ name: String) {")
     api = _swift("API.swift")
-    keeping = _func(api, "func categoryEpisodesKeeping(_ id: String) async throws -> (CategoryEpisodes, Data) {")
-    assert 'getKeeping("api/v1/categories/episodes"' in keeping
+    keeping = _func(api, "func exploreListKeeping(_ id: String) async throws -> (ExploreList, Data) {")
+    assert 'getKeeping("api/v1/explore/ranked"' in keeping
     mixes = _swift("Mixes.swift")
-    keep = _func(mixes, "func keepExploreAll(_ page: CategoryEpisodes, bytes: Data? = nil, asked: Int = 0) {")
+    keep = _func(mixes, "func keepMostPlayed(_ page: ExploreList, bytes: Data? = nil, asked: Int = 0) {")
     assert "shelf?.rememberRow(bytes, as: OfflineShelf.exploreFile" in keep and "asked: asked" in keep
-    restore = _func(mixes, "func restoreExploreAll() {")
-    assert "guard exploreAll == nil, !exploreRestored" in restore
+    restore = _func(mixes, "func restoreMostPlayed() {")
+    assert "guard mostPlayed == nil, !exploreRestored" in restore
     # Its age is the file's own date, so the six-hour rule still decides.
     assert "shelf.rememberedRowDate(OfflineShelf.exploreFile)" in restore
-    assert "Date().timeIntervalSince(at) < Self.exploreKeptFor" in restore and "exploreAllAt = at" in restore
+    assert "Date().timeIntervalSince(at) < Self.exploreKeptFor" in restore and "mostPlayedAt = at" in restore
     # A block, a report and a sign-out drop the device's copy too.
-    forget = _func(mixes, "func forgetExploreAll() {")
+    forget = _func(mixes, "func forgetMostPlayed() {")
     assert "shelf?.forgetRow(OfflineShelf.exploreFile)" in forget and "exploreRestored = true" in forget
     reset = _func(mixes, "    func reset() {")
-    assert "shelf?.forgetRow(OfflineShelf.exploreFile)" in reset and "exploreAll = nil" in reset
+    assert "shelf?.forgetRow(OfflineShelf.exploreFile)" in reset and "mostPlayed = nil" in reset
     # Read back where it is drawn and where it is warmed.
     panel = _func(_swift("Views/CategoryViews.swift"), "private func load() async {")
-    assert panel.index("mixes.restoreExploreAll()") < panel.index("mixes.keptExploreAll")
-    assert "mixes.restoreExploreAll()" in _func(_swift("AppModel.swift"), "private func warmExplore() async {")
+    assert panel.index("mixes.restoreMostPlayed()") < panel.index("mixes.keptMostPlayed")
+    assert "mixes.restoreMostPlayed()" in _func(_swift("AppModel.swift"), "private func warmExplore() async {")
 
 
 def test_the_categories_tree_is_kept_the_same_way():
@@ -191,7 +191,7 @@ def test_the_categories_tree_is_kept_the_same_way():
 
 def test_the_live_rails_never_say_no_games_before_an_answer():
     rails = _between(_swift("Views/LiveCards.swift"), "struct ExploreLiveRails", "\n}\n")
-    assert "@State private var failed = false" in rails
+    assert "get { mixes.rails.failed }" in rails   # kept across the two pages (§1001)
     quiet = _func(rails, "private func quiet(_ isEmpty: Bool, nothing: String, lost: String) -> String? {")
     assert "if page != nil { return nothing }" in quiet
     assert 'return failed ? lost : "Loading\\u{2026}"' in quiet

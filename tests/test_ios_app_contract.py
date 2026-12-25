@@ -298,8 +298,10 @@ def test_the_players_side_channels_decode_what_the_server_sends():
                    # A shared /s/ link opened in the app (decision 5), and the
                    # bank's tags for Recommended topics (`itemTags`).
                    "SharePayload", "BankTopic", "BankPage",
-                   # DailyFAM: View more, Pick up, the faces row, the library.
-                   "SectionPage", "TileGroup", "PickUpPage", "PickUpThread", "PickUpResume",
+                   # DailyFAM: View more, the faces row, the library.
+                   "SectionPage", "TileGroup",
+                   # Recently listened, with where each was left (§998).
+                   "HistoryPage", "HistoryItem",
                    "SavedPage", "SavedItem", "CirclePage", "CirclePerson", "CircleMe", "Story",
                    # The story editor's layout, its stickers and @tags (§213, §297).
                    "StoryStyle", "StorySticker", "StoryTag",
@@ -317,10 +319,10 @@ def test_the_players_side_channels_decode_what_the_server_sends():
                    # card, Q5's bubbles inside the mix.
                    "MixSignal", "MixSince", "MixSinceSide",
                    # The category chips and panel on the myFAM tab (§500).
-                   "CategoriesPage", "CategoryFacet", "CategoryNode", "CategoryEpisodes",
-                   "CategorySub", "CategoryEpisode",
-                   # Mixes | Categories' list and the morning dot (§550).
-                   "CategoryChild", "FreshMixes",
+                   "CategoriesPage", "CategoryFacet", "CategoryNode", "ExploreList",
+                   "CategoryEpisode",
+                   # The morning dot (§550).
+                   "FreshMixes",
                    # Messages, friends and a friend's profile (§213, §282, §285).
                    "InboxPage", "InboxThread", "ChatMember", "ChatMessage", "ChatSender",
                    "NoticeGroup", "ChatPage", "ChatWith", "SentMessage", "GroupAnswer",
@@ -1036,10 +1038,10 @@ def test_the_tour_has_the_webs_seven_steps_594():
     web = _web_tour()
     swift = _unescape_swift(_swift("Tour.swift"))
     swift = swift[swift.index("static var steps"):swift.index("@Published private(set) var visible")]
-    # Explore | Playlists (§691) is on the iPhone since build 12 (§692): the
-    # two myFAM cards are compared like the rest, Explore first.
+    # Playlists | Explore since §1000: the two myFAM cards are compared like
+    # the rest, Playlists first.
     assert len(re.findall(r'title: "([^"]+)"', web)) == 7
-    assert re.findall(r"target: \.(\w+)Tab, kicker: \"myFAM\"", swift) == ["categories", "mixes"]
+    assert re.findall(r"target: \.(\w+)Tab, kicker: \"myFAM\"", swift) == ["mixes", "categories"]
     for field in ("kicker", "title", "next"):
         mine = re.findall(field + r': "([^"]+)"', swift)
         theirs = re.findall(field + r': "([^"]+)"', web)
@@ -1152,11 +1154,9 @@ def test_the_iphone_catches_up_part_one_651():
     assert "model.nowPlaying.flushCommit()" in app  # the app leaving sends it
     model = (SWIFT / "AppModel.swift").read_text()
     assert "await nowPlaying.flushCommitBeforeSignOut()" in model
-    # Not interested and Pick up's X send their request only when the line goes.
+    # Not interested sends its request only when the line goes.
     ni = model.split("func notInterested(", 1)[1].split("\n    }\n", 1)[0]
     assert "undoLine(" in ni and ni.index("undoLine(") < ni.index('"not_interested"')
-    pick = model.split("func dismissPickUp(", 1)[1].split("\n    }\n", 1)[0]
-    assert "undoLine(" in pick and "loadPickUp" not in pick
     # A tile's save lights on the tap; a read in flight never undoes it.
     save = model.split("func toggleSave(_ tile: Tile)", 1)[1].split("\n    }\n", 1)[0]
     assert save.index("savedTiles.insert(key)") < save.index("try await api.saveTile")
@@ -1223,7 +1223,7 @@ def test_the_iphone_catches_up_part_two_652():
     # Rails arrive out of a blur, six tiles at most; Refresh deals.
     assert "blur: 2, duration: Motion.Dur.arrive" in motion
     daily = (views / "DailyView.swift").read_text()
-    assert "RollingText(" in daily and ".transition(.foldAway)" in daily
+    assert ".foldAway" in daily  # Not interested; Pick up's went with it (§998)
     assert "dx: round > 1 ? 24 : 0" in daily
     # Voice search grows from the mic, a ripple per word.
     voice = (SWIFT / "VoiceSearch.swift").read_text()

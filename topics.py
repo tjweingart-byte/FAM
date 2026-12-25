@@ -156,6 +156,13 @@ MISSED_QUIET = 3 * 86400
 #: screen's three samples are the top of this same ranking.
 MOST_PLAYED_WINDOW = 24 * 3600
 
+#: **Explore's numbered lists** (§999, the owner's screen reorganization):
+#: how far back a listen counts, and how many places are numbered. The one
+#: window for all three - Most Played, friends, a category - and never wider
+#: than `CROWD_SPAN`, so they read the snapshot every crowd rail shares.
+RANKED_WINDOW = 7 * 86400
+RANKED_PLACES = 10
+
 #: **The crowd's listens are read once and shared** (§548). Every crowd rail
 #: - Most played (24 h), What you missed (3-7 days), the friends rail and the
 #: friends' faces (14 days) - is a window over the same plays and heard
@@ -177,7 +184,7 @@ CROWD_CHECK_SECONDS = 1.0
 #: How far back the snapshot reads: the widest crowd window. A read reaching
 #: further back than this (a tool, a test with an old clock) goes straight
 #: to the database, as every read used to.
-CROWD_SPAN = max(FRIENDS_WINDOW, MISSED_WINDOW, MOST_PLAYED_WINDOW)
+CROWD_SPAN = max(FRIENDS_WINDOW, MISSED_WINDOW, MOST_PLAYED_WINDOW, RANKED_WINDOW)
 
 _CROWD_LOCK = threading.Lock()
 #: database path -> how many crowd-changing writes this process has made.
@@ -2415,6 +2422,16 @@ SECTIONS = (
 #: and tested, so putting it back is a one-line change to SECTIONS rather
 #: than a rebuild.
 UNSHELVED = ("might_like",)
+
+
+def rails_wanted(rails: Iterable[str] = ()) -> frozenset:
+    """The rails a client asked for, by key (§998). Nothing asked for, or
+    nothing it names being a rail, is every one of them: a page is never
+    empty because of a word the server does not know."""
+    known = [key for key, _title in SECTIONS]
+    asked = {str(r).strip() for r in rails or ()}
+    return frozenset([k for k in known if k in asked] or known)
+
 
 #: How much each kind of interaction says about taste. Finishing an episode is
 #: the strongest signal there is; a skip is real evidence in the other
@@ -6914,6 +6931,84 @@ def rank_most_played(
     return [topic for topic, _entry in rows]
 
 
+def heard_tallies(store: EventStore, people: Optional[Iterable[str]] = None,
+                  now: Optional[float] = None) -> dict[str, _Tally]:
+    """Every episode heard in the last `RANKED_WINDOW`, by its normalised
+    question: who heard it, and how many times (`rule:heard-not-tapped`).
+    `people` keeps only those listeners; None is everybody."""
+    now = time.time() if now is None else now
+    since = now - RANKED_WINDOW
+    rows = store.listens_between(since, now + 1)
+    if people is not None:
+        people = {p for p in people if p}
+        rows = [r for r in rows if r[0] in people]
+    return _tally_listens(rows, known_topics(now), store.heard_since(since))
+
+
+def heard_as_kept(tallies: dict[str, _Tally], episodes: Iterable[dict],
+                  played_as: dict[str, str]) -> dict[str, _Tally]:
+    """`tallies` with each listen under the question of the episode that was
+    really played (§999).
+
+    A search close enough to a kept question is answered by that question's
+    episode, and its play is recorded in the words that were searched. Those
+    words have no episode of their own, so the listen counted for nothing.
+    `played_as` is `saved.SavedStore.played_as` by cache key. Only words with
+    no kept episode are moved, and somebody who heard it both ways is still
+    one listener."""
+    norms = {row["key"]: _norm_question(row.get("query") or "") for row in episodes}
+    held = set(norms.values())
+    out = dict(tallies)
+    for words, key in played_as.items():
+        norm, kept = _norm_question(words), norms.get(key)
+        if norm in held or norm not in out or not kept:
+            continue
+        moved, there = out.pop(norm), out.get(kept)
+        out[kept] = moved if there is None else _Tally(
+            there.query, there.listens + moved.listens, there.users | moved.users,
+            max(there.last, moved.last), {**moved.ids, **there.ids})
+    return out
+
+
+def rank_heard(tallies: dict[str, _Tally], episodes: Iterable[dict]) -> list[dict]:
+    """The kept episodes somebody heard, most heard first (§999): Explore's
+    numbered lists, before they are cut to ten.
+
+    `episodes` are the shelf's rows (`app._file_shelf`: `query`, `title`,
+    `created`, `plays`, `current`), so what is ranked is what can be played,
+    at whatever length it was made.
+
+    Ordered by **how many people** heard it - one listener is one, however
+    often they replay it - then by total listens, then the newer story. An
+    episode is its question, so two lengths of one are one place (the copy a
+    new request would still be served, then the more played), and so are two
+    questions whose episodes carry the same title. **Nothing nobody heard is
+    here**: a short week is a short list. The same for everybody: what a
+    listener has already heard keeps its place."""
+    copies: dict[str, dict] = {}
+    best = lambda r: (bool(r.get("current")), r.get("plays") or 0,  # noqa: E731
+                      r.get("created") or 0.0)
+    for row in episodes:
+        norm = _norm_question(row.get("query") or "")
+        if norm not in tallies:
+            continue
+        if norm not in copies or best(row) > best(copies[norm]):
+            copies[norm] = row
+
+    def place(norm: str) -> tuple:
+        entry = tallies[norm]
+        return (-len(entry.users), -entry.listens,
+                -(copies[norm].get("created") or 0.0), norm)
+    out, titles = [], set()
+    for norm in sorted(copies, key=place):
+        title = (copies[norm].get("title") or "").casefold()
+        if title and title in titles:
+            continue
+        titles.add(title)
+        out.append(copies[norm])
+    return out
+
+
 def _ready_set(topics: Iterable[Topic], written=None) -> set[str]:
     """Which of these already have a script. Empty when nobody asked.
 
@@ -7955,8 +8050,15 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                authored: Iterable[dict] = (), shelves: bool = False,
                passed: Iterable[str] = (),
                own_tiles: Optional[list] = None,
-               skipped: Iterable[str] = ()) -> dict:
+               skipped: Iterable[str] = (),
+               rails: Iterable[str] = ()) -> dict:
     """The whole myFAM page for one listener.
+
+    `rails` names the rails the app asking draws (§998); empty is all of
+    them, which is what every app before it is sent. A rail nobody will see
+    chooses nothing: `missed` fills before Made for you, so leaving it to
+    choose and dropping it afterwards would take Made for you's best tiles
+    off the page altogether.
 
     `passed` is what Made for you showed on an earlier day and they never
     played (`EventStore.passed_over`, §747): it is not offered there again,
@@ -8232,7 +8334,11 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         # ranking above keeps the cap, so a second interest keeps its place.
         return chosen(topic) or topic.id in kin_ids
 
+    wanted = rails_wanted(rails)
     for key in FILL_ORDER:
+        if key not in wanted and key not in UNSHELVED:
+            picked[key] = []
+            continue
         # Nothing they have already played, in any section. The feed's job is
         # to hand them the next episode; the crowd rows stay globally *ranked*,
         # they just stop offering back the one they finished this morning.
@@ -8446,7 +8552,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             # place of a sentence (10.1 #2).
             **({"has_circle": bool(circle)} if key == "followers" else {}),
         }
-        for key, title in SECTIONS
+        for key, title in SECTIONS if key in wanted
     ]
     # What ordered the first rail, said out loud. `"taste"` means this
     # listener's own behaviour and interests; `"startup"` means the prior, and

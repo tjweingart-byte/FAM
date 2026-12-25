@@ -810,7 +810,7 @@
             <div class="hm-phone-col">
               <button type="button" class="hm-round hm-narrow hm-phone-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
               <div class="hm-phone">
-                <img id="hmScreenShot" src="/landing/home/dailyfam.jpg" alt="DailyFAM: friends’ stories, Pick up where you left off, and Made for you" width="780" height="1688">
+                <img id="hmScreenShot" src="/landing/home/dailyfam.jpg" alt="DailyFAM: friends’ stories, Your playlists, followed stocks, and Made for you" width="780" height="1688">
                 <span class="hm-dot" aria-hidden="true"></span>
                 <span class="hm-mark" id="hmMark" aria-hidden="true"></span>
               </div>
@@ -846,8 +846,8 @@
 
       <!-- Playlists, as Option 2 of the owner's five (12.7, §801): the real
            Playlists screen on a phone, the promise beside it, and "+ Name a
-           playlist" as the way in. The picture is mixes.jpg with Locking in
-           cut out (playlists.jpg); mixes.jpg itself stays for the tabs above. -->
+           playlist" as the way in. The picture is the owner's screenshot with
+           Locking in cut out (tools/landing/stills/mixes.jpg). -->
       <section class="hm-band hm-grey" id="hmMixes">
         <div class="hm-in hm-pl">
           <div class="hm-pl-copy">
@@ -1339,35 +1339,35 @@
   var HOME_SCREENS = [
     { name: "DailyFAM", where: "First tab: dailyFAM", mark: [12.3, 95.3], crop: "50% 78%", shot: "dailyfam", h: 1688,
       head: "A page that refreshes all day long",
-      alt: "DailyFAM: friends’ stories, Pick up where you left off, and Made for you",
+      alt: "DailyFAM: friends’ stories, Your playlists, followed stocks, and Made for you",
       c: [["L", "Friends’ stories", "What your friends posted, first on the page", 195, 107, 360, 100],
-          ["L", "Pick up where you left off", "Unfinished episodes, and where to go deeper", 195, 291, 360, 256],
-          ["L", "Made for you", "From what you love to hear about", 115, 591, 200, 52],
-          ["R", "Search", "Browse what other people have played", 335, 31, 36, 36],
-          ["R", "Play all", "A whole row, back to back", 324, 600, 96, 26],
-          ["R", "Save for later", "The bookmark on any card", 113, 650, 26, 26]] },
-    // Retaken from the app in §734 (the owner: "Update the website demo
-    // with all the new updates"): Sports and Markets above the chips. The
-    // callouts are placed on this picture; retaking it with games on the
-    // Sports rail (a BALLDONTLIE key) moves everything below it down.
+          ["L", "Your playlists", "The four you play most", 195, 375, 360, 323],
+          ["L", "Made for you", "From what you love to hear about", 105, 705, 184, 52],
+          ["R", "Search friends", "Find the people you know", 335, 31, 36, 36],
+          ["R", "See all playlists", "The rest of them, one tap away", 325, 188, 102, 28],
+          ["R", "Play all", "A whole row, back to back", 325, 716, 97, 27]] },
+    // Retaken from the app in §1001, after the owner's screen
+    // reorganization: a dropdown of numbered lists. The callouts of this and
+    // the next are placed on their pictures; retaking Playlists with games
+    // on the Sports rail (a BALLDONTLIE key) moves what is below it down.
     { name: "Explore", where: "Second tab: myFAM, under Explore", mark: [33.3, 95.4], crop: "0% 30%", shot: "explore", h: 1688,
-      head: "Live scores, prices and today’s stories",
-      alt: "myFAM’s Explore tab: the Sports and Markets rails with followed stocks, then category chips over today’s stories, each with play and Add to playlist",
-      c: [["L", "Sports", "Your teams’ games and scores, live", 115, 146, 210, 80],
-          ["L", "Markets", "The stocks you follow first, then what’s moving", 195, 262, 360, 170],
-          ["L", "Category chips", "Today’s stories by category", 199, 398, 362, 34],
-          ["R", "Search", "Find any team or stock and follow it", 354, 128, 36, 36],
-          ["R", "Following", "A check on what you follow; tap again to stop", 179, 325, 26, 26],
-          ["R", "Add to playlist", "Send a story’s topic to one of your playlists", 285, 564, 144, 40]] },
-    { name: "Playlists", where: "Second tab: myFAM, under Playlists", mark: [30.9, 92.7], crop: "0% 24%", shot: "mixes", h: 1696,
+      head: "The ten most played this week, numbered",
+      alt: "myFAM’s Explore page: a dropdown set to Most Played over numbered stories, each with play and Add to playlist",
+      c: [["L", "Choose a list", "Most played, your friends’, or any category", 195, 137, 356, 52],
+          ["L", "The top ten", "Ranked by how many people listened", 41, 206, 30, 32],
+          ["L", "Play", "That one story, now", 55, 314, 46, 46],
+          ["R", "Explore", "Tap here, or swipe from your playlists", 284, 76, 176, 44],
+          ["R", "When it was made", "So you know how fresh it is", 339, 207, 42, 16],
+          ["R", "Add to playlist", "Send a story’s topic to one of your playlists", 285, 314, 146, 46]] },
+    { name: "Playlists", where: "Second tab: myFAM, under Playlists", mark: [33.3, 95.4], crop: "0% 24%", shot: "myfam", h: 1688,
       head: "Your topics, played back to back in one tap",
-      alt: "myFAM’s Playlists tab: three playlists, each with a cover and a play button",
-      c: [["L", "Your playlist", "A cover, your topics, a briefing on each", 195, 227, 356, 116],
-          ["L", "New playlist", "Name it, then add topics", 195, 556, 356, 53],
-          ["L", "Search", "Find playlists, topics or people", 195, 616, 356, 37],
-          ["R", "Playlists", "Your playlists live under this tab", 284, 136, 176, 44],
-          ["R", "Play", "Every episode, back to back", 340, 227, 40, 40],
-          ["R", "New today", "Marked when fresh episodes are in", 227, 320, 64, 16]] },
+      alt: "myFAM’s Playlists page: the Sports and Markets rails with followed stocks, then three playlists, each with a cover and a play button",
+      c: [["L", "Markets", "The stocks you follow first, then what’s moving", 195, 252, 356, 62],
+          ["L", "Your playlist", "A cover, your topics, a briefing on each", 195, 396, 356, 102],
+          ["L", "New playlist", "Name it, then add topics", 195, 726, 356, 55],
+          ["R", "Search", "Find any team or stock and follow it", 354, 130, 36, 36],
+          ["R", "Following", "A check on what you follow; tap again to stop", 212, 252, 28, 28],
+          ["R", "Play", "Every episode, back to back", 338, 396, 42, 42]] },
     { name: "searchFAM", where: "The centre button: searchFAM", mark: [50, 95.2], round: true, crop: "50% 26%", shot: "search", h: 1688,
       head: "Ask for exactly the episode you want",
       alt: "searchFAM: FAMiliarize me about, Length, Voice, Private, and five trending searches",

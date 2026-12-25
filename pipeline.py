@@ -1110,7 +1110,7 @@ class PodcastPipeline:
         # The section's pause is time spent too (§931): the chunk must fit
         # in what is left after it, or the pause buys an overrun.
         pause = self._pause_before(chunk.starts_section, stats)
-        # A thought is one clip with one gap after it (§998). A gap counted
+        # A thought is one clip with one gap after it (§1002). A gap counted
         # for each of its sentences dropped a last one that had six seconds
         # to spare: the planned rate is what fills the time exactly, so any
         # extra was over it.

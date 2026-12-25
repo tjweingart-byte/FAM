@@ -208,7 +208,7 @@ first word's wait (D4), terms, privacy, load, previews, and a fallback.
 - Whisper can also drop the last line of a long take. A missing ending is
   listened to again on its own before it is called cut (§987).
 - Since §993 the voice as served already has Packet 3's joins, and since
-  §995 and §998 the figures said right and a thought at a time: A0 and A1 now differ
+  §995 and §1002 the figures said right and a thought at a time: A0 and A1 now differ
   by the second takes, and by nobody waiting for A1.
 - FAM's own arms go through the finish every episode now gets (§983: rumble cut,
   loud syllables eased, -16 LUFS). The hosted ones are only brought to the same

@@ -428,11 +428,11 @@ struct MainTabs: View {
             model.dailyPath = []
             Task { await model.loadRails() }
         case .myfam:
-            // Every arrival opens on Explore (§691) - on Playlists when
-            // the dot says one is new - and asks for the list afresh;
-            // looking at the tab clears its dot (`openPlayFAM`).
+            // Every arrival opens on Playlists (§1000) and asks for the
+            // list afresh; looking at the tab clears its dot
+            // (`openPlayFAM`).
+            model.mixFromDaily = false
             model.mixPath = []
-            model.mixes.categoryState = CategoryState()
             model.mixes.arrived()
             Task { await model.mixes.load() }
         case .messages:
@@ -510,7 +510,7 @@ struct MainTabs: View {
                     .onChange(of: geo.frame(in: .global).maxY) { _, bottom in pageBottom = bottom }
             })
             // A social screen opened from another tab: over it, with a
-            // stack of its own (a face, a story's header, Find new friends).
+            // stack of its own (a face, a story's header, Search friends).
             // Pushed aside under a player pushed in from the right.
             .modifier(UnderPlayer(stage: playerStage))
             .screenCover(item: $social.cover) { cover in
@@ -690,9 +690,10 @@ struct MainTabs: View {
                     MixDoneOverlay(name: name, pictures: model.mixDonePictures) {
                         model.mixDone = nil
                         show(.myfam)
+                        model.mixFromDaily = false
                         model.mixPath = []
-                        // `closeMixDone(true)` → `openPlayFAM("mixes")` (§691).
-                        model.mixes.arrived(playlists: true)
+                        // `closeMixDone(true)` → `openPlayFAM()` (§691).
+                        model.mixes.arrived()
                         Task { await model.mixes.load() }
                     }
                     // `#mixDoneOverlay` is a `.modal-overlay`: in over 200 ms,

@@ -183,9 +183,9 @@ def test_the_live_rails_endpoint_answers_what_the_app_decodes(monkeypatch):
     assert {"sports", "markets", "signed_in"} <= set(page)
 
 
-def test_the_rails_sit_above_the_chips_on_explore_and_are_asked_on_every_arrival():
+def test_the_rails_sit_above_the_playlists_and_are_asked_on_every_arrival():
     view = _swift("Views/MyFAMView.swift")
-    assert view.index("ExploreLiveRails()") < view.index("CategoryChipsRow(state:")
+    assert view.index("ExplorePicker(state:") < view.index("ExploreLiveRails()") < view.index('Text("Your playlists")')
     rails = _struct(_swift("Views/LiveCards.swift"), "ExploreLiveRails")
     assert ".task(id: mixes.exploreAsk) { await load() }" in rails
     # Sports above Markets, each heading always drawn with its search

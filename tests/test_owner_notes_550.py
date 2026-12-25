@@ -84,30 +84,28 @@ def test_anything_else_starting_drops_what_was_held():
 
 def test_the_screen_is_two_tabs_under_the_wordmark():
     """§550's two tabs, renamed and turned round by the owner's 11.24 mock
-    (§691): Explore (the categories) first, then Playlists (the mixes)."""
+    (§691), and turned back by the screen reorganization (§1000): Playlists
+    (the mixes) first, then Explore."""
     screen = INDEX.split('id="screen-playfam"', 1)[1].split("</section>", 1)[0]
     tabs = re.findall(r'class="pf-tab[^"]*" id="(\w+)"[^>]*>(\w+)</button>', screen)
-    assert tabs == [("pfTabCats", "Explore"), ("pfTabMixes", "Playlists")]
-    assert screen.index('class="pf-tabs cats"') < screen.index('id="catChips"') < screen.index('id="mixesPane" hidden')
+    assert tabs == [("pfTabMixes", "Playlists"), ("pfTabCats", "Explore")]
+    assert 'class="pf-tabs first"' in screen
+    assert 'id="explorePick" hidden' in screen and 'id="mixesPane">' in screen
 
 
 def test_each_tab_shows_its_own_half():
     tab = _fn("showPlayfamTab")
-    assert "chips.hidden = !cats;" in tab
+    assert "openPlayFAM" not in tab and "playfamTab = which" in tab
     shown = _fn("showCategoryPanel")
     assert 'document.getElementById("catPanel").hidden = !cats;' in shown
     assert 'document.getElementById("mixesPane").hidden = cats;' in shown
-    # Picking a category from anywhere opens its tab.
-    assert 'if(playfamTab !== "categories") showPlayfamTab("categories");' in _fn("pickCategory")
 
 
-def test_explore_lists_followed_then_the_rest_as_chips():
-    """§550's landing list of category rows went with §691: before a chip
-    is picked the tab shows All's stories. The order it kept is the chips'."""
-    chips = _fn("paintCategoryChips")
-    # §694: the main categories in the server's order, a followed one
-    # starred where it stands - it no longer moves to the front.
-    assert "catData.facets.map(" in chips and "!!followed[f.id]" in chips
+def test_explore_lists_the_categories_in_the_servers_order():
+    """§550's landing list of category rows went with §691, and the chips
+    with §1000: the dropdown lists them, a followed one starred in place."""
+    menu = _fn("openExploreMenu")
+    assert "catData.facets" in menu and "CAT_STAR" in menu
     assert "function renderCategoryHome" not in INDEX and 'id="catHome"' not in INDEX
 
 

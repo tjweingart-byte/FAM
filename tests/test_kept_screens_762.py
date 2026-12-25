@@ -44,7 +44,7 @@ def test_only_plain_reads_of_screens_are_timed():
     timed = re.compile(found.group(1).replace("\\/", "/"))
     for url in ("/api/messages", "/api/mixes?joint=1", "/api/topics?ranked=1",
                 "/api/profile?notes=1", "/api/profile/stats?period=month",
-                "/api/categories/episodes?id=all&sort=trending", "/api/explore/live",
+                "/api/explore/ranked?list=most_played", "/api/explore/live",
                 "/api/notifications?since=4", "/api/auth/me"):
         assert timed.search(url), url
     # Never audio, a search, the feed's own writer, or one conversation's

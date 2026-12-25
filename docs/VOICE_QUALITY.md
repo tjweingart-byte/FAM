@@ -121,7 +121,7 @@ do for the packet's acceptance: twenty new episodes with no label in them, and t
 owner's ear. Audio already kept with a
 label in it stays as it is until it expires.
 
-## Packet 2: on since 24 December (§975, §998)
+## Packet 2: on since 24 December (§975, §1002)
 
 `VOICE_CHUNKING` has three values. `thought` is on: the owner compared them on
 /admin and said it sounds better. `sentence` is how it was and the way back

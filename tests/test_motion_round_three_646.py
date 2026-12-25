@@ -74,7 +74,7 @@ def test_a_kept_category_panel_takes_no_tap_while_the_next_loads():
     load = _fn("loadCategoryEpisodes")
     assert 'el.setAttribute("aria-busy", "true");\n    el.inert = true;' in load
     assert "catPanelIdle(el); draw();" in load
-    assert "catPanelIdle();" in _fn("clearCategory") and "catPanelIdle();" in _fn("openCategoryFind")
+    assert "catPanelIdle();" in _fn("pickCategory")
     assert "if(catPage.loading) return;" in _fn("playCategoryAll")
     assert "catPage.loading) return;" in _fn("toggleFollowCategory")
 

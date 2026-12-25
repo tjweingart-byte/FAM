@@ -59586,7 +59586,225 @@ directed readings are better.
 
 Tests: `tests/test_voice_trials_997.py`.
 
-## 998. A thought at a time, on (2026-12-24)
+## 998. The screen reorganization, phase 1: DailyFAM leads with your playlists (2026-12-24)
+
+**The owner's spec** is `docs/screen-reorg-spec.md`, with a decision log at its
+end; the audit it asked for is `docs/screen-reorg-audit.md`. Four phases, one at
+a time, nothing to `Main` before the last. The answers this phase was built on:
+the header keeps Search friends; "count plays and use how recently they made it
+as the backup weight if 4 haven't been played"; "Friends stories stay at the
+top"; "You should be able to listen to the episodes you didnt finish in the
+recently listened episodes in YourFAM".
+
+**What changed, on the web and the iPhone**
+- DailyFAM is the friends' stories, **Your playlists**, the teams and stocks
+  strip, Made for you, Trending. Pick up where you left off, What your friends
+  are listening to, What you missed last week and Most played episodes today are
+  off it.
+- Your playlists is four tiles, two by two (`rule:home-playlists`).
+- An unfinished episode is carried on from the listening history, which yourFAM
+  now opens from a **Recently listened** row; it was only behind Settings.
+
+**Three things that were not as simple as the spec had them**
+1. **Hiding a rail on the client would have cost Made for you its best tiles.**
+   The server fills "What you missed" *before* Made for you so the two never
+   repeat a tile. A rail filled and then not drawn still takes its tiles, and
+   logs that the listener was shown them. So the client says which rails it
+   draws (`/api/myfam?rails=`) and one not asked for chooses nothing. No
+   `rails` is all five: iPhone 1.0.0 still draws them.
+2. **A playlist play was not a playlist play.** Both clients report "played" at
+   every episode of a playlist, so a playlist of seven topics heard once would
+   have counted seven. Plays within an hour of each other are one
+   (`mixes.PLAY_GAP`). Only a last-played stamp existed before, so counts start
+   from this release; an old stamp inside 30 days is read as one play.
+3. **Positions past 60% were deleted**, because Pick up did not offer them. The
+   history needs them, so they are kept to 85%, the same line as "finished"
+   everywhere else, and Pick up's 60% is applied when it is read.
+
+**Left out on purpose.** Pick up also offered the Go Deeper prompt of an episode
+finished that day. The new page has no place for those, and nothing replaces
+them; the Go Deeper sheet at the end of an episode is unchanged. The "Find new
+friends" pill and the three-follows card went with the friends' rail.
+
+Tests: `tests/test_screen_reorg_998.py`; the browser smoke run draws every state
+of the section. 14 older tests that described the removed rows were changed to
+what replaced them or taken out with them.
+
+**Not verified here:** the Swift is compiled by the iOS workflow, not on this
+machine, and nobody has seen it on a phone.
+
+## 999. The screen reorganization, phase 2: Explore's numbered lists, data only (2026-12-24)
+
+Phase 2 of `docs/screen-reorg-spec.md`, started on the owner's word after
+phase 1 (§998). **Nothing on either app changes.** `/api/explore/ranked?list=`
+answers `most_played`, `friends` or any category: at most ten numbered
+episodes, and `more`, the unnumbered ones after them. The rule is
+`rule:ranked-lists`.
+
+**Not extended from "Most played episodes today", which the spec suggested
+where practical.** `topics.rank_most_played` asks the cache for each question
+at the browse length only, so an episode searched at three minutes could never
+place, and it is what the website's samples are chosen from. The lists instead
+join the week's heard listens to the filing Explore already keeps, which holds
+every kept episode at any length with its category.
+
+- **The filing left out what no category holds.** Right for a category's page,
+  wrong for Most Played, so those rows are kept beside it (`unplaced`).
+- **The filing reads the newest 1,000 episodes.** A week's favourite can be
+  older than all of them once more than that are kept, and would vanish without
+  a word. When the read comes back full, the most heard questions it left out
+  are looked up by their keys (`_ranked_shelf`).
+- **The filing can be ten minutes old**, so what a list is about to send is
+  checked against the cache once more.
+- **Counting a heavy week cost 0.14 s an ask** (25,000 listens, 1,000
+  episodes, on this machine), so everybody's listens are counted once a minute
+  and shared. Friends' are counted on each ask, over their own rows only.
+- **A search answered by a similar episode counted for nothing** (found on
+  the owner's "double check phase 2"). A near match plays the kept episode and
+  records the words that were searched, which have no episode of their own.
+  The history row says which episode answered (§173), so the listen moves to
+  that one (`topics.heard_as_kept`). The older crowd rails still miss these.
+- `_explore_cards` is the tail of `/api/categories/episodes`, moved out so
+  both pages send the same card.
+
+**The spec's news fallback is not built**, and why is in its decision log.
+
+`python tools/explore_rankings.py` prints the lists with how many people and
+listens stand behind each place, for the check the spec asks for.
+
+Tests: `tests/test_ranked_lists_999.py`.
+
+**Not verified here:** no list has been read off production. This machine has
+no listeners, and the branch is not deployed.
+
+## 1000. The screen reorganization, phase 3: myFAM is Playlists and Explore (2026-12-24)
+
+Phase 3 of `docs/screen-reorg-spec.md`, on the web app and the iPhone app.
+The rules are `rule:your-categories` and `rule:explore-live-rails`, amended.
+
+- **Two pages, Playlists first**, by the toggle or a swipe. Scores and stocks
+  moved from the top of Explore to the top of Playlists, whole.
+- **Explore is one dropdown** over phase 2's lists. The spec replaces the
+  Categories tab; the owner said "Todays explore stays". Read together: the
+  chips became the dropdown, and everything under them stayed.
+- **The unnumbered stories sit under "More stories"**, so that the end of the
+  ten is seen, and not only the absence of a number.
+- **Read-only surfaces kept for installed apps**: `/api/categories/episodes`,
+  `/api/explore`, `/api/explorenew`. Phase 4 decides about the screens.
+
+Five things that went wrong on the way:
+
+- **Escape pressed as the dropdown opened did nothing**: its keys were listened
+  for from a timer. They are listened for at once.
+- **The new route was in neither app's list of timed reads**
+  (`TIMED_READS`), so a stalled server would have left it waiting instead of
+  asking again after 8 seconds. The test that compares the two lists found it.
+- **On the iPhone the last list stayed under the next one's name** until the
+  answer came: harmless between two categories' cards, wrong for a numbered
+  list. It stays 300 ms, then the waiting cards. (The web clears it on the
+  tap.)
+- **The iPhone's 300 ms timer read the view's own copy of the list**, which
+  never changes inside it, so a quick second pick could have been wiped by the
+  first one's timer. It reads the newest load's name from the state.
+- **The dropdown's own padding rule lost to the sport filter's**, whose class
+  it borrows, and it opened narrower than its heading.
+
+No usage counting was added: the app has no analytics for screens, and the
+spec says to skip it then.
+
+Tests: `tests/test_explore_pages_1000.py`; the browser's check is "Explore is
+one dropdown of numbered lists" in `tools/smoke_preview.py`, in place of the
+chips'.
+
+**Not verified here:** the iPhone app is only compiled, by CI; the swipe and
+the dropdown have not been tried on a phone. The numbers in the preview are
+sample data.
+
+## 1001. The screen reorganization, phase 4: the clean-up (2026-12-24)
+
+Phase 4 of `docs/screen-reorg-spec.md`, at the owner's "Double check 1-3 then
+start phase 4", which answers D6 and D9: what phases 1 and 3 unlinked is
+deleted. What changed, screen by screen, is `docs/screen-reorg-summary.md`.
+
+**Deleted from the apps** (nothing else used it): the Explore New screen, the
+category chips and their motion, the old category list's leftovers, the four
+rows' titles, hooks and "See all" doors, and the reads and sample data behind
+them. **Kept on the server** for installed apps: every route and field those
+used. No link pointed at a removed screen: `/?mixes=1`, from a notification,
+opens Playlists as before.
+
+**What the double-check of phases 1 to 3 found:**
+
+- **Five buttons were under the spec's 44 points**, on both apps: the two page
+  names (42), Add to playlist (40), Play all (38) and Follow (34).
+  Phase 3's report had not measured them.
+- **The website's tour still showed the old screens**: Pick up, the category
+  chips, Explore first. Three pictures are retaken and their callouts placed
+  again. The Playlists picture was the owner's own screenshot; it is the app's
+  now, as the other five are, and the original is kept in
+  `tools/landing/stills/mixes.jpg`. The Sports rail is empty in it: there is no
+  BALLDONTLIE key here.
+
+**What the pass over sizes found**, on 192 screens (320 and 430 wide, light
+and dark, text at 1 and 1.7, and four accounts: nothing, a few, many, no
+friends). The faults were at 1.7 only:
+
+- **A game's card printed its clock over its odds, and its odds over the
+  teams.** Its line heights were in px and its width stopped at 320. The card
+  is older than this work, but it is now the first thing on myFAM.
+- **A price's percentage ran out of its card**, and **a category's name was
+  split mid-word** ("MARKET S") beside a story's number.
+
+**What a second reading of the iPhone app found**, before the pull request.
+Each was right on the web and wrong only there:
+
+- **A list that failed, tried again and overtaken by another pick** drew the
+  old answer under the new name, and the page stopped answering taps.
+- **Back from one of dailyFAM's playlist tiles went to myFAM.** It goes back
+  to dailyFAM (`openHomeMix`).
+- **Turning to Explore and back blanked the scores**, put the league picked
+  back to All, and dropped the playlists under the finger as they came back.
+  `MixesModel.rails` keeps them, and they are asked for at launch.
+- **"See all playlists" left the new-playlist dot** on the tab.
+- **An unfinished episode could lose its place** while waiting to jump to it:
+  0:03 was reported, and the server drops a place under twenty seconds.
+- The dropdown was one fixed height on a small phone, and a page swipe could
+  be ignored after one the scroller had taken over.
+
+**And of the web app and the server:**
+
+- **An unfinished episode began at 0:00, and lost its place, when another was
+  in the mini player.** The old episode's ticker saw a jump that was not its
+  own and dropped it. The bar comes down first now, here and after a Go Deeper
+  inside a playlist.
+- **A row could say "2:00 LEFT" and then not play**, when the episode was left
+  before it was stored: `_kept_under_question` gave an id with nothing behind
+  it. It could also have jumped into somebody else's answer to the same
+  question. A place is shown only for the episode itself.
+- **After signing out, the next account saw the last one's friends list** in
+  Explore until its own arrived.
+
+**For the owner to decide:** an episode begun in Explore is not in Recently
+listened, finished or not, because nothing heard there is (§142, the owner,
+about the old Explore). Pick up used to offer it.
+
+The first run of that pass over sizes reported a dozen faults that were not there: it
+scaled the same words again on every screen. Each screen is measured from its
+own size now.
+
+**Left alone, and said to the owner:** the "View more" screen (`openSection`,
+`SectionView`), unreachable since §803 and not part of this; the owner's
+screenshot in the website's playlists band, which shows the tabs in their old
+order.
+
+Tests: `tests/test_reorg_cleanup_1001.py`, and one each in
+`test_explore_pages_1000.py` (44 points) and `test_website_737.py` (the tour).
+
+**Not verified here:** nothing has been seen on a phone, and the iPhone app is
+only compiled, by CI. Text sizes were tried by scaling every font in a browser,
+not by a phone's setting. The rankings have not met real listening.
+
+## 1002. A thought at a time, on (2026-12-24)
 
 The owner, after comparing the two on /admin's "How much feeling" card: "A thought
 at a time sounds better, switch it on". `VOICE_CHUNKING=thought` (§975) is the

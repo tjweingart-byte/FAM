@@ -756,7 +756,7 @@ struct FAMReportSheet: View {
         Task { @MainActor in
             do {
                 let receipt = try await api.report(subject, reason: reason.id)
-                MixesModel.live?.forgetExploreAll()
+                MixesModel.live?.forgetMostPlayed()
                 dismiss()
                 say(receipt.message)
                 done(receipt)
@@ -862,7 +862,7 @@ enum FAMBlock {
         Task { @MainActor in
             do {
                 try await safety.block(handle: handle)
-                model.mixes.forgetExploreAll()
+                model.mixes.forgetMostPlayed()
                 blocked()
             } catch SafetyError.http(_, let detail) where !detail.isEmpty {
                 model.nowPlaying.say(detail)

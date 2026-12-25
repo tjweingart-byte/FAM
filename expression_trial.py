@@ -223,7 +223,7 @@ def text_for(passage: str = "", wording: str = "written", text: str = "") -> str
 
 
 #: How a passage may be cut (§975), `VOICE_CHUNKING`'s three as they sound at
-#: their best: one sentence at a time (what most of an episode got until §998),
+#: their best: one sentence at a time (what most of an episode got until §1002),
 #: about 28 words, or a section at a time, as now. A blank line starts a section.
 CUTS = ("alone", "joined", "thought")
 

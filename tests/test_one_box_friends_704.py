@@ -187,7 +187,5 @@ def test_suggestions_are_rows_and_only_on_the_friends_page():
                  "personSuggestHTML", "loadPersonSuggestions", "Discover people</"):
         assert gone not in INDEX, gone
     assert INDEX.count("suggestRowsHTML()") == 2          # defined, drawn once
-    # dailyFAM's friends card keeps its count and its door, and lists nobody.
-    card = _fn("friendsRailFindHTML")
-    assert "personRow(" not in card and "openFriends()" in card
-    assert not re.search(r"loadDiscoverPeople\(", _fn("paintFriendsRailFind"))
+    # dailyFAM's friends card went with its rail (§998).
+    assert "friendsRailFind" not in INDEX

@@ -23,12 +23,12 @@ def _fn(name):
 def test_every_new_time_is_a_token_read_by_motion():
     for token in ("--dur-glide:300ms", "--dur-glide-in:120ms", "--dur-glide-out:150ms",
                   "--dur-deck-stagger:40ms", "--dur-fan:240ms", "--dur-underline:240ms",
-                  "--dur-chip:260ms", "--dur-swap:300ms", "--ease-swap:cubic-bezier(.25,.1,0,1)",
+                  "--dur-swap:300ms", "--ease-swap:cubic-bezier(.25,.1,0,1)",
                   "--dur-knob:220ms", "--dur-shackle:180ms", "--dur-rec-slot:250ms",
                   "--dur-sort:200ms", "--dur-drop:260ms", "--dur-dot-in:240ms", "--dur-square:300ms"):
         assert token in INDEX, token
     motion = _motion()
-    for name in ("--dur-glide", "--dur-knob", "--dur-chip", "--dur-square", "--ease-swap"):
+    for name in ("--dur-glide", "--dur-knob", "--dur-square", "--ease-swap"):
         assert '("' + name + '"' in motion, name
 
 
@@ -81,12 +81,12 @@ def test_the_switch_slides_the_knob_that_is_there():
     assert "if(body._drawn === html && body.innerHTML) return;" in _fn("renderMixBody")
 
 
-def test_the_tabs_and_chips():
+def test_the_tabs():
     tab = _fn("showPlayfamTab")
     assert "Motion.panels(" in tab and 'how.type === "click" && how.detail > 0' in tab
-    # Explore ("cats") is the left tab since §691; the rule slides right for Playlists.
-    assert ".pf-tabs:not(.cats)::after{ transform:translateX(100%); }" in INDEX
-    assert "Motion.panels(scroller, cats ? -1 : 1, change)" in tab
+    # Playlists is the left tab since §1000; the rule slides right for Explore.
+    assert ".pf-tabs:not(.first)::after{ transform:translateX(100%); }" in INDEX
+    assert "Motion.panels(scroller, cats ? 1 : -1, change)" in tab
     load = _fn("loadCategoryEpisodes")
     assert "Motion.DUR.spinnerAfter" in load and "Motion.DUR.spinnerMin" in load
 

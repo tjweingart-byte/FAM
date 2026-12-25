@@ -251,49 +251,32 @@ def test_labels_read_as_headings():
     assert appmod._category_label("money") == "Money & markets"
 
 
-def test_finding_a_category_matches_from_the_start_of_a_word():
-    # "More" on the chip row (the 11.3 packet) finds any node this way.
-    assert '(" " + label.toLowerCase()).indexOf(" " + q)' in _fn("renderCategoryFind")
+
 
 
 # --- the screens -----------------------------------------------------------
 
 
-def test_categories_are_a_row_of_chips_above_the_mixes():
-    # The 11.3 packet, option 2 of the owner's deck: no grid under the
-    # mixes and no category page - a chip row at the top filters in place.
-    assert 'id="catChips"' in HTML and 'id="catPanel"' in HTML
-    assert HTML.index('id="catChips"') < HTML.index('id="mixesPane"') < HTML.index('id="mixList"')
+def test_categories_are_a_page_of_the_screen_and_no_screen_of_their_own():
+    # The 11.3 packet: no grid under the mixes and no category page. The
+    # chips it drew are one dropdown since §1000.
+    assert 'id="explorePick"' in HTML and 'id="catPanel"' in HTML and 'id="catChips"' not in HTML
     assert "loadMyCategories();" in _fn("loadMixes")
     for gone in ('id="catSection"', 'id="catGrid"', 'id="screen-category"',
                  "function openCategory(", "Shuffle play", "screen-catbrowse"):
         assert gone not in HTML, gone
 
 
-def test_followed_categories_lead_the_chips_with_a_star():
-    draw = _fn("paintCategoryChips")
-    # §694 (the 11.25 packet): All, then the main categories in the
-    # server's order, always - a followed one keeps its star and its place.
-    # The followed sub-categories and More left the row.
-    assert draw.index('data-chip="all"') < draw.index("catData.facets.map(")
-    assert "!!followed[f.id]" in draw and "mine.map(" not in draw and "catchip-more" not in draw
-    assert "CAT_STAR" in _fn("catChipHTML")
+def test_a_followed_category_keeps_its_star_and_its_place():
+    menu = _fn("openExploreMenu")
+    assert "catData.facets" in menu and "CAT_STAR" in menu and ".sort(" not in menu
 
 
-def test_a_chip_filters_the_page_in_place():
+def test_a_list_is_picked_in_place():
     pick = _fn("pickCategory")
-    assert "showCategoryPanel()" in pick and "navigate(" not in pick
+    assert "loadCategoryEpisodes()" in pick and "navigate(" not in pick
     shown = _fn("showCategoryPanel")
     assert '"catPanel").hidden = !cats' in shown and '"mixesPane").hidden = cats' in shown
-    # Inside a category the row is the same row with that chip lit (§694):
-    # no X, no level below. The lit chip, or All, goes back.
-    draw = _fn("paintCategoryChips")
-    assert "catPage.subs.map(" not in draw and "on === f.id" in draw
-    assert "id === catPage.root){ clearCategory(true)" in pick
-    load = _fn("loadCategoryEpisodes")
-    # Trending first since §691; `popular` is still what an older client asks.
-    assert "/api/categories/episodes?id=" in load and "&sort=trending" in load
-    assert "catPage.subs = d.subcategories" in load
 
 
 def test_the_panel_is_play_all_follow_and_cards():
@@ -301,13 +284,14 @@ def test_the_panel_is_play_all_follow_and_cards():
     panel = _fn("drawCategoryPanel")
     assert "catp-hero" not in HTML
     assert "playCategoryAll()" in panel and "toggleFollowCategory()" in panel
-    assert "eps.map(exploreCardHTML)" in panel
+    assert "exploreCardHTML(ep, i)" in panel
     assert "playCategoryEpisode(' + i + ')" in _fn("exploreCardHTML")
 
 
 def test_category_episodes_carry_their_picture(monkeypatch):
     import inspect
-    assert "_picture_episodes, episodes" in inspect.getsource(appmod.category_episodes)
+    assert "_explore_cards(" in inspect.getsource(appmod.category_episodes)
+    assert "_picture_episodes, episodes" in inspect.getsource(appmod._explore_cards)
 
 
 def test_a_tap_plays_what_is_cached_and_nothing_else():
@@ -334,12 +318,12 @@ def test_no_category_opens_a_reel():
 
 # --- the §500 review ---------------------------------------------------------
 
-def test_arriving_on_the_screen_forgets_the_open_category():
-    # The review's point stands - a category left open never greets an
-    # arrival - but the tab it opens on is Explore's All since §691.
+def test_arriving_on_the_screen_opens_on_the_playlists():
+    # A category left open never greets an arrival: the first page does.
+    # Explore keeps the list picked for the session (§1000).
     body = HTML.split("function openPlayFAM(", 1)[1].split("\n  }\n", 1)[0]
-    assert "if(catPage.root || catPage.finding){" in body
-    assert body.index("catPage = { root: \"\"") < body.index("showPlayfamTab(") < body.index("loadMixes()")
+    assert "catPage = " not in body
+    assert body.index('showPlayfamTab("mixes")') < body.index("loadMixes()")
 
 
 def test_a_late_categories_answer_cannot_undo_a_follow():

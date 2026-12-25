@@ -47,21 +47,13 @@ def test_the_strip_says_teams_and_stocks_whatever_it_holds():
     assert 'private var heading: String { "Your teams and stocks" }' in swift
 
 
-def test_room_between_pick_up_and_the_strip():
-    assert "#goDeeperBlock:not(:empty) + #myfamFeed > .team-strip:first-child{ margin-top:22px; }" in HTML
+def test_room_between_the_playlists_and_the_strip():
+    """Pick up's room (§833), kept by Your playlists in its place (§998)."""
+    assert "#homeMixes + #myfamFeed > .team-strip:first-child{ margin-top:22px; }" in HTML
     daily = (IOS / "DailyView.swift").read_text(encoding="utf-8")
     assert ".padding(.bottom, model.teams.isEmpty && model.quotes.isEmpty ? 0 : 12)" in daily
 
 
-def test_pick_up_is_one_row_that_scrolls_sideways():
-    rule = re.search(r"\.gd-grid\{([^}]*)\}", HTML).group(1)
-    assert "display:flex" in rule and "overflow-x:auto" in rule
-    assert "grid-template-columns" not in rule
-    assert ".gd-grid > .gd-card{ flex:0 0 calc((100% - 20px) / 2.25);" in HTML
-    daily = (IOS / "DailyView.swift").read_text(encoding="utf-8")
-    block = _func(daily, "struct PickUpBlock", 4000)
-    assert "ScrollView(.horizontal, showsIndicators: false)" in block
-    assert "LazyVGrid" not in block
 
 
 # --- 2. a game or a price asks first ---------------------------------------------

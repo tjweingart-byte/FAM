@@ -215,14 +215,13 @@ def test_the_card_says_its_day_and_its_play_is_only_a_play_button():
     assert 'aria-label="Play \' + escapeHtml(name)' in card
 
 
-def test_the_chip_row_is_all_and_the_main_categories_whatever_is_picked():
-    draw = _fn("paintCategoryChips")
-    row = draw.split("var followed", 1)[1]
-    assert 'data-chip="all"' in row and "catData.facets.map(" in row
-    for gone in ("catPage.subs", "catchip-x", "catchip-more", "openCategoryFind", ".mine.map("):
-        assert gone not in row, gone
-    # The same call draws it with or without a category: only `on` differs.
-    assert "on === f.id" in row and "(on ? '' : ' on')" in row
+def test_the_dropdown_is_the_same_whatever_is_picked():
+    # The packet's row of chips is one dropdown since §1000; its point - All
+    # and the main categories, nothing narrower, always the same - stays.
+    menu = _fn("openExploreMenu")
+    assert "catData.facets" in menu
+    for gone in ("catPage.subs", "catchip", "openCategoryFind", ".mine.map("):
+        assert gone not in menu, gone
 
 
 # --- the web: What's next ---------------------------------------------------

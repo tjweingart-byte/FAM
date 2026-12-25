@@ -164,8 +164,8 @@
 > **Current (PROBLEMS.md §993):** `VOICE_SEAMS=1` is the default since 2026-12-24, so the heard gaps are 0.30 s inside a section and 0.50 s before a new one, on every episode voiced from then. `VOICE_SEAMS=0` is the old delivery.
 > **Current (PROBLEMS.md §980):** the section start never reached the voice from the real writer: the last gate before the pipeline (`script_generator._gate`) dropped the mark, so `SECTION_GAP` has not been heard on any episode. It is handed on with `VOICE_SEAMS=1` or `VOICE_CHUNKING=thought`; with neither, today's sound (0.12 s everywhere) stands until the owner has heard the change.
 > **Current (PROBLEMS.md §976):** with `VOICE_SEAMS=1` (on since §993) the gaps are what is *heard*: every clip is trimmed, levelled and faded (`seams.py`), then `SEAM_GAP` 0.30 s inside a section, `SEAM_SECTION_GAP` 0.50 s before a new one, 1.5 s after the last word. `SECTION_GAP` is not read. Section starts are stored with a script now (`cache.sections`), and used only with this or `VOICE_CHUNKING=thought`.
-> **Current (PROBLEMS.md §998):** `VOICE_CHUNKING=thought` is the default since 2026-12-24, the owner's choice by ear; `sentence` is the way back. A take's fit counts one gap, not one a sentence.
-> **Current (PROBLEMS.md §975):** with `VOICE_CHUNKING=thought` (on since §998) a section is what one call to the voice holds, or takes of 200-350 characters when it is long. It still never crosses a section start, and on a tap the first sentence still goes alone so the first sound is no later.
+> **Current (PROBLEMS.md §1002):** `VOICE_CHUNKING=thought` is the default since 2026-12-24, the owner's choice by ear; `sentence` is the way back. A take's fit counts one gap, not one a sentence.
+> **Current (PROBLEMS.md §975):** with `VOICE_CHUNKING=thought` (on since §1002) a section is what one call to the voice holds, or takes of 200-350 characters when it is long. It still never crosses a section start, and on a tap the first sentence still goes alone so the first sound is no later.
 - **The structure is heard** *(PROBLEMS.md §931, Phase 5 of
   `docs/EPISODE_QUALITY_PLAN.md`)*. A sentence that opens a section - the nut
   graf, a body paragraph, the close, or after a blank line in a prose script -
@@ -1055,6 +1055,7 @@
   outcome-dependent. `tools/verify_weather.py` makes the real calls.
 
 <!-- rule:bank-for-guests -->
+> **Current (PROBLEMS.md §998):** the page draws two rails, Made for you and Trending, still eight each; a guest's page the same two (`rails`).
 > **Current (PROBLEMS.md §803, the owner 12.7: "Take away the see more entirely. It should show all 8 episodes for each rail that they can scroll through. There are other places within the app to get other kinds of information"):** every rail shows **eight** (`SECTION_SIZE`), scrolled sideways, and no rail ends in "View more" - web and iOS. Made for you's floor (`RAIL_MINIMUM`) is eight; the crowd rows and friends still never invent a tile. A guest's page deals the bank evenly (`topics.guest_rail_size`: eight, or fewer when five rails of eight would put a tile on two rails - never under four). The section screens and `/api/myfam/section` stay for installed clients. "Every rail shows four" below is history.
 > **Current (PROBLEMS.md §191):** sports are no longer asked every fifteen minutes with nobody looking: only followed leagues, only while one of their games is on, and only when somebody drew myFAM recently; Finnhub is every two hours (rule:sweep-on-demand). "Only sports and markets are asked that often" below is history.
 > **Current (PROBLEMS.md §174):** Trending cards no longer say the place (the card shows its subject like every rail), and View more is grouped by **continent** - Worldwide, the listener's own, then the rest busiest first; no Antarctica (`geography.continent_for`). "Each card says the place" below is history.
@@ -1298,6 +1299,8 @@
     A wipe and an account deletion take `heard_listens` with the log.
 
 <!-- rule:missed-rail -->
+> **Current (PROBLEMS.md §998, the owner's screen reorganization):** off DailyFAM on both clients. The ranking stays and installed apps are still sent it.
+
 - **The weekly recap is a rail, not a popup.** *(`topics.rank_missed`,
   `MYFAM.md`.)* It was one episode *about* somebody's week, fired on the first
   open on or after Sunday - so a thin week produced an episode about having had
@@ -1377,7 +1380,42 @@
   floor: a pool of one cannot fill the row however it is shared out, so
   holding that story back would cost the personal rail its tile and still
   leave Trending short.
+<!-- rule:ranked-lists -->
+- **Explore's numbered lists are what people heard, in seven days** *(PROBLEMS.md
+  §999, the owner's screen reorganization, phase 2; `/api/explore/ranked`,
+  `topics.heard_tallies`, `topics.rank_heard`.)* Three kinds from one
+  endpoint: **Most Played** (the owner's name for it, 2026-12-24, so it is
+  never confused with Trending, the news), **What your friends are listening
+  to**, and one for each category the server knows.
+  * **Ranked by people**, on the existing listen (`rule:heard-not-tapped`):
+    one listener is one however often they replay; then total listens; then
+    the newer story. `RANKED_WINDOW` is the one window for all three.
+  * **Ten are numbered and never one more**, and **nothing is numbered that
+    nobody heard**. The spec's fallback, filling a short list from the day's
+    news, is not built: the owner named the list Most Played, and a story
+    nobody played is not that (`rule:two-crowd-rows`). What was asked for
+    instead ("the next ones after that should still be there, but not
+    numered") is `more`, `rank` 0: the eleventh on, then the rest of today's
+    Explore in its own order, Trending's stories first.
+  * **Friends' `more` is friends' only.** The heading is a claim about them.
+    Friends are `social.circle_of`, without anybody in private mode; which
+    friend, and how many people, never leave the server.
+  * **An episode is its question, at any length it was made**, from the
+    shared filing (`_filed_shelf`): two lengths are one place, follow-ups are
+    never there, and one no category holds is on Most Played alone. The crowd
+    rails still look only at the browse length; these do not.
+  * **A search in other words counts for the episode it played**
+    (`topics.heard_as_kept`): a near match records the words searched, and
+    the history row's episode id says what was heard.
+  * **Kept is enough; current is not asked.** It is a list of what was
+    played, so an episode past its clock stays while it can be replayed, by
+    its `episode` id (`rule:cache-week`). One a tap could not play is left
+    out.
+  * The same order for everybody: what a listener has heard keeps its place.
+    `rank_most_played` and `rank_friends` are untouched: the website's
+    samples and installed apps read them.
 <!-- rule:two-crowd-rows -->
+> **Current (PROBLEMS.md §998, the owner's screen reorganization):** "Most played episodes today" is off DailyFAM on both clients; Trending stays. The count behind it is kept for installed apps and the website's samples; Explore's "Most Played" (§999, `rule:ranked-lists`) is its own ranking, over seven days.
 > **Current (PROBLEMS.md §267):** a tap still researches from scratch and `why_now` is still never evidence; research now also searches the tapped story's own outlets beside the first rung (never waited for) and appends the provider's dated measurement (`stories.context_for`), never the composer's words, never read by EI.
 - **Two rows on myFAM, two questions, and they are not blended.** *(§90,
   `trending.py`, `TRENDING.md`.)* **"What FAM can't stop listening to"** is this
@@ -1440,6 +1478,7 @@
   archive copy's audio only when an id names it (`named`). Held is never
   current. Lengths are read with `as_minutes`, never `int` (1.5 is a key).
 <!-- rule:heard-is-kept -->
+> **Current (PROBLEMS.md §998):** a history row also says where an unfinished episode was left, and carries on from there. Only within the episode the row names: a position in another day's answer to the same question is not used.
 - **A heard episode is kept, and the same question is the same episode.**
   *(§173, at the owner's direction: "all episodes in recent listening history
   should be cached, there are no exceptions".)* Every served episode has an
@@ -2577,6 +2616,7 @@
   what shipped and keeps the type it shipped with.
 
 <!-- rule:large-text -->
+> **Current (PROBLEMS.md §1001):** a line height in px is a fixed height too: on a score or price card it is a share of the letters' size, and those cards' widest width grows with the text. A row whose words run out of room wraps its last item under; it never splits a word (`.xp-top`, `ExploreCard`).
 - **Larger text on the phone never breaks a screen** *(PROBLEMS.md §499, the
   owner's 11.3 packet: "When someone has their phone settings set so that the
   font of the text is bigger, the layout gets messed up on FAM. Please make

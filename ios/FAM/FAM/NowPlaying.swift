@@ -485,8 +485,14 @@ final class NowPlayingModel: ObservableObject {
                                minutes: ep.key.minutes, episode: player.episodeID) }
     }
 
+    /// The play still waiting to jump to where it was left (`playToken`,
+    /// `pendingResumeSeek`): until it has, its position is not a place to
+    /// keep - near nothing, it would erase the one being gone to (§1001).
+    var seekingPlay: Int?
+
     private func sendResume() {
-        guard let ep = episode, signedIn(), player.position > 0 else { return }
+        guard let ep = episode, signedIn(), player.position > 0,
+              seekingPlay != player.playToken else { return }
         lastResume = Date()
         // No resume position for a private search (§282), nor for an
         // attachment's episode, which cannot be asked for again.

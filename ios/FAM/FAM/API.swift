@@ -256,7 +256,10 @@ final class FAMAPI: @unchecked Sendable {
     func railsData() async throws -> Data {
         // No `shelves=1`: the "More X" rows are gone (12.1.26 packet: "Do
         // not add new rails at all ever").
-        let items = [URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes))]
+        // `rails`: the ones this page draws (§998), so a rail nobody sees
+        // takes no tile from Made for you.
+        let items = [URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes)),
+                     URLQueryItem(name: "rails", value: Rail.home.joined(separator: ","))]
         let (data, response) = try await readPaced(request("GET", "api/v1/myfam", query: items))
         try Self.check(response, data)
         return data
@@ -307,31 +310,6 @@ final class FAMAPI: @unchecked Sendable {
     func listened(query: String) async throws -> ListenedPage {
         try await get("api/v1/listened", [URLQueryItem(name: "q", value: String(query.prefix(600)))],
                       as: ListenedPage.self)
-    }
-
-    /// Pick up where you left off (`/api/godeeper`).
-    func pickUp() async throws -> PickUpPage {
-        try await get("api/v1/godeeper", [], as: PickUpPage.self)
-    }
-
-    /// Pick up as the server sent it, so the phone can keep the last one
-    /// drawn (`famLastPickUp`, §641).
-    func pickUpData() async throws -> Data {
-        let (data, response) = try await readPaced(request("GET", "api/v1/godeeper", query: []))
-        try Self.check(response, data)
-        return data
-    }
-
-    /// Never offer this one again, on any device.
-    /// True when the server took it (`dismissGoDeeper` reloads only then).
-    @discardableResult
-    func dismissPickUp(query: String) async -> Bool {
-        do {
-            _ = try await send("POST", "api/v1/godeeper/dismiss", body: ["query": query], as: Ignored.self)
-            return true
-        } catch {
-            return false
-        }
     }
 
     /// Which episodes are saved, so the cards' bookmarks are lit.
@@ -780,16 +758,16 @@ final class FAMAPI: @unchecked Sendable {
     /// `TIMED_READS`: the reads a screen draws from, each a plain GET
     /// answered from stores. Never audio, a search, or anything that
     /// writes - those are long on purpose or must not be sent twice.
-    /// The web's sixteen, then the nine more this app asks at launch
+    /// The web's fifteen, then the nine more this app asks at launch
     /// (§782: the owner's recording, a stalled server and every picture
     /// and tab blank for 50 s on URLSession's 60 s): the feed, the
     /// bookmarks, the voices, the Terms, the invite link, the waitlist's
     /// status, the strip's scores and the two questions asked of the
-    /// server itself. Twenty-five in all.
+    /// server itself. Twenty-four in all.
     static let timedReads: Set<String> = [
         "messages", "mixes", "mixes/fresh", "topics", "profile", "profile/stats", "circle",
-        "friends", "friends/joined", "preferences", "categories", "categories/episodes",
-        "explore/live", "godeeper", "auth/me", "notifications",
+        "friends", "friends/joined", "preferences", "categories", "explore/ranked",
+        "explore/live", "auth/me", "notifications",
         "myfam", "saved", "voices", "consent", "invite", "waitlist/me", "live/now",
         "health", "client-status",
     ]
@@ -834,15 +812,14 @@ final class FAMAPI: @unchecked Sendable {
         try await getKeeping("api/v1/messages", [], as: InboxPage.self)
     }
 
-    /// Explore's stories with their bytes (§782, `famLastExplore`): All is
-    /// kept on the device for the next launch.
-    func categoryEpisodesKeeping(_ id: String) async throws -> (CategoryEpisodes, Data) {
-        try await getKeeping("api/v1/categories/episodes", [URLQueryItem(name: "id", value: id),
-                                                            URLQueryItem(name: "sort", value: "trending")],
-                             as: CategoryEpisodes.self)
+    /// One of Explore's lists with its bytes (§782, `famLastRanked`): Most
+    /// Played is kept on the device for the next launch.
+    func exploreListKeeping(_ id: String) async throws -> (ExploreList, Data) {
+        try await getKeeping("api/v1/explore/ranked", [URLQueryItem(name: "list", value: id)],
+                             as: ExploreList.self)
     }
 
-    /// The category chips' tree with its bytes (§782).
+    /// Explore's categories with their bytes (§782).
     func categoriesKeeping() async throws -> (CategoriesPage, Data) {
         try await getKeeping("api/v1/categories", [], as: CategoriesPage.self)
     }
@@ -1718,31 +1695,6 @@ struct TileGroup: Decodable, Identifiable {
     var id: String { key }
 }
 
-/// `/api/godeeper`: episodes left part way, and threads to pick up.
-struct PickUpPage: Decodable {
-    let threads: [PickUpThread]
-    let resume: [PickUpResume]
-}
-
-struct PickUpThread: Decodable, Hashable {
-    let thread: String
-    let title: String
-    let summary: String?
-}
-
-struct PickUpResume: Decodable, Hashable {
-    let query: String
-    let minutes: Double
-    let seconds: Double
-    let title: String
-    let context: String?
-    let duration: Double?
-    let summary: String?
-    /// The episode that was half heard (12.1.26 packet): replayed by id.
-    /// nil from an older server or a row from before it.
-    let episode: String?
-}
-
 struct SavedPage: Decodable { let items: [SavedItem] }
 
 struct SavedItem: Decodable {
@@ -2033,13 +1985,14 @@ struct Rail: Decodable, Identifiable, Equatable {
     var topics: [Tile]
     /// What an empty rail says, in the server's words (`_empty_reason`).
     let emptyReason: String?
-    /// The friends rail: does this listener follow anyone at all?
-    let hasCircle: Bool?
     /// A followed topic's own "More X" row (§713): no screen behind it, so
     /// no View more; and with nothing left in it, not a row at all (§716).
     let shelf: Bool?
     var isShelf: Bool { shelf == true }
     var id: String { key }
+
+    /// The rails dailyFAM draws, by key (§998, the web's `HOME_RAILS`).
+    static let home = ["from_history", "world_trending"]
 }
 
 /// A tile: a title and an angle, scripted on tap (`tile-title-angle`).
@@ -3037,6 +2990,10 @@ struct Mix: Decodable, Identifiable, Equatable {
     /// The stack on the card's cover (option A, §616): today's first three
     /// stories with a picture, best first.
     let coverTiles: [MixCoverTile]
+    /// dailyFAM's four (§998): 1 to 4, or 0; nil when the answer does not
+    /// say (one playlist saved, an older server).
+    var top: Int?
+    let createdAt: Double
 
     var isOwner: Bool { role != "member" }
 
@@ -3066,12 +3023,14 @@ struct Mix: Decodable, Identifiable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, items, `public`, cover, sourceId, listenAt, role, joint, people, from, owner, mine, added
-        case signal, todayOrder, thumbs, headline, coverTiles
+        case signal, todayOrder, thumbs, headline, coverTiles, top, createdAt
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
+        top = try? c.decode(Int.self, forKey: .top)
+        createdAt = (try? c.decode(Double.self, forKey: .createdAt)) ?? 0
         name = (try? c.decode(String.self, forKey: .name)) ?? ""
         items = (try? c.decode([MixItem].self, forKey: .items)) ?? []
         `public` = (try? c.decode(Bool.self, forKey: .`public`)) ?? false
@@ -3489,17 +3448,10 @@ extension FAMAPI {
         _ = try await send("POST", "api/v1/categories/mine", body: ["categories": ids], as: Ignored.self)
     }
 
-    /// Today's cached episodes filed under a node - or, for `exploreAll`,
-    /// under every one (§691, Explore's "All" chip) - the Trending
-    /// edition's stories first, then the most played (`sort=trending`).
-    /// `EXPLORE_ALL`: the id that asks for every category at once.
-    static let exploreAll = "all"
-
-    func categoryEpisodes(_ id: String) async throws -> CategoryEpisodes {
-        try await get("api/v1/categories/episodes", [URLQueryItem(name: "id", value: id),
-                                                     URLQueryItem(name: "sort", value: "trending")],
-                      as: CategoryEpisodes.self)
-    }
+    /// Explore's two lists that are not a category (§999), by the server's
+    /// names for them.
+    static let mostPlayed = "most_played"
+    static let friendsList = "friends"
 }
 
 struct CategoriesPage: Decodable {
@@ -3511,15 +3463,6 @@ struct CategoriesPage: Decodable {
 }
 
 struct CategoryFacet: Decodable, Identifiable, Hashable {
-    let id: String
-    let label: String
-    /// The tree's first level under it (§550: the Categories tab's row
-    /// names a few of them). Nil from a server before it.
-    let children: [CategoryChild]?
-}
-
-/// A facet's child on `/api/categories` (`facets[].children`).
-struct CategoryChild: Decodable, Hashable {
     let id: String
     let label: String
 }
@@ -3535,18 +3478,17 @@ struct CategoryNode: Decodable, Identifiable, Hashable {
     let today: Int?
 }
 
-struct CategoryEpisodes: Decodable {
-    let id: String
+/// `GET /api/explore/ranked` (§999): the ten most heard this week, each
+/// with its `rank`, then `more`, unnumbered. `empty` says why nothing is
+/// numbered: `no_friends`, `no_listens`, or "".
+struct ExploreList: Decodable {
     let label: String
-    let facet: String?
-    let subcategories: [CategorySub]
     let episodes: [CategoryEpisode]
-}
+    let more: [CategoryEpisode]
+    let empty: String?
 
-struct CategorySub: Decodable, Identifiable, Hashable {
-    let id: String
-    let label: String
-    let count: Int
+    /// In the order drawn, and played by Play all.
+    var all: [CategoryEpisode] { episodes + more }
 }
 
 struct CategoryEpisode: Decodable, Identifiable, Hashable {
@@ -3573,6 +3515,9 @@ struct CategoryEpisode: Decodable, Identifiable, Hashable {
     /// How long ago it was made (`made_age_seconds`): the card's "Today",
     /// "Yesterday", then a date. Nil when the server does not say.
     let madeAgeSeconds: Double?
+    /// Its place on one of Explore's lists (§999), 1 to 10; 0 or nil is a
+    /// story with no number.
+    let rank: Int?
     /// Its team logos (§821), a pair in the picture's corner (§823).
     @LenientLogos var logos: [EpisodeLogo]?
 
@@ -4762,6 +4707,19 @@ struct HistoryItem: Decodable, Hashable {
     let context: String?
     let at: Double
     let episode: String?
+    /// Where an unfinished episode was left, in seconds, and its real length
+    /// once known (§998); 0 when it was finished, nil from an older server.
+    let seconds: Double?
+    let duration: Double?
+
+    /// How long is left of one left part way; nil when there is nothing to
+    /// carry on.
+    var left: Double? {
+        guard let at = seconds, at > 0 else { return nil }
+        return max(0, whole - at)
+    }
+
+    var whole: Double { (duration ?? 0) > 0 ? duration ?? 0 : minutes * 60 }
 }
 
 /// `GET /api/vibes`.

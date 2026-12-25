@@ -42,20 +42,12 @@ def test_go_deeper_is_yellow_and_in_capitals():
 
 # --- 2. Find new friends on myFAM's friends rail ---------------------------
 
-def test_the_friends_rail_offers_find_new_friends():
-    body = _fn("renderMyFamFeed")
-    # The way to find friends is a slot the rail always ends in (§669),
-    # painted by `friendsRailFindHTML`: the same pill as YourFAM's, opening
-    # the same page - or, under three follows, a card with Find friends.
-    assert 'id="friendsRailFind"' in body
-    find = _fn("friendsRailFindHTML")
-    assert 'class="yf-find" onclick="openFriends()"' in find
-    assert "Find new friends" in find
-    assert 'onclick="openFriends()">' in find.split("ffc-go", 1)[1]
-    # In place of the sentence when they follow nobody ...
-    assert 'sec.key === "followers" && !sec.has_circle' in body
-    # ... and under the episodes when there are some.
-    assert "heading + rail + findFriends" in body
+def test_find_friends_is_reached_from_dailyfam_without_the_friends_rail():
+    """The rail, and the pill that ended it, are off dailyFAM (§998); its
+    header's Search friends is the way to the same page."""
+    assert "friendsRailFind" not in INDEX
+    screen = INDEX.split('id="screen-myfam"', 1)[1].split("</section>", 1)[0]
+    assert "openFriendSearch()" in screen.split('id="dailyFriendSearchBtn"', 1)[1][:200]
 
 
 def test_the_feed_says_whether_they_follow_anybody():

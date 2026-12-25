@@ -157,7 +157,7 @@ def test_the_production_baseline_is_recorded_too():
                 for minutes in (1, 3, 5) for ratio in (0.5, 1.0)}
     # Moved on purpose by §931 (P5.4), 4.5 s off every short script: it was
     # 37.46 / 60.00 / 97.50 / 180.12 / 160.21 / 300.00 with the 6 s tail.
-    # Again by §998, a thought at a time: 32.96 / 60.00 / 93.00 / 180.12 /
+    # Again by §1002, a thought at a time: 32.96 / 60.00 / 93.00 / 180.12 /
     # 155.71 / 299.99 before. A take is one call at one speed, so a script too
     # long for its time stops up to a sentence sooner, never over.
     assert measured == {
