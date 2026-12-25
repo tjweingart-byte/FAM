@@ -7768,6 +7768,111 @@ async def admin_hear_voice_speed(req: VoiceSpeedTrialRequest, request: Request) 
             f"The voice could not be heard: {exc}")[:400]) from exc
 
 
+class VoiceTrialReadRequest(BaseModel):
+    voice: str = Field(..., max_length=60)
+    stories: list[str] = Field(..., min_length=1, max_length=40)
+
+
+class VoiceTrialPickRequest(BaseModel):
+    story: str = Field(..., max_length=60)
+    heard: list[str] = Field(..., min_length=2, max_length=6)
+    #: "" is "no difference".
+    picked: str = Field("", max_length=80)
+
+
+@app.get("/admin/voices", include_in_schema=False)
+async def admin_voice_trials_page(request: Request):
+    """Hosted voices' recordings beside FAM's own (§997). A shell like the
+    other admin pages; `/api/admin/voice/trials` checks who is asking."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    page = PROJECT_ROOT / "admin_ui" / "voices.html"
+    return HTMLResponse(page.read_text(encoding="utf-8"),
+                        headers={"Cache-Control": "no-store",
+                                 "X-Robots-Tag": "noindex"})
+
+
+async def _voice_trials(work, *args):
+    """`work(*args)` off the loop, its refusals said to the admin."""
+    import audio_store
+    import voice_trials
+
+    try:
+        return await asyncio.to_thread(work, *args)
+    except voice_trials.TrialsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except audio_store.AudioStoreError as exc:
+        raise HTTPException(status_code=502, detail=f"The audio bucket did not answer: {exc}"[:300]) from exc
+
+
+@app.get("/api/admin/voice/trials")
+async def admin_voice_trials(request: Request) -> dict:
+    """The stories, every voice that has read one, and the picks so far."""
+    _require_admin(request)
+    import voice_trials
+
+    return await _voice_trials(voice_trials.overview)
+
+
+@app.get("/api/admin/voice/trials/clip/{name}")
+async def admin_voice_trial_clip(name: str, request: Request):
+    _require_admin(request)
+    import voice_trials
+
+    link, data = await _voice_trials(voice_trials.clip, name)
+    if link:
+        return RedirectResponse(link, status_code=307, headers={"Cache-Control": "no-store"})
+    if not data:
+        raise HTTPException(status_code=404, detail="That recording is not here.")
+    # A browser moves within a recording by asking for the rest of it.
+    headers = {"Cache-Control": "private, no-store", "Accept-Ranges": "bytes"}
+    asked = re.fullmatch(r"bytes=(\d+)-(\d*)", request.headers.get("range", ""))
+    if asked and int(asked[1]) < len(data):
+        first, last = int(asked[1]), min(int(asked[2] or len(data) - 1), len(data) - 1)
+        headers["Content-Range"] = f"bytes {first}-{last}/{len(data)}"
+        return Response(data[first:last + 1], status_code=206, media_type="audio/mpeg", headers=headers)
+    return Response(data, media_type="audio/mpeg", headers=headers)
+
+
+@app.post("/api/admin/voice/trials/file")
+async def admin_bring_voice_trials(request: Request) -> dict:
+    """Take in a recordings file (`tools/bakeoff/trials.py --pack`), streamed
+    to disk so tens of megabytes are never held in memory."""
+    _require_admin(request)
+    import tempfile
+
+    import voice_trials
+
+    with tempfile.NamedTemporaryFile(suffix=".zip") as kept:
+        size = 0
+        async for part in request.stream():
+            size += len(part)
+            if size > voice_trials.MAX_FILE:
+                raise HTTPException(status_code=413, detail="That file is too big for this page.")
+            kept.write(part)
+        kept.flush()
+        return await _voice_trials(voice_trials.bring, kept.name)
+
+
+@app.post("/api/admin/voice/trials/read")
+async def admin_read_voice_trials(req: VoiceTrialReadRequest, request: Request) -> dict:
+    """Have one of FAM's voices read these stories, when no listener needs it."""
+    _require_admin(request)
+    import voice_trials
+
+    wanted = await _voice_trials(voice_trials.to_read, req.voice, req.stories)
+    return {"started": voice_trials.read_in(req.voice, wanted)}
+
+
+@app.post("/api/admin/voice/trials/pick")
+async def admin_pick_voice_trial(req: VoiceTrialPickRequest, request: Request) -> dict:
+    _require_admin(request)
+    import voice_trials
+
+    await _voice_trials(voice_trials.vote, req.story, req.heard, req.picked)
+    return await _voice_trials(voice_trials.overview)
+
+
 class VoicePauseTrialRequest(BaseModel):
     voice: str = Field("", max_length=60)
     section_gap: float = Field(0.35, ge=0.0, le=2.0)
