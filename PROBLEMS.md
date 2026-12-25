@@ -59803,3 +59803,30 @@ Tests: `tests/test_reorg_cleanup_1001.py`, and one each in
 **Not verified here:** nothing has been seen on a phone, and the iPhone app is
 only compiled, by CI. Text sizes were tried by scaling every font in a browser,
 not by a phone's setting. The rankings have not met real listening.
+
+## 1002. A thought at a time, on (2026-12-24)
+
+The owner, after comparing the two on /admin's "How much feeling" card: "A thought
+at a time sounds better, switch it on". `VOICE_CHUNKING=thought` (§975) is the
+default; unset or misspelt is `thought` too, and `sentence` is the way back.
+
+**A fault found first, and fixed.** `_speak_chunk` asks whether each sentence of a
+take still fits, adding a gap for each, though a take is one clip with one gap after
+it. When there is time to spare the planned speed drops to what fills it exactly, so
+any extra was over, and the take's last sentence was dropped: one script in twelve,
+two minutes long at 160 words a minute, lost its close with six seconds to go. One gap
+is counted now.
+
+**Measured** (`tools/chunk_plan.py`'s stand-in voice at a fixed speed, 12 scripts
+filled to their budget, 2, 3 and 5 minutes, tapped and ahead): from 155 words a minute
+up, where FAM's voices play, no sentence is lost and an episode never runs over its
+time; `sentence` lost one. At 145-150 both lose closes, much the same. A script longer
+than its budget stops up to a sentence sooner than before. At §993's quicker pace the
+silences are 3 and 3 in 14 episodes at 2.7x, 1 and 1 at 4.6x.
+
+Tests that compare the legacy path with this one now ask for `sentence` by name; the
+production baseline in `test_duration_contract.py` is the new one.
+
+**Not verified:** a whole real episode has not been heard this way. Captions inside a
+longer take are still placed by an estimate (§975: middle error 0.2 s, some near 0.9),
+and more sentences now start inside one.

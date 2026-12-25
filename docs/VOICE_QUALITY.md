@@ -121,9 +121,11 @@ do for the packet's acceptance: twenty new episodes with no label in them, and t
 owner's ear. Audio already kept with a
 label in it stays as it is until it expires.
 
-## Packet 2: built, switched off (§975)
+## Packet 2: on since 24 December (§975, §1002)
 
-`VOICE_CHUNKING` has three values. `sentence` is today. `joined` is today's
+`VOICE_CHUNKING` has three values. `thought` is on: the owner compared them on
+/admin and said it sounds better. `sentence` is how it was and the way back
+("today" below). `joined` is those
 chunks with finding 1 put right. `thought` is the plan's: a section is one
 take, or takes of 200-350 characters when it is long, never across a section.
 Simulated over the 14 examples, voice at 2.7x real time, one listener:
@@ -149,8 +151,10 @@ Simulated over the 14 examples, voice at 2.7x real time, one listener:
   differently were names, "kerb", "a hundred and", and one "the" in passage
   A's last take at both settings, which needs an ear.
 - **Pauses inside a take** were 0.23-0.32 s, inside the plan's 0.15-0.35.
-- **Not done:** FAM's own voices, both modes, a listen. /admin's How much
-  feeling card says the same words each way ("Said").
+- **At today's quicker pace** (§993) the silences are no more than before: 3 and 3
+  at 2.7x, 1 and 1 at 4.6x.
+- **Not done:** a whole real episode heard. /admin's How much feeling card says
+  the same words each way ("Said").
 
 ## Packet 3: on since 24 December (§976, §993)
 
