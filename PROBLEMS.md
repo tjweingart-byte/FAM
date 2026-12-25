@@ -59803,3 +59803,30 @@ Tests: `tests/test_reorg_cleanup_1001.py`, and one each in
 **Not verified here:** nothing has been seen on a phone, and the iPhone app is
 only compiled, by CI. Text sizes were tried by scaling every font in a browser,
 not by a phone's setting. The rankings have not met real listening.
+
+## 1003. An episode left part way in Explore is in Recently listened (2026-12-25)
+
+The owner, asked whether unfinished episodes started in Explore should show in
+Recently listened: "Yes, add them". §998 took Pick up off dailyFAM, which was the
+only way back to one.
+
+Nothing new is written. Where an Explore episode was left was already kept
+(`progress`, what Pick up read); the history route now adds the places that no
+history row holds. So §142 stands, that nothing heard in Explore is kept in the
+history: a row is there while the episode is unfinished and gone once it is heard.
+
+- It reads "1:00 LEFT", then "Explore & more". "And more" because Search DailyFAM
+  plays the same way and nothing says which of the two it was.
+- Under All only, not the myFAM tab, as shared episodes are.
+- It replays the same episode by its id and never writes one. An episode no longer
+  kept, taken down, or reported by this listener is not listed.
+- **A place now keeps its episode for two weeks.** History rows did that; an
+  Explore play writes none, and its episode could have been six days into its week.
+
+No client change was needed for it to appear, so an installed iPhone app lists
+these too, without the "Explore & more".
+
+Tests: `tests/test_explore_unfinished_1003.py`, and the browser's check of the
+history has a third row.
+
+**Not verified here:** not seen on a phone; the iPhone app is only compiled, by CI.

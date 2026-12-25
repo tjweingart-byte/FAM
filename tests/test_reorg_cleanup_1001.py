@@ -123,8 +123,12 @@ def test_a_place_is_shown_only_for_the_episode_itself(monkeypatch):
 
     class Saved:
         def history(self, user, surface=""):
-            return [{"query": q, "minutes": 2, "context": "", "episode": e, "seconds": 75.0, "duration": 200.0}
+            return [{"query": q, "minutes": 2, "context": "", "episode": e, "seconds": 75.0, "duration": 200.0,
+                     "at": 1.0}
                     for q, e in (("here", "here@5"), ("gone", "gone@6"), ("later", "later@7"))]
+
+        def left_unlisted(self, user):
+            return []
 
     monkeypatch.setattr(appmod, "SCRIPT_CACHE", Cache())
     monkeypatch.setattr(appmod, "SAVED", Saved())

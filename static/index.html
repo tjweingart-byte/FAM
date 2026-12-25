@@ -16296,6 +16296,7 @@
       var h = historyItems[+key];
       if(h) entry = { title: h.title || h.query, prompt: h.query, minutes: h.minutes || 0,
                       source: "Your listening history", surface: h.surface || "",
+                      cachedOnly: h.surface === "explore",
                       parentTopic: h.context || "", episode: h.episode || "", titleOverridden: !!h.title };
     }
     if(entry) addToQueue(entry, { swipe: true });
@@ -33861,7 +33862,9 @@
   }
 
   var HISTORY_LABELS = { myfam: "dailyFAM", dailyfam: "myFAM",
-                         search: "searchFAM", other: "Shared & more" };
+                         search: "searchFAM", other: "Shared & more",
+                         // Left part way there (§1003); never one finished.
+                         explore: "Explore & more" };
 
   function renderHistory(){
     var el = document.getElementById("histBody");
@@ -33922,7 +33925,9 @@
                     exploreMinutes: item.minutes, titleOverridden: !!item.title,
                     episode: item.episode || "",
                     // Heard again, it stays under the tab it was first heard on.
-                    surface: item.surface };
+                    surface: item.surface,
+                    // One begun in Explore stays a replay, and unwritten (§1003).
+                    cachedOnly: item.surface === "explore" };
     // One left part way carries on from there (§998). The last episode's bar
     // comes down first, as `playVibePostLine` says: its ticker dropped the
     // jump, and this one began at 0:00 and lost its place (§1001).

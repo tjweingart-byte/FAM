@@ -250,7 +250,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Your playlists** lead DailyFAM under the faces (§998): four, most played
   in 30 days, then newest made; a tile opens, never plays. [home-playlists]
 - **Pick up is off DailyFAM** (§998): under 85% heard carries on from
-  yourFAM's Recently listened; installed apps keep it. [pick-up-rail]
+  yourFAM's Recently listened, Explore's too; old apps keep it. [pick-up-rail]
 - Unreturned follow = friend request (§747); friend = mutual, derived,
   the only door; cards show friends' faces. [op-follow-graph] [friends-listened]
 - **Find your friends** is the Friends page, never a sign-up step (§704):
