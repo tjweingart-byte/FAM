@@ -284,6 +284,12 @@ def _heard(text):
     return [(" " + w, i * .4, i * .4 + .3) for i, w in enumerate(text.split())]
 
 
+def test_a_word_that_sounds_the_same_is_not_a_mistake():
+    item = {"id": "x", "sections": ["The crash handed him fourth."]}
+    r = measure.said_right(item, corpus.spoken(item), _heard("The crash handed him forth."))
+    assert not r["wrong"] and r["key"] == 1
+
+
 def test_figures_are_judged_however_the_recogniser_writes_them():
     item = {"id": "x", "sections": ["Shares of Nvidia fell 2.7% to $4.2 billion, as Powell spoke in May."]}
     text = corpus.spoken(item)
