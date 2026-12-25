@@ -173,10 +173,12 @@ struct NewMixView: View {
 
     /// `cancelNewMix` → `openPlayFAM`: the list asked afresh.
     private func cancel() {
-        path.removeAll()
         // Back on Playlists, where New playlist is, and the tab looked at
-        // (`closeMixPage` → `showPlayfamTab("mixes")`, §691).
-        mixes.arrived()
+        // (`closeMixPage` → `showPlayfamTab("mixes")`, §691). Come from
+        // dailyFAM it goes back there (`MyFAMView`, on the emptied path),
+        // and nobody has looked at the tab: its dot stays (§1004).
+        if !model.mixFromDaily { mixes.arrived() }
+        path.removeAll()
         Task { await mixes.load() }
     }
 

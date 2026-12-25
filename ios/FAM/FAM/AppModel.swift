@@ -1768,7 +1768,7 @@ final class AppModel: ObservableObject {
     /// private search is on from the first search or Go Deeper), the
     /// facets' names (the tuning dial's "Tuning in to …"), the invite link
     /// (a share sheet must open inside the tap), myFAM's playlists,
-    /// categories and Explore's All, and yourFAM's page and its numbers
+    /// categories and Explore's Most Played, and yourFAM's page and its numbers
     /// (§750) - so every tab draws at once.
     private func warmBehindFeed() async {
         guard listener != nil, stage == .ready else { return }
@@ -2784,11 +2784,12 @@ extension AppModel {
     }
 
     /// New playlist from dailyFAM (§998, `makeHomeMix`): myFAM's own
-    /// screen for it, whose X goes back to the playlists.
+    /// screen for it. Its X, and Back from the playlist it makes, are
+    /// dailyFAM again (`closeMixPage` → `goBack`, §1004).
     func newPlaylist() {
         tabRequest = .myfam
         mixes.playfamTab = .mixes
-        mixFromDaily = false
+        mixFromDaily = true
         mixPath = [.new]
         showPlayer = false
     }

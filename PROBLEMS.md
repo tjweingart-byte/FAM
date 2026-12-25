@@ -59857,3 +59857,65 @@ Tests: `tests/test_explore_unfinished_1003.py`, and the browser's check of the
 history has a third row.
 
 **Not verified here:** not seen on a phone; the iPhone app is only compiled, by CI.
+
+## 1004. iOS build 31: the audit of Main since build 30 (2026-12-25)
+
+**Asked.** The owner: "After this, I want to start working on the new iOS build.
+Run a full audit of everything that has changed since the last build and make
+sure nothing is left out."
+
+**Since build 30** (de86bfa7, §972): #570-#583, fourteen merges, §973-§1002, and
+§1003 on this branch. No pull request was open; five branches hold one commit each
+that `Main` lacks, all older than build 30, none in the app (a test, four preview
+rebuilds). Every change to `static/index.html` and to what `app.py` sends a phone
+was read against the Swift.
+
+| Change | On the iPhone |
+|---|---|
+| §973-§997, §1002: the voice, the writing, /admin | Nothing: the server's. No answer changed shape |
+| §983, Opus packed as `clear` | Nothing: the packets stay 20 ms and the pre-skip travels in the header, both read by `OpusStream.swift`. Measured here, not heard on a phone |
+| §998 your playlists lead dailyFAM; Pick up gone | Built with it |
+| §999, §1000 Explore's numbered lists; myFAM is Playlists and Explore | Built with it |
+| §1001 the second review | Built with it, less what follows |
+| §1003 an unfinished Explore episode in Recently listened | Built with it; build 30 lists it too |
+
+**Missing or different on the phone, now fixed:**
+
+- **Create playlist on dailyFAM went back to myFAM**, from its X and from the
+  playlist it made. Both are dailyFAM now, as on the web.
+- **A game card's odds could run past the card** at the accessibility text sizes: its
+  widest was a fixed 360 pt while the odds never wrap. It grows with their lettering,
+  as §1001 did on the web. Worked out from the sizes, not seen.
+- **One account's playlists could be drawn for the next**: a read out at sign-out had
+  no guard, and since §998 the names are on the first screen.
+- **Explore lost its list** when turned to Playlists and back. It is held, six hours
+  at most, and dropped by a sign-out, a block or a report.
+- Explore's waiting cards stay half a second once shown, as the web's do.
+
+**A fault in the release tool.** `tools/cut_release.py` rewrites the contract from the
+new Swift alone, and every iPhone build is 1.0.0. This is the first build that stops
+calling something: `/api/godeeper`, `/api/godeeper/dismiss` and
+`/api/categories/episodes` would have left the contract while build 30 still calls
+them, and a later change could have removed them with every check green. A recut now
+keeps what earlier builds call, stops if the server no longer answers one, and keeps
+the registry's `notes`, which it used to wipe.
+
+**Text brought up to date:** the App Store description (it promised the most played
+rail on dailyFAM and "pick up where you left off"), `PARITY.md`, `docs/FRONTEND.md`,
+`docs/ONBOARDING.md`, `START_HERE.md`, and the iOS papers that still said build 25.
+
+**Build 30 on phones** (`rule:old-clients`): `/api/myfam` with no `rails` still sends all
+five, Pick up is still answered, `top` is a field it ignores. Deploying `Main` first
+breaks nothing.
+
+**The build.** `CURRENT_PROJECT_VERSION` 31. The contract gains `/api/explore/ranked`;
+nothing removed. The privacy manifest is unchanged: nothing new is collected.
+
+Tests: `tests/test_build31_ios.py`.
+
+**Not verified here:** nothing ran on a phone; the Swift is compiled by CI only. Look
+first at dailyFAM's playlists (open one, Back; create one, X), the swipe between
+Playlists and Explore, the dropdown on a small phone, an episode left part way from
+Recently listened, a first play and a replay for how the voice sounds, and a game card
+with the text at its largest. The upload is the owner's (Xcode, Product > Archive), and
+so are App Store Connect's description and screenshots.

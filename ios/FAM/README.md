@@ -4,8 +4,8 @@ The native app (`IOS_APP.md` stage 4): a client of the same API the web uses,
 built on the player that passed the lock-screen spike (`ios/FAMSpike`,
 PROBLEMS.md §537).
 
-*As of 2026-12-13 (PROBLEMS.md through §888): build 25, on TestFlight; the
-last full audit of Main was build 23 (§873).*
+*As of 2026-12-25 (PROBLEMS.md through §1004): build 31; the last full audit
+of Main is its own (§1004).*
 
 **Stage 1 (§538, the first build):** sign in / make an account (terms ticked, §228), the
 waitlist's waiting screen with today's samples, **DailyFAM** (the rails, a
@@ -19,7 +19,7 @@ episodes whose whole stream arrived are kept on the phone, as the web's
 (`Motion.swift`: the button squeeze, the tab nudge, rails arriving), the
 largest text sizes, and the App Store checklist (PARITY.md's last table).
 
-Everything since (myFAM §540, the social screens, Explore | Playlists, the
+Everything since (myFAM §540, the social screens, Playlists | Explore, the
 two doors, the matchup and stock pages, the table demo and the rest) is listed, row by row against the web app, in
 [`PARITY.md`](PARITY.md). Update it in the same change that moves a row.
 
@@ -36,7 +36,7 @@ cd ios/FAM && xcodegen && open FAM.xcodeproj
 
 Signing & Capabilities: Team **Apali, LLC**. Product > Run with the iPhone
 plugged in. The bundle id is `net.familiarize.fam`, the same as the spike,
-so it **replaces the spike** on the phone. Version 1.0.0, build 25
+so it **replaces the spike** on the phone. Version 1.0.0, build 31
 (`CURRENT_PROJECT_VERSION` in `project.yml`); iOS 17.0 and later, iPhone
 only. Raise the build number before every TestFlight upload.
 
