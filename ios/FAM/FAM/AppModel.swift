@@ -74,7 +74,6 @@ final class AppModel: ObservableObject {
     private var followAskTried: [String: Int] = [:]
     /// `query|minutes` of every saved episode, so bookmarks are lit.
     @Published private(set) var savedTiles: Set<String> = []
-    @Published private(set) var pickUp: PickUpPage?
     @Published private(set) var circle: CirclePage?
     /// A mix playing as a playlist (§134), and the "finished" overlay.
     @Published private(set) var mixPlay: MixPlaylist?
@@ -84,6 +83,9 @@ final class AppModel: ObservableObject {
     var mixDonePictures: [URL?] = []
     /// The myFAM tab's stack, and a request to show a tab.
     @Published var mixPath: [MixRoute] = []
+    /// The playlist open was opened from dailyFAM's tiles, so Back goes
+    /// there (§1001).
+    var mixFromDaily = false
     // In the class, not its extension (§754): Swift keeps no stored
     // property in an extension, and Main's iOS build failed on it there.
     /// The public mix a shared `/m/` link opened (§747): its page ends in
@@ -230,12 +232,7 @@ final class AppModel: ObservableObject {
     /// after `followAskAwaySeconds` away. "Follow X?" is drawn on at most
     /// `followAskVisits` of them.
     private var appVisit = String(Int(Date().timeIntervalSince1970 * 1000))
-    /// Pick up cards whose X is still under its Undo, by lower-cased
-    /// question (`goDeeperDismissing`), and Pick up as last read.
-    private var pickUpDismissing: Set<String> = []
-    private var pickUpLastRead: PickUpPage?
-    /// The last Pick up and faces row drawn, as the server sent them.
-    private var lastPickUpData: Data?
+    /// The last faces row drawn, as the server sent it.
     private var lastCircleData: Data?
     /// A tile's save in flight (`tileSavePending`) and every tap's start
     /// and settle (`tileSaveSeq`), so a shelf read never undoes a tap.
@@ -1530,19 +1527,15 @@ final class AppModel: ObservableObject {
         // listener's too.
         catalogReturn = false
         searchLength = 1.5
-        // DailyFAM's own: the faces row, Pick up, the lit bookmarks, the
+        // DailyFAM's own: the faces row, the lit bookmarks, the
         // friends on the cards, the tiles turned down and "Start here"
         // (`goDeeperData`, `savedTileQueries`, §127) - the next listener
         // never sees the last one's while a reload is on its way.
-        pickUp = nil
         circle = nil
         friendFaces = []
         savedTiles = []
         tileSavePending = [:]
         tileSaveSeq += 1
-        pickUpDismissing = []
-        pickUpLastRead = nil
-        lastPickUpData = nil
         lastCircleData = nil
         notInterestedIDs = []
         emptiedRails = []
@@ -1573,6 +1566,7 @@ final class AppModel: ObservableObject {
         mixes.reset()
         social.reset()
         mixPlay = nil
+        mixFromDaily = false
         mixPath = []
         dailyPath = []
         inviteLink = nil
@@ -1613,19 +1607,18 @@ final class AppModel: ObservableObject {
 
     // MARK: - DailyFAM
 
-    /// The page, and with it the faces row, the saved bookmarks and Pick
-    /// up where you left off - as `loadMyFamFeed` does on the web.
+    /// The page, and with it the faces row, the saved bookmarks and Your
+    /// playlists - as `loadMyFamFeed` does on the web.
     func loadRails() async {
         loadingRails = true
         defer { loadingRails = false }
-        var drew = false
-        // The rails first, then the faces row, Pick up and the bookmarks
+        // The rails first, then the faces row, the playlists and the bookmarks
         // (a faster start: the cards are what the listener came for).
         do {
             let data = try await api.railsData()
             if Task.isCancelled { return }
             let page = try FAMAPI.decodeRails(data)
-            rails = page.sections
+            rails = Self.homeRails(page.sections)
             emptiedRails = []
             // A tile turned down under its Undo stays off a read that lands
             // inside the five seconds (`notInterestedPending`).
@@ -1648,7 +1641,6 @@ final class AppModel: ObservableObject {
             // Remembered only once it has drawn, so a page that fails to
             // draw is never the one an offline open falls back to.
             shelf.rememberFeed(data)
-            drew = true
         } catch FAMError.waitlisted {
             stage = .waiting
         } catch {
@@ -1659,7 +1651,7 @@ final class AppModel: ObservableObject {
             let network = error is URLError
             if network || isOffline, let last = shelf.rememberedFeed() {
                 setOffline(true)
-                rails = last.sections
+                rails = Self.homeRails(last.sections)
                 for i in rails.indices { rails[i].topics.removeAll { heardTileIDs.contains($0.id) } }
                 emptiedRails = []
                 tasteSource = last.tasteSource ?? "taste"
@@ -1671,10 +1663,22 @@ final class AppModel: ObservableObject {
         }
         async let faces: Void = loadCircle()
         async let saves: Void = loadSavedTiles()
-        // Pick up only once the feed has drawn (`loadGoDeeper` after
-        // `renderMyFamFeed`), never after a failure or a remembered page.
-        if drew { await loadPickUp() }
-        _ = await (faces, saves)
+        // Launch asks for the playlists beside the first feed
+        // (`warmPlaylists`); every later read of the page asks again.
+        async let lists: Void = refreshHomePlaylists()
+        _ = await (faces, saves, lists)
+    }
+
+    private func refreshHomePlaylists() async {
+        guard feedDrawn, !isOffline else { return }
+        _ = await mixes.warmPlaylists()
+    }
+
+    /// The rails dailyFAM draws (§998, `HOME_RAILS`): Made for you and
+    /// Trending, and a followed topic's own row - whatever an older server,
+    /// or a page kept from before, sent.
+    static func homeRails(_ sections: [Rail]) -> [Rail] {
+        sections.filter { $0.isShelf || Rail.home.contains($0.key) }
     }
 
     // MARK: - A faster start
@@ -1684,7 +1688,7 @@ final class AppModel: ObservableObject {
     private func showRememberedFeed() {
         guard rails.isEmpty, let last = shelf.rememberedFeed() else { return }
         showRememberedRows()
-        rails = last.sections
+        rails = Self.homeRails(last.sections)
         tasteSource = last.tasteSource ?? "taste"
         friendFaces = last.friendFaces ?? []
     }
@@ -1759,7 +1763,7 @@ final class AppModel: ObservableObject {
     /// together": the owner's recording showed what that queue does when
     /// the server stalls - Explore, Playlists and yourFAM each waiting on
     /// the read before it, every tab blank for most of a minute. The read
-    /// allowance is 60 in 10 s and this is ten reads, so it is not spent.
+    /// allowance is 60 in 10 s and this is eleven reads, so it is not spent.
     /// What is asked: the AI question's answer and the search settings (so
     /// private search is on from the first search or Go Deeper), the
     /// facets' names (the tuning dial's "Tuning in to …"), the invite link
@@ -1774,12 +1778,13 @@ final class AppModel: ObservableObject {
         async let names: Void = warmVocabulary()
         async let invite: Void = warmInvite()
         async let playlists: Void = warmPlaylists()
-        async let chips: Void = warmCategories()
+        async let categories: Void = warmCategories()
         async let explore: Void = warmExplore()
+        async let rails: Void = warmLiveRails()
         async let page: Void = warmProfile()
         async let numbers: Void = warmStats()
         _ = await (asked, prefs, bank, names, invite)
-        _ = await (playlists, chips, explore, page, numbers)
+        _ = await (playlists, categories, explore, rails, page, numbers)
     }
 
     private func warmConsent() async {
@@ -1824,14 +1829,27 @@ final class AppModel: ObservableObject {
         noteLaunch("categories", ok: ok, fromKept: kept)
     }
 
-    /// Explore's All (§740): the device's copy into memory first (§782),
+    /// Explore's Most Played (§740): the device's copy into memory first (§782),
     /// so the tab's first frame has it, then the answer.
     private func warmExplore() async {
         if Task.isCancelled { return }
-        mixes.restoreExploreAll()
-        let kept = mixes.keptExploreAll != nil
-        let ok = await mixes.warmExploreAll()
+        mixes.restoreMostPlayed()
+        let kept = mixes.keptMostPlayed != nil
+        let ok = await mixes.warmMostPlayed()
         noteLaunch("explore", ok: ok, fromKept: kept)
+    }
+
+    /// The scores and prices over the playlists (§1001), as the web asks a
+    /// second after launch: the playlists do not move down when they land.
+    private func warmLiveRails() async {
+        if Task.isCancelled { return }
+        guard listener?.waitlisted != true, mixes.rails.page == nil else { return }
+        let asker = mixes.resets
+        guard let answer = try? await api.exploreLive(leagues: []), asker == mixes.resets,
+              mixes.rails.page == nil, mixes.rails.filterKeys.isEmpty else { return }
+        mixes.rails.page = answer
+        seedLiveFollowed(answer.sports.flatMap(\.following) + answer.markets.flatMap(\.following),
+                         replacing: true)
     }
 
     /// yourFAM's page (§750): a first open was blank until it answered.
@@ -1912,23 +1930,9 @@ final class AppModel: ObservableObject {
         return "Come listen with me on FAM" + who + ". " + url
     }
 
-    /// A failed read leaves what was drawn (`loadGoDeeper`); a card whose
-    /// X is still under its Undo stays off.
-    func loadPickUp() async {
-        guard let data = try? await api.pickUpData(),
-              let page = try? FAMAPI.decoder.decode(PickUpPage.self, from: data) else { return }
-        pickUpLastRead = page
-        shelf.rememberRow(data, as: Self.pickUpFile)
-        // An identical answer draws nothing (`rememberLateRow`, §641).
-        if data == lastPickUpData && pickUp != nil && pickUpDismissing.isEmpty { return }
-        lastPickUpData = data
-        pickUp = Self.withoutDismissed(page, pickUpDismissing)
-    }
-
-    /// Pick up and the faces row as this phone last drew them, painted on
+    /// The faces row as this phone last drew it, painted on
     /// the first frame (`paintRememberedLateRows`, §641); the shelf is this
     /// account's and goes at sign-out.
-    private static let pickUpFile = "last-pickup.json"
     private static let circleFile = "last-circle.json"
 
     private func showRememberedRows() {
@@ -1936,11 +1940,6 @@ final class AppModel: ObservableObject {
            let found = try? FAMAPI.decoder.decode(CirclePage.self, from: data) {
             circle = found
             lastCircleData = data
-        }
-        if pickUp == nil, let data = shelf.rememberedRow(Self.pickUpFile),
-           let page = try? FAMAPI.decoder.decode(PickUpPage.self, from: data) {
-            pickUp = page
-            lastPickUpData = data
         }
     }
 
@@ -1986,10 +1985,6 @@ final class AppModel: ObservableObject {
     static func sectionTitle(_ key: String) -> String {
         switch key {
         case "world_trending": return "Trending"
-        case "missed": return "What you missed last week"
-        case "most_played": return "Most played episodes today"
-        case "followers": return "What your friends are listening to"
-        case "might_like": return "Explore New"
         default: return ""
         }
     }
@@ -2142,58 +2137,6 @@ final class AppModel: ObservableObject {
         // Its team logos, drawn at once rather than after the card (§822).
         ep.logos = tile.logos
         return ep
-    }
-
-    /// A Pick up card: an episode left part way resumes where it was; a
-    /// thread plays as a follow-up.
-    func playPickUp(resume card: PickUpResume) {
-        var ep = Episode(key: EpisodeKey(query: card.query, minutes: card.minutes, context: card.context ?? ""),
-                         title: card.title.isEmpty ? SearchTitle.from(card.query) : card.title,
-                         surface: "other")
-        // The same episode, carried on (12.1.26 packet: "It simply creates a
-        // new episode"): by its id, as a message's Listen replays one.
-        ep.episodeID = card.episode ?? ""
-        play(ep, resumeAt: card.seconds)
-    }
-
-    func playPickUp(thread card: PickUpThread) {
-        play(Episode(key: EpisodeKey(query: card.thread, minutes: FAMAPI.browseMinutes),
-                     title: card.title, surface: "myfam"))
-    }
-
-    /// The X on a Pick up card (§641's remove-tile B): the card is off at
-    /// once, "Removed from Pick up" with Undo for 5 s, and the dismissal -
-    /// gone for good, on every device - is sent only when the line goes
-    /// (`dismissGoDeeper`). Pick up is not asked for again afterwards.
-    func dismissPickUp(query: String) {
-        // Compared as the web does, without case (`dismissGoDeeper`).
-        let q = query.lowercased()
-        let before = pickUp
-        pickUpDismissing.insert(q)
-        // The card folds away and the others close in (round three).
-        if let page = pickUp {
-            withAnimation(Animation.tileGap) { pickUp = Self.withoutDismissed(page, pickUpDismissing) }
-        }
-        nowPlaying.undoLine("Removed from Pick up", undo: { [weak self] in
-            guard let self else { return }
-            self.pickUpDismissing.remove(q)
-            // Back as it was, unless Pick up was read again meanwhile.
-            if let kept = self.pickUpLastRead ?? before {
-                self.pickUp = Self.withoutDismissed(kept, self.pickUpDismissing)
-            }
-        }, commit: { [weak self] in
-            guard let self else { return }
-            _ = await self.api.dismissPickUp(query: query)
-            self.pickUpDismissing.remove(q)
-        })
-    }
-
-    /// Pick up without the cards whose X is still under its Undo
-    /// (`goDeeperDismissing`).
-    private static func withoutDismissed(_ page: PickUpPage, _ gone: Set<String>) -> PickUpPage {
-        guard !gone.isEmpty else { return page }
-        return PickUpPage(threads: page.threads.filter { !gone.contains($0.thread.lowercased()) },
-                          resume: page.resume.filter { !gone.contains($0.query.lowercased()) })
     }
 
     /// Search DailyFAM: an episode somebody else made, replayed.
@@ -2671,7 +2614,9 @@ final class AppModel: ObservableObject {
         // As long as it takes, while this episode is the one playing
         // (`pendingResumeSeek`): another play, a stop or a failure ends it.
         let token = player.playToken
+        nowPlaying.seekingPlay = token
         Task {
+            defer { if nowPlaying.seekingPlay == token { nowPlaying.seekingPlay = nil } }
             while player.playToken == token {
                 if player.seekLimit >= at { player.seek(to: at); return }
                 if player.complete { player.seek(to: min(at, player.seekLimit)); return }
@@ -2714,7 +2659,7 @@ final class AppModel: ObservableObject {
             guard var again = pending else { return false }
             again.episodeID = ""
             loading.stop()
-            // A resumed episode (Pick up, a playlist's after a detour) still
+            // A resumed episode (Recently listened, a playlist's after a detour) still
             // goes back to where it was, behind the same loading screen.
             if again.own {
                 play(again, resumeAt: resumeAt)
@@ -2815,16 +2760,36 @@ extension AppModel {
         tabRequest = .myfam
         // Back from it is back to the playlists (§691).
         mixes.playfamTab = .mixes
+        mixFromDaily = false
         mixPath = [.mix(id)]
         showPlayer = false
+    }
+
+    /// A tile of dailyFAM's "Your playlists": the same page, and Back is
+    /// dailyFAM.
+    func openHomeMix(_ id: String) {
+        openMix(id)
+        mixFromDaily = true
     }
 
     /// myFAM's playlists from anywhere (`openPlayFAM('mixes')`): yourFAM's
     /// playlists number (§727) - the list itself, no mix opened on it.
     func openPlaylists() {
         tabRequest = .myfam
-        mixes.playfamTab = .mixes
+        // Looking at the list: the morning's dot goes too.
+        mixes.arrived()
+        mixFromDaily = false
         mixPath = []
+        showPlayer = false
+    }
+
+    /// New playlist from dailyFAM (§998, `makeHomeMix`): myFAM's own
+    /// screen for it, whose X goes back to the playlists.
+    func newPlaylist() {
+        tabRequest = .myfam
+        mixes.playfamTab = .mixes
+        mixFromDaily = false
+        mixPath = [.new]
         showPlayer = false
     }
 
@@ -2834,6 +2799,7 @@ extension AppModel {
         linkedPublicMix = fromLink ? id : ""
         tabRequest = .myfam
         mixes.playfamTab = .mixes
+        mixFromDaily = false
         mixPath = [.publicMix(id)]
         showPlayer = false
     }
@@ -2967,7 +2933,7 @@ extension AppModel {
 
     /// The detour is over (ended, skipped or failed): the interrupted
     /// episode resumes from where it was - the same audio by its episode id,
-    /// sought once that much has arrived, as Pick up's resume does - and the
+    /// sought once that much has arrived, as a resume from Recently listened does - and the
     /// playlist carries on after it. The owner's call; the web's §519 moves
     /// on to the next episode instead (PARITY.md, the player).
     private func resumeMix() -> Bool {

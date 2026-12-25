@@ -39,7 +39,7 @@ def test_one_explore_card_plays_one_episode_and_queues_nothing():
     assert "replaceCategoryQueue" not in one and "queued: false" in one
     assert "cachedOnly: true" in one
     # Play all still queues the page behind the first.
-    assert "Button { model.playCategory(page.episodes, from: 0) }" in panel
+    assert "Button { model.playCategory(stories, from: 0) }" in panel
     every = _func(_swift("AppModel.swift"), "func playCategory(_ list: [CategoryEpisode], from index: Int)")
     assert "nowPlaying.replaceCategoryQueue(rest)" in every and "queued: true" in every
     # What a single card leaves behind it is dropped only because it is not
@@ -103,7 +103,8 @@ def test_an_explore_card_says_the_day_it_was_made():
     assert "VibePostPlay.dayLabel(age)" in card
     top = card[card.index("Text(kicker)"):card.index("Text(name)")]
     # Trailing on the top line, in the kicker's own label.
-    assert top.index("Spacer(minLength: 0)") < top.index("Text(made)")
+    row = card.split("isAccessibilitySize", 1)[1].split("} else {", 1)[1]   # beside, at ordinary sizes (§1001)
+    assert row.index("kickerText") < row.index("Spacer(minLength: 0)") < row.index("madeText")
     assert top.count("FAMFont.mono(9.5)") == 2 and top.count("FAMColor.textFaint") == 2
     assert "static func dayLabel(_ age: Double) -> String" in _swift("Views/VibePosts.swift")
 
@@ -126,24 +127,19 @@ def test_the_cards_play_is_a_round_play_button_with_no_fam_letters():
 
 # --- 5. The chips ------------------------------------------------------------
 
-def test_the_chip_row_is_all_and_the_main_categories_and_never_changes():
+def test_the_dropdown_is_the_two_lists_and_the_main_categories():
+    # The row of chips is one dropdown since §1000; nothing narrower in it.
     views = _swift("Views/CategoryViews.swift")
-    chips = _struct(views, "CategoryChipsRow:")
-    assert chips.index('CategoryChip(label: "All", on: state.atRest)') < chips.index("ForEach(page.facets) { f in")
-    # One row, the same whether or not a category is picked.
-    assert chips.count("CategoryChip(") == 2 and "if state" not in chips and "else" not in chips
-    for gone in ('"More"', "xmark", "page.mine", "subs", "sub.", "finding", ".filter"):
-        assert gone not in chips, gone
-    # A followed main category keeps its star and its place.
-    assert "starred: mixes.follows(f.id)" in chips
-    # The lit chip again is All.
-    assert "state = state.node == id ? CategoryState() : CategoryState(root: id, node: id)" in chips
-    assert "struct CategoryFind" not in views and "finding" not in views
-    for name in ("Views/MyFAMView.swift", "Mixes.swift"):
-        assert "categorySubs" not in _swift(name) and "CategoryFind" not in _swift(name), name
+    menu = _struct(views, "ExplorePicker:")
+    assert menu.index('row("")') < menu.index("row(FAMAPI.friendsList)")
+    assert "ForEach(mixes.categories?.facets ?? []) { row($0.id) }" in menu
+    for gone in ("page.mine", "subs", "finding", ".filter", ".sorted"):
+        assert gone not in menu, gone
+    assert "mixes.follows(id)" in menu
+    assert "CategoryChip" not in views and "struct CategoryFind" not in views
     # Play all and Follow stay inside a category.
     panel = _struct(views, "CategoryPanel:")
-    assert "if !node.isEmpty { actions(page) }" in panel and "followButton" in panel
+    assert "if isCategory { actions(page.all) }" in panel and "followButton" in panel
 
 
 # --- 6. A playlist's page ----------------------------------------------------

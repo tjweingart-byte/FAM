@@ -153,30 +153,30 @@ def test_a_playlists_row_carries_todays_one_line(monkeypatch):
 # --- the screen -------------------------------------------------------------
 
 
-def test_the_tabs_are_explore_then_playlists():
-    tabs = HTML.split('<div class="pf-tabs cats"', 1)[1].split("</div>", 1)[0]
-    assert tabs.index(">Explore<") < tabs.index(">Playlists<")
-    assert 'id="pfTabCats" role="tab" aria-selected="true"' in tabs
+def test_the_tabs_are_playlists_then_explore():
+    # Turned round by the screen reorganization (§1000).
+    tabs = HTML.split('<div class="pf-tabs first"', 1)[1].split("</div>", 1)[0]
+    assert tabs.index(">Playlists<") < tabs.index(">Explore<")
+    assert 'id="pfTabMixes" role="tab" aria-selected="true"' in tabs
     assert ">Mixes<" not in tabs and ">Categories<" not in tabs
 
 
-def test_an_arrival_opens_on_explore_unless_a_playlist_is_new():
+def test_every_arrival_opens_on_playlists():
     body = _fn("openPlayFAM")
-    assert 'tab === "mixes" || fresh ? "mixes" : "categories"' in body
-    assert "data-mix-dot" in body
+    assert 'showPlayfamTab("mixes")' in body and "categories" not in body
+    assert HTML.count("function openPlayFAM(){") == 1
     # Back from a playlist, or one just made, returns to the playlists.
-    assert 'openPlayFAM("mixes")' in _fn("closeMixPage")
+    assert "openPlayFAM()" in _fn("closeMixPage")
 
 
-def test_explore_asks_for_all_trending_first():
-    body = _fn("loadCategoryEpisodes")
-    assert 'var asked = node || "all"' in body
-    assert "&sort=trending" in body
+def test_explore_asks_for_the_list_picked():
+    assert 'var EXPLORE_URL = "/api/explore/ranked?list=";' in HTML
+    assert "(list ? askExploreList(list) : askExploreAll())" in _fn("loadCategoryEpisodes")
 
 
-def test_all_is_the_chip_that_is_on():
-    body = _fn("paintCategoryChips")
-    assert 'data-chip="all"' in body and ">All</button>" in body
+def test_the_dropdown_names_the_list_on_show():
+    assert "exploreListLabel(catPage.root)" in _fn("renderExplorePick")
+    assert 'return !id ? "Most Played"' in _fn("exploreListLabel")
 
 
 def test_a_card_is_picture_category_title_line_and_two_buttons():
@@ -268,15 +268,15 @@ def test_a_playlist_can_still_be_given_its_own_cover():
 
 
 def test_every_way_to_a_playlist_lands_on_the_playlists_tab():
-    """The screen opens on Explore, so a path that only showed the screen
-    (the morning push's link, your own mix's link, joining a joint mix)
-    landed on a blank Explore with the playlists behind the other tab."""
-    assert 'if(mixesTab && !listen){ openPlayFAM("mixes"); return; }' in _fn("openNotificationLink")
+    """A path that only showed the screen (the morning push's link, your own
+    mix's link, joining a joint mix) must not land on Explore, wherever the
+    pages were left."""
+    assert 'if(mixesTab && !listen){ openPlayFAM(); return; }' in _fn("openNotificationLink")
     assert 'setTab("playfam"); showPlayfamTab("mixes");' in _fn("openOwnMix")
     assert HTML.count('setTab("playfam"); showPlayfamTab("mixes");') == 2
     assert 'if(prev === "playfam"){ showPlayfamTab("mixes"); loadMixes(); }' in _fn("closeMixPage")
     page = HTML.split('id="screen-mixdetail"', 1)[1].split("</section>", 1)[0]
-    assert "openPlayFAM('mixes')" in page
+    assert "openPlayFAM()" in page
 
 
 def test_the_playlists_page_catches_up_when_it_is_shown_again():
@@ -310,8 +310,8 @@ def test_cards_drawn_before_the_categories_get_their_facet():
 
 
 def test_the_tour_names_the_tabs_as_they_read():
-    tour = HTML.split('target: "#pfTabCats", kicker: "myFAM"', 1)[1][:700]
-    assert 'title: "Explore"' in tour and 'title: "Your playlists"' in tour
+    tour = HTML.split('target: "#pfTabMixes", kicker: "myFAM"', 1)[1][:700]
+    assert tour.index('title: "Your playlists"') < tour.index('title: "Explore"')
     assert 'title: "Categories"' not in HTML and 'title: "Your mixes"' not in HTML
 
 

@@ -944,7 +944,7 @@ def test_the_homepage_pictures_are_real_screens_that_ship():
     named = set(re.findall(r'src="/landing/([\w/-]+\.jpg)"', landing))
     # The six screens are named by the script that turns the tabs.
     screens = re.findall(r'shot: "(\w+)", h: (\d+)', page.split("var HOME_SCREENS = [", 1)[1].split("];", 1)[0])
-    assert [s for s, _ in screens] == ["dailyfam", "explore", "mixes", "search", "messages", "profile"]
+    assert [s for s, _ in screens] == ["dailyfam", "explore", "myfam", "search", "messages", "profile"]
     named |= {f"home/{s}.jpg" for s, _ in screens}
     shipped = {str(f.relative_to(ROOT / "static" / "landing")) for f in (ROOT / "static" / "landing").rglob("*.jpg")}
     # Nothing ships that the page no longer shows, and nothing it shows is missing.
@@ -956,12 +956,11 @@ def test_the_homepage_pictures_are_real_screens_that_ship():
     for shot, tall in screens:
         with Image.open(ROOT / "static" / "landing" / "home" / f"{shot}.jpg") as im:
             assert im.size == (780, int(tall)), shot
-    # Five screens are retaken by one script, in the app's dark look -
-    # Explore too since §734, with its Sports and Markets rails; the player
-    # is cut from the owner's still, as before.
+    # All six screens are retaken by one script, in the app's dark look -
+    # Playlists too since §1001; the player is cut from the owner's still.
     tool = (ROOT / "tools" / "landing_shots.py").read_text(encoding="utf-8")
     shots = dict((n, th) for n, th in re.findall(r'\("([\w-]+)", .*?, "(light|dark)"\)', tool, re.S))
-    assert set(shots) == {"dailyfam", "explore", "search", "messages", "profile"}
+    assert set(shots) == {"dailyfam", "explore", "myfam", "search", "messages", "profile"}
     assert set(shots.values()) == {"dark"}
     assert 'OUT = ROOT / "static" / "landing" / "home"' in tool
     assert (ROOT / "tools" / "landing" / "stills" / "player.jpg").stat().st_size > 10_000

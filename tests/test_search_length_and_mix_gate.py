@@ -117,7 +117,7 @@ def test_the_new_mix_button_starts_hidden_and_is_shown_by_the_mix_list():
     m = re.search(r'<button class="pl-create" id="newMixBtn"[^>]*>', INDEX)
     assert m, "the new-mix button no longer carries #newMixBtn"
     assert " hidden" in m.group(0), "the new-mix button is no longer hidden by default"
-    assert ".pl-create[hidden], .pl-create.searching{ display:none; }" in INDEX, (
+    assert ".pl-create[hidden], .pl-create.searching, .pl-h[hidden], .pl-h.searching{ display:none; }" in INDEX, (
         "tools/check_css.py's rule: a hidden control needs the rule that "
         "makes [hidden] mean something")
 

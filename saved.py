@@ -528,6 +528,10 @@ class SavedStore:
     #: at the owner's direction): somebody who heard most of an episode got
     #: what they came for, and a card offering its last minute is clutter.
     RESUME_MAX_FRACTION = 0.6
+    #: Past this an episode is finished, as `complete` counts it. Up to it the
+    #: listening history carries on from where it was left (§998): the 60%
+    #: above is only what "Pick up where you left off" offered.
+    FINISHED_FRACTION = 0.85
 
     @staticmethod
     def _length(minutes: int, duration: float) -> float:
@@ -545,7 +549,7 @@ class SavedStore:
         Returns True when a position is being kept and False when the episode
         counts as not started or finished - in which case any old position is
         removed, so a finished episode stops being offered as unfinished.
-        More than `RESUME_MAX_FRACTION` through counts as finished.
+        Past `FINISHED_FRACTION`, or in the last `RESUME_TAIL`, is finished.
         """
         query = " ".join(str(query or "").split())[:MAX_QUERY]
         minutes = as_minutes(minutes)
@@ -556,7 +560,7 @@ class SavedStore:
         seconds = max(0.0, float(seconds or 0))
         try:
             if (seconds < self.RESUME_HEAD or seconds > total - self.RESUME_TAIL
-                    or seconds > total * self.RESUME_MAX_FRACTION):
+                    or seconds > total * self.FINISHED_FRACTION):
                 self._conn().execute(
                     "DELETE FROM progress WHERE user_id = ? AND query = ?"
                     " AND minutes = ?", (user_id, query, minutes))
@@ -590,8 +594,9 @@ class SavedStore:
         `since` drops anything last listened to before it - Go Deeper asks
         for the last day only (9.29 packet), because an episode left
         half-heard days ago is not something anybody is about to pick back up.
-        A row more than `RESUME_MAX_FRACTION` through is never returned, which
-        covers positions written before that rule existed.
+        A row more than `RESUME_MAX_FRACTION` through is never returned: it
+        is kept for the listening history (`_places`), which carries on
+        from anywhere short of the end.
         """
         if not user_id:
             return []
@@ -745,10 +750,46 @@ class SavedStore:
         except Exception:
             log.exception("could not read history for %r", user_id)
             return []
-        return [{"query": r[0], "minutes": as_minutes(r[1]), "surface": r[2],
-                 "title": r[3] or "", "context": r[4] or "", "at": r[5],
-                 "episode": r[6] or ""}
-                for r in rows]
+        places = self._places(user_id)
+        out = []
+        for r in rows:
+            row = {"query": r[0], "minutes": as_minutes(r[1]), "surface": r[2],
+                   "title": r[3] or "", "context": r[4] or "", "at": r[5],
+                   "episode": r[6] or ""}
+            seconds, duration, episode = places.get(
+                (row["query"], row["minutes"], row["context"]), (0.0, 0.0, ""))
+            if episode and row["episode"] and episode != row["episode"]:
+                # A place in another day's answer to the same question.
+                seconds = duration = 0.0
+            out.append(dict(row, seconds=seconds, duration=duration))
+        return out
+
+    def played_as(self, since: float) -> dict:
+        """`{question: episode id}` for what was played since `since`, by
+        anybody: which kept episode answered each question (§999). A search
+        can be answered by an episode first asked for in other words, and
+        only this row says which. Follow-ups are left out."""
+        try:
+            return dict(self._conn().execute(
+                "SELECT query, episode FROM history WHERE at >= ?"
+                " AND episode != '' AND context = '' ORDER BY at",
+                (float(since),)).fetchall())
+        except Exception:
+            log.exception("could not read which episodes answered what")
+            return {}
+
+    def _places(self, user_id: str) -> dict:
+        """`{(query, minutes, context): (seconds, duration, episode)}`: where
+        each unfinished episode was left (§998)."""
+        try:
+            rows = self._conn().execute(
+                "SELECT query, minutes, context, seconds, duration, episode"
+                " FROM progress WHERE user_id = ?", (user_id,)).fetchall()
+        except Exception:
+            log.exception("could not read where episodes were left for %r", user_id)
+            return {}
+        return {(r[0], as_minutes(r[1]), r[2] or ""):
+                (float(r[3] or 0), float(r[4] or 0), r[5] or "") for r in rows}
 
     def episodes(self):
         """Every distinct (question, length) on anybody's shelf. Read by the

@@ -44,7 +44,7 @@ import uuid
 import content_filter
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
-from typing import Optional, Sequence
+from typing import Iterable, Optional, Sequence
 from urllib.parse import quote, unquote
 
 from paths import data_path
@@ -730,6 +730,14 @@ def _has_word(text: str, word: str) -> bool:
     return any(token.startswith(word) for token in re.findall(r"[\w']+", text))
 
 
+#: How far back dailyFAM's "Your playlists" counts plays (§998).
+PLAYS_WINDOW = 30 * 86400.0
+#: Episodes of one playlist started within this of each other are one listen.
+PLAY_GAP = 3600.0
+#: How many playlists dailyFAM leads with.
+TOP_MIXES = 4
+
+
 class MixStore:
     def __init__(self, path: str | None = None) -> None:
         self.path = data_path("MIXES_DB", "mixes.db", path)
@@ -785,6 +793,19 @@ class MixStore:
                    )"""
             )
             conn.execute("CREATE INDEX IF NOT EXISTS mix_members_user ON mix_members(user_id)")
+            # Each time a listener sat down to a playlist (§998): what puts
+            # their four most played at the top of dailyFAM. `at` is when it
+            # began and `until` its last episode's start. Kept for
+            # `PLAYS_WINDOW` and pruned on write.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS mix_plays (
+                       user_id TEXT NOT NULL,
+                       mix_id  TEXT NOT NULL,
+                       at      REAL NOT NULL,
+                       until   REAL NOT NULL,
+                       PRIMARY KEY (user_id, mix_id, at)
+                   )"""
+            )
 
     def _conn(self) -> sqlite3.Connection:
         conn = getattr(self._local, "conn", None)
@@ -888,6 +909,71 @@ class MixStore:
             log.exception("could not note a mix play")
             return False
         return bool(getattr(cur, "rowcount", 0))
+
+    def count_play(self, user_id: str, mix_id: str,
+                   now: Optional[float] = None) -> bool:
+        """Count one listen to this playlist by this listener (§998).
+
+        The client says so at every episode of it, so a second inside
+        `PLAY_GAP` of the last belongs to the same listen: a playlist of
+        seven topics heard once is one play, not seven."""
+        if not user_id or not mix_id:
+            return False
+        now = float(time.time() if now is None else now)
+        try:
+            conn = self._conn()
+            cur = conn.execute(
+                "UPDATE mix_plays SET until = ? WHERE user_id = ? AND mix_id = ?"
+                " AND until > ?", (now, user_id, mix_id, now - PLAY_GAP))
+            if not getattr(cur, "rowcount", 0):
+                conn.execute(
+                    "INSERT OR IGNORE INTO mix_plays (user_id, mix_id, at, until)"
+                    " VALUES (?, ?, ?, ?)", (user_id, mix_id, now, now))
+                conn.execute("DELETE FROM mix_plays WHERE user_id = ? AND until < ?",
+                             (user_id, now - PLAYS_WINDOW))
+            return True
+        except Exception:
+            log.exception("could not count a mix play")
+            return False
+
+    def plays_for(self, user_id: str, now: Optional[float] = None) -> dict:
+        """`{mix_id: (plays, last played)}` over the last `PLAYS_WINDOW`."""
+        if not user_id:
+            return {}
+        now = float(time.time() if now is None else now)
+        try:
+            rows = self._conn().execute(
+                "SELECT mix_id, COUNT(*), MAX(until) FROM mix_plays"
+                " WHERE user_id = ? AND until >= ? GROUP BY mix_id",
+                (user_id, now - PLAYS_WINDOW)).fetchall()
+        except Exception:
+            log.exception("could not read mix plays")
+            return {}
+        return {r[0]: (int(r[1]), float(r[2])) for r in rows}
+
+    def top_for_user(self, user_id: str, shown: Sequence, joint: Iterable[str] = (),
+                     limit: int = TOP_MIXES, now: Optional[float] = None) -> list:
+        """The ids of the playlists dailyFAM leads with (§998), best first.
+
+        The owner's order: most played by this listener over the last 30
+        days, the one played latest ahead on a tie; and when fewer than four
+        have been played, the rest by how recently they were made.
+
+        A playlist played before plays were counted has only its `played_at`
+        stamp, read as one play - but not a joint one's, which any member
+        sets."""
+        now = float(time.time() if now is None else now)
+        plays, joint = self.plays_for(user_id, now), set(joint)
+
+        def order(mix):
+            count, last = plays.get(mix.id, (0, 0.0))
+            stamp = float(getattr(mix, "played_at", 0.0) or 0.0)
+            if (not count and mix.user_id == user_id and mix.id not in joint
+                    and stamp >= now - PLAYS_WINDOW):
+                count, last = 1, stamp
+            return (-count, -last, -float(mix.created_at or 0.0), mix.id)
+
+        return [m.id for m in sorted(shown, key=order)[:max(0, int(limit))]]
 
     def create(self, user_id: str, name: str, topic_ids: Sequence = (),
                cover: str = "", public: bool = True, made_from: str = "") -> Mix:
@@ -1085,6 +1171,7 @@ class MixStore:
         )
         if cur.rowcount:
             self._conn().execute("DELETE FROM mix_members WHERE mix_id = ?", (mix_id,))
+            self._conn().execute("DELETE FROM mix_plays WHERE mix_id = ?", (mix_id,))
         self._release_covers(covers)
         return bool(cur.rowcount)
 
@@ -1316,6 +1403,10 @@ class MixStore:
                 "DELETE FROM mix_members WHERE mix_id NOT IN (SELECT id FROM mixes)")
             removed += self._conn().execute(
                 "DELETE FROM mix_members WHERE user_id = ?", (user_id,)).rowcount or 0
+            removed += self._conn().execute(
+                "DELETE FROM mix_plays WHERE user_id = ?", (user_id,)).rowcount or 0
+            self._conn().execute(
+                "DELETE FROM mix_plays WHERE mix_id NOT IN (SELECT id FROM mixes)")
             # Every mix their name is written into - including ones they
             # left before erasing - not only the ones they were still in.
             written = [r[0] for r in self._conn().execute(

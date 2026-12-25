@@ -132,7 +132,8 @@ struct YouView: View {
             interests(p).modifier(Self.arrive(3))
             // Listening | Rankings (§727), in place of the Vibes /
             // Playlists grid; the header above is unchanged.
-            ProfileStatsSection().modifier(Self.arrive(4))
+            recent.modifier(Self.arrive(4))
+            ProfileStatsSection().modifier(Self.arrive(5))
         } else if you.profileState == .failed {
             // The web clears the header and offers nothing (Q2): here the
             // gear stays and the page can be asked again.
@@ -445,6 +446,38 @@ struct YouView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 16)
+    }
+
+    /// `.yf-recent` (§998, the owner: "You should be able to listen to the
+    /// episodes you didnt finish in the recently listened episodes in
+    /// YourFAM"): the two weeks of episodes, which were only behind Settings.
+    private var recent: some View {
+        let shape = RoundedRectangle(cornerRadius: 14)
+        return Button { model.youPath.append(.history) } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Recently listened")
+                        .font(FAMFont.body(14, .semibold))
+                        .foregroundStyle(FAMColor.text)
+                    Text("Finish anything you left part way")
+                        .font(FAMFont.body(12))
+                        .foregroundStyle(FAMColor.textMuted)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                WebIcon(path: Icons.chevron, size: 16, line: 2.4)
+                    .foregroundStyle(FAMColor.textFaint)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(FAMColor.surface, in: shape)
+            .overlay(shape.stroke(FAMColor.border))
+            .contentShape(shape)
+        }
+        .buttonStyle(.press)
+        .padding(.top, 18)
     }
 
     // MARK: - Your story

@@ -24,7 +24,7 @@ def test_a_team_name_is_never_cut_off_on_the_web():
     # card grows for it rather than cutting it.
     names = HTML.split(".sc-ab{", 1)[1].split("}", 1)[0]
     assert "ellipsis" not in names and "overflow" not in names
-    assert ".lr-card.is-game{ width:auto; min-width:240px; max-width:320px; }" in HTML
+    assert ".lr-card.is-game{ width:auto; min-width:240px; max-width:max(320px, 20em); }" in HTML
 
 
 def test_a_team_name_is_never_cut_off_on_the_phone():

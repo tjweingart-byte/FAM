@@ -34,7 +34,7 @@ SURFACES = [
     ("messages", "openMessages()"),
     ("mixdetail", "setTab('playfam'); showPlayfamTab('mixes'); document.querySelectorAll('#mixList [data-mix]')[0].click()"),
     ("addtopics", "openAddTopics && openAddTopics()"),
-    ("player", "setTab('myfam'); document.querySelectorAll('.gd-card')[0].click()"),
+    ("player", "setTab('myfam'); document.querySelectorAll('#myfamFeed .seed-card')[0].click()"),
     # The first run, which is otherwise the hardest set of screens to look at
     # twice - they are shown once by design.
     # startEntry rather than restartFirstRun: the latter replays the 1.4s
@@ -42,18 +42,17 @@ SURFACES = [
     ("welcome", "try{ localStorage.removeItem('fam.prefs'); }catch(e){}; startEntry()"),
     ("auth", "openAuth('signup'); showAuthForm()"),
     ("intro", "renderIntro(); showScreen('intro')"),
-    ("explorenew", "openExploreNew()"),
     # The screen behind a rail's "View more". (The topic catalogue that used
     # to sit behind the intro is the intro itself since §142, so "intro"
     # covers it; Listening history is photographed further down.) A surface
     # nobody photographs is one nobody notices has broken.
-    ("section", "openSection('most_played')"),
+    ("section", "openSection('from_history')"),
     ("settings", "openProfile(); setTimeout(function(){ openSettings(); }, 400)"),
     ("myvibe", "openProfile(); setTimeout(function(){ openMyVibe(); }, 400)"),
     ("friends", "openProfile(); setTimeout(function(){ openFriends(); }, 400)"),
     # The sources popup, which only exists when an episode has some.
     ("sources",
-     "setTab('myfam'); document.querySelectorAll('.gd-card')[0].click();"
+     "setTab('myfam'); document.querySelectorAll('#myfamFeed .seed-card')[0].click();"
      " setTimeout(function(){ renderSources({items:["
      "   {label:'reuters.com', kind:'article', tier:'wire service',"
      "    at:'2026-09-16', title:'Fed holds rates steady for a third meeting',"
@@ -72,7 +71,7 @@ SURFACES = [
     # The drag state. Held open by hand because it only exists under a finger,
     # which is exactly why it is the one thing here worth a photograph.
     ("player-scrubbing",
-     "setTab('myfam'); document.querySelectorAll('.gd-card')[0].click();"
+     "setTab('myfam'); document.querySelectorAll('#myfamFeed .seed-card')[0].click();"
      " setTimeout(function(){ var b = document.querySelector('#screen-player .progress-bar');"
      " b.classList.add('scrubbing');"
      # scrubbingBar tells the 200ms ticker the bar is held. Without it the

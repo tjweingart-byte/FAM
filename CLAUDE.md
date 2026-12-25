@@ -36,8 +36,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   mic, §151; "hey FAM"/"what's up FAM" wake word, opt-in, §158;
   stopping speech shows a five-second **Search now** with an X, never a silent
   search, §159; the heard words are editable in place and Search now
-  sends the corrected words, §165), **myFAM** (four rails over the evergreen bank and a shared live
-  story pool, plus **What you missed last week**), **DailyFAM** (named mixes of
+  sends the corrected words, §165), **myFAM** (your four playlists, then Made for you and Trending), **DailyFAM** (named mixes of
   followed subjects `f:nfl` / `f:nfl~Eagles`, never audio; a 05:00 ET
   edition writes active mixes with EI; public mixes searchable, (+)
   copies one; the server owns the date and length a tap sends). **Explore is
@@ -93,8 +92,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
   lettered (`/api/myfam/catalog`); typing shows the closest; rows
   say the day made, a date past six days. [dailyfam-catalogue]
-- **Explore is a tab**: myFAM is Explore | Playlists (§691); trending
-  first; chips; cache. [your-categories] [explore-live-rails]
+- **myFAM is Playlists | Explore** (§1000): scores on top; one dropdown
+  of lists; cache. [your-categories] [explore-live-rails]
 - **A queue**: Add to / Go to Queue, player's and tile's ⋯; client state;
   before the grid; a mix survives Go Deeper; drag, swipes §954. [queue]
 
@@ -182,8 +181,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]
-- **myFAM**: a tile is a title and an angle, scripted on tap; rails are Made
-  for you / Trending / Most played episodes today (24h, §181) / friends. Every choosing
+- **myFAM**: a tile is a title and an angle, scripted on tap; rails drawn:
+  Made for you, Trending; the rest for old clients (§998). Every choosing
   rail: taste -> `ready_first` (a sort, never a filter) -> no repeats
   (`topics.is_repeat`); a heard live story is never re-offered as itself (a
   "what's new" follow-up after 6h). Trending is a twice-daily GNews edition
@@ -248,9 +247,10 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **"Not interested" only in a tile's ⋯** (§499):
   `not_interested` (-1.5) keeps that tile off every rail, Trending and the
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
-- **Pick up where you left off**: episodes under **60% heard** (the real
-  length once known, else the minutes) and finished episodes'
-  Go Deeper prompts, from the **last 24 hours** only; <4 honest; titles only. [pick-up-rail]
+- **Your playlists** lead DailyFAM under the faces (§998): four, most played
+  in 30 days, then newest made; a tile opens, never plays. [home-playlists]
+- **Pick up is off DailyFAM** (§998): under 85% heard carries on from
+  yourFAM's Recently listened; installed apps keep it. [pick-up-rail]
 - Unreturned follow = friend request (§747); friend = mutual, derived,
   the only door; cards show friends' faces. [op-follow-graph] [friends-listened]
 - **Find your friends** is the Friends page, never a sign-up step (§704):
@@ -419,8 +419,9 @@ Browse surfaces
   under **Start here**, written ahead at every Trending slot so a card names
   its subject (`STARTUP_WRITE_AHEAD`, §174); `cold` is derived; startup plays never feed
   `popular_facets`; tiles claim no results or digits. [card-hook-startup]
-- **What you missed last week** is a rail, not a popup (cached episodes
-  others heard 3-7 days ago, unheard by you; no live-feed or top-up, §141). [missed-rail]
+- **What you missed last week**: off the page §998. [missed-rail]
+- **Explore's ten** (§999): most heard, 7 days; the rest
+  unnumbered. [ranked-lists]
 - **Heard, not tapped**: crowd rows and faces count 30s/30% (server
   clock) or a finish; people first. [heard-not-tapped]
 - Trending is chosen first, from its own edition, so it never

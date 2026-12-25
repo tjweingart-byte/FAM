@@ -63,7 +63,7 @@ def test_the_circle_is_the_profiles_row(client):
 def test_the_rails_screen_draws_the_same_row_first():
     screen = INDEX.split('id="screen-myfam"', 1)[1].split("</section>", 1)[0]
     scroll = screen.split('<div class="scroll">', 1)[1]
-    assert scroll.index('id="myfamCircle"') < scroll.index('id="goDeeperBlock"')
+    assert scroll.index('id="myfamCircle"') < scroll.index('id="homeMixes"') < scroll.index('id="myfamFeed"')
     # YourFAM gave its copy up (10.11 packet; its pill went in §341).
     assert "circleRowHTML()" not in _fn("renderProfile")
     assert "circleRowHTML()" in _fn("paintMyFamCircle")

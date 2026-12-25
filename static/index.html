@@ -137,7 +137,7 @@
     --dur-card-in:260ms; --dur-card-out:150ms; --dur-reflow:200ms;
     --dur-deal-out:160ms; --dur-deal-out-stagger:20ms; --dur-deal-in:260ms; --dur-deal-turn:400ms;
     --dur-spinner-after:300ms; --dur-spinner-min:500ms;
-    --dur-digit:320ms; --dur-mark:600ms; --dur-bar:300ms;
+    --dur-digit:320ms; --dur-mark:600ms;
     --dur-story-grow:300ms; --dur-story-shrink:240ms; --dur-ring:200ms;
     --dur-story-hide:150ms; --dur-story-show:200ms;
     --dur-story-turn:340ms; --dur-story-spring:400ms;
@@ -149,7 +149,6 @@
     --dur-glide-step:200ms; --dur-glide-lift-at:160ms; --dur-glide-stamp-at:180ms; --dur-glide-first-at:220ms;
     --dur-deck-stagger:40ms; --dur-fan:240ms; --dur-fan-lag:100ms;
     --dur-underline:240ms; --dur-panel-out:110ms; --dur-panel-in:200ms; --dur-panel-lag:90ms;
-    --dur-chip:260ms; --dur-chip-out:120ms; --dur-chip-in:160ms;
     --dur-swap:300ms; --ease-swap:cubic-bezier(.25,.1,0,1);
     --dur-dip:160ms; --dur-deck-slot:220ms; --dur-deck-top:300ms; --dur-deck-top-at:60ms;
     --dur-ready-at:360ms; --dur-ready:160ms; --dur-deck-apart:60ms;
@@ -158,7 +157,7 @@
     --dur-lift:150ms; --dur-sort:200ms; --dur-drop:260ms;
     --dur-knob:220ms; --dur-shackle:180ms;
     --dur-name-at:40ms; --dur-next-step-at:420ms; --dur-empty-at:510ms;
-    --dur-tick:220ms; --dur-tick-at:80ms; --dur-star:160ms;
+    --dur-tick:220ms; --dur-tick-at:80ms;
     --dur-dot-in:240ms; --dur-dot-out:160ms;
     --dur-square:300ms;
     /* search (round three, §643): the bar, the loader and its five steps,
@@ -636,7 +635,7 @@
      wordmark, so they stay put. */
   .pf-tabs{ flex:none; display:flex; margin:0 18px 12px; border-bottom:1px solid var(--border);
     background:var(--bg); position:relative; z-index:2; }
-  .pf-tab{ flex:1; min-height:42px; padding:8px 0 9px; background:none; border:0;
+  .pf-tab{ flex:1; min-height:44px; padding:8px 0 9px; background:none; border:0;
     margin-bottom:-1px; cursor:pointer; transition:color var(--dur-colour) var(--ease-out);
     font-family:'Geist', sans-serif; font-size:15px; font-weight:600; color:var(--text-muted); }
   .pf-tab.on{ color:var(--text); }
@@ -645,8 +644,8 @@
   .pf-tabs::after{ content:""; position:absolute; left:0; bottom:-1px; width:50%; height:2.5px;
     background:var(--copper); pointer-events:none;
     transition:transform var(--dur-underline) var(--ease-in-out); }
-  /* Explore ("cats") is the left tab since §691; Playlists the right. */
-  .pf-tabs:not(.cats)::after{ transform:translateX(100%); }
+  /* "first": the left tab is the one on. */
+  .pf-tabs:not(.first)::after{ transform:translateX(100%); }
   .pf-tabs.pf-still::after{ transition:none; }
   @media (prefers-reduced-motion: reduce){
     .pf-tabs::after, .pf-tab{ transition:none; }
@@ -657,13 +656,25 @@
      The 11.25 packet (§694): the day it was made at the end of the top
      line, and the play is a round play button, no wordmark in it. */
   .xp-card{ margin:0 0 12px; padding:14px 14px 15px; background:var(--surface);
-    border:1px solid var(--border); border-radius:18px; }
-  .xp-top{ display:flex; align-items:center; gap:9px; margin-bottom:9px; }
+    border:1px solid var(--border); border-radius:18px; cursor:pointer; }
+  /* A place in the ten (§1000), before the picture. Two figures wide, so
+     the pictures under each other line up at 9 and at 10. */
+  .xp-rank{ flex:none; min-width:1.2em; font-family:'Bricolage Grotesque', sans-serif; font-weight:700;
+    font-size:25px; line-height:1; font-variant-numeric:tabular-nums; color:var(--copper); }
+  .xp-more{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:16px;
+    line-height:1.25; color:var(--text); margin:20px 2px 10px; }
+  .xp-none{ padding:18px 18px 16px; text-align:center; font-size:13px; line-height:1.5; color:var(--text-muted); }
+  .xp-none button{ display:block; min-height:44px; margin:12px auto 0; padding:8px 20px; border:0; border-radius:22px;
+    background:var(--copper); color:var(--ink); font-family:'Geist', sans-serif; font-size:13px;
+    font-weight:700; cursor:pointer; }
+  .xp-wait{ height:148px; margin:0 0 12px; border-radius:18px; background:var(--surface);
+    border:1px solid var(--border); opacity:.6; }
+  .xp-top{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px; margin-bottom:9px; }
   .xp-thumb{ flex:none; width:34px; height:34px; border-radius:9px; overflow:hidden;
     background-color:var(--surface-2); }
   .xp-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
-  .xp-kick{ flex:1 1 auto; min-width:0; font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
-    text-transform:uppercase; color:var(--text-faint); overflow-wrap:anywhere; }
+  .xp-kick{ flex:1 1 0; min-width:min-content; font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--text-faint); overflow-wrap:break-word; }
   .xp-when{ flex:none; margin-left:auto; padding-left:8px; font-family:'Geist Mono', monospace;
     font-size:9.5px; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-faint);
     white-space:nowrap; }
@@ -681,7 +692,7 @@
   .xp-play:active, .xp-add:active{ opacity:0.75; }
   html[data-theme="light"] .xp-play{ background:var(--text); color:var(--bg); }
   .xp-add{ display:inline-flex; align-items:center; justify-content:center; gap:7px;
-    min-height:40px; padding:8px 16px; border-radius:20px; background:transparent;
+    min-height:44px; padding:8px 16px; border-radius:22px; background:transparent;
     color:var(--text); border:1px solid var(--border-strong); font-family:'Geist', sans-serif;
     font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
   /* **A playlist's card** (§691): picture, name, count, topics, play. */
@@ -1210,42 +1221,47 @@
     min-height:54px; padding:13px; border-radius:18px; background:transparent; color:var(--text);
     border:1px dashed var(--border-strong); font-family:'Geist',sans-serif;
     font-size:13.5px; font-weight:600; cursor:pointer; margin-bottom:16px; }
-  .pl-create[hidden], .pl-create.searching{ display:none; }
-  /* Categories as filter chips (the 11.3 packet, option 2): one row across
-     the top of the screen that shows "myFAM", scrolled sideways; the one
-     that is on is filled. Inside a category the row is an X, the category
-     and the level below it. Chips wrap no words and grow with the phone's
-     text size (`large-text`). */
-  .catchips{ display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; position:relative;
-    margin:4px -18px 0; padding:2px 18px 10px; }
-  .catchips::-webkit-scrollbar{ display:none; }
-  .catchips:empty, .catchips[hidden]{ display:none; }
-  .catchip{ flex:none; display:inline-flex; align-items:center; gap:5px; min-height:32px;
-    padding:6px 13px; border-radius:16px; border:1px solid var(--border-strong);
-    background:var(--bg); color:var(--text); font-family:'Geist', sans-serif;
-    font-size:12.5px; font-weight:600; white-space:nowrap; cursor:pointer; }
-  .catchip.on{ background:var(--text); color:var(--bg); border-color:var(--text); }
-  .catchip .cat-star{ color:var(--copper); }
-  .catchip.on .cat-star{ color:inherit; }
-  .catchip-x{ padding:6px 10px; }
-  .catchip-label{ align-self:center; font-size:12.5px; color:var(--text-muted); white-space:nowrap; }
-  #screen-playfam .dm-search.cat-find{ margin:4px 0 12px; }
+  .pl-create[hidden], .pl-create.searching, .pl-h[hidden], .pl-h.searching{ display:none; }
+  /* **Explore's dropdown** (§1000): the list on show is the page's heading,
+     and a tap on it drops the others, in the league grid's own box. Most
+     Played and the friends' list stay at its top while the categories
+     scroll under them. A floor, never a height (`large-text`). */
+  .ex-row{ margin:0 0 12px; }
+  .ex-row[hidden]{ display:none; }
+  .ex-pick{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
+    min-height:50px; padding:10px 14px 10px 16px; border-radius:15px; cursor:pointer; text-align:left;
+    border:1px solid var(--border-strong); background:var(--surface); color:var(--text);
+    font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:17px; line-height:1.25; }
+  .ex-pick > span{ min-width:0; overflow-wrap:anywhere; }
+  .ex-pick > svg{ flex:0 0 auto; width:18px; height:18px; transition:transform var(--dur-colour) var(--ease-out); }
+  .ex-pick[aria-expanded="true"] > svg{ transform:rotate(180deg); }
+  .ex-pick:active{ opacity:0.75; }
+  .sf-menu.ex-menu{ padding:0 7px 7px; border-radius:15px; }
+  .ex-pinned{ position:sticky; top:0; z-index:1; padding:7px 0 6px; margin-bottom:6px;
+    background:var(--surface); border-bottom:1px solid var(--border); }
+  .ex-opt{ display:flex; align-items:center; gap:9px; width:100%; min-height:46px; padding:9px 11px;
+    border:0; border-radius:10px; background:none; color:var(--text); cursor:pointer; text-align:left;
+    font-family:'Geist', sans-serif; font-size:15px; font-weight:500; line-height:1.3; }
+  .ex-opt > span{ flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+  .ex-opt > svg{ flex:0 0 auto; }
+  .ex-opt[aria-selected="true"]{ font-weight:700; color:var(--copper); }
+  .ex-opt:active, .ex-opt:focus-visible{ background:var(--surface-2); }
+  .ex-opt .cat-star{ color:var(--copper); }
+  @media (prefers-reduced-motion: reduce){ .ex-pick > svg{ transition:none; } }
   .sv-title .cat-star{ vertical-align:-1px; color:var(--copper); }
   /* The category, filtered in place: today's most played as a picture, then
      Play all and Follow, then the rest. */
-  .catp-head{ display:flex; align-items:center; gap:10px; margin:6px 0 12px; }
-  .catp-name{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:19px;
-    color:var(--text); min-width:0; overflow-wrap:anywhere; }
   .catp-acts{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
   .catp-play{ flex:1; min-width:150px; display:flex; align-items:center; justify-content:center; gap:7px;
-    min-height:38px; padding:8px 14px; border:0; border-radius:19px; background:var(--copper);
+    min-height:44px; padding:8px 14px; border:0; border-radius:22px; background:var(--copper);
     color:var(--ink); font-family:'Geist', sans-serif; font-size:13px; font-weight:700; cursor:pointer; }
+  .catp-play svg{ flex:none; }
   .cat-f-sports{ background-color:#56402F; } .cat-f-money{ background-color:#2F4A3E; }
   .cat-f-business{ background-color:#4A4632; } .cat-f-tech{ background-color:#3B3A66; }
   .cat-f-science{ background-color:#2C4A55; } .cat-f-health{ background-color:#3D4A30; }
   .cat-f-culture{ background-color:#5A3A30; } .cat-f-world{ background-color:#2C415A; }
   .hist-tabs[hidden]{ display:none; }
-  .cat-follow{ flex:none; min-height:34px; padding:0 14px; border-radius:17px;
+  .cat-follow{ flex:none; min-height:44px; padding:0 14px; border-radius:22px;
     background:transparent; color:var(--text); border:1px solid var(--border-strong);
     font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;
     /* Wide enough for the tick and "Following", so the label swaps in
@@ -2359,92 +2375,9 @@
     .mix-switch, .mix-switch span, .mix-switch .lock-shackle, .mix-vis-w{ transition:none; }
   }
 
-  /* Go Deeper: what is unfinished, and what the endings left open. Above the
-     recommendations because a thread someone already has is worth more than a
-     suggestion they have not met. */
-  .gd-head{ display:flex; align-items:baseline; justify-content:space-between;
-    margin:18px 0 10px; }
-  .gd-kicker{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.12em;
-    text-transform:uppercase; color:var(--copper); font-weight:700; }
-  .gd-count{ font-family:'Geist Mono', monospace; font-size:9.5px; color:var(--text-muted); }
-  /* myFAM's own episode length, in the slot a sentence about the tiles used
-     to occupy. Drawn like the search player's chip so it reads as the same
-     control, and deliberately *not* wired to the same value - see
-     `myfamLengthMinutes`. */
-  .gd-len{ display:inline-flex; align-items:center; gap:5px; padding:5px 9px;
-    border-radius:999px; background:var(--surface); border:1px solid var(--border-strong);
-    font-family:'Geist Mono', monospace; font-size:9px; letter-spacing:0.06em;
-    text-transform:uppercase; color:var(--text-muted); cursor:pointer; }
-  .gd-len b{ color:var(--text); font-weight:700; }
-  .gd-len:active{ border-color:var(--copper); }
-  /* **One row that scrolls sideways** (12.9.26 packet, §833, the owner:
-     "Make go deeper one row that scrolls horizontally (if there are enough
-     episodes) like the rest of the DailyFAM interface"). It was a two by
-     two grid; it runs to the screen's edge as `.feed-rail` does. Each card is a little under half the row, so a third shows
-     its edge when there is one to scroll to, and two sit side by side
-     without scrolling when two are all there is. */
-  .gd-grid{ display:flex; gap:10px; overflow-x:auto; overflow-y:hidden;
-    scrollbar-width:none; scroll-snap-type:x proximity;
-    padding:0 14px 2px 0; margin-right:-14px; }
-  .gd-grid::-webkit-scrollbar{ display:none; }
-  .gd-grid > .gd-card{ flex:0 0 calc((100% - 20px) / 2.25); scroll-snap-align:start; }
-  /* Well short of the 96px these were, but tall enough that a title is not
-     cut mid-word: at two lines the longest titles in the bank clipped on a
-     real phone, where they had fitted in the preview. A fixed height rather
-     than a min, because the grid equalises rows anyway - without it the
-     longest title sets the height of all four. */
-  /* 80px, and the clamp below is four lines rather than three.
-     It was 68px and three, which held every bank title and *not* the longest
-     thing a `<<NEXT:>>` follow-up can be - the prompt asks for six to twelve
-     words, and twelve of them wrap to four lines in the heading face at this size in
-     a 109px column. So the last line was cut mid-word on the one card type
-     whose text the bank does not control.
-     It survived because the check that measures this renders in whatever
-     font the machine has: a build container with no route to Google Fonts
-     falls back to a narrower serif and fits three lines, while CI loads the
-     real face and does not. Same markup, two answers - which is why the
-     check prints what it measured, and why this number is derived below
-     rather than eyeballed. */
-  .gd-card{ position:relative; overflow:hidden; padding:7px 11px 8px; border-radius:12px;
-    background:var(--surface); border:1px solid var(--border); cursor:pointer;
-    display:flex; flex-direction:column; justify-content:space-between; height:80px; }
-  /* **Larger text on the phone** (the 11.3 packet #5): the heights above are
-     the floor, never a ceiling. At the default size the content is exactly
-     the arithmetic below and `height:auto` changes nothing; with the phone's
-     text made larger the card grows with its words rather than cutting off
-     its own time-left line. `min-height` keeps the floor. A card is its
-     title and its time alone (12.8.26 packet, the owner: "just have the
-     title, not the descriptive sentences"). */
-  .gd-card{ min-height:80px; height:auto; }
-  /* The X that dismisses a tile for good. The title keeps clear of it. */
-  .gd-x{ position:absolute; top:4px; right:4px; width:20px; height:20px; padding:0;
-    border:none; border-radius:50%; background:transparent; color:var(--text-muted);
-    display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:1; }
-  .gd-x:active{ background:rgba(var(--fg-rgb),0.08); }
-  /* 44 x 44 to press (§641): the card's corner, which has no neighbour. */
-  .gd-x::after{ content:""; position:absolute; top:-4px; right:-4px; width:44px; height:44px; }
-  .gd-card-title{ padding-right:14px; }
-  /* flex:none matters. Without it the column shrinks the title below the
-     lines the clamp allows, so text was cut with room still in the card -
-     which is what the clamp was supposed to prevent.
-     The arithmetic the 80px above comes from: four lines at 13.125px is
-     52.5, plus this 2px margin, plus the meta line at ~9.4px, plus 15px of
-     card padding - 79.4, rounded up. Anything that changes the font size,
-     the line height or the clamp has to redo it. */
-  .gd-card-title{ font-family:'Bricolage Grotesque', sans-serif; font-weight:500; font-size:10.5px;
-    line-height:1.25; color:var(--text); margin-bottom:2px; flex:none;
-    display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
-  .gd-card-meta{ font-family:'Geist Mono', monospace; font-size:7.5px; letter-spacing:0.06em;
-    text-transform:uppercase; color:var(--copper); }
-  .gd-card.resume .gd-card-meta{ color:var(--text-muted); }
-  .gd-bar{ position:absolute; left:0; right:0; bottom:0; height:3px;
-    background:var(--border-strong); }
-  /* Scaled from its left edge, never sized, so it can fill on from where
-     it was (changed-since: B, §641). */
-  .gd-bar span{ display:block; height:100%; width:100%; transform-origin:0 50%; background:var(--copper); }
-  .gd-card-meta, .seed-live{ font-variant-numeric:tabular-nums; }
+  .seed-live{ font-variant-numeric:tabular-nums; }
   /* Lists that move (§641): a copy leaving is laid over the list it left. */
-  .feed-rail, .sec-grid, .gd-grid, #goDeeperBlock{ position:relative; }
+  .feed-rail, .sec-grid{ position:relative; }
   .motion-leave{ position:absolute !important; margin:0 !important; z-index:2; pointer-events:none; }
   /* A digit that changed rolls in its own one-digit window. */
   .motion-dg{ display:inline-block; position:relative; overflow:hidden; vertical-align:bottom; }
@@ -2466,12 +2399,6 @@
      are here, in the display face rather than a mono kicker. */
   .feed-title{ font-family:'Bricolage Grotesque', sans-serif; font-weight:400; font-size:20px;
     line-height:1.25; color:var(--text); margin:26px 0 12px; text-wrap:balance; }
-  /* A rail whose heading opens something says so. Without this the tap target
-     is invisible and nobody finds the surface behind it - which is how Explore
-     New became unreachable the first time. */
-  .feed-see{ font-family:'Geist Mono', monospace; font-size:9px;
-    letter-spacing:0.1em; text-transform:uppercase; color:var(--copper);
-    vertical-align:middle; margin-left:6px; white-space:nowrap; }
 
   /* Cards carry their reason. A recommendation that cannot say why it is
      there reads as arbitrary, and the tag doubles as the picture's caption. */
@@ -2740,12 +2667,8 @@
   .motion-title{ position:absolute !important; margin:0 !important; pointer-events:none; }
   /* A removed row leaving over the rows that have already closed up. */
   .motion-row{ position:absolute !important; margin:0 !important; z-index:1; pointer-events:none; }
-  /* myFAM's copies (§642): the list a tab leaves, the star that flies to a
-     chip, New mix's folder and name on their way to the mix's page. */
+  /* myFAM's copies (§642): the list a tab leaves, New mix's folder and name on their way to the mix's page. */
   .motion-panel{ position:absolute !important; z-index:1; pointer-events:none; overflow:hidden !important; }
-  .motion-star{ position:absolute; z-index:61; pointer-events:none; color:var(--copper);
-    display:flex; align-items:center; justify-content:center; }
-  .motion-star svg{ width:100%; height:100%; }
   .motion-cover{ position:absolute !important; z-index:61; margin:0 !important; pointer-events:none;
     transform-origin:0 0; }
   .motion-name{ position:absolute; z-index:62; pointer-events:none; white-space:nowrap; transform-origin:0 0; }
@@ -4102,10 +4025,10 @@
      (§696; score cards and prices §720, after Google's: where the game
      stands and a Live mark on top, the two sides with their scores below). */
   .team-strip{ margin:0 0 16px; }
-  /* Room between "Pick up where you left off" and the strip under it
-     (12.9.26 packet, §833): the strip's heading sat directly on the cards'
-     bottom edges and read as part of them. */
-  #goDeeperBlock:not(:empty) + #myfamFeed > .team-strip:first-child{ margin-top:22px; }
+  /* Room between "Your playlists" (§998) and the strip under it, as Pick up
+     had (12.9.26 packet, §833): the strip's heading sat directly on the
+     cards' bottom edges and read as part of them. */
+  #homeMixes + #myfamFeed > .team-strip:first-child{ margin-top:22px; }
   .team-strip-h{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
     text-transform:uppercase; color:var(--text-muted); margin:0 2px 8px; }
   .team-rail{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
@@ -4129,7 +4052,7 @@
      thinner"): one height whatever its state (58 since §918), Polymarket's lines included,
      and 240 wide - room for "BOS −6.5 · O/U 224.5" between the moneylines -
      so a game starting never narrows it; long names widen it. */
-  .team-game.is-game{ width:auto; min-width:240px; max-width:320px; gap:0; padding:6px 12px; }
+  .team-game.is-game{ width:auto; min-width:240px; max-width:max(320px, 24em); gap:0; padding:6px 12px; }
   .team-game.is-quote{ width:172px; gap:4px; justify-content:space-between; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
@@ -4137,25 +4060,26 @@
   /* Logos with a centre clock (§913): a logo and its short name either
      side, the big line (start time, then score) over the small one (day,
      then the clock, then Final). Both lines always drawn, so a game is one
-     height before, during and after; heights are floors (large text). */
+     height before, during and after; heights are floors, and a line's
+     height is a share of its letters' (large text, §1001). */
   .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; }
   /* Lines on one grid: a name beside the day or clock, a moneyline beside
      the spread and total, so each row reads across the card. */
   .sc-side{ flex:0 0 auto; min-width:34px; display:flex; flex-direction:column; align-items:center; }
   .sc-side .sc-badge{ width:20px; height:20px; }
-  .sc-ab{ font-family:'Geist Mono', monospace; font-size:10px; line-height:12px; color:var(--text-muted);
+  .sc-ab{ font-family:'Geist Mono', monospace; font-size:10px; line-height:1.2; color:var(--text-muted);
     white-space:nowrap; }
-  .sc-ml{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:12px;
+  .sc-ml{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:1.2;
     color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums; }
   .sc-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:center; }
-  .sc-line{ font-family:'Geist Mono', monospace; font-size:10px; line-height:12px; color:var(--text-muted);
+  .sc-line{ font-family:'Geist Mono', monospace; font-size:10px; line-height:1.2; color:var(--text-muted);
     white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:11px; letter-spacing:.08em;
+  .sc-src{ font-family:'Geist Mono', monospace; font-size:8px; line-height:1.375; letter-spacing:.08em;
     text-transform:uppercase; color:var(--text-faint); white-space:nowrap; }
-  .sc-nums{ font-family:'Geist Mono', monospace; font-size:18px; font-weight:600; line-height:20px;
+  .sc-nums{ font-family:'Geist Mono', monospace; font-size:18px; font-weight:600; line-height:1.1111;
     font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--text); }
   .sc-nums i{ font-style:normal; margin:0 2px; color:var(--text-muted); }
-  .sc-clock{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:13px;
+  .sc-clock{ font-family:'Geist Mono', monospace; font-size:10px; font-weight:600; line-height:1.3;
     color:var(--text-muted); white-space:nowrap; }
   .sc-clock.is-live{ color:var(--coral); }
   /* A game's league (12.16.26, every game card): a label on its top border,
@@ -4164,15 +4088,15 @@
   .team-game.is-game{ position:relative; }
   .lr-card > .team-game.is-game{ position:static; }
   .team-game > .sc-sport{ position:absolute; top:-7px; right:11px; padding:0 5px; background:var(--bg);
-    font-family:'Geist Mono', monospace; font-size:8.5px; line-height:13px; letter-spacing:.1em;
+    font-family:'Geist Mono', monospace; font-size:8.5px; line-height:1.5294; letter-spacing:.1em;
     text-transform:uppercase; color:var(--copper); white-space:nowrap; pointer-events:none; }
   .team-strip .team-rail{ padding-top:7px; margin-top:-7px; }
   /* A card without prices - live, final, or a game nobody priced - fills
      the same 44 with larger logos and score, centred (§913, §918). */
   .sc-row.is-big .sc-side .sc-badge{ width:28px; height:28px; font-size:10px; }
   .sc-row.is-big .sc-ab{ margin-top:2px; }
-  .sc-row.is-big .sc-nums{ font-size:22px; line-height:26px; }
-  .sc-row.is-big .sc-clock{ font-size:11px; line-height:14px; }
+  .sc-row.is-big .sc-nums{ font-size:22px; line-height:1.1818; }
+  .sc-row.is-big .sc-clock{ font-size:11px; line-height:1.2727; }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
   [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
@@ -4191,12 +4115,12 @@
     color:var(--text-muted); white-space:nowrap; }
   .qt-top .qt-at{ margin-left:auto; }
   .qt-name{ flex:0 1 auto; min-width:0; font-size:12.5px; font-weight:600; line-height:1.25; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-  .qt-price{ display:flex; align-items:baseline; gap:8px; }
+  .qt-price{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:8px; }
   .qt-price b{ font-family:'Geist Mono', monospace; font-size:16px; font-weight:600; }
   .team-game .qt-price b{ font-size:18px; }
   .team-game .qt-move{ font-size:12px; }
   .qt-up{ color:#2e9e5b; } .qt-down{ color:#d0453b; }
-  .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; }
+  .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; white-space:nowrap; }
   /* Explore's live rails (§726): Sports above Markets, the same cards as
      the strip above, the listener's own filled, popular ones outlined with
      a line saying why. Every card that can be followed has a star in its
@@ -4216,8 +4140,8 @@
      the question is up. */
   .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-wrap:wrap; position:relative; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); }
-  .lr-card.is-game{ width:auto; min-width:240px; max-width:320px; } .lr-card.is-quote{ width:172px; }
-  .lr-card.is-game.has-star{ min-width:284px; max-width:364px; } .lr-card.is-quote.has-star{ width:216px; }
+  .lr-card.is-game{ width:auto; min-width:240px; max-width:max(320px, 20em); } .lr-card.is-quote{ width:172px; }
+  .lr-card.is-game.has-star{ min-width:284px; max-width:max(364px, 22.75em); } .lr-card.is-quote.has-star{ width:216px; }
   .lr-card.lr-pop{ background:transparent; border-color:var(--border-strong); }
   .lr-card > .team-game{ width:auto; max-width:none; flex:1 1 auto; min-width:0; background:none; border:0; border-radius:14px; }
   .lr-card > .lr-still{ cursor:default; }
@@ -4493,16 +4417,8 @@
   .mixdone-sub{ font-size:12px; line-height:1.55; color:var(--text-muted); }
 
 
-  /* ============ EXPLORE NEW ============ */
-  .xn-reason{ font-size:12.5px; line-height:1.55; color:var(--text-muted);
+  .sec-reason{ font-size:12.5px; line-height:1.55; color:var(--text-muted);
     margin:2px 0 16px; }
-  .xn-grid{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
-  .xn-card{ padding:13px; border-radius:14px; background:var(--surface);
-    border:1px solid var(--border); cursor:pointer; }
-  .xn-card-title{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:12.5px;
-    line-height:1.3; color:var(--text); margin-bottom:5px; }
-  .xn-card-sub{ font-size:11px; line-height:1.4; color:var(--text-faint); }
-
   /* An account gate has to read as a choice, not as a broken screen. */
   .sample-note{ display:flex; align-items:center; gap:10px; margin:0 0 16px;
     padding:11px 12px; border-radius:12px; background:var(--surface);
@@ -4556,6 +4472,12 @@
     white-space:nowrap; }
   .sv-meta{ font-family:'Geist Mono', monospace; font-size:8px;
     color:var(--text-faint); letter-spacing:0.04em; }
+  /* An unfinished episode in the history (§998): how much is left, and how
+     far it got. */
+  .sv-meta b{ font-weight:700; color:var(--copper); }
+  .hist-bar{ height:3px; margin-top:7px; border-radius:2px; overflow:hidden;
+    background:var(--border-strong); }
+  .hist-bar span{ display:block; height:100%; background:var(--copper); }
   .sv-x{ color:var(--text-faint); padding:6px; }
   .sv-empty{ padding:30px 18px; text-align:center; color:var(--text-faint);
     font-family:'Geist', sans-serif; font-size:11px; line-height:1.6; }
@@ -4711,37 +4633,43 @@
     font-weight:700; color:var(--ink); background:var(--copper);
     border:1px solid var(--copper); cursor:pointer; white-space:nowrap; }
   .yf-find.invite-users{ margin-top:10px; padding:0 12px 0 13px; }
-  /* The same pill under myFAM's friends rail (10.1 #2). */
-  .feed-find{ display:flex; margin:10px 0 0; }
-  .feed-find:empty{ display:none; }
-  /* The friends rail while it is nearly empty (§669): a card with who to
-     follow and how far there is to go - three steps, filled as you go. */
-  .ffc{ flex:1; min-width:0; padding:14px 14px 12px; border-radius:16px;
-    background:var(--surface, rgba(255,255,255,.05)); border:1px solid var(--border); }
-  .ffc-head{ display:flex; align-items:flex-start; gap:12px; margin-bottom:6px; }
-  .ffc-words{ flex:1; min-width:0; }
-  .ffc-title{ font-family:'Bricolage Grotesque', sans-serif; font-weight:700; font-size:16px; color:var(--text); }
-  .ffc-sub{ font-size:12.5px; line-height:1.4; color:var(--text-muted); margin-top:3px; }
-  .ffc-count{ flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:5px;
-    font-family:'Geist Mono', monospace; font-size:10px; letter-spacing:.08em; color:var(--copper); }
-  .ffc-steps{ display:flex; gap:3px; }
-  .ffc-steps i{ width:14px; height:4px; border-radius:2px; background:var(--border); transition:background .3s ease; }
-  .ffc-steps i.on{ background:var(--copper); }
-  .ffc .fr-row{ padding-left:0; padding-right:0; }
-  .ffc-go{ width:100%; justify-content:center; margin-top:10px; }
   .yf-friends{ display:flex; gap:12px; margin-top:10px; overflow-x:auto;
     scrollbar-width:none; padding:2px 2px 4px; }
   .yf-friends::-webkit-scrollbar{ display:none; }
   /* The same row at the top of the rails screen (10.2 packet #1). */
   .myfam-circle{ margin:2px 0 16px; }
   .myfam-circle[hidden]{ display:none; }
-  /* The first rail sits close under the faces (the owner, after the
-     Saturday screenshot): the row's margin, the section's and the
-     heading's own stacked into a ~48px gap. Only when nothing (Go deeper)
-     sits between them. */
+  /* "Your playlists" sits close under the faces, as the first rail did
+     (the owner, after the Saturday screenshot). */
   .myfam-circle:not([hidden]){ margin-bottom:0; }
-  .myfam-circle:not([hidden]) + #goDeeperBlock:empty ~ #myfamFeed > .feed-section:first-child{ margin-top:0; }
-  .myfam-circle:not([hidden]) + #goDeeperBlock:empty ~ #myfamFeed > .feed-section:first-child .feed-title{ margin-top:8px; }
+  /* **Your playlists** (§998): the listener's four, two by two, under the
+     faces. Heights are floors and a name takes two lines (`large-text`). */
+  .hm-head{ display:flex; flex-wrap:wrap; align-items:center;
+    justify-content:space-between; column-gap:12px; margin:8px 0 6px; }
+  .hm-head h3{ flex:1 1 8em; min-width:0; margin:0; font-family:'Bricolage Grotesque', sans-serif;
+    font-weight:400; font-size:20px; line-height:1.25; color:var(--text); }
+  .hm-all{ flex:none; min-height:44px; padding:0; border:0; background:none; cursor:pointer;
+    font-family:'Geist', sans-serif; font-size:12.5px; font-weight:600; color:var(--copper); }
+  .hm-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:11px; }
+  .hm-tile{ display:flex; flex-direction:column; min-width:0; min-height:44px; padding:0; overflow:hidden;
+    text-align:left; background:var(--surface); border:1px solid var(--border);
+    border-radius:16px; color:var(--text); cursor:pointer; }
+  .hm-tile:active{ background:rgba(var(--fg-rgb),0.06); }
+  .hm-art{ width:100%; aspect-ratio:3 / 2; display:flex; align-items:center;
+    justify-content:center; color:#18151F;
+    background:var(--mix-hue, var(--surface-2)) center / cover no-repeat; }
+  .hm-art svg{ width:28px; height:28px; opacity:0.6; }
+  .hm-name{ margin:9px 11px 11px; font-family:'Bricolage Grotesque', sans-serif;
+    font-weight:600; font-size:14.5px; line-height:1.25; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .hm-tile.make{ align-items:center; justify-content:center; gap:8px; padding:16px 10px;
+    text-align:center; background:none; border-style:dashed; border-color:var(--border-strong);
+    font-family:'Geist', sans-serif; font-size:13.5px; font-weight:600; }
+  .hm-tile.make.first{ width:100%; min-height:96px; }
+  .hm-tile.wait{ aspect-ratio:1 / 1; opacity:0.55; cursor:default; }
+  .hm-err{ width:100%; padding:14px 13px; border:1px dashed var(--border-strong); border-radius:12px;
+    background:none; text-align:left; font-family:'Geist', sans-serif; font-size:12px;
+    line-height:1.45; color:var(--text-muted); cursor:pointer; min-height:44px; }
   .myfam-circle .yf-friends{ margin-top:4px; gap:14px; }
   /* Instagram's row (§297, the Birthday packet): big round pictures, a
      gradient ring round anybody with a story you have not watched, a thin
@@ -5257,6 +5185,17 @@
   .is-following > .motion-follow-paint{ background:transparent; border-color:var(--border-strong); }
   /* Vibes | Mixes: one underline the CSS slides (shelf-switch: A), a
      transition, so a quick second tap turns it round. */
+  /* **Recently listened** (§998): the way to the two weeks of episodes,
+     where an unfinished one carries on. */
+  .yf-recent{ display:flex; align-items:center; gap:12px; width:100%; min-height:56px;
+    margin-top:18px; padding:10px 14px; text-align:left; cursor:pointer;
+    background:var(--surface); border:1px solid var(--border); border-radius:14px; color:var(--text); }
+  .yf-recent:active{ background:rgba(var(--fg-rgb),0.06); }
+  .yf-recent > span{ flex:1; min-width:0; }
+  .yf-recent b{ display:block; font-family:'Geist', sans-serif; font-size:14px; font-weight:600; }
+  .yf-recent small{ display:block; margin-top:2px; font-family:'Geist', sans-serif;
+    font-size:12px; line-height:1.4; color:var(--text-muted); }
+  .yf-recent svg{ flex:none; color:var(--text-faint); }
   .yf-tabs{ position:relative; }
   .yf-tab.on{ border-bottom-color:transparent; }
   .yf-tabs::after{ content:""; position:absolute; left:0; bottom:-1px; width:50%; height:2px;
@@ -6521,23 +6460,6 @@
 
       </section>
 
-      <!-- ============ EXPLORE NEW ============
-           Reached from Your FAM. This is `rank_might_like`, the one ranking
-           in the app that offers something outside an established taste; it
-           has existed and been tested since myFAM was built and has been
-           shown nowhere since its shelf came off that page. -->
-      <section class="screen" id="screen-explorenew">
-        <div class="screen-top" aria-hidden="true"></div>
-        <div class="back-row">
-          <span class="back" onclick="goBack()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6l-6 6 6 6"/><path d="M10 6l-6 6 6 6"/></svg></span>
-          <h2>Explore New</h2>
-        </div>
-        <div class="scroll" style="padding:0 18px 20px;">
-          <p class="xn-reason" id="xnReason">Loading…</p>
-          <div class="xn-grid" id="xnGrid"></div>
-        </div>
-      </section>
-
       <!-- ============ SETTINGS ============
            Everything a listener can change about their own copy of FAM, in
            one place, reachable from the profile's gear. It was scattered
@@ -6651,7 +6573,7 @@
           <button class="sec-refresh" id="sectionRefresh" hidden onclick="refreshSection()" aria-label="Show 16 different episodes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>Refresh</span></button>
         </div>
         <div class="scroll" id="sectionScroll" style="padding:0 18px 20px;">
-          <p class="xn-reason" id="sectionReason">Loading…</p>
+          <p class="sec-reason" id="sectionReason">Loading…</p>
           <div class="sec-grid" id="sectionGrid"></div>
         </div>
       </section>
@@ -6833,10 +6755,7 @@
       <section class="screen" id="screen-myfam">
         <div class="screen-top" aria-hidden="true"></div>
         <!-- Outside the scroller, so the wordmark, messages and the episode
-             length stay put while the rails move under them (§127). The
-             length control moved up here from the "Pick up where you left
-             off" heading, which is not drawn at all until there is
-             something to pick up. -->
+             length stay put while the rails move under them (§127). -->
         <div class="myfam-header myfam-header-fixed">
             <h2 class="wordmark" aria-label="dailyFAM">daily<span class="wm-glyph f" aria-hidden="true"><svg viewBox="4.55 4.55 12.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/></svg></span><span class="wm-a" aria-hidden="true"><svg viewBox="3.55 4.55 16.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg></span><span class="wm-glyph m" aria-hidden="true"><svg viewBox="4.55 4.55 14.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V6l6 9 6-9v14"/></svg></span></h2>
             <!-- **Search friends**, top right (the owner, 11.24, §692): the
@@ -6864,7 +6783,10 @@
           </div>
           <div class="fm-card" id="freeMonthCard" hidden></div>
           <div class="myfam-circle" id="myfamCircle" hidden></div>
-          <div id="goDeeperBlock"></div>
+          <!-- The listener's own four playlists (§998), where "Pick up where
+               you left off" was. An unfinished episode is carried on from
+               yourFAM's Recently listened. -->
+          <div id="homeMixes"></div>
           <div id="myfamFeed"></div>
           <!-- "Different picks" used to sit here and reload the page for a
                fresh draw. Removed at the owner's direction: every rail now
@@ -6928,35 +6850,29 @@
                control that appears and then vanishes reads as a fault. The
                sign-up buttons `renderMixesLocked` draws are the way in. -->
         </div>
-        <!-- Two tabs under the wordmark (§550; §691, the owner's 11.24
-             mock): **Explore** - today's stories, the trending ones first,
-             filtered by a row of category chips - and **Playlists**, the
-             listener's mixes. Explore is the first tab and the one an
-             arrival opens on. The ids keep the old names. -->
-        <div class="pf-tabs cats" role="tablist" aria-label="myFAM" onkeydown="playfamTabKey(event)">
-          <button type="button" class="pf-tab on" id="pfTabCats" role="tab" aria-selected="true" onclick="showPlayfamTab('categories', event)">Explore</button>
-          <button type="button" class="pf-tab" id="pfTabMixes" role="tab" aria-selected="false" tabindex="-1" onclick="showPlayfamTab('mixes', event)">Playlists</button>
+        <!-- Two pages under the wordmark (§550; §1000, the owner's screen
+             reorganization): **Playlists** - scores and stocks, then the
+             listener's own - and **Explore**. Playlists is first and the one
+             an arrival opens on; a swipe turns the page as a tab does. The
+             ids keep the old names. -->
+        <div class="pf-tabs first" role="tablist" aria-label="myFAM" onkeydown="playfamTabKey(event)">
+          <button type="button" class="pf-tab on" id="pfTabMixes" role="tab" aria-selected="true" onclick="showPlayfamTab('mixes', event)">Playlists</button>
+          <button type="button" class="pf-tab" id="pfTabCats" role="tab" aria-selected="false" tabindex="-1" onclick="showPlayfamTab('categories', event)">Explore</button>
         </div>
         <div class="scroll">
-          <!-- **Categories as filter chips** (the 11.3 packet, option 2 of
-               the owner's deck): one row across the top - All, the ones
-               this listener follows with a star, the facets, and More to
-               find any category in the tree. Picking one filters this page
-               in place (`#catPanel` in place of `#mixesPane`); there is no
-               separate category page. Cached episodes only. -->
-          <!-- **Live rails** (§726, the owner 12.1: "build B, but take away
-               the big yellow plus"): Sports above Markets, each the
-               listener's followed teams or stocks first, then popular ones -
-               outlined, saying why, each with its own + to follow it.
-               Explore only; drawn from `/api/explore/live`; hidden when
-               neither rail holds anything. -->
+          <!-- **Explore** (§1000): one dropdown - Most Played, What your
+               friends are listening to, then every category - over the list
+               it names: ten numbered stories, then the rest without a
+               number. Cached episodes only. -->
+          <div class="ex-row" id="explorePick" hidden></div>
+          <div id="catPanel" hidden></div>
+          <div id="mixesPane">
+          <!-- **Live rails** (§726): Sports above Markets, each the
+               listener's followed teams or stocks first, then popular ones
+               with a star to follow. On top of the playlists since §1000;
+               they were Explore's. Drawn from `/api/explore/live`. -->
           <div class="lr" id="liveRails" hidden></div>
-          <div class="catchips" id="catChips" role="tablist" aria-label="Categories"></div>
-          <!-- Explore's cards (§691): "All" before a chip is picked - the
-               Trending edition's stories first, then today's most played -
-               and one category's after. -->
-          <div id="catPanel"></div>
-          <div id="mixesPane" hidden>
+          <h3 class="lr-h pl-h" id="mixListHead" hidden>Your playlists</h3>
           <div id="mixList"></div>
           <!-- "+ New playlist" (§691): the dashed row under the cards, where
                the "Create new mix" pill under the wordmark was. Hidden until
@@ -7007,7 +6923,7 @@
              page too (§691, the owner's 11.24 mock). -->
         <div class="tabbar">
           <div class="tab" data-tab="myfam" onclick="openMyFamTab()"><div class="dot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="tone" d="M4 10l8-7 8 7v11H4z"/><path d="M4 10l8-7 8 7v11H4z"/><path d="M8.5 12.5L12 9l3.5 3.5M8.5 17L12 13.5l3.5 3.5"/></svg></div><div class="lbl">dailyFAM</div></div>
-          <div class="tab active" data-tab="playfam" onclick="openPlayFAM('mixes')"><div class="dot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="tone" d="M13 5l6 7-6 7z"/><path d="M6 5l6 7-6 7M13 5l6 7-6 7"/></svg><span class="tab-badge tab-new" data-mix-dot aria-label="A new playlist is ready" hidden></span></div><div class="lbl">myFAM</div></div>
+          <div class="tab active" data-tab="playfam" onclick="openPlayFAM()"><div class="dot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="tone" d="M13 5l6 7-6 7z"/><path d="M6 5l6 7-6 7M13 5l6 7-6 7"/></svg><span class="tab-badge tab-new" data-mix-dot aria-label="A new playlist is ready" hidden></span></div><div class="lbl">myFAM</div></div>
           <div class="tab centre" data-tab="home" onclick="setTab('home')"><div class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle class="tone" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div></div>
           <div class="tab" data-tab="messages" onclick="openMessages()"><div class="dot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="tone" d="M4 4h16a2 2 0 012 2v9a2 2 0 01-2 2H9l-4 4v-4H4a2 2 0 01-2-2V6a2 2 0 012-2z"/><path d="M4 4h16a2 2 0 012 2v9a2 2 0 01-2 2H9l-4 4v-4H4a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg><span class="tab-badge" data-msg-badge hidden></span></div><div class="lbl">Messages</div></div>
           <div class="tab" data-tab="profile" onclick="openProfile()"><div class="dot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle class="tone" cx="9" cy="8" r="3.5"/><path class="tone" d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6z"/><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/></svg></div><div class="lbl">yourFAM</div></div>
@@ -7418,10 +7334,6 @@
         </div>
       </div>
 
-      <!-- What plays next, offered when an episode ends. Deliberately NOT
-           shown on Explore or Explore New: both are already continuous
-           exploration, and a popup between cards there interrupts rather
-           than helps. -->
       <!-- The end of a DailyFAM playlist (§134). Everything in it has been
            played, so nothing else starts: no countdown, no recommendation. -->
       <div class="modal-overlay" id="mixDoneOverlay">
@@ -8089,7 +8001,7 @@
   //: The reads this covers: the ones a screen draws from, each a plain GET
   //: answered from stores. Never audio, a search, or anything that writes -
   //: those are long on purpose or must not be sent twice.
-  var TIMED_READS = /^\/api\/(messages|mixes|mixes\/fresh|topics|profile|profile\/stats|circle|friends|friends\/joined|preferences|categories|categories\/episodes|explore\/live|godeeper|auth\/me|notifications)(\?|$)/;
+  var TIMED_READS = /^\/api\/(messages|mixes|mixes\/fresh|topics|profile|profile\/stats|circle|friends|friends\/joined|preferences|categories|explore\/ranked|explore\/live|auth\/me|notifications)(\?|$)/;
   (function(){
     var raw = window.fetch;
     if(!raw) return;
@@ -8374,7 +8286,7 @@
       dealOut: msToken("--dur-deal-out", 160), dealOutStagger: msToken("--dur-deal-out-stagger", 20),
       dealIn: msToken("--dur-deal-in", 260), dealTurn: msToken("--dur-deal-turn", 400),
       spinnerAfter: msToken("--dur-spinner-after", 300), spinnerMin: msToken("--dur-spinner-min", 500),
-      digit: msToken("--dur-digit", 320), mark: msToken("--dur-mark", 600), bar: msToken("--dur-bar", 300),
+      digit: msToken("--dur-digit", 320), mark: msToken("--dur-mark", 600),
       storyGrow: msToken("--dur-story-grow", 300), storyShrink: msToken("--dur-story-shrink", 240),
       ring: msToken("--dur-ring", 200),
       storyHide: msToken("--dur-story-hide", 150), storyShow: msToken("--dur-story-show", 200),
@@ -8391,7 +8303,6 @@
       fanLag: msToken("--dur-fan-lag", 100),
       underline: msToken("--dur-underline", 240), panelOut: msToken("--dur-panel-out", 110),
       panelIn: msToken("--dur-panel-in", 200), panelLag: msToken("--dur-panel-lag", 90),
-      chip: msToken("--dur-chip", 260), chipOut: msToken("--dur-chip-out", 120), chipIn: msToken("--dur-chip-in", 160),
       swap: msToken("--dur-swap", 300),
       dip: msToken("--dur-dip", 160), deckSlot: msToken("--dur-deck-slot", 220),
       deckTop: msToken("--dur-deck-top", 300), deckTopAt: msToken("--dur-deck-top-at", 60),
@@ -8404,7 +8315,7 @@
       knob: msToken("--dur-knob", 220), shackle: msToken("--dur-shackle", 180),
       nameAt: msToken("--dur-name-at", 40), nextStepAt: msToken("--dur-next-step-at", 420),
       emptyAt: msToken("--dur-empty-at", 510),
-      tick: msToken("--dur-tick", 220), tickAt: msToken("--dur-tick-at", 80), star: msToken("--dur-star", 160),
+      tick: msToken("--dur-tick", 220), tickAt: msToken("--dur-tick-at", 80),
       dotIn: msToken("--dur-dot-in", 240), dotOut: msToken("--dur-dot-out", 160),
       square: msToken("--dur-square", 300),
       // search (§643)
@@ -8982,7 +8893,7 @@
     // The classes that had a press style of their own before this one
     // replaced them all, named too in case one is ever drawn without onclick.
     var PRESSABLE = 'button, a[href], [role="button"], [onclick], .tab, .seed-card, .seed-act, '
-      + '.mix-card, .gd-card, .nextup-tile, .xn-card, .story-act, .yf-round, '
+      + '.mix-card, .nextup-tile, .story-act, .yf-round, '
       + '.yf-btn, .yf-stat, .yf-pic, .topic-row, .deeper-chip, .share-contact, .sh-target, .trend-chip';
     document.addEventListener("pointerdown", function(e){
       if(!on() || e.button > 0) return;
@@ -10187,13 +10098,6 @@
       run(el, [{ color: base }, { color: copper, offset: 0.25 }, { color: base }], DUR.mark,
           { easing: EASE_IO, fill: "none" });
     }
-    // A Pick up card's bar fills on from where it was, 300 ms `in-out`;
-    // never backward (a restarted episode is simply drawn).
-    function fillBar(span, from, to){
-      if(!span || !on() || !(to > from) || !onActive(span)) return;
-      run(span, [{ transform: "scaleX(" + from + ")" }, { transform: "scaleX(" + to + ")" }], DUR.bar,
-          { easing: EASE_IO, fill: "none" });
-    }
 
     // ---- View more's Refresh (section-refresh: B) ----
     // The next page is dealt: the cards that were on screen slip 24 px to
@@ -10484,46 +10388,6 @@
       track([out].concat(ins), done);
     }
 
-    // ---- category chips (category-chips: B) ----
-    // The tapped chip is the same chip before and after: it slides to its
-    // new place (260 ms `in-out`, FLIP) while the chips that go fade as
-    // copies (120 ms `in`) and the narrower ones fade in beside it once it
-    // has landed (160 ms `out`, 30 ms apart); the X comes at once. With
-    // `together` (the X tapped) the others fade in as the chip goes back.
-    var chipsUntil = 0;
-    function chips(row, before, together){
-      if(!on() || !row || !before) return;
-      var key = function(el){ return el.getAttribute("data-chip"); };
-      var after = layout(row, "[data-chip]", key), moved = false, fresh = [];
-      Object.keys(after).forEach(function(k){
-        var a = after[k], b = before[k];
-        if(!a.shown) return;
-        if(!b || !b.shown){ fresh.push(a.el); return; }
-        var dx = b.b.x - a.b.x;
-        if(Math.abs(dx) < 1) return;
-        moved = true;
-        run(a.el, [{ transform: "translateX(" + dx + "px)" }, { transform: "translateX(0px)" }], DUR.chip,
-            { easing: EASE_IO, fill: "backwards", add: true });
-      });
-      if(moved) chipsUntil = Date.now() + DUR.chip;
-      var lag = together ? 0 : Math.max(0, chipsUntil - Date.now()), j = 0;
-      fresh.forEach(function(el){
-        var d = el.getAttribute("data-chip") === "x" ? 0 : lag + (j++) * DUR.stagger;
-        run(el, [{ opacity: 0 }, { opacity: 1 }], DUR.chipIn, { delay: d, fill: "backwards" });
-      });
-      Object.keys(before).forEach(function(k){
-        var b = before[k];
-        if(after[k] || !b.shown) return;
-        var g = leaveCopy(b, row);
-        if(!g) return;
-        g.removeAttribute("data-chip"); g.removeAttribute("data-cat");
-        run(g, [{ opacity: 1 }, { opacity: 0 }], DUR.chipOut, { easing: EASE_IN }).finished.then(gone(g), gone(g));
-      });
-    }
-    function chipLayout(row){
-      return on() && row ? layout(row, "[data-chip]", function(el){ return el.getAttribute("data-chip"); }) : null;
-    }
-
     // ---- a curve between two points (the queue's, shared) ----
     // Quadratic, bulging `bulge` of the way it goes on whichever side is up,
     // sampled into keyframes; `extra(t)` adds to each frame.
@@ -10544,12 +10408,8 @@
     // ---- following a category (category-follow: B) ----
     // The button changes on the tap, as Follow on a person does (§298):
     // it fills (150 ms, the CSS) and a tick draws in (220 ms `out`, 80 ms
-    // in) - its width fixed, so nothing resizes. Following, a copper star
-    // lifts off the button and arcs (15%, 360 ms `in-out`, swelling to 1.2
-    // at the top) to the category's chip, whose own star - drawn on the
-    // tap - pops in when it lands (.5 -> 1, 160 ms). No flight when the
-    // chip is scrolled out of its row. Unfollowing is quiet.
-    function followCategory(btn, chip, following){
+    // in) - its width fixed, so nothing resizes. Unfollowing is quiet.
+    function followCategory(btn, following){
       if(!btn) return;
       btn.classList.toggle("on", following);
       btn.innerHTML = following ? TICK + "Following" : "Follow";
@@ -10557,25 +10417,6 @@
       if(!following || !on() || !onActive(btn)) return;
       var tick = btn.querySelector(".motion-tick path");
       if(tick) run(tick, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], DUR.tick, { delay: DUR.tickAt, fill: "backwards" });
-      var star = chip && chip.querySelector(".cat-star"), row = chip && chip.parentNode;
-      if(!star || !seen(star)) return;
-      var rr = row.getBoundingClientRect(), cr = chip.getBoundingClientRect();
-      if(cr.left < rr.left || cr.right > rr.right) return;
-      var s = box(btn), e = box(star);
-      var g = document.createElement("span");
-      g.className = "motion-star";
-      g.setAttribute("aria-hidden", "true");
-      g.innerHTML = star.outerHTML;
-      var sx = s.x + s.w / 2 - e.w / 2, sy = s.y + s.h / 2 - e.h / 2;
-      g.style.left = sx + "px"; g.style.top = sy + "px";
-      g.style.width = e.w + "px"; g.style.height = e.h + "px";
-      frameEl().appendChild(g);
-      var frames = arcFrames(e.x - sx, e.y - sy, 0.15, function(t){
-        return { transform: "scale(" + (1 + 0.2 * Math.sin(Math.PI * t)) + ")" };
-      });
-      run(g, frames, DUR.flight, { easing: EASE_IO }).finished.then(gone(g), gone(g));
-      run(star, [{ transform: "scale(.5)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], DUR.star,
-          { delay: DUR.flight, fill: "backwards" });
     }
 
     // ---- the async button (public-mix-add: A; Create) ----
@@ -11342,13 +11183,13 @@
              growStory: growStory, shrinkStory: shrinkStory, turnStory: turnStory,
              ringFade: ringFade, storyHome: storyHome, cubeDrag: cubeDrag, cubeSet: cubeSet, cubeLetGo: cubeLetGo, cubeEnd: cubeEnd,
              sendWords: sendWords, intoLoader: intoLoader, handOff: handOff, layout: layout, relist: relist, toYourFam: toYourFam,
-             changed: changed, fillBar: fillBar, deal: deal, turnIcon: turnIcon, moving: moving,
+             changed: changed, deal: deal, turnIcon: turnIcon, moving: moving,
              badge: badge, follow: follow, removeRow: removeRow, steps: steps,
              column: column, columnCarry: columnCarry, dotsToMessage: dotsToMessage, copyAt: copyAt,
              fadeCopy: fadeCopy, fadeAway: fadeAway, fadeUp: fadeUp, react: react, reorder: reorder, crossFade: crossFade,
              gather: gather, ungather: ungather, landed: landed,
-             glide: glide, deckLayout: deckLayout, mixDeck: mixDeck, panels: panels, chips: chips,
-             chipLayout: chipLayout, followCategory: followCategory, pending: pending, newMixLands: newMixLands,
+             glide: glide, deckLayout: deckLayout, mixDeck: mixDeck, panels: panels,
+             followCategory: followCategory, pending: pending, newMixLands: newMixLands,
              blocks: blocks, joinRow: joinRow, putBack: putBack, shuffleRows: shuffleRows, liftRow: liftRow,
              band: band, dropRow: dropRow, undim: undim, dot: dot, fileIn: fileIn, movingFor: movingFor,
              searchLoader: searchLoader, loaderIn: loaderIn, loaderLeave: loaderLeave, stepRing: stepRing,
@@ -11578,6 +11419,10 @@
     stopWelcomeSampleLeaving(id);
     if(id === "welcome") loadWelcomeSamples();
     if(id === "home") loadTrendSearches();
+    // A playlist made, renamed or deleted since is drawn as it is (§998).
+    if(id === "myfam" && AUTH.authenticated && homeMixesState !== "wait") paintHomeMixes();
+    // A finished listen, or one left part way, shows as it now is.
+    if(id === "history" && how === "player-close") loadHistory(true);
     // A tile played from here leaves as the page comes back (§835).
     if(id === "myfam") setTimeout(leaveHeardTiles, how === "tab" || !Motion.on() ? 0 : Motion.DUR.flight);
     // The activation step held through sign-up's steps opens after them.
@@ -11644,6 +11489,8 @@
     if(prev === "messages") renderThreadList();
     // A team or stock favourited from the search joins their own cards.
     if(leaving === "livesearch") loadLiveRails();
+    // Somebody added from Explore's "Find friends" fills that list.
+    if(prev === "playfam" && playfamTab === "categories" && catPage.root === EXPLORE_FRIENDS) loadCategoryEpisodes();
   }
 
   function toast(msg){
@@ -16814,7 +16661,8 @@
       localStorage.removeItem("famLastFeed");
       localStorage.removeItem("famLastPickUp");
       localStorage.removeItem("famLastCircle");
-      localStorage.removeItem("famLastExplore");
+      localStorage.removeItem("famLastRanked");
+      localStorage.removeItem("famLastExplore");   // the page before §1000
       localStorage.removeItem("famLastProfile");
       // §762: the inbox, the playlists and the Listening tab as last seen.
       localStorage.removeItem("famLastInbox");
@@ -18901,28 +18749,118 @@
       + '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>';
   }
 
-  // `tab`: "mixes" from a flow that is about a playlist (back from one,
-  // one just made); otherwise an arrival opens on **Explore**, the first
-  // tab (§691, the owner's 11.24 mock, reversing §550's "every arrival
-  // opens on Mixes") - unless the tab's dot says a playlist is new this
-  // morning, which is what the tap was for.
-  function openPlayFAM(tab){
-    var fresh = false;
-    document.querySelectorAll("[data-mix-dot]").forEach(function(el){ if(!el.hidden) fresh = true; });
+  // Every arrival opens on **Playlists**, the first page (§1000, the owner's
+  // screen reorganization, reversing §691's Explore first). Explore keeps
+  // the list picked for as long as the app is open.
+  function openPlayFAM(){
     // setTab already shows the screen and resets the back stack; navigating
     // on top of it would push the same screen twice and make Back a no-op.
     setTab("playfam");
-    // A category left open would show yesterday's list.
-    if(catPage.root || catPage.finding){
-      catReq++; catPanelIdle();
-      catPage = { root: "", node: "", episodes: [], subs: [], finding: false };
-      document.getElementById("catPanel").innerHTML = "";
-      renderCategoryChips();
-    }
-    showPlayfamTab(tab === "mixes" || fresh ? "mixes" : "categories");
+    showPlayfamTab("mixes");
     showNewMixButton(!!AUTH.authenticated);
     clearMixDot();
     loadMixes();
+  }
+
+  //: Whether `mixes` is the device's copy rather than an answer.
+  var mixesKept = false;
+  // The playlists as last seen (§762) into an empty list; true when they
+  // were taken.
+  function paintKeptMixes(){
+    if(mixes.length || !AUTH.authenticated) return false;
+    var kept = rememberedLateRow("famLastMixes");
+    if(!kept || !kept.length) return false;
+    mixes = kept; mixesKept = true;
+    return true;
+  }
+  function takeMixes(list){
+    mixes = list || [];
+    mixesKept = false;
+    homeMixesState = "ready";
+    if(JSON.stringify(mixes).length <= MIXES_KEEP_MAX) rememberLateRow("famLastMixes", mixes);
+  }
+
+  // ---- dailyFAM's **Your playlists** (§998, the owner's screen
+  // reorganization) ----
+  //
+  // The listener's four, two by two, under the faces; the rest are behind
+  // See all playlists. The server picks and orders them (`top`, 1 to 4: most
+  // played in 30 days, then the newest made), so the phone and the web show
+  // the same four. A tile opens the playlist's page; it never starts it.
+  // "wait" until the first answer, "ready", "failed", or "guest".
+  var homeMixesState = "wait";
+  var homeMixesReq = 0;
+  function homeMixTiles(){
+    var top = mixes.filter(function(m){ return m.top > 0; })
+      .sort(function(a, b){ return a.top - b.top; });
+    // One made since the last answer has no place yet: the newest first,
+    // which is where the server would put it.
+    var rest = mixes.filter(function(m){ return !(m.top > 0); })
+      .sort(function(a, b){ return (b.created_at || 0) - (a.created_at || 0); });
+    return top.concat(rest).slice(0, 4);
+  }
+  function homeMixTileHTML(m){
+    var pic = coverOf(m);
+    return '<button type="button" class="hm-tile" data-mix="' + escapeHtml(String(m.id)) + '"'
+      + ' onclick="openMix(this.dataset.mix)">'
+      + '<span class="hm-art" style="--mix-hue:' + mixHue(m.id)
+      + (pic ? '; background-image:url(' + pic + ')' : '') + '">' + (pic ? '' : folderSVG()) + '</span>'
+      + '<span class="hm-name">' + escapeHtml(m.name) + '</span></button>';
+  }
+  function paintHomeMixes(){
+    var el = document.getElementById("homeMixes");
+    if(!el) return;
+    var list = AUTH.authenticated ? homeMixTiles() : [], body;
+    if(list.length){
+      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("")
+        + (list.length < 4 ? '<button type="button" class="hm-tile make" onclick="makeHomeMix()">'
+            + yfIcon("plus", 18) + 'Create playlist</button>' : '') + '</div>';
+    } else if(AUTH.authenticated && homeMixesState === "wait"){
+      body = '<div class="hm-grid" aria-hidden="true">'
+        + '<div class="hm-tile wait"></div><div class="hm-tile wait"></div>'
+        + '<div class="hm-tile wait"></div><div class="hm-tile wait"></div></div>';
+    } else if(AUTH.authenticated && homeMixesState === "failed"){
+      body = '<button type="button" class="hm-err" onclick="loadHomeMixes()">'
+        + 'Your playlists could not load. They\u2019re safe \u2014 tap to try again.</button>';
+    } else {
+      body = '<button type="button" class="hm-tile make first" onclick="makeHomeMix()">'
+        + yfIcon("plus", 18) + 'Create your first playlist</button>';
+    }
+    var html = '<div class="hm-head"><h3>Your playlists</h3>'
+      + '<button type="button" class="hm-all" onclick="openPlayFAM()">See all playlists</button></div>'
+      + body;
+    // The same tiles as are drawn: nothing to do, nothing moves.
+    if(el._drawn === html && el.firstChild) return;
+    el._drawn = html;
+    el.innerHTML = html;
+  }
+  function makeHomeMix(){
+    if(!AUTH.authenticated){
+      showGuestGate("Create a free account to make playlists of the topics you want every day.");
+      return;
+    }
+    openNewMix();
+  }
+  // Asked beside the rails, never before them. A failure leaves the
+  // playlists that are drawn; with none, it says so.
+  function loadHomeMixes(){
+    if(!AUTH.authenticated){ homeMixesState = "guest"; paintHomeMixes(); return; }
+    var req = ++homeMixesReq;
+    if(homeMixesState !== "ready") homeMixesState = "wait";
+    paintKeptMixes();
+    paintHomeMixes();
+    fetch(MIXES_URL)
+      .then(function(r){ if(!r.ok) throw new Error("mixes unavailable"); return r.json(); })
+      .then(function(d){
+        if(req !== homeMixesReq || !AUTH.authenticated) return;
+        takeMixes(d.mixes);
+        paintHomeMixes();
+      })
+      .catch(function(){
+        if(req !== homeMixesReq) return;
+        if(homeMixesState !== "ready") homeMixesState = "failed";
+        paintHomeMixes();
+      });
   }
 
   function loadMixes(){
@@ -18933,11 +18871,8 @@
     loadMyCategories();
     // The playlists as last seen (§762), on the first frame, while the
     // read is out: kept for this account on this device, emptied at log-out.
-    var fromKept = false;
-    if(!mixes.length && AUTH.authenticated){
-      var keptMixes = rememberedLateRow("famLastMixes");
-      if(keptMixes && keptMixes.length){ mixes = keptMixes; fromKept = true; renderMixList(); }
-    }
+    if(paintKeptMixes()) renderMixList();
+    var fromKept = mixesKept && mixes.length > 0;
     Promise.all([
       fetch(MIXES_URL).then(function(r){
         // 401 is not a failure: mixes are kept for you, and that is what an
@@ -18981,8 +18916,7 @@
         return;
       }
       sampleMix = null;
-      mixes = res[0].mixes;
-      if(JSON.stringify(mixes || []).length <= MIXES_KEEP_MAX) rememberLateRow("famLastMixes", mixes || []);
+      takeMixes(res[0].mixes);
       renderMixList();
     }).catch(function(){
       // A failure has to look like one. An empty page here would read as
@@ -19066,8 +19000,10 @@
   // from two. `renderMixList` runs only when the mixes came back, which is
   // exactly when there is an account to keep a new one in.
   function showNewMixButton(on){
-    var btn = document.getElementById("newMixBtn");
-    if(btn) btn.hidden = !on;
+    ["newMixBtn", "mixListHead"].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.hidden = !on;
+    });
   }
 
   // The two signals' icons (§545): a trend line, and a bolt for a result in.
@@ -19164,26 +19100,23 @@
     Motion.mixDeck(el, before, mixCardsSeen);
   }
 
-  // ---- Categories (§229, §253; filter chips since the 11.3 packet) ----
+  // ---- Explore's lists (§1000; its categories §229, §253, §694) ----
   //
-  // **Option 2 of the owner's deck**: a row of chips across the top of the
-  // screen that shows "myFAM". "All" is the page as it always was; a chip
-  // filters the page in place to that category's episodes made today - the
-  // most played as a picture at the top, "Play all", Follow, and the rest as
-  // a list - and the row turns into an X, the category, and the categories
-  // one level below it that have something today. "More" finds any category
-  // the tree holds ("NFL" is three levels down). Everything here is a read
-  // of what is already cached: a tap plays it replay-only and nothing here
-  // can cause an episode to be written. Following is kept for an account,
-  // like a mix; anybody may browse.
+  // One dropdown names the list on show: **Most Played**, **What your
+  // friends are listening to**, then every main category in the server's
+  // order. `catPage.root` is "" for Most Played, `EXPLORE_FRIENDS`, or a
+  // category's id. Everything here is a read of what is already cached: a
+  // tap plays it replay-only and nothing here can cause an episode to be
+  // written. Following a category is kept for an account; anybody may browse.
+  var EXPLORE_FRIENDS = "friends";
   var catData = null;
   var catReq = 0;
-  var catPage = { root: "", node: "", episodes: [], subs: [], finding: false };
+  var catPage = { root: "", node: "", episodes: [], empty: "" };
   // Only the latest answer is kept: a slow one from before a follow must
   // not overwrite the list the follow wrote.
   var catDataReq = 0;
   function loadMyCategories(){
-    if(!document.getElementById("catChips")) return;
+    if(!document.getElementById("explorePick")) return;
     var req = ++catDataReq;
     fetch("/api/categories")
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
@@ -19191,15 +19124,14 @@
         if(req !== catDataReq) return;
         var first = !catData;
         catData = d;
-        renderCategoryChips();
+        renderExplorePick();
         // Cards drawn before the categories arrived get their facet now.
-        if(first && playfamTab === "categories" && !catPage.finding && !catPage.loading && catPage.episodes.length)
+        if(first && playfamTab === "categories" && !catPage.loading && catPage.episodes.length)
           drawCategoryPanel();
       })
       .catch(function(){
-        // The chips simply are not drawn: the page under them still works,
-        // and a row of chips that leads nowhere would be worse.
-        if(catData) renderCategoryChips();
+        // The dropdown holds the two lists that are not categories, and
+        // the categories as last answered, if there were any.
       });
   }
   // One colour per facet: the hero's backdrop when it has no picture.
@@ -19229,54 +19161,105 @@
     + '<path d="M4 12.5l5 5L20 7" pathLength="1"/></svg>';
   var CAT_STAR = '<svg class="cat-star" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-label="Following">'
     + '<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
-  function catChipHTML(id, label, on, followed, action, extra){
-    return '<button type="button" class="catchip' + (on ? ' on' : '') + (extra || '') + '" role="tab"'
-      + ' aria-selected="' + (on ? 'true' : 'false') + '" data-cat="' + escapeHtml(id) + '" data-chip="' + escapeHtml(id) + '"'
-      + ' onclick="' + action + '(this.dataset.cat)">'
-      + (followed ? CAT_STAR : '') + escapeHtml(label) + '</button>';
+  function exploreListLabel(id){
+    return !id ? "Most Played" : id === EXPLORE_FRIENDS ? "What your friends are listening to" : categoryLabelOf(id);
   }
-  // The row: All and the main categories, the one picked lit (§694).
-  // `anim` (category-chips: B, §642): a tap redrew the row, so the chip
-  // tapped slides to its new place and the rest fade out and in; with
-  // `together` (the X) the others fade in as it slides back.
-  function renderCategoryChips(anim, together){
-    var el = document.getElementById("catChips");
+  function renderExplorePick(){
+    var el = document.getElementById("explorePick");
     if(!el) return;
-    if(!catData){ el.innerHTML = ""; return; }
-    var before = anim ? Motion.chipLayout(el) : null;
-    paintCategoryChips(el);
-    if(before) Motion.chips(el, before, together);
+    var label = escapeHtml(exploreListLabel(catPage.root));
+    var open = !!document.getElementById("exMenu");
+    var html = '<button type="button" class="ex-pick" aria-haspopup="listbox" aria-expanded="' + open + '"'
+      + ' aria-label="Showing ' + label + '. Choose another list" onclick="openExploreMenu()">'
+      + '<span>' + label + '</span>' + SF_CARET + '</button>';
+    if(el._drawn === html && el.firstChild) return;
+    el._drawn = html;
+    el.innerHTML = html;
   }
-  // **Only the main categories, and always all of them** (the 11.25
-  // packet, §694, the owner: "I don't want the sub categories to appear. I
-  // only want the main categories and I don't want them to ever
-  // disappear"). All, then the facets in the server's order - the same row
-  // whether or not one is picked; the one picked is lit, and a followed one
-  // keeps its star where it stands. The X, the level below, the followed
-  // sub-categories and More are gone from the row.
-  function paintCategoryChips(el){
-    if(catPage.finding){
-      el.innerHTML = '<button type="button" class="catchip catchip-x" data-chip="x" onclick="clearCategory(true)" aria-label="All categories">'
-        + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
-        + '<span class="catchip-label" data-chip="label">Find a category</span>';
-      return;
+  // The menu drops from the heading and scrolls inside itself; a pick, a tap
+  // outside, Escape or the page moving closes it, as the league grid's does.
+  function openExploreMenu(){
+    if(document.getElementById("exMenu")){ closeExploreMenu(); return; }
+    var pick = document.querySelector("#explorePick .ex-pick");
+    var option = function(id){
+      var on = catPage.root === id;
+      return '<button type="button" class="ex-opt" role="option" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '"'
+        + ' data-list="' + escapeHtml(id) + '"><span>' + escapeHtml(exploreListLabel(id)) + '</span>'
+        + (id && isFollowed(id) ? CAT_STAR : '') + (on ? CAT_TICK : '') + '</button>';
+    };
+    var menu = document.createElement("div");
+    menu.id = "exMenu";
+    menu.className = "sf-menu ex-menu";
+    menu.setAttribute("role", "listbox");
+    menu.setAttribute("aria-label", "Explore lists");
+    menu.innerHTML = '<div class="ex-pinned" role="group" aria-label="Everybody and friends">' + option("") + option(EXPLORE_FRIENDS) + '</div>'
+      + (catData ? '<div role="group" aria-label="Categories">'
+          + catData.facets.map(function(f){ return option(f.id); }).join("") + '</div>' : '');
+    document.body.appendChild(menu);
+    placeSportsFilter(menu, pick);
+    // As wide as the heading it drops from.
+    if(pick){
+      menu.style.left = pick.getBoundingClientRect().left + "px";
+      menu.style.width = pick.offsetWidth + "px";
+      pick.setAttribute("aria-expanded", "true");
     }
-    var followed = {};
-    (catData.saved ? catData.mine : []).forEach(function(c){ followed[c.id] = true; });
-    var on = catPage.root;
-    el.innerHTML = '<button type="button" class="catchip' + (on ? '' : ' on') + '" role="tab" aria-selected="' + (on ? 'false' : 'true') + '" data-chip="all"'
-      + ' onclick="clearCategory(true)">All</button>'
-      + catData.facets.map(function(f){
-          return catChipHTML(f.id, f.label, on === f.id, !!followed[f.id], "pickCategory");
-        }).join("");
+    menu.addEventListener("click", function(e){
+      var b = e.target.closest(".ex-opt");
+      if(!b) return;
+      closeExploreMenu(true);
+      pickCategory(b.getAttribute("data-list"));
+    });
+    var first = menu.querySelector('[aria-selected="true"]') || menu.querySelector(".ex-opt");
+    if(first) first.focus({ preventScroll: true });
+    // The keys at once: Escape can come before a timer does. The rest once
+    // the tap that opened it is over.
+    document.addEventListener("keydown", exploreMenuKey, true);
+    setTimeout(function(){
+      if(document.getElementById("exMenu") !== menu) return;
+      document.addEventListener("pointerdown", exploreMenuAway, true);
+      window.addEventListener("resize", closeExploreMenu);
+      window.addEventListener("scroll", exploreMenuAway, true);
+    }, 0);
   }
-  // Which of myFAM's two tabs is on (§550): "categories" - shown as
-  // **Explore**, the first tab (§691) - or "mixes", shown as **Playlists**.
-  var playfamTab = "categories";
-  // `how` (playfam-tabs: B, §642): the event of a tap, which slides the
-  // underline and nudges the list toward the side chosen; a key (arrows,
-  // or Enter / Space, whose click has no pointer) and every arrival on
-  // the screen switch at once.
+  function exploreMenuAway(e){
+    var menu = document.getElementById("exMenu");
+    if(!menu || menu.contains(e.target)) return;
+    // The heading's own tap closes it (`openExploreMenu`).
+    if(e.type === "pointerdown" && e.target.closest(".ex-pick")) return;
+    closeExploreMenu();
+  }
+  function exploreMenuKey(e){
+    var menu = document.getElementById("exMenu");
+    if(!menu) return;
+    if(e.key === "Escape"){ e.preventDefault(); closeExploreMenu(true); return; }
+    if(e.key === "Tab"){ closeExploreMenu(true); return; }
+    var all = [].slice.call(menu.querySelectorAll(".ex-opt")), at = all.indexOf(document.activeElement);
+    var to = e.key === "ArrowDown" ? at + 1 : e.key === "ArrowUp" ? at - 1
+      : e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : null;
+    if(to === null) return;
+    e.preventDefault();
+    all[Math.max(0, Math.min(all.length - 1, to))].focus();
+  }
+  // `back`: the heading takes the focus back, as it had it before.
+  function closeExploreMenu(back){
+    document.removeEventListener("pointerdown", exploreMenuAway, true);
+    document.removeEventListener("keydown", exploreMenuKey, true);
+    window.removeEventListener("resize", closeExploreMenu);
+    window.removeEventListener("scroll", exploreMenuAway, true);
+    var menu = document.getElementById("exMenu");
+    if(menu) menu.remove();
+    var pick = document.querySelector("#explorePick .ex-pick");
+    if(!pick) return;
+    pick.setAttribute("aria-expanded", "false");
+    if(menu && back === true) pick.focus({ preventScroll: true });
+  }
+  // Which of myFAM's two pages is on (§550): "mixes" - shown as
+  // **Playlists**, the first (§1000) - or "categories", shown as **Explore**.
+  var playfamTab = "mixes";
+  // `how` (playfam-tabs: B, §642): the event of a tap, or "swipe" (§1000),
+  // which slides the underline and nudges the list toward the side chosen;
+  // a key (arrows, or Enter / Space, whose click has no pointer) and every
+  // arrival on the screen switch at once.
   // ---------------- The table demo (§847) ----------------
   // `/api/auth/me` says `demo` for a dummy account an admin started at
   // /admin/demo: no login, erased when it ends. The app is the same app,
@@ -19329,12 +19312,12 @@
     var was = playfamTab;
     playfamTab = which === "categories" ? "categories" : "mixes";
     var cats = playfamTab === "categories";
-    var tapped = !!(how && how.type === "click" && how.detail > 0) && was !== playfamTab;
+    var tapped = (how === "swipe" || !!(how && how.type === "click" && how.detail > 0)) && was !== playfamTab;
     var tabs = document.querySelector("#screen-playfam .pf-tabs");
     if(tabs){
       // One underline, moved by the CSS; without a tap it jumps.
       if(!tapped){ tabs.classList.add("pf-still"); }
-      tabs.classList.toggle("cats", cats);
+      tabs.classList.toggle("first", !cats);
       if(!tapped){ void tabs.offsetWidth; tabs.classList.remove("pf-still"); }
     }
     var change = function(){
@@ -19345,61 +19328,86 @@
         b.setAttribute("aria-selected", t[1] ? "true" : "false");
         b.tabIndex = t[1] ? 0 : -1;
       });
-      var chips = document.getElementById("catChips");
-      if(chips) chips.hidden = !cats;
-      // The live rails are Explore's alone, read again on every arrival.
-      var rails = document.getElementById("liveRails");
-      var live = cats;
-      if(rails) rails.hidden = !live || !rails.innerHTML;
-      if(live) loadLiveRails();
-      // Leaving Explore forgets the category that was open; arriving shows
-      // All, read again.
-      if(!cats && (catPage.root || catPage.finding)) clearCategory();
+      closeExploreMenu();
       showCategoryPanel();
-      if(cats && !catPage.root && !catPage.finding) loadCategoryEpisodes();
+      // Each page is read again on every arrival on it.
+      if(cats){ renderExplorePick(); loadCategoryEpisodes(); }
+      else loadLiveRails();
       if(scroller) scroller.scrollTop = 0;
     };
     var scroller = document.querySelector("#screen-playfam .scroll");
-    // Explore is on the left: going to it comes from that side.
-    if(tapped) Motion.panels(scroller, cats ? -1 : 1, change); else change();
+    // Explore is on the right: going to it comes from that side.
+    if(tapped) Motion.panels(scroller, cats ? 1 : -1, change); else change();
   }
   // The tab list's keys: left and right move between the two, at once.
   function playfamTabKey(e){
     if(e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
-    var cats = e.key === "ArrowLeft";
+    var cats = e.key === "ArrowRight";
     showPlayfamTab(cats ? "categories" : "mixes");
     var b = document.getElementById(cats ? "pfTabCats" : "pfTabMixes");
     if(b) b.focus();
   }
 
-  // Explore's panel on its tab, the playlists on theirs.
+  // **A swipe turns the page** (§1000): left for Explore, right for
+  // Playlists, once the finger has clearly gone sideways. One that starts on
+  // a row that scrolls sideways itself (the scores, the prices) moves that
+  // row, and one from the screen's edge is the phone's own Back.
+  (function(){
+    var el = document.querySelector("#screen-playfam .scroll");
+    if(!el) return;
+    var x0 = 0, y0 = 0, live = false, decided = false;
+    var scrollsSideways = function(n){
+      for(; n && n !== el; n = n.parentElement){
+        if(n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true;
+      }
+      return false;
+    };
+    el.addEventListener("touchstart", function(e){
+      live = false;
+      if(e.touches.length !== 1) return;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+      if(x0 < 24 || x0 > window.innerWidth - 24) return;
+      if(e.target.closest("input, textarea") || scrollsSideways(e.target)) return;
+      live = true; decided = false;
+    }, { passive: true });
+    el.addEventListener("touchmove", function(e){
+      if(!live) return;
+      if(e.touches.length !== 1){ live = false; return; }
+      var mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if(!decided){
+        if(Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+        decided = true;
+        if(Math.abs(mx) < Math.abs(my) * 1.5){ live = false; return; }
+      }
+      if(Math.abs(mx) < 56) return;
+      live = false;
+      var to = mx < 0 ? "categories" : "mixes";
+      if(to !== playfamTab) showPlayfamTab(to, "swipe");
+    }, { passive: true });
+  })();
+
+  // Explore's dropdown and its list on its page, the playlists on theirs.
   function showCategoryPanel(){
     var cats = playfamTab === "categories";
+    document.getElementById("explorePick").hidden = !cats;
     document.getElementById("catPanel").hidden = !cats;
     document.getElementById("mixesPane").hidden = cats;
   }
-  var CAT_FACET_ICONS = { sports: "ball", business: "briefcase", money: "chart",
-    tech: "chip", science: "atom", health: "pulse", culture: "palette", world: "news" };
+  // A list chosen from the dropdown: "" is Most Played.
   function pickCategory(id){
-    // The lit chip tapped again goes back to All.
-    if(!id || id === catPage.root){ clearCategory(true); return; }
-    if(playfamTab !== "categories") showPlayfamTab("categories");
-    catPage = { root: id, node: id, episodes: [], subs: [], finding: false };
-    showCategoryPanel();
-    // A new category: nothing of the last one's list stays under it.
+    id = id || "";
+    if(id === catPage.root) return;
+    catReq++;
+    catPanelIdle();
+    catPage = { root: id, node: id, episodes: [], empty: "" };
+    // Nothing of the last list stays under the new one's name.
     var panel = document.getElementById("catPanel");
     if(panel) panel.innerHTML = "";
-    // The row does not move (§694): only which chip is lit changes.
-    renderCategoryChips();
+    renderExplorePick();
+    if(playfamTab !== "categories"){ showPlayfamTab("categories"); return; }
     var scroller = document.querySelector("#screen-playfam .scroll");
     if(scroller) scroller.scrollTop = 0;
-    loadCategoryEpisodes();
-  }
-  // A second tap on the chip that is on goes back up to the category.
-  function pickCategorySub(id){
-    catPage.node = (id === catPage.node && id !== catPage.root) ? catPage.root : id;
-    renderCategoryChips(true);
     loadCategoryEpisodes();
   }
   // The panel kept on screen while the next one loads is the last
@@ -19410,19 +19418,6 @@
     if(!el) return;
     el.removeAttribute("aria-busy");
     el.inert = false;
-  }
-  function clearCategory(tapped){
-    catReq++;
-    catPanelIdle();
-    var was = !!(catPage.root || catPage.finding);
-    catPage = { root: "", node: "", episodes: [], subs: [], finding: false };
-    showCategoryPanel();
-    renderCategoryChips();
-    // Nothing of the category left stays under the All chip.
-    var panel = document.getElementById("catPanel");
-    if(panel && was) panel.innerHTML = "";
-    // Back to All (§691): Explore is never an empty panel.
-    if(playfamTab === "categories") loadCategoryEpisodes();
   }
   function isFollowed(id){
     if(!catData || !catData.saved) return false;
@@ -19443,18 +19438,13 @@
     var at = ids.indexOf(node);
     if(at === -1) ids.push(node); else ids.splice(at, 1);
     // On the tap (category-follow: B, §642), as Follow on a person: the
-    // button, the star on the chip and on its row change now, and are put
+    // button and the star on its row in the dropdown change now, and are put
     // back if the server says no.
     var kept = catData.mine.slice();
     var mark = function(following, mine){
       catData.mine = mine;
-      renderCategoryChips();
-      var chip = null;
-      document.querySelectorAll("#catChips [data-chip]").forEach(function(c){
-        if(c.getAttribute("data-chip") === node) chip = c;
-      });
       document.querySelectorAll("#catPanel .cat-follow").forEach(function(btn){
-        Motion.followCategory(btn, chip, following);
+        Motion.followCategory(btn, following);
       });
     };
     mark(at === -1, at === -1 ? kept.concat([{ id: node, label: categoryLabelOf(node), facet: categoryFacetOf(node) }])
@@ -19474,14 +19464,14 @@
         .then(function(d){ return req === catDataReq ? d : null; });
     }).then(function(d){
       // The server's own list, quietly: what it kept is what the row says.
-      if(d){ catData = d; renderCategoryChips(); }
+      if(d) catData = d;
     }).catch(function(err){
       mark(at !== -1, kept);
       toast(err.message || "Could not save that");
     }).then(function(){ catFollowBusy = false; });
   }
 
-  // **Explore's All, as last seen, and asked for ahead** (§740, the owner
+  // **Explore's Most Played, as last seen, and asked for ahead** (§740, the owner
   // 12.2: "What is the reason for this always taking so long to load").
   // The answer is fetched once the dailyFAM page has drawn (`exploreAhead
   // Soon`), so the tab is usually answered before it is opened; and the
@@ -19490,23 +19480,31 @@
   // answer replaces it only where it differs. A copy older than
   // `EXPLORE_KEPT_MS` is never drawn: a card in it may no longer be kept.
   var EXPLORE_KEPT_MS = 6 * 3600 * 1000;
-  var EXPLORE_URL = "/api/categories/episodes?id=all&sort=trending";
-  var exploreKept = null;      // { at, episodes }: the last All answer
-  var exploreAsking = null;    // the All request in flight, shared
+  var EXPLORE_URL = "/api/explore/ranked?list=";
+  var exploreKept = null;      // { at, episodes, empty }: the last answer
+  var exploreAsking = null;    // the request in flight, shared
   var exploreAskingWho = "";   // whose it is
+  // One list (§999): `episodes` in the order drawn, the ten with a `rank`,
+  // then the rest with 0; `empty` says why nothing is numbered.
+  function askExploreList(id){
+    return fetch(EXPLORE_URL + encodeURIComponent(id))
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(d){
+        return { episodes: (d.episodes || []).concat(d.more || []), empty: d.empty || "" };
+      });
+  }
   function askExploreAll(){
     // Screened for whoever asked (blocks, reports): shared, drawn and kept
     // for that listener only - one asked before a change of account is
     // never the next one's answer.
     var who = AUTH.user_id || "";
     if(exploreAsking && exploreAskingWho === who) return exploreAsking;
-    var asking = fetch(EXPLORE_URL)
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+    var asking = askExploreList("most_played")
       .then(function(d){
         if(exploreAsking === asking) exploreAsking = null;
         if(who !== (AUTH.user_id || "")) throw new Error("asked for another listener");
-        exploreKept = { at: Date.now(), who: who, episodes: d.episodes || [] };
-        rememberLateRow("famLastExplore", { at: exploreKept.at, episodes: exploreKept.episodes });
+        exploreKept = { at: Date.now(), who: who, episodes: d.episodes, empty: d.empty };
+        rememberLateRow("famLastRanked", { at: exploreKept.at, episodes: d.episodes, empty: d.empty });
         return d;
       }, function(err){
         if(exploreAsking === asking) exploreAsking = null;
@@ -19522,7 +19520,9 @@
   function exploreAheadSoon(){
     if(exploreAheadAsked) return;
     exploreAheadAsked = true;
-    setTimeout(function(){ askExploreAll().catch(function(){}); }, 1000);
+    // And the scores and prices myFAM now opens on, so its playlists do not
+    // move down when they land.
+    setTimeout(function(){ askExploreAll().catch(function(){}); loadLiveRails(); }, 1000);
   }
   // Blocking or reporting changes what Explore may show this listener
   // (§740): no copy screened before it is drawn again, and the next arrival
@@ -19530,49 +19530,47 @@
   function forgetExploreAll(){
     exploreKept = null;
     exploreAsking = null;
-    try { localStorage.removeItem("famLastExplore"); } catch(e){}
+    try { localStorage.removeItem("famLastRanked"); } catch(e){}
   }
   // The kept answer, its ages moved on by the time it was kept, or null.
   function keptExploreAll(){
     var kept = exploreKept && exploreKept.who === (AUTH.user_id || "") ? exploreKept
-      : rememberedLateRow("famLastExplore");
+      : rememberedLateRow("famLastRanked");
     if(!kept || !kept.episodes || !kept.episodes.length) return null;
     var gone = Date.now() - (kept.at || 0);
     if(!(gone >= 0 && gone < EXPLORE_KEPT_MS)) return null;
     var later = gone / 1000;
-    return kept.episodes.map(function(ep){
+    return { empty: kept.empty || "", episodes: kept.episodes.map(function(ep){
       return Object.assign({}, ep, {
         made_age_seconds: (ep.made_age_seconds || 0) + later,
         sourced_age_seconds: (ep.sourced_age_seconds || 0) + later });
-    });
+    }) };
   }
   // What a card shows, so an answer that changes nothing redraws nothing.
   function exploreCardsSay(eps){
     return JSON.stringify((eps || []).map(function(ep){
-      return [ep.episode || ep.key, ep.title, ep.hook, ep.thumb, ep.node, ep.explicit,
+      return [ep.rank, ep.episode || ep.key, ep.title, ep.hook, ep.thumb, ep.node, ep.explicit,
               episodeDayLabel(ep.made_age_seconds)];
     }));
   }
   function loadCategoryEpisodes(){
-    if(catPage.finding) return;
     var req = ++catReq;
     var el = document.getElementById("catPanel");
-    // No category picked is "All" (§691): every category, trending first.
-    var node = catPage.node;
-    var asked = node || "all";
-    var kept = node ? null : keptExploreAll();
+    var list = catPage.root;
+    var kept = list ? null : keptExploreAll();
     if(kept){
-      // All, as last seen, on this frame and live to the touch; the answer
-      // replaces it quietly, and only if it says something else (§740).
+      // Most Played, as last seen, on this frame and live to the touch; the
+      // answer replaces it quietly, and only if it says something else (§740).
       catPanelIdle(el);
       catPage.loading = false;
-      catPage.episodes = kept;
+      catPage.episodes = kept.episodes;
+      catPage.empty = kept.empty;
       drawCategoryPanel();
       askExploreAll().then(function(d){
         if(req !== catReq) return;
-        var fresh = d.episodes || [];
-        var changed = exploreCardsSay(fresh) !== exploreCardsSay(catPage.episodes);
-        catPage.episodes = fresh;
+        var changed = exploreCardsSay(d.episodes) !== exploreCardsSay(catPage.episodes);
+        catPage.episodes = d.episodes;
+        catPage.empty = d.empty;
         if(changed) drawCategoryPanel();
       }).catch(function(){
         // The kept page stays: it is what was there, and it still plays.
@@ -19581,16 +19579,18 @@
     }
     catPage.episodes = [];
     catPage.loading = true;
-    // No flash (§642): what was there stays, and says it is busy; the
-    // loading line comes only once the answer has taken 300 ms, and then
-    // stays at least 500 ms.
+    // No flash (§642): the waiting cards come only once the answer has taken
+    // 300 ms, and then stay at least 500 ms; the same list asked for again
+    // keeps its cards, and says it is busy. (Another list's are already gone:
+    // `pickCategory`.) The dropdown works throughout.
     el.setAttribute("aria-busy", "true");
     el.inert = true;
     var shownAt = 0;
     var wait = setTimeout(function(){
-      if(req !== catReq) return;
+      if(req !== catReq || el.querySelector(".xp-card")) return;
       shownAt = Date.now();
-      el.innerHTML = '<div class="sv-empty">Loading today’s stories…</div>';
+      el.innerHTML = '<div role="status" aria-label="Loading stories"><div class="xp-wait"></div>'
+        + '<div class="xp-wait"></div><div class="xp-wait"></div></div>';
     }, Motion.DUR.spinnerAfter);
     var landed = function(draw){
       clearTimeout(wait);
@@ -19598,16 +19598,13 @@
       var go = function(){ if(req !== catReq) return; catPanelIdle(el); draw(); };
       if(hold) setTimeout(go, hold); else go();
     };
-    (node ? fetch("/api/categories/episodes?id=" + encodeURIComponent(asked) + "&sort=trending")
-        .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      : askExploreAll())
+    (list ? askExploreList(list) : askExploreAll())
       .then(function(d){
         if(req !== catReq) return;
         landed(function(){
           catPage.loading = false;
-          catPage.episodes = d.episodes || [];
-          // The level below is not drawn (§694); kept for what reads it.
-          if(node && node === catPage.root) catPage.subs = d.subcategories || [];
+          catPage.episodes = d.episodes;
+          catPage.empty = d.empty;
           drawCategoryPanel();
         });
       })
@@ -19615,15 +19612,10 @@
         if(req !== catReq) return;
         landed(function(){
           catPage.loading = false;
-          el.innerHTML = '<div class="sv-empty">Could not load ' + (node ? "this category" : "today’s stories") + ' right now. '
-            + '<button class="sample-note-btn" onclick="loadCategoryEpisodes()">Try again</button></div>';
+          el.innerHTML = '<div class="xp-none">Could not load this list right now.'
+            + '<button type="button" onclick="loadCategoryEpisodes()">Try again</button></div>';
         });
       });
-  }
-  function catRowMeta(ep){
-    var meta = [String(ep.node_label || "").toUpperCase(), (ep.minutes || BROWSE_MINUTES) + " MIN"];
-    if(ep.plays) meta.push(ep.plays + (ep.plays === 1 ? " PLAY" : " PLAYS"));
-    return meta.filter(Boolean).join(" · ");
   }
   // **Explore's cards** (§691, the owner's 11.24 mock): each story is a
   // card - its picture small beside its category and the day it was made,
@@ -19642,8 +19634,10 @@
   }
   function exploreCardHTML(ep, i){
     var name = ep.title || ep.query;
-    return '<div class="xp-card" data-i="' + i + '">'
-      + '<div class="xp-top"><span class="xp-thumb ' + categoryTone(categoryFacetOf(ep.node)) + '">'
+    return '<div class="xp-card" data-i="' + i + '" onclick="tapExploreCard(event, ' + i + ')">'
+      + '<div class="xp-top">'
+      + (ep.rank > 0 ? '<span class="xp-rank" role="img" aria-label="Number ' + ep.rank + '">' + ep.rank + '</span>' : '')
+      + '<span class="xp-thumb ' + categoryTone(categoryFacetOf(ep.node)) + '">'
       + (ep.thumb ? '<img src="' + escapeHtml(ep.thumb) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '')
       + tileLogosHTML(ep, "corner-logos")
       + '</span><span class="xp-kick">' + escapeHtml(exploreKicker(ep)) + '</span>'
@@ -19660,75 +19654,46 @@
       + 'Add to playlist</button>'
       + '</div></div>';
   }
+  // The whole card plays it; its two buttons keep their own taps.
+  function tapExploreCard(e, i){
+    if(!e.target.closest("button")) playCategoryEpisode(i);
+  }
   function addExploreToPlaylist(i){
     var ep = catPage.episodes[i];
     if(!ep || catPage.loading) return;
     openAddToMix(ep.query, ep.title || ep.query);
   }
+  // Why nothing on this list is numbered, said once above what follows.
+  function exploreNoneHTML(){
+    var say = catPage.root === EXPLORE_FRIENDS
+      ? (catPage.empty === "no_friends"
+          ? 'Add friends to see what they\u2019re listening to.<button type="button" onclick="openFriends()">Find friends</button>'
+          : 'Your friends haven\u2019t listened to anything this week.')
+      : catPage.root ? 'No top stories in ' + escapeHtml(categoryLabelOf(catPage.root)) + ' this week.'
+      : 'Nothing played yet this week. Check back soon.';
+    return '<div class="xp-none">' + say + '</div>';
+  }
+  // The ten with their numbers, then **More stories** without any (§999,
+  // the owner: "the next ones after that should still be there").
   function drawCategoryPanel(){
     var el = document.getElementById("catPanel");
-    if(!el || catPage.finding) return;
+    if(!el) return;
     var eps = catPage.episodes;
-    var cards = eps.map(exploreCardHTML).join("");
-    if(!catPage.root){
-      el.innerHTML = cards || '<div class="sv-empty">Nothing has been made today yet. '
-        + 'Stories come up here as FAM writes them and people play them.</div>';
-      return;
-    }
-    var label = categoryLabelOf(catPage.node);
+    var ranked = eps.filter(function(ep){ return ep.rank > 0; }).length;
+    var list = (ranked ? "" : exploreNoneHTML()) + eps.map(function(ep, i){
+      return (i === ranked ? '<h3 class="xp-more">More stories</h3>' : '') + exploreCardHTML(ep, i);
+    }).join("");
+    if(!catPage.root || catPage.root === EXPLORE_FRIENDS){ el.innerHTML = list; return; }
     var on = isFollowed(catPage.node);
     var follow = catData ? '<button type="button" class="cat-follow' + (on ? ' on' : '')
       + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="toggleFollowCategory()">'
       + (on ? CAT_TICK + "Following" : "Follow") + '</button>' : '';
-    if(!eps.length){
-      el.innerHTML = '<div class="catp-head"><div class="catp-name">' + escapeHtml(label) + '</div>' + follow + '</div>'
-        + '<div class="sv-empty">Nothing has been made in ' + escapeHtml(label) + ' today yet. '
-        + 'Episodes come up here as people play and FAM writes them.</div>';
-      return;
-    }
     var mins = eps.reduce(function(t, ep){ return t + (Number(ep.minutes) || BROWSE_MINUTES); }, 0);
-    el.innerHTML = '<div class="catp-acts"><button type="button" class="catp-play" onclick="playCategoryAll()">'
-      + '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
-      + 'Play all ' + eps.length + ' \u00b7 ' + Math.max(1, Math.round(mins)) + ' min</button>' + follow + '</div>'
-      + cards;
-  }
-  // **More**: every category the tree holds, found by a word it starts
-  // with ("nfl" is the NFL, not "conflict"). Only the results redraw, so
-  // the box keeps its focus while typing.
-  function openCategoryFind(){
-    catReq++;
-    catPanelIdle();
-    catPage = { root: "", node: "", episodes: [], subs: [], finding: true };
-    showCategoryPanel();
-    renderCategoryChips();
-    document.getElementById("catPanel").innerHTML = '<div class="dm-search cat-find">'
-      + '<svg class="dm-search-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>'
-      + '<input id="catFind" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"'
-      + ' placeholder="Find a category, like NFL" aria-label="Find a category" oninput="renderCategoryFind()"'
-      + ' onkeydown="if(event.key===\'Enter\') this.blur()"></div><div id="catFound"></div>';
-    renderCategoryFind();
-    var box = document.getElementById("catFind");
-    if(box) box.focus();
-  }
-  function renderCategoryFind(){
-    var el = document.getElementById("catFound");
-    if(!el || !catData) return;
-    var input = document.getElementById("catFind");
-    var q = input ? input.value.trim().toLowerCase() : "";
-    var starts = function(label){ return !q || (" " + label.toLowerCase()).indexOf(" " + q) !== -1; };
-    var found = catData.facets.filter(function(f){ return starts(f.label); })
-      .map(function(f){ return { id: f.id, label: f.label, path: [] }; })
-      .concat(q ? catData.all.filter(function(n){ return starts(n.label); }) : []);
-    if(!found.length){
-      el.innerHTML = '<div class="sv-empty">No category called that yet.</div>';
-      return;
-    }
-    el.innerHTML = found.slice(0, 60).map(function(n){
-      return '<div class="sv-row" data-cat="' + escapeHtml(n.id) + '" onclick="pickCategory(this.dataset.cat)">'
-        + '<div class="sv-main"><div class="sv-title">' + (isFollowed(n.id) ? CAT_STAR + ' ' : '')
-        + escapeHtml(n.label) + '</div>'
-        + '<div class="sv-meta">' + escapeHtml((n.path || []).join(" › ").toUpperCase()) + '</div></div></div>';
-    }).join("");
+    el.innerHTML = '<div class="catp-acts">' + (eps.length
+        ? '<button type="button" class="catp-play" onclick="playCategoryAll()">'
+          + '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
+          + 'Play all ' + eps.length + ' \u00b7 ' + Math.max(1, Math.round(mins)) + ' min</button>' : '')
+      + follow + '</div>' + list;
   }
   // **A category plays in the player** (the 11.3 packet, with exploreFAM
   // gone; it opened exploreFAM's reel since §253). A tap plays that episode
@@ -19746,7 +19711,7 @@
   function categoryQueueEntry(ep){
     return { title: ep.title || ep.query, prompt: ep.query,
              minutes: ep.minutes || BROWSE_MINUTES,
-             source: (catPage.node && categoryLabelOf(catPage.node)) || "Explore", surface: "",
+             source: exploreListLabel(catPage.root), surface: "",
              cachedOnly: true, thumb: ep.thumb || "", titleOverridden: true,
              episode: ep.episode || "", fromCategory: true };
     // `episode` gone stale (the key written again since the page was read)
@@ -19756,7 +19721,7 @@
     if(!list.length) return;
     var first = list[0];
     TOPICS["_category"] = { title: first.title || first.query, prompt: first.query,
-                            source: (catPage.node && categoryLabelOf(catPage.node)) || "Explore", caption: "",
+                            source: exploreListLabel(catPage.root), caption: "",
                             cachedOnly: true, exploreMinutes: first.minutes || BROWSE_MINUTES,
                             episode: first.episode || "", askIfGone: !!first.episode,
                             titleOverridden: true };
@@ -19835,7 +19800,7 @@
   // as going forward. With nothing under it, myFAM as a tab.
   function closeMixPage(){
     var prev = stack.length > 1 ? stack[stack.length - 2] : "";
-    if(!prev){ openPlayFAM("mixes"); return; }
+    if(!prev){ openPlayFAM(); return; }
     goBack();
     // Back from a playlist is back to the playlists, whichever tab the
     // screen was last left on (§691 review).
@@ -20973,6 +20938,7 @@
     var t = TOPICS[mixPlay.key];
     if(!r || r.key !== mixPlay.key || !t){ advanceMix(fromKey); return; }
     if(r.episode) t.episode = r.episode;
+    hideNowBar();   // the detour's bar would drop the jump (`playHistory`)
     pendingResumeSeek = r.at > 0 ? { query: r.query, minutes: r.minutes, at: r.at } : null;
     generate(mixPlay.key);
   }
@@ -21017,7 +20983,7 @@
   function closeMixDone(toDaily){
     var overlay = document.getElementById("mixDoneOverlay");
     if(overlay) overlay.classList.remove("active");
-    if(toDaily) openPlayFAM("mixes");
+    if(toDaily) openPlayFAM();
   }
 
   // Something other than the playlist started. Its queue is over, and the
@@ -21542,7 +21508,8 @@
     if(!res.hidden) return;
     res.hidden = false;
     document.getElementById("mixList").hidden = true;
-    document.getElementById("newMixBtn").classList.add("searching");
+    ["newMixBtn", "mixListHead"].forEach(function(id){ document.getElementById(id).classList.add("searching"); });
+    document.getElementById("liveRails").hidden = true;
     document.getElementById("dailySearchX").hidden = false;
     runDailySearch();
   }
@@ -21556,7 +21523,8 @@
     document.getElementById("dailyResults").hidden = true;
     document.getElementById("dailyResults").innerHTML = "";
     document.getElementById("mixList").hidden = false;
-    document.getElementById("newMixBtn").classList.remove("searching");
+    ["newMixBtn", "mixListHead"].forEach(function(id){ document.getElementById(id).classList.remove("searching"); });
+    document.getElementById("liveRails").hidden = !document.getElementById("liveRails").innerHTML;
     document.getElementById("dailySearchX").hidden = true;
     // A mix added from the results belongs in the list being returned to.
     loadMixes();
@@ -21911,7 +21879,7 @@
         history.replaceState(null, "", u.pathname + u.search + u.hash);
       } catch(e){}
     }
-    if(mixesTab && !listen){ openPlayFAM("mixes"); return; }
+    if(mixesTab && !listen){ openPlayFAM(); return; }
     playNotifiedStory(listen.slice(0, 400), (params.get("title") || listen).slice(0, 200));
   }
   function playNotifiedStory(query, title){
@@ -22180,6 +22148,8 @@
     if(!saved || !saved.id) return;
     var at = -1;
     mixes.forEach(function(x, i){ if(x.id === saved.id) at = i; });
+    // Its place on dailyFAM (§998) is the list's to say, not one answer's.
+    if(at !== -1 && saved.top === undefined) saved.top = mixes[at].top;
     if(at === -1) mixes.push(saved); else mixes[at] = saved;
   }
 
@@ -22213,7 +22183,7 @@
       rerenderMixKeepScroll(m);
       return;
     }
-    if(m) openMix(addTopicsMixId); else openPlayFAM("mixes");
+    if(m) openMix(addTopicsMixId); else openPlayFAM();
   }
 
   function addTopicsRow(c, id, title, sub, on){
@@ -22398,7 +22368,7 @@
       scroller.scrollTo({ top: 0, behavior: (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth" });
       return;
     }
-    loadMyFamFeed();     // also loads Go Deeper
+    loadMyFamFeed();     // also loads the faces and Your playlists
     setTab("myfam");
   }
   // ---- Search within myFAM (§181) ----
@@ -22805,32 +22775,18 @@
   // would otherwise imply a social graph this app does not have.
   // Each section says what it is in its own voice. The old mono kickers
   // labelled the machinery ("co-listener overlap"); these speak to the person.
-  // Keys, exactly as `topics.SECTIONS` spells them. `trending` was left here
-  // when the key became `most_played` and has been matching nothing since:
-  // the rail fell back to the server's own title, which is the same string,
-  // so nothing looked wrong. The "View more" screen reads this map too, and
-  // there a miss is visible - it is the heading.
+  //: The rails this page draws (§998, the owner's screen reorganization), in
+  //: the server's order. What you missed, Most played and the friends' rail
+  //: are off it. Asked for by name, so a rail nobody sees takes no tile from
+  //: Made for you; and kept to here too, for a page kept on the device from
+  //: before, or a server that sends all five.
+  var HOME_RAILS = ["from_history", "world_trending"];
+  // Keys, exactly as `topics.SECTIONS` spells them; a followed topic's own row
+  // is headed by the server's title.
   var SECTION_TITLE = {
     from_history:   null,          // built per-listener, see madeForTitle()
-    might_like:     "Explore New",  // ranked, reachable, no longer a rail
-    // Renamed with the rail behind it: this reads the follow graph now, not
-    // co-listener overlap. The old heading said "your circle" about people
-    // the listener had never heard of.
-    followers:      "What your friends are listening to",
-    most_played:    "Most played episodes today",
-    world_trending: "Trending",
-    // The weekly recap's replacement. A shelf rather than the popup it
-    // replaces: the recap was one episode *about* somebody's week, so a thin
-    // week produced an episode about having had a thin week.
-    missed:         "What you missed last week"
+    world_trending: "Trending"
   };
-
-  // Which rails open a fuller surface from the heading itself. Nothing does
-  // any more: Explore New was the only one, and it has come off the page -
-  // every rail now opens its own full-length view from the "View more" card
-  // at the end of it, which is one affordance rather than two doing the same
-  // job in different places.
-  var SECTION_OPENS = {};
 
   // What ordered the first rail, from the last feed the server sent. Held
   // here rather than passed down through `renderMyFamFeed`, because the
@@ -22918,9 +22874,6 @@
       return escapeHtml(capFirst(topic.card_angle || topic.angle));
     }
     if(topic && topic.subtitle) return escapeHtml(capFirst(topic.subtitle));
-    if(sectionKey === "missed")       return "<b>Went past you</b> this week";
-    if(sectionKey === "followers")    return "<b>Your friends</b> played this";
-    if(sectionKey === "might_like")   return "<b>Next to</b> your taste, not more of it";
     if(sectionKey === "from_history") return "Because of what you have played";
     return "Playing across FAM now";
   }
@@ -23678,7 +23631,8 @@
       function(q){ return "Play " + q.name + " stock"; }, "stocks", "No prices right now.")
       + (markets.length ? '<div class="lr-credit">Market data powered by Tiingo</div>' : '');
     el.innerHTML = html;
-    el.hidden = playfamTab !== "categories";
+    // Out of the way of a search of everybody's playlists, as the list is.
+    el.hidden = !document.getElementById("dailyResults").hidden;
   }
   var SF_CARET = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function liveRailHTML(title, prefix, items, inner, label, search, empty, filter){
@@ -24601,30 +24555,17 @@
     // A tile waved off a moment ago stays off while its Undo is offered;
     // a tile played is off (12.1.26).
     var heardNow = heardTiles();
-    sections = sections.map(function(sec){
+    sections = sections.filter(function(sec){
+      return sec.shelf || HOME_RAILS.indexOf(sec.key) !== -1;
+    }).map(function(sec){
       return Object.assign({}, sec, { topics: (sec.topics || []).filter(function(t){
         return !(t && (notInterestedPending[t.id] || heardNow[t.id])); }) });
     });
     var html = sections.map(function(sec){
       var title = SECTION_TITLE[sec.key];
       if(sec.key === "from_history") title = madeForTitle();
-      var opens = SECTION_OPENS[sec.key];
-      var heading = '<div class="feed-title"'
-        + (opens ? ' onclick="' + opens + '" style="cursor:pointer;"' : '')
-        + '>' + escapeHtml(title || sec.title).replace(/\n/g, "<br>")
-        + (opens ? ' <span class="feed-see">See all</span>' : '')
+      var heading = '<div class="feed-title">' + escapeHtml(title || sec.title).replace(/\n/g, "<br>")
         + '</div>';
-
-      // The friends rail always ends in the way to find some: the same pill
-      // YourFAM's used to, under the episodes when there are
-      // any, and in place of the sentence when they follow nobody (10.1 #2).
-      // While they follow fewer than three it is a card instead (§669):
-      // who to follow, and how far there is to go. Filled in place by
-      // `paintFriendsRailFind`, so the friends list arriving after the page
-      // (or a follow) changes it without redrawing the rails.
-      var findFriends = sec.key === "followers"
-        ? '<div class="feed-find" id="friendsRailFind"></div>'
-        : '';
 
       // Before the empty rail returns, so a rail that empties is not opened
       // on the tiles it used to have (§286).
@@ -24635,9 +24576,8 @@
         // Honest rather than padded. A new listener has no history and no
         // co-listeners, and inventing picks to fill the space is the kind of
         // silent fake this project has been bitten by before.
-        var empty = (sec.key === "followers" && !sec.has_circle) ? ""
-          : '<div class="feed-empty">' + escapeHtml(sec.empty_reason) + '</div>';
-        return '<div class="feed-section">' + heading + empty + findFriends + '</div>';
+        var empty = '<div class="feed-empty">' + escapeHtml(sec.empty_reason) + '</div>';
+        return '<div class="feed-section">' + heading + empty + '</div>';
       }
 
       // **Play all** (the owner's 11.11 note): the rail's episodes one
@@ -24676,7 +24616,7 @@
         // can scroll through"). The rail is the whole of it.
         + '</div>';
 
-      return '<div class="feed-section">' + heading + rail + findFriends + '</div>';
+      return '<div class="feed-section">' + heading + rail + '</div>';
     }).join("");
     // A guest's page is the evergreen bank on every rail, and says so once
     // at the top rather than letting four rows of samples pass as choices.
@@ -24705,7 +24645,6 @@
       settleFaces(feed);
       markLiveChanges(feed);
     }
-    paintFriendsRailFind();
     // New tiles arrive one after another (§292); tiles already on the page
     // do not arrive again.
     feedTopicsShown = Motion.arriveRails(feed, feedTopicsShown);
@@ -25021,11 +24960,9 @@
     startBankTopic(topicId);
   }
 
-  // ---------------- Go Deeper ----------------
-  // "Pick up where you left off": episodes started this week and not
-  // finished, and the Go Deeper prompts of episodes finished this week. All of
-  // it is things the listener already has a foothold in, which is why it sits
-  // above the recommendations.
+  // ---------------- Where an episode was left ----------------
+  // An episode left part way carries on from there: from yourFAM's Recently
+  // listened (§998), where it was dailyFAM's "Pick up where you left off".
   //
   // **Positions are kept on the account, not the phone** (PROBLEMS.md §127).
   // They used to live in localStorage, which is per-device by nature - so they
@@ -25326,31 +25263,9 @@
       .catch(function(){});
   }
 
-  function loadGoDeeper(){
-    var el = document.getElementById("goDeeperBlock");
-    if(!el) return;
-    // **Nothing until the listener has done something** (§127). This used to
-    // fetch the bank beside the threads and top the section up to four, so a
-    // first run met "Go deeper" over four standing explainers - a section
-    // about picking something back up, with nothing to pick up. Now it is
-    // part-heard episodes, the follow-ups finished ones predicted, and
-    // episodes like the last one heard, and it is not drawn at all until one
-    // of those exists. The server answers empty for a guest, whose listening
-    // is not kept anywhere (§127).
-    fetch(withInterests("/api/godeeper"))
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      .then(function(d){
-        d = d || {};
-        renderGoDeeper(d);
-        rememberLateRow("famLastPickUp", { resume: d.resume || [], threads: d.threads || [] });
-      })
-      // A failure leaves what is drawn - the last answer - as it was.
-      .catch(function(){ if(!goDeeperCardCache.length) renderGoDeeper({}); });
-  }
-
   // **The rows above the rails, as last seen** (late-sections: B, §641).
-  // Pick up and the faces row are answered after the rails, and each landed
-  // above them in one frame, shoving the tile under a thumb down the page.
+  // The faces row and Your playlists are answered after the rails, and each
+  // landed above them in one frame, shoving the tile under a thumb down the page.
   // The last answer of each is kept for this account on this device (like
   // the page itself, `famLastFeed`, and emptied with it on log-out) and
   // drawn on the first frame; when the answer lands only what changed moves.
@@ -25366,211 +25281,11 @@
     } catch(e){ return null; }
   }
   function paintRememberedLateRows(){
-    var gd = document.getElementById("goDeeperBlock");
-    if(gd && !gd.firstChild){
-      var pick = rememberedLateRow("famLastPickUp");
-      if(pick) renderGoDeeper(pick);
-    }
     var row = document.getElementById("myfamCircle");
     if(row && row.hidden && !yfCircle.length && !yfMe){
       var circle = rememberedLateRow("famLastCircle");
       if(circle){ yfCircle = circle.circle || []; yfMe = circle.me || null; paintMyFamCircle(); }
     }
-  }
-
-  // What the section was last built from, so changing the length can redraw
-  // it without another round trip.
-  var goDeeperData = {};
-
-  function goDeeperCards(d){
-    var resume = (d.resume || []).map(function(r){
-      return {
-        kind: "resume", query: r.query, minutes: r.minutes,
-        // The episode's own name when the cache has one, never the question
-        // with capital letters on - see `deriveTitleFromPrompt` for why.
-        title: r.title || deriveTitleFromPrompt(r.query),
-        summary: r.summary || "",
-        context: r.context || "",
-        // The episode that was half heard (12.1.26 packet): replayed by id,
-        // never written again.
-        episode: r.episode || "",
-        at: r.seconds,
-        left: Math.max(0, (r.duration || r.minutes * 60) - r.seconds),
-        progress: Math.min(1, r.seconds / (r.duration || r.minutes * 60))
-      };
-    });
-    var threads = (d.threads || []).map(function(t){
-      return { kind: "thread", query: t.thread, minutes: myfamLengthMinutes,
-               title: t.title, summary: t.summary || "" };
-    });
-    // Only these two (at the owner's direction): something started in the
-    // last day and under 60% heard, and the Go Deeper prompt of something
-    // finished in the last day (9.29 packet). The "similar" episodes that
-    // used to fill the gaps were adjacent rather than deeper, so fewer than
-    // four is the honest answer when fewer than four qualify. Alternated
-    // rather than grouped: four part-heard episodes in a block reads as a
-    // backlog.
-    var out = [];
-    while(out.length < 4 && (resume.length || threads.length)){
-      if(resume.length) out.push(resume.shift());
-      if(out.length < 4 && threads.length) out.push(threads.shift());
-    }
-    return out;
-  }
-
-  function renderGoDeeper(d, o){
-    var el = document.getElementById("goDeeperBlock");
-    o = o || {};
-    goDeeperData = d || {};
-    // A card dismissed a moment ago, whose Undo is still on the line, stays
-    // off whatever the server says (§641).
-    var pending = goDeeperDismissing;
-    var cards = goDeeperCards({
-      resume: (goDeeperData.resume || []).filter(function(r){ return !pending[(r.query || "").toLowerCase()]; }),
-      threads: (goDeeperData.threads || []).filter(function(t){ return !pending[(t.thread || "").toLowerCase()]; })
-    });
-    // The same cards as are drawn: nothing to do, nothing moves.
-    var sign = JSON.stringify(cards);
-    if(sign === goDeeperDrawn && (el.firstChild || !cards.length)){ goDeeperCardCache = cards; return; }
-    goDeeperDrawn = sign;
-    // Where each card was, by its question, and how far its bar had got.
-    var keyOf = function(c){ return c.getAttribute("data-q"); };
-    var before = Motion.layout(el, ".gd-card", keyOf), was = {};
-    el.querySelectorAll(".gd-card").forEach(function(c){
-      var bar = c.querySelector(".gd-bar span"), meta = c.querySelector(".gd-card-meta");
-      was[c.getAttribute("data-q")] = { p: bar ? +bar.getAttribute("data-p") : null,
-                                        meta: meta ? meta.textContent : null };
-    });
-    goDeeperCardCache = cards;
-    var moves = function(){
-      // A first draw moves nothing; after it, only what changed does.
-      if(!Object.keys(before).length && !o.back) return;
-      Motion.relist(before, el, ".gd-card", keyOf, {
-        fold: !!o.fold, followThrough: !!o.fold, moveMs: o.fold ? Motion.DUR.gap : 0,
-        host: function(){ return el.querySelector(".gd-grid") || el; }
-      });
-      el.querySelectorAll(".gd-card").forEach(function(c){
-        var w = was[c.getAttribute("data-q")];
-        if(!w) return;
-        var bar = c.querySelector(".gd-bar span"), meta = c.querySelector(".gd-card-meta");
-        if(bar && w.p != null) Motion.fillBar(bar, w.p, +bar.getAttribute("data-p"));
-        if(meta && w.meta != null) Motion.changed(meta, w.meta);
-      });
-    };
-    if(!goDeeperCardCache.length){
-      // Nothing to pick up yet, and nothing said about it: the search field
-      // is directly above, and a heading over an empty space reads as broken.
-      el.innerHTML = "";
-      moves();
-      return;
-    }
-    // The length control used to sit in this heading's right-hand slot. It
-    // is in the page header now, which does not scroll (§127), so this is a
-    // heading and nothing else.
-    var html = '<div class="gd-head"><span class="gd-kicker">'
-      + 'Pick up where you left off</span></div>';
-    html += '<div class="gd-grid">' + goDeeperCardCache.map(function(c, i){
-      var meta = c.kind === "resume"
-        ? formatTime(c.left) + " left"
-        : "Go deeper \u00b7 " + c.minutes + " min";
-      return '<div class="gd-card' + (c.kind === "resume" ? " resume" : "")
-        + '" data-q="' + escapeHtml((c.query || "").toLowerCase()) + '" onclick="playGoDeeper(' + i + ')">'
-        + '<button class="gd-x" aria-label="Dismiss ' + escapeHtml(c.title) + '"'
-        + ' onclick="event.stopPropagation(); dismissGoDeeper(' + i + ')">'
-        + '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
-        + ' stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
-        // The title alone (12.8.26 packet, the owner: "Too many words").
-        // `summary` is still sent, for installed clients; it is not drawn.
-        + '<div class="gd-card-title">' + escapeHtml(c.title) + '</div>'
-        + '<div class="gd-card-meta">' + escapeHtml(meta) + '</div>'
-        + (c.kind === "resume"
-            ? '<div class="gd-bar"><span data-p="' + Math.round(c.progress * 1000) / 1000
-              + '" style="transform:scaleX(' + Math.round(c.progress * 1000) / 1000 + ')"></span></div>'
-            : '')
-        + '</div>';
-    }).join("") + '</div>';
-    el.innerHTML = html;
-    moves();
-  }
-
-  var goDeeperCardCache = [];
-  var goDeeperDrawn = "";
-  //: Cards dismissed whose Undo is still on the line, by lower-cased query.
-  var goDeeperDismissing = {};
-
-  // The X on a tile: gone at once and never offered again (the server keeps
-  // the list, so it holds on every device). What was behind it - the next
-  // part-heard episode or Go Deeper prompt from this week - moves up into the
-  // gap, and when nothing else qualifies the section is simply one shorter.
-  // **Undo** (remove-tile: B, §641): it is for good, from a small target
-  // beside the card's own play, so the line offers Undo for five seconds
-  // and the server is told only when the line closes (or the page is
-  // left). The card folds away and the rest close in; Undo opens the gap
-  // again. The section is not asked for again afterwards: what is drawn is
-  // already right, and asking redrew it a second time.
-  function dismissGoDeeper(i){
-    var c = goDeeperCardCache[i];
-    if(!c) return;
-    var q = (c.query || "").toLowerCase();
-    goDeeperDismissing[q] = true;
-    renderGoDeeper(goDeeperData, { fold: true });
-    snack("Removed from Pick up", {
-      label: "Undo",
-      run: function(){
-        delete goDeeperDismissing[q];
-        renderGoDeeper(goDeeperData, { back: true });
-      },
-      done: function(){
-        return fetch("/api/godeeper/dismiss", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: c.query }), keepalive: true
-        }).then(function(r){
-          if(!r.ok) return;
-          // Off the remembered copy too, so the next open does not draw it.
-          var d = goDeeperData || {};
-          goDeeperData = {
-            resume: (d.resume || []).filter(function(x){ return (x.query || "").toLowerCase() !== q; }),
-            threads: (d.threads || []).filter(function(x){ return (x.thread || "").toLowerCase() !== q; })
-          };
-          rememberLateRow("famLastPickUp", goDeeperData);
-        }).catch(function(){}).then(function(){ delete goDeeperDismissing[q]; });
-      }
-    });
-  }
-
-  function playGoDeeper(i){
-    var c = goDeeperCardCache[i];
-    if(!c) return;
-    var key = "gd_" + i + "_" + Date.now();
-    var source = c.kind === "resume" ? "Picking up where you left off"
-               : "Following a thread";
-    TOPICS[key] = {
-      title: c.title,
-      source: source,
-      caption: "Live captions will appear here as this plays\u2014",
-      prompt: c.query,
-      bankTopicId: "",
-      // A resumed follow-up goes back to the same episode, context included.
-      parentTopic: c.context || "",
-      // A resume card goes back to the episode that was half heard, at the
-      // length it was written at; everything else honours the browse length.
-      exploreMinutes: c.minutes || myfamLengthMinutes,
-      // A resume is the episode already heard in part, whatever surface it
-      // came from - not a new myFAM episode, so it keeps its own length and
-      // the voice it was made in (§147).
-      surface: c.kind === "resume" ? "other" : "",
-      // **The same episode, carried on** (12.1.26 packet: "it doesn't let
-      // you continue the episode you were listening to. It simply creates a
-      // new episode"). By its id, as history replays (`rule:heard-is-kept`);
-      // gone from the cache, the listener is asked rather than handed a new one.
-      episode: c.kind === "resume" ? (c.episode || "") : "",
-      askIfGone: c.kind === "resume" && !!c.episode,
-      titleOverridden: true
-    };
-    // "2:41 left" is a promise to carry on from there, not to start again.
-    pendingResumeSeek = c.kind === "resume" && c.at > 0
-      ? { query: c.query, minutes: c.minutes, at: c.at } : null;
-    generate(key);
   }
 
   function loadMyFamFeed(){
@@ -25581,13 +25296,15 @@
         + '<div class="feed-rail"><div class="feed-skeleton"></div>'
         + '<div class="feed-skeleton"></div><div class="feed-skeleton"></div></div></div>';
     }
-    // Pick up and the faces as last seen, on this first frame (§641).
+    // The faces as last seen, on this first frame (§641).
     paintRememberedLateRows();
     // The browse length rides along, because whether a tile is already
     // written depends on the length it would be written at - asking the cache
     // at the wrong one marks ready tiles unready and sorts the rails wrong.
     loadMyFamCircle();
-    fetch(withInterests("/api/myfam?minutes=" + myfamLengthMinutes))
+    loadHomeMixes();
+    fetch(withInterests("/api/myfam?minutes=" + myfamLengthMinutes
+                        + "&rails=" + HOME_RAILS.join(",")))
       .catch(function(e){ e.network = true; throw e; })
       .then(function(r){ if(!r.ok) throw new Error("feed unavailable"); return r.json(); })
       .then(function(data){
@@ -25603,7 +25320,6 @@
         // Remembered only once it has drawn, so a page that fails to draw
         // is never the one an offline open falls back to.
         rememberFeed(data);
-        loadGoDeeper();
         // Explore's All, asked for now that this page is drawn (§740).
         exploreAheadSoon();
         // And yourFAM's page and numbers, a second after it (§750).
@@ -26089,12 +25805,17 @@
         // The last account's part-heard episodes must not stay on screen for
         // whoever uses the phone next (§127) - the section is otherwise only
         // redrawn when the next feed load succeeds.
-        goDeeperData = {};
-        goDeeperCardCache = [];
+        homeMixesReq++;
+        homeMixesState = "wait";
+        // Nor their list in Explore, or which one they had picked (§1001).
+        catReq++;
+        catPage = { root: "", node: "", episodes: [], empty: "" };
+        var catEl = document.getElementById("catPanel");
+        if(catEl){ catPanelIdle(catEl); catEl.innerHTML = ""; }
         resumeSentFor = "";
         pendingResumeSeek = null;
-        var gdBlock = document.getElementById("goDeeperBlock");
-        if(gdBlock) gdBlock.innerHTML = "";
+        var homeMixesEl = document.getElementById("homeMixes");
+        if(homeMixesEl) homeMixesEl.innerHTML = "";
         savedCache = { items: [], folders: [] };
         viewingProfile = null;
         // The hub and Settings as this account had them (§645): the next
@@ -27089,7 +26810,7 @@
       + plural(friends, "friend") + '</button>'
       + '<button class="yf-stat" onclick="openMyVibe()"><b>' + vibes + '</b>'
       + plural(vibes, "vibe") + '</button>'
-      + '<button class="yf-stat" onclick="openPlayFAM(\'mixes\')"><b>' + mixCount + '</b>'
+      + '<button class="yf-stat" onclick="openPlayFAM()"><b>' + mixCount + '</b>'
       + (mixCount === 1 ? "playlist" : "playlists") + '</button>'
       + '</div>';
 
@@ -27140,6 +26861,14 @@
     // Vibes / Playlists grid; the header above is unchanged. Drawn from
     // `/api/profile/stats` by `drawProfileStats`.
     profileVibes = p.echoes || [];
+    // Recently listened (§998, the owner: "You should be able to listen to
+    // the episodes you didnt finish in the recently listened episodes in
+    // YourFAM"): the history was only behind Settings.
+    if(AUTH.authenticated)
+      html += '<button class="yf-recent" data-part="recent" onclick="openHistory()"><span><b>Recently listened</b>'
+        + '<small>Finish anything you left part way</small></span>'
+        + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"'
+        + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
     html += '<div class="yf-tabs" role="tablist" data-part="tabs">'
       + '<button class="yf-tab" role="tab" data-shelf="listening" onclick="showProfileStats(\'listening\')">Listening</button>'
       + '<button class="yf-tab" role="tab" data-shelf="rankings" onclick="showProfileStats(\'rankings\')">Rankings</button>'
@@ -29359,7 +29088,6 @@
         // A search being typed keeps its matches on screen (12.1.26).
         var typed = ((document.getElementById("friendSearch") || {}).value || "").trim();
         if(typed) drawPeopleSearch(typed); else renderFriends();
-        paintFriendsRailFind();
         return d;
       })
       .catch(function(){
@@ -29384,7 +29112,6 @@
         friendsData = d;
         friendsLoaded = true;
         newFollowers = d.new_followers || [];
-        paintFriendsRailFind();
         // `announce`, not `new_followers`: only people this listener has never
         // been shown (§142). The popup used to remember that in page memory,
         // so every fresh open of the app raised the latest follower again.
@@ -29576,7 +29303,7 @@
       return '<button class="pf-tab' + (on ? " on" : "") + '" role="tab" aria-selected="' + on
         + '" onclick="showFriendsTab(\'' + id + '\')">' + label + ' <em data-count="' + id + '">' + n + '</em></button>';
     };
-    var html = '<div class="pf-tabs fr-tabs' + (onRequests ? '' : ' cats') + '" role="tablist" aria-label="Friends" data-k="tabs">'
+    var html = '<div class="pf-tabs fr-tabs' + (onRequests ? '' : ' first') + '" role="tablist" aria-label="Friends" data-k="tabs">'
       + tab("friends", "Friends", friends.length)
       + tab("requests", "Requests", incoming.length) + '</div>';
     if(onRequests){
@@ -30507,7 +30234,6 @@
         : suggestRowsHTML() + contactsBlockHTML() + profileLinkHTML()
           + '<button class="yf-find invite-users ff-invite" onclick="inviteFriends()">Invite new users'
           + yfIcon("plus", 12) + '</button>');
-    paintFriendsRailFind();
   }
 
   // --- a profile's own link, familiarize.net/@handle (§669) ---
@@ -30632,37 +30358,6 @@
     if(profileNow && profileNow.handle === handle) return;
     openPersonProfile(handle);
   }
-  // --- the friends rail, while it is nearly empty (§669) ---
-  var FRIENDS_RAIL_GOAL = 3;
-  function friendsRailFindHTML(){
-    var pill = '<button class="yf-find" onclick="openFriends()">'
-      + yfIcon("plus", 12) + 'Find new friends</button>';
-    var n = (friendsData.following || []).length;
-    if(!AUTH.authenticated || !friendsLoaded || n >= FRIENDS_RAIL_GOAL) return pill;
-    var steps = "";
-    for(var i = 0; i < FRIENDS_RAIL_GOAL; i++) steps += '<i' + (i < n ? ' class="on"' : '') + '></i>';
-    return '<div class="ffc" data-via="friends_rail">'
-      + '<div class="ffc-head"><div class="ffc-words"><div class="ffc-title">Find your friends</div>'
-      + '<div class="ffc-sub">Follow ' + FRIENDS_RAIL_GOAL + ' people and this row fills with what they\u2019re hearing.</div></div>'
-      + '<div class="ffc-count" aria-label="' + n + ' of ' + FRIENDS_RAIL_GOAL + ' followed">'
-      + '<span class="ffc-steps">' + steps + '</span>' + n + ' of ' + FRIENDS_RAIL_GOAL + '</div></div>'
-      + '<button class="yf-btn cream ffc-go" onclick="openFriends()">' + yfIcon("addPerson", 15)
-      + 'Find friends</button></div>';
-  }
-  var railFriendsAsked = false;
-  function paintFriendsRailFind(){
-    var el = document.getElementById("friendsRailFind");
-    if(!el) return;
-    // Under three follows is a fact about the friends list, which not every
-    // way into the app has asked for yet: asked once, then painted again.
-    if(AUTH.authenticated && !friendsLoaded && !railFriendsAsked){
-      railFriendsAsked = true;
-      loadFriends();
-    }
-    var html = friendsRailFindHTML();
-    if(el._html !== html){ el.innerHTML = html; el._html = html; }
-  }
-
   // ---------------- Mutuals on a profile (§666, §667) ----------------
   //
   // Who you follow that follows them, on every profile, whether or not you
@@ -34143,14 +33838,15 @@
     loadHistory();
   }
 
-  function loadHistory(){
+  // `quiet`: read again behind the list already on screen, which stays.
+  function loadHistory(quiet){
     var el = document.getElementById("histBody");
     if(!el) return;
     if(!AUTH.authenticated){
       el.innerHTML = '<div class="sv-empty">Create an account to keep your listening history on every device.' + gateActions() + '</div>';
       return;
     }
-    el.innerHTML = '<div class="sv-empty">Loading\u2026</div>';
+    if(!quiet) el.innerHTML = '<div class="sv-empty">Loading\u2026</div>';
     var asked = historyTab;
     fetch("/api/history" + (asked ? "?surface=" + encodeURIComponent(asked) : ""))
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
@@ -34160,7 +33856,7 @@
         renderHistory();
       })
       .catch(function(){
-        el.innerHTML = '<div class="sv-empty">Could not load your history.</div>';
+        if(!quiet) el.innerHTML = '<div class="sv-empty">Could not load your history.</div>';
       });
   }
 
@@ -34191,7 +33887,11 @@
               { weekday: "short", month: "short", day: "numeric" }).toUpperCase()))
           + '</div>';
       }
-      var meta = item.minutes + " MIN \u00b7 " + escapeHtml(yfWhen(item.at))
+      // Unfinished (§998): how much is left, and a tap carries on from there.
+      var total = item.duration || item.minutes * 60;
+      var left = item.seconds > 0 ? Math.max(0, total - item.seconds) : 0;
+      var meta = (left ? "<b>" + formatTime(left) + " LEFT</b>" : item.minutes + " MIN")
+        + " \u00b7 " + escapeHtml(yfWhen(item.at))
         + (historyTab ? "" : " \u00b7 " + escapeHtml(HISTORY_LABELS[item.surface] || ""));
       // Swiped right, it is queued (§954).
       return head + swipeSvRow("hist:" + i, item.title || item.query,
@@ -34200,7 +33900,10 @@
         + '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M8.2 4.9v14.2L18.6 12z"/></svg></div>'
         + '<div class="sv-main"><div class="sv-title">'
         + escapeHtml(item.title || item.query) + '</div>'
-        + '<div class="sv-meta">' + meta + '</div></div>');
+        + '<div class="sv-meta">' + meta + '</div>'
+        + (left ? '<div class="hist-bar" aria-hidden="true"><span style="width:'
+            + Math.round(100 * Math.min(1, item.seconds / total)) + '%"></span></div>' : '')
+        + '</div>');
     }).join("");
   }
 
@@ -34220,6 +33923,12 @@
                     episode: item.episode || "",
                     // Heard again, it stays under the tab it was first heard on.
                     surface: item.surface };
+    // One left part way carries on from there (§998). The last episode's bar
+    // comes down first, as `playVibePostLine` says: its ticker dropped the
+    // jump, and this one began at 0:00 and lost its place (§1001).
+    hideNowBar();
+    pendingResumeSeek = item.seconds > 0
+      ? { query: item.query, minutes: item.minutes, at: item.seconds } : null;
     generate(key);
   }
 
@@ -39193,12 +38902,12 @@
           return (mic && !mic.hidden ? "Type, talk or attach a file." : "Type or attach a file.")
             + " FAM looks it up and tells you the story, one to five minutes long.";
         } },
-      { screen: "playfam", target: "#pfTabCats", kicker: "myFAM",
-        title: "Explore",
-        body: "Today’s stories, the trending ones first. Pick a subject, play one, or add it to a playlist." },
       { screen: "playfam", target: "#pfTabMixes", kicker: "myFAM",
         title: "Your playlists",
-        body: "Follow a team, a market, anything, and get new episodes every morning." },
+        body: "Follow a team, a market, anything, and get new episodes every morning. Scores and prices are on top." },
+      { screen: "playfam", target: "#pfTabCats", kicker: "myFAM",
+        title: "Explore",
+        body: "The ten stories played most this week. Tap the name to see your friends’, or any subject." },
       { screen: "profile", target: "#screen-profile .tabbar .tab[data-tab=profile]", kicker: "yourFAM",
         title: "Friends and you",
         body: "Share episodes in Messages. Your profile and Settings are in yourFAM, where you can take this tour again.",
@@ -39553,50 +39262,6 @@
   // Settings' "Take the tour": the same tour, started over from the top.
   function startTourFromSettings(){
     Tour.start();
-  }
-
-  // --- Explore New ---------------------------------------------------------
-  function openExploreNew(){
-    navigate("explorenew");
-    loadExploreNew();
-  }
-
-  function loadExploreNew(){
-    var grid = document.getElementById("xnGrid");
-    var reason = document.getElementById("xnReason");
-    grid.innerHTML = "";
-    reason.textContent = "Loading…";
-    fetch(withInterests("/api/explorenew"))
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      .then(function(d){
-        reason.textContent = d.reason || "";
-        grid.innerHTML = (d.topics || []).map(function(t){
-          return '<div class="xn-card" onclick="playExploreNew(\'' + t.id + '\')">'
-            + '<div class="xn-card-title">' + escapeHtml(t.title) + '</div>'
-            + '<div class="xn-card-sub">' + escapeHtml(t.subtitle || "") + '</div>'
-            + '</div>';
-        }).join("");
-        exploreNewTopics = {};
-        (d.topics || []).forEach(function(t){ exploreNewTopics[t.id] = t; });
-      })
-      .catch(function(){
-        reason.textContent = "Could not reach the feed — search still works, "
-          + "and this fills in when the server is back.";
-      });
-  }
-
-  var exploreNewTopics = {};
-  function playExploreNew(id){
-    var t = exploreNewTopics[id];
-    if(!t) return;
-    var key = "xn_" + id + "_" + Date.now();
-    TOPICS[key] = {
-      title: t.title, source: "Explore New",
-      caption: "Live captions will appear here as this plays—",
-      prompt: t.query, bankTopicId: t.id,
-      exploreMinutes: myfamLengthMinutes, titleOverridden: true
-    };
-    generate(key);
   }
 
   // ---------------- After an episode: the Go Deeper sheet ----------------

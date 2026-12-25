@@ -411,6 +411,11 @@ struct HistoryView: View {
         }
         .background(FAMColor.background)
         .task(id: tab) { await load(tab) }
+        // Back from the player: a finished listen, or one left part way,
+        // shows as it now is.
+        .onChange(of: model.showPlayer) { _, open in
+            if !open { Task { await load(tab, quiet: true) } }
+        }
     }
 
     /// `#histTabs`: padding 4 18 10, pills 30 tall, copper when on.
@@ -467,7 +472,10 @@ struct HistoryView: View {
 
     private func row(_ item: HistoryItem, at index: Int) -> some View {
         let title = (item.title ?? "").isEmpty ? item.query : (item.title ?? "")
-        var meta = FAMAPI.minutes(item.minutes) + " MIN \u{00B7} " + Self.when(item.at)
+        // Unfinished (§998): how much is left, first and in copper.
+        let left: Double? = item.left
+        let lead: String = left.map { clock($0) + " LEFT" } ?? (FAMAPI.minutes(item.minutes) + " MIN")
+        var meta = " \u{00B7} " + Self.when(item.at)
         if tab.isEmpty { meta += " \u{00B7} " + (Self.labels[item.surface ?? ""] ?? "") }
         return Button {
             guard swipes.tapAllowed else { return }
@@ -481,11 +489,24 @@ struct HistoryView: View {
                         .foregroundStyle(FAMColor.text)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(meta)
+                    (Text(lead).foregroundColor(left == nil ? FAMColor.textFaint : FAMColor.copper)
+                        + Text(meta).foregroundColor(FAMColor.textFaint))
                             .font(FAMFont.mono(8))
                             .tracking(0.32)
-                            .foregroundStyle(FAMColor.textFaint)
                             .lineLimit(1)
+                    if let left {
+                        // `.hist-bar`: how far it got.
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(FAMColor.borderStrong)
+                                Capsule().fill(FAMColor.copper)
+                                    .frame(width: geo.size.width * min(1, max(0, 1 - left / max(item.whole, 1))))
+                            }
+                        }
+                        .frame(height: 3)
+                        .padding(.top, 4)
+                        .accessibilityHidden(true)
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -501,16 +522,17 @@ struct HistoryView: View {
         }
     }
 
-    /// A reply for a tab left mid-flight is dropped.
-    private func load(_ asked: String) async {
-        state = .loading
+    /// A reply for a tab left mid-flight is dropped. `quiet`: read again
+    /// behind the list on screen, which stays.
+    private func load(_ asked: String, quiet: Bool = false) async {
+        if !quiet { state = .loading }
         do {
             let page = try await model.api.history(surface: asked)
             guard asked == tab else { return }
             items = page.items
             state = .loaded
         } catch {
-            guard asked == tab else { return }
+            guard asked == tab, !quiet else { return }
             state = .failed
         }
     }

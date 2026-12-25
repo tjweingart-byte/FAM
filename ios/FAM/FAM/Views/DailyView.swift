@@ -2,8 +2,8 @@ import SwiftUI
 
 /// DailyFAM (`screen-myfam` in code, `names-swapped`), ported from the web's
 /// screen top to bottom: the centred wordmark; the friends' stories row;
-/// Pick up where you left off; then the five rails in the server's order,
-/// each headed as the web heads it, its cards carrying the web's save
+/// Your playlists (§998); then Made for you and Trending, the followed
+/// topics' rows with them, in the server's order, each headed as the web heads it, its cards carrying the web's save
 /// bookmark, ⋯ menu, ready badge, friends pill, live line and hook -
 /// eight a rail, scrolled sideways, with nothing behind them (§803).
 struct DailyView: View {
@@ -68,7 +68,7 @@ struct DailyView: View {
                                 // .myfam-circle`).
                                 FacesRow()
                                     .opacity(model.isOffline ? 0.45 : 1)
-                                PickUpBlock()
+                                HomePlaylists()
                                 feed
                             }
                             // `#myfamFeed` for the tour: the rails stay lazy,
@@ -122,7 +122,7 @@ struct DailyView: View {
             EmptyNote(text: model.railsProblem).padding(.top, 20)
                 .tourFeedPart()
         } else if model.rails.isEmpty {
-            Skeleton(top: tight ? 0 : 18)
+            Skeleton()
                 .tourFeedPart()
         } else {
             // The followed teams' games, above the rails (§696,
@@ -131,18 +131,10 @@ struct DailyView: View {
             // A followed topic's row with nothing left in it is not a row (§716).
             ForEach(Array(model.rails.filter { !($0.isShelf && $0.topics.isEmpty) }.enumerated()),
                     id: \.element.id) { n, rail in
-                RailRow(rail: rail, order: n, tight: n == 0 && tight)
+                RailRow(rail: rail, order: n)
                     .tourFeedPart()
             }
         }
-    }
-
-    /// The first rail sits close under the faces when nothing (Pick up)
-    /// is between them (CSS `.myfam-circle:not([hidden]) + #goDeeperBlock:empty`).
-    private var tight: Bool {
-        guard let circle = model.circle, !(circle.circle.isEmpty && circle.me == nil) else { return false }
-        guard let page = model.pickUp else { return true }
-        return page.resume.isEmpty && page.threads.isEmpty
     }
 
     /// The DailyFAM tab tapped while showing: from View more back to the
@@ -172,12 +164,9 @@ private struct DailyTopKey: PreferenceKey {
 
 /// The loading skeleton (first load only): "Loading" and three blocks.
 private struct Skeleton: View {
-    /// `.feed-section`'s 18, or none right under the faces.
-    var top: CGFloat = 18
-
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("Loading").monoLabel(9.5).padding(.top, top)
+            Text("Loading").monoLabel(9.5).padding(.top, 18)
             HStack(spacing: 11) {
                 ForEach(0..<3, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 13)
@@ -343,8 +332,6 @@ struct RailRow: View {
     let rail: Rail
     /// Which rail down the page this is, for the arrival's reading order.
     var order = 0
-    /// The first rail right under the faces row: its heading 8 on top, not 26.
-    var tight = false
     /// `.feed-head .feed-title{ flex:1 1 12em }`: the heading keeps at
     /// least 12 em of its row - em of its own 20, so larger text needs more.
     @ScaledMetric(relativeTo: .title) private var em: CGFloat = 20
@@ -358,11 +345,10 @@ struct RailRow: View {
         VStack(alignment: .leading, spacing: 0) {
             head
             if empty {
-                // The friends rail with nobody followed says nothing, and
-                // nothing is said that the server did not send: never an
+                // Nothing is said that the server did not send: never an
                 // empty dashed box.
                 let reason = rail.emptyReason ?? ""
-                if !(rail.key == "followers" && rail.hasCircle == false) && !reason.isEmpty {
+                if !reason.isEmpty {
                     EmptyNote(text: reason)
                 }
             } else {
@@ -376,24 +362,6 @@ struct RailRow: View {
                 .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
                 .padding(.trailing, -18)
             }
-            // The friends rail always ends in the way to find some (10.1 #2):
-            // the Friends screen.
-            if rail.key == "followers" {
-                Button { model.social.open(.friends) } label: {
-                    HStack(spacing: 5) {
-                        WebIcon(path: Icons.plus, size: 12)
-                        Text("Find new friends").font(FAMFont.body(12, .bold))
-                    }
-                    .foregroundStyle(FAMColor.ink)
-                    .padding(.leading, 10)
-                    .padding(.trailing, 13)
-                    .frame(minHeight: 30)
-                    .background(FAMColor.copper, in: Capsule())
-                }
-                .buttonStyle(.press)
-                .padding(.top, 10)
-                .accessibilityHint("Opens Friends")
-            }
         }
     }
 
@@ -403,7 +371,7 @@ struct RailRow: View {
             .foregroundStyle(FAMColor.text)
             .lineSpacing(5)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, tight ? 8 : 26)
+            .padding(.top, 26)
             .padding(.bottom, 12)
             .accessibilityAddTraits(.isHeader)
             // Headings arrive only on the page's first draw (`arriveRails`).
@@ -956,16 +924,13 @@ struct TileCard: View {
     }
 
     /// The hook: the angle, else the subtitle, else the rail's own reason
-    /// with its bold part in copper (`seedHook`).
+    /// (`seedHook`).
     private var hook: some View {
         let text: Text
         if !tile.hook.isEmpty {
             text = Text(tile.hook)
         } else {
             switch railKey {
-            case "missed": text = Text("Went past you").bold().foregroundColor(FAMColor.copper) + Text(" this week")
-            case "followers": text = Text("Your friends").bold().foregroundColor(FAMColor.copper) + Text(" played this")
-            case "might_like": text = Text("Next to").bold().foregroundColor(FAMColor.copper) + Text(" your taste, not more of it")
             case "from_history": text = Text("Because of what you have played")
             default: text = Text("Playing across FAM now")
             }
@@ -1261,145 +1226,178 @@ struct FriendsListened: View {
     }
 }
 
-// MARK: - Pick up where you left off
+// MARK: - Your playlists
 
-/// `#goDeeperBlock`: up to four cards, alternating an episode left part way
-/// (time left and a bar) and a thread to pick up (GO DEEPER · 1.5 MIN);
-/// nothing at all when there is nothing to pick up.
-struct PickUpBlock: View {
+/// `#homeMixes` (§998, the owner's screen reorganization): the listener's
+/// four playlists, two by two, under the faces, in the order the server
+/// gives (`Mix.top`: most played in 30 days, then the newest made). A tile
+/// opens the playlist's page and never starts it; the rest are behind See
+/// all playlists. With fewer than four, one Create playlist tile follows
+/// them; with none, one full-width card.
+struct HomePlaylists: View {
     @EnvironmentObject private var model: AppModel
-
-    private enum Card: Hashable {
-        case resume(PickUpResume)
-        case thread(PickUpThread)
-
-        /// Which card this is, whatever its time left.
-        var key: String {
-            switch self {
-            case .resume(let r): return "r:" + r.query.lowercased()
-            case .thread(let t): return "t:" + t.thread.lowercased()
-            }
-        }
-    }
-
-    private var cards: [Card] {
-        guard let page = model.pickUp else { return [] }
-        var out: [Card] = []
-        var r = page.resume.makeIterator()
-        var t = page.threads.makeIterator()
-        var takeResume = true
-        while out.count < 4 {
-            if takeResume, let next = r.next() { out.append(.resume(next)) }
-            else if let next = t.next() { out.append(.thread(next)) }
-            else if let next = r.next() { out.append(.resume(next)) }
-            else { break }
-            takeResume.toggle()
-        }
-        return out
-    }
+    @EnvironmentObject private var mixes: MixesModel
+    @ScaledMetric(relativeTo: .title) private var em: CGFloat = 20
 
     var body: some View {
-        let shown = cards
-        if !shown.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Pick up where you left off")
-                    .monoLabel(9.5, color: FAMColor.copper, bold: true)
-                    .padding(.top, 18)
-                // One row that scrolls sideways (12.9.26 packet, §833), as
-                // the web's `.gd-grid`: each card a little under half the
-                // row, so a third shows its edge when there is one.
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 10) {
-                        // Keyed by what it is, so time left rolls in place and
-                        // an X folds the card away (round three).
-                        ForEach(shown, id: \.key) { card in
-                            cardView(card)
-                                .containerRelativeFrame(.horizontal) { width, _ in (width - 20) / 2.25 }
-                                .transition(.foldAway)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            // Room before "Your teams and stocks" under it (§833).
-            .padding(.bottom, model.teams.isEmpty && model.quotes.isEmpty ? 0 : 12)
-        }
-    }
-
-    @ViewBuilder private func cardView(_ card: Card) -> some View {
-        switch card {
-        case .resume(let r):
-            let whole = (r.duration ?? 0) > 0 ? r.duration! : r.minutes * 60
-            // A resume's provisional title is the web's `deriveTitleFromPrompt`.
-            cardBody(title: r.title.isEmpty ? SearchTitle.from(r.query) : r.title,
-                 meta: "\(clock(max(0, whole - r.seconds))) left", copperMeta: false,
-                 progress: min(r.seconds / max(whole, 1), 1),
-                 dismissKey: r.query) { model.playPickUp(resume: r) }
-        case .thread(let t):
-            cardBody(title: t.title, meta: "Go deeper · 1.5 min", copperMeta: true,
-                 progress: nil, dismissKey: t.thread) { model.playPickUp(thread: t) }
-        }
-    }
-
-    // The title alone (12.8.26 packet, the owner: "just have the title,
-    // not the descriptive sentences"): the summary is decoded, never drawn.
-    private func cardBody(title: String, meta: String, copperMeta: Bool,
-                      progress: Double?, dismissKey: String, play: @escaping () -> Void) -> some View {
-        // The card is a button with the web's squeeze; the X is laid over
-        // it, outside it, so a tap on the X never also plays the card.
-        Button(action: play) {
-        VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(FAMFont.heading(10.5, .medium))
+        VStack(alignment: .leading, spacing: 0) {
+            // Beside the heading while it keeps its room, under it when
+            // larger text needs the row (`large-text`).
+            RailHeadLayout(minHeading: em * 8) {
+                Text("Your playlists")
+                    .font(FAMFont.heading(20))
                     .foregroundStyle(FAMColor.text)
-                    .lineLimit(4)
-                    .multilineTextAlignment(.leading)
-                    .padding(.trailing, 14)
-                Spacer(minLength: 0)
-                // Time left that moved rolls and warms (round three).
-                RollingText(text: meta, font: FAMFont.mono(7.5),
-                            color: copperMeta ? FAMColor.copper : FAMColor.textMuted, tracking: 7.5 * 0.14)
-                    .textCase(.uppercase)
-            }
-            .padding(.horizontal, 11)
-            .padding(.top, 7)
-            .padding(.bottom, 8)
-            .frame(maxWidth: .infinity, minHeight: 80, alignment: .topLeading)
-            .background(FAMColor.surface)
-            .overlay(alignment: .bottomLeading) {
-                if let progress {
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Rectangle().fill(FAMColor.borderStrong)
-                            Rectangle().fill(FAMColor.copper).frame(width: geo.size.width * progress)
-                                .animation(Motion.anim(Motion.easeInOut(0.3)), value: progress)
-                        }
-                    }
-                    .frame(height: 3)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(FAMColor.border))
-            .contentShape(Rectangle())
-        }
-            .buttonStyle(.press)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(.default, play)
-            .overlay(alignment: .topTrailing) {
-                // The 20 pt X in a 44 pt zone (`.gd-x::after`, §641), its
-                // glyph still 4 pt in from the corner.
-                Button { model.dismissPickUp(query: dismissKey) } label: {
-                    WebIcon(path: Icons.close, size: 9, line: 3)
-                        .foregroundStyle(FAMColor.textMuted)
-                        .frame(width: 20, height: 20)
-                        .frame(width: 44, height: 44)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 9)
+                    .accessibilityAddTraits(.isHeader)
+                Button { model.openPlaylists() } label: {
+                    Text("See all playlists")
+                        .font(FAMFont.body(12.5, .semibold))
+                        .foregroundStyle(FAMColor.copper)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.press)
-                .padding(-8)
-                .accessibilityLabel("Dismiss \(title)")
             }
+            .padding(.top, 8)
+            .padding(.bottom, 6)
+            content
+        }
+        // Room before "Your teams and stocks" under it (§833).
+        .padding(.bottom, model.teams.isEmpty && model.quotes.isEmpty ? 0 : 12)
+    }
+
+    @ViewBuilder private var content: some View {
+        let top: [Mix] = mixes.homeTop
+        if !top.isEmpty {
+            VStack(spacing: 11) {
+                row(top, from: 0)
+                if top.count > 1 { row(top, from: 2) }
+            }
+        } else if mixes.state == .loading {
+            VStack(spacing: 11) {
+                waiting
+                waiting
+            }
+            .accessibilityHidden(true)
+        } else if mixes.state == .failed {
+            Button { Task { await mixes.load() } } label: {
+                EmptyNote(text: "Your playlists could not load. They\u{2019}re safe \u{2014} tap to try again.")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.press)
+        } else {
+            create("Create your first playlist")
+                .frame(minHeight: 96)
+        }
+    }
+
+    /// Two across; the slot after the last playlist is Create playlist, and
+    /// one after that is left empty, never a placeholder.
+    private func row(_ top: [Mix], from start: Int) -> some View {
+        HStack(alignment: .top, spacing: 11) {
+            ForEach(start..<(start + 2), id: \.self) { i in
+                if i < top.count {
+                    tile(top[i])
+                } else if i == top.count {
+                    create("Create playlist")
+                } else {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func tile(_ mix: Mix) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16)
+        return Button { model.openHomeMix(mix.id) } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HomeMixArt(mix: mix)
+                Text(mix.name)
+                    .font(FAMFont.heading(14.5, .semibold))
+                    .foregroundStyle(FAMColor.text)
+                    .lineLimit(2)
+                    .truncationMode(.tail)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 11)
+                    .padding(.top, 9)
+                    .padding(.bottom, 11)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(FAMColor.surface)
+            .clipShape(shape)
+            .overlay(shape.stroke(FAMColor.border))
+            .contentShape(shape)
+        }
+        .buttonStyle(.press)
+        .accessibilityLabel(mix.name)
+        .accessibilityHint("Opens the playlist")
+    }
+
+    /// `.hm-tile.make`: dashed, as myFAM's "New playlist" is.
+    private func create(_ words: String) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16)
+        return Button { model.newPlaylist() } label: {
+            VStack(spacing: 8) {
+                WebIcon(path: Icons.plus, size: 18, line: 2.2)
+                Text(words)
+                    .font(FAMFont.body(13.5, .semibold))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(FAMColor.text)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: 96, maxHeight: .infinity)
+            .overlay(shape.stroke(FAMColor.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            .contentShape(shape)
+        }
+        .buttonStyle(.press)
+    }
+
+    /// The rails' own loading look (`Skeleton`), in the tiles' places.
+    private var waiting: some View {
+        HStack(spacing: 11) {
+            ForEach(0..<2, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(FAMColor.surface)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(FAMColor.border))
+                    .aspectRatio(1, contentMode: .fit)
+                    .opacity(0.55)
+            }
+        }
+    }
+}
+
+/// A playlist's picture across the top of its tile, 3 by 2: its cover, else
+/// today's lead picture, else its colour under the folder (`coverOf`).
+private struct HomeMixArt: View {
+    @EnvironmentObject private var model: AppModel
+    let mix: Mix
+
+    var body: some View {
+        let cover: String = mix.shownCover
+        MixDeckHue.color(mix.id)
+            .aspectRatio(1.5, contentMode: .fit)
+            .overlay {
+                if let image = MixCover.image(cover) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else if cover.hasPrefix("/"), let url = model.api.picture(cover) {
+                    AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { folder }
+                } else {
+                    folder
+                }
+            }
+            .clipped()
+            .accessibilityHidden(true)
+    }
+
+    private var folder: some View {
+        WebIcon(path: Icons.folder, size: 28, line: 1.9)
+            .foregroundStyle(Color(hex: 0x18151F).opacity(0.6))
     }
 }
 
