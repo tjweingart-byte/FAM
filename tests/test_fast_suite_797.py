@@ -68,3 +68,12 @@ def test_the_check_and_ci_run_the_suite_on_every_core():
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     assert "pytest tests/ -q -n auto --dist loadfile" in ci
     assert "pytest-xdist" in (ROOT / "requirements.txt").read_text()
+
+
+def test_the_check_main_waits_for_is_one_ci_reports():
+    """`Main` requires "postgres"; the matrix reports "postgres (0)" and so
+    on, so one job carries the plain name, and fails when a part does (§785)."""
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    job = ci.split("\n  postgres-all:\n")[1]
+    assert "    name: postgres\n    needs: postgres\n    if: always()\n" in job
+    assert "needs.postgres.result" in job and 'test "$RESULT" = success' in job
