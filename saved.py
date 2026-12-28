@@ -64,6 +64,7 @@ MAX_FOLDERS = 40
 #: name them (§142). "other" is everything else that is not Explore - a shared
 #: episode, a vibe, a Go Deeper chip - and shows under All only. Explore is
 #: deliberately absent: the owner asked that nothing heard there is kept.
+#: One left part way is still offered back (§1003, `left_unlisted`).
 HISTORY_SURFACES = ("myfam", "dailyfam", "search", "other")
 
 #: Two weeks, at the owner's direction.
@@ -763,6 +764,38 @@ class SavedStore:
                 seconds = duration = 0.0
             out.append(dict(row, seconds=seconds, duration=duration))
         return out
+
+    def left_unlisted(self, user_id: str, limit: int = 50,
+                      now: float = 0.0) -> list[dict]:
+        """Unfinished episodes the history does not hold (§1003): what is
+        played from Explore, or Search DailyFAM, is never written there
+        (§142), but where it was left is. In a history row's shape, under
+        the surface `explore`, which `note_listen` refuses - so played on
+        from here it still leaves nothing once it is finished.
+
+        Only a row that names its episode: a place in an unknown one is no
+        place (§998)."""
+        if not user_id:
+            return []
+        try:
+            rows = self._conn().execute(
+                "SELECT p.query, p.minutes, p.title, p.context, p.updated,"
+                " p.episode, p.seconds, p.duration FROM progress p"
+                " WHERE p.user_id = ? AND p.updated >= ? AND p.episode != ''"
+                " AND NOT EXISTS (SELECT 1 FROM history h"
+                "  WHERE h.user_id = p.user_id AND h.query = p.query"
+                "  AND h.minutes = p.minutes AND h.context = p.context"
+                "  AND (h.episode = p.episode OR h.episode = ''))"
+                " ORDER BY p.updated DESC LIMIT ?",
+                (user_id, (now or time.time()) - HISTORY_SECONDS,
+                 int(limit))).fetchall()
+        except Exception:
+            log.exception("could not read what was left unlisted for %r", user_id)
+            return []
+        return [{"query": r[0], "minutes": as_minutes(r[1]), "surface": "explore",
+                 "title": r[2] or "", "context": r[3] or "", "at": r[4],
+                 "episode": r[5], "seconds": float(r[6] or 0),
+                 "duration": float(r[7] or 0)} for r in rows]
 
     def played_as(self, since: float) -> dict:
         """`{question: episode id}` for what was played since `since`, by

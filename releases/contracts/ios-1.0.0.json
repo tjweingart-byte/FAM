@@ -1,6 +1,6 @@
 {
-  "commit": "ed1067db993470644cd401d8f4f1e26dc2b78851",
-  "cut": "2026-12-19",
+  "commit": "209dd9ff35a96dcdf0933664fe4704b1317c95ce",
+  "cut": "2026-12-25",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -42,6 +42,7 @@
     "/api/episode/topic",
     "/api/event",
     "/api/explore/live",
+    "/api/explore/ranked",
     "/api/feedback",
     "/api/follow",
     "/api/follow/mix",
@@ -342,6 +343,40 @@
       "markets": [],
       "signed_in": "boolean",
       "sports": []
+    },
+    "/api/explore/ranked": {
+      "empty": "string",
+      "episodes": [],
+      "label": "string",
+      "list": "string",
+      "more": [
+        {
+          "comments": "number",
+          "episode": "string",
+          "explicit": "boolean",
+          "hook": "string",
+          "key": "string",
+          "likes": "number",
+          "logos": [],
+          "made_age_seconds": "number",
+          "minutes": "number",
+          "mixes": "number",
+          "my_vibe": "boolean",
+          "node": "string",
+          "node_label": "string",
+          "plays": "number",
+          "popularity": "number",
+          "query": "string",
+          "rank": "number",
+          "rating": "number",
+          "sourced_age_seconds": "number",
+          "thumb": "string",
+          "title": "string",
+          "trending": "boolean",
+          "vibes": "number"
+        }
+      ],
+      "window_days": "number"
     },
     "/api/follow/popular": {
       "topics": []

@@ -1564,6 +1564,12 @@ __WRITING_SIM__
       // Kept until 85% heard (§997): the history carries on from it.
       var whole = Number(body.duration || 0) || pm * 60;
       var keep = ps >= 20 && ps <= pm * 60 - 30;
+      // Begun in Explore: listed only while it is unfinished (§1003).
+      for (var hx = PREVIEW_HISTORY.length - 1; hx >= 0; hx--)
+        if (PREVIEW_HISTORY[hx].surface === "explore" && PREVIEW_HISTORY[hx].query === pq) PREVIEW_HISTORY.splice(hx, 1);
+      if (ps >= 20 && ps < whole * 0.85 && !PREVIEW_HISTORY.some(function (h) { return h.query === pq && h.minutes === pm; }))
+        PREVIEW_HISTORY.unshift({ query: pq, minutes: pm, surface: "explore", title: String(body.title || ""),
+                                  context: String(body.context || ""), at: tnow, episode: String(body.episode || "") });
       PREVIEW_HISTORY.forEach(function (h) {
         if (h.query === pq && h.minutes === pm && h.context === String(body.context || "")) {
           h.seconds = ps >= 20 && ps < whole * 0.85 ? ps : 0; h.duration = Number(body.duration || 0);
@@ -2739,7 +2745,7 @@ __FOLLOW_JS__
         return silence(mins * 60, cached);
       });
     }
-    if (path === "/api/progress") return json(writeProgress(qs.get("q") || ""));
+    if (path === "/api/progress" && method !== "POST") return json(writeProgress(qs.get("q") || ""));
     if (STATIC_SET[path] && path !== "/api/attach") return Promise.resolve(json(FIXTURES[path]));
     if (path === "/api/attach") {
       if (method === "DELETE") return Promise.resolve(json({ ok: true }));

@@ -100,7 +100,7 @@ the myFAM tab, §185, §725).
 |---|---|---|
 | **search** (centre) | type or speak a question, pick a length (1-5 min) and a voice | the writing. This is the one to judge |
 | **dailyFAM** | tap a tile on a rail | same pipeline, question from the shared inventory; a tile already written starts at once |
-| **myFAM** | Explore (today's stories by category, Sports and Markets rails) and Playlists (named mixes of followed subjects) | a playlist holds topics, never audio - different episodes each day |
+| **myFAM** | Playlists (Sports and Markets rails, then named mixes of followed subjects) and Explore (one dropdown: Most Played, friends' listens, every category) | a playlist holds topics, never audio - different episodes each day |
 | **Messages** | conversations and episodes sent between friends | needs a second account |
 | **yourFAM** | your profile: what the event log holds | nothing invented. Thin until you have played a few |
 

@@ -470,6 +470,8 @@ extension AppModel {
                          surface: item.surface ?? "other",
                          titleOverridden: !title.isEmpty)
         ep.episodeID = item.episode ?? ""
+        // One begun in Explore stays a replay, and unwritten (§1003).
+        ep.cachedOnly = item.surface == "explore"
         return ep
     }
 

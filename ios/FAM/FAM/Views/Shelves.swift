@@ -395,7 +395,9 @@ struct HistoryView: View {
     static let tabs: [HistTab] = [HistTab(id: "", label: "All"), HistTab(id: "myfam", label: "dailyFAM"),
                                   HistTab(id: "dailyfam", label: "myFAM"), HistTab(id: "search", label: "searchFAM")]
     static let labels: [String: String] = ["myfam": "dailyFAM", "dailyfam": "myFAM",
-                                           "search": "searchFAM", "other": "Shared & more"]
+                                           "search": "searchFAM", "other": "Shared & more",
+                                           // Left part way there (§1003); never one finished.
+                                           "explore": "Explore & more"]
 
     var body: some View {
         VStack(spacing: 0) {

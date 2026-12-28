@@ -77,8 +77,10 @@ def test_iphone_a_late_list_never_replaces_the_one_on_show():
 
 def test_iphone_back_from_a_dailyfam_tile_is_dailyfam():
     app = _read("AppModel.swift")
-    assert "mixFromDaily = true" in _body(app, "func openHomeMix(_ id: String) {")
-    for other in ("func openMix(_ id: String) {", "func openPlaylists() {", "func newPlaylist() {",
+    # New playlist from dailyFAM too: the web's X and Back are dailyFAM (§1004).
+    for from_daily in ("func openHomeMix(_ id: String) {", "func newPlaylist() {"):
+        assert "mixFromDaily = true" in _body(app, from_daily), from_daily
+    for other in ("func openMix(_ id: String) {", "func openPlaylists() {",
                   "func openPublicMix(_ id: String, fromLink: Bool = false) {", "func forgetEverything() {"):
         assert "mixFromDaily = false" in _body(app, other), other
     back = _read("Views/MyFAMView.swift").split(".onChange(of: path) { _, now in", 1)[1][:600]
@@ -123,8 +125,12 @@ def test_a_place_is_shown_only_for_the_episode_itself(monkeypatch):
 
     class Saved:
         def history(self, user, surface=""):
-            return [{"query": q, "minutes": 2, "context": "", "episode": e, "seconds": 75.0, "duration": 200.0}
+            return [{"query": q, "minutes": 2, "context": "", "episode": e, "seconds": 75.0, "duration": 200.0,
+                     "at": 1.0}
                     for q, e in (("here", "here@5"), ("gone", "gone@6"), ("later", "later@7"))]
+
+        def left_unlisted(self, user):
+            return []
 
     monkeypatch.setattr(appmod, "SCRIPT_CACHE", Cache())
     monkeypatch.setattr(appmod, "SAVED", Saved())

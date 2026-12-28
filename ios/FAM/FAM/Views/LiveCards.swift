@@ -16,6 +16,8 @@ enum LiveCardText {
     /// A game's card grows to its teams' whole names (12.8.26, the owner:
     /// "The team names should not be cutoff"), never past this; a name
     /// longer still wraps to a second line (`.sc-name`, max-width 340).
+    /// The odds in its middle never wrap, so past the standard text sizes
+    /// this grows with their lettering (`LiveCardWidth`, §1004).
     static let mostGame: CGFloat = 360
 
     /// `clockStale` (§913, the owner 12.14.26: "show the period only when
@@ -1651,6 +1653,9 @@ struct LiveCardWidth: ViewModifier {
     var grows: CGFloat = 0
     var on = true
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    /// `mostGame` grown as the odds' own lettering grows (`max(320px, 24em)`
+    /// on the web, §1001). The row scrolls sideways, so a wide card fits.
+    @ScaledMetric(relativeTo: .caption) private var odds: CGFloat = 320
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -1661,7 +1666,7 @@ struct LiveCardWidth: ViewModifier {
             // At least `least`, as wide as its text wants up to the cap: a
             // sideways row proposes no width, so this is the text's own.
             content.frame(minWidth: least,
-                          maxWidth: max(least, min((width + grows) * scale, LiveCardText.mostGame)),
+                          maxWidth: max(least, min((width + grows) * scale, max(LiveCardText.mostGame, odds))),
                           alignment: .leading)
         } else {
             content.frame(width: least, alignment: .leading)

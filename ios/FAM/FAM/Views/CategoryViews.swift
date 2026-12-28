@@ -152,6 +152,8 @@ struct CategoryPanel: View {
     @State private var pageNode = ""
     /// The answer has taken 300 ms: the waiting cards may show.
     @State private var slow = false
+    /// When they came up.
+    @State private var slowSince = Date.distantPast
     /// The list the newest load is for, read by its 300 ms timer.
     @State private var loading = ""
     /// The story whose "Add to playlist" was tapped (`addExploreToPlaylist`).
@@ -233,6 +235,12 @@ struct CategoryPanel: View {
             page = kept
             pageNode = wanted
         }
+        // Back from Playlists to the list that was open: its cards as they
+        // were, replaced by the answer (`loadCategoryEpisodes`, §1004).
+        if page == nil, let held = mixes.heldExplore(wanted) {
+            page = held
+            pageNode = wanted
+        }
         if pageNode != wanted {
             // The waiting cards only after 300 ms (`lateLoader`); until then
             // the last list stays, inert, and never longer than that under
@@ -244,6 +252,7 @@ struct CategoryPanel: View {
                 page = nil
                 pageNode = ""
                 slow = true
+                slowSince = Date()
             }
         }
         do {
@@ -261,7 +270,15 @@ struct CategoryPanel: View {
             // cancelled by a new pick: a list chosen since is the one on
             // show (`if(req !== catReq) return`, §1001).
             guard loading == wanted else { return }
+            // Waiting cards that came up stay half a second, so they never
+            // flash (`Motion.DUR.spinnerMin`).
+            if slow && page == nil {
+                let left = 0.5 - Date().timeIntervalSince(slowSince)
+                if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000)) }
+                if Task.isCancelled || asker != mixes.resets || loading != wanted { return }
+            }
             let answer = read.0
+            mixes.holdExplore(answer, as: wanted)
             page = answer
             pageNode = wanted
             // Most Played is kept, on the device too (§782).

@@ -112,6 +112,22 @@ def archive_web(version: str, force: bool) -> dict:
     return manifest
 
 
+def _with_earlier(before: dict, routed: list[str], shapes: dict,
+                  patterns) -> tuple[list[str], list[str]]:
+    """`(routes, the earlier builds' own)`: this cut's routes and the ones the
+    contract it replaces promised that are no longer named. Their shapes are
+    put into `shapes`. One the server no longer answers stops the cut."""
+    earlier = [r for r in before.get("routes", []) if r not in routed]
+    gone = [r for r in earlier if not rc.routes(r, patterns)]
+    if gone:
+        raise SystemExit("an earlier build still calls what nothing answers: "
+                         + ", ".join(gone))
+    for path in earlier:
+        if path in before.get("shapes", {}):
+            shapes.setdefault(path, before["shapes"][path])
+    return sorted([*routed, *earlier]), earlier
+
+
 def cut(platform: str, version: str, status: str, source: Path | None,
         build: str, notes: str, force: bool) -> None:
     data = _registry()
@@ -124,6 +140,15 @@ def cut(platform: str, version: str, status: str, source: Path | None,
     patterns = [(p, re.compile(_regex(p))) for p in recorded["routes"]]
     routed = [e for e in endpoints if rc.routes(e, patterns)]
     unrouted = [e for e in endpoints if e not in routed]
+    # An iOS build is recut under one version (§172), and the builds before
+    # it are still on phones. What they call and the new one does not stays
+    # promised: the first screen taken out of the app would otherwise have
+    # taken its route out of the contract with it (§1004).
+    contract_path = CONTRACTS / f"{platform}-{version}.json"
+    earlier: list[str] = []
+    if platform == "ios" and existing and contract_path.exists():
+        before = json.loads(contract_path.read_text())
+        routed, earlier = _with_earlier(before, routed, recorded["shapes"], patterns)
     contract = {
         "platform": platform, "version": version, "commit": _commit(),
         "cut": dt.date.today().isoformat(),
@@ -134,13 +159,13 @@ def cut(platform: str, version: str, status: str, source: Path | None,
         "shapes": recorded["shapes"],
     }
     CONTRACTS.mkdir(parents=True, exist_ok=True)
-    contract_path = CONTRACTS / f"{platform}-{version}.json"
     contract_path.write_text(json.dumps(contract, indent=2, sort_keys=True) + "\n")
     entry = {"platform": platform, "version": version, "status": status,
              "released": dt.date.today().isoformat(), "commit": contract["commit"],
              "contract": str(contract_path.relative_to(ROOT))}
     if build:
         entry["build"] = build
+    notes = notes or (existing[0].get("notes", "") if existing else "")
     if notes:
         entry["notes"] = notes
     if platform == "web":
@@ -152,7 +177,8 @@ def cut(platform: str, version: str, status: str, source: Path | None,
     _write_registry(data)
     print(f"cut {platform} {version}: {len(routed)} routes, "
           f"{len(recorded['shapes'])} response shapes"
-          + (f", {len(unrouted)} unrouted literal(s) noted" if unrouted else ""))
+          + (f", {len(unrouted)} unrouted literal(s) noted" if unrouted else "")
+          + (f"; kept for earlier builds: {', '.join(earlier)}" if earlier else ""))
 
 
 def _regex(path: str) -> str:
