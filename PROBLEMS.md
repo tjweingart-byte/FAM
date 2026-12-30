@@ -59919,3 +59919,79 @@ Playlists and Explore, the dropdown on a small phone, an episode left part way f
 Recently listened, a first play and a replay for how the voice sounds, and a game card
 with the text at its largest. The upload is the owner's (Xcode, Product > Archive), and
 so are App Store Connect's description and screenshots.
+
+## 1005. A scrap of JSON was spoken: "This de{"angle." (2026-12-30)
+
+**Asked.** The owner, over a screenshot of "Davis-Green Blockbuster Trade
+Reaction" at 0:15, its captions reading `This de{"angle.` and then "Insiders
+call the Davis deal a sensible gamble, but losing Green is the part that
+hurts.": "This blip with the word angles has been consistently showing up in
+every script. Please track down this bug, then build and execute a plan to fix
+it and similar bugs."
+
+**Why.** Two decisions that never met. Since §456 an episode a listener waits
+on is written by two writer calls: the first opens, and once about 30 words are
+said a second writes the rest from Shakespeare's plan, *read by the same
+reader* (§461: on every episode, tiles included). Since §882 a tile's writer
+answers with one JSON object. The hand-over set aside the first call's
+unfinished sentence (`reader.buffer`) and not the JSON reader's own place, which
+was in the middle of a string. So the second object, from its `{"angle":`, was
+read as more of that string:
+
+- `This de` + `{"angle` became a sentence, and `":` closed the string;
+- the next string - the **angle**, the planning line never meant to be heard -
+  was spoken as the lede or nut graf (the "Insiders call..." line);
+- when the hand-over fell *between* two fields instead, the whole second answer
+  was swallowed: nothing after the opening, no close, the episode continued by
+  §903's rescue or simply short. The same bug, heard as an episode that stops.
+
+Reproduced here word for word with the tandem's test client and a JSON writer.
+Every tile tapped before it was written ahead was open to it; written-ahead
+episodes, search and Go Deeper have one call or plain text and were not. The
+gate in front of the voice (§921) knew tags and markers, not JSON.
+
+**What changed.**
+
+1. *The hand-over* (`_ScriptReader.new_call`, `StructuredStream.new_call`): the
+   second answer is read from its start, with every count of what was said kept
+   - words, sentences a part, paragraphs. A part already heard is not said again
+   in other words (`done`). A second call that fails before speaking gives the
+   first back its exact place (`restore`; before, only the buffer).
+2. *What the second call is told* (`_parts_left`): which parts were heard and to
+   leave them empty. It was asked for a whole object and, two paragraphs later,
+   for "the rest". Its word count is now the tile's target, not `max_words`.
+3. *The reader finds its place again*: an object that begins inside another -
+   in a string, a field's name, a paragraph or between fields - is read as the
+   answer; a string whose closing mark is missing ends where the next field is
+   named (`"... two titles, "nut_graf": "` was spoken as `two titles, "nut_graf`).
+   A quoted word before a colon (`called it "a": a mess`) is words; it used to end
+   its section.
+4. *Plain-text readers* (search, Go Deeper, the continuation, the length
+   repair): an answer that comes back as the object anyway is read as one. The
+   continuation is asked under the structured prompt and told "no JSON"; had it
+   answered in JSON, all of it would have been read aloud.
+5. *The last gate* (`speakable_sentence`, `leaks_structure`): a sentence with a
+   brace, a field named where fields are named with its value opening, or a name
+   only the script uses (`nut_graf`) is not said, not captioned, and is an error
+   on `/admin`. That episode is not kept. A quotation is none of these: the first
+   version also caught `its "angle on the war"` and `"a mess": "never again,"`,
+   and would have retired good episodes that say so (found on the second look).
+6. *Episodes already kept* (`cache.retire_leaked`, at boot): every kept script
+   that says a piece of its JSON goes to its archive key, as "Retire an episode"
+   does, so the next tap writes it again; a listener's history still replays what
+   they heard. How many is a notice on `/admin`. Two servers reaching one episode
+   at once: the second now finds it gone and touches nothing; it would have
+   deleted the audio the first had just moved (`_archive`, older than this).
+
+Both formats: `STRUCTURED_FORMAT=tags` had the same fault at the hand-over.
+
+Tests: `tests/test_script_json_leak_1005.py` - all but two of its first 47 fail
+on the code before; the hand-over at twelve places, and one answer cut at every character
+with a second following.
+
+**Not verified here.** No Anthropic key: the second call's new instruction has
+not been answered by a real writer, and nothing was heard. Production's own
+errors were not read: that the tandem is on there is taken from the screenshot,
+whose words fit nothing else found. An old episode where only the planning line
+was spoken, with no JSON beside it, looks like any other script and is not
+found by the sweep; it leaves when its week ends, or by "Retire an episode".

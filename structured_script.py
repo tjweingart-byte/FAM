@@ -34,6 +34,7 @@ Pure: no I/O, no model. `tests/test_structured_script.py`.
 """
 from __future__ import annotations
 
+import copy
 import logging
 import re
 from typing import Optional
@@ -78,6 +79,31 @@ _LOST_TAIL = 120
 #: spoken from, in order; failing all of them, its longest string.
 _PARAGRAPH_FIELDS = ("text", "paragraph", "content", "body", "sentences",
                      "value")
+
+
+#: The name of a field at the end of a value string, its opening quotation
+#: mark still on it (§1005): `... first-round pick, "nut_graf` - the string
+#: before it was never closed - or `This de{"angle`, an answer begun again
+#: inside the one before it.
+_KEY_TAIL = re.compile(r'(?P<lead>[{,\s]*)"(?P<key>[A-Za-z_][A-Za-z_ \-]{0,30})$')
+#: Prose that turns into the object after all: `{ "angle":`, whole or so far.
+_OBJECT_OPENS = re.compile(r'^\{\s*"([A-Za-z_][A-Za-z_ \-]{0,30})"\s*:$')
+_OBJECT_MAY_OPEN = re.compile(r'^\{\s*(?:"[A-Za-z_ \-]{0,31}(?:"\s*)?)?$')
+#: Fields no paragraph object has: met inside one, the answer began again.
+_ONLY_TOP = frozenset(("angle", "lede", "nut_graf", "body_points"))
+#: What only the script's own structure holds, never a sentence (§1005): a
+#: brace, a field named where a field is named - first, or after a comma, with
+#: its value opening - or a name only the script uses. A quotation is none of
+#: these: `its "angle on the war"` and `"a mess": "never again," she said` are
+#: speech, and a kept episode that says them is not retired.
+_LEAK = re.compile(r'[{}]|(?:^|,)\s*"[a-z_]+"\s*:\s*["\[]|\b(?:nut_graf|body_points)\b')
+
+
+def leaks_structure(text: str) -> bool:
+    """Whether `text` holds a piece of the script's JSON (§1005), which is
+    never speech: the last gate before the voice, what may be kept, and the
+    sweep of kept scripts all ask this one question."""
+    return bool(_LEAK.search(str(text or "")))
 
 
 def canonical_key(key: str) -> str:
@@ -283,6 +309,72 @@ class StructuredStream:
         #: Top-level "keys" that were only punctuation: the reader had lost
         #: its place in the JSON (§921), with what it had read.
         self.lost_place: list = []
+        #: Sections a call before this one finished saying (§1005): whatever
+        #: a later call writes in them is the same thing told again.
+        self.done: set = set()
+        #: How many answers this script was read from; >1 after a hand-over.
+        self.calls = 1
+        #: Prose held from a "{" until it is clear it opens the object.
+        self.brace = ""
+
+    # -- another answer (§1005) ----------------------------------------------
+    def new_call(self, unsaid: str = "") -> dict:
+        """Another writer call carries this script on (the tandem's
+        hand-over, §456): its answer is a whole object of its own, so the
+        reader starts one, with what was said still counted. Without this the
+        second object was read *inside* the first one's half-written string -
+        `This de{"angle.` was spoken, and the planning line after it.
+
+        `unsaid` is text already handed on that never reached the listener.
+        Returns what `restore` puts back if the second call never speaks."""
+        before = copy.deepcopy(self.__dict__)
+        self._take_back(unsaid)
+        self._begin_again()
+        self.calls += 1
+        return before
+
+    def restore(self, before: dict) -> None:
+        """As it was before `new_call`: the first call carries on."""
+        self.__dict__.clear()
+        self.__dict__.update(before)
+
+    def _take_back(self, unsaid: str) -> None:
+        rest = " ".join(str(unsaid or "").split())
+        for name in ("close", "nut_graf", "lede"):
+            spoken = self.sections[name].spoken
+            while rest and spoken and rest.endswith(spoken[-1]):
+                gone = spoken.pop()
+                rest = rest[: -len(gone)].rstrip()
+                self.emitted_words -= L.count_words(gone)
+
+    def _begin_again(self) -> None:
+        """The reader's place in the JSON, back at the start; what was said
+        and written stays. An unfinished sentence is set aside, never said."""
+        said = {name: bool(s.spoken) for name, s in self.sections.items()}
+        if said["lede"] or said["nut_graf"] or self.kept:
+            self.done.add("lede")
+        nut = self.sections["nut_graf"]
+        if self.kept or (nut.closed and nut.spoken
+                         and len(nut.spoken) >= self.s.nut_graf.min_sentences):
+            self.done.add("nut_graf")
+        for section in self.sections.values():
+            section.pending = ""
+            section.raw = "".join(x + " " for x in section.spoken + section.dropped)
+            section.closed = False
+        self.mode, self.pre, self.raw = "pre", "", ""
+        self.stack, self.expect, self.key = [], "value", ""
+        self.in_string = self.string_is_key = self.post_open = False
+        self.escape = self.token = self.quote = self.subkey = self.brace = ""
+        self.item, self.points = {}, []
+
+    def _reopen(self) -> None:
+        """An object that begins inside another (§1005): read as the answer."""
+        log.warning("the writer's answer began again inside itself; reading "
+                    "the new one: %r", self.raw[-_LOST_TAIL:])
+        raw = self.raw
+        self._begin_again()
+        self.raw = raw
+        self.mode, self.stack, self.expect = "json", ["{"], "key"
 
     # -- feeding -------------------------------------------------------------
     def feed(self, text: str) -> str:
@@ -300,11 +392,13 @@ class StructuredStream:
         own `finish(cut_off=...)` decides whether half a sentence is said."""
         if self.mode == "pre":
             # No "{" ever came: whatever was written is the script.
-            self.mode = "prose"
             text, self.pre = self.pre, ""
+            # A second call that answered nothing: the script is still the
+            # first call's, so a close it lacks is still a lost one (§1005).
+            self.mode = "post" if self.calls > 1 and not text.strip() else "prose"
             return text
         if self.mode != "json":
-            return ""
+            return ""                 # a held "{" that opened nothing goes too
         out = []
         if self.quote:
             # The answer ended on a held '"': it closed its string.
@@ -330,12 +424,30 @@ class StructuredStream:
     # -- the reader, one character at a time ---------------------------------
     def _char(self, ch: str) -> str:
         if self.mode == "prose":
-            return ch
+            return self._prose(ch)
         if self.mode == "post":
             return self._post(ch)
         if self.mode == "pre":
             return self._pre(ch)
         return self._json(ch)
+
+    def _prose(self, ch: str) -> str:
+        """Prose, as it comes - until it turns out to hold the object after
+        all (§1005), which is then read as one, never aloud."""
+        if not self.brace and ch != "{":
+            return ch
+        held = self.brace + ch
+        opens = _OBJECT_OPENS.match(held)
+        if opens and canonical_key(opens.group(1)) in _KNOWN:
+            self._reopen()
+            return "".join(self._json(c) for c in held[1:])
+        if _OBJECT_MAY_OPEN.match(held):
+            self.brace = held
+            return ""
+        self.brace = ""
+        if ch == "{":
+            self.brace, held = ch, held[:-1]
+        return held
 
     def _pre(self, ch: str) -> str:
         if ch != "{":
@@ -388,6 +500,9 @@ class StructuredStream:
         if ch == ",":
             self.expect = "key" if self.stack[-1] == "{" else "value"
             return ""
+        if ch == "{" and len(self.stack) == 1 and self.expect != "value":
+            self._reopen()            # between two fields: never valid JSON
+            return ""
         if ch in "{[":
             self.stack.append(ch)
             self.expect = "key" if ch == "{" else "value"
@@ -424,10 +539,14 @@ class StructuredStream:
 
     def _quoted(self, ch: str) -> str:
         """A '"' inside a value string ends it only when what follows is
-        structure (§921): `}`, `]` or `:`, or a `,` before `"`, `{` or `[`.
+        structure (§921): `}` or `]`, or a `,` before `"`, `{` or `[`.
         Anything else - a word, a full stop - and it was a quotation mark
         the writer did not escape, kept in its sentence. News quotes people,
-        and one unescaped mark used to cost the rest of the episode."""
+        and one unescaped mark used to cost the rest of the episode.
+
+        A `:` after it is structure of another kind (§1005): what stands
+        between the two marks is a field's name, and the string before it was
+        never closed, or an object began inside it. Neither is speech."""
         self.quote += ch
         rest = self.quote[1:].lstrip()
         if not rest:
@@ -437,13 +556,60 @@ class StructuredStream:
             if not after:
                 return ""
             ends = after[0] in '"{['
+        elif rest[0] == ":":
+            after = rest[1:].lstrip()
+            if not after:
+                return ""
+            if after[0] in '"[{':
+                held = self.quote[1:]
+                out = self._field_inside()
+                if out is not None:
+                    self.quote = ""
+                    return out + "".join(self._char(c) for c in held)
+            ends = False              # "a mess": the words go on
         else:
-            ends = rest[0] in "}]:"
+            ends = rest[0] in "}]"
         held, self.quote = self.quote[1:], ""
         out = [self._string_end() if ends else self._string_text('"')]
         for c in held:
             out.append(self._char(c))
         return "".join(out)
+
+    def _field_inside(self) -> Optional[str]:
+        """The string being read ends in a field's name (§1005): what comes
+        before the name ends its section, and the reader goes on from the
+        field. None when it is not one of the script's fields."""
+        section = (self.sections[self.key]
+                   if len(self.stack) == 1 and self.key in _STREAMED else None)
+        text = section.pending if section is not None else self.token
+        match = _KEY_TAIL.search(text)
+        if match:
+            name, lead, at = match.group("key"), match.group("lead"), match.start()
+        elif canonical_key(text) in _KNOWN:
+            name, lead, at = text, "", 0      # `"lede": "nut_graf": ...`
+        else:
+            return None
+        key = canonical_key(name)
+        if key not in _KNOWN and not (_OWN_KEY.search(key) and lead.strip()):
+            return None
+        kept = text[:at]
+        whole = bool(re.search(r"[.!?…][\"'’”)\]]*\s*$", kept))
+        again = "{" in lead
+        if again and not whole:
+            kept = kept[: len(kept) - len(kept.lstrip())]   # half a thought
+        if section is not None:
+            section.raw = section.raw[: len(section.raw) - len(text)] + kept
+            section.pending = kept
+        else:
+            self.token = kept
+        out = self._string_end() if kept.strip() or not again else ""
+        self.in_string, self.token = False, ""
+        if again:
+            self._reopen()
+        self.stack = ["{"]
+        self._name_key(name)
+        self.expect = "colon"
+        return out
 
     def _escaped(self, ch: str) -> str:
         if self.escape == "\\":
@@ -474,26 +640,39 @@ class StructuredStream:
             section = self.sections[self.key]
             section.raw += text
             section.pending += text
+            if self.key in self.done:
+                return ""             # said by the call before (§1005)
             return self._flush(section, final=False)
         self.token += text
         return ""
 
+    def _name_key(self, value: str) -> None:
+        """A top-level field's name, read."""
+        self.key = canonical_key(value)
+        # A key the writer marks as its own ("_note", "lede_check")
+        # is never a section: not spoken, and not an error (§903's
+        # eval, §921).
+        if not re.search(r"[a-z0-9]", self.key):
+            # Only punctuation: not a name the writer chose, but the
+            # reader lost in the JSON (§921).
+            self.lost_place.append(self.raw[-_LOST_TAIL:])
+        elif (self.key not in _KNOWN and not _OWN_KEY.search(self.key)
+                and self.key not in self.unknown):
+            self.unknown.append(self.key)
+
     def _string_end(self) -> str:
         self.in_string = False
         value, self.token = self.token, ""
+        if self.string_is_key and value.rstrip().endswith("{"):
+            self._reopen()            # begun again inside a field's name: this
+            self.in_string = self.string_is_key = True   # mark opens its first
+            return ""
         if self.string_is_key:
             if len(self.stack) == 1:
-                self.key = canonical_key(value)
-                # A key the writer marks as its own ("_note", "lede_check")
-                # is never a section: not spoken, and not an error (§903's
-                # eval, §921).
-                if not re.search(r"[a-z0-9]", self.key):
-                    # Only punctuation: not a name the writer chose, but the
-                    # reader lost in the JSON (§921).
-                    self.lost_place.append(self.raw[-_LOST_TAIL:])
-                elif (self.key not in _KNOWN and not _OWN_KEY.search(self.key)
-                        and self.key not in self.unknown):
-                    self.unknown.append(self.key)
+                self._name_key(value)
+            elif canonical_key(value) in _ONLY_TOP:
+                self._reopen()        # an answer begun again as a value
+                self._name_key(value)
             elif len(self.stack) == 3:
                 self.subkey = value.strip().lower()
             self.expect = "colon"
@@ -545,6 +724,12 @@ class StructuredStream:
         """The complete sentences of a streamed section, each spoken only
         within its section's sentence limit and the cap."""
         out = []
+        if section.name in self.done:
+            # The call before said this section (§1005): told again, in other
+            # words, it is not said - and it is not on the record as written.
+            section.raw = section.raw[: len(section.raw) - len(section.pending)]
+            section.pending = ""
+            return ""
         while True:
             match = _sentence_end(section.pending)
             if match is None:
@@ -700,8 +885,6 @@ class StructuredStream:
         """A copy holding other words, with the same limits and planning
         fields: what a rewrite of the script *as spoken* starts from (§990).
         `texts` is the lede, the nut graf and the close."""
-        import copy
-
         out = copy.copy(self)
         out.sections = {}
         for name in _STREAMED:
@@ -783,6 +966,16 @@ class TaggedStream(StructuredStream):
         self.text = ""                # the open angle/points/unknown/p text
         self.in_p = False
         self.loose = ""               # body text outside every <p>
+
+    def _begin_again(self) -> None:
+        super()._begin_again()
+        self.format = "tags"
+        self.section_name = self.tag = self.text = self.loose = ""
+        self.in_p = False
+
+    def _reopen(self) -> None:
+        super()._reopen()
+        self.format = "json"          # only an object begins again this way
 
     def _char(self, ch: str) -> str:
         if self.mode in ("json", "prose") or (self.mode == "post" and self.format == "json"):
@@ -928,6 +1121,8 @@ class TaggedStream(StructuredStream):
             section = self.sections[name]
             section.raw += text
             section.pending += text
+            if name in self.done:
+                return ""             # said by the call before (§1005)
             return self._flush(section, final=False)
         if name == _BODY:
             if self.in_p:
@@ -946,9 +1141,9 @@ class TaggedStream(StructuredStream):
         if self.format == "json" or self.mode in ("prose", "json"):
             return super().finish()
         if self.mode == "pre":
-            self.mode = "prose"
             text, self.pre = self.pre + self.tag, ""
             self.tag = ""
+            self.mode = "post" if self.calls > 1 and not text.strip() else "prose"
             return text
         out = ""
         if self.tag and self.mode != "post":
@@ -984,6 +1179,27 @@ class TaggedStream(StructuredStream):
                 f"<points>{'; '.join(self.points)}</points>\n"
                 f"<body>\n{body}\n</body>\n"
                 f"<close>{' '.join(self.sections['close'].raw.split())}</close>")
+
+
+def prose_stream(kind: str = "") -> Optional[StructuredStream]:
+    """A stream for a writer asked for plain text (search, Go Deeper, a
+    continuation): the text exactly as written, unless it turns out to be the
+    JSON object after all (§1005), which was read aloud, braces and all.
+    None when the config cannot be read."""
+    try:
+        import dataclasses
+
+        s = L.structure(kind)
+        # No limit of its own: a plain script's reader holds its budget.
+        free = {n: dataclasses.replace(s.section(n), max_sentences=10**6)
+                for n in _STREAMED}
+        stream = StructuredStream(dataclasses.replace(
+            s, hard_cap_seconds=10.0**6, **free))
+    except Exception:  # noqa: BLE001 - a broken config is plain text
+        log.warning("could not start the plain reader's check", exc_info=True)
+        return None
+    stream.mode = "prose"
+    return stream
 
 
 def tagged(cfg_format: str = "") -> bool:

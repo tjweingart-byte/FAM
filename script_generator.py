@@ -41,6 +41,7 @@ import prefetch
 from anthropic_client import build_async_client
 from cache import is_shareable, research_reason
 import live_captions
+import structured_script
 from config import as_minutes, settings
 
 import research as research_mod
@@ -1435,6 +1436,9 @@ class ScriptNotes:
     #: §882): its sections and what it cut, for the one revision written
     #: ahead. In memory only.
     structured_stream: object = None
+    #: A piece of the script's JSON was kept from the voice (§1005): the
+    #: episode is heard once and never kept.
+    structure_leaked: bool = False
     #: The plan that script was written from, its packets on it (§990): a
     #: caller that streamed holds the one from before the research. In
     #: memory only.
@@ -3048,7 +3052,6 @@ never spoken.
             "before the later sentence for one that first comes up later:",
             "on its own line before the JSON object - every one of them, whichever\n"
             "sentence first says the name:")
-        import structured_script
 
         if structured_script.tagged():
             pronounce = pronounce.replace("before the JSON object", "before <angle>")
@@ -3270,6 +3273,30 @@ something already spoken, leave that point out entirely and go on with what \
 agrees with both."""
 
 
+def _parts_left(stream) -> str:
+    """What the second call of a structured episode writes in each part, ""
+    for plain text (§1005). It answers with a whole object again - the form
+    its system block teaches - so it has to know which parts were heard."""
+    if stream is None:
+        return ""
+    tags = stream.format == "tags" and stream.mode != "json"
+    lede, nut, body, close = (("<lede>", "<nut>", "<body>", "<close>") if tags else
+                              ('"lede"', '"nut_graf"', '"body"', '"close"'))
+    said = len(stream.sections["nut_graf"].spoken)
+    more = max(0, stream.s.nut_graf.max_sentences - said)
+    if "nut_graf" in stream.done or (said and not more):
+        frame = f"The listener has heard {lede} and {nut}: leave both empty."
+    elif said:
+        frame = (f"The listener has heard {lede} and the start of {nut}: leave "
+                 f"{lede} empty, and write in {nut} only what it still needs, "
+                 f"at most {more} more sentence{'' if more == 1 else 's'}.")
+    else:
+        frame = (f"The listener has heard {lede}: leave it empty, and carry on "
+                 f"from {nut}.")
+    return (f"\n\nAnswer in the same form as asked above, from its first field to "
+            f"its closing lines, once. {frame} Then {body} and {close} as asked.")
+
+
 def _tandem_plan(plan: "EpisodePlan", notes) -> "Optional[asyncio.Future]":
     """Shakespeare's plan for a searchFAM episode, started now, beside the
     writer (§456) - or None: `EDITOR_TANDEM` off, an episode written ahead
@@ -3456,6 +3483,8 @@ def incomplete_reason(plan, notes, sentences) -> str:
     whose close never reached the voice (and was not continued), or one
     under `KEEP_FLOOR_SHARE` of its floor. Never raises."""
     try:
+        if getattr(notes, "structure_leaked", False):
+            return "a piece of its JSON was in it"
         stream = getattr(notes, "structured_stream", None)
         if (stream is not None and getattr(stream, "close_lost", False)
                 and not getattr(notes, "continued_words", 0)):
@@ -3567,9 +3596,13 @@ class _ScriptReader:
         self.shared = _names_are_shared(plan)
         # A structured script's JSON, turned into the text read below, with
         # its sentence limits and word cap held (§882). None: plain text.
-        import structured_script
-
         self.structured = structured_script.new_stream(plan)
+        # A plain-text writer that answers with the JSON object anyway - the
+        # continuation is asked under the structured prompt - is read as one,
+        # never aloud (§1005). Untouched text otherwise.
+        self.plain = (None if self.structured is not None else
+                      structured_script.prose_stream(
+                          getattr(plan, "length_kind", "") or "search"))
         #: What a structured script's reader passed on, after the checks.
         self.heard: list = []
         # The close is kept (§929, rule:close-is-kept): for a prose script
@@ -3691,9 +3724,56 @@ class _ScriptReader:
             out = self._feed_text(text)
             self.heard.extend(out)
             return out
+        text = self._plain_text(text)
         if self.budget:
             self.raw.append(text)       # the frame's measure (§929, P3.3)
         return self._feed_text(text)
+
+    def _plain_text(self, text: str) -> str:
+        """A plain writer's text, unless it is the JSON object after all
+        (§1005): then what the object says, and a lead-in to it ("Here is the
+        script:", a code fence) that never became a sentence is dropped."""
+        plain = self.plain
+        if plain is None or (plain.mode == "prose" and not plain.brace
+                             and "{" not in text):
+            return text
+        if plain.mode != "prose":
+            return plain.feed(text)
+        out = ""
+        for at, ch in enumerate(text):
+            out += plain.feed(ch)
+            if plain.mode == "prose":
+                continue
+            lead = re.sub(r"```(?:json)?\s*$", "", (self.buffer + out).rstrip(),
+                          flags=re.I)
+            if lead.strip() and not _TERMINATED.search(lead):
+                lead = lead[: lead.rfind("\n") + 1]
+            self.buffer = lead
+            log.warning("a plain writer answered in JSON; reading it as one")
+            pipeline_errors.record(
+                "writer", "a plain script came back as JSON", "read as JSON",
+                getattr(self.plan, "query", ""), pipeline_errors.NOTICE)
+            return plain.feed(text[at + 1:])
+        return out
+
+    def new_call(self) -> tuple:
+        """Another writer call carries this episode on (§456): the first
+        call's unfinished sentence is set aside, what is said again is
+        dropped, and a structured answer is read from its start (§1005).
+        Returns what `restore` puts back."""
+        kept = self.buffer
+        self.buffer = ""
+        self.repeats.new_call()
+        before = None
+        if self.structured is not None:
+            before = self.structured.new_call(unsaid=kept)
+        return kept, before
+
+    def restore(self, before: tuple) -> None:
+        """The second call never spoke: the first one carries on."""
+        self.buffer, structured = before
+        if self.structured is not None and structured is not None:
+            self.structured.restore(structured)
 
     def _feed_text(self, text: str) -> list[str]:
         out: list[str] = []
@@ -3856,6 +3936,8 @@ class _ScriptReader:
             # What the JSON still owed (a section cut off mid-way), read as
             # sentences before the tail; then the structure's record.
             out.extend(self._feed_text(self.structured.finish()))
+        elif self.plain is not None:
+            out.extend(self._feed_text(self.plain.finish()))
         self.buffer = _take_pronunciations(self.buffer, self.notes, self.shared,
                                            final=True)
         tail = clean_for_speech(self.buffer)
@@ -4203,6 +4285,8 @@ _TERMINATED = re.compile(r"[.!?…][\"'”’)\]]*\s*$")
 #: What is never part of a spoken sentence (§921): a marker's brackets, or
 #: what is left of a pronunciation line.
 _NOT_SPEECH = re.compile(r"<<[^<>]*>>|<[^<>]*>|[<>]|\bSAY\s*[:=][^.!?]*?=\s*[A-Za-z'-]+")
+#: Why a sentence holding a piece of the script's JSON is not said (§1005).
+STRUCTURE_LEAK = "a piece of the script's JSON"
 _WORDS_OF_LETTERS = re.compile(r"[^\W\d_]{2,}")
 
 
@@ -4218,6 +4302,10 @@ def speakable_sentence(sentence: str) -> tuple[str, str]:
     text = str(sentence or "").strip()
     if not text:
         return "", "empty"
+    if structured_script.leaks_structure(text):
+        # Never mended (§1005): what is left of it is half a sentence, or a
+        # planning line the listener was never meant to hear.
+        return "", STRUCTURE_LEAK
     why = ""
     if _NOT_SPEECH.search(text):
         why = "a marker's remnant"
@@ -4342,13 +4430,15 @@ def _writer_path(notes) -> str:
     return "search"
 
 
-def _gate(sentence, plan):
+def _gate(sentence, plan, notes=None):
     """`speakable_sentence`, recorded on /admin with the text whenever it
     acts (§921). Report-first is not appropriate here: every case is
     audible. A `Repair` passes untouched: its rewrite is gated after."""
     if not isinstance(sentence, str):
         return sentence
     kept, why = speakable_sentence(sentence)
+    if why == STRUCTURE_LEAK and notes is not None:
+        notes.structure_leaked = True      # heard once, never kept (§1005)
     if why:
         pipeline_errors.record(
             "writer", "a sentence was mended before the voice" if kept else
@@ -5556,7 +5646,6 @@ class ScriptGenerator:
         written broke one, one revision, asked with the exact numbers, kept
         only when it breaks fewer and still has its lede and close; else the
         trimmed script stands. Never raises; never more than one call."""
-        import structured_script
 
         stream = notes.structured_stream
         record = notes.length if isinstance(notes.length, dict) else {}
@@ -5911,7 +6000,7 @@ class ScriptGenerator:
         said: list = []
         try:
             async for sentence in written:
-                sentence = _gate(sentence, plan)
+                sentence = _gate(sentence, plan, notes)
                 if not sentence:
                     continue
                 said.append(sentence)
@@ -5924,7 +6013,7 @@ class ScriptGenerator:
         more = self._continue_if_short(plan, notes, said)
         try:
             async for sentence in more:
-                sentence = _gate(sentence, plan)
+                sentence = _gate(sentence, plan, notes)
                 if not sentence:
                     continue
                 said.append(sentence)
@@ -6291,10 +6380,9 @@ class ScriptGenerator:
                         # and the record (§880): the sentences before it are
                         # the first call's, written without the plan.
                         notes.handover_after = len(spoken)
-                    set_aside = reader.buffer
-                    reader.buffer = ""          # the first call's unfinished sentence
-                    # It was told what was spoken; said again, it is dropped.
-                    reader.repeats.new_call()
+                    # The first call's unfinished sentence, and its place in
+                    # a structured answer: the second answer starts its own.
+                    set_aside = reader.new_call()
                     if handover is not None:
                         reader.plan = block     # its budget and its valve
                     second = self._continuation_kwargs(
@@ -6316,7 +6404,7 @@ class ScriptGenerator:
                         # Nothing said yet: the first call finishes the episode.
                         log.warning("Shakespeare's tandem: the second writer call failed "
                                     "before speaking; the first carries on", exc_info=True)
-                        reader.buffer = set_aside
+                        reader.restore(set_aside)
                         handed = False
                         state = "second_failed"
                     if handed:
@@ -6394,12 +6482,16 @@ class ScriptGenerator:
         kwargs = self._request_kwargs(plan, notes)
         lp = getattr(plan, "length_plan", None)
         cap = int(lp.budget_words) if lp is not None else int(plan.max_words)
+        stream = getattr(reader, "structured", None)
+        if stream is not None and lp is None:
+            cap = int(stream.s.target_words)
         left = max(0, cap - int(reader.read_words))
         block = kwargs["messages"][0]["content"][-1]
         kind = getattr(plan, "length_kind", "") or "search"
         block["text"] = block["text"] + TANDEM_CONTINUE.format(
             spoken=" ".join(spoken), words=left) + (
-            f"\n\n{the_close(kind)} {the_sentence_limit(kind)}")
+            f"\n\n{the_close(kind)} {the_sentence_limit(kind)}"
+            + _parts_left(stream))
         return kwargs
 
     # -- the same writing, answered through the Batches API (§179) --------
@@ -6559,7 +6651,7 @@ class ScriptGenerator:
         credit = market_credit(plan, notes)     # last, as a stream ends (§566)
         if credit:
             out.append(credit)
-        gated = (_gate(s, plan) if isinstance(s, str) else s for s in out)
+        gated = (_gate(s, plan, notes) if isinstance(s, str) else s for s in out)
         return [s for s in gated if s]
 
 

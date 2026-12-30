@@ -15787,8 +15787,17 @@ def _forget_filing() -> bool:
 def _warm_filing() -> None:
     """At boot, off any listener's time (§740): the kept rows' Es judged
     once (`cache.mark_explicit`), then the first filing, so the first
-    Explore after a deploy is not the one that waits. Never raises."""
+    Explore after a deploy is not the one that waits. Before both, the kept
+    scripts that say a piece of their own JSON are retired (§1005), so none
+    is filed. Never raises."""
     try:
+        leaked = getattr(SCRIPT_CACHE, "retire_leaked", None)
+        gone = leaked() if callable(leaked) else 0
+        if gone:
+            pipeline_errors.record(
+                "episode", "kept episodes that spoke their own JSON were retired",
+                f"{gone} moved to the archive; the next tap writes each again",
+                "", pipeline_errors.NOTICE)
         mark = getattr(SCRIPT_CACHE, "mark_explicit", None)
         if callable(mark):
             marked = mark()

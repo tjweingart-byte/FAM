@@ -650,6 +650,18 @@ def _explicit_json(sentences_json) -> bool:
         return False
 
 
+def _leaks(sentences) -> bool:
+    """Whether a kept script says a piece of its own JSON (§1005)."""
+    from structured_script import leaks_structure
+
+    if isinstance(sentences, str):
+        try:
+            sentences = json.loads(sentences)
+        except ValueError:
+            return False
+    return any(leaks_structure(s) for s in sentences or ())
+
+
 def _voiced_a_slur(sentences_json) -> bool:
     """Whether kept audio was voiced from a script with a slur in it - one
     written before the filter (§171). Unreadable is not a slur."""
@@ -1180,6 +1192,12 @@ class MemoryScriptCache:
                       self._plays, self._created, self._clocks):
             table.pop(key, None)
         return target
+
+    def retire_leaked(self) -> int:
+        """See `SqliteScriptCache.retire_leaked`."""
+        keys = [k for k, entry in list(self._data.items())
+                if self._origins.get(k) != ARCHIVE_ORIGIN and _leaks(entry[1])]
+        return sum(1 for k in keys if self.retire(k))
 
     def resolve_episode(self, episode: str) -> str:
         """See `SqliteScriptCache.resolve_episode`."""
@@ -2198,9 +2216,11 @@ class SqliteScriptCache:
                  "vector": "NULL", "ttl": "0", "hits": "0",
                  "origin": f"'{ARCHIVE_ORIGIN}'"}
         picks = ", ".join(fixed.get(c, c) for c in columns)
-        conn.execute(
+        copied = conn.execute(
             f"INSERT OR REPLACE INTO scripts ({', '.join(columns)})"
             f" SELECT {picks} FROM scripts WHERE key = ?", (target, key))
+        if copied.rowcount == 0:
+            return ""                 # another server moved it, audio and all
         self._forget_audio("key = ?", (target,))
         conn.execute("UPDATE episode_audio SET key = ? WHERE key = ?", (target, key))
         return target
@@ -2219,12 +2239,31 @@ class SqliteScriptCache:
             if not row:
                 return ""
             target = self._archive(key, float(row[0] or row[1] or 0.0))
+            if not target:
+                return ""             # moved by another server since the read
             conn.execute("DELETE FROM scripts WHERE key = ?", (key,))
             conn.commit()
             return target
         except Exception:
             log.exception("could not retire %s", key[:12])
             return ""
+
+    def retire_leaked(self) -> int:
+        """Take every kept script that says a piece of its own JSON (§1005)
+        out of service, as `retire` does: a hand-over wrote them until it was
+        fixed, and each would otherwise be served for the rest of its week.
+        From boot, off any listener's time. How many. Never raises."""
+        try:
+            rows = self._conn().execute(
+                "SELECT key, sentences FROM scripts"
+                " WHERE expires >= ? AND origin != ?"
+                " AND (sentences LIKE ? OR sentences LIKE ?)",
+                (time.time(), ARCHIVE_ORIGIN, "%{%", '%\\"%')).fetchall()
+            return sum(1 for key, sentences in rows
+                       if _leaks(sentences) and self.retire(key))
+        except Exception:
+            log.exception("could not look for scripts holding their own JSON")
+            return 0
 
     def resolve_episode(self, episode: str) -> str:
         """The key holding the heard episode `episode` names, or "" (§173).
