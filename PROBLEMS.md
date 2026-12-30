@@ -59995,3 +59995,67 @@ errors were not read: that the tandem is on there is taken from the screenshot,
 whose words fit nothing else found. An old episode where only the planning line
 was spoken, with no JSON beside it, looks like any other script and is not
 found by the sweep; it leaves when its week ends, or by "Retire an episode".
+
+## 1006. The ad agent, phase 1: which clips an ad could open on (2026-12-30)
+
+The owner's direction: an agent that finds short clips people already stop for, so
+an ad for FAM can open on one. It is built in phases, one branch each, and the owner
+approves one before the next starts. This is the first: a list of clips, and the
+limits every later part runs inside. The rule is `ad-agent`.
+
+**What it does.** On `/admin/ads` a person pastes a reel's link, caption and numbers,
+says they watched it, and ticks anything on the exclusion list it is. A button makes
+the shortlist: exclusions, then the numbers (10,000 likes or 1,000 shares), then at
+most thirty clips, then one call to the Judge, then code adds up and ranks. Up to nine
+attention clips and four about a problem FAM answers, never padded. Pasting a link
+again adds a second reading, which is the only way to see a clip rising.
+
+**Decided, and why:**
+
+- **A person does the finding.** The trend screens have no API, and FAM neither signs
+  in to a platform nor scrapes one.
+- **A clip nobody watched is held.** The exclusion list is about what is in a video,
+  and nothing here can see one. Caption words ("injured", "kids", "vote") hold a clip
+  for a second look; they cannot clear it.
+- **The state is a row, not a file**: production has no disk (§339).
+- **A lost answer waits for a person.** A run killed after sending and before hearing
+  cannot tell a call that was answered from one that was not. Asking again by itself
+  would break "never repeat a call"; pretending it was not sent would hide its cost.
+- **The Judge answers in words.** Models are poor at sums and every-agent.md forbids
+  it figures. "Unsure" is worth what "weak" is, and the page shows which questions a
+  person must answer.
+- **A third of the thirty places are kept for problem clips**, which are smaller than
+  viral ones and would otherwise all fall past the cap.
+- **It does not use the agents' task queue**: a task quiet for 15 minutes is taken
+  over there (`STALE_SECONDS`), and a run may take an hour.
+
+**The ceiling.** 40,000 tokens a run, provisional. Thirty clips with the longest
+captions, both rule books and the whole answer allowed come to at most 19,595 tokens a
+call by `run_budget.worst_case`, so the call and its one retry fit together, tested.
+That count takes a third of the letters and one for every digit and mark; the first one
+took a third of everything, too few for the schema's JSON. What a real call uses is
+not measured.
+
+**Found while building it.** The first version let a caption's words excuse a name in
+the team's own line, so "Jane Roe" reached the Judge when the caption held
+`jane.roe_ski`; a test caught it, and a name that matches the handle is now taken out
+of the caption too. A step that was not a model call could outlast the hour if it
+hung; the hour now cuts any step off. And a run whose server died left the page's
+button off for good; after seven quiet minutes the page offers to carry it on.
+
+**The Judge waits for a signature.** `docs/agent_rule_proposals/judge.md`, with
+`MANIFEST.pending.json` as version 12. Until then clips are ranked by their numbers
+alone and the page says nobody has judged whether they fit FAM.
+
+**Found on a second read, before the pull request.** The token count above. And words a
+person had cleared stayed cleared when the clip was pasted again with another caption:
+new words are now looked at afresh.
+
+Tests: `tests/test_ad_agent_1006.py`. The page was driven in Chromium at 1200 and 390
+px (add a clip, clear one, make the list): no overflow, no script error.
+
+**Not verified:** no real call to the Judge was made - there is no key here and its
+book is unsigned - so whether its answers agree with the team's eye is unknown, and
+so are a real call's tokens, cost and time. That needs one real week of clips. Names
+of people in a caption that do not match the creator's handle still reach the Judge:
+a caption's capitals are too often plain words to take them all out.

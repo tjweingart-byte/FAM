@@ -34,7 +34,7 @@ import statistics
 from contextlib import asynccontextmanager
 from urllib.parse import quote, urlparse
 from collections import OrderedDict, defaultdict, deque
-from typing import Annotated, Optional, Union
+from typing import Annotated, Literal, Optional, Union
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi import Response
@@ -119,7 +119,11 @@ import profile_stats
 import thumbnails as thumbnails_mod
 import category_gate as category_gate_mod
 import category_screen as category_screen_mod
+import ad_candidates
+import ad_judge
+import ad_store
 import communities
+import run_budget
 import accounts as accounts_mod
 import viral_loops as viral_loops_mod
 import waitlist as waitlist_mod
@@ -1605,6 +1609,13 @@ def _database_report() -> list[dict]:
     if communities._exists():
         try:
             stores.append(("communities", "COMMUNITIES_DB", communities.store().path))
+        except Exception:  # pragma: no cover - a report is never load-bearing
+            pass
+    # The ad agent's clips and runs (§1006): created when somebody opens
+    # /admin/ads.
+    if ad_store.exists():
+        try:
+            stores.append(("ads", "ADS_DB", ad_store.store().path))
         except Exception:  # pragma: no cover - a report is never load-bearing
             pass
     # Requests per outside service per day (§179). Created by the first
@@ -22063,6 +22074,159 @@ async def admin_groups_move(req: GroupsMove, request: Request) -> dict:
     await asyncio.to_thread(held.move, req.id, req.status, time.time(),
                             notes=notes, handle=handle)
     return {"lead": await asyncio.to_thread(held.get, req.id)}
+
+
+#: The ad agent's run in this process (§1006). The claim on its row is what
+#: keeps two servers from running one; this only answers a second press here.
+_ADS_RUNNING: list = []
+
+
+@app.get("/admin/ads", include_in_schema=False)
+async def admin_ads_page(request: Request):
+    """The ad agent's page (§1006). A shell; everything on it is fetched from
+    the endpoints below, which are what check who is asking."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    page = PROJECT_ROOT / "admin_ui" / "ads.html"
+    return HTMLResponse(page.read_text(encoding="utf-8"),
+                        headers={"Cache-Control": "no-store",
+                                 "X-Robots-Tag": "noindex"})
+
+
+@app.get("/api/admin/ads")
+async def admin_ads(request: Request) -> dict:
+    """Every clip and what holds it, the last run, and its shortlist. (admin)"""
+    _require_admin(request)
+    return await asyncio.to_thread(lambda: ad_judge.view(ad_store.store()))
+
+
+class AdClip(BaseModel):
+    url: str = Field(..., min_length=8, max_length=500)
+    kind: str = Field(..., max_length=20)
+    problem: str = Field("", max_length=80)
+    handle: str = Field("", max_length=60)
+    caption: str = Field(..., min_length=1, max_length=5000)
+    happens: str = Field("", max_length=1000)
+    likes: str = Field("", max_length=20)
+    comments: str = Field("", max_length=20)
+    shares: str = Field("", max_length=20)
+    posted: str = Field("", max_length=20)
+    recreate_only: bool = False
+    #: The person watched it and answers for the exclusion list. Not
+    #: optional: an unwatched clip is never scored (rule:ad-agent).
+    watched: Literal[True]
+    exclusions: list[str] = Field(default_factory=list, max_length=10)
+
+
+@app.post("/api/admin/ads/clip")
+async def admin_ads_clip(req: AdClip, request: Request) -> dict:
+    """Keep one clip a person pasted, or a new reading of one. (admin)"""
+    _require_admin(request)
+    who = _admin_who(request)
+    try:
+        return {"clip": await asyncio.to_thread(
+            lambda: ad_candidates.add(ad_store.store(), who=who, **req.model_dump()))}
+    except ad_candidates.NotAClip as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class AdTable(BaseModel):
+    text: str = Field(..., min_length=8, max_length=20000)
+
+
+@app.post("/api/admin/ads/table")
+async def admin_ads_table(req: AdTable, request: Request) -> dict:
+    """Keep a pasted table of clips, each held until somebody watches it. (admin)"""
+    _require_admin(request)
+    who = _admin_who(request)
+    return await asyncio.to_thread(
+        lambda: ad_candidates.table(ad_store.store(), req.text, who))
+
+
+class AdCheck(BaseModel):
+    id: str = Field(..., min_length=4, max_length=60)
+    #: `check` a clip somebody watched, put it `away`, or bring it `back`.
+    act: str = Field(..., pattern="^(check|away|back)$")
+    exclusions: list[str] = Field(default_factory=list, max_length=10)
+    caption: str = Field("", max_length=5000)
+
+
+@app.post("/api/admin/ads/check")
+async def admin_ads_check(req: AdCheck, request: Request) -> dict:
+    """A person's answer about one clip: which exclusions it is, or none; or
+    put it away. (admin)"""
+    _require_admin(request)
+    who = _admin_who(request)
+
+    def _act():
+        held = ad_store.store()
+        if req.act == "check":
+            return ad_candidates.check(held, req.id, req.exclusions, who, caption=req.caption)
+        return ad_candidates.retire(held, req.id, req.act == "away")
+
+    try:
+        clip = await asyncio.to_thread(_act)
+    except ad_candidates.NotAClip as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if clip is None:
+        raise HTTPException(status_code=404, detail="No such clip")
+    return {"clip": clip}
+
+
+class AdProblem(BaseModel):
+    name: str = Field(..., min_length=2, max_length=80)
+
+
+@app.post("/api/admin/ads/problem")
+async def admin_ads_problem(req: AdProblem, request: Request) -> dict:
+    """Add a problem to the bank. (admin)"""
+    _require_admin(request)
+    try:
+        return {"problems": await asyncio.to_thread(
+            lambda: ad_candidates.add_problem(ad_store.store(), req.name))}
+    except ad_candidates.NotAClip as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class AdRun(BaseModel):
+    #: Leave the unfinished run and start another.
+    fresh: bool = False
+    #: Send again the one call whose answer was lost.
+    ask_again: bool = False
+
+
+@app.post("/api/admin/ads/run")
+async def admin_ads_run(req: AdRun, request: Request) -> dict:
+    """Start a run, or carry on the unfinished one, in the background and
+    inside its hour and its token ceiling (`run_budget.py`). (admin)"""
+    _require_admin(request)
+    if _ADS_RUNNING:
+        raise HTTPException(status_code=409, detail="A run is already going.")
+    _ADS_RUNNING.append(time.time())
+    try:
+        held = await asyncio.to_thread(ad_store.store)
+        run, why = await asyncio.to_thread(
+            lambda: held.take_run(time.time(), fresh=req.fresh, ask_again=req.ask_again))
+    except BaseException:
+        _ADS_RUNNING.clear()
+        raise
+    if run is None:
+        _ADS_RUNNING.clear()
+        raise HTTPException(status_code=409, detail=why)
+
+    async def _run() -> None:
+        try:
+            ended = await run_budget.carry(
+                held, run["id"], run["claim"], run["state"], ad_judge.steps(held),
+                used_seconds=run["seconds"], used_tokens=run["tokens"])
+            log.info("ads: run %s %s", run["id"], ended)
+        except Exception:  # noqa: BLE001 - recorded, never raised into nothing
+            log.exception("ads: the run failed")
+        finally:
+            _ADS_RUNNING.clear()
+
+    _BACKGROUND.add(asyncio.create_task(_run()))
+    return {"started": True, "id": run["id"], "carried_on": bool(run["state"])}
 
 
 @app.exception_handler(HTTPException)
