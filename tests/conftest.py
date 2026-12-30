@@ -183,6 +183,10 @@ FAM_ENVIRONMENT = (
     "OUTREACH_AGENT", "OUTREACH_MODEL", "OUTREACH_TIMEOUT_SECONDS", "OUTREACH_MAX_TOKENS",
     "PRONUNCIATION_AGENT", "PRONUNCIATION_MODEL", "PRONUNCIATION_TIMEOUT_SECONDS",
     "PRONUNCIATION_MAX_TOKENS",
+    # /admin/ads (§1006).
+    "AD_RUN_MINUTES", "AD_RUN_TOKENS", "AD_MIN_LIKES", "AD_MIN_SHARES", "AD_JUDGE_LIMIT",
+    "AD_SHORTLIST_ATTENTION", "AD_SHORTLIST_PROBLEM", "AD_JUDGE_AGENT", "AD_JUDGE_MODEL",
+    "AD_JUDGE_TIMEOUT_SECONDS", "AD_JUDGE_MAX_TOKENS",
     # GDELT and the live provider credentials. A developer with any of these
     # set must not run a suite that quietly has a real provider in it - a test
     # asserting FAM says "no live feed" would then pass or fail on their shell.
@@ -1042,6 +1046,17 @@ def isolated_episode_logos(tmp_path, monkeypatch):
     episode_logos.reset()
     yield
     episode_logos.reset()
+
+
+@pytest.fixture(autouse=True)
+def isolated_ads(tmp_path, monkeypatch):
+    """`/admin/ads`' clips and runs (§1006) per test: a process-global store."""
+    import ad_store
+
+    monkeypatch.setenv("ADS_DB", str(tmp_path / "stores" / "ads.db"))
+    ad_store.reset()
+    yield
+    ad_store.reset()
 
 
 @pytest.fixture(autouse=True)

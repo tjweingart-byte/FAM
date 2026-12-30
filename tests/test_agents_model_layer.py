@@ -431,6 +431,11 @@ def test_nothing_on_the_listener_path_imports_the_model_layer():
         # layer; `names` and `roster` say whether it may read yet. Her
         # nightly read (§860) registers its task with Netenyahu, as Keith's do.
         "pronounce_flags.py": {"models", "names", "roster", "netenyahu"},
+        # The Judge (§1006): /admin/ads, an admin's button, never a
+        # listener's path. Its one call goes through the layer; the run's
+        # budget reads the books and the schema to price it first.
+        "ad_judge.py": {"models", "names", "roster"},
+        "run_budget.py": {"models", "rulebooks"},
     }
     found = {}
     for p in ROOT.glob("*.py"):
