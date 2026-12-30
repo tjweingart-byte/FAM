@@ -27,7 +27,7 @@ the paid one's. First audio is from this harness's machine.
 
 ## The field, looked at again on 30 December 2026
 
-PROBLEMS.md §1006. **Best placed: Fish S3 Pro, paid**, once its terms are settled and
+PROBLEMS.md §1007. **Best placed: Fish S3 Pro, paid**, once its terms are settled and
 the blind test agrees. Nothing here has been heard against FAM's own voice.
 
 | | Elo | List price, a million characters | What stands in the way |

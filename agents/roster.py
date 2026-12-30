@@ -163,8 +163,16 @@ ROSTER: dict = {a.role: a for a in (
 
 
 #: Agents built and waiting for the owner's signature (`names.PROPOSED`,
-#: §580), ready to join `ROSTER` with the signed book. None waits now.
-PROPOSED: dict = {}
+#: §580), ready to join `ROSTER` with the signed book. The Judge (§1006) waits.
+PROPOSED: dict = {a.role: a for a in (
+    _agent("ad_judge",
+           "For the clips an ad could open on: seven questions answered in words "
+           "from captions and numbers, before a person picks any",
+           ("score clips",), (BACKGROUND,), "monitor",
+           ((BACKGROUND, "ad_judge_timeout_seconds", "ad_judge_max_tokens"),),
+           "/admin/ads ranks the clips by their numbers alone and says so",
+           False, table=names.PROPOSED),
+)}
 
 
 def get(role: str) -> Agent:

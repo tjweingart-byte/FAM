@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FAM ad clips</title>
+<style>
+  /* The tracker's palette, so the admin pages read as one tool. */
+  :root {
+    --ground:#14111C; --panel:#1C1926; --surface:#262233; --raised:#302A40;
+    --line:#3A3348; --ink:#F1EEF7; --muted:#A79EBA; --faint:#7C7391;
+    --amber:#E9BC63; --green:#6BC2A8; --green-bg:#17322C;
+    --rose:#DE8FA8; --rose-bg:#33202A;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font:14px/1.5 var(--sans); }
+  button, input, textarea, select { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  a { color:var(--amber); }
+  :focus-visible { outline:2px solid var(--amber); outline-offset:2px; border-radius:4px; }
+  .wrap { max-width:1100px; margin:0 auto; padding:22px 16px 60px; }
+  .eyebrow { font:11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--amber); margin-bottom:6px; }
+  .eyebrow a { color:inherit; }
+  h1 { font-family:var(--serif); font-size:clamp(1.6rem,4vw,2.2rem); font-weight:600; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:12.5px; margin:0 0 14px; max-width:780px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:14px; }
+  /* Lines drawn by each tile, not by the grid showing through its gaps: a
+     short last row leaves panel, never a block of line colour. */
+  .kpi { background:var(--panel); padding:12px 14px; box-shadow:0 0 0 1px var(--line); }
+  .kpi span { display:block; font:10px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
+  .kpi b { display:block; font-family:var(--serif); font-size:24px; font-variant-numeric:tabular-nums; }
+  .kpi em { display:block; font-style:normal; font-size:11.5px; color:var(--muted); }
+  .bar { display:flex; flex-direction:column; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .bar input[type=text] { flex:1 1 220px; min-width:0; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  .go { background:var(--amber); color:#1b1408; border:0; border-radius:8px; padding:7px 14px; font-weight:600; }
+  .go:disabled { opacity:.5; cursor:default; }
+  .ghost { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 11px; font-size:12px; color:var(--muted); }
+  a.ghost { text-decoration:none; display:inline-block; }
+  .ghost.on { color:var(--ink); border-color:var(--amber); }
+  .plat { font-size:12.5px; color:var(--muted); display:flex; gap:4px; align-items:center; }
+  .note { font-size:12.5px; color:var(--muted); }
+  .note.err { color:var(--rose); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .list { display:flex; flex-direction:column; gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  @media (max-width:760px) { .card { grid-template-columns:1fr; } }
+  .col { display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .name { font-family:var(--serif); font-size:18px; font-weight:600; word-break:break-word; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; }
+  .chip { font:10px var(--mono); border-radius:999px; padding:2px 7px; background:var(--surface); color:var(--muted); }
+  .chip.p { color:var(--amber); }
+  .chip.ok { background:var(--green-bg); color:var(--green); }
+  .chip.bad { background:var(--rose-bg); color:var(--rose); }
+  .reason, .desc { font-size:12.5px; color:var(--muted); word-break:break-word; }
+  .how { font-size:12.5px; border-left:3px solid var(--amber); padding:2px 0 2px 8px; }
+  .facts { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:12.5px; }
+  .facts dt { font:10px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--faint); padding-top:3px; }
+  .facts dd { margin:0; word-break:break-word; }
+  .pitch { background:var(--surface); border:1px dashed var(--line); border-radius:10px; padding:8px 10px; font-size:12.5px; }
+  .pitch b { font-family:var(--serif); font-size:15px; display:block; }
+  .pitch span { color:var(--muted); display:block; }
+  .label { font:10px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
+  textarea { width:100%; min-height:110px; resize:vertical; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; line-height:1.45; }
+  textarea.notes { min-height:54px; }
+  .bar select, .bar textarea, .bar input { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 12px; min-width:0; max-width:100%; }
+  .bar textarea { min-height:64px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
+  .grid label, .full { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); min-width:0; }
+  .grid input, .grid select, .full input, .full textarea { width:100%; color:var(--ink); }
+  fieldset { border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0; display:flex; flex-wrap:wrap; gap:4px 14px; }
+  legend { font-size:12px; color:var(--muted); padding:0 4px; }
+  h2 { font-family:var(--serif); font-size:20px; font-weight:600; margin:22px 0 8px; }
+  details { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  summary { cursor:pointer; }
+  .rank { font-family:var(--serif); font-size:22px; color:var(--amber); }
+  .warn { border-left:3px solid var(--rose); padding:2px 0 2px 8px; font-size:13px; }
+  input.handle { width:100%; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:7px 10px; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .gate { max-width:360px; margin:12vh auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  .gate form { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+  .gate input { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .empty { color:var(--muted); font-size:13px; padding:20px; text-align:center; background:var(--panel); border:1px dashed var(--line); border-radius:12px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="gate" id="gate" hidden>
+  <div class="eyebrow">FAM admin</div>
+  <h1>Ad clips</h1>
+  <p class="sub">Sign in with an admin account.</p>
+  <form id="loginForm" autocomplete="on">
+    <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button class="go" id="loginBtn" type="submit">Sign in</button>
+    <p class="note err" id="loginErr" hidden></p>
+    <p id="forgotLink" hidden style="margin:10px 0 0;font-size:13px;"><a href="/reset?next=/admin/ads" style="color:inherit;opacity:.75">Forgot password?</a></p>
+  </form>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <div class="eyebrow"><a href="/admin">FAM admin</a> · Ad clips</div>
+  <h1>Clips for FAM's ads</h1>
+  <p class="sub">Paste reels you found on Instagram or Facebook. Each one is checked by a person against
+    the exclusion list, filtered by its numbers, then scored and ranked. Nothing here downloads, renders
+    or posts anything, and a place on the shortlist is <b>not permission to use a clip</b>.</p>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="bar">
+    <div class="row">
+      <button class="go" id="runBtn">Make the shortlist</button>
+      <button class="ghost" id="againBtn" hidden>Ask the Judge again</button>
+      <button class="ghost" id="freshBtn" hidden>Drop it and start over</button>
+    </div>
+    <span class="note" id="runNote" role="status"></span>
+    <span class="note" id="judgeNote"></span>
+  </div>
+
+  <h2>Shortlist</h2>
+  <div id="short"></div>
+
+  <h2>Add a clip</h2>
+  <form class="bar" id="clipForm">
+    <label class="full">Link to the reel<input id="url" required maxlength="500" placeholder="https://www.instagram.com/reel/..."></label>
+    <label class="full">Its caption, pasted whole<textarea id="caption" required maxlength="5000"></textarea></label>
+    <label class="full">What happens in it (optional; do not name anyone)<input id="happens" maxlength="400"></label>
+    <div class="grid">
+      <label>For<select id="kind"><option value="attention">An attention ad</option></select></label>
+      <label>Creator's handle<input id="handle" maxlength="60" placeholder="@name"></label>
+      <label>Likes<input id="likes" maxlength="20" placeholder="12.5K"></label>
+      <label>Comments<input id="comments" maxlength="20"></label>
+      <label>Shares<input id="shares" maxlength="20" placeholder="2,300"></label>
+      <label>Posted<input id="posted" maxlength="20" placeholder="2026-12-30 or 2026-12"></label>
+    </div>
+    <label class="plat"><input type="checkbox" id="recreate"> Recreate only: never use the real clip</label>
+    <fieldset id="exclusions"><legend>Tick anything it is. Any tick keeps it out.</legend></fieldset>
+    <label class="plat"><input type="checkbox" id="watched" required> I watched it, and ticked everything on that list it is</label>
+    <div class="row"><button class="go" id="addBtn" type="submit">Add clip</button><span class="note" id="addNote" role="status"></span></div>
+  </form>
+
+  <details><summary>Paste a table, or add a problem</summary>
+    <div class="bar" style="border:0;padding:10px 0 0;margin:0">
+      <label class="full">Rows of: link | creator | likes / shares | posted | fits. Each is held until somebody watches it.<textarea id="table" maxlength="20000"></textarea></label>
+      <div class="row"><button class="ghost" id="tableBtn">Add the rows</button><span class="note" id="tableNote" role="status"></span></div>
+      <div class="row"><input type="text" id="problem" maxlength="60" placeholder="A problem FAM answers" aria-label="A problem FAM answers"><button class="ghost" id="problemBtn">Add problem</button><span class="note" id="problemNote" role="status"></span></div>
+    </div>
+  </details>
+
+  <h2>Every clip</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="list" id="list"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var tab = "held", data = null;
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function api(path, body) {
+    var headers = { "Accept": "application/json" };
+    if (body) headers["Content-Type"] = "application/json";
+    return fetch(path, { method: body ? "POST" : "GET", headers: headers, credentials: "same-origin",
+                         body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) {
+            var e = new Error(j.error || (typeof j.detail === "string" ? j.detail : "") || ("HTTP " + r.status));
+            e.status = r.status; throw e;
+          }
+          return j;
+        });
+      });
+  }
+  function kpi(label, value, note) {
+    return '<div class="kpi"><span>' + esc(label) + '</span><b>' + esc(value) + '</b>'
+      + (note ? '<em>' + esc(note) + '</em>' : '') + '</div>';
+  }
+  function say(id, text, bad) { $(id).className = "note" + (bad ? " err" : ""); $(id).textContent = text; }
+  // Only http(s) links are drawn.
+  function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
+  function many(n) { return n == null ? "not recorded" : Number(n).toLocaleString(); }
+  function clipOf(id) { return data.clips.filter(function (c) { return c.id === id; })[0]; }
+  function problemName(id) { return (data.problems.filter(function (p) { return p.id === id; })[0] || {}).name || id; }
+  function whoFor(c) { return c.kind === "problem" ? "Problem: " + problemName(c.problem) : "Attention"; }
+  function nameOf(c) {
+    var url = safeUrl(c.url), name = c.handle ? "@" + c.handle : c.id;
+    return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(name) + '</a>' : esc(name);
+  }
+  function facts(c) {
+    return '<dl class="facts"><dt>Likes</dt><dd>' + many(c.numbers.likes) + '</dd><dt>Comments</dt><dd>' + many(c.numbers.comments)
+      + '</dd><dt>Shares</dt><dd>' + many(c.numbers.shares) + '</dd><dt>Posted</dt><dd>' + esc(c.posted || "not recorded")
+      + '</dd><dt>Since first noted</dt><dd>' + (c.growth ? "likes " + (c.growth[0] >= 0 ? "+" : "") + c.growth[0] + "% in " + c.growth[1] + " days" : "one reading only") + '</dd></dl>';
+  }
+
+  function drawRun() {
+    var r = data.run, l = data.limits, count = {};
+    data.clips.forEach(function (c) { count[c.state] = (count[c.state] || 0) + 1; });
+    $("kpis").innerHTML = kpi("Ready", count.ready || 0) + kpi("To check", count.held || 0) + kpi("Excluded", count.excluded || 0)
+      + kpi("This run's tokens", r ? Number(r.tokens).toLocaleString() : 0, "of " + Number(l.tokens).toLocaleString())
+      + kpi("This run's time", r ? Math.ceil(r.seconds / 60) + " min" : "0 min", "of " + l.minutes);
+    var going = r && r.status === "running", held = r && ["stopped", "interrupted", "failed", "waiting"].indexOf(r.status) >= 0;
+    $("runBtn").disabled = !!(going || (r && r.status === "waiting"));
+    $("runBtn").textContent = held && r.status !== "waiting" ? "Carry on" : "Make the shortlist";
+    $("againBtn").hidden = !(r && r.status === "waiting");
+    $("freshBtn").hidden = !held;
+    if (going) say("runNote", "Running…");
+    else if (held) say("runNote", "Not finished: " + r.note, true);
+    else say("runNote", r ? "The last run finished." : "No run yet.");
+    $("judgeNote").textContent = data.judge.may_run ? "The Judge scores the clips; a person picks."
+      : "Ranked by numbers alone for now: " + data.judge.why_not + ".";
+  }
+
+  function shortCard(e, i) {
+    var c = clipOf(e.id);
+    if (!c) return "";
+    var ask = e.ask || [];
+    return '<div class="card"><div class="col"><div class="row"><span class="rank">' + (i + 1) + '</span><span class="name">' + nameOf(c) + '</span></div>'
+      + '<div class="chips"><span class="chip p">' + esc(whoFor(c)) + '</span>'
+      + '<span class="chip">' + (e.score == null ? "no score" : "score " + Math.round(e.score * 100)) + '</span>'
+      + (c.recreate_only ? '<span class="chip bad">recreate only</span>' : '') + '</div>'
+      + '<div class="reason">' + esc(e.reason) + '</div><div class="desc">' + esc((c.caption || "").slice(0, 240)) + '</div></div>'
+      + '<div class="col">' + (e.answers ? '<dl class="facts">' + Object.keys(data.questions).map(function (q) {
+          return '<dt title="' + esc(data.questions[q]) + '">' + esc(q.replace(/_/g, " ")) + '</dt><dd>' + esc(e.answers[q]) + (ask.indexOf(q) >= 0 ? ' <span class="note err">check this</span>' : '') + '</dd>';
+        }).join("") + '</dl>' : '') + facts(c)
+      + '<div class="acts"><button class="ghost" data-act="away" data-id="' + esc(c.id) + '">Put away</button></div></div></div>';
+  }
+  function drawShort() {
+    var s = data.shortlist, l = data.limits;
+    if (!s) { $("short").innerHTML = '<div class="empty">No shortlist yet. Add clips, then press Make the shortlist.</div>'; return; }
+    var out = s.judged ? "" : '<p class="warn">Ranked by numbers alone: ' + esc(s.why_not) + '. Nobody has judged whether these fit FAM.</p>';
+    out += '<p class="sub">Made ' + esc(new Date(s.at * 1000).toLocaleString()) + '.</p>';
+    [["attention", "Attention clips"], ["problem", "Problem clips"]].forEach(function (k) {
+      var rows = s[k[0]] || [], most = l[k[0]];
+      out += '<div class="label" style="margin:12px 0 6px">' + k[1] + ': ' + rows.length + ' of up to ' + most + '</div>'
+        + (rows.length ? '<div class="list">' + rows.map(shortCard).join("") + '</div>' : '<div class="empty">None. '
+          + (k[0] === "problem" ? 'A problem ad opens on a statistic when no clip fits.' : 'The list is never padded: add more clips.') + '</div>');
+    });
+    var gone = Object.keys(s.dropped || {}).filter(clipOf);
+    if (gone.length) out += '<details style="margin-top:12px"><summary>' + gone.length + ' left out, and why</summary><dl class="facts" style="margin-top:8px">'
+      + gone.map(function (id) { return '<dt>' + nameOf(clipOf(id)) + '</dt><dd>' + esc(s.dropped[id]) + '</dd>'; }).join("") + '</dl></details>';
+    $("short").innerHTML = out;
+  }
+
+  function boxes(chosen) {
+    return Object.keys(data.exclusions).map(function (k) {
+      return '<label class="plat"><input type="checkbox" value="' + esc(k) + '"' + (chosen.indexOf(k) >= 0 ? " checked" : "") + '> ' + esc(data.exclusions[k]) + '</label>';
+    }).join("");
+  }
+  function clipCard(c) {
+    var chip = { ready: "ok", held: "", excluded: "bad", retired: "" }[c.state];
+    return '<div class="card" data-card="' + esc(c.id) + '"><div class="col"><div class="name">' + nameOf(c) + '</div>'
+      + '<div class="chips"><span class="chip p">' + esc(whoFor(c)) + '</span><span class="chip ' + chip + '">' + esc({ ready: "ready", held: "to check", excluded: "excluded", retired: "put away" }[c.state]) + '</span>'
+      + (c.recreate_only ? '<span class="chip bad">recreate only</span>' : '') + '</div>'
+      + '<div class="reason">' + esc(c.why || c.too_small || "Will be scored in the next run.") + '</div>'
+      + '<div class="desc">' + esc((c.caption || "").slice(0, 400)) + '</div>' + facts(c) + '</div><div class="col">'
+      + (c.caption ? '' : '<label class="full">Its caption (write "none" if it has none)<textarea class="notes" data-caption></textarea></label>')
+      + '<fieldset><legend>Watch it, then tick anything it is</legend>' + boxes(c.exclusions.length ? c.exclusions : c.suggests) + '</fieldset>'
+      + (c.checked_by ? '<span class="note">Last checked by ' + esc(c.checked_by) + '.</span>' : '')
+      + '<div class="acts"><button class="go" data-act="check" data-id="' + esc(c.id) + '">I watched it: save</button>'
+      + (c.state === "retired" ? '<button class="ghost" data-act="back" data-id="' + esc(c.id) + '">Bring back</button>'
+         : '<button class="ghost" data-act="away" data-id="' + esc(c.id) + '">Put away</button>') + '</div></div></div>';
+  }
+  function drawList() {
+    $("tabs").innerHTML = [["held", "To check"], ["ready", "Ready"], ["excluded", "Excluded"], ["retired", "Put away"]].map(function (t) {
+      return '<button class="ghost' + (tab === t[0] ? " on" : "") + '" data-tab="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>';
+    }).join("");
+    var rows = data.clips.filter(function (c) { return c.state === tab; });
+    $("list").innerHTML = rows.length ? rows.map(clipCard).join("") : '<div class="empty">Nothing here.</div>';
+  }
+  function drawForm() {
+    var was = $("kind").value;
+    $("kind").innerHTML = '<option value="attention">An attention ad</option>' + data.problems.map(function (p) {
+      return '<option value="p:' + esc(p.id) + '">A problem ad: ' + esc(p.name) + '</option>'; }).join("");
+    if (was) $("kind").value = was;
+    if (!$("exclusions").querySelector("input")) $("exclusions").insertAdjacentHTML("beforeend", boxes([]));
+  }
+
+  // `quiet` is the timer's: it never redraws a list somebody is filling in.
+  function load(quiet) {
+    return api("/api/admin/ads").then(function (d) {
+      data = d;
+      $("gate").hidden = true; $("app").hidden = false;
+      drawRun(); drawShort();
+      if (!quiet) { drawForm(); drawList(); }
+    }).catch(function (e) {
+      if (e.status === 404 || e.status === 401) { $("app").hidden = true; $("gate").hidden = false; }
+    });
+  }
+  function ticked(box) {
+    return Array.prototype.slice.call(box.querySelectorAll("fieldset input:checked")).map(function (i) { return i.value; });
+  }
+
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (!b) return;
+    if (b.dataset.tab) { tab = b.dataset.tab; drawList(); return; }
+    if (!b.dataset.act) return;
+    var body = { id: b.dataset.id, act: b.dataset.act }, box = b.closest("[data-card]");
+    if (body.act === "check") {
+      body.exclusions = ticked(box);
+      var cap = box.querySelector("[data-caption]");
+      if (cap) body.caption = cap.value;
+    }
+    b.disabled = true;
+    api("/api/admin/ads/check", body).then(function () { return load(); })
+      .catch(function (e) { alert(e.message); b.disabled = false; });
+  });
+  $("clipForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var kind = $("kind").value, body = {
+      kind: kind === "attention" ? kind : "problem", problem: kind === "attention" ? "" : kind.slice(2),
+      watched: $("watched").checked, recreate_only: $("recreate").checked, exclusions: ticked($("clipForm")) };
+    ["url", "caption", "happens", "handle", "likes", "comments", "shares", "posted"].forEach(function (k) { body[k] = $(k).value.trim(); });
+    $("addBtn").disabled = true;
+    api("/api/admin/ads/clip", body).then(function (r) {
+      var s = data && r.clip;
+      $("clipForm").reset();
+      return load().then(function () {
+        var c = clipOf(s.id);
+        say("addNote", c.state === "ready" ? "Added. " + (c.too_small || "It is ready to score.") : "Saved, but " + ({ held: "held: ", excluded: "excluded: " }[c.state] || "not offered: ") + c.why, c.state !== "ready");
+      });
+    }).catch(function (e) { say("addNote", e.message, true); }).then(function () { $("addBtn").disabled = false; });
+  });
+  $("tableBtn").addEventListener("click", function () {
+    $("tableBtn").disabled = true;
+    api("/api/admin/ads/table", { text: $("table").value }).then(function (r) {
+      say("tableNote", r.added.length + " added to To check." + (r.refused.length ? " Not added: " + r.refused.join(" ") : ""), r.refused.length || !r.added.length);
+      if (r.added.length) { $("table").value = ""; tab = "held"; }
+      return load();
+    }).catch(function (e) { say("tableNote", e.message, true); }).then(function () { $("tableBtn").disabled = false; });
+  });
+  $("problemBtn").addEventListener("click", function () {
+    api("/api/admin/ads/problem", { name: $("problem").value.trim() }).then(function () {
+      $("problem").value = ""; say("problemNote", "Added."); return load();
+    }).catch(function (e) { say("problemNote", e.message, true); });
+  });
+  function run(body) {
+    $("runBtn").disabled = true;
+    api("/api/admin/ads/run", body).then(function () { say("runNote", "Running…"); return load(true); })
+      .catch(function (e) { say("runNote", e.message, true); $("runBtn").disabled = false; });
+  }
+  $("runBtn").addEventListener("click", function () { run({}); });
+  $("againBtn").addEventListener("click", function () { run({ ask_again: true }); });
+  $("freshBtn").addEventListener("click", function () { run({ fresh: true }); });
+
+  fetch("/api/auth/reset", { credentials: "same-origin" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { $("forgotLink").hidden = !(d && d.available); })
+    .catch(function () {});
+  $("loginForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("loginErr").hidden = true; $("loginBtn").disabled = true;
+    api("/api/admin/login", { email: $("email").value.trim(), password: $("password").value })
+      .then(load)
+      .catch(function (e) { $("loginErr").textContent = e.message; $("loginErr").hidden = false; })
+      .then(function () { $("loginBtn").disabled = false; });
+  });
+
+  load();
+  setInterval(function () { if (!document.hidden && data) load(true); }, 8000);
+})();
+</script>
+<!-- Keith's alerts on every admin page (§489). -->
+<script src="/admin/keith-alerts.js" defer></script>
+</body>
+</html>
