@@ -2751,6 +2751,15 @@ class Settings:
     write_for_ear: bool = field(
         default_factory=lambda: os.environ.get("WRITE_FOR_EAR", "1")
         not in ("0", "false", "False", ""))
+    # How an episode opens and lands (§1007, `frame_rules.py`): the lede a
+    # promise in 30 words, the close two sentences that pay it off, shown by
+    # `examples/frame/` and counted by the one contract. Laid over
+    # `WRITE_FOR_EAR`, and nothing without it. **Off until the owner has
+    # compared the two** (`tools/length_eval.py --arms frame`). 0: the
+    # prompts, limits and checks byte for byte.
+    story_frame: bool = field(
+        default_factory=lambda: os.environ.get("STORY_FRAME", "0")
+        not in ("0", "false", "False", ""))
     # How many sentences the voice gets at a time (§975, Packet 2). Pitch and
     # pace carry from one sentence to the next only inside one call, so every
     # boundary between calls is a seam. `sentence` is how it has always been:

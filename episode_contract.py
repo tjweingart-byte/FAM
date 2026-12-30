@@ -27,7 +27,8 @@ import episode_length as L
 CODES = ("frame_sentences", "frame_words", "body_room", "paragraph_sentences",
          "lede_lost", "close_lost", "repeat", "long_sentence",
          "unterminated_end", "close_question", "recap", "residue")
-#: With `WRITE_FOR_EAR` on, `ear_rules.CODES` follow these (§980).
+#: With `WRITE_FOR_EAR` on, `ear_rules.CODES` follow these (§980), and with
+#: `STORY_FRAME` on, `frame_rules.CODES` after them (§1007).
 
 #: A recap or a summary at the end ([speak-from-inside]); the same words
 #: `episode_quality` has always counted.
@@ -150,9 +151,9 @@ def _check(script: Script, kind: str) -> list:
         found.append(Violation(
             "close_lost", "The close was not spoken: it was missing, past its "
                           "limits, or a fact check removed it. Write a close of "
-                          "one or two sentences that gives no score or figure "
+                          f"{_close_count(kind)} that gives no score or figure "
                           "the material does not state."))
-    for sentence in repeats(script)[:4]:
+    for sentence in repeats(script, kind)[:4]:
         found.append(Violation(
             "repeat", f'This sentence retells what was already said; cut it '
                       f'or say something new: "{sentence[:120]}"', sentence))
@@ -169,17 +170,41 @@ def _check(script: Script, kind: str) -> list:
         # Rhythm, figures and marks for the voice (§980), counted here so
         # every surface counts them the same way.
         found.extend(Violation(*broken) for broken in ear_rules.check(script))
+    import frame_rules
+
+    if frame_rules.on():
+        # How it opens and lands (§1007), counted here for the same reason.
+        found.extend(Violation(*broken) for broken in frame_rules.check(script, kind))
     return found
 
 
-def repeats(script: Script) -> list:
+def _close_count(kind: str) -> str:
+    import frame_rules
+
+    return ("two sentences" if frame_rules.on() and frame_rules.applies_to(kind)
+            else "one or two sentences")
+
+
+def repeats(script: Script, kind: str = "search") -> list:
     """Body and close sentences that retell the lede, the nut graf or an
-    earlier sentence (§882's measure)."""
+    earlier sentence (§882's measure).
+
+    A close that pays off its lede (§1007) is made of the story's own words, so
+    it is held against one sentence at a time: saying one of them again is a
+    recap, picking up the subject is not."""
+    import frame_rules
     import structured_script
 
-    return structured_script.repeats_in(
-        [" ".join(script.part("lede")), " ".join(script.part("nut_graf"))],
-        [" ".join(p) for p in script.body] + [" ".join(script.part("close"))])
+    frame = [" ".join(script.part("lede")), " ".join(script.part("nut_graf"))]
+    body = [" ".join(p) for p in script.body]
+    close = script.part("close")
+    if not (frame_rules.on() and frame_rules.applies_to(kind)):
+        return structured_script.repeats_in(frame, body + [" ".join(close)])
+    before = script.part("lede") + script.part("nut_graf") + [
+        s for p in script.body for s in p]
+    return structured_script.repeats_in(frame, body) + [
+        s for s in close
+        if any(structured_script.repeats_in([one], [s]) for one in before)]
 
 
 def long_sentences(script: Script, limit: int) -> list:
