@@ -240,6 +240,12 @@
      (`rule:no-filler`): it is the rest of the same piece, from the same
      material, and nothing plays until it is written.
 <!-- rule:structured-scripts -->
+> **Current (PROBLEMS.md §1005):** a tile written by two calls (the tandem's
+> hand-over, §456) has two objects: the reader starts the second from its
+> beginning with what was said still counted (`new_call`), and the second call is
+> told which parts were heard. A piece of the script's JSON is never speech
+> (`leaks_structure`): refused by the last gate, the episode not kept, and kept
+> ones that hold it retired at boot.
 > **Current (PROBLEMS.md §980):** `WRITE_FOR_EAR` (on since §981) lays `structure_for_ear`
 > over `structure`: the same words in each part and the same cap, in more and
 > shorter sentences (24 words at most), because a sentence past its part's
