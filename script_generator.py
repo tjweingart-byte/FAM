@@ -3596,7 +3596,6 @@ class _ScriptReader:
         self.shared = _names_are_shared(plan)
         # A structured script's JSON, turned into the text read below, with
         # its sentence limits and word cap held (§882). None: plain text.
-
         self.structured = structured_script.new_stream(plan)
         # A plain-text writer that answers with the JSON object anyway - the
         # continuation is asked under the structured prompt - is read as one,

@@ -92,9 +92,11 @@ _OBJECT_MAY_OPEN = re.compile(r'^\{\s*(?:"[A-Za-z_ \-]{0,31}(?:"\s*)?)?$')
 #: Fields no paragraph object has: met inside one, the answer began again.
 _ONLY_TOP = frozenset(("angle", "lede", "nut_graf", "body_points"))
 #: What only the script's own structure holds, never a sentence (§1005): a
-#: brace, a quoted name with its colon and value, or a planning field's name.
-_LEAK = re.compile(r'[{}]|"\s*:\s*["\[]|"\s*,\s*"[a-z_]+"?\s*:'
-                   r'|"(?:angle|lede|nut_graf|body_points)\b')
+#: brace, a field named where a field is named - first, or after a comma, with
+#: its value opening - or a name only the script uses. A quotation is none of
+#: these: `its "angle on the war"` and `"a mess": "never again," she said` are
+#: speech, and a kept episode that says them is not retired.
+_LEAK = re.compile(r'[{}]|(?:^|,)\s*"[a-z_]+"\s*:\s*["\[]|\b(?:nut_graf|body_points)\b')
 
 
 def leaks_structure(text: str) -> bool:

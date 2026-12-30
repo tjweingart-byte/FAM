@@ -59971,17 +59971,22 @@ gate in front of the voice (§921) knew tags and markers, not JSON.
    continuation is asked under the structured prompt and told "no JSON"; had it
    answered in JSON, all of it would have been read aloud.
 5. *The last gate* (`speakable_sentence`, `leaks_structure`): a sentence with a
-   brace, a quoted name with its value or a planning field's name is not said,
-   not captioned, and is an error on `/admin`. That episode is not kept.
+   brace, a field named where fields are named with its value opening, or a name
+   only the script uses (`nut_graf`) is not said, not captioned, and is an error
+   on `/admin`. That episode is not kept. A quotation is none of these: the first
+   version also caught `its "angle on the war"` and `"a mess": "never again,"`,
+   and would have retired good episodes that say so (found on the second look).
 6. *Episodes already kept* (`cache.retire_leaked`, at boot): every kept script
    that says a piece of its JSON goes to its archive key, as "Retire an episode"
    does, so the next tap writes it again; a listener's history still replays what
-   they heard. How many is a notice on `/admin`.
+   they heard. How many is a notice on `/admin`. Two servers reaching one episode
+   at once: the second now finds it gone and touches nothing; it would have
+   deleted the audio the first had just moved (`_archive`, older than this).
 
 Both formats: `STRUCTURED_FORMAT=tags` had the same fault at the hand-over.
 
-Tests: `tests/test_script_json_leak_1005.py` - 45 of its 47 fail on the code
-before; the hand-over at twelve places, and one answer cut at every character
+Tests: `tests/test_script_json_leak_1005.py` - all but two of its first 47 fail
+on the code before; the hand-over at twelve places, and one answer cut at every character
 with a second following.
 
 **Not verified here.** No Anthropic key: the second call's new instruction has

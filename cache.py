@@ -2216,9 +2216,11 @@ class SqliteScriptCache:
                  "vector": "NULL", "ttl": "0", "hits": "0",
                  "origin": f"'{ARCHIVE_ORIGIN}'"}
         picks = ", ".join(fixed.get(c, c) for c in columns)
-        conn.execute(
+        copied = conn.execute(
             f"INSERT OR REPLACE INTO scripts ({', '.join(columns)})"
             f" SELECT {picks} FROM scripts WHERE key = ?", (target, key))
+        if copied.rowcount == 0:
+            return ""                 # another server moved it, audio and all
         self._forget_audio("key = ?", (target,))
         conn.execute("UPDATE episode_audio SET key = ? WHERE key = ?", (target, key))
         return target
@@ -2237,6 +2239,8 @@ class SqliteScriptCache:
             if not row:
                 return ""
             target = self._archive(key, float(row[0] or row[1] or 0.0))
+            if not target:
+                return ""             # moved by another server since the read
             conn.execute("DELETE FROM scripts WHERE key = ?", (key,))
             conn.commit()
             return target

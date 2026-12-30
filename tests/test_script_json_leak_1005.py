@@ -212,7 +212,11 @@ def test_plain_text_passes_untouched():
 LEAKS = ('This de{"angle.', '{"angle.', 'Two titles., "nut_graf.',
          'It ended so.", "close": "The trade is filed.')
 FINE = ('He said "no": the deal was "a mess".', 'The word "close" was used twice.',
-        'What an angle: "never again," she said.')
+        'What an angle: "never again," she said.',
+        'He called it "a mess": "never again," she said.',
+        'She praised its "angle on the war" twice.', 'They buried the "lede".',
+        'The vote was "close": "we lost by one," he said.',
+        'He said "no", "never": both were lies.')
 
 
 def test_the_gate_refuses_every_piece_of_json():
@@ -244,6 +248,19 @@ def test_kept_episodes_that_leaked_are_retired_once(store, tmp_path):
     # A listener's history still replays what they heard.
     assert kept.resolve_episode(heard)
     assert kept.retire_leaked() == 0
+
+
+def test_two_servers_retiring_one_episode_keep_its_audio(tmp_path):
+    """The second to reach it finds the row gone and touches nothing."""
+    kept = cache_mod.SqliteScriptCache(str(tmp_path / "scripts.db"))
+    key = "a" * 64
+    kept.put(key, [LEDE, LEAKS[0]], 3600, query="davis trade")
+    sourced = kept.sourced_at(key)
+    kept.put_audio(key, "v", 24000, b"\0\0" * 2400, [LEDE], [0.0])
+    target = kept.retire(key)
+    assert target and kept.has_audio(target, "v", 24000)
+    assert kept._archive(key, sourced) == ""
+    assert kept.has_audio(target, "v", 24000)
 
 
 def test_the_sweep_runs_at_boot():
