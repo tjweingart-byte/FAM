@@ -996,3 +996,4 @@ and `limit` = Lines.
 | 59834 | 27 | 1003. An episode left part way in Explore is in Recently listened (2026-12-25) |
 | 59861 | 62 | 1004. iOS build 31: the audit of Main since build 30 (2026-12-25) |
 | 59923 | 76 | 1005. A scrap of JSON was spoken: "This de{"angle." (2026-12-30) |
+| 59999 | 34 | 1006. The voices worth adopting, looked at one by one (2026-12-30) |
