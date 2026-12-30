@@ -115,6 +115,7 @@ ENV CACHE_PATH=/data/scripts.db \
     HOUSEKEEPER_DB=/data/housekeeper.db \
     DEMOGRAPHICS_DB=/data/demographics.db \
     COMMUNITIES_DB=/data/communities.db \
+    ADS_DB=/data/ads.db \
     LOCAL_NEWS_DB=/data/local_news.db \
     GDELT_EXPORT_DB=/data/gdelt_export.db \
     STORY_POOL_DB=/data/story_pool.db \

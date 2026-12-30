@@ -42,9 +42,13 @@ AGENTS: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
 #: with `docs/agent_rules/MANIFEST.pending.json`, because an unsigned book in
 #: the signed folder would hold every agent. Until it moves into `AGENTS`, in
 #: the commit that brings its signed book, `agents/models.py` refuses its
-#: calls (not an agent) and its work runs in code, as it did before. None
-#: waits now: Egan was signed in §583, Hermione in §708.
-PROPOSED: dict[str, tuple[str, str, str, tuple[str, ...]]] = {}
+#: calls (not an agent) and its work runs in code, as it did before.
+#: Egan was signed in §583, Hermione in §708. The Judge (§1006) waits now.
+PROPOSED: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
+    # The Judge (§1006, `ad_judge.py`): scores the clips FAM's ads could open
+    # on, for /admin/ads.
+    "ad_judge": ("Judge", "judge.md", "ad_judge_agent", ("ad_judge_model",)),
+}
 
 #: The rule book every agent also follows.
 EVERY_AGENT = "every-agent.md"

@@ -146,6 +146,7 @@ the stores the code declares).
 | **pipeline_errors.db** (`PIPELINE_ERRORS_DB`, §269) | `pipeline_errors.py`; `incidents.py` (§488) | `errors`, `steps`, `refusals`; Keith's `incidents` (one row per cause, kept 90 days after closing), `incident_fixes` (the fix report, §490: every fix and every "would", kept 90 days) and `incident_emails` | No `user_id`; holds the typed question | 14 days (`KEEP_DAYS`) | n/a · kept |
 | **episode_quality.db** (`EPISODE_QUALITY_DB`, §309) | `episode_quality.py` (`QualityStore`) | `episodes`, `listens`, `labels` | `listens` only (the account that listened); `episodes` holds the typed question | 60 days (`QUALITY_KEEP_DAYS`, §763; was 180); the evidence text until graded, at most 14 days (`QUALITY_EVIDENCE_DAYS`) | `listens` erased · **Wiped** |
 | **communities.db** (`COMMUNITIES_DB`, §579) | `communities.py` (`Store`) | `leads`, `runs` | No listener; holds public community pages, a contact a community publishes, and the admin's notes | Untouched leads 30 days (`KEEP_DAYS`); a lead a person moved is kept; runs 30 days | n/a · kept |
+| **ads.db** (`ADS_DB`, §1006) | `ad_store.py` (`Store`) | `clips`, `readings`, `problems`, `runs` | No listener; holds public reels' links and captions, the handle that posted each, and which admin checked it | Clips until a person puts them away (kept, never offered again); runs 90 days (`KEEP_RUNS_DAYS`) | n/a · kept |
 | **thumbnails.db** (`THUMBNAILS_DB`) | `thumbnails.py`, `team_logos.py` | `thumbnails`, `spend`, `runs`, `team_logos` (§816) | No, shared | One picture per tree node, plus extras for the most searched subjects (§778) and a person's own (§813); the bytes are in R2 with a bucket (§330) | n/a · kept |
 | **local_news.db** (`LOCAL_NEWS_DB`) | `local_news.py`, `places.py`, `weather.py` | `outlets`, `items`, `demand`, `excluded`, `places`, `place_suggestions`, `weather` | No (no `user_id`) | Items pruned daily past 30 days (`LOCAL_NEWS_KEEP_DAYS`, never below the 14-day window; each outlet keeps its newest 200, §208); demand 30 days | n/a · kept |
 | **gdelt_export.db** (`GDELT_EXPORT_DB`, §211) | `gdelt.py` (`ExportStore`) | `files`, `articles`, `theme_counts`, `domains`, `meta` | No, shared | 24 hours of GDELT's 15-minute export files (`GDELT_EXPORT_KEEP_HOURS`), ≤ 1,500 articles per file. **Always a file**, on the web machine, even with Postgres (§763) | n/a · kept |
@@ -481,6 +482,16 @@ many searches it spent, counted as each is made (§582), which is how the
 daily ceiling is counted. No
 listener's data; untouched leads pruned after 30 days. Read only by
 `/admin/groups`. (Replaced `x_threads.db`, §321, removed in §579.)
+
+**ads.db** (`ad_store.Store`, §1006): `/admin/ads`. `clips`, one row per public
+Instagram or Facebook reel a person pasted: its link, caption, the handle that
+posted it, the month or day it was posted, what a person says happens in it,
+which exclusions it is and which admin checked it (their email). `readings`, its
+likes, comments and shares each time somebody noted them; empty means not
+recorded, never 0. `problems`, the problems FAM's ads answer. `runs`, each run's
+saved state, time and tokens, kept 90 days. No video is ever fetched or kept,
+phone numbers and email addresses are taken out of the text, and **the handle is
+never sent to a model**. No listener's data. Read only by `/admin/ads`.
 
 **episode_quality.db** (`episode_quality.QualityStore`, §309): how well each
 written episode was written. `episodes`, one row per episode cached anywhere

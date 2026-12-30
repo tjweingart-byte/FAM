@@ -607,6 +607,7 @@ With no admin configured they answer 404.
 | `/admin/episode-logos` | Team logos from TheSportsDB, to approve, reject or block (§819, §842, §846) |
 | `/admin/push` | Big stories the detector found, and the one button that sends one to everybody (§562) |
 | `/admin/groups` | Community outreach (`community-outreach`) |
+| `/admin/ads` | Clips for FAM's ads (`ad-agent`) |
 | `/admin/signup` | Every step of joining and signing in, on the real pages (§722) |
 | `/admin/ambassadors` | Ambassador codes (`ambassadors`, §648) |
 | `/admin/demo` | The table demo: three topics typed, a dummy account, `/demo` (§847, §851) |

@@ -1014,6 +1014,13 @@ docstring; `grep -n '"<path>"' app.py` finds the handler.
 | POST | `/api/admin/groups/send` | Send one community to Egan (§581): looked up through its platform's API or the web, its public way to the admins worked out, judged and drafted for. (admin) |
 | POST | `/api/admin/groups/listen` | The card's kept episode as a share link FAM owns, to hear before it goes in a message: nobody vouches for audio they have not heard. (admin) |
 | GET | `/api/admin/share/{share_id}/clip.mp4` | A shared episode's opening as a captioned video to post natively (`clip.py`, §623): 15-30 seconds of its kept audio, the words on screen. (admin) |
+| GET | `/admin/ads` | The ad agent's page (§1006). |
+| GET | `/api/admin/ads` | Every clip and what holds it, the last run, and its shortlist. (admin) |
+| POST | `/api/admin/ads/clip` | Keep one clip a person pasted, or a new reading of one. (admin) |
+| POST | `/api/admin/ads/table` | Keep a pasted table of clips, each held until somebody watches it. (admin) |
+| POST | `/api/admin/ads/check` | A person's answer about one clip: which exclusions it is, or none; or put it away. (admin) |
+| POST | `/api/admin/ads/problem` | Add a problem to the bank. (admin) |
+| POST | `/api/admin/ads/run` | Start a run, or carry on the unfinished one, inside its hour and its token ceiling. (admin) |
 | POST | `/api/admin/groups/move` | Move a lead along: contacted, replied, invited, joined or passed. (admin) |
 | GET | `/admin/waitlist` | The waitlist admin page (`admin_ui/waitlist.html`). |
 | GET | `/admin/signup` | The sign-up walkthrough (§722, `signup_walkthrough.py`): every step of joining and signing in, on the real pages, one click apart. |
@@ -1061,7 +1068,7 @@ deployment does not advertise them. Admins are named by
 | **`/admin/episode-logos`** (§819-§846) | TheSportsDB's badges matched to FAM's teams and leagues: approve, reject, block, assign; Approve all per league. |
 | **Categories** (`/api/admin/categories*`, §503, §585, §779, §826-§834) | The tree, the owner's edits, the gate, candidates waiting for the owner's say, the health checks, the migration to the reviewed tree and the owner's additions. |
 | **Pronunciations and the voice** | Hear a name, a sentence, variants, capitals; hard words; Wikipedia's readings; a reviewer's CSV in and out (§325, §549, §707); "How much feeling" (`/api/admin/voice/expression`, §790; every voice now reads at 0.7 / 0.35, §854): one passage in one voice at one setting. |
-| **`/admin/quality`**, **`/admin/groups`**, **`/admin/signup`**, **`/admin/ambassadors`** | Episode quality (§309); community outreach (§579-§624); the sign-up walkthrough (§722); ambassador codes. |
+| **`/admin/quality`**, **`/admin/groups`**, **`/admin/ads`**, **`/admin/signup`**, **`/admin/ambassadors`** | Episode quality (§309); community outreach (§579-§624); clips for FAM's ads (§1006); the sign-up walkthrough (§722); ambassador codes. |
 | **Requests and memory** | `/api/admin/requests` (route timings, slow requests, launch reports, the database's waits, §782); `/api/admin/memory` (§331); Keith's incidents and fixes (`/api/admin/incidents`, `/api/admin/fixes`). |
 | **Usage** | `GET /api/usage` (or `python tools/usage_report.py`): the per-listener ledger. |
 | **Episodes** | `/api/admin/episodes*` and `tools/replay_episodes.py`: move kept episodes from production to staging. |

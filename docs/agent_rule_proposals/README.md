@@ -7,7 +7,23 @@ file, until the owner signs it. Nothing reads this folder at run time.
 
 ## Waiting now
 
-Nothing. Manifest version 11 - `mclovin.md` v4, one read of a finished script
+**`judge.md`, a new agent's (manifest version 12, PROBLEMS.md §1006).** The
+Judge answers seven questions, in words, about each clip an ad could open on
+(`/admin/ads`, `ad_judge.py`). It never learns who made a clip, never gives a
+figure and never says a clip may be used. "Judge" is its working name: the
+owner may give it another, which changes the title line and so the
+fingerprint. `docs/agent_rules/MANIFEST.pending.json` is version 11 with
+`judge.md` added and nothing else changed.
+
+To activate it: sign as below, uploading `judge.md`, `MANIFEST.json` and
+`MANIFEST.json.sig` to `docs/agent_rules/`. The session then verifies it,
+moves `ad_judge` from `PROPOSED` into `agents.names.AGENTS` and
+`agents.roster.ROSTER`, adds its tab to `docs/FAM_AGENTS.md` and its row to
+`docs/agent_rules/README.md`, and deletes the proposal and the pending
+manifest. It stays off until `AGENTS=1` and `AD_JUDGE_AGENT=1`. Until then
+the page ranks clips by their numbers alone, and says so.
+
+Before that: manifest version 11 - `mclovin.md` v4, one read of a finished script
 ahead of the tap only (§990) - was signed on 2026-12-23 with
 `tools/sign_rulebooks.py` and uploaded with the book; the session verified it
 and deleted the proposal (§991). The files came down with one `curl` of the

@@ -1,7 +1,5 @@
 # FAM - working context
 
-Read before making changes.
-
 ## How this file works
 
 The **core**: every rule in a line or two, loaded every session.
@@ -13,8 +11,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   or narrowing one. A summary is not permission to re-derive a rule.
 - **Adding or changing a rule:** reasoning in a `docs/claude/` file under a
   new `<!-- rule:ID -->` marker, one line here citing `[ID]`.
-  `tests/test_claude_md.py` checks IDs and budget; history goes in
-  `PROBLEMS.md`.
+  `tests/test_claude_md.py` checks IDs and budget.
 - **History:** `PROBLEMS_INDEX.md` lists each PROBLEMS.md section and line
   (`tools/problems_index.py`; tested). Read by offset.
 - "CLAUDE.md" cited elsewhere means this core plus `docs/claude/`.
@@ -469,6 +466,7 @@ Accounts, tiers, sharing
   picture own or cover, Facebook wide, post photo, clip. [share-link] [link-picture] [post-photo] [post-clip]
 - **Playlist link** (`/m/`), admin-shared: live if member, else plays. [playlist-link]
 - FAM never posts; link per group. [no-social-posting] [community-outreach] [post-kit]
+- **Ad agent** (`/admin/ads`): an hour, a token ceiling; a person's exclusions before any score. [ad-agent]
 - **App review**: Report everywhere, block both ways (`moderation.py`, `/admin`);
   a listener's words reach Anthropic only after a yes (`consent.py`); photos checked; Terms ticked at sign-up. [app-review-safety]
 - **Authorship is provenance, never identity**: `PodcastPipeline.author`, never
@@ -543,7 +541,7 @@ Operations and honesty
 
 Every change ends the same way, without being asked [ship-loop]:
 
-1. `./dev.sh check` - all of it, every time.
+1. `./dev.sh check` - all of it.
 2. Rebuild and **republish the preview to the same URL**:
   `https://claude.ai/code/artifact/c8bd86aa-e61e-4262-a1c8-b9c8d8d6645e`.
   It serves `preview/fam-live-artifact.html` (`python preview/build_live_preview.py`),
@@ -563,7 +561,7 @@ Every change ends the same way, without being asked [ship-loop]:
 ## Picking up a session (`workflow.md`)
 
 - Push to the session's branch; no PR unasked [branch-no-pr]
-- Reading order: `workflow.md`; history: `PROBLEMS_INDEX.md`. [reading-order]
+- Reading order: `workflow.md`. [reading-order]
 - Setup: `pip install -r requirements.txt playwright`. [setup-deps]
 - Run `./dev.sh check` first; it ends `all checks passed` twice, smoke
   count from `grep -c '^        check(' tools/smoke_preview.py`. [baseline-check-counts]

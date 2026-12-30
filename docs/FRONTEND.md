@@ -1221,6 +1221,7 @@ configured.
 | `/admin/signup` | `admin_ui/signup.html` (+ `signup_frame.js`) | Every sign-up step on the real pages (§722) |
 | `/admin/push` | `admin_ui/push.html` | Big stories and the one send-to-everybody button (§562) |
 | `/admin/groups` | `admin_ui/groups.html` | Community outreach |
+| `/admin/ads` | `admin_ui/ads.html` | Clips for FAM's ads: paste, check, shortlist (§1006) |
 | `/admin/ambassadors` | `admin_ui/ambassadors.html` | Ambassador codes (§648) |
 | `/admin/demo` | `admin_ui/demo.html` | Start a table demo at `/demo` (§847) |
 
