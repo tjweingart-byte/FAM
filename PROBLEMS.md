@@ -60059,3 +60059,38 @@ book is unsigned - so whether its answers agree with the team's eye is unknown, 
 so are a real call's tokens, cost and time. That needs one real week of clips. Names
 of people in a caption that do not match the creator's handle still reach the Judge:
 a caption's capitals are too often plain words to take them all out.
+
+## 1007. The voices worth adopting, looked at one by one (2026-12-30)
+
+The owner, with a table of the Speech Arena: "What were the results of the bakeoff
+and what options are best. Please do a full investigation of the feasibility of each
+one, the pricing, and how the quality would actually translate."
+
+**The bake-off has no winner.** It measured Mistral and Fish on their own; FAM's
+voice was never recorded in it and no panel has listened, so the plan's rule
+recommends nothing. What it and §997's 89 recordings measured: both read every name
+and figure right as normally read; both keep ahead of a listener. Told to be more
+expressive, Mistral slurred one ending of six; Fish none.
+
+**Found.** The table is in `docs/audio/BAKEOFF.md`.
+
+- The board moved: Qwen-Audio-4-TTS came out the same day and leads at 1370. The first
+  five are within 30 points, a preference of 54 to 46 at most, so terms, accents and
+  steadiness decide between them and rank does not.
+- `cost_model.py` had two prices wrong: Speechify is $10-15 a million, not $6.58; and
+  Drama 3 is now $50. Corrected, with four voices added.
+- At about 900 new episodes a month Fish is about $19 and Voxtral $16, against $420
+  for the always-on card. The card is cheaper from about 20,000 episodes a month.
+- Fish's free model had slowed to below playing speed; the paid one had not. Five
+  paid requests, $0.06.
+- After FAM's finish, loudness still wanders 1.8 dB between an episode's thirds in
+  Mistral's voices (middle of nine) and 0.6 in Fish's.
+- One real FAM episode, the front door's sample, in the same measure: 37 pauses a
+  minute, middle 0.28 s, against 24-26 of about 0.5 s; pitch range 10 semitones
+  against about 13. One episode, one voice: a hint, not a finding. It was voiced
+  before §1002 (a thought at a time) was deployed. It also says
+  "Roughly angle," - §1005's fault, still live until its fix is deployed.
+
+**Not verified:** how any of it sounds beside FAM's voice; any provider's terms where
+only an extract could be read; whether the five cloned voices may be given to anybody
+else (D2); Qwen on political news; Ming or VoxCPM2 on a card.
