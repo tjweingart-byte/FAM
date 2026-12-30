@@ -1558,6 +1558,20 @@ class Settings:
     # The pitches and the first message are Egan's (§580, `outreach_*`
     # with the other agents' settings); without him they are composed in code.
 
+    # --- The ad agent (`/admin/ads`, §1006, rule:ad-agent) ------------------
+    # One run stops at whichever comes first: this many minutes (never more
+    # than 60, whatever this says) or this many tokens. The ceiling is
+    # provisional until the pilot measures what a week uses.
+    ad_run_minutes: float = _env_float("AD_RUN_MINUTES", 60.0)
+    ad_run_tokens: int = max(0, _env_int("AD_RUN_TOKENS", 40_000))
+    # A clip is scored with this many likes or this many shares.
+    ad_min_likes: int = max(0, _env_int("AD_MIN_LIKES", 10_000))
+    ad_min_shares: int = max(0, _env_int("AD_MIN_SHARES", 1_000))
+    # The most clips one run scores, and the most it lists of each kind.
+    ad_judge_limit: int = max(1, _env_int("AD_JUDGE_LIMIT", 30))
+    ad_shortlist_attention: int = max(0, _env_int("AD_SHORTLIST_ATTENTION", 9))
+    ad_shortlist_problem: int = max(0, _env_int("AD_SHORTLIST_PROBLEM", 4))
+
     # --- GNews (gnews.io), the bank's source -------------------------------
     # The key is the statement of intent: unset, Trending is empty and says so.
     gnews_key: str = field(
@@ -2542,6 +2556,12 @@ class Settings:
     pronunciation_agent: bool = field(
         default_factory=lambda: os.environ.get("PRONUNCIATION_AGENT", "0")
         not in ("0", "false", "False", ""))
+    # The Judge (§1006, `/admin/ads`): scores the clips an ad could open on.
+    # Its rule book waits for the owner's signature; until then its calls are
+    # refused whatever this says, and clips are ranked by their numbers.
+    ad_judge_agent: bool = field(
+        default_factory=lambda: os.environ.get("AD_JUDGE_AGENT", "0")
+        not in ("0", "false", "False", ""))
     # **Each agent's model, its own setting** (§346, the owner's decisions of
     # 2026-10-30): `vendor:model-id`, an exact model and never a moving
     # alias, and never `MODEL` - an empty value means the agent makes no
@@ -2608,6 +2628,9 @@ class Settings:
     pronunciation_model: str = field(
         default_factory=lambda: os.environ.get(
             "PRONUNCIATION_MODEL", "anthropic:claude-haiku-5-5").strip())
+    ad_judge_model: str = field(
+        default_factory=lambda: os.environ.get(
+            "AD_JUDGE_MODEL", "anthropic:claude-haiku-5-5").strip())
     # **The rule-book lock** (§348, `agents/rulebooks.py`). Where the rule
     # books are read from (empty: `docs/agent_rules/`), the owner's public
     # key (always the committed `docs/agent_rules/owner.pub`, whatever
@@ -2966,6 +2989,9 @@ class Settings:
     # pressed a button; one retry when code sends his answer back.
     outreach_timeout_seconds: float = _env_float("OUTREACH_TIMEOUT_SECONDS", 45.0)
     outreach_max_tokens: int = _env_int("OUTREACH_MAX_TOKENS", 1200)
+    # The Judge scores up to thirty clips in one call (§1006); one retry.
+    ad_judge_timeout_seconds: float = _env_float("AD_JUDGE_TIMEOUT_SECONDS", 180.0)
+    ad_judge_max_tokens: int = _env_int("AD_JUDGE_MAX_TOKENS", 7500)
     # Hermione reads twenty respellings a call (§707): nobody waits on it, an
     # admin pressed a button; one retry when code sends its answer back.
     pronunciation_timeout_seconds: float = _env_float("PRONUNCIATION_TIMEOUT_SECONDS", 60.0)

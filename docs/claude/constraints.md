@@ -2469,6 +2469,45 @@
   it; nothing here sends or posts ([community-outreach]). Opens are
   counted; plays, reach and anything Facebook knows are not - reach is
   still the admin's to report.
+<!-- rule:ad-agent -->
+- **The ad agent runs inside one hour and one token ceiling, and a person's
+  exclusions come before any score** (§1006, the owner's direction; phase 1:
+  `ad_candidates.py`, `ad_judge.py`, `ad_store.py`, `run_budget.py`,
+  `/admin/ads`). It lists clips an ad could open on. It fetches no link,
+  downloads no clip, renders nothing, posts nothing and writes to nobody;
+  a place on the list is not permission to use a clip.
+  - **A run stops at `AD_RUN_MINUTES` (never more than 60, whatever the
+    setting says) or `AD_RUN_TOKENS`, whichever comes first**, saves, says
+    what is unfinished and ends; the next one carries on with a fresh hour.
+    A call's worst case is taken from the ceiling and saved *before* it is
+    sent, because a ceiling checked afterwards is not one. A call nobody can
+    price stays charged at its worst.
+  - **No model call is repeated by itself.** Its answer is saved with the
+    clips it was about. A run cut off in the middle of a call waits for a
+    person to say "ask again": nobody can know what was answered.
+  - **The exclusion list comes before scoring** (`EXCLUSIONS`: deaths and
+    disasters, politics, medical claims, children as the subject, injuries,
+    anything sexual, mocking a private person). Code cannot see a video, so
+    a clip nobody has watched is held, whatever its numbers, and
+    `ad_judge.request` refuses to build a call holding one that is not
+    ready. Words in a caption only ever hold a clip; they never clear one.
+    Pasting a clip again never clears it either.
+  - **The Judge gives words; code gives figures and the ranking.** One
+    batched call and one retry, from captions and numbers alone. It never
+    reads who made a clip: handles, links, addresses and names the team
+    wrote are taken out ([agent-model-layer], every-agent.md "never" 9).
+    "Unsure" is an answer, shown as a question for a person.
+  - **The list is never padded**, and an unrecorded number is shown as not
+    recorded, never as 0.
+  - Finding clips is a person's: the platforms' own trend screens have no
+    API, and FAM signs in to no platform and scrapes none
+    ([community-outreach]).
+  - **Until the owner signs `judge.md`** (manifest version 12, waiting in
+    `docs/agent_rule_proposals/`) the Judge is `agents.names.PROPOSED`,
+    refused by the layer, and the page ranks by numbers and says so.
+  - Later phases are not built and each needs the owner's approval first.
+    Posting through a platform's API would undo [no-social-posting]; that
+    is the owner's decision, not a phase's.
 <!-- rule:no-social-posting -->
 - **FAM posts nothing to anybody's social account, and holds no token.**
   *(SHARING.md.)* Every external destination is reached from the phone: the
