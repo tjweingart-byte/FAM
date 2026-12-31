@@ -60212,3 +60212,65 @@ real episodes, which is what this is for.
 
 Tests: `tests/test_mistral_voice_1009.py` (a stand-in for Mistral, no key). The page was
 driven in Chromium at 390 px: off, on, chosen, refused.
+
+## 1010. Mistral can read to everybody, switched off (2026-12-31)
+
+The owner, asked whether to build the listeners' version of §1009 now: "Build it
+switched off". The aim is to stop paying for RunPod (about $420 a month, always on).
+What to set, in what order, and the wording to approve: `docs/audio/MISTRAL.md`.
+
+**What it does.** `MISTRAL_LISTENERS=1` with a key puts `mistral_voice.ListenerVoice` in
+the one production slot. A switch of its own rather than a third `VOICE_BACKEND`:
+that setting still names FAM's own voice, which is the backup, so everything that
+finds and watches RunPod is unchanged and going back is one setting. The voices
+every surface lists, draws and keeps are then `MISTRAL_VOICES` (`voice_bank.catalogue`);
+/admin's tools for FAM's own voice ask for it by name (`tts.own_engine`,
+`voice_bank.own_catalogue`). Without a key the switch does nothing and says so.
+
+**Audio is kept and replayed**, under `mistral:` ids. **What was made before is still
+played** (`app._kept_before`), both ways: without it every kept episode would have been
+paid for again at its next play, and a guest, who may play only kept audio, would have
+found an empty page. If that audio is gone the episode is voiced again under the new
+name (`pipeline._settle_voice`). An episode given a voice that has left now draws a
+present one; before, `set_voice` kept the old name for good.
+
+**When Mistral fails** it is asked up to three times, then FAM's own voice reads the
+rest, for as long as it is set up; new episodes start there for a minute rather than
+each wait for the same answer. None of that is kept as Mistral's. With no backup the
+episode stops with an error. A voice Mistral no longer has (404) is replaced by the
+next in the list, taken off it for an hour, and reported.
+
+**Money.** `MISTRAL_LISTENER_DOLLARS` (25) a day, per service. A listener's episode is
+voiced just in time (`shares_workers`), so one left part-way is not paid for whole.
+Voicing ahead was free on a card that is always on and is not free here: an allowance
+of its own, `MISTRAL_AHEAD_DOLLARS` (1), about 35 episodes and at most $30 a month,
+and it never falls back to a GPU.
+
+**Private searches and attached files are not sent.** The model is a preview that may
+learn from what it is sent. They keep FAM's own voice and are refused in words once
+it is gone, until the owner decides (`MISTRAL_PRIVATE`). The replay of a private
+search counts as one.
+
+**Listeners are told first.** /privacy promises word in the app before a change in who
+receives what. `MISTRAL_NOTICE=1` adds Mistral to it and to the AI notice, and raises both
+versions, so the cards installed apps already have ask everybody again. If the switch
+goes on without it, the pages say it anyway and /admin says it was not told first.
+
+**/admin/voices** says who reads to listeners, what today cost, what happens on a
+failure and what is wrong: no key, an unknown name, no backup, `fam-worker` still on
+the old voice (its heartbeat now carries it). An admin can try all 14 English voices.
+`/api/health` has the same under `mistral_voice.listeners`.
+
+**Measured** with the real service (1.3 cents): all 14 voices answered. "Why the sky is
+blue" in Howard: first sound 1.3 s with 0.4 s of it the stand-in writer, 51 s long, never
+less than 1.8 s in hand, 1.1 cents; played again from the kept audio for nothing.
+
+**Known.** The ceiling is counted by `FAM` and `fam-worker` separately. Over 24,000
+characters a minute Mistral may answer late or 429. The Google Sheet's Daily Spend
+has no Mistral line. `render-worker.yaml` does not name the settings: a key FAM lacks
+fails that Blueprint. With RunPod asleep, a private search waits about a minute.
+
+**Not verified.** On the live service, or with many listeners at once. Whether
+listeners like it: no test with them has been done. The wording is a draft.
+
+Tests: `tests/test_mistral_listeners_1010.py`. The page was driven in Chromium at 390 px.

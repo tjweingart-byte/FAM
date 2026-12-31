@@ -2013,6 +2013,17 @@ class PodcastPipeline:
                     and getattr(self.engine, "keeps_audio", False)
                     and hasattr(self.cache, "get_audio"))
 
+    def _settle_voice(self, stats: "GenerationStats") -> None:
+        """About to be voiced, so in a voice of the engine that will speak. A
+        play may name a voice only for the audio kept in it (§1010: an episode
+        read by FAM's own voice before Mistral took over, or the other way):
+        once there is none, the engine's own default speaks, under its name."""
+        engine = getattr(self.engine, "name", "")
+        named = (self.voice or "").split(":", 1)[0] if ":" in (self.voice or "") else ""
+        if named and named != engine and "mistral" in (named, engine) and self._keeps_audio():
+            self.voice = None
+            stats.voice = ""
+
     def _audio_voice(self) -> str:
         """The voice half of an audio row's key. The engine is named even when
         no voice was chosen, so a default that moves to a different engine is
@@ -2502,6 +2513,7 @@ class PodcastPipeline:
                     # Not kept yet - a script from before §132, another voice,
                     # or evicted. Synthesised once more, and kept this time.
                     stats.audio_key = key
+                self._settle_voice(stats)
                 self._note_tap("script")
                 # Replaying the same sentences through the same controller
                 # reproduces the episode - the same script, in the same order,
@@ -2545,6 +2557,7 @@ class PodcastPipeline:
 
             plan = await daily_edition.with_earlier_editions(plan, self.cache)
 
+        self._settle_voice(stats)
         self._note_tap("written")
         # --- Generate ------------------------------------------------------
         # Nothing is spoken until the real script arrives. The opener that used

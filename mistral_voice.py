@@ -1,24 +1,29 @@
-"""Mistral reading FAM's episodes, for admins who ask for it (§1009).
+"""Mistral reading FAM's episodes: for admins who ask (§1009), or for everybody (§1010).
 
-**Off unless `MISTRAL_VOICE=1`, and then only for an admin's own plays.** An admin
-picks one of `VOICES` on /admin/voices; from then on the episodes they play,
-on the web or the phone, are read by it. No listener can reach it: there is no
-setting that turns it on for them, because adopting a hosted voice is a
-decision nobody has made (rule:op-voice). What is owed first: Mistral's written
-terms on training and keeping audio, the rights to the voices, and a listening
-test with real listeners.
+Two switches, both off, and both need `MISTRAL_API_KEY`.
 
-What makes it safe to have beside the voice everybody hears:
+**`MISTRAL_VOICE=1`: an admin's own plays.** An admin picks one of `VOICES` on
+/admin/voices, and the episodes they play are read by it (`MistralEngine`). Nothing
+it says is kept or reaches anybody else.
 
-- **Nothing it says is kept.** `keeps_audio` is False, so its audio is never
-  stored, never replayed to somebody else and never becomes the voice an
-  episode is remembered in. The script is kept as any episode's is.
-- **It never leaves an episode silent.** `instead` is the engine the episode
-  would have had. If Mistral fails, is out of money or passes the day's ceiling,
-  that engine reads the rest, and it is said on /admin. Why the rest and not
-  the one piece: two voices taking turns is worse than one change.
-- **A daily ceiling in dollars** (`MISTRAL_DAILY_DOLLARS`), taken before a piece is
-  sent, because a ceiling checked afterwards is not one.
+**`MISTRAL_LISTENERS=1`: the voice everybody hears** (`ListenerVoice`). It takes the
+one production slot (`tts.production_engines`), its voices are the bank every
+surface draws from and lists (`voice_bank.catalogue`), and its audio is kept and
+replayed as any production voice's is, under its own ids. With no key the switch
+does nothing and says so, rather than leave FAM with no voice.
+
+What holds for both:
+
+- **An episode is not left silent while FAM's own voice can speak.** If Mistral
+  fails or the day's ceiling is reached, FAM's own voice (`spare`: the one
+  `VOICE_BACKEND` names, for as long as it is set up) reads the rest, and /admin says so.
+  Why the rest and not the one piece: two voices taking turns is worse than one
+  change. Such a reading is never kept under Mistral's name.
+- **A daily ceiling in dollars**, taken before a piece is sent, because a
+  ceiling checked afterwards is not one.
+- **Private searches and attached files do not go to it.** Its models are previews,
+  which it may learn from. They keep FAM's own voice, and with none of it left
+  they are refused in words, until `MISTRAL_PRIVATE=1`: the owner's to decide.
 
 It is sent the words as spoken (`spoken_text`), without FAM's respellings:
 those are written for Chatterbox and break a name Mistral says correctly.
@@ -49,18 +54,39 @@ HOST = "api.mistral.ai"
 MODEL = "voxtral-mini-tts-3-1"
 #: Billed on the characters sent (docs.mistral.ai, the model's page, 2026-12-31).
 DOLLARS_PER_MILLION_CHARACTERS = 13.0
-#: Mistral's own voices, which it may retire with 30 days' notice: the two the
-#: bake-off read with most (§987, §997).
+#: Mistral's own voices for English, as it listed them on 2026-12-31. It may
+#: retire one with 30 days' notice. Which of them listeners get is `MISTRAL_VOICES`.
 VOICES = {
     "sky": {"id": "voice_1786", "name": "Sky", "about": "British woman"},
     "howard": {"id": "voice_3147", "name": "Howard", "about": "British man"},
+    "harriet": {"id": "voice_590", "name": "Harriet", "about": "British woman"},
+    "mary": {"id": "voice_1787", "name": "Mary", "about": "British woman"},
+    "jane": {"id": "gb_jane_neutral", "name": "Jane", "about": "British woman"},
+    "david": {"id": "voice_1788", "name": "David", "about": "British man"},
+    "fred": {"id": "voice_591", "name": "Fred", "about": "British man"},
+    "hugo": {"id": "voice_3149", "name": "Hugo", "about": "British man"},
+    "oliver": {"id": "gb_oliver_neutral", "name": "Oliver", "about": "British man"},
+    "sheila": {"id": "voice_478", "name": "Sheila", "about": "American woman"},
+    "margaret": {"id": "voice_447", "name": "Margaret", "about": "American woman"},
+    "james": {"id": "voice_3150", "name": "James", "about": "American man"},
+    "rob": {"id": "voice_485", "name": "Rob", "about": "American man"},
+    "paul": {"id": "en_paul_neutral", "name": "Paul", "about": "American man"},
 }
+#: The two the bake-off read with most (§987, §997), when nothing usable is named.
+FIRST_VOICES = ("sky", "howard")
 #: What Mistral makes: one rate, which is FAM's own. Nothing is resampled.
 RATE = 24000
 #: 800 characters took it eight seconds, and FAM sends at most about 400.
 TIMEOUT = httpx.Timeout(30.0, connect=5.0)
 #: Nobody speaks this fast: less audio than this is a broken answer.
 MOST_WORDS_A_SECOND = 7.0
+#: Pauses before asking a listener's piece again, when asking again may help.
+AGAIN_SECONDS = (0.5, 1.5)
+#: After a failure, new episodes start in FAM's own voice for this long, rather
+#: than each waiting for the same answer.
+REST_SECONDS = 60.0
+#: A voice Mistral said it no longer has is not offered for this long.
+GONE_SECONDS = 3600.0
 
 _LOCK = threading.Lock()
 #: Dollars sent today: {UTC day: dollars}. Read once from the day's count, so
@@ -68,6 +94,13 @@ _LOCK = threading.Lock()
 _SPENT: dict = {}
 #: The last plays, newest first, for the admin who asked for them.
 _RECENT: deque = deque(maxlen=40)
+#: The listeners' voice since this process started, for /admin and health.
+_SINCE: dict = {"pieces": 0, "failed": 0, "last_failure": "", "last_failure_at": 0.0,
+                "last_spoke_at": 0.0}
+#: Voices Mistral said it does not have: {slug: when}.
+_GONE: dict = {}
+#: When new episodes may start with Mistral again (`time.monotonic`).
+_REST: dict = {"until": 0.0}
 
 
 class MistralError(RuntimeError):
@@ -85,6 +118,34 @@ def ready() -> tuple[bool, str]:
     if not _key():
         return False, "MISTRAL_API_KEY is not set on the server."
     return True, ""
+
+
+def for_listeners() -> bool:
+    """Whether Mistral is the voice everybody hears. Never without a key: a
+    switch thrown too early leaves FAM's own voice speaking."""
+    return bool(settings.mistral_listeners) and bool(_key())
+
+
+def cast() -> list:
+    """The slugs listeners are read to in, the house voice first: those of
+    `MISTRAL_VOICES` that exist, less any Mistral has just said it has retired."""
+    named = [w.strip().lower() for w in (settings.mistral_voices or "").split(",")]
+    chosen = list(dict.fromkeys(w for w in named if w in VOICES)) or list(FIRST_VOICES)
+    now = time.time()
+    held = [w for w in chosen if now - _GONE.get(w, 0.0) >= GONE_SECONDS]
+    return held or chosen
+
+
+def unknown_voices() -> list:
+    """Names in `MISTRAL_VOICES` that are no voice of Mistral's, for the page."""
+    return [w.strip() for w in (settings.mistral_voices or "").split(",")
+            if w.strip() and w.strip().lower() not in VOICES]
+
+
+def ceiling() -> float:
+    """Dollars a UTC day: the listeners' once they are read to by Mistral."""
+    return float(settings.mistral_listener_dollars if for_listeners()
+                 else settings.mistral_daily_dollars)
 
 
 def _day() -> str:
@@ -116,8 +177,8 @@ def _take(dollars: float) -> None:
     spent_today()
     with _LOCK:
         day = _day()
-        if _SPENT.get(day, 0.0) + dollars > float(settings.mistral_daily_dollars):
-            raise MistralError(f"today's ${settings.mistral_daily_dollars:g} for Mistral is spent")
+        if _SPENT.get(day, 0.0) + dollars > ceiling():
+            raise MistralError(f"today's ${ceiling():g} for Mistral is spent")
         _SPENT[day] = _SPENT.get(day, 0.0) + dollars
 
 
@@ -172,35 +233,53 @@ async def _ask(text: str, voice_id: str) -> bytes:
                                              if answer.status_code >= 500 else "it refused the request")
         error = MistralError(f"Mistral answered {answer.status_code}: {said}")
         error.again = answer.status_code == 429 or answer.status_code >= 500
+        error.gone = answer.status_code == 404
         raise error
     return _samples(answer)
 
 
-async def say(text: str, slug: str) -> tuple[bytes, float]:
-    """`(audio, dollars)` for these words. Raises `MistralError`."""
+async def say(text: str, slug: str, pauses: tuple = AGAIN_SECONDS[:1],
+              source: str = "voice") -> tuple[bytes, float]:
+    """`(audio, dollars)` for these words, asked again after each of `pauses`
+    while that may help. Raises `MistralError`."""
     text = plain(text)
     if not text:
         return b"", 0.0
     dollars = len(text) / 1e6 * DOLLARS_PER_MILLION_CHARACTERS
     await asyncio.to_thread(_take, dollars)
     try:
-        try:
-            pcm = await _ask(text, VOICES[slug]["id"])
-        except MistralError as exc:
-            if not getattr(exc, "again", False):
-                raise
-            await asyncio.sleep(0.5)
-            pcm = await _ask(text, VOICES[slug]["id"])
+        for pause in (*pauses, None):
+            try:
+                pcm = await _ask(text, VOICES[slug]["id"])
+                break
+            except MistralError as exc:
+                if pause is None or not getattr(exc, "again", False):
+                    raise
+                await asyncio.sleep(pause)
     except MistralError:
         # Mistral bills only what it answers.
         _give_back(dollars)
         raise
     import provider_usage
 
-    provider_usage.spend("voice", f"mistral:{MODEL}", usd=dollars)
+    provider_usage.spend(source, f"mistral:{MODEL}", usd=dollars)
     if len(pcm) / 2 / RATE < len(text.split()) / MOST_WORDS_A_SECOND:
         raise MistralError("Mistral sent back less speech than the words need")
     return pcm, dollars
+
+
+async def _read_by_fam(engine: TTSEngine, voice: Optional[str], text: str, wpm: float) -> bytes:
+    """In pieces FAM's own voice can hold, and with its respellings."""
+    from pronunciation import respell
+    from speech_assembly import by_thought
+
+    out = []
+    for group in by_thought(re.split(r"(?<=[.!?])\s+", text.strip())):
+        pcm = await engine.synth(respell(" ".join(group)), wpm, voice)
+        if out and pcm:
+            out.append(silence(settings.seam_gap, engine.sample_rate))
+        out.append(pcm)
+    return b"".join(out)
 
 
 class MistralEngine(TTSEngine):
@@ -260,18 +339,221 @@ class MistralEngine(TTSEngine):
                                severity=pipeline_errors.NOTICE)
 
     async def _read_instead(self, text: str, wpm: float) -> bytes:
-        """In pieces FAM's own voice can hold, and with its respellings."""
-        from pronunciation import respell
-        from speech_assembly import by_thought
+        return await _read_by_fam(self.instead, self.instead_voice, text, wpm)
 
-        groups = by_thought(re.split(r"(?<=[.!?])\s+", text.strip()))
-        out = []
-        for group in groups:
-            pcm = await self.instead.synth(respell(" ".join(group)), wpm, self.instead_voice)
-            if out and pcm:
-                out.append(silence(settings.seam_gap, self.sample_rate))
-            out.append(pcm)
-        return b"".join(out)
+
+# ---------------------------------------------------------------------------
+# The voice everybody hears (§1010)
+# ---------------------------------------------------------------------------
+def spare() -> tuple[Optional[TTSEngine], Optional[str]]:
+    """`(FAM's own engine, the voice to ask it for)` while it is set up, else
+    `(None, None)`. "Set up" is `available()`: with RunPod's endpoint gone from
+    the environment there is no spare, and nothing has to be told so."""
+    import voice_bank
+    from tts import own_engines
+
+    for cls in own_engines():
+        try:
+            if not cls.available():
+                continue
+            engine = cls()
+            if int(engine.sample_rate) != RATE:
+                continue
+            slug = voice_bank.own_house_slug()
+            return engine, (f"{cls.name}:{slug}" if slug else None)
+        except Exception:  # noqa: BLE001 - then there is no spare
+            log.exception("could not look at FAM's own voice")
+    return None, None
+
+
+def _gate():
+    """Turns at Mistral, the listener nearest silence first (§609). One for
+    each event loop: its futures belong to the loop that made them."""
+    import voice_schedule
+
+    loop = asyncio.get_running_loop()
+    held = getattr(loop, "_fam_mistral_gate", None)
+    if held is None or held.size != max(1, settings.mistral_concurrency):
+        held = voice_schedule.DeadlineGate(settings.mistral_concurrency)
+        try:
+            loop._fam_mistral_gate = held
+        except AttributeError:  # a loop with fixed attributes: no queue
+            pass
+    return held
+
+
+class ListenerVoice(TTSEngine):
+    """Mistral in the production slot. One is made for each episode."""
+
+    name = "mistral"
+    keeps_audio = True
+    levels_pace = True        # FAM's joins and finish, as for the voice before it
+    #: Voiced just in time, so an episode left part-way is not paid for whole.
+    shares_workers = True
+    respells = False
+
+    def __init__(self) -> None:
+        self.own_pace = True
+        self.hosted = True
+        #: Set once anything but the voice asked for has spoken: not kept.
+        self.voice_unconfirmed = False
+        self.why = ""
+        self._slug = ""
+        self._spare: tuple = (None, None)
+        self._owed = 0.0
+
+    @classmethod
+    def available(cls) -> bool:
+        return for_listeners()
+
+    @classmethod
+    def diagnose(cls) -> tuple[bool, str]:
+        if not settings.mistral_listeners:
+            return False, "MISTRAL_LISTENERS is off"
+        if not _key():
+            return False, "MISTRAL_API_KEY is not set on the server"
+        return True, f"Mistral, {MODEL}"
+
+    @classmethod
+    def voices(cls) -> list:
+        from tts import Voice
+
+        return [Voice(id=f"mistral:{slug}", label=VOICES[slug]["name"], engine=cls.name,
+                      detail=VOICES[slug]["about"]) for slug in cast()]
+
+    @classmethod
+    def default_voice_id(cls) -> str:
+        return f"mistral:{cast()[0]}"
+
+    @property
+    def sample_rate(self) -> int:
+        return RATE
+
+    def take_cost(self) -> float:
+        owed, self._owed = self._owed, 0.0
+        return owed
+
+    async def synth(self, text: str, wpm: float, voice: str | None = None) -> bytes:
+        import voice_schedule
+
+        turn = voice_schedule.CURRENT.get()
+        ahead = bool(turn and turn.ahead)
+        if not self._slug:
+            slug = (voice or "").split(":", 1)[-1].strip().lower()
+            self._slug = slug if slug in VOICES else cast()[0]
+            if not ahead and time.monotonic() < _REST["until"]:
+                # It failed for somebody a moment ago. With no spare it is asked.
+                self._spare = spare()
+                if self._spare[0] is not None:
+                    self._hand_over("Mistral failed for another episode just before", quiet=True)
+        if not self.why:
+            try:
+                return await self._speak(text, ahead)
+            except MistralError as exc:
+                why = str(exc)
+            except Exception as exc:  # noqa: BLE001 - never a silent episode
+                log.exception("Mistral failed")
+                why = f"Mistral failed ({type(exc).__name__})"
+            self._note_failure(why)
+            if ahead:
+                # Nobody is waiting: tried again later, never at the spare's price.
+                raise MistralError(why)
+            self._spare = spare()
+            if self._spare[0] is None:
+                _record("Mistral could not read an episode",
+                        f"{why}. FAM has no other voice set up, so the episode stopped.")
+                raise MistralError(why)
+            self._hand_over(why)
+        return await _read_by_fam(self._spare[0], self._spare[1], text, wpm)
+
+    async def _speak(self, text: str, ahead: bool) -> bytes:
+        source = AHEAD if ahead else "voice"
+        async with _gate():
+            tried = {self._slug}
+            while True:
+                try:
+                    pcm, dollars = await say(text, self._slug, AGAIN_SECONDS, source)
+                    break
+                except MistralError as exc:
+                    if not getattr(exc, "gone", False):
+                        raise
+                    _GONE[self._slug] = time.time()
+                    left = [w for w in cast() if w not in tried]
+                    if not left:
+                        raise
+                    _record("Mistral no longer has a voice listeners are given",
+                            f"{VOICES[self._slug]['name']} was refused, so "
+                            f"{VOICES[left[0]]['name']} is read instead. Take it out of "
+                            "MISTRAL_VOICES.")
+                    self._slug = left[0]
+                    tried.add(self._slug)
+                    self.voice_unconfirmed = True
+        self._owed += dollars
+        _SINCE["pieces"] += 1
+        _SINCE["last_spoke_at"] = time.time()
+        return pcm
+
+    @staticmethod
+    def _note_failure(why: str) -> None:
+        _SINCE.update(failed=_SINCE["failed"] + 1, last_failure=why,
+                      last_failure_at=time.time())
+        _REST["until"] = time.monotonic() + REST_SECONDS
+
+    def _hand_over(self, why: str, quiet: bool = False) -> None:
+        """FAM's own voice reads from here, and none of it is kept as Mistral's."""
+        self.why = why
+        self.own_pace, self.hosted, self.voice_unconfirmed = False, False, True
+        log.warning("%s; FAM's own voice reads the rest", why)
+        if not quiet:
+            _record("Mistral could not read an episode", f"{why}. FAM's own voice read the rest.")
+
+
+#: What voicing ahead is counted as, so its own allowance outlives a restart.
+AHEAD = "voice ahead"
+
+
+def _record(what: str, detail: str) -> None:
+    import pipeline_errors
+
+    pipeline_errors.record("voice", what, detail)
+
+
+def spent_ahead() -> float:
+    """Dollars spent today on episodes nobody had asked for yet."""
+    import provider_usage
+
+    if not provider_usage.exists():
+        return 0.0
+    provider_usage.flush()
+    return sum(float(r["usd"] or 0) for r in provider_usage.store().spend_since(_day())
+               if r["source"] == AHEAD)
+
+
+def may_voice_ahead() -> tuple[bool, str]:
+    """Whether to voice an episode nobody has asked for yet, and why: every one
+    is paid for whether or not it is heard, so it has an allowance of its own."""
+    allowance = float(settings.mistral_ahead_dollars)
+    if allowance <= 0:
+        return False, "Mistral is paid by the word and MISTRAL_AHEAD_DOLLARS is 0"
+    try:
+        spent = spent_ahead()
+    except Exception as exc:  # noqa: BLE001 - not known is not free
+        log.warning("could not read what voicing ahead has cost today: %s", exc)
+        return False, "what voicing ahead cost today could not be read"
+    if spent >= allowance:
+        return False, f"today's ${allowance:g} for voicing ahead with Mistral is spent"
+    if time.monotonic() < _REST["until"]:
+        return False, "Mistral has just failed; trying again in a minute"
+    return True, f"Mistral, ${spent:.2f} of today's ${allowance:g} for voicing ahead"
+
+
+def reset() -> None:
+    """For tests."""
+    _SPENT.clear()
+    _RECENT.clear()
+    _GONE.clear()
+    _REST["until"] = 0.0
+    _SINCE.update(pieces=0, failed=0, last_failure="", last_failure_at=0.0, last_spoke_at=0.0)
 
 
 def engine_for(slug: str, instead: TTSEngine, instead_voice: Optional[str] = None,
@@ -290,7 +572,16 @@ def recent(listener: str) -> list:
 
 
 def status() -> dict:
-    """For /api/health: the switch, and whether it could work. No key, no
+    """For /api/health: the switches, and whether they could work. No key, no
     store opened."""
     on, why = ready()
-    return {"on": bool(settings.mistral_voice), "ready": on, "why": why, "heard_by": "admins who choose it"}
+    report = {"on": bool(settings.mistral_voice), "ready": on, "why": why,
+              "heard_by": "everybody" if for_listeners() else "admins who choose it",
+              "notice": bool(settings.mistral_notice)}
+    if settings.mistral_listeners:
+        ok, reason = ListenerVoice.diagnose()
+        report["listeners"] = {
+            "on": ok, "why": "" if ok else reason, "voices": cast(),
+            "unknown_voices": unknown_voices(), "spare": bool(spare()[0]),
+            "private": bool(settings.mistral_private), "ceiling": ceiling(), **_SINCE}
+    return report

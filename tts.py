@@ -646,7 +646,7 @@ class ChatterboxEngine(TTSEngine):
 
         return [Voice(id=f"chatterbox:{v.slug}", label=v.label,
                       engine=cls.name, detail=v.description or "Chatterbox")
-                for v in voice_bank.catalogue()]
+                for v in voice_bank.own_catalogue()]
 
     @classmethod
     def reference_for(cls, voice: str | None, sha: str = "") -> pathlib.Path:
@@ -665,7 +665,7 @@ class ChatterboxEngine(TTSEngine):
         # empty - it is sent recordings, it stores none - so there this is
         # still the recording it was built with, which the app only asks
         # for while its bank is empty too.
-        house = voice_bank.house_slug()
+        house = voice_bank.own_house_slug()
         if voice_bank.is_default(voice):
             if not house:
                 return cls.reference_path()
@@ -693,7 +693,7 @@ class ChatterboxEngine(TTSEngine):
     def default_voice_id(cls) -> str:
         import voice_bank
 
-        house = voice_bank.house_slug()
+        house = voice_bank.own_house_slug()
         return f"chatterbox:{house or cls.reference_path().stem}"
 
     # -- synthesis ---------------------------------------------------------
@@ -984,10 +984,35 @@ def production_engines() -> tuple:
     local one or the other way round: substituting a different engine means a
     listener judging one backend by another's behaviour, and an operator
     debugging a GPU that was never being asked to speak.
+
+    `MISTRAL_LISTENERS=1` puts Mistral in the slot (§1010). FAM's own voice is
+    then not a second production engine: `mistral_voice.spare` reads out the
+    episode Mistral failed in, and /admin says so.
     """
+    import mistral_voice
+
+    if mistral_voice.for_listeners():
+        return (mistral_voice.ListenerVoice,)
+    return own_engines()
+
+
+def own_engines() -> tuple:
+    """FAM's own voice, wherever its card is: what `VOICE_BACKEND` names."""
     if settings.voice_backend == "remote":
         return (_remote_engine(),)
     return PRODUCTION_ENGINES
+
+
+def own_engine(voice: str | None = None) -> TTSEngine:
+    """FAM's own voice for /admin's tools that try or check it, whoever reads
+    to listeners. `engine_for_voice` unless that is Mistral."""
+    engine = engine_for_voice(voice)
+    if engine.name != "mistral":
+        return engine
+    for cls in own_engines():
+        if cls.available():
+            return cls()
+    return PLACEHOLDER_ENGINE()
 
 
 #: The in-process slot, and what `production_engines()` returns for every
@@ -1152,6 +1177,8 @@ async def warm_up() -> None:
     Doing it at startup makes every request behave like the second one.
     """
     engine = build_engine()
+    if engine.name == "mistral":
+        return  # nothing to load here, and it is paid by the word
     if engine.name == "remote":
         # Not for a remote voice (§338). The model lives on the worker, not
         # here: a pinned pod runs continuously with it loaded, and the

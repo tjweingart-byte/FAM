@@ -1000,3 +1000,4 @@ and `limit` = Lines.
 | 60063 | 35 | 1007. The voices worth adopting, looked at one by one (2026-12-30) |
 | 60098 | 51 | 1008. The sealed invitation, phase 1: an invite with a friend's name on it (2026-12-31) |
 | 60149 | 67 | 1009. Mistral can read an admin's own episodes, switched off (2026-12-31) |
+| 60216 | 62 | 1010. Mistral can read to everybody, switched off (2026-12-31) |

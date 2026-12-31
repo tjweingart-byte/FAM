@@ -257,6 +257,6 @@ first word's wait (D4), terms, privacy, load, previews, and a fallback.
 
 The owner chose Mistral on 31 December 2026, over the Fish recommended above. The
 recordings are chosen stories; to hear Mistral on whatever FAM writes, set
-`MISTRAL_VOICE=1` and `MISTRAL_API_KEY` on the service, then choose Sky or Howard on
+`MISTRAL_VOICE=1` and `MISTRAL_API_KEY` on the service, then choose a voice on
 /admin/voices, signed in with the account you listen with. Only that account's
 plays change. `MISTRAL_DAILY_DOLLARS` (1) stops it for the day.

@@ -144,7 +144,25 @@ def is_default(voice: Optional[str]) -> bool:
     return not slug or slug == "default" or slug == default_slug()
 
 
+def _hosted() -> list["BankVoice"]:
+    """Mistral's voices while it reads to everybody (§1010), else []: then
+    the voices every surface lists and draws from are its, and the recordings
+    in the bank wait here for FAM's own voice."""
+    import mistral_voice
+
+    if not mistral_voice.for_listeners():
+        return []
+    return [BankVoice(slug, mistral_voice.VOICES[slug]["name"],
+                      mistral_voice.VOICES[slug]["about"]) for slug in mistral_voice.cast()]
+
+
 def house_slug() -> str:
+    """The voice that speaks when none is named, whoever reads to listeners."""
+    hosted = _hosted()
+    return hosted[0].slug if hosted else own_house_slug()
+
+
+def own_house_slug() -> str:
     """The bank voice that speaks when none is named (§703): the oldest in
     the bank, so it only moves when that voice is removed. "" while the bank
     is empty - then, and only then, the built-in recording speaks. Never
@@ -816,6 +834,11 @@ def reset(store: Optional[VoiceBank] = None) -> None:
 # The catalogue every surface reads
 # ---------------------------------------------------------------------------
 def catalogue() -> list[BankVoice]:
+    """Every voice a listener can hear."""
+    return _hosted() or own_catalogue()
+
+
+def own_catalogue() -> list[BankVoice]:
     """Every voice in the bank, oldest first. Never raises.
 
     The built-in recording is not one of them (§703). It is the whole list

@@ -268,19 +268,19 @@ def voice_for(voice: str = "") -> str:
     if slug and not voice_bank.is_default(slug):
         if voice_bank._tried(slug):     # a recording not in the bank yet (§982)
             return slug
-        if slug not in {v.slug for v in voice_bank.catalogue()}:
+        if slug not in {v.slug for v in voice_bank.own_catalogue()}:
             raise TrialError(f"{slug!r} is not a voice in the bank.")
         return slug
-    return voice_bank.house_slug()
+    return voice_bank.own_house_slug()
 
 
 async def _say(text: str, voice: str, generation: dict, ask: Optional[dict] = None):
     """(pcm, rate) for one chunk from whatever speaks here. `ask` names the
     seed of a second reading and is told whether it was used (§978)."""
     import voice_check
-    from tts import ChatterboxEngine, build_engine
+    from tts import ChatterboxEngine, own_engine
 
-    engine = build_engine()
+    engine = own_engine()
     more = {"ask": ask} if ask else {}
     if hasattr(engine, "trial"):
         pcm = await engine.trial(text, voice or None, generation, **more)
@@ -606,7 +606,7 @@ def speed_trials() -> list:
     cfg = episode_length.config()
     proposed = cfg.get("voice_speed_proposed") or {}
     live = cfg.get("voice_speed") or {}
-    known = {v.slug: v.label for v in voice_bank.catalogue()}
+    known = {v.slug: v.label for v in voice_bank.own_catalogue()}
     return [{"voice": slug, "label": known.get(slug, slug),
              "in_bank": slug in known, "proposed": float(speed),
              "live": float(live.get(slug, 1.0))}
@@ -627,8 +627,8 @@ def describe() -> dict:
                      for p in PASSAGES] + [dict(CANAL)],
         "test_passages": list(TEST_PASSAGES),
         "voices": [{"slug": v.slug, "label": v.label}
-                   for v in voice_bank.catalogue()],
-        "house": voice_bank.house_slug(),
+                   for v in voice_bank.own_catalogue()],
+        "house": voice_bank.own_house_slug(),
         "max_characters": MAX_CHARACTERS,
         "register": voice_register.describe(),
     }
