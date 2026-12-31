@@ -1155,6 +1155,12 @@ not state the conclusion.
 > every writer and every format.
 
 <!-- rule:one-contract -->
+> **Current (PROBLEMS.md §1010):** the one revision ahead of the tap sends back
+> only the sentences it changes, by number (`REWRITE_EDITS`, on since 2026-12-31;
+> the owner: "Turn it on"), and code puts them in (`script_edits.py`). An edit
+> the script is no better for is left out, and so is one that drops a figure and
+> keeps what it counted, takes the score out of the lede or is half a sentence.
+> `0` asks for the whole script again, which is not shown the live state.
 > **Current (PROBLEMS.md §1009):** with `STORY_FRAME` on (**off** until the owner has
 > compared the two) the contract also counts how an episode opens and lands -
 > `frame_rules.CODES` - and a close is held against one earlier sentence at a time,

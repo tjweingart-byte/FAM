@@ -36,12 +36,15 @@ def _stream(doc=DOC):
     return stream
 
 
-def test_off_by_default_and_the_old_request_is_what_it_was():
+def test_on_by_default_with_the_old_way_one_setting_back(monkeypatch):
+    """The owner, 12.31: "Turn it on"."""
     from config import Settings
 
-    assert Settings().rewrite_edits is False and X.on() is False
-    with X.using(True):
-        assert X.on() is True
+    assert Settings().rewrite_edits is True and X.on() is True
+    monkeypatch.setenv("REWRITE_EDITS", "0")
+    assert Settings().rewrite_edits is False
+    with X.using(False):
+        assert X.on() is False
 
 
 def test_the_script_is_numbered_by_part_with_the_body_straight_through():
@@ -259,6 +262,8 @@ def test_a_cut_off_answer_still_mends_what_it_finished(monkeypatch):
 def test_a_rewrite_thrown_away_is_counted_on_admin(monkeypatch, answer, stop, edits, outcome):
     out, notes, _asked, steps, said = _settled(answer, stop, edits, monkeypatch)
     assert out == said and notes.length["revised"] is False
+    if edits and answer is not None:
+        assert notes.length["revision"]["left"] == notes.length["violations"]
     assert steps[0][:3] == ("rewrite", "ahead", outcome)
     assert "rewrite" in dict(pipeline_errors.STEPS)
 

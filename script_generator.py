@@ -5970,7 +5970,9 @@ class ScriptGenerator:
                                    "output_tokens", 0) or 0),
                 **({"edits": edited} if edits else {}),
                 "words": count_words(" ".join(str(x) for x in out)),
-                "left": (reader.structured.violations()
+                # No edit worth making: the script stands, and so do its faults.
+                "left": (stream.violations() if edits and not text else
+                         reader.structured.violations()
                          if reader.structured is not None else ["no script came back"])}
         if reader.structured is None or reader.structured.mode == "prose":
             return [], None

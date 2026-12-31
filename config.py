@@ -2771,9 +2771,10 @@ class Settings:
         not in ("0", "false", "False", ""))
     # The one rewrite of an episode written ahead sends back only the
     # sentences it changes (§1010, `script_edits.py`), instead of the whole
-    # script. **Off until measured** (`tools/length_eval.py --arms rewrites`).
+    # script. **On since 2026-12-31**, the owner's word on two measured runs
+    # (`tools/length_eval.py --arms rewrites`). 0: the whole script again.
     rewrite_edits: bool = field(
-        default_factory=lambda: os.environ.get("REWRITE_EDITS", "0")
+        default_factory=lambda: os.environ.get("REWRITE_EDITS", "1")
         not in ("0", "false", "False", ""))
     # How many sentences the voice gets at a time (§975, Packet 2). Pitch and
     # pace carry from one sentence to the next only inside one call, so every

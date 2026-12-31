@@ -20,7 +20,8 @@ was cut off keeps the lines it finished. The short sentence each part needs
 so nothing new has to be found for it.
 
 The script that comes out is read by the same reader as any rewrite, every
-guard included. Pure: no I/O, no model. Off, nothing here is read.
+guard included. Pure: no I/O, no model. On since 2026-12-31, the owner's word;
+`REWRITE_EDITS=0` asks for the whole script again and reads nothing here.
 """
 from __future__ import annotations
 

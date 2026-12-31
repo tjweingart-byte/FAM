@@ -60227,7 +60227,7 @@ beyond the writer's own guards. Ten questions, once.
 
 Tests: `tests/test_frame_rules_1009.py`.
 
-## 1010. A rewrite that sends back only what it changes: built, off, measured twice (2026-12-31)
+## 1010. A rewrite that sends back only what it changes: on, measured twice (2026-12-31)
 
 §1009 found rewrites paid for and thrown away: 11 of 27 over its two runs ended on
 `max_tokens`, nearly all before a word was written. A third of a cent each; the
@@ -60238,7 +60238,7 @@ solutions for this", then "Test the rewrite fixes" and "build 1 and 2 together".
 not be satisfied: a new short fact in every part, and also cut, add nothing, and
 keep every other sentence word for word.
 
-**Built, behind `REWRITE_EDITS`, off** (`script_edits.py`). The script is shown
+**Built, behind `REWRITE_EDITS`** (`script_edits.py`). The script is shown
 numbered by part; the answer is one line for each sentence changed (`NUT 2: ...`,
 `BODY 5: CUT`); code puts them in. An edit the script is no better for is left
 out without losing the others, and a cut-off answer keeps the lines it finished.
@@ -60306,12 +60306,16 @@ a preview.** The Celtics draft had them 74-73 up in the third quarter. All five
 whole-script rewrites that were kept said they "visit" Chicago on Wednesday,
 because the request carries the packets and not `plan.live`
 ([started-not-finished]). The edits kept the game live both times and are now
-shown the state as well (`supervisor_facts.beside`, as §990's are). **Live
-writing, with the switch off, still has this.**
+shown the state as well (`supervisor_facts.beside`, as §990's are). **`REWRITE_EDITS=0` still has
+this.**
 
 A rewrite and how it ended is now a step on /admin and in the failure rate
 (`rewrite`: ok, not_better, out_of_room, failed), whichever way it is made; until
 now a thrown-away one was counted nowhere.
+
+**On by default (2026-12-31).** The owner, shown both runs: "Turn it on". It
+reaches listeners with the next deploy of `Main`; `/admin`'s `rewrite` step says
+how many fail.
 
 **Not verified:** nothing was heard. The last change of wording has not been run.
 Fourteen drafts, one evening, one reader who also wrote the code.
