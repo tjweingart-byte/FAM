@@ -10,14 +10,16 @@
 ## Open problems, in the order they hurt
 
 <!-- rule:op-voice -->
-> **Current (PROBLEMS.md §1008):** the owner, 31 December 2026: "Build Fish into
-> FAM, switched off". `fish_voice.py`, and nothing else in the app, may ask
-> Fish Audio: off unless `FISH_VOICE=1`, and then only for the plays of an admin
-> who chose it on /admin/voices. Nothing it says is kept or served to anybody
-> else, private searches and attachments never go to it, a day's dollars are
-> capped, and FAM's own voice reads on when it fails. **There is no setting that
-> gives it to listeners**: that is still a decision nobody has made, and it
-> waits for Fish's written terms, the rights to its voices and a listening test.
+> **Current (PROBLEMS.md §1008):** the owner, 31 December 2026: "we want to go
+> with mistral", and then "Swap Fish for Mistral" in what was built switched
+> off. `mistral_voice.py`, and nothing else in the app, may ask Mistral: off
+> unless `MISTRAL_VOICE=1`, and then only for the plays of an admin who chose it
+> on /admin/voices. Nothing it says is kept or served to anybody else, private
+> searches and attachments never go to it, a day's dollars are capped, and FAM's
+> own voice reads on when it fails. **There is no setting that gives it to
+> listeners**: the direction is chosen and the switch is not. It waits for
+> Mistral's written terms on the text it is sent (its models are previews), a
+> listening test, and what listeners are told about who reads their words.
 > FAM's own recordings are never sent to a service to be copied. This narrows
 > §986 and §997 below by that one file.
 >

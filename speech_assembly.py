@@ -391,17 +391,17 @@ LEAST_CHARACTERS, AIM_CHARACTERS, MOST_CHARACTERS = 120, 350, 400
 SPARE_SECONDS = 2.0
 
 
-def by_thought(sentences: list, aim: int = AIM_CHARACTERS, most: int = MOST_CHARACTERS) -> list:
-    """One section's sentences in takes near `aim` characters: never past
-    `most` unless one sentence is, a short last one joined to the
+def by_thought(sentences: list) -> list:
+    """One section's sentences in takes near `AIM_CHARACTERS`: never past
+    `MOST_CHARACTERS` unless one sentence is, a short last one joined to the
     take before it. Sentences are never split."""
     out: list = [[]]
     for sentence in sentences:
-        if out[-1] and len(" ".join([*out[-1], sentence])) > aim:
+        if out[-1] and len(" ".join([*out[-1], sentence])) > AIM_CHARACTERS:
             out.append([])
         out[-1].append(sentence)
     if len(out) > 1 and len(" ".join(out[-1])) < LEAST_CHARACTERS \
-            and len(" ".join(out[-2] + out[-1])) <= most:
+            and len(" ".join(out[-2] + out[-1])) <= MOST_CHARACTERS:
         last = out.pop()         # first: `out[-2] += out.pop()` moves the slot
         out[-1] += last
     return out
@@ -429,9 +429,6 @@ class ThoughtAssembler(SpeechAssembler):
     ended: bool = False
     #: When the voice first had to wait for a thought to be finished.
     idle_since: Optional[float] = None
-    #: Aim and most, in characters: an engine that holds more at once says so
-    #: (`fish_voice.PIECE`).
-    piece: tuple = (AIM_CHARACTERS, MOST_CHARACTERS)
 
     def offer(self, sentence: str, headroom: Optional[float] = None) -> list:
         """Accept one sentence. Nothing is released here: see `next`."""
@@ -463,7 +460,7 @@ class ThoughtAssembler(SpeechAssembler):
         cut = next((n for n, s in enumerate(self.pending)
                     if n and getattr(s, "starts_section", False)), len(self.pending))
         section, closed = self.pending[:cut], self.ended or cut < len(self.pending)
-        groups = by_thought(section, *self.piece)
+        groups = by_thought(section)
         want = len(groups[0])
         if room is not None:
             fits, words = 0, 0

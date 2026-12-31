@@ -81,8 +81,8 @@ PAID_CREDENTIALS = (
     # §816, §819: team logos - the score cards' and the episodes'. A paid
     # key whose lookups a staging page must not ask; staging draws none.
     "SPORTSDB_API_KEY",
-    # §1008: Fish Audio bills by the words it reads.
-    "FISH_API_KEY",
+    # §1008: Mistral bills by the words it reads.
+    "MISTRAL_API_KEY",
     # §656: Stripe can take a listener's money; staging can never sell.
     "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET",
     "AP_ELECTIONS_KEY", "DDHQ_KEY",
@@ -172,7 +172,7 @@ FORCED = {
     # tone, and it never rents one.
     "VOICE_BACKEND": "chatterbox",
     # §1008: and never a hosted voice, billed by the word.
-    "FISH_VOICE": "0",
+    "MISTRAL_VOICE": "0",
     # Kept audio stays in scripts.db (§237): a bucket bills per operation,
     # and staging's replays arrive with their bytes (`export_episode`).
     "AUDIO_STORE": "",

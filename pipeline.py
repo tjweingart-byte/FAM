@@ -962,9 +962,7 @@ class PodcastPipeline:
                 if thoughts is not None:
                     # Packet 2 (§975): the size is chosen when the voice is
                     # free, not when the sentence arrives.
-                    piece = getattr(self.engine, "piece", None)
-                    thinker = ThoughtAssembler(first_alone=first_alone,
-                                               **({"piece": piece} if piece else {}))
+                    thinker = ThoughtAssembler(first_alone=first_alone)
                     # A writer that breaks off: what it wrote is still said,
                     # as chunks already queued always were, then it fails.
                     broke: Optional[Exception] = None

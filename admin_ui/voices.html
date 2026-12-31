@@ -124,12 +124,12 @@
   </div>
 
   <section class="card" id="mine" hidden>
-    <h2>Hear real episodes in Fish's voice</h2>
+    <h2>Hear real episodes in Mistral's voice</h2>
     <p class="sub">Choose who reads the episodes you play in FAM, on the web and the phone. Only you hear it: listeners always hear FAM's own voice.</p>
     <div class="chips" id="mineChips" role="group" aria-label="Who reads my episodes"></div>
     <p class="note" id="mineNote" role="status"></p>
     <div id="minePlays"></div>
-    <p class="note">Each play costs about 2 cents, replays included. What it reads is sent to Fish, which may use it to improve its service. Private searches and attached files are never sent, and nothing it says is kept. An episode already saved on your phone still plays in the voice it was saved in.</p>
+    <p class="note">Each play costs about 2 cents, replays included. What it reads is sent to Mistral, which may use it to improve its service. Private searches and attached files are never sent, and nothing it says is kept. An episode already saved on your phone still plays in the voice it was saved in.</p>
   </section>
 
   <section class="card">
@@ -358,7 +358,7 @@
     if (d.voices.some(function (v) { return v.work && Object.keys(v.work).some(function (k) { return v.work[k] === "waiting" || v.work[k] === "reading"; }); }))
       timer = setTimeout(function () { api("/api/admin/voice/trials").then(take).catch(fail); }, 5000);
   }
-  // -- my own episodes, in Fish's voice -------------------------------------
+  // -- my own episodes, in Mistral's voice -------------------------------------
   function drawMine(d) {
     var can = d.ready && d.account;
     $("mine").hidden = false;
@@ -378,7 +378,7 @@
   function chooseMine(b) {
     document.querySelectorAll("[data-mine]").forEach(function (x) { x.disabled = true; });
     $("mineNote").className = "note";
-    $("mineNote").textContent = b.dataset.mine ? "Checking that Fish answers." : "Changing.";
+    $("mineNote").textContent = b.dataset.mine ? "Checking that Mistral answers." : "Changing.";
     api("/api/admin/voice/hosted", { voice: b.dataset.mine }).then(drawMine).catch(function (e) {
       return api("/api/admin/voice/hosted").then(drawMine).then(function () {
         $("mineNote").className = "note err"; $("mineNote").textContent = e.message;

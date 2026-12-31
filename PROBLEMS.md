@@ -60095,49 +60095,62 @@ expressive, Mistral slurred one ending of six; Fish none.
 only an extract could be read; whether the five cloned voices may be given to anybody
 else (D2); Qwen on political news; Ming or VoxCPM2 on a card.
 
-## 1008. Fish can read an admin's own episodes, switched off (2026-12-31)
+## 1008. Mistral can read an admin's own episodes, switched off (2026-12-31)
 
 The owner, after the look at each voice (§1007): "Build Fish into FAM, switched off".
+It was built, and before it was merged: "I take it back, we want to go with mistral",
+then "Swap Fish for Mistral". Nothing of the Fish version is left in the app.
 
-**What it does.** With `FISH_VOICE=1` and `FISH_API_KEY` set, /admin/voices has a
-choice: FAM's own voice, Rhona or Gareth (Fish Audio S3 Pro). Whoever chooses has the
+**What it does.** With `MISTRAL_VOICE=1` and `MISTRAL_API_KEY` set, /admin/voices has a
+choice: FAM's own voice, Sky or Howard (Voxtral Mini TTS 3.1). Whoever chooses has the
 episodes they play read by it, on the web and the phone, with no change to either app:
 `/api/audio` asks whether the *session* is an admin's and what that account chose. A
-`voice=` in a request cannot reach it. Off, which is how it ships, nothing asks Fish.
+`voice=` in a request cannot reach it. Off, which is how it ships, nothing asks Mistral.
 
-**There is deliberately no setting for listeners.** Fish's written terms, the rights to
-the two voices and a test with real listeners are all owed first.
+**There is deliberately no setting for listeners.** The direction is chosen; the switch
+is not. Owed first: Mistral's written terms on the text it is sent, a test with real
+listeners, what listeners are told, and what reads an episode when Mistral is down.
 
-**What keeps it apart from everybody else's episodes** (`fish_voice.py`):
+**What keeps it apart from everybody else's episodes** (`mistral_voice.py`):
 
 - `keeps_audio` is False. Its audio is never stored or replayed to anybody, and it
   never becomes the voice an episode is remembered in. The script is kept as usual.
 - Private searches, attachments, review plays and demo accounts are never sent to it.
-- `instead` is the engine the episode would have had. When Fish refuses, times out or
-  passes `FISH_DAILY_DOLLARS`, that voice reads the rest and /admin says why. The rest,
-  not the one piece: two voices taking turns is worse than one change.
+- `instead` is the engine the episode would have had. When Mistral refuses, times out or
+  passes `MISTRAL_DAILY_DOLLARS`, that voice reads the rest and /admin says why. The
+  rest, not the one piece: two voices taking turns is worse than one change.
 - The day's dollars are taken before a piece is sent and read back after a restart.
 - `spend_guard` removes the key and holds the switch off on staging.
 
-**How it is read.** FAM's joins and finish, as on the recordings; not FAM's pace
-levelling, since Fish keeps its own. A whole paragraph at a time (900 characters, not
-350): it carries its tone across one. No respellings: they are written for Chatterbox.
-Square and angle brackets are taken out, because Fish reads them as directions.
+**How it is read.** FAM's pieces, joins and finish; not FAM's pace levelling, since it
+keeps its own. No respellings: they are written for Chatterbox. Square brackets are
+taken out, because it reads them as directions. Its sound is asked for as WAV: its
+`pcm` is 32-bit floats. `expressiveness` is left alone (§1007: it slurred an ending).
+
+Pieces of 900 characters were tried against FAM's 400 on "Why the Suez Canal matters":
+the same eleven pieces, because FAM's paragraphs are shorter than either. So the setting
+the Fish version had for that is gone. A piece of 800 would take eight seconds to come.
 
 **Cost** goes in the episode's row as its own line (`voice_usd`) with no GPU time beside
 it, and in the day's spend. The Google Sheet's Daily Spend tab does not have the line.
 
-**Measured** through the pipeline with the real service, "Why the sky is blue", both
-voices at once (2.4 cents in all):
+**Measured** through the pipeline with the real service (7 cents in all). 0.4 s of each
+first sound is the stand-in writer:
 
-| | Rhona | Gareth |
-|---|---|---|
-| First sound (0.4 s of it the stand-in writer) | 1.3 s | 1.3 s |
-| Length of the 152 words | 57 s | 60 s |
-| Least audio in hand | 1.7 s | 1.8 s |
-| Cost | 1.2 cents | 1.2 cents |
+| | Sky, blue sky | Howard, blue sky | Sky, Suez, twice |
+|---|---|---|---|
+| First sound | 1.8 s | 1.8 s | 2.4 s and 2.1 s |
+| Length | 51 s, 152 words | 51 s, 152 words | 90 s, 276 words |
+| Least audio in hand | 1.6 s | 1.7 s | 4.4 s and 4.1 s |
+| Cost | 1.1 cents | 1.1 cents | 2.0 cents each |
 
-Nobody waited for a next piece, and nothing was cut at the length.
+Nobody waited for a next piece, and nothing was cut at the length. About half a second
+slower to start than Fish was. Whisper heard every word of the three recordings it was
+given as written. Whether they sound right nobody has said.
+
+**Before it could read for everybody.** The account may send 24,000 characters a minute
+(its own reply says so), about 24 one-minute stories started in one minute. Its answers
+to an unknown voice are a 404, which is what a retired voice would look like.
 
 **Known.** An episode a device already keeps plays from the device, in the voice it was
 kept in. Two people hearing one episode at once in two voices share one caption track,
@@ -60146,5 +60159,5 @@ as with FAM's own voices today, so an admin's play can shift another's captions.
 **Not verified.** On the live service: the key is not there yet. How it sounds over many
 real episodes, which is what this is for.
 
-Tests: `tests/test_fish_voice_1008.py` (a stand-in for Fish, no key). The page was
+Tests: `tests/test_mistral_voice_1008.py` (a stand-in for Mistral, no key). The page was
 driven in Chromium at 390 px: off, on, chosen, refused.
