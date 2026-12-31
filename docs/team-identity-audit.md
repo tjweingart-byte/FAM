@@ -106,7 +106,7 @@ owner's tree. Only two schools, Cal and UCLA, are categories of their own.
 | Resolver step 5: a separate model call | The brief call already picks from a closed list and can say "ambiguous" (§375, §426) | Use that call; no added cost |
 | Retrieval through Exa | Exa is gone; it is Perplexity, then Parallel, then GDELT | Same rule, applied there |
 | Phase 5: ask when a search is ambiguous; team search with leagues | Both exist (§426, §746) | Keep them; the `team_id` is read from the follow's words, not stored beside them (built, §1032) |
-| Phase 6: regenerate pictures | Pictures are chosen when drawn | Only scripts, and cards already shared, need a look |
+| Phase 6: regenerate pictures | Pictures are chosen when drawn | Move the category and the picture follows, on cards already shared too; scripts about the wrong team are retired (`tools/team_backfill.py`, built, §1033) |
 
 One conflict is with the owner's own rules. `OPERATING-RULES.md` says team
 "nicknames and short forms are aliases", and `rule:taste-tree` exempts the

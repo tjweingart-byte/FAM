@@ -1450,6 +1450,23 @@ class MemoryScriptCache:
         self._teams[key] = teams or ""
         return True
 
+    def backfill_rows(self, after: str = "", limit: int = 200) -> list:
+        """See `SqliteScriptCache.backfill_rows`."""
+        now, out = time.time(), []
+        for key in sorted(k for k, entry in self._data.items()
+                          if k > after and entry[0] >= now
+                          and self._origins.get(k, "") != PRIVATE_ORIGIN)[:max(1, int(limit))]:
+            entry = self._data[key]
+            out.append({"key": key, "query": entry[3] or "", "title": self._titles.get(key, ""),
+                        "category": self._categories.get(key, ""),
+                        "category_node": self._category_nodes.get(key, ""),
+                        "teams": self._teams.get(key, ""),
+                        "sources": self._sources.get(key, ""),
+                        "origin": self._origins.get(key, ""),
+                        "sourced": self.sourced_at(key) or "",
+                        "sentences": [str(s) for s in entry[1]]})
+        return out
+
     def teams(self, key: str) -> str:
         return self._teams.get(key, "")
 
@@ -3054,6 +3071,30 @@ class SqliteScriptCache:
         except Exception:
             log.exception("could not read the episodes that name a team")
             return []
+
+    def backfill_rows(self, after: str = "", limit: int = 200) -> list:
+        """Kept episodes with their scripts, after `after`, by key: what the
+        team backfill reads (§1033). Older versions kept for the history are
+        in it; private searches are not."""
+        try:
+            rows = self._conn().execute(
+                "SELECT key, query, title, category, category_node, teams, sources,"
+                f" origin, {_SOURCED}, sentences FROM scripts"
+                " WHERE key > ? AND expires >= ? AND origin != ? ORDER BY key LIMIT ?",
+                (after, time.time(), PRIVATE_ORIGIN, max(1, int(limit)))).fetchall()
+        except Exception:
+            log.exception("could not read the kept episodes")
+            return []
+        out = []
+        for row in rows:
+            held = dict(zip(("key", "query", "title", "category", "category_node", "teams",
+                             "sources", "origin", "sourced"), (v or "" for v in row)))
+            try:
+                held["sentences"] = [str(s) for s in json.loads(row[-1] or "[]")]
+            except ValueError:
+                held["sentences"] = []
+            out.append(held)
+        return out
 
     def audio_objects(self, key: str) -> list:
         """The bucket objects holding this episode's audio, every voice."""
