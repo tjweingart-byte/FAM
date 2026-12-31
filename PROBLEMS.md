@@ -61463,3 +61463,48 @@ screen; "See all playlists" on white is 4.02:1, the link colour it always had.
 
 Tests: `tests/test_december_packet_1026.py`, `tests/test_screen_reorg_998.py`,
 `tests/test_motion_round_three_641.py`, `tools/smoke_preview.py`.
+
+## 1038. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31)
+
+The owner: "double check phase two with an outside agent then start phase 3". The check is in §1037.
+Phase 3 of `docs/dailyfam-landing-plan.md`, on the web only.
+
+| Part | Now |
+|---|---|
+| All | Up to four playlists, then four categories; five beside one or three playlists, so the grid has no hole |
+| Categories (new chip) | Up to eight, then **Explore**, which opens Explore on Most Played |
+| Which | The followed ones in the order kept, each with its star, a deeper one (NFL) under its own name; then the main ones not followed, no star. A guest: the first four main ones |
+| A tile | Its drawing on its main category's colour, its name, TOP 10 |
+| A tap | myFAM's Explore with that category picked, over DailyFAM. A « at the left of myFAM's header, only on that arrival, and the drag from the left edge go back to where the page was |
+| By the tab | As before: Playlists, no « |
+
+- **The one already picked opens too.** `pickCategory` does nothing for the list on show, so a second
+  tap on the same tile would have opened Playlists.
+- **`/api/categories` names a drawing** (`icon`) for each main and followed category, from the table
+  the picker uses (`subject_icons`). An added field; installed apps ignore it.
+- **Nothing grows late.** The last answer is kept on the device, only what a tile draws, never the
+  73 KB tree; on a first-ever open the places wait. A failure draws the playlists alone, says nothing,
+  and the Categories chip asks again.
+- **Signing out clears the categories** in memory and on the device. The one in memory was never
+  cleared before: stars in a drop-down then, the next person's front page now.
+- **A follow in Explore is a tile on coming back**, with no reload.
+- **The myFAM tab's dot stays** when Explore is reached from a tile: it says a playlist is new, and
+  that arrival does not show the playlists. Opening Playlists from there clears it.
+- The chips' sides are 11, were 13: with three of them the longest date was 9 short of fitting at 402.
+
+Measured at 402 x 874 with four playlists, four categories, a game, a stock and a two-line heading:
+the first Made for you card starts at 599 and ends at 796, above the tab bar at 806. The search bar
+(Phase 4) takes about 60 of that.
+
+**Seen while building:** the colours were first beaten by the picture's own grey, so the drawings were
+almost invisible in light; the browser check reads the colour now.
+
+**Looked at:** 0, 2 and 5 followed, an odd number of playlists, none, a guest, the Categories chip, both
+waiting, each failing, dark, fonts at 1.7 times, and 320, 390, 402 and 430 wide with the longest date.
+At 390 and narrower that date goes under the chips.
+
+**Not verified:** a real phone, real lists behind the tiles (one nobody played this week still says TOP
+10 and opens on an empty list), and the iPhone, which keeps the old layout until Phase 5.
+
+Tests: `tests/test_explore_pages_1000.py`, `tests/test_your_categories_229.py`,
+`tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.

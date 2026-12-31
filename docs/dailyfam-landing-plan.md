@@ -2,9 +2,9 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.3, 2026-12-31
+**Version:** 1.4, 2026-12-31
 **Owner:** Brady
-**Status:** Direction and preview approved by Brady, 2026-12-31. Phases 1 and 2 built (web), 2026-12-31; Phases 3 to 6 not started.
+**Status:** Direction and preview approved by Brady, 2026-12-31. Phases 1 to 3 built (web), 2026-12-31; Phases 4 to 6 not started.
 **Mockup:** `dailyfam-landing-preview.png`, approved by Brady ("Looks perfect"); upload it with this file (two phones: the first screen, then scrolled). Sample names, scores and headlines; the fourth playlist, "Sunday reset", is a placeholder.
 
 ---
@@ -380,7 +380,7 @@ Rule notes and `CLAUDE.md` lines (section 8), `docs/FRONTEND.md`, tests updated 
 
 **Settled by Brady on 2026-12-31, starting Phase 1** ("Start Phase 1 with all 3").
 
-8. Back from a category: a « on myFAM's header, only when you came from a tile (Phase 3).
+8. Back from a category: a « on myFAM's header, only when you came from a tile (Phase 3, done).
 9. The (+) on your own face is the smaller one the app already has (Phase 1, done).
 10. Smaller faces change `friends-vibes-first`, "big round pictures" (Phase 1, done; row added to section 8).
 
@@ -489,6 +489,7 @@ Three of the seven cards show DailyFAM: the welcome (no target), "Today's storie
 - 1.1, 2026-12-31: Phase 0 findings added (section 13). Section 12's open list gains the three questions they raise. No decision was changed.
 - 1.2, 2026-12-31: Phase 1 built on the web. Brady settled section 12's three questions from Phase 0; `friends-vibes-first` joins section 8. The loading row, the "could not load" line and a guest's sample note, which section 6 does not list, take the strip's 16 above them.
 - 1.3, 2026-12-31: Phase 1 checked by a second reader and four small things put right. Phase 2 built on the web. Choices the plan left open: playlists five to eight are newest made first (13.3); "See all playlists" stays under the Playlists chip when there are none or they could not load; four waiting tiles, not eight, until categories join in Phase 3.
+- 1.4, 2026-12-31: Phase 2 checked by a second reader and four small things put right (one column before a name splits; a tile redrawn only when it differs). Phase 3 built on the web, with 13.4's items 1 and 4 to 8. Choices the plan left open: a chip's sides are 11, not 13, so the longest date stays beside three chips at 402; `clearMixDot` (5.4) is called when the Playlists page is opened from Explore, not on arriving there, because the dot says a playlist is new and Explore does not show it; Categories asks again if it could not load.
 
 ---
 

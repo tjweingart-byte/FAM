@@ -413,7 +413,7 @@ def main() -> int:
             assert not page.query_selector("#goDeeperBlock"), "Pick up is back on dailyFAM"
             pressed = """() => Array.from(document.querySelectorAll('#homeMixes .hg-chip'))
                 .map(c => c.textContent + ':' + c.getAttribute('aria-pressed'))"""
-            assert page.evaluate(pressed) == ["All:true", "Playlists:false"], page.evaluate(pressed)
+            assert page.evaluate(pressed) == ["All:true", "Playlists:false", "Categories:false"], page.evaluate(pressed)
             page.evaluate("""() => {
                 window.__hm = { mixes: mixes, state: homeMixesState, auth: AUTH.authenticated };
                 AUTH.authenticated = true; homeMixesReq++;
@@ -422,7 +422,7 @@ def main() -> int:
                     name: n === 1 ? 'A playlist whose name is a great deal longer than two lines of its tile will hold, whatever it is called' : 'Mix ' + n }));
                 paintHomeMixes(); }""")
             tiles = lambda: page.eval_on_selector_all(  # noqa: E731
-                "#homeMixes .hg-tile", "e => e.map(x => x.dataset.mix || '')")
+                "#homeMixes .hg-tile:not(.cat)", "e => e.map(x => x.dataset.mix || '')")
             assert tiles() == ["hm1", "hm2", "hm3", "hm4"], tiles()
             assert not page.query_selector("#homeMixes .hg-wide"), "All holds more than its tiles"
             box = page.evaluate("""() => { var e = document.querySelectorAll('#homeMixes .hg-tile');
@@ -482,7 +482,7 @@ def main() -> int:
             page.focus('#homeMixes .hg-chip[data-show="mixes"]')
             page.keyboard.press("Enter")
             assert tiles() == ["hm1", "hm2", "hm3", "hm4", "hm10", "hm9", "hm8", "hm7"], tiles()
-            assert page.evaluate(pressed) == ["All:false", "Playlists:true"]
+            assert page.evaluate(pressed) == ["All:false", "Playlists:true", "Categories:false"]
             assert page.evaluate("document.activeElement.dataset.show") == "mixes", "the chip lost the keyboard"
             assert page.eval_on_selector("#homeMixes .hg-wide.all", "e => e.getBoundingClientRect().height") >= 44
             page.evaluate("mixes = mixes.filter(m => m.top === 1 || m.top === 2); paintHomeMixes()")
@@ -490,10 +490,10 @@ def main() -> int:
             page.evaluate("homeMixesState = 'failed'; mixes = []; paintHomeMixes()")
             assert page.is_visible("#homeMixes .hg-wide.all"), "See all playlists went with the failure"
             page.click('#homeMixes .hg-chip[data-show="all"]')
-            assert not page.query_selector("#homeMixes .hg-tile"), "tiles are drawn over a failure"
+            assert not page.query_selector("#homeMixes .hg-tile[data-mix]"), "tiles are drawn over a failure"
             assert "could not load" in page.text_content("#homeMixes .hg-wide.err")
             page.evaluate("homeMixesState = 'ready'; paintHomeMixes()")
-            words = page.eval_on_selector_all("#homeMixes .hg-grid button", "e => e.map(x => x.textContent.trim())")
+            words = page.eval_on_selector_all("#homeMixes .hg-grid button:not(.cat)", "e => e.map(x => x.textContent.trim())")
             assert words == ["Create your first playlist"], words
             page.evaluate("homeMixesState = 'wait'; paintHomeMixes()")
             assert page.eval_on_selector_all("#homeMixes .hg-tile.wait", "e => e.length") == 4
@@ -509,6 +509,111 @@ def main() -> int:
             assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-playfam", "See all opened something else"
             assert page.evaluate("playfamTab") == "mixes", "See all playlists did not open Playlists"
             page.evaluate("showHomeGrid('all'); openMyFamTab()")
+            page.wait_for_timeout(400)
+
+        def categories_open_explore_from_dailyfam():
+            """The categories in the grid (§1038): which, how many, every
+            state; a tap opens Explore on that one, « and the drag from the
+            left edge come back to where the page was; the tab still opens on
+            Playlists."""
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(900)
+            page.evaluate("""() => {
+                window.__hc = { mixes: mixes, state: homeMixesState, auth: AUTH.authenticated,
+                    cats: catData, kept: homeCatsKept, cs: homeCatsState, page: catPage, fetch: window.fetch, take: takeMixes };
+                AUTH.authenticated = true; homeMixesReq++; catDataReq++; homeMixesState = 'ready';
+                mixes = [1,2,3,4].map(n => ({ id: 'hm' + n, items: [], top: n, created_at: n, name: 'Mix ' + n }));
+                const held = mixes; takeMixes = () => { mixes = held; };
+                const mine = [{ id: 'nfl', label: 'NFL', facet: 'sports', icon: 'football', children: [], today: 0 },
+                              { id: 'money', label: 'Money & markets', facet: 'money', icon: 'chart', children: [], today: 0 }];
+                window.__answer = { facets: __hc.cats.facets, all: [], mine: mine, saved: true };
+                window.fetch = function(u, o){
+                    const say = d => Promise.resolve(new Response(JSON.stringify(d), { status: 200 }));
+                    if(u === '/api/categories') return say(__answer);
+                    if(u === '/api/categories/mine'){
+                        __answer = Object.assign({}, __answer, { mine: JSON.parse(o.body).categories.map(id =>
+                            Object.assign({ facet: id }, __answer.mine.concat(__answer.facets).filter(c => c.id === id)[0])) });
+                        return say({});
+                    }
+                    return __hc.fetch.apply(window, arguments);
+                };
+                catPage = { root: '', node: '', episodes: [], empty: '' };
+                takeCategories(__answer); }""")
+            cats = lambda: page.eval_on_selector_all(  # noqa: E731
+                "#homeMixes .hg-tile.cat", "e => e.map(x => x.dataset.cat + (x.querySelector('.cat-star') ? '*' : ''))")
+            assert cats() == ["nfl*", "money*", "sports", "business"], cats()
+            look = page.evaluate("""() => { const t = document.querySelector('#homeMixes [data-cat="nfl"]'),
+                a = t.querySelector('.hg-art'), s = document.querySelector('#homeMixes [data-cat="sports"]');
+                return { said: t.getAttribute('aria-label'), plain: s.getAttribute('aria-label'),
+                    tone: getComputedStyle(a).backgroundColor, words: t.querySelector('.hg-words').innerText.split('\\n'),
+                    drawn: !!a.querySelector('svg'),
+                    high: Array.from(document.querySelectorAll('#homeMixes .hg-tile')).map(x => x.getBoundingClientRect().height) }; }""")
+            assert look["said"] == "Open NFL in Explore, following" and look["plain"] == "Open Sport in Explore", look
+            assert look["tone"] == "rgb(86, 64, 47)" and look["words"] == ["NFL", "TOP 10"] and look["drawn"], look
+            assert set(look["high"]) == {52}, look
+            page.evaluate("mixes.pop(); paintHomeMixes()")
+            assert len(cats()) == 5, f"an odd number of playlists leaves a hole: {cats()}"
+            page.click('#homeMixes .hg-chip[data-show="cats"]')
+            assert len(cats()) == 8 and not page.query_selector("#homeMixes [data-mix]"), cats()
+            assert page.text_content("#homeMixes .hg-wide.all") == "Explore"
+            page.evaluate("showHomeGrid('all'); AUTH.authenticated = false; paintHomeMixes()")
+            assert cats() == ["sports", "business", "money", "tech"], f"a guest's: {cats()}"
+            # Waiting holds the places; a failure draws nothing and says
+            # nothing; what this device last heard stands in for both.
+            page.evaluate("""() => { AUTH.authenticated = true; mixes = []; homeMixesState = 'wait';
+                catData = homeCatsKept = null; homeCatsState = 'wait'; paintHomeMixes(); }""")
+            assert page.eval_on_selector_all("#homeMixes .hg-tile.wait", "e => e.length") == 8
+            page.evaluate("homeMixesState = 'ready'; homeCatsState = 'failed'; paintHomeMixes()")
+            assert page.eval_on_selector_all("#homeMixes .hg-grid > *", "e => e.length") == 1
+            page.evaluate("homeCatsKept = __answer; paintHomeMixes()")
+            assert len(cats()) == 4, "the last answer does not stand in"
+            page.evaluate("""() => { mixes = [1,2,3,4].map(n => ({ id: 'hm' + n, items: [], top: n, created_at: n, name: 'Mix ' + n }));
+                const held = mixes; takeMixes = () => { mixes = held; }; takeCategories(__answer);
+                document.querySelector('#screen-myfam > .scroll').scrollTop = 12; }""")
+            where = """() => ({ on: document.querySelector('.screen.active').id, page: playfamTab, pick: catPage.root,
+                shown: document.getElementById('explorePick').textContent.trim(),
+                back: document.getElementById('playfamBack').checkVisibility(),
+                tab: document.querySelector('.screen.active .tab.active').dataset.tab,
+                top: document.querySelector('#screen-myfam > .scroll').scrollTop })"""
+            top = page.evaluate(where)["top"]
+            for again in (False, True):
+                # The one already picked opens too, from the Playlists page.
+                if again:
+                    page.evaluate("showPlayfamTab('mixes')")
+                page.click('#homeMixes [data-cat="sports"]')
+                page.wait_for_timeout(600)
+                got = page.evaluate(where)
+                assert got["on"] == "screen-playfam" and got["page"] == "categories" and got["pick"] == "sports", (again, got)
+                assert got["shown"].startswith("Sport") and got["back"] and got["tab"] == "playfam", (again, got)
+                if again:
+                    at = page.eval_on_selector("#screen-playfam", "e => { const r = e.getBoundingClientRect();"
+                                               " return { x: r.left, y: r.top + 24, w: r.width }; }")
+                    page.mouse.move(at["x"] + 6, at["y"])
+                    page.mouse.down()
+                    page.mouse.move(at["x"] + at["w"] * 0.7, at["y"], steps=8)
+                    page.mouse.up()
+                else:
+                    # Followed here, it is a starred tile there, with no reload.
+                    page.click("#catPanel .cat-follow")
+                    page.click("#playfamBack")
+                page.wait_for_timeout(700)
+                got = page.evaluate(where)
+                assert got["on"] == "screen-myfam" and got["tab"] == "myfam" and got["top"] == top, (again, got, top)
+                assert "sports*" in cats(), cats()
+            page.click('#homeMixes .hg-chip[data-show="cats"]')
+            page.click("#homeMixes .hg-wide.all")
+            page.wait_for_timeout(500)
+            got = page.evaluate(where)
+            assert got["page"] == "categories" and got["pick"] == "" and got["back"], got
+            page.evaluate("openPlayFAM()")
+            page.wait_for_timeout(500)
+            got = page.evaluate(where)
+            assert got["page"] == "mixes" and not got["back"], f"the tab: {got}"
+            page.evaluate("""() => { window.fetch = __hc.fetch; takeMixes = __hc.take; AUTH.authenticated = __hc.auth;
+                mixes = __hc.mixes; homeMixesState = __hc.state; catDataReq++; catData = __hc.cats;
+                homeCatsKept = __hc.kept; homeCatsState = __hc.cs; catPage = __hc.page;
+                try { localStorage.removeItem('famLastCategories'); } catch(e){}
+                renderExplorePick(); showHomeGrid('all'); openMyFamTab(); }""")
             page.wait_for_timeout(400)
 
         def dailyfam_keeps_its_spacing():
@@ -5841,6 +5946,7 @@ def main() -> int:
               a_tile_is_a_headline_with_no_description)
         check("a cold start's rail does not claim to be personal",
               a_cold_start_rail_does_not_claim_to_be_personal)
+        check("A category on dailyFAM opens Explore on it, and comes back", categories_open_explore_from_dailyfam)
         check("Your playlists lead dailyFAM, in every state", your_playlists_lead_dailyfam)
         check("dailyFAM keeps its spacing", dailyfam_keeps_its_spacing)
         check("An unfinished episode carries on from the history",

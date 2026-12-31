@@ -16145,6 +16145,17 @@ def _category_known(node: str) -> bool:
     return categories_mod.holds(topics_mod.category_tree(), node)
 
 
+def _category_icon(node: str) -> str:
+    """The drawing a category wears on dailyFAM's grid (§1038): its own, else
+    its nearest heading's, as the picker chooses one (`subject_icons`)."""
+    import subject_icons
+    try:
+        above = [_category_label(a) for a in topics_mod.category_tree().ancestors(node)]
+    except Exception:  # noqa: BLE001 - a drawing is never worth a failed page
+        above = []
+    return subject_icons.icon_for(_category_label(node), above, topics_mod._root_facet(node))
+
+
 def _category_children(node: str) -> list[str]:
     """The tree's nodes one level below `node`, A to Z by label."""
     try:
@@ -16637,7 +16648,8 @@ async def list_categories(request: Request) -> dict:
     The eight facets, each with the tree's first level under it, and `all`:
     every node with its path, for the picker's search ("NFL" is three levels
     down). `mine` is what this listener follows, each with how many episodes
-    were made in it today. Following is kept for an account (`saved`), like
+    were made in it today. Both name the drawing (`icon`) their tile wears on
+    dailyFAM (§1038). Following is kept for an account (`saved`), like
     a mix; anybody may browse."""
     _read_limit(request)
     listener = getattr(request.state, "listener", None)
@@ -16648,7 +16660,7 @@ async def list_categories(request: Request) -> dict:
         nodes = tree.nodes()
     except Exception:  # noqa: BLE001
         nodes = {}
-    facets = [{"id": facet, "label": label,
+    facets = [{"id": facet, "label": label, "icon": _category_icon(facet),
                "children": [{"id": c, "label": _category_label(c)}
                             for c in _category_children(facet)]}
               for facet, label in topics_mod.TAG_LABELS.items()]
@@ -16672,7 +16684,7 @@ async def list_categories(request: Request) -> dict:
         if not _category_known(node):
             continue  # pruned from the tree since; kept, not shown
         mine.append({
-            "id": node, "label": _category_label(node),
+            "id": node, "label": _category_label(node), "icon": _category_icon(node),
             "facet": topics_mod._root_facet(node),
             "children": [_category_label(c) for c in _category_children(node)][:4],
             "today": sum(1 for row in filed if node in row["chain"]),

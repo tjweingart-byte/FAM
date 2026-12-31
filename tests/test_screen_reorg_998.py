@@ -244,7 +244,7 @@ def test_a_tile_opens_its_playlist_and_never_plays_it():
 
 
 def test_every_word_says_playlist():
-    drawn = _fn("paintHomeMixes") + _fn("homeMixTileHTML") + _fn("makeHomeMix")
+    drawn = _fn("paintHomeMixes") + _fn("homePlaylistTiles") + _fn("homeMixTileHTML") + _fn("makeHomeMix")
     home = _swift("DailyView.swift").split("struct HomePlaylists", 1)[1].split("// MARK: - View more", 1)[0]
     # The web's heading went with §1037; its words are the grid's own label.
     for words in ("Your playlists", "See all playlists", "Create your first playlist"):

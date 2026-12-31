@@ -883,11 +883,14 @@ normal opening sentence meets it on the first chunk.
   - The free-month card (`#freeMonthCard`, `free-month`).
   - **Your teams and stocks**: the followed games and prices as cards
     (`teamStripHTML`), refreshed from memory with `/api/live/now`.
-  - **The shortcut grid** (`#homeMixes`, §998, §1037, `home-playlists`): chips
-    (All, Playlists) with today's date at their right, then small tiles. All
-    is the four playlists most played in 30 days, filled from the newest made;
-    Playlists is up to eight and See all playlists. A tile opens its playlist
-    and never plays it. (iPhone: still two by two under a heading.) Pick up where you left off is gone from here: an
+  - **The shortcut grid** (`#homeMixes`, §998, §1037, §1038, `home-playlists`,
+    `your-categories`): chips (All, Playlists, Categories) with today's date at
+    their right, then small tiles. All is the four playlists most played in 30
+    days, filled from the newest made, then four categories (five beside an odd
+    number of playlists): the followed with a star, then the main ones.
+    Playlists is up to eight and See all playlists; Categories up to eight and
+    Explore. A playlist's tile opens it and never plays it; a category's opens
+    Explore on it (`openHomeCategory`), over this page, with a « back. (iPhone: still two by two under a heading.) Pick up where you left off is gone from here: an
     unfinished episode carries on from Recently listened (`pick-up-rail`).
 - **A card is the episode's picture, its subject and its title, no
   description** (§1027, `card-hook-startup`); a game adds its line.
