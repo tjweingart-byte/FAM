@@ -201,10 +201,12 @@ def _counts_things(text: str, match: "re.Match", a: int, b: int) -> bool:
     before = re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", before)[-1]
     after = re.split(r"(?<=[.!?])\s", after, maxsplit=1)[0]
     rest = after[found.end():]
+    asked = _ASKS_HOW_MANY.search(before)
     if _BEGINS_ITS_CLAUSE.search(before):
-        if not _ITS_OWN_VERB.match(rest):
-            return False
-    elif not _ASKS_HOW_MANY.search(before) or re.match(r"\s+[A-Z]", rest):
+        if not _ITS_OWN_VERB.match(rest) or (
+                before.strip() and not asked and not re.search(r"(?i)\bsa(?:ys?|id)\s*$", before)):
+            return False            # "Duke 98 to 101 fans are ..."
+    elif not asked or re.match(r"\s+[A-Z]", rest):
         return False                # "... 2 to 3 hands City the title"
     said = before + " " + after
     return not (_SCORE_SAID.search(said) or _ROSTER_RE.search(said))
@@ -1415,26 +1417,26 @@ _A_STREAK = re.compile(
 
 #: A side said not to have lost, or won, and nothing else (§1042): "The Celtics
 #: have not lost since Nov. 29", after a win, was removed as saying they lost.
-#: The present perfect alone, to the end of its sentence: "had not lost all
-#: month, until tonight" says that they have now.
+#: The whole sentence, word for word: a side's name, the present perfect, a time.
+#: Anything more can be the result itself - "The Bulls beat a team that has not
+#: lost since November", "... this season apart from last night".
+_MONTH = (r"(?:Jan(?:uary|\.)?|Feb(?:ruary|\.)?|Mar(?:ch|\.)?|Apr(?:il|\.)?|May|June?|July?|"
+          r"Aug(?:ust|\.)?|Sept?(?:ember|\.)?|Oct(?:ober|\.)?|Nov(?:ember|\.)?|Dec(?:ember|\.)?)")
 _DENIED = re.compile(
-    r"^[^,;:—–]*\b(?:has|have)(?:\s+(?:still\s+|yet\s+)?not(?:\s+yet)?|n['’]t)\s+"
-    r"(?:won|lost)(?:\s+(?:a (?:single )?game|at home|on the road|there|here))?"
-    # "Since last night", "since the Bulls came" can be the game itself.
-    r"(?:\s+since(?=[.!]?[\"'”’)]*$|\s+(?:last season|\d{4}|(?:jan|feb|mar|apr|may|jun|jul|"
-    r"aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+\d{1,2})?)\b(?!\s+game))(?P<since>[^,;:—–?!]{0,60})|"
-    r"\s+(?:in|all|this)\b(?P<when>[^,;:—–?!]{0,60}))?[.!]?[\"'”’)]*$", re.I)
-_DENIED_NO_MORE = re.compile(
-    r"\b(?:until|till|before|but|now|and|or|end\w*|over|snapp\w*|br[oe]\w+|stopp?\w*|"
-    r"halt\w*|tonight|today|this (?:badly|way|much|heavily|big)|like|by|so|except|unless|"
-    r"when|while|if|because|that|which|who|did|does|do)\b", re.I)
+    r"^[\"'“‘(]*(?:The )?(?P<side>[A-Z][\w.'’]*(?: [A-Z\d][\w.'’]*){0,3}) "
+    r"(?:(?:has|have) (?:still )?not|hasn['’]t|haven['’]t) (?:won|lost)"
+    r"(?: a (?:single )?game)?(?: (?:at home|on the road|there|here))?"
+    rf"(?: since(?: (?:last season|\d{{4}}|{_MONTH}(?: \d{{1,2}})?(?:,? \d{{4}})?)"
+    r"(?: (?:at|in) [A-Z][\w.'’]*(?: [A-Z][\w.'’]*){0,2})?)?"
+    r"| (?:all|this) (?:month|season|year)"
+    rf"| in {_MONTH}| in (?:a|[a-z]+|\d+) (?:weeks?|months?|years?))?"
+    r"[.!]?[\"'”’)]*$")
 
 
 def _only_denied(text: str) -> bool:
     """Whether the sentence says a side has not lost, or not won, and no more."""
-    found = _DENIED.match(text.strip())
-    return bool(found) and not _DENIED_NO_MORE.search(
-        found["since"] or found["when"] or "")
+    found = _DENIED.match(" ".join(text.split()))
+    return bool(found) and len(teams_named(found["side"])) == 1
 
 
 def _governs_a_game(after: str, verb: str) -> bool:

@@ -61729,8 +61729,8 @@ for. Four kinds seen in the last runs are plain misreadings, and only those chan
   Michigan"). A word
   about a contest anywhere in the sentence, a major-league team, or a unit games are scored in ("goals",
   "runs") and it is a score. A range in a report no longer vouches for one either.
-- `_only_denied`: "have not lost since Nov. 29" is no loss. The present perfect alone, and nothing after it that
-  could say the run ended.
+- `_only_denied`: "The Celtics have not lost since Nov. 29" is no loss, when that is the whole sentence: a side's
+  name, the present perfect and a time, matched from end to end.
 - `_shares_a_record`: tied at catches, sacks, titles and the like, never about "the game" or a team.
 - A period that began or ended is not cut out of its sentence: the sentence goes, as for any other.
 
@@ -61741,7 +61741,8 @@ an outside agent") got past it with "a 98 to 101 gap separates them" ("separates
 this branch only and never deployed. The lists cannot be complete, which is why a word asking for a quantity is
 now needed as well: what no list knows stays a score. The same reviewer's second pass got past that with
 "17 to 20 sinks Michigan", "a count of 2 to 3 sinks Ajax" and "have not lost since last night"; the words that
-may stand before a count are now named one by one, and "since" takes a date.
+may stand before a count are now named one by one, and "since" takes a date. Its third found "The Bulls beat a
+Celtics team that has not lost since Nov. 29": the exemption is now the whole sentence or nothing.
 
 **Measured, against `Main`'s own check.** Of the 270, the 8 misread as above now stand and the other 262 are
 decided as before. The review's sentences, its grid of 23,650 and its 46,080 ordinary scores on five boards:

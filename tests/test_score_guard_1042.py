@@ -152,6 +152,19 @@ def test_a_count_in_a_report_vouches_for_no_score():
     ("The Celtics have not lost since Chicago came to town.", False),
     ("The Bulls have not won since Monday.", False),
     ("The Bulls have not won since 2022.", True),
+    ("The Celtics have not lost in a month.", True),
+    ("The Celtics lost to a Bulls team that has not lost since November.", False),
+    ("The Bulls beat a Celtics team that has not lost since Nov. 29.", False),
+    ("The Bulls edged a Celtics side that hasn't lost in a month.", False),
+    ("The Bulls won and Boston has not lost since November.", False),
+    ("The Celtics were beaten by a Chicago team that hasn't won since December.", False),
+    ("Chicago won in a building where Boston has not lost all season.", False),
+    ("The Celtics have not lost this season apart from last night.", False),
+    ("The Celtics have not lost all season aside from this one.", False),
+    ("The Celtics have not lost since November other than Monday.", False),
+    ("The Celtics have not lost all year save for last night.", False),
+    ("The Celtics have not lost in Boston since last night.", False),
+    ("The Bulls have not won in Boston since Monday.", False),
 ])
 def test_not_losing_is_not_a_loss(sentence, kept):
     assert (guard(BOSTON_WON).why_not(sentence) == "") is kept, guard(BOSTON_WON).why_not(sentence)
