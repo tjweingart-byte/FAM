@@ -686,7 +686,7 @@ final class SocialModel: ObservableObject {
             let handle = p.handle ?? ""
             // A follow is a friend request (§747); one followed back is an answer.
             let answered = p.followsBack == true
-            enqueue(SocialBanner(title: name + (answered ? " accepted your friend request" : " sent you a friend request"),
+            enqueue(SocialBanner(title: p.invitation?.line ?? name + (answered ? " accepted your friend request" : " sent you a friend request"),
                                  text: handle.isEmpty ? (answered ? "You\u{2019}re friends now" : "Tap to answer") : "@" + handle,
                                  name: name, handle: handle, avatar: p.avatar ?? "", chat: nil,
                                  requests: !answered))

@@ -70,3 +70,4 @@ docs/build/
 
 # tools/compare_backends.py output (§356)
 backend_comparison/
+store-art/

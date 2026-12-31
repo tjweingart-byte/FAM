@@ -60541,3 +60541,107 @@ does not exist; health was ok and a private search played, read by Mistral.
 **Not verified:** the real endpoint deleted.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1016. The sealed invitation, phase 2: the envelope opens (2026-12-31)
+
+The owner's plan, section 6.1, on phase 1's page: the envelope arrives, the seal is
+pressed and bursts, the flap opens, the card slides out and comes forward, the envelope
+falls away, and the button fills and moves the person on, 3.3 seconds from the first
+frame. The rule is `sealed-invite`; what differs from the plan is its section 12.9.
+
+**How it is built.**
+
+- **It is hung on the finished card.** The card lies where it will end, and the opening
+  is transforms away from there and back to none. Take the `opens` class off at any
+  moment and the page is phase 1's, so coming back, leaving part way, a computer and
+  scripts off need nothing of their own.
+- **One clock.** The times are custom properties at the top of the page, and the script
+  asks the button's own animation how much has gone rather than assuming none has.
+- **The server says who it opens for, the tab says whether it has.** Both are read by a
+  script in the head, before anything is drawn.
+
+**Found on the way, by looking at frames:**
+
+- The class was first called `play`, which is also the sample's play button. The whole
+  page took its 64-pixel width.
+- The envelope and the card each turned 3 degrees about a different point, so the card
+  came to rest 6 pixels to the left of the button under it.
+- On a slow connection each piece began as it arrived, up to 80 ms apart. Nothing now
+  starts until all of it is there.
+- The fonts' stylesheet held back the first frame. It is fetched beside the page.
+- Three phase 1 tests looked for "TJ" anywhere in a page, and the handwriting's encoded
+  letters hold every pair sooner or later.
+
+**Checked:** `tests/test_invite_opening_1016.py`; `tools/smoke_invite.py` holds the
+opening still and checks each start and length against the plan's table, that nothing
+but position, scale, rotation and opacity moves, that the card starts inside its
+envelope and lands exactly on the finished one, and motion switched off. Measured at
+real speed in Chromium with the processor slowed 4 times: 60 frames a second.
+
+**Not verified:** any real phone, and Safari at all: only Chromium runs here.
+
+## 1017. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31)
+
+The owner's plan, sections 4.1 and 6.2, in the app. "Who's it for?" takes a first name;
+the envelope takes its card, closes, is sealed and flies off, 1.1 seconds, and the
+phone's share sheet opens with the link alone. The rule is `sealed-invite`; what differs
+from the plan is its section 12.10.
+
+**How it is built.** `SealedEnvelope` is one view worked out from one number, the
+milliseconds since the name was confirmed, so a single linear animation drives every
+part and any moment can be drawn still. `InviteSender` asks for the link as the envelope
+rises; the sealed envelope waits for it, and a refusal returns to the question with the
+name still typed. `tests/test_invite_sender_1017.py` holds papers, wax, sizes and times
+to the picture's and the page's.
+
+**Filmed, because nothing here can compile Swift or see it.**
+`.github/workflows/ios-recording.yml` drives the sheet on a simulator and draws eleven
+moments for four names. The first film found what no test had: iOS cuts a line of text
+at the edge of its own box, and the handwriting leans out of it, so the envelope said
+"for Tj". A hard space each side is the room it needs.
+
+**Not verified:** a real phone, the tap of the seal (a simulator has no haptics), and
+Messages itself.
+
+## 1018. The sealed invitation, phase 4: the sender hears who came (2026-12-31)
+
+The owner's plan, sections 7.6, 7.7 and 7.9. The rule is `sealed-invite`; what differs
+from the plan is its section 12.11.
+
+**What was wrong before it.** A friend who joined by an invite follows its sender and is
+followed back, so the app told the sender "TJ accepted your friend request", which nobody
+had sent. And a friend who joined with an email alone has no name yet, so Your FAM showed
+an empty face.
+
+**What happens now.**
+
+- **The sentence.** Until it has been seen, a friend's row carries `invitation`: a token
+  and a line, "TJ opened your invitation and joined the list." (or "FAM"). The app's
+  popup and banner, the Friends page and the waitlist's page say it; the name the sender
+  typed stands in for a missing one, for that sender only.
+- **The envelope opens beside them, once.** It waits sealed over their face until it is
+  on the screen, opens, and falls away. The page stamps `seen` as it starts and the
+  server never sends it again. On the web it is `envelopeMini`, the same in both pages;
+  on the iPhone, `InviteArrival`, the sender's own envelope run backwards. Motion off:
+  the sentence, and no envelope.
+- **A code past the App Store.** The store hands nothing to the app, so a card that leads
+  there carries six letters, and "I Have an Invite" takes them, or any FAM invite link
+  pasted whole. While the waitlist runs there is no code: they claim on the page.
+- **The store's artwork** is `tools/invite_store_art.py`, drawn from the invite page
+  itself. The address the page leaves for is `APP_STORE_INVITE_URL`.
+
+**Found on the way.** Your FAM is far down the waitlist's page, so an envelope that
+opened as the page loaded was never seen: it now waits to be scrolled to, and the news is
+also said at the top. The app's invite sheet did not know a `/i/` link. And the film of
+the friend's phone showed Safari blank for seconds and then the finished card: the page's
+storyboard began when the page had arrived, not when anybody could see it. It is now held
+at its first moment until a frame has been on the screen (`held`), the button's clock too.
+The same film's claim answered "Load failed": an iPhone fails a post sent on a connection
+the server has just closed. It is sent once more, then said in plain words (`claim`).
+
+**Checked:** `tests/test_invite_payoff_1018.py`; `tools/smoke_invite.py`, both servers in
+a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simulators.
+
+**Not verified:** two real phones; the custom product page, which a person makes in App
+Store Connect. **Not built:** the push. No iPhone build can receive one yet, and the
+owner chose the app first (12.30).

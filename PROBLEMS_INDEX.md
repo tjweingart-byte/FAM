@@ -1006,3 +1006,6 @@ and `limit` = Lines.
 | 60460 | 28 | 1013. The app offers the ten Mistral voices the owner chose (2026-12-31) |
 | 60488 | 30 | 1014. One day's ceiling for both services, and private searches go to Mistral (2026-12-31) |
 | 60518 | 27 | 1015. FAM without a voice of its own, so RunPod can be deleted (2026-12-31) |
+| 60545 | 38 | 1016. The sealed invitation, phase 2: the envelope opens (2026-12-31) |
+| 60583 | 23 | 1017. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31) |
+| 60606 | 43 | 1018. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
