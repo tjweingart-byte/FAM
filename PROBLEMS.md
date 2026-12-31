@@ -60514,3 +60514,39 @@ Mistral's own words for a failure. What it was is **not known**.
 second writer to one store.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1015. No time in UTC, and a tile is its headline (2026-12-31)
+
+The owner, over a DailyFAM tile ("Mavericks host the Suns / Starts 01:00 UTC / Two NBA
+franchises meet wit..."): "I never want to see anything displayed in UTC. Don't include
+the descriptions anymore. I think just have the headline."
+
+**The time.** `live_line` is one string held for everybody, written "Starts 01:00 UTC" and
+read back by `score_card`. The score strip had converted it since §720; the tile printed it
+as held. `balldontlie_scores.shown_line` now puts it on the listener's clock (`X-FAM-TZ`)
+where it leaves the server - `Topic.as_dict`, the followed and later games, `/api/live/now`
+- with the weekday when it is not today there. Done on the server so the iPhone apps already
+installed are right without an update.
+
+Every other place a person could read UTC, found by searching for it: a limit's sentence
+("You get more at 00:00 UTC"), Keith's incidents and fixes, an agent's hold, the provider
+counts, the cost alerts, the financials workbook, three notes on /admin/tracker. The last
+three describe days that are *counted* by the UTC day, which has not changed; they say a day
+ends at 7 PM Eastern (8 PM in summer).
+
+Two were not on a screen but could reach one: the story composer was told a game "starts
+01:00 UTC" and that it is now so-and-so o'clock UTC, and writes titles from that; and a kept
+price was "as of 20:15 UTC" in an episode's evidence. Both are on the edition's clock.
+
+**The description.** Gone from the rails, their full view and the sign-up sample, on both
+clients, with the code that measured titles to share four lines (§899). A row is still one
+height: the cards stretch to the tallest. This reverses §831 and §899's second half, both
+the owner's; the newer word wins. Explore's cards and a playlist's rows still have a line
+under the title: they were not in the picture, and the owner was told.
+
+**Not verified.** The iPhone build here (no Xcode; the iOS workflow compiles it), and how
+the shorter tile looks on a phone. An installed iPhone app draws the description until it
+updates: with the words withheld it would print "Playing across FAM now" instead.
+
+Tests: `tests/test_no_utc_1015.py`, and the tile's in `tests/test_startup_topics.py`,
+`tests/test_dailyfam_tile_831.py`, `tests/test_dailyfam_tile_899.py`.

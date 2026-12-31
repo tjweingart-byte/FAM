@@ -434,7 +434,6 @@ def test_a_card_draws_its_short_title_and_the_player_keeps_the_whole_one():
     assert len(tiles[0]["card_angle"]) <= 58
     page = _read("static", "index.html")
     assert page.count("seedTitleHTML(t.card_title || t.title)") == 2
-    assert "topic.card_angle || topic.angle" in page
     api = _read("ios", "FAM", "FAM", "API.swift")
     assert "case card, league, cardTitle, cardAngle" in api
     assert "Text(tile.cardHeading)" in _read("ios", "FAM", "FAM", "Views", "DailyView.swift")

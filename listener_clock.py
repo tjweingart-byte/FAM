@@ -106,6 +106,21 @@ def say(when: datetime, fmt: str = "%A %d %B %Y at %H:%M %Z") -> str:
     return when.astimezone(zone()).strftime(fmt).replace(" 0", " ")
 
 
+def clock(when: datetime, fmt: str = "%-I:%M %p") -> str:
+    """A time as a screen shows it, on the clock in force: "8:00 PM" when the
+    listener's device named its zone, "8:00 PM EST" when none did and the
+    edition's zone stands in. Never UTC (§1015, the owner 12.31)."""
+    return say(when, fmt if _ZONE.get() else fmt + " %Z")
+
+
+def house(at: float, day: bool = False) -> str:
+    """An epoch time as /admin and Keith's notes say it: "8:04 PM EST", on
+    the edition's zone whoever is asking, with the date first on `day`."""
+    with server():
+        return say(datetime.fromtimestamp(float(at), timezone.utc),
+                   ("%Y-%m-%d " if day else "") + "%-I:%M %p %Z")
+
+
 def now_line() -> str:
     """'Wednesday 1 October 2026 at 21:00 PDT' - what the writer is told."""
     return say(datetime.now(timezone.utc))

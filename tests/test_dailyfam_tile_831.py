@@ -28,9 +28,8 @@ def test_the_picture_is_a_set_size_above_the_words():
     assert "flex-direction:column" in card
     thumb = _rule(".feed-rail .seed-card .seed-thumb, .sec-grid .seed-card .seed-thumb")
     assert "aspect-ratio:4/3" in thumb and "flex:none" in thumb and "inset:0" not in thumb
-    # No empty space: a card ends at its words, never stretched to its
-    # tallest neighbour.
-    assert "align-items:flex-start" in _rule(".feed-rail:has(.seed-card)")
+    # Every card on a row is one height (§899): the tallest one's.
+    assert "align-items:stretch" in _rule(".feed-rail:has(.seed-card), .sec-grid")
     body = _rule(".feed-rail .seed-card-body, .sec-grid .seed-card-body")
     assert "gradient" not in body and "flex:1" not in body
 
@@ -68,25 +67,9 @@ def test_same_markup_so_every_tap_still_lands():
     `.seed-thumb`, then the subject and the words in `.seed-card-body`."""
     rail = INDEX.split("+ sec.topics.map(function(t){", 1)[1].split("}).join(", 1)[0]
     order = ["seedThumbOpen(t)", "seedActsHtml(t)", 'seedCornerHTML(t, "")',
-             "seed-card-body", "seedTopicHTML(tag)", "seedTitleHTML(", "seedBecauseHTML(t)", "seedHook("]
+             "seed-card-body", "seedTopicHTML(tag)", "seedTitleHTML(", "seedLiveHtml(t)", "seedBecauseHTML(t)"]
     at = [rail.index(s) for s in order]
     assert at == sorted(at)
-
-
-def test_the_sentence_shows_capitalised_under_the_title():
-    """The owner, 12.9: "the whole descriptive sentence should be visible
-    (and right under the title). Also, capitalize the first letter of those
-    sentences." Since §899 (the owner 12.14: "go with option A ... character
-    caps") the line is written short enough to be whole, and is drawn as the
-    server cut it inside the lines its title leaves; the first letter is
-    still a capital."""
-    why = _rule(".feed-rail .seed-why, .sec-grid .seed-why")
-    assert "margin-top:auto" not in why
-    hook = INDEX.split("function seedHook(", 1)[1].split("\n  }\n", 1)[0]
-    assert "line = topic.angle" not in hook
-    assert hook.count("capFirst(") == 2
-    cap = INDEX.split("function capFirst(", 1)[1].split("\n  }\n", 1)[0]
-    assert "toUpperCase()" in cap
 
 
 def test_cards_are_a_little_wider():

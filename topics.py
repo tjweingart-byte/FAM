@@ -629,7 +629,7 @@ class Topic:
             "geo": self.geo,
             "geo_scope": self.geo_scope,
             "geo_key": self.geo_key,
-            "live_line": self.live_line,
+            "live_line": _shown_line(self.live_line),
             "live_status": self.live_status,
             "live_as_of": round(self.live_as_of, 1),
             **self._thumb(),
@@ -5527,7 +5527,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                 order = {"live": 0, "final": 1}.get(card["state"], 2)
                 found.append((order, at or now, {
                     "id": f"{GAME_TILE_PREFIX}{key}-{gid}" if gid is not None else "",
-                    "title": f"{home} vs {away}", "live_line": line,
+                    "title": f"{home} vs {away}", "live_line": _shown_line(line, now, at),
                     "live_as_of": round(read_at, 1),
                     "query": game_query(card, label),
                     "tags": ["sports"], "domain": stories.SPORTS,
@@ -5819,7 +5819,7 @@ def live_now(interests: Iterable[str], ids: Iterable[str] = (),
     lines = []
     for t in held_all:
         if t.id in want and getattr(t, "live_line", ""):
-            lines.append({"id": t.id, "live_line": t.live_line,
+            lines.append({"id": t.id, "live_line": _shown_line(t.live_line, now),
                           "live_status": getattr(t, "live_status", "") or "",
                           "live_as_of": round(float(getattr(t, "live_as_of", 0.0) or 0.0), 1)})
     # The strip exactly as `build_feed` draws it (12.8.26): every followed
@@ -6247,7 +6247,7 @@ def _later_today(held: list, now: float, shown: set, teams: set,
                 gid = row.get("id")
                 by_league[key].append((at, kept[1] if kept else {
                     "id": f"{GAME_TILE_PREFIX}{key}-{gid}" if gid is not None else "",
-                    "title": title, "live_line": line,
+                    "title": title, "live_line": _shown_line(line, now, at),
                     "query": game_query(card, league_label(key)),
                     "tags": ["sports"], "domain": stories.SPORTS,
                     "card": card}, key))
@@ -6303,17 +6303,23 @@ def _league_of(tile) -> str:
     return ""
 
 
+def _shown_line(line: str, now: Optional[float] = None,
+                at: Optional[float] = None) -> str:
+    """A game's line on the listener's clock, never UTC (§1015)."""
+    if not line:
+        return ""
+    import balldontlie_scores
+
+    return balldontlie_scores.shown_line(line, now, at)
+
+
 def _start_at(starts_utc: str, now: float) -> Optional[float]:
     """A card's "HH:MM" UTC as a time: today's, or tomorrow's when today's
     has passed by more than a few hours (an evening game in the Americas
     starts after UTC midnight)."""
-    found = re.fullmatch(r"(\d{2}):(\d{2})", str(starts_utc or ""))
-    if not found:
-        return None
-    day = datetime.fromtimestamp(now, tz=timezone.utc).replace(
-        hour=int(found.group(1)), minute=int(found.group(2)), second=0, microsecond=0)
-    at = day.timestamp()
-    return at + 86400 if at < now - 6 * 3600 else at
+    import balldontlie_scores
+
+    return balldontlie_scores.start_at(starts_utc, now)
 
 
 def lead_with_interests(picks: list, own: list, familiar, damp: dict,

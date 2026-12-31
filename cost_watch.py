@@ -35,6 +35,8 @@ import logging
 import time
 from typing import Optional
 
+import listener_clock
+
 log = logging.getLogger("cost_watch")
 
 DAY = 86400.0
@@ -226,7 +228,7 @@ def by_day(now: Optional[float] = None, days: Optional[float] = None,
     sources = [k for k, _ in sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))]
     return {"days": [out_days[d] for d in order], "sources": sources,
             "note": "Claude's dollars by spend source and the episodes written, "
-                    "per UTC day; the nightly jobs (agents' and the category "
+                    "per day (a day ends at 7 PM Eastern, 8 PM in summer); the nightly jobs (agents' and the category "
                     "screen's, §900) are counted in their "
                     "source and taken out of the cents, as in the 7-day figure"}
 
@@ -295,6 +297,7 @@ def findings(now: Optional[float] = None) -> list:
     out = []
     r = report(now)
     since_day = time.strftime("%Y-%m-%d", time.gmtime(r["since"]))
+    since_at = listener_clock.house(r["since"], day=True)
     for key, label, setting in (("agents", "The agents", "IT_COST_PLAN_AGENTS_CENTS"),
                                 ("claude", "Claude", "IT_COST_PLAN_CLAUDE_CENTS")):
         f = r[key]
@@ -308,7 +311,7 @@ def findings(now: Optional[float] = None) -> list:
                     "since": r["since"]},
             # Whole UTC days (§495), so 7 to 8 of them: the dates say which.
             problem=f"${f['usd']:,.2f} over {r['episodes']:,} episodes written since "
-                    f"{since_day} UTC ({r['span_days']:.1f} days), against "
+                    f"{since_at} ({r['span_days']:.1f} days), against "
                     f"{f['plan_cents']:g}¢ ({setting}).",
             heard="Nothing: cost is watched, never capped - no agent is held "
                   "or slowed for it (decided item 21).",
@@ -327,7 +330,7 @@ def findings(now: Optional[float] = None) -> list:
             detail={**f, "episodes": r["episodes"], "days": r["days"],
                     "since": r["since"], "well_below_at": r["well_below_at"]},
             problem=f"${f['usd']:,.4f} of agent calls over {r['episodes']:,} episodes "
-                    f"written since {since_day} UTC, under {r['well_below_at']:g}x the "
+                    f"written since {since_at}, under {r['well_below_at']:g}x the "
                     "plan (IT_COST_WELL_BELOW). With AGENTS on, that is agents held, "
                     "failing or switched off, not a saving (§810).",
             heard="Episodes are made as they were before the agents: their work is "

@@ -91,6 +91,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 import entitlements
+import listener_clock
 from paths import data_path
 
 log = logging.getLogger(__name__)
@@ -240,8 +241,11 @@ def _refusal(resource: str, tier_name: str, limit: "entitlements.Limit",
     when = _dt.datetime.fromtimestamp(window_end(limit.window, at), _dt.timezone.utc)
     thing = service or entitlements.RESOURCE_LABELS.get(resource, "episodes")
     per = "today" if limit.window == "day" else "this week"
-    back = when.strftime("%H:%M UTC on %-d %B") if limit.window == "week" \
-        else when.strftime("%H:%M UTC")
+    # The window is counted in UTC; the sentence is on the reader's clock and
+    # never says UTC (§1015, rule:refusal-wording).
+    back = listener_clock.clock(when)
+    if limit.window == "week":
+        back += listener_clock.say(when, " on %A %-d %B")
     line = (f"That is all {limit.count} of your {thing} for {per}. "
             f"You get more at {back}.")
     if tier_name != entitlements.TIERS[-1]:

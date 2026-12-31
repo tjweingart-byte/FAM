@@ -96,6 +96,7 @@ from datetime import datetime, timezone
 from typing import Iterable, Optional
 
 import credentials
+import listener_clock
 from anthropic_client import build_async_client
 from config import settings
 
@@ -1572,8 +1573,10 @@ async def compose(signals: list, now: Optional[float] = None) -> list:
     if not settings.stories_compose:
         return [template(s, now) for s in signals]
 
-    when = datetime.now(timezone.utc).astimezone().strftime(
-        "%A %d %B %Y at %H:%M %Z").replace(" 0", " ")
+    # The edition's clock, not the server's UTC (§1015): the composer writes
+    # "tonight" from this line.
+    with listener_clock.server():
+        when = listener_clock.now_line()
     try:
         client = build_async_client(credentials.active("ANTHROPIC_API_KEY"))
         response = await asyncio.wait_for(

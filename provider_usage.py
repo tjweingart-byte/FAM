@@ -34,6 +34,7 @@ import time
 from contextlib import closing
 from typing import Optional
 
+import listener_clock
 from paths import data_path
 
 log = logging.getLogger("provider_usage")
@@ -793,7 +794,7 @@ def _behind_alert(row_provider: str, state: dict) -> str:
     if not waiting:
         return ""
     since = state.get("waiting_since")
-    when = time.strftime("%H:%M UTC", time.gmtime(since)) if since else "a while"
+    when = listener_clock.house(since) if since else "a while"
     return (f"{waiting:,} count(s) since {when} are not written yet - "
             f"{state.get('last_failure') or 'the store is unwritable'}; "
             "the numbers here are short by them")

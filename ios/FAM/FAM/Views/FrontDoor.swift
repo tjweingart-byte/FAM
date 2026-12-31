@@ -204,15 +204,6 @@ struct SampleCarousel: View {
                         .foregroundStyle(FAMColor.text)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    if !tile.hook.isEmpty {
-                        Text(tile.hook)
-                            .font(FAMFont.body(12))
-                            .foregroundStyle(FAMColor.textMuted)
-                            .lineSpacing(2)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 6)
-                    }
                 }
                 .padding(.horizontal, 11)
                 .padding(.top, 10)

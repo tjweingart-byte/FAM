@@ -36,6 +36,7 @@ import os
 import sqlite3
 
 import db as store_db
+import listener_clock
 import time
 from contextlib import closing
 from typing import Optional
@@ -590,7 +591,7 @@ def build(now: Optional[float] = None) -> bytes:
     # Costs add up. Written fresh on every download.
     ledger = daily_rows(now)
     _, pod = _gpu()
-    header(led, 1, ["Date (UTC)", "Episodes written", LEDGER_USAGE["claude"],
+    header(led, 1, ["Date", "Episodes written", LEDGER_USAGE["claude"],
                     LEDGER_USAGE["search"], LEDGER_USAGE["gpu"], LEDGER_USAGE["images"]])
     L0, LN = 2, 1 + len(ledger)
     for i, row in enumerate(ledger):
@@ -602,7 +603,7 @@ def build(now: Optional[float] = None) -> bytes:
     widths(led, [14, 12, 14, 14, 14, 14])
     led["A1"].comment = Comment(
         "Source: FAM's spend records (metering.db, thumbnails.db), one row per "
-        f"UTC day, written {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(now))}.",
+        f"UTC day, written {listener_clock.house(now, day=True)}.",
         "FAM")
     led.freeze_panes = "A2"
     LEDGER_COL = {"claude": "C", "search": "D", "gpu": "E", "images": "F"}
