@@ -35,6 +35,17 @@ EMAIL, PASSWORD = "brady@fam.test", "correct horse battery"
 SIMCTL = ["xcrun", "simctl"]
 
 
+#: Half of all tokens hold a "-" or a "_", and the app once lost those (§1030):
+#: every token this server makes holds both, so no run passes by luck.
+TOKENS = """import secrets
+_real = secrets.token_urlsafe
+def token_urlsafe(nbytes=None):
+    made = _real(nbytes)
+    return made[:4] + "-" + made[5:8] + "_" + made[9:]
+secrets.token_urlsafe = token_urlsafe
+"""
+
+
 def boot(device: str) -> None:
     subprocess.run([*SIMCTL, "boot", device], check=True)
     subprocess.run([*SIMCTL, "bootstatus", device], check=True, stdout=subprocess.DEVNULL)
@@ -74,6 +85,8 @@ def main(sender: str, friend: str) -> int:
         env = dict(os.environ, FAM_ENV="staging", WAITLIST="1", READ_LIMIT_PER_WINDOW="0")
         stores = {var: os.path.join(home, name) for var, name in store_variables().items()}
         env.update(stores)
+        pathlib.Path(home, "sitecustomize.py").write_text(TOKENS)
+        env["PYTHONPATH"] = home
         server, log = start_server(env, PORT, home)
         web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
@@ -122,7 +135,10 @@ def main(sender: str, friend: str) -> int:
             for row in rows("named_invites") + rows("invite_visits"):
                 print("SERVER", {k: round(v - start, 1) for k, v in row.items()
                                  if k.endswith("_at") and v})
-            return 0 if ok and rows("named_invites")[0].get("seen_at") else 1
+            told = [step for step in ("share_opened_at", "seen_at") if not rows("named_invites")[0].get(step)]
+            if told:
+                print("the app never told the server:", ", ".join(told))
+            return 0 if ok and not told else 1
         except BaseException:
             server_said(server, log)
             raise
