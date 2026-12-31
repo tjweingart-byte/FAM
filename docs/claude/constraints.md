@@ -2384,6 +2384,16 @@ friend's first name and sends `/i/<token>`.
   you"; one too long for the card at its smallest is the nameless card.
 - **Never an error page.** An unknown token, a deleted sender, or an invite
   somebody else has joined by is the nameless card.
+- **The envelope opens by itself, once** (§1009): 3.3 seconds from the first
+  frame to moving on, which is the plan's ceiling; to shorten it, shorten the
+  button's fill first, and never add a step. One storyboard of times at the
+  top of `static/invite.html`, which the script reads. It ends exactly on the
+  finished card, so taking the `opens` class away at any moment is that card:
+  coming back, leaving part way, a computer and scripts off all show it.
+  With motion switched off the card fades in and the button fills as before.
+- **Only position, scale, rotation and opacity move, with no library, and the
+  page waits for no font**: the address is a small picture of the preview's
+  own handwriting, carried in the page.
 - **The page moves on once per tab.** The button fills for 1.2 s, then goes to
   the App Store (an iPhone, once FAM is open) or gives way to the claim step
   on the same page (while the waitlist runs). Back, a reload, or leaving

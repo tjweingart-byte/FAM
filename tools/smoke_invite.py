@@ -8,6 +8,10 @@ at stays put, and that nothing is cut off on a small phone. Two zero-spend
 servers, one with the waitlist on and one with FAM open and an App Store
 address, and an invite made for "TJ" on each:
 
+* the opening (§1009): every move starts when the plan says, nothing but
+  position, scale, rotation and opacity moves, the seal holds the wordmark, and
+  the card comes to rest exactly where the finished page has it;
+* motion switched off: no envelope, a fade, and the same hand-over;
 * waitlist: the card, the filling button, the email step, a join, the events;
 * back in the same tab: the plain button, and no second hand-over;
 * open: forwarded once to the App Store, and the plain button on Back;
@@ -52,6 +56,26 @@ FITS = """() => {
             name: n.scrollWidth <= n.clientWidth + 1 && inside.right <= card.right + 1,
             text: Math.min(...[...document.querySelectorAll('.invite-card .k, .invite-card .f, .line, .cta')]
                     .map(e => parseFloat(getComputedStyle(e).fontSize)))}; }"""
+
+#: The plan's table (sealed-invitation-plan.md 6.1): animation -> its start
+#: and length, in milliseconds from the first frame.
+STORYBOARD = {"env-in": (0, 450), "seal": (500, 400), "ring": (650, 850), "dot": (700, 850),
+              "flap": (750, 400), "lining": (750, 400), "card": (1100, 900), "over": (1550, 1),
+              "drop": (1500, 500), "rise": (1700, 300), "fill": (2100, 1200)}
+OPENING = """() => {
+    const paint = (performance.getEntriesByName('first-paint')[0] || {}).startTime;
+    const all = document.getAnimations();
+    const props = new Set();
+    all.forEach(a => a.effect.getKeyframes().forEach(k => Object.keys(k).forEach(p => props.add(p))));
+    ['offset', 'computedOffset', 'easing', 'composite'].forEach(p => props.delete(p));
+    return {paint, props: [...props].sort(),
+            began: Math.max(...all.map(a => a.startTime)) - paint,
+            rows: all.map(a => [a.animationName, a.effect.getTiming().delay, a.effect.getTiming().duration])}; }"""
+AT = """t => { document.getAnimations().forEach(a => { a.pause(); a.currentTime = t; });
+    const box = s => { const b = document.querySelector(s).getBoundingClientRect();
+                       return [b.x, b.y, b.width, b.height].map(v => Math.round(v * 10) / 10); };
+    return {card: box('.invite-card'), front: box('.part.front'), seal: box('.seal'), mark: document.querySelector('.seal .brand').offsetWidth / document.querySelector('.seal').offsetWidth,
+            shown: parseFloat(getComputedStyle(document.querySelector('.part.front')).opacity)}; }"""
 
 
 def main() -> int:
@@ -139,7 +163,7 @@ def main() -> int:
                 sender.wait_for_timeout(300)
                 check("the sender sees the card their friend will",
                       sender.is_visible(".invite-card"))
-                sender.wait_for_selector("#panelWaiting", state="visible", timeout=4000)
+                sender.wait_for_selector("#panelWaiting", state="visible", timeout=6000)
                 check("and then where they stand themselves", not sender.is_visible("#email"))
                 # The box on the sender's page: closed while the invite is
                 # being made, nothing is shared.
@@ -165,21 +189,25 @@ def main() -> int:
                 page.on("request", lambda r: steps.append(json.loads(r.post_data)["step"])
                         if r.url.endswith("/step") else None)
                 page.goto(base + path, wait_until="domcontentloaded")
+                check("the envelope is there at once, addressed and sealed",
+                      page.is_visible(".part.front img") and page.is_visible(".seal .brand"))
                 check("the card is there at once, with the friend's name",
                       "TJ," in page.inner_text(".invite-card"))
                 check("the button says what it is doing",
-                      page.inner_text("#ctaLabel") == "Saving your spot…")
+                      page.text_content("#ctaLabel") == "Saving your spot…")
                 check("the email step waits its turn", not page.is_visible("#email"))
-                page.wait_for_timeout(500)
-                shot(page, "phone-filling")
-                page.wait_for_selector("#email", state="visible", timeout=4000)
+                page.wait_for_selector("#email", state="visible", timeout=6000)
+                took = page.evaluate("performance.now() - performance.getEntriesByName('first-paint')[0].startTime")
+                check("it moves on when the button is full, 3.3 seconds in", 3150 < took < 4100, f"{took:.0f} ms")
                 check("the card gives way to the email step", not page.is_visible(".invite-card"))
                 page.wait_for_timeout(300)
                 shot(page, "phone-claim")
                 check("finished and forwarded are reported, once each",
                       steps == ["finished", "forwarded"], str(steps))
                 page.reload(wait_until="domcontentloaded")
-                page.wait_for_timeout(1800)
+                check("coming back does not open the envelope again",
+                      page.is_visible(".invite-card") and not page.is_visible(".part.front"))
+                page.wait_for_timeout(3700)
                 check("coming back shows the plain button", page.is_visible("#cta")
                       and page.inner_text("#ctaLabel") == "Claim your spot")
                 shot(page, "phone-back")
@@ -202,6 +230,55 @@ def main() -> int:
                       "Your spot is saved." in bad.inner_text(".invite-card"))
                 shot(bad, "phone-nameless")
 
+                # --- the opening, held still at its moments ----------------
+                def opened(email, name="TJ", width=390, height=844, **more):
+                    show = phone(base, width, height, **more)
+                    show.goto(base + invite(base, ["/api/waitlist/join", {"email": email}], name)[1],
+                              wait_until="domcontentloaded")
+                    return show
+
+                show = opened("o1@fam.test")
+                show.wait_for_function("performance.getEntriesByName('first-paint').length"
+                                       " && document.getAnimations().every(a => a.startTime !== null)")
+                told = show.evaluate(OPENING)
+                late = [row for row in told["rows"]
+                        if (row[1], row[2]) != STORYBOARD.get(row[0])
+                        and not (row[0] in ("ring", "dot") and row[2] == 850)     # the second ring, 150 on
+                        and not (row[0] == "rise" and row[1:] == [1900, 200])]    # the button's own
+                check("every move starts and lasts as the plan says",
+                      not late and {row[0] for row in told["rows"]} == set(STORYBOARD), str(late))
+                check("and the clock starts with the first frame", told["began"] < 50, str(told["began"]))
+                check("only position, scale, rotation and opacity move",
+                      told["props"] == ["opacity", "transform", "visibility", "zIndex"], str(told["props"]))
+                show.evaluate("for (let i = 0; i < 9999; i++) clearTimeout(i)")      # held here
+                packed, risen, done = (show.evaluate(AT, t) for t in (480, 1549, 2100))
+                front, card = packed["front"], packed["card"]
+                check("the card starts inside its envelope",
+                      card[0] >= front[0] and card[1] >= front[1]
+                      and card[0] + card[2] <= front[0] + front[2] and card[1] + card[3] <= front[1] + front[3],
+                      str(packed))
+                check("the wordmark fills the seal as the picture's does",
+                      0.62 < packed["mark"] < 0.66, str(packed))
+                check("it has left the envelope before it comes forward",
+                      risen["card"][1] + risen["card"][3] <= risen["front"][1] + 34, str(risen))
+                check("the envelope is gone when the button fills", done["shown"] == 0, str(done))
+                for t in (700, 1000, 1500, 2500):
+                    show.evaluate(AT, t)
+                    shot(show, f"opening-{t}")
+                show.evaluate("document.documentElement.classList.remove('opens')")
+                rest = show.evaluate("""() => { const b = document.querySelector('.invite-card').getBoundingClientRect();
+                    return [b.x, b.y, b.width, b.height].map(v => Math.round(v * 10) / 10); }""")
+                check("it comes to rest exactly where the finished card is",
+                      all(abs(a - b) < 0.3 for a, b in zip(rest, done["card"])), f"{rest} {done['card']}")
+
+                calm = opened("o2@fam.test", reduced_motion="reduce")
+                check("motion off: the card, and no envelope",
+                      calm.is_visible(".invite-card") and not calm.is_visible(".part.front")
+                      and not calm.is_visible(".seal"))
+                calm.wait_for_selector("#email", state="visible", timeout=4000)
+                took = calm.evaluate("performance.now() - performance.getEntriesByName('first-paint')[0].startTime")
+                check("and it moves on as it would, sooner", 1450 < took < 2500, f"{took:.0f} ms")
+
                 # --- a page nobody is looking at --------------------------
                 away = phone(base)
                 away.add_init_script("""window.__hidden = false;
@@ -210,9 +287,9 @@ def main() -> int:
                           wait_until="domcontentloaded")
                 away.evaluate("window.__hidden = true;"
                               " document.dispatchEvent(new Event('visibilitychange'))")
-                away.wait_for_timeout(1800)
-                check("left mid-fill, it stays on the card with the plain button",
-                      away.is_visible(".invite-card")
+                away.wait_for_timeout(3700)
+                check("left part way, it stays on the finished card with the plain button",
+                      away.is_visible(".invite-card") and not away.is_visible(".part.front")
                       and away.inner_text("#ctaLabel") == "Claim your spot")
 
                 # --- a computer, and scripts off --------------------------
@@ -222,6 +299,7 @@ def main() -> int:
                 desk.wait_for_timeout(1800)
                 check("a computer shows the card and a code, and stays",
                       desk.is_visible(".invite-card") and desk.is_visible("#qr img")
+                      and not desk.is_visible(".part.front")
                       and not desk.is_visible("#cta") and not desk.is_visible("#email"))
                 shot(desk, "desktop")
                 desk.click("#hereBtn")
@@ -229,7 +307,8 @@ def main() -> int:
                 still = phone(base, java_script_enabled=False)
                 still.goto(base + invite(base, ["/api/waitlist/join", {"email": "b4@fam.test"}])[1])
                 check("with scripts off the button is a real link",
-                      still.is_visible("#cta") and "/waitlist" in still.get_attribute("#cta", "href")
+                      still.is_visible("#cta") and not still.is_visible(".part.front")
+                      and "/waitlist" in still.get_attribute("#cta", "href")
                       and still.inner_text("#ctaLabel") == "Claim your spot")
 
                 # --- small screens and large type -------------------------
@@ -264,18 +343,18 @@ def main() -> int:
                         if r.is_navigation_request() and r.url.startswith(STORE) else None)
                 page.goto(base + path, wait_until="domcontentloaded")
                 check("open, the button says it is opening the App Store",
-                      page.inner_text("#ctaLabel") == "Opening the App Store…")
+                      page.text_content("#ctaLabel") == "Opening the App Store…")
                 check("the card is signed with the sender's first name",
                       "Saved for you by Brady" in page.inner_text(".invite-card")
-                      and page.inner_text(".line") == "Brady sent this to you")
-                page.wait_for_timeout(500)
+                      and page.text_content(".line") == "Brady sent this to you")
+                page.wait_for_timeout(2600)
                 shot(page, "phone-live")
-                page.wait_for_timeout(2500)
+                page.wait_for_timeout(2400)
                 check("it forwards to the App Store once", left == [STORE], str(left))
                 check("still here, it is the plain button",
                       page.inner_text("#ctaLabel") == "Open in the App Store")
                 page.goto(base + path, wait_until="domcontentloaded")
-                page.wait_for_timeout(1800)
+                page.wait_for_timeout(3700)
                 check("back again, it does not forward again", left == [STORE], str(left))
 
                 check("nothing on the pages throws", not errors, "; ".join(errors[:3]))

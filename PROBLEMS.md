@@ -60145,3 +60145,41 @@ browser against two zero-spend servers, one in each mode (in `dev.sh check` and 
 whether Safari lets the share sheet open after the link is made (if it refuses, a
 "Share" button is offered). In live mode the inviter is not yet carried through an
 install; that is phase 4. The iPhone app still shares the old link until phase 3.
+
+## 1009. The sealed invitation, phase 2: the envelope opens (2026-12-31)
+
+The owner's plan, section 6.1, on phase 1's page: the envelope arrives, the seal is
+pressed and bursts, the flap opens, the card slides out and comes forward, the envelope
+falls away, and the button fills and moves the person on, 3.3 seconds from the first
+frame. The rule is `sealed-invite`; what differs from the plan is its section 12.9.
+
+**How it is built.**
+
+- **It is hung on the finished card.** The card lies where it will end, and the opening
+  is transforms away from there and back to none. Take the `opens` class off at any
+  moment and the page is phase 1's, so coming back, leaving part way, a computer and
+  scripts off need nothing of their own.
+- **One clock.** The times are custom properties at the top of the page, and the script
+  asks the button's own animation how much has gone rather than assuming none has.
+- **The server says who it opens for, the tab says whether it has.** Both are read by a
+  script in the head, before anything is drawn.
+
+**Found on the way, by looking at frames:**
+
+- The class was first called `play`, which is also the sample's play button. The whole
+  page took its 64-pixel width.
+- The envelope and the card each turned 3 degrees about a different point, so the card
+  came to rest 6 pixels to the left of the button under it.
+- On a slow connection each piece began as it arrived, up to 80 ms apart. Nothing now
+  starts until all of it is there.
+- The fonts' stylesheet held back the first frame. It is fetched beside the page.
+- Three phase 1 tests looked for "TJ" anywhere in a page, and the handwriting's encoded
+  letters hold every pair sooner or later.
+
+**Checked:** `tests/test_invite_opening_1009.py`; `tools/smoke_invite.py` holds the
+opening still and checks each start and length against the plan's table, that nothing
+but position, scale, rotation and opacity moves, that the card starts inside its
+envelope and lands exactly on the finished one, and motion switched off. Measured at
+real speed in Chromium with the processor slowed 4 times: 60 frames a second.
+
+**Not verified:** any real phone, and Safari at all: only Chromium runs here.

@@ -4310,12 +4310,23 @@ def _invite_destination(device: dict) -> str:
     return settings.app_store_invite_url or settings.app_store_url
 
 
-def _invite_card(name: str, sender: str, label: str, href: str,
-                 desktop: bool = False) -> str:
-    """The still card, the line under it and the button, written into the
-    page by the server: the first painted frame is already theirs, and with
-    scripts off the button is a link that works. The names are the only
-    words on it that a person typed, so they are escaped here."""
+@functools.lru_cache(maxsize=256)
+def _invite_address(name: str) -> str:
+    """"for {name}" in handwriting, written on the page's envelope: the same
+    letters as the message's picture, carried inside the page so they are
+    there in its first frame and no font is waited for."""
+    drawn = link_preview.handwriting(name)
+    if drawn is None:
+        return ""
+    data, wide, high = drawn
+    return (f'<img alt="" style="--w:{wide};--h:{high}" src="data:image/png;base64,'
+            f'{base64.b64encode(data).decode()}">')
+
+
+def _invite_card(name: str, sender: str) -> str:
+    """The card, written into the page by the server: with motion off or
+    scripts off it is simply there, and the opening ends on it. The names
+    are the only words on it that a person typed, so they are escaped here."""
     # As large as the card's width allows, measured here so the first frame is
     # right; too long even at the smallest is the nameless card (plan 5.5).
     size = link_preview.card_name_size(name) if name else 0
@@ -4326,11 +4337,16 @@ def _invite_card(name: str, sender: str, label: str, href: str,
              '<span class="t">your spot is saved.</span>') if name else (
         '<span class="n whole">Your spot is saved.</span>')
     foot = f'<span class="f">Saved for you by {sender}</span>' if sender else ""
-    line = (f'<p class="line"><b>{sender}</b> sent this to you</p>' if sender else "")
+    return (f'<h1 class="invite-card" id="inviteCard" aria-label="{said}"><span aria-hidden="true">'
+            f'<span class="k">FAM · EARLY ACCESS</span>{first}{foot}</span></h1>')
+
+
+def _invite_button(sender: str, label: str, href: str, desktop: bool = False) -> str:
+    """Who sent it, and the button: a link that works with scripts off."""
+    line = (f'<p class="line"><b>{html.escape(sender)}</b> sent this to you</p>'
+            if sender else "")
     button = "cta desk" if desktop else "cta"
-    return (f'<h1 class="invite-card" aria-label="{said}"><span aria-hidden="true">'
-            f'<span class="k">FAM · EARLY ACCESS</span>{first}{foot}</span></h1>'
-            f'{line}<a class="{button}" id="cta" href="{html.escape(href)}">'
+    return (f'{line}<a class="{button}" id="cta" href="{html.escape(href)}">'
             f'<i class="fill" aria-hidden="true"></i>'
             f'<span id="ctaLabel">{html.escape(label)}</span></a>')
 
@@ -4370,6 +4386,13 @@ def _render_invite(request: Request, code: str, inviter: str,
     if shape != "square":
         url += f"?shape={shape}"
     dest = _invite_destination(device)
+    unopened = bool(token and not invite["joined_at"])
+    standing = _invite_state(reader)
+    # Whether the envelope opens: on a phone, for somebody whose card is
+    # shown at all (`unopened`, below). A computer gets the finished card and
+    # a code to scan. The page's first script reads it before anything is
+    # drawn, and holds what this tab has already seen (§1009).
+    opens = device["device"] != "desktop" and (unopened or not standing["state"])
     data = {
         "code": code if inviter else "",
         "token": token,
@@ -4380,14 +4403,14 @@ def _render_invite(request: Request, code: str, inviter: str,
         # An invitation nobody has used yet: the card is shown even to a
         # reader who already has an account - its sender looking at it, or a
         # member it was sent to - and then where they stand.
-        "unopened": bool(token and not invite["joined_at"]),
+        "unopened": unopened,
         "app_store": settings.app_store_url,
         "waitlist": bool(settings.waitlist),
         "apple": _apple_web(),
         "qr": _qr_svg(url) if device["device"] == "desktop" else "",
         "url": url,
         "web_app": f"{base}{APP_PATH}",
-        **_invite_state(reader),
+        **standing,
     }
     title = (f"{sender} sent you an invitation" if sender
              else "You've been sent an invitation")
@@ -4405,7 +4428,9 @@ def _render_invite(request: Request, code: str, inviter: str,
         meta("og:title", title), meta("og:description", about), meta("og:url", url),
         meta("og:image", picture), meta("og:image:type", "image/jpeg"),
         meta("og:image:width", w), meta("og:image:height", h), meta("og:image:alt", alt),
-        meta("twitter:card", "summary_large_image", "name")])
+        meta("twitter:card", "summary_large_image", "name"),
+        meta("fam-invite", token or data["code"], "name")
+        .replace(">", f' data-opens="{int(opens)}">')])
     payload = json.dumps(data).replace("<", "\\u003c")
     # With scripts off the button still goes somewhere that works: the App
     # Store, or the waitlist's own page carrying the invite.
@@ -4416,8 +4441,10 @@ def _render_invite(request: Request, code: str, inviter: str,
             .replace("<!--FAM_INVITE_HEAD-->", head)
             .replace("<!--FAM_INVITE_DATA-->",
                      f"<script>window.FAM_INVITE = {payload};</script>")
-            .replace("<!--FAM_INVITE_CARD-->", _invite_card(name, sender, label, href,
-                                                             device["device"] == "desktop")))
+            .replace("<!--FAM_INVITE_ADDRESS-->", _invite_address(name))
+            .replace("<!--FAM_INVITE_CARD-->", _invite_card(name, sender))
+            .replace("<!--FAM_INVITE_BUTTON-->", _invite_button(
+                sender, label, href, device["device"] == "desktop")))
     return HTMLResponse(page, status_code=status,
                         headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
