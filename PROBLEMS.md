@@ -61506,6 +61506,21 @@ At 390 and narrower that date goes under the chips.
 **Not verified:** a real phone, real lists behind the tiles (one nobody played this week still says TOP
 10 and opens on an empty list), and the iPhone, which keeps the old layout until Phase 5.
 
+**Reviewed by a second agent**, which found the phase whole and these at its edges, all put right:
+- A follow still out at sign-out threw on the emptied list and left Follow dead for the next person, or
+  put the last person's categories on their front page. It now belongs to the account that tapped.
+- A refused follow kept its star on DailyFAM until something else redrew the grid.
+- Somebody who logged in on Explore, reached from a tile, went back to the guest's page.
+- A tile drawn from the kept copy opened a list headed "nfl", with no Follow button.
+- "Technology" with a star split at the common sizes between 1.2 and 1.4 times. The floor for two
+  columns now allows for the star. At 320 wide it still splits; one column there would fill the screen.
+- Turning to Playlists by the keys left the tab's dot on.
+- Nothing tested the real request. One browser check now drives it slow, failed, refused, kept, and out
+  at a sign-out.
+
+Left alone: with a deeper category picked (NFL), Explore's drop-down has no selected row, as it lists the
+main ones only.
+
 Tests: `tests/test_explore_pages_1000.py`, `tests/test_your_categories_229.py`,
 `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
 
@@ -61536,4 +61551,55 @@ failing.
 the keyboard coming up on a real phone (no browser here has one); real speech (the check speaks through a
 stand-in recogniser); the iPhone, which follows in Phase 5.
 
+**Reviewed by a second agent**, which found one fault that mattered:
+- **A double tap on the bar played an episode.** searchFAM's trending searches land exactly where the bar
+  was, and one plays on a tap. They and the bubbles now ignore taps for the first 450 ms.
+- Holding Enter on the bar ran a search through the box's own Enter; a held key no longer sends.
+- The mic with words or a file already in the box: it would have sent the file with the spoken question
+  unsaid and dropped the words. searchFAM offers no mic then (§643), so the tap opens the box. The plan
+  does not say; this is a choice made here.
+- The voice sheet grew out of searchFAM's mic, which was not on screen; it grows from the FAM mark, as for
+  "hey FAM". The keyboard's focus goes to searchFAM's mic rather than nowhere.
+
+Left for the owner: the bar is announced as "Search FAM", as the plan asks, not by the words drawn on it.
+
 Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+
+## 1040. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31)
+
+The owner: "double check phase four with an outside agent then start phase 5"; then, looking at it,
+"That is good, make the heading font smaller and the tiles all shrunk down a little",
+and "add a what your friends are listening to as one of the top 8 things that redirects them to the explore page that has that". The checks are in §1038 and §1039.
+
+**A little smaller, on both.** "The heading" was read as the rails' (Made for you, Trending), and "the
+tiles all" as the grid's and the rails'. This is the one thing in the plan's rule 5 ("Made for you and
+Trending are not redesigned") the owner has now changed.
+
+| Part | Was | Now |
+|---|---|---|
+| A rail's heading | 20 | 17 |
+| A rail's card | 176 wide | 160 |
+| A shortcut tile | 52 tall, name 13 | 46, name 12 |
+| Its picture | 52 | 46 |
+
+**What your friends are listening to** is one of All's eight, first after the playlists: then three
+categories, four beside an odd number of playlists. It opens Explore on that list, with the same « back.
+Everybody has it; with no friends added, the page it opens says so and has Find friends. It is not under
+Categories, being none. Its picture is the people drawing on the gold of a friend's ring in the faces
+above.
+
+**The iPhone now has all four phases** (`HomeGrid.swift`): the 52 faces and the gaps, the grid and its
+chips, a category or the friends' list opening Explore with « and the edge swipe back, the search bar and
+its mic, and both reviews' fixes. Measured on the web at 402 x 874: the bar 408 to 454, the strip's
+heading 470, the rail's heading 571, its first card 626 (657 before).
+
+**Photographed on a simulator** by a new job (`ios-home.yml`, `Demo/HomeUITests.swift`): the app as it
+ships against a zero-spend server on the same machine. It presses the chips, a category and back, the
+friends' list and the edge swipe back, the bar (the keyboard comes up) and the mic. **Its first run had not finished when this was written.**
+
+**Not verified:** a real phone; real speech; real lists behind the tiles; the strip on the simulator,
+whose server has no scores or prices.
+
+Tests: `tests/test_screen_reorg_998.py`, `tests/test_implementations_833.py`,
+`tests/test_december_packet_1026.py`, `tests/test_build31_ios.py`, `tests/test_build32_ios.py`,
+`tools/smoke_preview.py`, `ios/FAM/Demo/HomeUITests.swift`.

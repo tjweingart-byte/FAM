@@ -2,9 +2,9 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.5, 2026-12-31
+**Version:** 1.6, 2026-12-31
 **Owner:** Brady
-**Status:** Direction and preview approved by Brady, 2026-12-31. Phases 1 to 4 built (web), 2026-12-31; Phases 5 and 6 not started.
+**Status:** Direction and preview approved by Brady, 2026-12-31. Phases 1 to 5 built, on the web and the iPhone, 2026-12-31; Phase 6 not started.
 **Mockup:** `dailyfam-landing-preview.png`, approved by Brady ("Looks perfect"); upload it with this file (two phones: the first screen, then scrolled). Sample names, scores and headlines; the fourth playlist, "Sunday reset", is a placeholder.
 
 ---
@@ -387,7 +387,12 @@ Rule notes and `CLAUDE.md` lines (section 8), `docs/FRONTEND.md`, tests updated 
 **Still needed from Brady.**
 
 1. **The header's friend-search circle.** With a search bar on the page, a magnifier in the header that searches friends may confuse. *Default: leave it.*
-2. **iOS timing.** With each web phase, or as one port after phase 4. *Default: one port, phase 5.*
+
+**Settled by Brady on 2026-12-31, on seeing Phase 4.**
+
+11. The rails' headings and all the tiles are a little smaller ("That is good, make the heading font smaller and the tiles all shrunk down a little"): headings 17, rail cards 160 wide, shortcut tiles 46 tall with their names at 12. This changes section 0's rule 5 for size only.
+12. What your friends are listening to is one of All's eight and opens Explore on that list ("add a what your friends are listening to as one of the top 8 things that redirects them to the explore page that has that"). It takes a category's place, so three categories follow it. Not a chip: decision 4 stands.
+13. iOS came as one port (Phase 5, done).
 
 ---
 
@@ -491,6 +496,7 @@ Three of the seven cards show DailyFAM: the welcome (no target), "Today's storie
 - 1.3, 2026-12-31: Phase 1 checked by a second reader and four small things put right. Phase 2 built on the web. Choices the plan left open: playlists five to eight are newest made first (13.3); "See all playlists" stays under the Playlists chip when there are none or they could not load; four waiting tiles, not eight, until categories join in Phase 3.
 - 1.4, 2026-12-31: Phase 2 checked by a second reader and four small things put right (one column before a name splits; a tile redrawn only when it differs). Phase 3 built on the web, with 13.4's items 1 and 4 to 8. Choices the plan left open: a chip's sides are 11, not 13, so the longest date stays beside three chips at 402; `clearMixDot` (5.4) is called when the Playlists page is opened from Explore, not on arriving there, because the dot says a playlist is new and Explore does not show it; Categories asks again if it could not load.
 - 1.5, 2026-12-31: Phase 4 built on the web, to 5.5 as written. The mockup has still not been uploaded, so the first screen was checked against sections 2, 4 and 6 and not against the picture. The mic hides where speech cannot be read (13.4, item 10).
+- 1.6, 2026-12-31: Phases 3 and 4 checked by second readers and their findings put right (PROBLEMS.md §1038, §1039). Phase 5 built: all four phases on the iPhone. Brady's two changes on seeing it are decisions 11 and 12. Choices the plan left open: the mic on the bar opens the box instead when searchFAM already holds words or a file; the friends' tile comes first after the playlists and is not under Categories.
 
 ---
 

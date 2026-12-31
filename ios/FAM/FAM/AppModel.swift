@@ -85,11 +85,10 @@ final class AppModel: ObservableObject {
     @Published var mixPath: [MixRoute] = []
     /// The playlist open was opened from dailyFAM's tiles, so Back goes
     /// there (§1001).
-    /// Said by every way into myFAM, so each also ends the « below.
-    var mixFromDaily = false { didSet { if exploreFromDaily { exploreFromDaily = false } } }
+    var mixFromDaily = false
     /// Explore was opened by a category on dailyFAM (§1038): « in myFAM's
     /// header, and the swipe from the edge, go back there. Off as soon as
-    /// another tab shows.
+    /// another tab shows, or myFAM's own is pressed.
     @Published var exploreFromDaily = false
     /// searchFAM was opened by dailyFAM's bar (§1039), or by the mic on it:
     /// what it does as it shows (`SearchView.takeAsked`).
@@ -1578,6 +1577,7 @@ final class AppModel: ObservableObject {
         social.reset()
         mixPlay = nil
         mixFromDaily = false
+        exploreFromDaily = false
         mixPath = []
         dailyPath = []
         inviteLink = nil

@@ -33,7 +33,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   mic, §151; "hey FAM"/"what's up FAM" wake word, opt-in, §158;
   stopping speech shows a five-second **Search now** with an X, never a silent
   search, §159; the heard words are editable in place and Search now
-  sends the corrected words, §165), **myFAM** (playlists, categories, Made for you, Trending), **DailyFAM** (named mixes of
+  sends the corrected words, §165), **myFAM** (playlists, categories, two rails), **DailyFAM** (named mixes of
   followed subjects `f:nfl` / `f:nfl~Eagles`, never audio; a 05:00 ET
   edition writes active mixes with EI; public mixes searchable, (+)
   copies one; the server owns the date and length a tap sends). **Explore is
@@ -90,7 +90,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   lettered (`/api/myfam/catalog`); typing shows the closest; rows
   say the day made, a date past six days. [dailyfam-catalogue]
 - **myFAM is Playlists | Explore** (§1000): scores on top; one dropdown
-  of lists; cache; DailyFAM's categories open it, « §1038. [your-categories] [explore-live-rails]
+  of lists; cache; DailyFAM's tiles open it, « §1038. [your-categories] [explore-live-rails]
 - **A queue**: Add to / Go to Queue, player's and tile's ⋯; client state;
   before the grid; a mix survives Go Deeper; drag, swipes §954. [queue]
 
@@ -245,7 +245,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **"Not interested" only in a tile's ⋯** (§499):
   `not_interested` (-1.5) keeps that tile off every rail, Trending and the
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
-- **Your playlists** lead DailyFAM, chips §1037; four, most played
+- **Your playlists** lead DailyFAM, chips §1040; four, most played
   in 30 days, then newest; a tile opens, never plays. [home-playlists]
 - **Pick up is off DailyFAM** (§998): under 85% heard carries on from
   yourFAM's Recently listened, Explore's too; old apps keep it. [pick-up-rail]

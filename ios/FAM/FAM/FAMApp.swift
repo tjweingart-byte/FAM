@@ -432,6 +432,7 @@ struct MainTabs: View {
             // list afresh; looking at the tab clears its dot
             // (`openPlayFAM`).
             model.mixFromDaily = false
+            model.exploreFromDaily = false
             model.mixPath = []
             model.mixes.arrived()
             Task { await model.mixes.load() }

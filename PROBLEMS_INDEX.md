@@ -1028,5 +1028,6 @@ and `limit` = Lines.
 | 61348 | 28 | 1035. RunPod is off the admin page (2026-12-31) |
 | 61376 | 45 | 1036. DailyFAM's spacing, and smaller faces: the landing page's Phase 1 (2026-12-31) |
 | 61421 | 46 | 1037. DailyFAM's shortcut grid, playlists only: the landing page's Phase 2 (2026-12-31) |
-| 61467 | 45 | 1038. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31) |
-| 61512 | 29 | 1039. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31) |
+| 61467 | 60 | 1038. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31) |
+| 61527 | 41 | 1039. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31) |
+| 61568 | 39 | 1040. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31) |
