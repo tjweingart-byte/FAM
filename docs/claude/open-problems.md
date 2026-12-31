@@ -13,7 +13,8 @@
 > **Current (PROBLEMS.md §1010):** the owner, 31 December 2026: "Build it switched
 > off", of Mistral for everybody. `MISTRAL_LISTENERS=1` (with `MISTRAL_API_KEY`)
 > puts `mistral_voice.ListenerVoice` in the one production slot; off, everything
-> below stands. On, `MISTRAL_VOICES` is the bank every surface lists and draws
+> below stands. On, the owner's ten Mistral voices (§1013; `MISTRAL_VOICES`
+> replaces the list) are the bank every surface lists and draws
 > from, its audio is kept and replayed under `mistral:` ids, and audio kept in
 > the voice before is still played. FAM's own voice (`VOICE_BACKEND`) is then the
 > spare: it reads the rest of an episode Mistral fails in, is never kept as

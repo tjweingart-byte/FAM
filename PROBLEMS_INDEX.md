@@ -1003,3 +1003,4 @@ and `limit` = Lines.
 | 60216 | 62 | 1010. Mistral can read to everybody, switched off (2026-12-31) |
 | 60278 | 81 | 1011. A lede that promises, a close that pays it off: built, off, compared twice (2026-12-30) |
 | 60359 | 101 | 1012. A rewrite that sends back only what it changes: on, measured twice (2026-12-31) |
+| 60460 | 28 | 1013. The app offers the ten Mistral voices the owner chose (2026-12-31) |

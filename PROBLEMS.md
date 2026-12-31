@@ -60456,3 +60456,31 @@ how many fail.
 Fourteen drafts, one evening, one reader who also wrote the code.
 
 Tests: `tests/test_script_edits_1012.py`.
+
+## 1013. The app offers the ten Mistral voices the owner chose (2026-12-31)
+
+The owner: "Make sure the voices you can select in the app are the ones that match what
+Mistral has", then the list: Howard, Harriet, Oliver Curious, Oliver Confident, Mary, David,
+Jane Confident, Margaret, James, Paul Confident. §1010 had offered Sky and Howard.
+
+They are `mistral_voice.LISTENERS_HEAR`, in that order, so Howard reads when nobody picked;
+an episode nobody picked a voice for is drawn from all ten. `MISTRAL_VOICES` still replaces
+the list. To Mistral a mood is a voice of its own ("Oliver - Curious"), so these are its
+own, not a setting of ours. The neutral Jane, Oliver and Paul, and Sky, Fred, Hugo,
+Sheila and Rob, stay on /admin to try. Rows read "Howard (British)", as FAM's own read
+"Arthur (English)".
+
+Installed iPhone apps show it with no update: both sheets draw whatever the server
+lists. While only an admin hears Mistral (`MISTRAL_VOICE=1`), the pickers still list
+FAM's own voices, because those are what listeners get.
+
+`docs/audio/MISTRAL.md` told the owner to delete `RUNPOD_ENDPOINT_ID` by hand. That
+fails `fam-worker`'s blueprint, which reads it from `FAM`; the code goes first now.
+
+**Measured.** All ten answered a sentence from the real service (1.3 cents).
+In Chromium against the running app, a list of 14 rows fitted at 375x667 and 390x844, the
+last one reachable, Cancel on screen. **Not verified:** on an iPhone, where the sheet was
+read in the code (it scrolls), not run; and how a mood sounds on a story it does not
+suit, since each of the four reads every kind.
+
+Tests: `tests/test_mistral_listeners_1010.py`.

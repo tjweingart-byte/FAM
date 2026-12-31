@@ -12,8 +12,8 @@ settings. /admin/voices says in words when something here is missing.
 | Step | Setting | What it does |
 |---|---|---|
 | 1 | `MISTRAL_API_KEY` (**both**) | Nothing by itself. |
-| 2 | `MISTRAL_VOICE=1` | An admin can hear any of Mistral's 14 English voices on their own plays. |
-| 3 | `MISTRAL_VOICES=sky,howard` (**both**) | The voices listeners get, by name; the first is the one used when none is picked. Those two if unset. |
+| 2 | `MISTRAL_VOICE=1` | An admin can hear any of the 18 in `mistral_voice.VOICES` on their own plays. |
+| 3 | `MISTRAL_VOICES` (**both**) | Leave it unset: the app offers the owner's ten (`mistral_voice.LISTENERS_HEAR`), and Howard reads when none is picked. Naming some (`howard,jane-confident`) offers those instead, the first in Howard's place. |
 | 4 | `MISTRAL_NOTICE=1` | /privacy and the AI notice name Mistral, and everybody is asked to agree again. Give it a few days. |
 | 5 | `MISTRAL_LISTENERS=1` (**both**) | Mistral reads to everybody. |
 
@@ -22,8 +22,11 @@ was made meanwhile still plays.
 
 **Leaving RunPod:** first its always-on worker to 0 (in RunPod, and
 `REMOTE_VOICE_ACTIVE_WORKERS=0` here), so it costs only when it is used; it then takes
-about a minute to wake. Later delete the endpoint and `RUNPOD_ENDPOINT_ID`, after
-copying `reference_3.wav` and `reference_3.rights.json` off its volume. From then
+about a minute to wake. Later copy `reference_3.wav` and `reference_3.rights.json` off
+its volume, take RunPod out of the code and both blueprints, deploy, and only then
+delete the endpoint and the volume. Do not delete `RUNPOD_ENDPOINT_ID` in Render by
+hand first: `fam-worker`'s blueprint takes it from `FAM` and fails without it, and while
+it names a deleted endpoint FAM still counts on a backup it no longer has. From then
 there is no backup: when Mistral fails, an episode stops and says so.
 
 ## The limits

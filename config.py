@@ -2866,13 +2866,14 @@ class Settings:
     mistral_daily_dollars: float = field(
         default_factory=lambda: _env_float("MISTRAL_DAILY_DOLLARS", 1.0))
     # Mistral as the voice everybody hears (§1010): off. On, FAM's own voice
-    # (VOICE_BACKEND) only finishes an episode Mistral fails in. The first of
-    # MISTRAL_VOICES is the house voice; both ceilings are dollars a UTC day.
+    # (VOICE_BACKEND) only finishes an episode Mistral fails in. MISTRAL_VOICES
+    # empty is `mistral_voice.LISTENERS_HEAR`, and the first is the house voice;
+    # both ceilings are dollars a UTC day.
     mistral_listeners: bool = field(
         default_factory=lambda: os.environ.get("MISTRAL_LISTENERS", "0")
         in ("1", "true", "True"))
     mistral_voices: str = field(
-        default_factory=lambda: os.environ.get("MISTRAL_VOICES", "sky,howard"))
+        default_factory=lambda: os.environ.get("MISTRAL_VOICES", ""))
     mistral_listener_dollars: float = field(
         default_factory=lambda: _env_float("MISTRAL_LISTENER_DOLLARS", 25.0))
     # Episodes voiced before anyone asks: about 3 cents each, heard or not.

@@ -368,7 +368,7 @@
   function drawEveryone(l) {
     var bad = [], rows = [];
     $("everyone").hidden = false;
-    $("everyoneNow").textContent = l.on ? "Mistral, in " + l.voices.join(" and ") + "."
+    $("everyoneNow").textContent = l.on ? (l.voices.length > 2 ? "Mistral, in " + l.voices.length + " voices: " + l.voices.join(", ") : "Mistral, in " + l.voices.join(" and ")) + "."
       : l.asked_for ? "FAM's own voice. Mistral is switched on for everybody but cannot start: " + l.why + "."
       : "FAM's own voice. " + (l.notice ? "Listeners have been told about Mistral. Setting MISTRAL_LISTENERS=1 on the server gives it to everybody."
           : "To give everybody Mistral, set MISTRAL_NOTICE=1 on the server to tell them, then MISTRAL_LISTENERS=1 to switch.");
