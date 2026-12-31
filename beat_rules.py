@@ -17,10 +17,15 @@ what it was, byte for byte. On:
 * the rhythm is loosened **in the body only** (the owner, 12.31: "Loosen the
   body only"): no short sentence asked of it, long ones may run, and the
   episode may average `AVERAGE_WORDS`. One figure to a sentence, `MAX_WORDS`,
-  and a short sentence in the other three parts all stand.
+  and a short sentence in the other three parts all stand;
+* `check()` joins `episode_contract.check`, so the one rewrite an episode
+  written ahead already gets is asked to fix what it finds. At a tap nothing is
+  rewritten: the breaks are counted. `warnings()` is counted and never asked
+  for, because it guesses.
 
 A topic's daily top five has no beats: five stories share no one angle.
-Pure: no model, no I/O past reading `beat_rules.json` once.
+What a sentence is about is guessed from its capitalised words; retrieval keeps
+no list of names. Pure: no model, no I/O past reading `beat_rules.json` once.
 """
 from __future__ import annotations
 
@@ -28,10 +33,12 @@ import contextlib
 import json
 import logging
 import pathlib
+import re
 from contextvars import ContextVar
 from typing import Optional
 
 log = logging.getLogger(__name__)
+
 
 def _config() -> dict:
     try:
@@ -56,6 +63,10 @@ UNLINKED_RUN = _LIMITS["unlinked_run"]
 SAME_SHAPE_RUN = _LIMITS["same_shape_run"]
 #: How much of a planning line is kept on the quality row.
 KEPT_CHARACTERS = 300
+
+#: What a rewrite is asked to fix, and what is only counted.
+CODES = ("beat_unlinked", "beat_count", "beat_close_figure", "beat_phrase")
+WARNINGS = ("beat_switches", "beat_same_shape", "beat_surname")
 
 _forced: ContextVar[Optional[bool]] = ContextVar("body_beats", default=None)
 
@@ -257,3 +268,226 @@ def rhythm(landing: str = "") -> str:
             f"words. The whole episode averages {AVERAGE_WORDS} words a sentence at "
             "most. One number to a sentence: a second number starts a second "
             "sentence.")
+
+
+# --- reading the body -------------------------------------------------------------
+
+#: A word that ties a sentence to the one before it, wherever it stands.
+_LINK = re.compile(
+    r"\b(?:so|because|but|yet|still|however|though|although|therefore|instead|"
+    r"which|that's why|as a result|even so|meanwhile|too|also|until then|since then|"
+    r"either|neither|otherwise|despite|unlike|the same)\b"
+    r"|\b(?:it|him|her|them)\W*$", re.I)
+#: ... and one that does only as the sentence opens.
+_OPENS = re.compile(r"^\W*(?:and|then|now|after|before|when|while|until|once|if|"
+                    r"with|without|by|in turn|for that|there|here|"
+                    r"\w+ (?:minutes|hours|days|weeks|months|years) (?:later|earlier))\b", re.I)
+#: A pronoun or a pointer among the first words: the sentence before is what it
+#: points at.
+_BACK = re.compile(r"^\W*(?:[\w'’-]+\s+){0,4}?(?:he|she|it|they|him|them|his|her|its|"
+                   r"their|this|that|these|those|both|each|one|ones|another|he's|she's|it's|"
+                   r"they're|that's)\b", re.I)
+_NAME = re.compile(r"\b[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)*")
+
+
+def _stems(text: str) -> set:
+    """Its content words and names, cut to where endings differ."""
+    import structured_script
+
+    words = structured_script.content_words(text) | {
+        w.lower() for w in re.findall(r"\b[A-Z][A-Za-z]+\b", str(text or ""))}
+    words = {re.sub(r"['’]s?$", "", w) for w in words} - structured_script._STOP
+    return {w[:5] for w in words}
+
+
+def _share(before: set, after: set) -> bool:
+    """A word in common, "risk" and "riskier" included."""
+    return any(a == b or (min(len(a), len(b)) == 4 and a[:4] == b[:4])
+               for a in before for b in after)
+
+
+def linked(before: str, sentence: str) -> bool:
+    """Whether `sentence` says how it follows `before`. Generous: a missed link
+    asks for a rewrite nobody needed."""
+    return bool(_LINK.search(sentence) or _OPENS.match(sentence)
+                or _BACK.match(sentence) or _share(_stems(before), _stems(sentence)))
+
+
+def body_of(script) -> list:
+    return [s for paragraph in script.body for s in paragraph if str(s).strip()]
+
+
+def unlinked_runs(sentences: list) -> list:
+    """Every run of `UNLINKED_RUN` or more joins with no link: its sentences,
+    the one it starts from included."""
+    runs, run = [], []
+    for before, sentence in zip(sentences, sentences[1:]):
+        if linked(before, sentence):
+            runs, run = (runs + [run] if len(run) > UNLINKED_RUN else runs), []
+        else:
+            run = (run or [before]) + [sentence]
+    return runs + ([run] if len(run) > UNLINKED_RUN else [])
+
+
+#: Where something is, by the words a venue ends on.
+_PLACE = re.compile(r"\b(?:[A-Z][\w'’.-]*\s+)+(?:Stadium|Field|Arena|Center|Centre|"
+                    r"Park|Garden|Gardens|Dome|Coliseum|Bowl|Speedway|Circuit)\b")
+_NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:[.:]\d+)?(?:\s*[-–]\s*\d[\d,]*)*")
+
+
+#: A number that is part of a name ("Apollo 13", "Voyager 1") or a year: said
+#: again, neither is a figure given twice. A day of a month is one.
+_PART_OF_A_NAME = re.compile(
+    r"\b(?!(?:January|February|March|April|May|June|July|August|September|October|"
+    r"November|December)\b)[A-Z][A-Za-z]+[ -]\d+\b(?![.:,\-–]\d)"
+    r"|(?<![$\d.,])\b(?:1[5-9]|20)\d\d\b(?![.,]\d)")
+
+
+def _given(text: str) -> set:
+    """The figures, times and venues in `text`."""
+    import ear_rules
+
+    places = {" ".join(p.split()) for p in _PLACE.findall(text)}
+    for pattern in (*ear_rules._NOT_FIGURES, _PART_OF_A_NAME):
+        text = pattern.sub(" ", text)
+    return {n.replace(",", "") for n in _NUMBER.findall(text)} | places
+
+
+def said_again(script) -> list:
+    """`(sentence, what)` for each closing sentence that gives a figure, time
+    or venue the lede gave."""
+    lede = _given(" ".join(script.part("lede")))
+    return [(s, sorted(lede & _given(s))[0]) for s in script.part("close")
+            if lede & _given(s)]
+
+
+def held(sentence: str) -> str:
+    """The first listed phrase `sentence` says, or ""."""
+    said = " ".join(str(sentence).replace("’", "'").lower().split())
+    for name in ("vague", "meta"):
+        for phrase in PHRASES.get(name) or ():
+            if re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", said):
+                return phrase
+    return ""
+
+
+# --- the check --------------------------------------------------------------------
+
+def check(script, kind: str = "search") -> list:
+    """What a rewrite is asked to fix, as `(code, message, sentence)`. Only of
+    a script whose parts are known, and never of a top five."""
+    if not script.framed or not applies_to(kind):
+        return []
+    import episode_length
+
+    found: list = []
+    body = body_of(script)
+    for run in unlinked_runs(body)[:2]:
+        found.append(("beat_unlinked",
+                      f"{len(run)} sentences in a row do not follow from each other; "
+                      "open one on what the sentence before it said, or leave out the "
+                      f'one the angle needs least: "{" ".join(run)[:240]}"',
+                      " ".join(run)))
+    # A length somebody chose may need more; a browse episode's is ours.
+    if len([p for p in script.body if p]) > BEATS[1] and kind in episode_length.COVERED_KINDS:
+        found.append(("beat_count",
+                      f"The body has {len(script.body)} beats; the most is {BEATS[1]}. "
+                      "Leave out the last whole.", " ".join(script.body[-1])))
+    for sentence, what in said_again(script)[:2]:
+        found.append(("beat_close_figure",
+                      f"The close gives {what} again, which the lede gave; say what it "
+                      f'comes to instead: "{sentence[:120]}"', sentence))
+    for sentence in [s for s in script.sentences() if held(s)][:4]:
+        found.append(("beat_phrase",
+                      f'"{held(sentence)}" says nothing exact; give the figure or the '
+                      f'date the material has, or drop it: "{sentence[:120]}"', sentence))
+    return found
+
+
+# --- what is only counted ------------------------------------------------------------
+
+_FIRST_WORDS = 5
+_OPENERS = frozenset("""the a an in on at by for from with after before when while
+but so and yet still then now it he she they this that these those if as his her its
+their there one two three both most many no not even only just last next since until
+once because what how why who where that's it's monday tuesday wednesday thursday
+friday saturday sunday january february march april may june july august september
+october november december christmas""".split())
+_SAME_SHAPE = re.compile(r"^(?:The\s+)?[A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*){0,3}\s+"
+                         r"(?:is|are|has|have|was|were|had)\b")
+
+
+def _subject(sentence: str) -> str:
+    """The last word of the first name among a sentence's first words, or ""."""
+    start = " ".join(sentence.split()[:_FIRST_WORDS])
+    for name in _NAME.findall(start):
+        words = [w for w in name.split() if w.lower() not in _OPENERS]
+        if words:
+            return re.sub(r"['’]s?$", "", words[-1]).lower()
+    return ""
+
+
+def switches(sentences: list) -> int:
+    """How often the named subject changes, a sentence naming none keeping it."""
+    named = [s for s in map(_subject, sentences) if s]
+    return sum(a != b for a, b in zip(named, named[1:]))
+
+
+def same_shape(sentences: list) -> bool:
+    run = 0
+    for sentence in sentences:
+        run = run + 1 if _SAME_SHAPE.match(sentence) else 0
+        if run == SAME_SHAPE_RUN:
+            return True
+    return False
+
+
+_LISTED = re.compile(r"((?:[A-Z][\w'’.-]*\s*){1,3}(?:,\s*(?:[A-Z][\w'’.-]*\s*){1,3})+"
+                     r",?\s+and\s+(?:[A-Z][\w'’.-]*\s*){1,3})")
+
+
+def surnames(sentences: list) -> list:
+    """People given by surname before (or without) their full name, where that
+    can be told: a full name comes later, or the others in the list have one
+    ("Bozeman, Cedric Johnson and Shemar Stewart")."""
+    out: list = []
+    alone, text = set(), " ".join(sentences)
+    for run in _NAME.findall(text):
+        words = [re.sub(r"['’]s?$", "", w) for w in run.split()]
+        while words and words[0].lower() in _OPENERS:
+            words = words[1:]
+        if len(words) == 1:
+            alone.add(words[0])
+        elif len(words) == 2 and words[1] in alone and words[1] not in out:
+            out.append(words[1])
+        elif len(words) == 2:
+            alone.discard(words[1])
+    for listed in _LISTED.findall(text):
+        names = [n.split() for n in re.split(r",\s*(?:and\s+)?|\s+and\s+", listed) if n.strip()]
+        if len(names) >= 3 and sum(len(n) >= 2 for n in names) >= 2:
+            out += [n[0] for n in names if len(n) == 1 and n[0] not in out]
+    return out
+
+
+def warnings(script, kind: str = "search") -> list:
+    """The codes of what looks wrong and is only counted."""
+    if not script.framed or not applies_to(kind):
+        return []
+    body, out = body_of(script), []
+    if switches(body) > len([p for p in script.body if p]) + _LIMITS["extra_switches"]:
+        out.append("beat_switches")
+    if same_shape(body):
+        out.append("beat_same_shape")
+    if surnames(script.sentences()):
+        out.append("beat_surname")
+    return out
+
+
+def measure(script, kind: str = "search") -> dict:
+    """The numbers behind the rules, for a report."""
+    body = body_of(script)
+    joins = list(zip(body, body[1:]))
+    return {"broken": sorted({code for code, _m, _s in check(script, kind)}),
+            "warnings": warnings(script, kind), "joins": len(joins),
+            "unlinked": sum(not linked(a, b) for a, b in joins),
+            "body_sentences": len(body), "switches": switches(body)}

@@ -190,3 +190,120 @@ def test_json_beats_are_read_and_kept_beside_what_was_written(beats):
     assert "beats" in stream.as_json()
     with B.using(False):
         assert "plan" not in stream.record() and "body_points" in stream.as_json()
+
+
+# --- what code counts ---------------------------------------------------------------
+
+#: The lines the plan quotes from the Bengals preview, in the order it gives
+#: them, with an opening and a close made of what it says those did. The whole
+#: script is not in the repository.
+LISTED = C.Script(
+    lede=["The Cincinnati Bengals host the Baltimore Ravens at Paycor Stadium tonight at 8:15 Eastern.",
+          "They can win the division."],
+    nut_graf=["A win tonight settles it with a week to spare.", "Baltimore is already out."],
+    body=[["Joe Burrow has 36 touchdown passes this season.",
+           "Baltimore beat Cleveland 23 to 20 last Sunday, and it was their first win in a long stretch."],
+          ["Jacoby Brissett has thrown 12 interceptions.",
+           "Lamar Jackson is listed on injured reserve.",
+           "Bozeman, Cedric Johnson and Shemar Stewart are all listed out for the Bengals.",
+           "It is Week 17, and the game has not been played yet."]],
+    close=["Kickoff is at 8:15 at Paycor Stadium."])
+
+#: The plan's own rewrite, word for word.
+TOLD = """The Cincinnati Bengals can wrap up the division tonight. They host the Baltimore Ravens at Paycor Stadium in Week 17, with kickoff at 8:15 Eastern.
+
+Cincinnati comes in as the AFC's fourth seed, and a win puts the division in hand with a week to spare. Baltimore, at 5-9-1, is already eliminated, so the only thing the Ravens can win tonight is the role of spoiler.
+
+The matchup tilts toward the home team. Joe Burrow has thrown 36 touchdown passes this season, and he faces a Ravens side without Lamar Jackson, who is on injured reserve. In his place, Jacoby Brissett has thrown 12 interceptions, and those are the openings Cincinnati's defense will be hunting.
+
+But the Bengals are not at full strength either: Bozeman, Cedric Johnson and Shemar Stewart are all listed out. And Baltimore does not arrive flat, after beating Cleveland 23-20 last Sunday.
+
+So the Bengals are favored, and the division is theirs to take. The question is whether a shorthanded Cincinnati can finish the job against a rival with nothing left to lose."""
+
+
+def _codes(script, kind="myfam"):
+    return {v.code for v in C.check(script, kind)}
+
+
+def test_the_bengals_script_fails_and_its_rewrite_does_not(beats):
+    assert set(B.CODES) - {"beat_count"} <= _codes(LISTED)
+    assert set(B.warnings(LISTED)) == {"beat_switches", "beat_surname"}
+    told = C.from_prose(TOLD)
+    assert not _codes(told) & set(B.CODES)
+    assert B.warnings(told) == ["beat_surname"], "Bozeman has no first name there either"
+    with B.using(False):
+        assert not _codes(LISTED) & set(B.CODES)
+
+
+def test_a_topics_top_five_is_not_held_to_it(beats):
+    assert not _codes(LISTED, L.ROUNDUP) & set(B.CODES)
+    assert B.warnings(LISTED, L.ROUNDUP) == []
+
+
+@pytest.mark.parametrize("before,after,linked", [
+    ("The council closed the bridge.", "The bridge carried 9 buses an hour.", True),
+    ("The council closed the bridge.", "It carried 9 buses an hour.", True),
+    ("The council closed the bridge.", "So buses go round.", True),
+    ("Heavy rain fell on the camps.", "Flooding hit them.", True),
+    ("Some were riskier.", "The risk was hard to see.", True),
+    ("The council closed the bridge.", "Two days later the river froze.", True),
+    ("Terms were not disclosed.", "Boston has not lost a game this month.", False),
+    ("Boston has not lost a game this month.", "Christmas Day is Friday.", False),
+])
+def test_what_counts_as_following(before, after, linked):
+    assert B.linked(before, after) is linked
+
+
+def test_three_unlinked_joins_running_are_a_list_and_two_are_not():
+    body = ["Rain fell on Leeds.", "Terms were not disclosed.", "Christmas Day is Friday.",
+            "Boston plays Miami."]
+    assert B.unlinked_runs(body) == [body]
+    assert B.unlinked_runs(body[:3]) == []
+    assert B.unlinked_runs(body[:2] + ["So nobody went.", "Boston plays Miami."]) == []
+
+
+def test_a_figure_time_or_venue_given_twice():
+    def again(lede, close):
+        return [w for _s, w in B.said_again(C.Script(lede=[lede], close=[close]))]
+
+    assert again("They won 24-17.", "It was 24-17.") == ["24-17"]
+    assert again("It starts at 8:15.", "Be there by 8:15.") == ["8:15"]
+    assert again("They play at Paycor Stadium.", "Paycor Stadium is full.") == ["Paycor Stadium"]
+    assert again("The Fed met on December 9.", "It took effect on December 9.") == ["9"]
+    # A name and a year are not figures given twice.
+    assert again("Voyager 1 went quiet in 2025.", "By 2025 Voyager 1 was old.") == []
+    assert again("They won 24-17.", "They play Dallas next.") == []
+
+
+def test_a_length_somebody_chose_may_need_more_beats(beats):
+    four = C.Script(lede=["It rained."], nut_graf=["It mattered."], close=["It stopped."],
+                    body=[["It rained on Monday."]] * 4)
+    assert "beat_count" in _codes(four, "myfam")
+    assert "beat_count" not in _codes(four, "search")
+
+
+def test_the_phrases_and_limits_are_read_from_the_config():
+    data = json.loads((ROOT / "beat_rules.json").read_text())
+    assert tuple(data["limits"]["beats"]) == B.BEATS
+    assert data["limits"]["average_words"] == B.AVERAGE_WORDS
+    for name in ("vague", "meta"):
+        for phrase in data[name]:
+            assert B.held(f"We saw {phrase} there.") and phrase == phrase.lower()
+    assert B.held("The long stretches of road were empty.") == ""
+
+
+def test_what_is_only_guessed_is_never_asked_for(beats):
+    assert not set(B.WARNINGS) & set(B.CODES)
+    stream = S.StructuredStream(L.structure("myfam"))
+    stream = stream.holding({"lede": " ".join(LISTED.lede), "nut_graf": " ".join(LISTED.nut_graf),
+                             "close": " ".join(LISTED.close)}, [" ".join(p) for p in LISTED.body])
+    stream.mode = "post"
+    assert "beat_surname" in stream.record()["beat_warnings"]
+    assert "beat_unlinked" in stream.record()["contract"]
+
+
+def test_the_long_examples_are_not_lists(beats):
+    """One run in the five-minute one: two names for the same money."""
+    found = [q for q, text, _m in sg.EAR_EXAMPLES + sg.FRAME_EXAMPLES
+             for v in B.check(C.from_prose(text))]
+    assert set(found) <= {"what caused the 2008 financial crisis"} and len(found) <= 2

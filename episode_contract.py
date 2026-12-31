@@ -28,7 +28,8 @@ CODES = ("frame_sentences", "frame_words", "body_room", "paragraph_sentences",
          "lede_lost", "close_lost", "repeat", "long_sentence",
          "unterminated_end", "close_question", "recap", "residue")
 #: With `WRITE_FOR_EAR` on, `ear_rules.CODES` follow these (§980), and with
-#: `STORY_FRAME` on, `frame_rules.CODES` after them (§1011).
+#: `STORY_FRAME` on, `frame_rules.CODES` after them (§1011), then `beat_rules.CODES`
+#: with `BODY_BEATS` on (§1036).
 
 #: A recap or a summary at the end ([speak-from-inside]); the same words
 #: `episode_quality` has always counted.
@@ -175,6 +176,11 @@ def _check(script: Script, kind: str) -> list:
     if frame_rules.on():
         # How it opens and lands (§1011), counted here for the same reason.
         found.extend(Violation(*broken) for broken in frame_rules.check(script, kind))
+    import beat_rules
+
+    if beat_rules.on():
+        # Whether its middle follows from itself (§1036), counted here too.
+        found.extend(Violation(*broken) for broken in beat_rules.check(script, kind))
     return found
 
 

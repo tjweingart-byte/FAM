@@ -891,6 +891,9 @@ class StructuredStream:
             out["plan"] = {"angle": self.angle[:beat_rules.KEPT_CHARACTERS],
                            "beats": [p[:beat_rules.KEPT_CHARACTERS]
                                      for p in self.points[:8]]}
+            if self.mode != "prose":
+                out["beat_warnings"] = beat_rules.warnings(self.contract_script(),
+                                                           self.s.kind)
         out["trimmed"] = bool(self.trimmed) or any(
             s.dropped for s in self.sections.values())
         out["long_sentences"] = len(self.long_sentences())
