@@ -77,7 +77,7 @@ final class LoadingModel: ObservableObject {
         /// for a game with no picture (§886, `loaderStandInHTML`).
         var teams: [String] = []
         var teamLogos: [URL?] = []
-        /// Heard from its matchup page (§1019): `teams` are short names in
+        /// Heard from its matchup page (§1021): `teams` are short names in
         /// the title's order, each drawn where its logo is not, and the
         /// player's painting never replaces them.
         var game: Bool = false

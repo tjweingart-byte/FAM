@@ -2180,7 +2180,7 @@ final class AppModel: ObservableObject {
     static let demoOnlySearch = "Search for anything to hear an episode made for you"
 
     /// `fromMatchup`: pressed on a game's matchup page, whose wait is its
-    /// two teams (§1019, the web's `loaderGame`).
+    /// two teams (§1021, the web's `loaderGame`).
     func play(_ tile: Tile, railKey: String = "", faces: [FriendFace] = [], fromMatchup: Bool = false) {
         if isDemo && tile.playable != true {
             nowPlaying.say(AppModel.demoOnlySearch)
@@ -2294,7 +2294,7 @@ final class AppModel: ObservableObject {
         return out
     }
 
-    /// **A game heard from its matchup page** (§1019, `loaderGameHTML`): one
+    /// **A game heard from its matchup page** (§1021, `loaderGameHTML`): one
     /// wait for every sport - its two logos and "Home vs Away", the sides in
     /// the same order, and no rail, friends or painting, which only some
     /// games have. nil for a tile that names no two sides.

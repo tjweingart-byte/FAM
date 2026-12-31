@@ -1,4 +1,4 @@
-"""The December packet (PROBLEMS.md §1019): college logos on game tiles,
+"""The December packet (PROBLEMS.md §1021): college logos on game tiles,
 today's date on the playlist tiles, one wait for every sport."""
 from __future__ import annotations
 
@@ -115,7 +115,7 @@ def test_a_schools_nickname_is_not_a_pro_team(text, category, expected):
     assert [team[0][1] for team in TL.subjects(text, category)] == expected
 
 
-# ---- 2. today's date on the playlists' tiles ----
+# ---- 2. today's date beside Your playlists ----
 
 def _node(script, tz="America/Los_Angeles"):
     if not shutil.which("node"):
@@ -138,7 +138,7 @@ def test_the_date_is_this_devices_day_in_the_owners_words():
     assert all(s.count("\u00a0") == 1 for s in said), "the month and the day can part"
 
 
-def test_the_tiles_are_drawn_again_when_the_day_turns():
+def test_it_is_drawn_again_when_the_day_turns():
     said = _node("""
       var RealDate = Date, now = Date.parse("2026-12-30T07:59:50Z"), waits = [], paints = 0;
       global.Date = class extends RealDate { constructor(...a){ a.length ? super(...a) : super(now); } };
@@ -153,11 +153,14 @@ def test_the_tiles_are_drawn_again_when_the_day_turns():
     assert 'if(!document.hidden) paintHomeMixes();' in INDEX
 
 
-def test_a_playlist_with_no_topics_says_no_date():
-    assert "(m.items || []).length ? '<span class=\"hm-date\">'" in _fn("homeMixTileHTML")
+def test_the_date_is_beside_the_heading_and_on_no_tile():
+    assert '<h3>Your playlists</h3><span class="hm-date">\' + todayWords()' in _fn("paintHomeMixes")
+    assert "todayWords" not in _fn("homeMixTileHTML")
     daily = (IOS / "Views" / "DailyView.swift").read_text(encoding="utf-8")
-    assert "if !mix.items.isEmpty {\n                    TimelineView(.everyMinute)" in daily
-    assert "\"EEEE MMMM'\\u{00A0}'d\"" in daily
+    home = daily[daily.index("struct HomePlaylists: View"):]
+    assert "HStack(spacing: 8) { heading; date(today) }" in home
+    assert "todayWords" not in home[home.index("private func tile("):home.index("static func todayWords")].replace("(`todayWords`)", "")
+    assert "\"EEEE MMMM'\\u{00A0}'d\"" in home
 
 
 # ---- 3. one wait for every sport, from the score page ----

@@ -1243,13 +1243,20 @@ struct HomePlaylists: View {
         VStack(alignment: .leading, spacing: 0) {
             // Beside the heading while it keeps its room, under it when
             // larger text needs the row (`large-text`).
-            RailHeadLayout(minHeading: em * 8) {
-                Text("Your playlists")
-                    .font(FAMFont.heading(20))
-                    .foregroundStyle(FAMColor.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 9)
-                    .accessibilityAddTraits(.isHeader)
+            RailHeadLayout(minHeading: em * 10.4) {
+                // Today's date to the right of the heading (§1021,
+                // `.hm-date`): on one line, else broken after the weekday,
+                // else under it at large text. Read each minute, and at once
+                // on coming back, so it turns at this phone's midnight.
+                TimelineView(.everyMinute) { now in
+                    let today = Self.todayWords(now.date)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { heading; date(today) }
+                        HStack(spacing: 8) { heading; date(today.replacingOccurrences(of: " ", with: "\n")) }
+                        VStack(alignment: .leading, spacing: 0) { heading; date(today) }
+                    }
+                }
+                .padding(.vertical, 9)
                 Button { model.openPlaylists() } label: {
                     Text("See all playlists")
                         .font(FAMFont.body(12.5, .semibold))
@@ -1265,6 +1272,22 @@ struct HomePlaylists: View {
         }
         // Room before "Your teams and stocks" under it (§833).
         .padding(.bottom, model.teams.isEmpty && model.quotes.isEmpty ? 0 : 12)
+    }
+
+    private var heading: some View {
+        Text("Your playlists")
+            .font(FAMFont.heading(20))
+            .foregroundStyle(FAMColor.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func date(_ words: String) -> some View {
+        Text(words)
+            .font(FAMFont.body(11))
+            .foregroundStyle(FAMColor.textMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(words.replacingOccurrences(of: "\n", with: " "))
     }
 
     @ViewBuilder private var content: some View {
@@ -1324,22 +1347,7 @@ struct HomePlaylists: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 11)
                     .padding(.top, 9)
-                    .padding(.bottom, mix.items.isEmpty ? 11 : 3)
-                // Today's date (§1019, `.hm-date`): every playlist is made
-                // new each day; one with no topics has nothing of today's.
-                // Read each minute, and at once on coming back to the app,
-                // so it turns over at this phone's midnight.
-                if !mix.items.isEmpty {
-                    TimelineView(.everyMinute) { now in
-                        Text(HomePlaylists.todayWords(now.date))
-                            .font(FAMFont.body(11))
-                            .foregroundStyle(FAMColor.textMuted)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.horizontal, 11)
                     .padding(.bottom, 11)
-                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(FAMColor.surface)
@@ -1348,7 +1356,7 @@ struct HomePlaylists: View {
             .contentShape(shape)
         }
         .buttonStyle(.press)
-        .accessibilityLabel(mix.items.isEmpty ? mix.name : mix.name + ", " + Self.todayWords(Date()))
+        .accessibilityLabel(mix.name)
         .accessibilityHint("Opens the playlist")
     }
 

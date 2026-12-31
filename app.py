@@ -14840,7 +14840,7 @@ def _categorise_written_tile(tile: dict, words: str) -> None:
     tile["thumb_borrowed"] = bool(found and found.get("fallback"))
     tile["thumb_facet"] = (found["facet"] if found
                            else stories_mod.facet_for(node))
-    # A college game keeps the logos of its two sides (§1019): the written
+    # A college game keeps the logos of its two sides (§1021): the written
     # title says "Panthers and Dukes", which names no school.
     if "logos" in tile and topics_mod.college_game(tile.get("live_line") or "", said):
         return
@@ -24415,6 +24415,8 @@ def _admin_funnel() -> dict:
         # and what became of the invites made by name.
         "invite_page": INVITES.page_counts(),
         "named_invites": INVITES.named.counts(),
+        # The plan's three measures, before the envelope opened and since (§1019).
+        "invitation": INVITES.measures(leave_out=demos),
         "headline": {
             "let_in": len(tracked),
             "app_opened": sum(1 for a in tracked if a["opened_at"]),

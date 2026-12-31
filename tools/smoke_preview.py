@@ -477,20 +477,21 @@ def main() -> int:
                          wide: document.documentElement.scrollWidth > innerWidth }; }""")
             assert box["square"] and not box["small"] and box["lines"] == 2, box
             assert box["all"] >= 44 and not box["wide"], box
-            # Today's date (§1019) on a playlist that has topics, none on an
-            # empty one; the longest day of the year is never cut.
-            assert not page.query_selector("#homeMixes .hm-date"), "an empty playlist says a date"
+            # Today's date (§1021) just right of the heading, on no tile; the
+            # longest day of the year is never cut, nor the page widened.
             said = page.evaluate("""() => { var d = new Date();
-                mixes.forEach(function(m){ m.items = [{ id: 'a', title: 'A' }]; });
-                paintHomeMixes();
-                var all = Array.from(document.querySelectorAll('#homeMixes .hm-date'));
-                var words = all.map(x => x.textContent.replace(/\u00a0/g, ' '));
+                var all = document.querySelectorAll('#homeMixes .hm-date'), x = all[0];
+                var words = x.textContent.replace(/\u00a0/g, ' ');
                 var want = ['weekday', 'month', 'day'].map(k => d.toLocaleDateString('en-US',
                     { [k]: k === 'day' ? 'numeric' : 'long' })).join(' ');
-                all.forEach(function(x){ x.textContent = todayWords(new Date(2026, 8, 30, 12)); });
-                return { words: words, want: want, cut: all.some(x => x.scrollWidth > x.clientWidth) }; }""")
-            assert said["words"] == [said["want"]] * 4 and not said["cut"], said
-            page.evaluate("mixes.forEach(function(m){ m.items = []; }); paintHomeMixes()")
+                x.textContent = todayWords(new Date(2026, 8, 30, 12));
+                var h = document.querySelector('#homeMixes h3').getBoundingClientRect(), r = x.getBoundingClientRect();
+                return { count: all.length, same: words === want, words: words, cut: x.scrollWidth > x.clientWidth,
+                         beside: r.left >= h.right && r.left - h.right <= 12 && r.top < h.bottom && r.bottom > h.top,
+                         wide: document.documentElement.scrollWidth > innerWidth }; }""")
+            assert said["count"] == 1 and said["same"] and said["beside"], said
+            assert not said["cut"] and not said["wide"], said
+            page.evaluate("document.getElementById('homeMixes')._drawn = ''; paintHomeMixes()")
             page.evaluate("mixes = mixes.filter(m => m.top === 1 || m.top === 2); paintHomeMixes()")
             words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
             assert len(words) == 3 and words[2] == "Create playlist", words
@@ -4987,7 +4988,7 @@ def main() -> int:
             """Heard from its matchup page, a game waits on its two teams in
             the title's order whatever the sport, even when it has a picture
             and friends; a side with no logo is its short name; the X leaves
-            nothing playing (§1019)."""
+            nothing playing (§1021)."""
             ensure_account()
             page.evaluate("stopSpeech(); clearGenOverlay(); openMyFamTab()")
             page.wait_for_timeout(300)
