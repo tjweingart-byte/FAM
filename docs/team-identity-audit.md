@@ -1,7 +1,14 @@
 # Team identity: Phase 0 audit
 
 2026-12-31. For Brady and TJ, answering Phase 0 of the "Team identity fix"
-plan. Read-only: nothing in the app has changed. Stopped here for review.
+plan. Read-only: nothing in the app had changed when this was written.
+
+> **Update, 2026-12-31:** approved, and Phase 0.5 is built (PROBLEMS.md §1017).
+> Schools wearing a pro team's picture: 85 of 265 in football and 119 of 365 in
+> basketball before, none after. Phases 1 to 6 are still to be decided. The
+> build also found a fourth copy of the fault, not listed below: the category
+> vocabulary read "Tigers" as Detroit in any sports question. The text below is
+> the audit as it was written.
 
 ## The answer
 

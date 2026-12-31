@@ -24,6 +24,8 @@ No network, no model: read in memory only.
 from __future__ import annotations
 
 import functools
+import re
+import unicodedata
 
 import power_conferences as _power
 
@@ -638,3 +640,88 @@ def mascots() -> dict:
             out.setdefault(f"{name} {nickname}", school)
     return out
 
+
+# --------------------------------------------------------------------------
+# A school named inside a text (§1017)
+# --------------------------------------------------------------------------
+def words_in(text: str) -> tuple:
+    """A text's words as the spans below count them: lower case, accents
+    off, letters and digits - `categories._sequences`' first list."""
+    text = str(text or "")
+    if not text.isascii():
+        text = "".join(c for c in unicodedata.normalize("NFKD", text)
+                       if not unicodedata.combining(c))
+    return tuple(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+@functools.lru_cache(maxsize=1)
+def _phrases() -> dict:
+    """`{first word: ((words, school), ...)}`, longest first: every school
+    with its nickname ("california golden bears"), with only the last word
+    of a two-word one ("cal bears"), and - as no school, `""` - a two-word
+    nickname that ends in a professional team's ("golden bears", "red
+    raiders", "nittany lions"). A bare school name is never one: "Miami",
+    "Houston" and "California" are places first. A last word alone counts
+    only when it is a plural, so "St. John's storm" stays the weather."""
+    import category_seed
+    import followable_teams
+
+    pro = {words_in(t)[-1] for t in list(category_seed.all_teams())
+           + list(followable_teams.SEEDED.get("wnba", ()))}
+    found: dict = {}
+
+    def add(name: str, school: str) -> None:
+        # "St. John's" is read as "st john s" and as "st johns".
+        for spelled in (name, name.replace("'", "")):
+            words = words_in(spelled)
+            if len(words) > 1:
+                found.setdefault(words, school)
+
+    for school, (nick, _aliases) in _SCHOOLS.items():
+        last = nick.split()[-1]
+        for name in _variants(school):
+            add(f"{name} {nick}", school)
+            if last != nick and last.lower().endswith("s"):
+                add(f"{name} {last}", school)
+        if last != nick and last.lower() in pro:
+            add(nick, "")
+    out: dict = {}
+    for words in sorted(found, key=len, reverse=True):
+        out.setdefault(words[0], []).append((words, found[words]))
+    return {first: tuple(rows) for first, rows in out.items()}
+
+
+def school_spans(words: tuple) -> list:
+    """`[(start, end, school)]`: where a text's words (`words_in`) name a
+    school's side, the longest name at each place, left to right. `school`
+    is "" where only a two-word nickname was said, which several schools may
+    share. What a nickname, a city or a state means inside one of these is
+    the school's, never its own: "California Golden Bears" holds neither the
+    Chicago Bears nor the state. Memory only."""
+    phrases = _phrases()
+    out, i = [], 0
+    while i < len(words):
+        for name, school in phrases.get(words[i], ()):
+            if words[i:i + len(name)] == name:
+                out.append((i, i + len(name), school))
+                i += len(name)
+                break
+        else:
+            i += 1
+    return out
+
+
+#: Stands where a school's side was taken out, so the words on either side
+#: of it are never read as one phrase.
+SCHOOL_MARK = "schoolnamed"
+
+
+def without_schools(text: str) -> str:
+    """`text`'s words with every school's side taken out (`SCHOOL_MARK` in
+    its place): what is left to look for a professional team's nickname in."""
+    words = words_in(text)
+    kept, at = [], 0
+    for start, end, _school in school_spans(words):
+        kept += list(words[at:start]) + [SCHOOL_MARK]
+        at = end
+    return " ".join(kept + list(words[at:]))

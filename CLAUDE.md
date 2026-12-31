@@ -237,7 +237,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one named an everyday
-  phrase (`LEFT_TO_GROW`); no shared nickname alone §895. [taste-tree]
+  phrase (`LEFT_TO_GROW`); no shared nickname alone or as alias §1017. [taste-tree]
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
 - **Anything chosen leads** §695; follow §696. [chosen-subjects] [follow-topics]

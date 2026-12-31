@@ -471,6 +471,10 @@ def _cue_in(cue: str, text: str) -> bool:
     return re.search(r"(?<![a-z0-9])" + re.escape(cue) + r"(?![a-z0-9])", text) is not None
 
 
+#: Where a college side is filed when only its name decides (§1017).
+COLLEGE = "college sports"
+
+
 def clashes(text: str) -> list:
     """The names in `text` that mean two things (`category_collisions`), each
     `(name, decided, readings, cued)`: `decided` is the one reading the words
@@ -484,10 +488,25 @@ def clashes(text: str) -> list:
         import category_collisions
 
         low = " ".join((text or "").lower().split())
+        # A school's side named in full is decided before any cue (§1017):
+        # the "bears" in "California Golden Bears quarterback" is no name of
+        # its own, and the hint used to say `nfl`.
+        import college_conferences
+
+        words = college_conferences.words_in(low)
+        in_schools = {w for start, end, _s in college_conferences.school_spans(words)
+                      for w in words[start:end]}
+        outside = (college_conferences.without_schools(low).split()
+                   if in_schools else ())
         out = []
         for name, readings in category_collisions.COLLISIONS.items():
             here = _without_other_names(low, name)
             if not _cue_in(name, here):
+                continue
+            if name in in_schools and name not in outside:
+                college = next((r for r in readings if r.node == COLLEGE), None)
+                out.append((name, college or category_collisions.Reading(COLLEGE, ()),
+                            readings, True))
                 continue
             rest = re.sub(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", " ", here)
             # A cue that holds the name itself ("new york jets") is read in

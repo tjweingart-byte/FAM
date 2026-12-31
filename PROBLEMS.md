@@ -60569,3 +60569,52 @@ under nothing, none when filed exactly right. Without the shared aliases: 10 and
 production: its database is not reachable from here.
 
 Tests: `tests/test_team_identity_report.py`.
+
+## 1017. A shared nickname is nobody's other name, and a school is read first (2026-12-31)
+
+The owner, on §1016's proposal: "Yes, build Phase 0.5".
+
+**1. The nicknames.** 66 of the owner's aliases made a shared nickname stand for one team.
+They stay on disk and are not read (`categories._one_teams_nickname`); `categories_report.py
+--alone` lists them, and setting one in /admin is refused with the reason. "magic" for hobbies
+and games is not a team's and stays. The reviewed node `athletics` had the same fault without
+being an alias ("Alabama Athletics names a director" was the A's), so it now needs a cue
+(`category_context.json`).
+
+**2. The school first.** `college_conferences.school_spans` finds a school's side in a text:
+with its nickname, with the last word of it ("Cal Bears"), or a two-word nickname alone when
+it ends in a pro team's ("Red Raiders"). Nothing inside one is matched on its own, unless it
+is also said elsewhere. The side reads as its own node, else `college sports`. A bare school
+name is never one: Miami and California are places first.
+
+**3. The clash table.** Eight names a college plays under have a college reading, and a school
+named in full decides. "Quarterback" and four more words of the game count for both sides, so
+"Bears quarterback" is a tie; "Bears quarterback out for Chicago" is the NFL.
+
+**4. The scoreboard.** `teams_named` looks for a nickname only outside a school's name, and a
+nickname two schools of a league share names neither: "college football Tigers" used to return
+two of them, and `pick_teams` could make a game of the two. Schools only, because the
+provider's NBA list holds teams long gone (the Waterloo Hawks).
+
+**A fourth copy, not in the audit.** `category_vocabulary` derived "tigers" -> Detroit in any
+sports question. It is a tie with college sports now. The first version dropped the nickname
+instead, and a test caught what that lost: "Eagles (NFL)" in a daily mix is Philadelphia. The
+second lost the Lakers to Mercyhurst; a tie needs the nickname on the shared list too.
+
+| Read as a pro team, unfiled | Before | After |
+|---|---|---|
+| Football schools, of 265 | 85 | 0 |
+| Basketball schools, of 365 | 119 | 0 |
+
+Made-up headlines on the owner's tree rebuilt here. Tagged as a pro team's story: the same
+numbers. Every pro team in that tree is still found by its full name. Matching a text costs
+about 4 microseconds more (7 to 10).
+
+**What it costs.** "Lions game tonight" with nothing else to go on files under sports, not
+Detroit. Pictures are chosen when drawn, so episodes already published change with the deploy;
+a category already stored with an episode does not.
+
+**Not verified:** the deployed service, and how many real episodes were wrong. A script
+already written from the wrong team's facts would not be corrected by this.
+
+Tests: `tests/test_team_names_1017.py`.

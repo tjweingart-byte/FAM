@@ -96,6 +96,7 @@ def _norm(text: str) -> str:
 def derived(tree) -> dict:
     """`{wording: (nodes, needs_sport)}` from data FAM already has."""
     import category_seed
+    import college_conferences
     import topics
 
     out: dict = {}
@@ -108,6 +109,10 @@ def derived(tree) -> dict:
         if node not in nodes:
             out[wording] = (nodes + (node,), needs and sport)
 
+    # Both a college's and on the shared list: "lakers" is Mercyhurst's too,
+    # and still means Los Angeles.
+    college = {_norm(college_conferences.nickname(s)).split()[-1]
+               for s in college_conferences.all_schools()} & category_seed.shared_nicknames()
     teams = []
     for name in ("NFL_TEAMS", "NBA_TEAMS", "MLB_TEAMS", "NHL_TEAMS"):
         teams += list(getattr(category_seed, name, {}) or {})
@@ -116,7 +121,14 @@ def derived(tree) -> dict:
         if len(words) < 2:
             continue                        # "steelers", "niners": already a phrase
         two = " ".join(words[-2:])
-        add(two if two in TWO_WORD_NICKNAMES else words[-1], team, True)
+        short = two if two in TWO_WORD_NICKNAMES else words[-1]
+        add(short, team, True)
+        if short in college:
+            # §1017: "tigers" in a sports question is Detroit's no more than
+            # LSU's. Two readings are a tie, filed under what they share -
+            # and "Eagles" in a mix of the NFL is still Philadelphia, since a
+            # tie is kept to the subject's branch (`categorizer.prior_for`).
+            add(short, "college sports", True)
     for interest in getattr(topics, "INTEREST_CATALOGUE", ()):
         label = _norm(interest.label)
         node = ""
@@ -220,6 +232,7 @@ def refused(key: str, node: str, tree) -> str:
       american football);
     * it is a name known to mean two things, or a word known not to be the
       name (`category_collisions`) - those are decided there, never here."""
+    import categories
     import category_collisions
     import topics
 
@@ -231,6 +244,8 @@ def refused(key: str, node: str, tree) -> str:
         return f"the node {key!r}'s own name"
     if key in category_collisions.COLLISIONS or key in category_collisions.NOT_THE_NAME:
         return "a name that means two things"
+    if categories._one_teams_nickname(key, node):  # noqa: SLF001
+        return "a name that means two things: several teams share it"
     return ""
 
 
@@ -281,15 +296,23 @@ def _sporty(text: str) -> bool:
     return any(f" {_norm(w)} " in padded for w in SPORT_WORDS)
 
 
+#: The leagues whose name beside a shared nickname says which team it is.
+PRO_LEAGUES = frozenset({"nfl", "nba", "mlb", "nhl", "wnba"})
+
+
 def match(text: str, facet: str = "", tree=None) -> tuple:
     """`(nodes, kind, wording)` for the longest wording in `text` the
     vocabulary knows, kept to `facet` when one is given; `((), "", "")` for
     none. More than one node is a tie. Never raises."""
     try:
+        import categories
+        import college_conferences
         import stories
         import topics
 
-        words = _norm(text)
+        # Without the schools named (§1017): "Texas Tech Red Raiders" is not
+        # the Raiders. The mark left where each stood joins no two words.
+        words = _norm(college_conferences.without_schools(categories.fold(text)))
         if not words:
             return (), "", ""
         built = index(tree)
@@ -321,7 +344,15 @@ def match(text: str, facet: str = "", tree=None) -> tuple:
                 best = (rank, nodes, kind, wording)
         if best is None:
             return (), "", ""
-        return best[1], best[2], best[3]
+        nodes = best[1]
+        if len(nodes) > 1:
+            # The league said beside it settles a shared nickname ("NFL:
+            # Lions at Packers"); no league, and it stays a tie (§1017).
+            held = tree or topics.category_tree()
+            here = tuple(n for n in nodes if any(
+                f" {a} " in padded for a in held.ancestors(n) if a in PRO_LEAGUES))
+            nodes = here if len(here) == 1 else nodes
+        return nodes, best[2], best[3]
     except Exception as exc:  # noqa: BLE001
         log.warning("category vocabulary match failed: %s", exc)
         return (), "", ""
