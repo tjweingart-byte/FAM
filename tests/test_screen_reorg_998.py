@@ -246,11 +246,19 @@ def test_a_tile_opens_its_playlist_and_never_plays_it():
 def test_every_word_says_playlist():
     drawn = _fn("paintHomeMixes") + _fn("homeMixTileHTML") + _fn("makeHomeMix")
     home = _swift("DailyView.swift").split("struct HomePlaylists", 1)[1].split("// MARK: - View more", 1)[0]
-    for words in ("Your playlists", "See all playlists", "Create playlist", "Create your first playlist"):
+    for words in ("Your playlists", "See all playlists", "Create your first playlist"):
         assert words in drawn and words in home, words
     for text in re.findall(r">([^<>']*[a-z][^<>']*)<", drawn) + re.findall(r'(?:Text|create)\("([^"]+)"\)', home):
         assert not re.search(r"\bmix(es)?\b", text, re.I), text
     assert "openPlayFAM()" in drawn and "model.openPlaylists()" in home
+
+
+def test_no_create_playlist_beside_the_playlists():
+    """§1020: the owner took the tile off dailyFAM. Only somebody with no
+    playlist at all is offered one there."""
+    home = _swift("DailyView.swift").split("struct HomePlaylists", 1)[1].split("// MARK: - View more", 1)[0]
+    assert "Create playlist" not in _fn("paintHomeMixes") and "Create playlist" not in home
+    assert "if top.count > 2 { row(top, from: 2) }" in home
 
 
 def test_recently_listened_is_on_yourfam():

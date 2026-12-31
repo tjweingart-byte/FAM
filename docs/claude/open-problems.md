@@ -502,6 +502,7 @@
    it for a demo - the same bargain Explore already makes.
 
 <!-- rule:home-playlists -->
+> **Current (PROBLEMS.md §1020, the owner: "Remove 'create playlist' from the daily fam page"):** one to three playlists are drawn alone on both clients; no Create playlist tile follows them. Somebody with none still gets "Create your first playlist". New playlists are made in myFAM.
 - **Your playlists lead DailyFAM** *(PROBLEMS.md §998, the owner's screen reorganization, answers of
   2026-12-24.)* Under the friends' stories and above every rail, both clients
   show four of the listener's playlists, two by two: the picture the playlist

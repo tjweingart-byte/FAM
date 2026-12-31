@@ -60645,3 +60645,18 @@ a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simula
 **Not verified:** two real phones; the custom product page, which a person makes in App
 Store Connect. **Not built:** the push. No iPhone build can receive one yet, and the
 owner chose the app first (12.30).
+
+## 1020. No Create playlist on dailyFAM (2026-12-31)
+
+The owner, with the tile circled: "Remove 'create playlist' from the daily fam page". It
+was the dashed tile after one to three playlists (§998). It is off both clients, and the
+playlists are drawn alone; an odd one leaves its other half of the row empty. The iPhone
+drew a second row for the tile when there were two playlists; that row is gone too.
+
+**Kept:** "Create your first playlist", which only somebody with no playlist (or a guest)
+sees. Without it "Your playlists" would be a heading over nothing. Making another is
+in myFAM, one tap away behind See all playlists.
+
+**Not verified:** the iPhone change was read, not built; it reaches phones with the next build.
+
+Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
