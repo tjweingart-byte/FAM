@@ -2868,7 +2868,8 @@ class Settings:
     # Mistral as the voice everybody hears (§1010): off. On, FAM's own voice
     # (VOICE_BACKEND) only finishes an episode Mistral fails in. MISTRAL_VOICES
     # empty is `mistral_voice.LISTENERS_HEAR`, and the first is the house voice;
-    # both ceilings are dollars a UTC day.
+    # both ceilings are dollars a UTC day, FAM's and
+    # fam-worker's together (§1014), and voicing ahead counts towards the first.
     mistral_listeners: bool = field(
         default_factory=lambda: os.environ.get("MISTRAL_LISTENERS", "0")
         in ("1", "true", "True"))
@@ -2878,14 +2879,15 @@ class Settings:
         default_factory=lambda: _env_float("MISTRAL_LISTENER_DOLLARS", 25.0))
     # Episodes voiced before anyone asks: about 3 cents each, heard or not.
     mistral_ahead_dollars: float = field(
-        default_factory=lambda: _env_float("MISTRAL_AHEAD_DOLLARS", 1.0))
+        default_factory=lambda: _env_float("MISTRAL_AHEAD_DOLLARS", 2.0))
     # Pieces in flight at once. Its first tier serves 24,000 characters a minute.
     mistral_concurrency: int = field(
         default_factory=lambda: _env_int("MISTRAL_CONCURRENCY", 8))
-    # Whether private searches and attached files go to Mistral too. 0 keeps them
-    # with FAM's own voice, and refuses to read them once there is none.
+    # Whether private searches and attached files go to Mistral too (the owner,
+    # §1014: yes). 0 keeps them with FAM's own voice, and refuses to read them
+    # once there is none.
     mistral_private: bool = field(
-        default_factory=lambda: os.environ.get("MISTRAL_PRIVATE", "0")
+        default_factory=lambda: os.environ.get("MISTRAL_PRIVATE", "1")
         in ("1", "true", "True"))
     # What listeners are told (`consent.py`, /privacy): on before MISTRAL_LISTENERS,
     # because the privacy policy promises word in the app before a change.

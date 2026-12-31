@@ -21,9 +21,10 @@ What holds for both:
   change. Such a reading is never kept under Mistral's name.
 - **A daily ceiling in dollars**, taken before a piece is sent, because a
   ceiling checked afterwards is not one.
-- **Private searches and attached files do not go to it.** Its models are previews,
-  which it may learn from. They keep FAM's own voice, and with none of it left
-  they are refused in words, until `MISTRAL_PRIVATE=1`: the owner's to decide.
+- **Private searches and attached files go to the listeners' voice too** (the owner,
+  §1014), and listeners are told: its models are previews, which it may learn
+  from. `MISTRAL_PRIVATE=0` keeps them with FAM's own voice, and with none of it
+  left refuses them in words. An admin's trial is never sent them.
 
 It is sent the words as spoken (`spoken_text`), without FAM's respellings:
 those are written for Chatterbox and break a name Mistral says correctly.
@@ -99,9 +100,11 @@ REST_SECONDS = 60.0
 GONE_SECONDS = 3600.0
 
 _LOCK = threading.Lock()
-#: Dollars sent today: {UTC day: dollars}. Read once from the day's count, so
-#: a restart does not forget what was spent.
+#: Dollars sent today: {UTC day: dollars}. FAM and fam-worker write one count, so
+#: it is read again every `SHARED_SECONDS` and one ceiling holds for both (§1014).
 _SPENT: dict = {}
+SHARED_SECONDS = 15.0
+_READ: dict = {"at": 0.0}
 #: The last plays, newest first, for the admin who asked for them.
 _RECENT: deque = deque(maxlen=40)
 #: The listeners' voice since this process started, for /admin and health.
@@ -163,23 +166,32 @@ def _day() -> str:
 
 
 def spent_today() -> float:
-    """Dollars sent to Mistral today. Reads the count once a day; never raises."""
-    day = _day()
+    """Dollars sent to Mistral today, by FAM and fam-worker together: what the
+    other sent is seen within about half a minute. Never raises."""
+    day, now = _day(), time.monotonic()
     with _LOCK:
-        if day not in _SPENT:
-            before = 0.0
-            try:
-                import provider_usage
+        if day in _SPENT:
+            if now - _READ["at"] < SHARED_SECONDS:
+                return _SPENT[day]
+            # One caller looks; the others go on with what is known.
+            _READ["at"] = now
+    counted = 0.0
+    try:
+        import provider_usage
 
-                if provider_usage.exists():
-                    provider_usage.flush()
-                    before = sum(float(r["usd"] or 0) for r in provider_usage.store().spend_since(day)
-                                 if r["model"] == f"mistral:{MODEL}")
-            except Exception as exc:  # noqa: BLE001 - counted from here then
-                log.warning("could not read what Mistral has cost today: %s", exc)
-            _SPENT.clear()
-            _SPENT[day] = before
-        return _SPENT[day]
+        if provider_usage.exists():
+            provider_usage.flush()
+            counted = sum(float(r["usd"] or 0) for r in provider_usage.store().spend_since(day)
+                          if r["model"] == f"mistral:{MODEL}")
+    except Exception as exc:  # noqa: BLE001 - counted from here then
+        log.warning("could not read what Mistral has cost today: %s", exc)
+    with _LOCK:
+        # Never less than is known here: what was just taken may not be written yet.
+        spent = max(counted, _SPENT.get(day, 0.0))
+        _SPENT.clear()
+        _SPENT[day] = spent
+        _READ["at"] = time.monotonic()
+        return spent
 
 
 def _take(dollars: float) -> None:
@@ -234,9 +246,17 @@ async def _ask(text: str, voice_id: str) -> bytes:
         error = MistralError(f"Mistral did not answer ({why})")
         error.again = not isinstance(exc, httpx.ReadTimeout)
         raise error from exc
-    provider_usage.record("mistral", answer.status_code < 400,
-                          why="" if answer.status_code < 400 else f"HTTP {answer.status_code}")
-    if answer.status_code >= 400:
+    if answer.status_code < 400:
+        provider_usage.record("mistral", True)
+    else:
+        # Its own words, for /admin: a 403 on a good key said nothing (§1014).
+        try:
+            told = answer.json()
+            told = str(told.get("message") or told.get("detail") or "")
+        except (ValueError, AttributeError):
+            told = ""
+        provider_usage.record("mistral", False, why=f"HTTP {answer.status_code} {told}".strip())
+        log.warning("Mistral answered %s: %s", answer.status_code, told[:300])
         said = {401: "the key was refused", 402: "the account has no credit left, or "
                 "pay-as-you-go is off", 404: "it no longer has this voice",
                 429: "too much at once"}.get(answer.status_code, "an error on its side"
@@ -554,6 +574,8 @@ def may_voice_ahead() -> tuple[bool, str]:
         return False, "what voicing ahead cost today could not be read"
     if spent >= allowance:
         return False, f"today's ${allowance:g} for voicing ahead with Mistral is spent"
+    if spent_today() >= ceiling():
+        return False, f"today's ${ceiling():g} for Mistral is spent"
     if time.monotonic() < _REST["until"]:
         return False, "Mistral has just failed; trying again in a minute"
     return True, f"Mistral, ${spent:.2f} of today's ${allowance:g} for voicing ahead"
@@ -562,6 +584,7 @@ def may_voice_ahead() -> tuple[bool, str]:
 def reset() -> None:
     """For tests."""
     _SPENT.clear()
+    _READ["at"] = 0.0
     _RECENT.clear()
     _GONE.clear()
     _REST["until"] = 0.0

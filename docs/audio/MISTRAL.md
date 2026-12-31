@@ -33,30 +33,31 @@ there is no backup: when Mistral fails, an episode stops and says so.
 
 | Setting | Unset | |
 |---|---|---|
-| `MISTRAL_LISTENER_DOLLARS` | 25 | A day's reading, counted by each service for itself. Past it, FAM's own voice reads. |
-| `MISTRAL_AHEAD_DOLLARS` | 1 | A day's episodes voiced before anyone asks, heard or not: about 35. 0 voices none. |
-| `MISTRAL_PRIVATE` | 0 | 1 also sends private searches and attached files. |
+| `MISTRAL_LISTENER_DOLLARS` | 25 | A day's reading, `FAM`'s and `fam-worker`'s together. Past it, FAM's own voice reads. |
+| `MISTRAL_AHEAD_DOLLARS` | 2 | Of that, a day's episodes voiced before anyone asks, heard or not: about 80. 0 voices none. |
+| `MISTRAL_PRIVATE` | 1 | 0 keeps private searches and attached files from Mistral. |
 | `MISTRAL_CONCURRENCY` | 8 | Pieces asked for at once. |
 
 ## Private searches and attached files
 
 Mistral's 3.1 voice is a public preview: what it is sent may be kept and learnt
-from, and there is no way to opt out. So these two keep FAM's own voice. Once
-RunPod is gone they are refused, in words, until the owner chooses: send them too
-(`MISTRAL_PRIVATE=1`, which changes the wording below and asks everybody again), or
-Mistral agrees in writing not to keep them.
+from, and there is no way to opt out. The owner decided on 31 December 2026 that
+these go to it too (§1014), and the wording below says so. With `MISTRAL_PRIVATE=0`
+they keep FAM's own voice, are refused in words once RunPod is gone, and the wording
+says "but is never sent a private search or a file". Either change asks everybody again,
+and nobody's search is sent until they have said yes to the new wording.
 
-## The wording, for the owner to approve
+## The wording
 
 It is in `consent.py` (`MISTRAL_SENTENCE`) and `app.py` (`MISTRAL_PRIVACY`), and nobody
 sees it before `MISTRAL_NOTICE=1`.
 
 - **Before a first search, added to what FAM asks now:** "Mistral reads the finished
-  episode aloud, and may keep its words and use them to improve its services, but
-  is never sent a private search or a file."
+  episode aloud, and may keep its words and use them to improve its services, private
+  searches and attached files included."
 - **Privacy policy, in the short version:** "The finished episode is read aloud by
-  Mistral, which may keep its words and use them to improve its services, but is
-  never sent a private search or a file."
+  Mistral, which may keep its words and use them to improve its services, private
+  searches and attached files included."
 - **Privacy policy, in the table of companies:** "Mistral: The words of an episode, to
-  turn into speech. It may keep them and use them to improve its services, but is
-  never sent a private search or a file. Never your name or account."
+  turn into speech. It may keep them and use them to improve its services, private
+  searches and attached files included. Never your name or account."
