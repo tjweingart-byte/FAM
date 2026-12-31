@@ -45,7 +45,12 @@ def test_nothing_opens_explore_but_its_own_page():
     assert 'navigate("playfam")' in door and "setTab(" not in door
     assert 'if(id === catPage.root) showPlayfamTab("categories"); else pickCategory(id);' in door
     assert "openPlayFAM" not in door
-    assert len(re.findall(r"openHomeCategory\(", HTML)) == 3   # it, a tile, the Explore row
+    # It, a category's tile, the friends' tile (§1040), the Explore row.
+    assert len(re.findall(r"openHomeCategory\(", HTML)) == 4
+    # The iPhone's one door is the same three (§1040).
+    grid = _swift("Views/HomeGrid.swift")
+    assert grid.count("model.openHomeCategory(") == 3
+    assert "exploreFromDaily = true" in grid.split("func openHomeCategory", 1)[1]
     assert "/api/explorenew" not in screen
     assert "Saved episodes" not in screen
 
