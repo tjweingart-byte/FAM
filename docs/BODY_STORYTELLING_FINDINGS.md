@@ -3,6 +3,11 @@
 2026-12-31, on `Main` at 4a066e8. The report `docs/BODY_STORYTELLING_PLAN.md`
 asks for before anything is changed. No code was changed and nothing was spent.
 
+> **Later the same day:** the owner answered decision 1, "Loosen the body only".
+> Steps 1 to 3 of section 8 are built behind `BODY_BEATS` (off): PROBLEMS.md §1036.
+> Decisions 2 to 5 are open; what was built takes this report's proposal on 4 and 5
+> and changes nothing on 2 and 3.
+
 **Evidence.** The code, and 50 scripts in today's writing (`WRITE_FOR_EAR`, on
 since 12.24) read from the logs of five December comparison runs (51239829745,
 51407968146, 51420666096, 52866014895, 52884281664). They are an evaluation's:

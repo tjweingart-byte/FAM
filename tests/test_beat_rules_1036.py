@@ -2,10 +2,13 @@
 counted by the one contract, compared before it is adopted."""
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import json
 import pathlib
+import os
 import re
+import sys
 
 import pytest
 
@@ -21,6 +24,9 @@ import script_generator as sg
 import structured_script as S
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.append(os.path.join(ROOT, "tools"))
+
+import length_eval  # noqa: E402
 
 
 @pytest.fixture
@@ -368,3 +374,35 @@ def test_a_beat_too_many_is_cut_whole(beats):
     assert "BODY 5 to BODY 6 are one beat too many" in asked
     after, _record = X.rewritten(_stream(script), "BODY 5: CUT\nBODY 6: CUT", "")
     assert len(after.contract_script().body) == 3
+
+
+# --- the comparison -----------------------------------------------------------------
+
+class _Gen:
+    def __init__(self):
+        self.asked, self.prepared = [], 0
+
+    async def prepare(self, plan, notes):
+        self.prepared += 1
+        return plan
+
+    async def _with_length(self, plan, notes):
+        return plan
+
+    async def stream_prepared(self, plan, notes):
+        self.asked.append((E.on(), F.on(), B.on()))
+        for sentence in ("They won on Sunday.", sg.SectionStart("That puts them first."),
+                         "Dallas is second.", sg.SectionStart("Rain fell on Leeds."),
+                         "Terms were not disclosed.", "Christmas Day is Friday.", "Boston plays Miami.",
+                         sg.SectionStart("They play Dallas next.")):
+            yield sentence
+
+
+def test_the_beats_arm_writes_both_ways_from_one_retrieval():
+    gen = _Gen()
+    row = asyncio.run(length_eval.beats_one(gen, "myfam", "the eagles"))
+    assert gen.prepared == 1 and gen.asked == [(True, False, False), (True, False, True)]
+    assert row["now"]["beats"]["broken"] == ["beat_unlinked"], "both are counted the same"
+    report = "\n".join(length_eval.beats_report([row, {"question": "x", "error": "Boom"}]))
+    assert "broke `beat_unlinked` | 1 | 1" in report and "Failed: Boom" in report
+    assert not B.on()

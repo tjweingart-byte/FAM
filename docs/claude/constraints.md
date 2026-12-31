@@ -240,6 +240,11 @@
      (`rule:no-filler`): it is the rest of the same piece, from the same
      material, and nothing plays until it is written.
 <!-- rule:structured-scripts -->
+> **Current (PROBLEMS.md §1036):** a planning tag (`<angle>`, `<beats>`, `<points>`) is
+> never speech either: whole blocks are taken out before a script is read, whatever
+> format the writer was asked for, and the last gate refuses a sentence holding one.
+> With `BODY_BEATS` on (off) `body_points` are `beats`, in the same place, and a
+> paragraph may lean on what came before it, never on what comes after.
 > **Current (PROBLEMS.md §1005):** a tile written by two calls (the tandem's
 > hand-over, §456) has two objects: the reader starts the second from its
 > beginning with what was said still counted (`new_call`), and the second call is

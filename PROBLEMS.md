@@ -61372,3 +61372,52 @@ column stays: it holds what was spent, and the Google Sheet reads it by position
 
 Tests: `tests/test_usage_monitors_483.py`, `tests/test_gpu_busy_783.py`,
 `tests/test_admin_keith_494.py` (in a browser).
+
+## 1036. The body of an episode, in beats (2026-12-31)
+
+The owner sent "FAM: Body Storytelling Plan" (`docs/BODY_STORYTELLING_PLAN.md`): the middle of
+every episode is a list of facts whose sentences do not follow from each other. Its Phase 0 is
+`docs/BODY_STORYTELLING_FINDINGS.md`. Asked whether body sentences may run longer than the 12.23
+rhythm allows so that they can link, the owner: "Loosen the body only".
+
+Built behind `BODY_BEATS`, **off**. Off, 192 prompts, notes and checks hash the same as before.
+
+| On | |
+|---|---|
+| The writer's instructions | "Each stands alone" is gone: a paragraph may lean on what came before it, never on what comes after. One angle; each sentence follows from the last; the plan's sentence rules, each with its reason |
+| The points it lists | Become two or three beats: a claim, its facts and "which means". They stay after the nut graf, so a tap waits for nothing new |
+| The order | The plan's, for `sports_preview`, `sports_recap`, `breaking`, `business` and `explainer`. The signed outlines are untouched, and the shapes the plan does not cover get none |
+| The rhythm | No short sentence asked of the body, long ones may run there, and an episode may average 17 words a sentence (14). 24 words at most, one figure a sentence, and a short sentence in the lede, nut graf and close all stand |
+| The checks | Asked of the rewrite: `beat_unlinked`, `beat_count`, `beat_close_figure`, `beat_phrase`. Counted only, because they guess: `beat_switches`, `beat_same_shape`, `beat_surname`. Limits and phrases are in `beat_rules.json` |
+| The rewrite | The same one call. An edit that adds a "because" or a "so" the script did not have is refused |
+| The examples | The three structured ones have their middle told in beats (`examples/beats/`) |
+
+A topic's top five is left out of all of it.
+
+**A fault fixed whatever the switch says.** The last gate before the voice took the tag off
+`<angle>The lander had to ...` and would have said the words. No one is known to have heard it: the
+tagged format is off. Blocks of planning are now taken out as the text arrives, from a plain writer
+too, and a sentence that still holds a tag is refused.
+
+**What the checks find** in 100 scripts from five December runs (both sides of each comparison, so
+not all in today's writing): 20 have a run of sentences that do not follow, 3 give a figure of the
+lede again in the close. Read one by one, most of the 20 are lists; a few are two words for one
+thing ("a rescue fund", "put money"), which it cannot see, and the five-minute house example has one of those.
+`beat_switches` fires on 67 of 100, so it says little. The plan's quoted Bengals lines fail and its
+rewrite passes the four; today's rhythm still asks that rewrite for a short sentence in its lede,
+nut graf and close.
+
+**Where it differs from the plan.** One figure a sentence, not two (already the rule). A paragraph may
+hold five sentences, not three. The rewrite reaches only episodes written ahead: at a tap the words
+are already being said. Search and Go Deeper plan nothing aloud, because a plan before the first
+word is a wait. "The close pays off the angle" is `STORY_FRAME` (§1011), not built twice.
+
+**Not built, waiting on the owner:** a leading player's absence in the body (injuries stay last,
+`rule:sports-injuries-last`), and cutting a search by whole beats.
+
+**Not verified:** no episode has been written this way, so nothing says it reads or sounds better.
+The comparison is `tools/length_eval.py --arms beats`: ten questions, both ways from one retrieval,
+with tokens and seconds to the first sentence. Fixture 1 is the lines the plan quotes; the whole
+Bengals script is not here.
+
+Tests: `tests/test_beat_rules_1036.py`.

@@ -270,6 +270,19 @@ async def frame_one(gen, kind: str, question: str) -> dict:
             ("frame", lambda: frame_rules.using(True))))
 
 
+async def beats_one(gen, kind: str, question: str) -> dict:
+    """The same for its body (§1036): `now`, as production writes it, and
+    `beats`, with `BODY_BEATS` on. Neither has §1011's frame."""
+    import beat_rules
+    import ear_rules
+    import frame_rules
+
+    with ear_rules.using(True), frame_rules.using(False):
+        return await _both_ways(gen, kind, question, "beats", (
+            ("now", lambda: beat_rules.using(False)),
+            ("beats", lambda: beat_rules.using(True))))
+
+
 #: The rewrites arm (§1012): what the one rewrite may spend, each way.
 REWRITE_WAYS = (("today", "As now"), ("edits", "Only the changed sentences"),
                 ("low", "Less thinking"), ("wide", "Double the room"))
@@ -430,6 +443,7 @@ async def _both_ways(gen, kind: str, question: str, arm: str, ways) -> dict:
     """`question` written once inside each of `ways`, `(name, context)`, from
     one retrieval. A browse kind is written as an edition writes it, its one
     revision included; a search as a tap writes it, with none."""
+    import beat_rules
     import ear_rules
     import episode_length as L
     import frame_rules
@@ -455,7 +469,10 @@ async def _both_ways(gen, kind: str, question: str, arm: str, ways) -> dict:
         notes.ahead = notes.edition = browse
         with way(), _sections_kept():
             started = time.monotonic()
-            said = [s async for s in gen.stream_prepared(prepared, notes)]
+            said, first = [], None
+            async for s in gen.stream_prepared(prepared, notes):
+                first = time.monotonic() - started if first is None else first
+                said.append(s)
             if browse:
                 said = await settle_length(gen, prepared, notes, said)
             seconds = time.monotonic() - started
@@ -467,6 +484,10 @@ async def _both_ways(gen, kind: str, question: str, arm: str, ways) -> dict:
                      "words": words, "estimated_sec": L.estimated_seconds(words),
                      "ear": ear_rules.measure(script),
                      "frame": frame_rules.measure(script, kind),
+                     "beats": beat_rules.measure(script, kind),
+                     "plan": (record.get("structure") or {}).get("plan"),
+                     "first_seconds": round(first or 0.0, 1),
+                     "output_tokens": int(getattr(notes.usage, "output_tokens", 0) or 0),
                      "contract": _contract(said),
                      "removed": len(checked_sentences(notes)),
                      "revised": bool(record.get("revised")),
@@ -582,6 +603,67 @@ def frame_report(rows: list) -> list:
             out += [f"**{title}** - {x['words']} words; broke "
                     f"{', '.join(x['frame'].get('broken') or ()) or 'none'}; ear rules "
                     f"{x['ear'].get('broken_rules') or 'none'}", ""]
+            if x["asked_to_revise"]:
+                out += [f"Rewrite {'kept' if x['revised'] else 'refused'}: "
+                        f"{x['asked_to_revise']} breaks before; {x['revision']}", ""]
+            out += [" ".join(part) + "\n" for part in x["parts"]]
+    return out
+
+
+def beats_report(rows: list) -> list:
+    """The beats arm (§1036): what the code can count, then each pair to read.
+    The counts find a list; whether it is a story is read, and heard."""
+    import beat_rules
+
+    done = [r for r in rows if "beats" in r]
+    out = ["## The body in beats (§1036)", ""]
+    if not done:
+        return out + [f"Failed: {r['question']}: {r.get('error')}" for r in rows] + [""]
+    n = len(done)
+    out += ["| | now | in beats |", "|---|---|---|"]
+
+    def both(label, value):
+        out.append(f"| {label} | {value('now')} | {value('beats')} |")
+
+    for code in beat_rules.CODES:
+        both(f"broke `{code}`", lambda a, c=code: sum(
+            c in r[a]["beats"].get("broken", ()) for r in done))
+    both("broke none of them", lambda a: f"{sum(not r[a]['beats'].get('broken') for r in done)} of {n}")
+    both("body sentences that follow from nothing", lambda a: "{} of {}".format(
+        sum(r[a]["beats"].get("unlinked", 0) for r in done),
+        sum(r[a]["beats"].get("joins", 0) for r in done)))
+    for code in beat_rules.WARNINGS:
+        both(f"counted only: `{code}`", lambda a, c=code: sum(
+            c in r[a]["beats"].get("warnings", ()) for r in done))
+    both("body sentences", lambda a: f"{statistics.mean(r[a]['beats'].get('body_sentences', 0) for r in done):.1f}")
+    both("words a sentence", lambda a: f"{statistics.mean(r[a]['ear'].get('average', 0) for r in done):.1f}")
+    both("words, median", lambda a: f"{statistics.median(r[a]['words'] for r in done):.0f}")
+    both("seconds: median (longest)", lambda a: f"{statistics.median(r[a]['estimated_sec'] for r in done):.0f} "
+         f"({max(r[a]['estimated_sec'] for r in done):.0f})")
+    both("asked for a rewrite / kept", lambda a: f"{sum(r[a]['asked_to_revise'] > 0 for r in done)} / "
+         f"{sum(r[a]['revised'] for r in done)}")
+    both("trimmed", lambda a: sum(r[a]["trimmed"] for r in done))
+    both("sentences the score check touched", lambda a: sum(r[a]["removed"] for r in done))
+    both("seconds to the first sentence, median", lambda a: f"{statistics.median(r[a].get('first_seconds', 0) for r in done):.1f}")
+    both("seconds to write, median", lambda a: f"{statistics.median(r[a]['write_seconds'] for r in done):.1f}")
+    both("tokens written, mean", lambda a: f"{statistics.mean(r[a].get('output_tokens', 0) for r in done):.0f}")
+    both("dollars", lambda a: f"{sum(r[a]['dollars'] for r in done):.3f}")
+    out += ["", f"Research and planning, shared: ${sum(r['prepare_dollars'] for r in done):.3f} "
+            "of model calls, web searches not counted.", ""]
+    for r in rows:
+        out += [f"### {r['question']} ({r.get('kind')})", ""]
+        if "beats" not in r:
+            out += [f"Failed: {r.get('error')}", ""]
+            continue
+        for arm, title in (("now", "As now"), ("beats", "In beats")):
+            x = r[arm]
+            out += [f"**{title}** - {x['words']} words; broke "
+                    f"{', '.join(x['beats'].get('broken') or ()) or 'none'}; counted "
+                    f"{', '.join(x['beats'].get('warnings') or ()) or 'none'}", ""]
+            plan = x.get("plan") or {}
+            if plan:
+                out += [f"Planned: {plan.get('angle')}", ""]
+                out += [f"- {beat}" for beat in plan.get("beats") or ()] + [""]
             if x["asked_to_revise"]:
                 out += [f"Rewrite {'kept' if x['revised'] else 'refused'}: "
                         f"{x['asked_to_revise']} breaks before; {x['revision']}", ""]
@@ -903,6 +985,7 @@ async def main() -> int:
                              "or several, comma-separated, or all (§948); or ear, "
                              "ten episodes as now and for the ear (§980); or frame, "
                              "the same ten as now and with STORY_FRAME (§1011); or "
+                             "beats, the same ten as now and with BODY_BEATS (§1036); or "
                              "rewrites, the one rewrite made four ways (§1012)")
     parser.add_argument("--ways", default="",
                         help="which rewrites the rewrites arm makes: today, edits, "
@@ -916,7 +999,7 @@ async def main() -> int:
     ways = tuple(w for w in REWRITE_WAYS if not asked_ways or w[0] in asked_ways)
     arms = {"browse", "search", "names"} if args.arms == "all" else \
         {a.strip() for a in args.arms.split(",") if a.strip()}
-    if not arms <= {"browse", "search", "names", "ear", "frame", "rewrites"}:
+    if not arms <= {"browse", "search", "names", "ear", "frame", "beats", "rewrites"}:
         parser.error(f"unknown arm in {args.arms!r}")
     topics = topics_from(args.topics) if args.topics else list(TOPICS)
     if args.skip:
@@ -955,8 +1038,9 @@ async def main() -> int:
             except Exception as exc:  # noqa: BLE001
                 searches.append({"arm": "names", "question": question, "minutes": 1.5,
                                  "error": f"{type(exc).__name__}: {exc}"})
-    ears, frames, rewrites = [], [], []
+    ears, frames, beats, rewrites = [], [], [], []
     for arm, write, kept in (("ear", ear_one, ears), ("frame", frame_one, frames),
+                             ("beats", beats_one, beats),
                              ("rewrites", functools.partial(
                                  rewrites_one, ways=ways, repeats=args.repeats), rewrites)):
         if arm not in arms:
@@ -984,8 +1068,8 @@ async def main() -> int:
     # The rows first: what was paid for is kept even if the report fails.
     (out.with_suffix(".json")).write_text(json.dumps(
         {"browse": rows, "search": searches, "ear": ears, "frame": frames,
-         "rewrites": rewrites}
-        if searches or ears or frames or rewrites else rows,
+         "beats": beats, "rewrites": rewrites}
+        if searches or ears or frames or beats or rewrites else rows,
         indent=1, default=str))
     # In a thread: the regression check renders prompts with its own
     # `asyncio.run`, which cannot run inside this loop.
@@ -997,6 +1081,8 @@ async def main() -> int:
         text += "\n".join(ear_report(ears)) + "\n"
     if frames:
         text += "\n".join(frame_report(frames)) + "\n"
+    if beats:
+        text += "\n".join(beats_report(beats)) + "\n"
     if rewrites:
         text += "\n".join(rewrites_report(rewrites)) + "\n"
     out.write_text(text)
