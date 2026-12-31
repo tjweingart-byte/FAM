@@ -99,8 +99,8 @@ def test_the_apps_home_is_familiarize_net_and_copied_where_it_is_used():
 
 
 def test_an_invite_never_names_the_host_the_page_is_open_on():
-    invite = _fn("inviteFriends")
-    assert "location.origin" not in invite
+    invite = _fn("shareOwnInvite")
+    assert "location.origin" not in invite + _fn("shareNamedInvite")
     assert "AUTH.home" in invite and "FAM_HOME" in invite
 
 

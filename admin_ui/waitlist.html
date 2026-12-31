@@ -330,6 +330,12 @@
       ["Baseline: let in before, played", pct(b.played_pct) + " (" + n(b.played) + " of " + n(b.let_in) + ")"],
       ["Baseline median, let in to first play", hours(b.median_hours)],
       ["Invite pages opened / claimed / install tapped", n(iv.opened) + " / " + n(iv.claimed) + " / " + n(iv.install_tapped)],
+      ["Invite pages: card finished / moved on by itself / tapped the button", n(f.invite_page.finished) + " / "
+        + n(f.invite_page.forwarded) + " / " + n(f.invite_page.fallback)],
+      ["Invites by name: made / share opened / sent", n(f.named_invites.made) + " / " + n(f.named_invites.share_opened)
+        + " / " + n(f.named_invites.shared)],
+      ["Invites by name: opened / moved on / joined", n(f.named_invites.opened) + " / " + n(f.named_invites.forwarded)
+        + " / " + n(f.named_invites.joined)],
       ["Reminders sent / waiting / skipped", n(rm.sent) + " / " + n(rm.waiting) + " / " + n(rm.skipped)
         + (rm.refused ? " / " + n(rm.refused) + " refused" : "")]];
     $("funnelStats").innerHTML = stats.map(function (x) {

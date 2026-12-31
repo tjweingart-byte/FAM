@@ -17413,7 +17413,7 @@
     document.getElementById("detail-body").innerHTML = html;
   }
   // ---------------- Modal (create / rename / add topic) ----------------
-  var _modalConfirmHandler = null;
+  var _modalConfirmHandler = null, _modalAllowEmpty = false;
   function showModal(opts){
     document.getElementById("modalTitle").textContent = opts.title;
     var input = document.getElementById("modalInput");
@@ -17428,7 +17428,11 @@
     // once came back as a recommendation over the field for somebody's name.
     input.setAttribute("autocomplete",
       opts.inputType === "password" ? "new-password" : "off");
+    // Per use, like the type: a name starts with a capital, a handle does not.
+    input.setAttribute("autocapitalize", opts.capitalize || "off");
+    if(opts.maxLength) input.maxLength = opts.maxLength; else input.removeAttribute("maxlength");
     document.getElementById("modalConfirmBtn").textContent = opts.confirmLabel || "Save";
+    _modalAllowEmpty = !!opts.allowEmpty;
     _modalConfirmHandler = opts.onConfirm;
     document.getElementById("modalOverlay").classList.add("active");
     setTimeout(function(){ input.focus(); }, 60);
@@ -17440,7 +17444,7 @@
   document.getElementById("modalConfirmBtn").addEventListener("click", function(){
     var input = document.getElementById("modalInput");
     var val = input.value.trim();
-    if(!val) { input.focus(); return; }
+    if(!val && !_modalAllowEmpty) { input.focus(); return; }
     var handler = _modalConfirmHandler;
     if(!handler) return;
     _modalConfirmHandler = null;
@@ -28318,7 +28322,49 @@
   //: URL is not where a friend should land. The server says it in
   //: `/api/auth/me`; this is the same default for a page that has not heard.
   var FAM_HOME = "https://familiarize.net";
+  // An invite made for one person (§1008): their first name goes on a sealed
+  // envelope, and the share sheet carries the link and nothing else - words
+  // in the same message split the picture away from it. Left blank, it is
+  // this member's own link, for a group or anybody.
   function inviteFriends(){
+    if(!(AUTH && AUTH.authenticated)){ shareOwnInvite(); return; }
+    showModal({ title: "Who's it for?", placeholder: "First name, or leave blank", confirmLabel: "Invite a friend",
+      allowEmpty: true, capitalize: "words", maxLength: 40, onConfirm: makeNamedInvite });
+  }
+  function makeNamedInvite(name){
+    if(!name){ shareOwnInvite(); return; }
+    fetch("/api/invite/named", { method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ first_name: name }) })
+      .then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          if(!r.ok || !d.link) throw new Error(d.error || "That invite could not be made. Please try again.");
+          return d;
+        });
+      }).then(shareNamedInvite, function(err){ toast(err.message); });
+  }
+  function namedInviteStep(invite, step){
+    fetch("/api/invite/named/" + encodeURIComponent(invite.token) + "/step", { method: "POST",
+      credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ step: step }) }).catch(function(){});
+  }
+  function shareNamedInvite(invite){
+    if(!navigator.share){
+      (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(invite.link) : Promise.reject())
+        .then(function(){ toast("Invite copied — paste it to " + invite.first_name); })
+        .catch(function(){ toast(invite.link); });
+      return;
+    }
+    navigator.share({ url: invite.link }).then(function(){
+      namedInviteStep(invite, "share_opened"); namedInviteStep(invite, "shared");
+    }, function(err){
+      // Closed without sending is an answer. Refused because the link took
+      // longer than the tap lasts (Safari) is one more tap away.
+      if(!err || err.name !== "NotAllowedError"){ namedInviteStep(invite, "share_opened"); return; }
+      showModal({ title: "Ready for " + invite.first_name, value: invite.link, confirmLabel: "Share",
+        onConfirm: function(){ shareNamedInvite(invite); } });
+    });
+  }
+  function shareOwnInvite(){
     var handle = profileNow && profileNow.handle;
     var url = inviteLink || (((AUTH && AUTH.home) || FAM_HOME) + "/");
     var text = "Come listen with me on FAM" + (handle ? " — I'm @" + handle : "") + ".";

@@ -128,6 +128,7 @@ import accounts as accounts_mod
 import viral_loops as viral_loops_mod
 import waitlist as waitlist_mod
 import invites as invites_mod
+import link_preview
 import website_episodes as website_episodes_mod
 import picture_cache
 import request_times
@@ -3952,7 +3953,7 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
         # the gate off lost its inviter (phase 0 audit, 12.16).
         _invite_after_signup(listener.user_id, req.referral_code or "")
         listener = ACCOUNTS.listener_of(listener.user_id)
-    _invite_claimed(req.invite_visit, listener.user_id)
+    _invite_claimed(req.invite_visit, listener.user_id, joined=is_new)
 
     old = _session_token(request)
     token, _user_id = ACCOUNTS.new_session(listener.user_id)
@@ -4229,20 +4230,24 @@ def _inviter_for(code: str, me: str = "") -> str:
     return inviter
 
 
-def _invite_claimed(visit: str, user_id: str) -> None:
+def _invite_claimed(visit: str, user_id: str, joined: bool = True) -> None:
     """Stamp an invite page's visit as claimed (`invite_claimed`, phase 1).
+    `joined` is False for somebody signing in to an account they already
+    had, which uses nobody's invitation up (§1008).
     Never raises: the account already exists, and a count is not worth
     turning a successful claim into an error."""
     if not visit:
         return
     try:
-        INVITES.claimed(visit, user_id)
+        INVITES.claimed(visit, user_id, joined=joined)
     except Exception:  # noqa: BLE001
         log.exception("could not stamp invite visit %r as claimed", visit)
 
 
 #: Where the invite page lives (beta-invite-onboarding-spec.md, phase 1).
 INVITE_PATH = "/invite"
+#: An invite made for one person (§1008): `/i/<token>`.
+NAMED_INVITE_PATH = "/i"
 _INVITE_TEMPLATE: Optional[str] = None
 
 
@@ -4295,24 +4300,87 @@ def _invite_state(user_id: str) -> dict:
     return {"state": "waiting", "place": WAITLIST.place_of(user_id)}
 
 
+def _invite_destination(device: dict) -> str:
+    """Where the page's button forwards to, or "" when it stays: the App
+    Store, for an iPhone or iPad, once FAM is open to everybody. While the
+    waitlist runs the signup form *is* this page, so the button moves the
+    person on to it instead (the owner, 12.30)."""
+    if settings.waitlist or device.get("device") not in ("iphone", "ipad"):
+        return ""
+    return settings.app_store_invite_url or settings.app_store_url
+
+
+def _invite_card(name: str, sender: str, label: str, href: str,
+                 desktop: bool = False) -> str:
+    """The still card, the line under it and the button, written into the
+    page by the server: the first painted frame is already theirs, and with
+    scripts off the button is a link that works. The names are the only
+    words on it that a person typed, so they are escaped here."""
+    # As large as the card's width allows, measured here so the first frame is
+    # right; too long even at the smallest is the nameless card (plan 5.5).
+    size = link_preview.card_name_size(name) if name else 0
+    name, sender = html.escape(name if size else ""), html.escape(sender)
+    said = (f"Invitation for {name}" if name else "Your invitation") + (
+        f" from {sender}" if sender else "") + ". Your spot is saved."
+    first = (f'<span class="n" style="--n:{size}">{name},</span>'
+             '<span class="t">your spot is saved.</span>') if name else (
+        '<span class="n whole">Your spot is saved.</span>')
+    foot = f'<span class="f">Saved for you by {sender}</span>' if sender else ""
+    line = (f'<p class="line"><b>{sender}</b> sent this to you</p>' if sender else "")
+    button = "cta desk" if desktop else "cta"
+    return (f'<h1 class="invite-card" aria-label="{said}"><span aria-hidden="true">'
+            f'<span class="k">FAM · EARLY ACCESS</span>{first}{foot}</span></h1>'
+            f'{line}<a class="{button}" id="cta" href="{html.escape(href)}">'
+            f'<i class="fill" aria-hidden="true"></i>'
+            f'<span id="ctaLabel">{html.escape(label)}</span></a>')
+
+
 def _render_invite(request: Request, code: str, inviter: str,
-                   let_in: str = "", status: int = 200) -> HTMLResponse:
+                   let_in: str = "", status: int = 200, invite: Optional[dict] = None,
+                   shape: str = "") -> HTMLResponse:
     """The invite page, with what it shows substituted server-side: the
     head (a messaging app's preview runs no script, as `/s/` pages know),
-    and `window.FAM_INVITE` - the inviter's name and face, the device, the
-    App Store link, Apple's config, and where the reader stands."""
+    the card with both names, and `window.FAM_INVITE` - the device, the App
+    Store link, Apple's config, and where the reader stands.
+
+    `invite` is the named invite the link carried (`/i/<token>`). Without
+    one, or once somebody else has joined by it, the card is the nameless
+    one: a used invite is not for whoever opens it next."""
     person = SOCIAL.person(inviter) if inviter else {}
-    name = (person.get("name") or "").strip()
+    account = (ACCOUNTS.account(inviter) or {}) if inviter else {}
+    sender = invites_mod.first_name(person.get("name") or account.get("display_name") or "")
     device = invites_mod.classify(request.headers.get("user-agent", ""))
     base = _public_base(request) or settings.app_home_url
-    url = f"{base}{INVITE_PATH}/{code}" if code else f"{base}{INVITE_PATH}"
     me = _listener(request) or ""
     reader = let_in or (me if me and ACCOUNTS.account(me) else "")
+    name = token = ""
+    if invite and inviter:
+        token = invite["token"]
+        if not invite["joined_at"] or (reader and reader == invite["joined_user"]):
+            name = invite["first_name"]
+    shape = shape if shape in link_preview.INVITE_SHAPES else "square"
+    if token:
+        url = f"{base}{NAMED_INVITE_PATH}/{token}"
+    else:
+        url = f"{base}{INVITE_PATH}/{code}" if code else f"{base}{INVITE_PATH}"
+    # The picture's address says what is drawn on it: a messaging app keeps
+    # a picture by its address, so a nameless one is never the named one's.
+    picture = (f"{base}{NAMED_INVITE_PATH}/{token}/{shape}.jpg" if name
+               else f"{base}{INVITE_PATH}/preview/{shape}.jpg")
+    if shape != "square":
+        url += f"?shape={shape}"
+    dest = _invite_destination(device)
     data = {
         "code": code if inviter else "",
-        "inviter": {"name": name, "avatar": person.get("avatar") or ""}
-        if inviter else None,
+        "token": token,
+        "inviter": ({"name": person.get("name") or account.get("display_name") or "",
+                     "avatar": person.get("avatar") or ""} if inviter else None),
         "device": device,
+        "destination": dest,
+        # An invitation nobody has used yet: the card is shown even to a
+        # reader who already has an account - its sender looking at it, or a
+        # member it was sent to - and then where they stand.
+        "unopened": bool(token and not invite["joined_at"]),
         "app_store": settings.app_store_url,
         "waitlist": bool(settings.waitlist),
         "apple": _apple_web(),
@@ -4321,28 +4389,85 @@ def _render_invite(request: Request, code: str, inviter: str,
         "web_app": f"{base}{APP_PATH}",
         **_invite_state(reader),
     }
-    title = (f"{name} saved you a spot on FAM" if name
-             else "You're invited to FAM")
-    head = (f"<title>{html.escape(title)}</title>\n"
-            f'<meta name="description" content="FAM turns what you care about '
-            f'into short audio stories.">\n'
-            f'<meta property="og:title" content="{html.escape(title)}">\n'
-            f'<meta property="og:description" content="FAM turns what you care '
-            f'about into short audio stories.">\n'
-            f'<meta property="og:url" content="{html.escape(url)}">')
-    payload = json.dumps(data).replace("</", "<\\/")
+    title = (f"{sender} sent you an invitation" if sender
+             else "You've been sent an invitation")
+    w, h = link_preview.INVITE_SHAPES[shape]
+    alt = f"A sealed envelope for {name or 'you'}, with FAM's seal"
+
+    def meta(key: str, value, attr: str = "property") -> str:
+        return f'<meta {attr}="{key}" content="{html.escape(str(value))}">'
+
+    about = "FAM turns what you care about into short audio stories."
+    head = "\n".join([
+        f"<title>{html.escape(title)}</title>",
+        meta("description", about, "name"), meta("robots", "noindex", "name"),
+        meta("og:site_name", "FAM"), meta("og:type", "website"),
+        meta("og:title", title), meta("og:description", about), meta("og:url", url),
+        meta("og:image", picture), meta("og:image:type", "image/jpeg"),
+        meta("og:image:width", w), meta("og:image:height", h), meta("og:image:alt", alt),
+        meta("twitter:card", "summary_large_image", "name")])
+    payload = json.dumps(data).replace("<", "\\u003c")
+    # With scripts off the button still goes somewhere that works: the App
+    # Store, or the waitlist's own page carrying the invite.
+    href = dest or ("/waitlist" + (f"?referralCode={code}" if code and inviter else "")
+                    if settings.waitlist else APP_PATH + (f"?invite={code}" if code and inviter else ""))
+    label = "Open in the App Store" if dest else "Claim your spot"
     page = (_invite_template()
             .replace("<!--FAM_INVITE_HEAD-->", head)
             .replace("<!--FAM_INVITE_DATA-->",
-                     f"<script>window.FAM_INVITE = {payload};</script>"))
+                     f"<script>window.FAM_INVITE = {payload};</script>")
+            .replace("<!--FAM_INVITE_CARD-->", _invite_card(name, sender, label, href,
+                                                             device["device"] == "desktop")))
     return HTMLResponse(page, status_code=status,
-                        headers={"Cache-Control": "no-store"})
+                        headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+
+def _invite_picture(name: str, shape: str) -> Response:
+    """An invitation's picture, drawn once and kept in memory (`_PREVIEWS`,
+    as a shared episode's is). Its address never changes and carries no
+    signature that lapses, which previewers will not draw."""
+    if shape not in link_preview.INVITE_SHAPES:
+        raise HTTPException(status_code=404, detail="No such picture.")
+    key = ("invitation", name, shape)
+    kept = _PREVIEWS.get(key)
+    if kept is None:
+        data = link_preview.invitation(name, shape)
+        if data is None:
+            raise HTTPException(status_code=404, detail="No preview.")
+        kept = (time.time(), data)
+    # Put back rather than moved: this runs on a worker thread, and another
+    # request may have dropped the key since it was read.
+    _PREVIEWS.pop(key, None)
+    _PREVIEWS[key] = kept
+    while len(_PREVIEWS) > PREVIEW_MEMORY:
+        _PREVIEWS.popitem(last=False)
+    return Response(content=kept[1], media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=86400",
+                             "X-Robots-Tag": "noindex"})
+
+
+@app.get(INVITE_PATH + "/preview/{shape}.jpg", include_in_schema=False)
+def invite_picture(shape: str, request: Request) -> Response:
+    """The nameless envelope, "for you": every invite link without a name."""
+    _read_limit(request)
+    return _invite_picture("", shape)
+
+
+@app.get(NAMED_INVITE_PATH + "/{token}/{shape}.jpg", include_in_schema=False)
+def named_invite_picture(token: str, shape: str, request: Request) -> Response:
+    """The envelope addressed to the friend. An unknown token draws the
+    nameless one, as its page does. It keeps the name once used: the message
+    it was sent in is still that friend's."""
+    _read_limit(request)
+    invite = INVITES.named.get(token)
+    return _invite_picture(invite["first_name"] if invite else "", shape)
 
 
 @app.get(INVITE_PATH + "/{code}", include_in_schema=False)
 async def invite_page(code: str, request: Request) -> HTMLResponse:
-    """An invite link (`_invite_link`): "<Name> saved you a spot", a sample,
-    and Claim my spot (beta-invite-onboarding-spec.md, phase 1).
+    """A member's own invite link (`_invite_link`), for whoever they send it
+    to: the card without a friend's name, then Claim your spot
+    (beta-invite-onboarding-spec.md, phase 1; the card, §1008).
 
     Open to everybody - it is the first thing a person who has never heard
     of FAM sees - and served whatever the waitlist says: claiming here puts
@@ -4352,6 +4477,26 @@ async def invite_page(code: str, request: Request) -> HTMLResponse:
     inviter = _inviter_for(code, _listener(request) or "")
     return _render_invite(request, waitlist_mod.clean_code(code) if inviter else "",
                           inviter, status=200 if inviter else 404)
+
+
+@app.get(NAMED_INVITE_PATH + "/{token}", include_in_schema=False)
+async def named_invite_page(token: str, request: Request, shape: str = "") -> HTMLResponse:
+    """An invite made for one person (§1008): the same page with their name
+    on the card. The address is the token and nothing else. A token that
+    names nothing, or whose sender is gone, lands on the nameless page.
+
+    `?shape=tall` previews with the tall picture, so both can be tried on a
+    real phone with one invite (sealed-invitation-plan.md 7.3)."""
+    invite = INVITES.named.get(token)
+    sender = (invite or {}).get("inviter") or ""
+    code = WAITLIST.ensure_code(sender) if sender and ACCOUNTS.account(sender) else ""
+    # The one rule for who may be shown as an inviter. The sender opening
+    # their own invite sees it as their friend will.
+    me = _listener(request) or ""
+    inviter = _inviter_for(code, "" if me == sender else me) if code else ""
+    return _render_invite(request, code if inviter else "", inviter,
+                          status=200 if inviter else 404,
+                          invite=invite if inviter else None, shape=shape)
 
 
 @app.get(INVITE_PATH, include_in_schema=False)
@@ -4365,18 +4510,88 @@ async def invite_page_let_in(request: Request, c: str = "") -> HTMLResponse:
     return _render_invite(request, "", inviter, let_in=user)
 
 
+class NamedInviteRequest(BaseModel):
+    #: The friend's first name as typed; cleaned by `invites.clean_first_name`.
+    first_name: str = Field(..., max_length=200)
+
+
+@app.post("/api/invite/named")
+async def invite_named(req: NamedInviteRequest, request: Request) -> dict:
+    """Make an invite for one person (§1008): the link to send, and nothing
+    in it but a token. Open to a waitlisted member, as their own link is.
+    A name with nothing in it that can be shown is refused with a sentence;
+    past the hourly limit it says so, and their own link still works."""
+    _read_limit(request)
+    account = _require_account(request)
+    name = invites_mod.clean_first_name(req.first_name)
+    if not name:
+        raise HTTPException(status_code=400,
+                            detail="Type their first name, using letters only.")
+    try:
+        invite = await asyncio.to_thread(
+            INVITES.named.create, account, name,
+            "waitlist" if settings.waitlist else "live", settings.invites_per_hour)
+    except invites_mod.TooManyInvites:
+        raise HTTPException(status_code=429, detail=(
+            "That's a lot of invitations for one hour. Try again a little later."))
+    base = _public_base(request) or settings.app_home_url
+    # Drawn now, while the share sheet is on its way up: the sender's phone
+    # fetches the picture the moment the link is pasted.
+    drawing = asyncio.get_running_loop().run_in_executor(None, _invite_picture, name, "square")
+    drawing.add_done_callback(lambda f: f.exception())
+    return {"token": invite["token"], "first_name": name,
+            "link": f"{base}{NAMED_INVITE_PATH}/{invite['token']}"}
+
+
+class InviteStepRequest(BaseModel):
+    step: str = Field(..., max_length=24)
+
+
+@app.post("/api/invite/named/{token}/step")
+async def invite_named_step(token: str, req: InviteStepRequest, request: Request) -> dict:
+    """The sender's two events: the share sheet opened (`share_opened`), and
+    the phone said it was sent (`shared`). Only for their own invite."""
+    _read_limit(request)
+    account = _require_account(request)
+    invite = INVITES.named.get(token)
+    if not invite or invite["inviter"] != account or req.step not in ("share_opened", "shared"):
+        raise HTTPException(status_code=404, detail="No such invite.")
+    return {"ok": await asyncio.to_thread(INVITES.named.stamp, token, req.step)}
+
+
+class InviteOpenRequest(BaseModel):
+    #: The named invite the page was opened from, if it was one.
+    token: str = Field("", max_length=64)
+
+
 @app.post("/api/invite/{code}/open")
-async def invite_opened(code: str, request: Request) -> dict:
+async def invite_opened(code: str, request: Request,
+                        req: Optional[InviteOpenRequest] = None) -> dict:
     """`invite_opened`: the page's own script reports the open, so a
     crawler fetching the link for a preview is never counted (`share-link`).
-    Returns the visit id the claim and the install tap are stamped on."""
+    Returns the visit id the claim and the install tap are stamped on. A
+    named invite's token is kept only when it is this inviter's, and the
+    sender looking at their own invite is not an open."""
     _rate_limit(request)
-    inviter = _inviter_for(code, _listener(request) or "")
+    me = _listener(request) or ""
+    inviter = _inviter_for(code, me)
+    if not inviter and me and WAITLIST.user_for_code(code) == me:
+        return {"visit": ""}
     device = invites_mod.classify(request.headers.get("user-agent", ""))
+    invite = INVITES.named.get(req.token) if req and req.token else None
+    token = invite["token"] if invite and inviter and invite["inviter"] == inviter else ""
     visit = await asyncio.to_thread(
         INVITES.opened, waitlist_mod.clean_code(code) if inviter else "",
-        inviter, device["device"], device["browser"])
+        inviter, device["device"], device["browser"], 0.0, token)
     return {"visit": visit}
+
+
+@app.post("/api/invite/visit/{visit}/step")
+async def invite_page_step(visit: str, req: InviteStepRequest, request: Request) -> dict:
+    """One of the page's own steps (`invites.PAGE_STEPS`): the card finished,
+    the button moved them on, or they tapped it instead."""
+    _read_limit(request)
+    return {"ok": await asyncio.to_thread(INVITES.page_step, visit, req.step)}
 
 
 @app.post("/api/invite/visit/{visit}/install")
@@ -23887,6 +24102,10 @@ def _admin_funnel() -> dict:
     return {
         "since": since,
         "invites": INVITES.counts(),
+        # The sealed invitation (§1008): how people move through the page,
+        # and what became of the invites made by name.
+        "invite_page": INVITES.page_counts(),
+        "named_invites": INVITES.named.counts(),
         "headline": {
             "let_in": len(tracked),
             "app_opened": sum(1 for a in tracked if a["opened_at"]),

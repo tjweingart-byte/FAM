@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- The invite page (beta-invite-onboarding-spec.md, phase 1). The server
-     puts the head and window.FAM_INVITE in (`app._render_invite`): a
-     messaging app's link preview runs no script. -->
+<!-- The invite page (beta-invite-onboarding-spec.md, phase 1; the sealed
+     invitation, §1008 and sealed-invitation-plan.md). The server puts in the
+     head, the card with both names and its button, and window.FAM_INVITE
+     (`app._render_invite`): a messaging app's link preview runs no script,
+     and the first painted frame is already the friend's. -->
+<meta name="theme-color" content="#18151F">
+<script>document.documentElement.className = "js";</script>
 <!--FAM_INVITE_HEAD-->
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -14,10 +18,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Geist:wght@400..700&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet">
 <style>
-  /* Light, as the web is (`typefaces`), and large: the people FAM most
-     wants to reach are 45 to 65, so type starts at 19px, every button is
-     at least 60px tall, and one action is on screen at a time. Heights are
-     floors, never fixed, so larger phone text never breaks it. */
+  /* Dark behind the card, as the plan draws it (5.4: the paper is the
+     lightest thing here); the steps after it are light cards. Large, because
+     the people FAM most wants to reach are 45 to 65: type starts at 19px,
+     every button is at least 60px tall, and one action is on screen at a
+     time. Heights are floors, never fixed, so larger phone text never breaks
+     it. */
   :root{
     --ink:#18151F; --paper:#F4EFE4; --card:#FFFFFF; --copper:#E0B563;
     --deep:#A87520; --muted:#5E5770; --line:rgba(24,21,31,0.12);
@@ -26,12 +32,53 @@
   *{ box-sizing:border-box; }
   html,body{ margin:0; padding:0; }
   body{
-    background:var(--paper); color:var(--ink);
+    background:radial-gradient(520px 430px at 50% 35%, #4A2A26 0%, #241A22 56%, var(--ink) 100%) var(--ink);
+    color:var(--paper);
     font-family:'Geist', system-ui, sans-serif; font-size:19px; line-height:1.5;
     -webkit-font-smoothing:antialiased;
   }
   .stage{ max-width:520px; margin:0 auto; min-height:100vh; padding:24px 22px 48px; }
-  .brand{ color:var(--deep); display:flex; align-items:flex-end; gap:5px; height:28px; }
+  /* The invitation: the card, who sent it, and the button. It gives way to
+     the step after it (`past`). Sizes are the plan's units, an envelope 280
+     wide, scaled by the card's own width. */
+  .invite{ display:flex; flex-direction:column; align-items:center; }
+  .stage:not(.past) .invite{ padding-top:max(24px, 16vh); }
+  .past .invite{ display:none; }
+  .invite-card{
+    container-type:inline-size; width:100%; max-width:330px; margin:0; color:var(--ink);
+    background:linear-gradient(160deg, #FFFDF7, #FBF0DA); border-radius:12px;
+    box-shadow:0 18px 44px rgba(0,0,0,0.45); text-align:center;
+    font-family:'Geist', system-ui, sans-serif;
+  }
+  .invite-card > span{
+    display:flex; flex-direction:column; justify-content:center; min-height:68cqw; padding:18px 14px;
+  }
+  .invite-card .k{ font-size:16px; letter-spacing:0.12em; font-weight:700; line-height:1.3; color:#7D2A3A; }
+  .invite-card .n{
+    margin-top:8px; font-family:'Bricolage Grotesque', sans-serif; font-weight:700;
+    font-size:calc(var(--n, 28) * 0.4098cqw); line-height:1.1; white-space:nowrap;
+  }
+  .invite-card .n.whole{ white-space:normal; margin-bottom:6px; }
+  .invite-card .t{ margin-top:6px; font-size:25px; font-weight:700; line-height:1.2; }
+  .invite-card .f{ margin-top:12px; font-size:16px; line-height:1.3; color:#5B4C42; overflow-wrap:anywhere; }
+  .line{ margin:26px 0 0; text-align:center; overflow-wrap:anywhere; }
+  .cta{
+    position:relative; display:flex; align-items:center; justify-content:center; width:100%; max-width:330px;
+    min-height:60px; margin:22px 0 0; padding:14px 20px; border-radius:30px; overflow:hidden; isolation:isolate;
+    background:#3F3A46; color:#FFFFFF; font-size:19px; font-weight:700; line-height:1.25; text-align:center;
+    text-decoration:none;
+  }
+  .cta .fill{ position:absolute; inset:0; background:var(--paper); transform:scaleX(0); transform-origin:0 50%; }
+  .cta span{ position:relative; mix-blend-mode:difference; }
+  .cta.filling .fill{ transform:scaleX(1); transition:transform 1200ms ease-in-out; }
+  .cta.manual .fill{ transform:none; transition:none; }
+  .cta:focus-visible{ outline:3px solid var(--copper); outline-offset:3px; }
+  /* A computer gets the code to scan, not a button to forward by. */
+  .js .cta.desk{ display:none; }
+
+  .after{ display:none; }
+  .past .after{ display:block; }
+  .brand{ color:var(--copper); display:flex; align-items:flex-end; gap:5px; height:28px; }
   .brand .wm-glyph{ display:block; height:100%; }
   .brand .wm-glyph svg{ display:block; width:100%; height:100%; overflow:visible; }
   .brand .wm-glyph.f{ aspect-ratio:12.9 / 16.9; }
@@ -39,13 +86,14 @@
   .brand .wm-glyph.m{ aspect-ratio:14.9 / 16.9; }
   .who{ display:flex; align-items:center; gap:14px; margin:34px 0 0; }
   .who img{ width:64px; height:64px; border-radius:50%; object-fit:cover; flex:0 0 64px; }
-  h1{
+  .who h2:focus{ outline:none; }        /* moved to for a screen reader, not a control */
+  .who h2{
     font-family:'Bricolage Grotesque', sans-serif; font-weight:600;
     font-size:34px; line-height:1.15; margin:0;
   }
-  .lede{ margin:14px 0 0; color:var(--muted); }
+  .lede{ margin:14px 0 0; color:#CFC8BC; }
   .card{
-    background:var(--card); border-radius:22px; padding:20px; margin:26px 0 0;
+    background:var(--card); color:var(--ink); border-radius:22px; padding:20px; margin:26px 0 0;
     box-shadow:0 1px 0 var(--line);
   }
   .label{
@@ -89,29 +137,24 @@
 </style>
 </head>
 <body>
-<main class="stage">
+<main class="stage" id="stage">
+  <div class="invite" id="invite">
+<!--FAM_INVITE_CARD-->
+  </div>
+
+  <div class="after">
   <div class="brand" aria-label="FAM">    <span class="wm-glyph f" aria-hidden="true"><svg viewBox="4.55 4.55 12.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/></svg></span><span class="wm-glyph a" aria-hidden="true"><svg viewBox="3.55 4.55 16.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg></span><span class="wm-glyph m" aria-hidden="true"><svg viewBox="4.55 4.55 14.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V6l6 9 6-9v14"/></svg></span></div>
 
   <div class="who">
     <img id="face" alt="" hidden>
-    <h1 id="title">You're invited to FAM</h1>
+    <h2 id="title" tabindex="-1">You're invited to FAM</h2>
   </div>
   <p class="lede">FAM turns what you care about into short audio stories, so you can keep up with the conversation.</p>
-
-  <section class="card" id="sampleCard" hidden>
-    <p class="label">Hear what FAM sounds like</p>
-    <div class="sample">
-      <button class="play" id="samplePlay" type="button" aria-label="Play a sample">&#9654;</button>
-      <div>
-        <div class="sample-title" id="sampleTitle"></div>
-        <div class="sample-note" id="sampleNote"></div>
-      </div>
-    </div>
-  </section>
+  </div>
 
   <!-- One panel at a time; `show()` picks it. -->
   <section class="card" id="panelSafari" hidden>
-    <p class="big">Open this in Safari</p>
+    <h2 class="big">Open this in Safari</h2>
     <p id="safariWhy">Signing in works best in Safari. Tap the button below, or tap the three dots and choose Open in Safari.</p>
     <a class="btn dark" id="safariBtn" href="#">Open in Safari</a>
     <button class="btn quiet" id="copyBtn" type="button">Copy the link</button>
@@ -119,14 +162,14 @@
   </section>
 
   <section class="card" id="panelDesktop" hidden>
-    <p class="big">Open this on your iPhone</p>
+    <h2 class="big">Open this on your iPhone</h2>
     <p>Point your iPhone's camera at this code, then tap the link that appears.</p>
     <div class="qr" id="qr"></div>
     <button class="btn quiet" id="hereBtn" type="button">Continue on this computer</button>
   </section>
 
   <section class="card" id="panelClaim" hidden>
-    <p class="big">Claim your spot</p>
+    <h2 class="big">Claim your spot</h2>
     <p id="claimWhy">It takes a moment, and nothing to download yet.</p>
     <div id="appleBox" hidden>
       <button class="btn dark" id="appleBtn" type="button">&#63743; Continue with Apple</button>
@@ -145,16 +188,27 @@
   </section>
 
   <section class="card" id="panelWaiting" hidden>
-    <p class="big" id="waitTitle">You're in line</p>
+    <h2 class="big" id="waitTitle">You're in line</h2>
     <p id="waitWords">We'll email you the moment you're in. Then come back here to get FAM.</p>
   </section>
 
   <section class="card" id="panelIn" hidden>
-    <p class="big">You're in</p>
+    <h2 class="big">You're in</h2>
     <p id="inWords"></p>
     <a class="btn" id="getBtn" href="#" hidden>Get FAM</a>
     <a class="btn quiet" id="webBtn" href="#" hidden>Open FAM in your browser</a>
     <div class="qr" id="inQr" hidden></div>
+  </section>
+
+  <section class="card" id="sampleCard" hidden>
+    <p class="label">Hear what FAM sounds like</p>
+    <div class="sample">
+      <button class="play" id="samplePlay" type="button" aria-label="Play a sample">&#9654;</button>
+      <div>
+        <div class="sample-title" id="sampleTitle"></div>
+        <div class="sample-note" id="sampleNote"></div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -179,7 +233,7 @@
     };
   })();
 </script>
-<script src="/fam-audio.js"></script>
+<script src="/fam-audio.js" defer></script>
 <script>
 (function () {
   "use strict";
@@ -196,13 +250,14 @@
 
   function post(url, body) {
     return fetch(url, {
-      method: "POST", credentials: "same-origin",
+      // `keepalive`: a step is reported as the page is being left.
+      method: "POST", credentials: "same-origin", keepalive: true,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body || {})
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (json) {
         if (!res.ok) {
-          var err = new Error((json && json.detail) || "That didn't work. Please try again.");
+          var err = new Error((json && (json.error || (typeof json.detail === "string" && json.detail))) || "That didn't work. Please try again.");
           err.status = res.status;
           throw err;
         }
@@ -219,19 +274,78 @@
 
   // --- the visit (`invites.py`) ------------------------------------------
   // Reported by this script, never by the serve, so a link preview's
-  // crawler is not counted. One visit per code per tab: a reload is not a
+  // crawler is not counted. One visit per invite per tab: a reload is not a
   // second open.
-  var visit = "";
-  var visitKey = "fam.invite.visit." + (data.code || "");
-  if (data.code) {
-    try { visit = sessionStorage.getItem(visitKey) || ""; } catch (e) {}
-    if (!visit) {
-      post("/api/invite/" + encodeURIComponent(data.code) + "/open").then(function (r) {
-        visit = r.visit || "";
-        try { sessionStorage.setItem(visitKey, visit); } catch (e) {}
-      }).catch(function () { /* a count is not worth a visible failure */ });
-    }
+  var which = data.token || data.code || "";
+  var visit = kept("visit."), visitReady = Promise.resolve();
+  function kept(key) {
+    try { return sessionStorage.getItem("fam.invite." + key + which) || ""; } catch (e) { return ""; }
   }
+  function keep(key, value) {
+    try { sessionStorage.setItem("fam.invite." + key + which, value); } catch (e) {}
+  }
+  if (data.code && !visit) {
+    visitReady = post("/api/invite/" + encodeURIComponent(data.code) + "/open", { token: data.token || "" })
+      .then(function (r) { visit = r.visit || ""; keep("visit.", visit); })
+      .catch(function () { /* a count is not worth a visible failure */ });
+  }
+  function step(name) {
+    visitReady.then(function () {
+      if (visit) return post("/api/invite/visit/" + encodeURIComponent(visit) + "/step", { step: name });
+    }).catch(function () {});
+  }
+
+  // --- the button --------------------------------------------------------
+  // It fills by itself and moves the person on once: to the App Store when
+  // FAM is open (`destination`), else to the step after the card, here. Once
+  // per tab: anybody who comes back, by Back or by switching apps, finds the
+  // plain button and is never sent on again.
+  var FILL_MS = 1200, STILL_HERE_MS = 1200;
+  var cta = $("cta"), dest = data.destination || "", timer = 0;
+  function manual() {
+    clearTimeout(timer); timer = 0;
+    cta.classList.remove("filling"); cta.classList.add("manual");
+    $("ctaLabel").textContent = dest ? "Open in the App Store" : "Claim your spot";
+  }
+  function moveOn(how) {
+    clearTimeout(timer); timer = 0;
+    keep("moved.", "1");
+    step(how);
+    if (dest) { setTimeout(manual, STILL_HERE_MS); return; }
+    manual(); goPast();
+  }
+  function goPast() {
+    $("stage").classList.add("past");
+    render();
+    window.scrollTo(0, 0);
+    $("title").focus({ preventScroll: true });
+  }
+  function begin() {
+    // Already in line, or in: straight to where they stand, unless this is
+    // an invitation nobody has used, whose card is shown to anybody first.
+    if (state && (!data.unopened || kept("moved."))) { goPast(); return; }
+    if (device.device === "desktop" && data.qr) { step("finished"); render(); return; }
+    if (kept("moved.") || document.hidden) { manual(); return; }
+    $("ctaLabel").textContent = dest ? "Opening the App Store…" : "Saving your spot…";
+    void cta.offsetWidth;                            // so the fill starts from empty
+    cta.classList.add("filling");
+    timer = setTimeout(function () {
+      timer = 0;
+      step("finished");
+      if (document.hidden) { manual(); return; }
+      moveOn("forwarded");
+      if (dest) location.href = dest;
+    }, FILL_MS);
+  }
+  cta.addEventListener("click", function (event) {
+    // Tapped while it fills is moving on early; tapped after is the fallback.
+    var early = !!timer;
+    if (!dest) event.preventDefault();
+    else if (visit && !early) post("/api/invite/visit/" + encodeURIComponent(visit) + "/install").catch(function () {});
+    moveOn(early ? "forwarded" : "fallback");
+  });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && timer) manual(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted && !timer) manual(); });
 
   // --- the sample brief --------------------------------------------------
   // The front door's own samples (`/api/welcome`): kept audio only, played
@@ -307,7 +421,7 @@
       navigator.clipboard.writeText(url).then(done, function () { say($("copySay"), url); });
     } else { say($("copySay"), url); }
   });
-  $("hereBtn").addEventListener("click", function () { stayHere = true; render(); });
+  $("hereBtn").addEventListener("click", function () { stayHere = true; step("fallback"); goPast(); });
 
   function renderIn() {
     var store = data.app_store || "";
@@ -416,7 +530,7 @@
     });
   });
 
-  render();
+  begin();
 })();
 </script>
 </body>

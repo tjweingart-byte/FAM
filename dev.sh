@@ -109,6 +109,10 @@ if command -v node >/dev/null 2>&1 && $PY -c "import playwright" 2>/dev/null; th
   # against a zero-spend server.
   $PY tools/smoke_activation.py \
     || { echo "  (activation smoke test failed)"; smoke_failed=1; }
+  # The sealed invitation (§1008): the button fills and hands over once, and
+  # coming back never sends anybody on again - a real browser, both modes.
+  $PY tools/smoke_invite.py \
+    || { echo "  (invitation smoke test failed)"; smoke_failed=1; }
   # A stream that breaks part-way (§685): asked again by the episode's id,
   # or what arrived played out before saying so - a real browser, no server.
   $PY tools/smoke_reconnect.py \
