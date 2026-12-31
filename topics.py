@@ -682,10 +682,15 @@ class Topic:
     def _logos(self, words: str) -> list:
         """The team logos this tile wears (§821, `episode_logos.for_episode`):
         from the same words the picture read and the tile's own category.
-        A game card's two sides replace them when its screen is spread."""
+        A game card's two sides replace them when its screen is spread.
+        **A college game's come from the scoreboard's two sides, never the
+        title** (§1026, `college_logos`): a school has no nickname that
+        names it alone, so "Panthers and Dukes clash" named nobody."""
         try:
             import episode_logos
 
+            if college_game(self.live_line, (*self.tags, self.category)):
+                return episode_logos.for_response(college_logos(self))
             return episode_logos.for_response(
                 episode_logos.for_episode(words, self.category or ""))
         except Exception:  # noqa: BLE001 - a logo is never worth a tile
@@ -5318,6 +5323,40 @@ def game_card(tile) -> dict:
     return balldontlie_scores.score_card(line, sides)
 
 
+def college_game(line: str, words: Iterable[str]) -> str:
+    """The college league of a tile that is a game: its `line` is one
+    BALLDONTLIE wrote, as held or as shown ("Starts 8:15 PM",
+    `_shown_line`), and its tags or category (`words`) say a college
+    league. "" for anything else - a pro game, a college story that is no
+    game."""
+    import balldontlie_scores
+
+    if not line or not (line.startswith("Starts ") or balldontlie_scores.score_card(line)):
+        return ""
+    league = _league_said(words)
+    return league if league in COLLEGE_LEAGUES else ""
+
+
+def college_logos(tile) -> list:
+    """A college game tile's two logos (§1026), away first, from the two
+    sides BALLDONTLIE names: both approved or none
+    (`episode_logos.for_episode`). A held basketball game does not say men's
+    or women's, and a school's mark is the same in both, so the women's file
+    stands in where the men's is not approved."""
+    import episode_logos
+
+    league = college_game(tile.live_line, (*tile.tags, tile.category))
+    card = game_card(tile)
+    if not league or not card.get("home") or not card.get("away"):
+        return []
+    for lg in (league, "ncaaw") if league == "ncaab" else (league,):
+        found = episode_logos.for_episode("", game={
+            "league": lg, "home": card["home"], "away": card["away"]})
+        if found:
+            return found
+    return []
+
+
 def score_cards(games: list, now: Optional[float] = None) -> list:
     """`team_scores`' tiles as the strip draws them (§720): each tile's
     dict with a `card` read back off its `live_line`
@@ -6295,7 +6334,12 @@ _LEAGUE_WORDS = (("ncaaf", ("college football", "ncaaf")),
 def _league_of(tile) -> str:
     """Which of `LATER_LEAGUES` a held game is in, "" when its tile does
     not say."""
-    words = list(getattr(tile, "tags", ()) or ()) + [getattr(tile, "category", "") or ""]
+    return _league_said(list(getattr(tile, "tags", ()) or ())
+                        + [getattr(tile, "category", "") or ""])
+
+
+def _league_said(words: Iterable[str]) -> str:
+    """The league a tile's tags and category name, "" for none."""
     said = " | ".join(str(w).lower() for w in words if w)
     # Whole words: "wnba" is not the NBA, and the Indian Premier League is
     # cricket.

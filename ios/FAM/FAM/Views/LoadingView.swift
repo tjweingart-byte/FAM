@@ -77,6 +77,10 @@ final class LoadingModel: ObservableObject {
         /// for a game with no picture (§886, `loaderStandInHTML`).
         var teams: [String] = []
         var teamLogos: [URL?] = []
+        /// Heard from its matchup page (§1026): `teams` are short names in
+        /// the title's order, each drawn where its logo is not, and the
+        /// player's painting never replaces them.
+        var game: Bool = false
         /// Up to three friends who listened; none develops the picture.
         var faces: [FriendFace] = []
         /// "Maya, Jordan and 4 others listened" (`friendsListenedLine`).
@@ -966,10 +970,18 @@ struct DailyLoadingView: View {
             HStack(spacing: 44) {
                 ForEach(0..<2, id: \.self) { i in
                     ZStack {
-                        Circle().fill(FAMColor.text.opacity(0.08))
-                        Text(LiveCardText.badge(dial.teams[i]))
-                            .font(FAMFont.mono(15, bold: true))
-                            .foregroundStyle(FAMColor.textMuted)
+                        if dial.game {
+                            Text(dial.teams[i])
+                                .font(FAMFont.mono(18, bold: true))
+                                .foregroundStyle(FAMColor.text)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                        } else {
+                            Circle().fill(FAMColor.text.opacity(0.08))
+                            Text(LiveCardText.badge(dial.teams[i]))
+                                .font(FAMFont.mono(15, bold: true))
+                                .foregroundStyle(FAMColor.textMuted)
+                        }
                         if i < dial.teamLogos.count, let logo = dial.teamLogos[i] {
                             AsyncImage(url: logo) { phase in
                                 if let image = phase.image {
