@@ -1076,20 +1076,20 @@ it would raise their voice, and seldom.
 _VOICE_SHAPE_AFTER = NUMBERS_RULE + "\n"
 
 
-def house_rules() -> str:
+def house_rules(structured: bool = False) -> str:
     """`SYSTEM_PROMPT`, with `VOICE_SHAPE_NOTE` among its format rules when
     `VOICE_SHAPE` is on. Off, the text is `SYSTEM_PROMPT` itself."""
     import ear_rules
 
     if ear_rules.on():
-        return _rules_for_the_ear()
+        return _rules_for_the_ear(structured)
     if not getattr(settings, "voice_shape", False):
         return SYSTEM_PROMPT
     head, found, tail = SYSTEM_PROMPT.partition(_VOICE_SHAPE_AFTER)
     return head + found + VOICE_SHAPE_NOTE + tail if found else SYSTEM_PROMPT
 
 
-def _rules_for_the_ear() -> str:
+def _rules_for_the_ear(structured: bool = False) -> str:
     """`SYSTEM_PROMPT` with `ear_rules.note()` among its format rules and the
     sentence counts of the switched-on structure in place of the old ones
     (§980), so the rules never ask for two different things."""
@@ -1097,12 +1097,16 @@ def _rules_for_the_ear() -> str:
 
     nut = L.structure("search").nut_graf
     text = SYSTEM_PROMPT
+    import beat_rules
+
+    # The body in beats (§1036) is the structured writer's alone.
+    in_beats = structured and beat_rules.on()
     for old, new in (
-            *_frame_in_the_rules(), *_beats_in_the_rules(),
+            *_frame_in_the_rules(), *(_beats_in_the_rules() if in_beats else ()),
             (CLOSE_DEFINITION, the_close("search")),
             (_NUT_COUNT, f"nut graf**, {_sentences(nut.min_sentences, nut.max_sentences)}:"),
             (_VARY + NUMBERS_RULE + "\n",
-             "- Spoken English. " + NUMBERS_RULE + "\n" + ear_note())):
+             "- Spoken English. " + NUMBERS_RULE + "\n" + ear_note(in_beats))):
         if old not in text:
             log.error("the house rules no longer hold %r; the ear rules go "
                       "without that change", old[:60])
@@ -1123,12 +1127,9 @@ def _frame_in_the_rules() -> tuple:
 
 
 def _beats_in_the_rules() -> tuple:
-    """The body's rules (§1036) where the house rules describe the body.
-    Nothing while `BODY_BEATS` is off."""
+    """The body's rules (§1036) where the house rules describe the body."""
     import beat_rules
 
-    if not beat_rules.on():
-        return ()
     (body, beats), (causes, runs) = beat_rules.HOUSE
     return ((body, beats), (causes + "\n", runs + "\n" + beat_rules.note()))
 
@@ -1140,10 +1141,10 @@ _NUT_COUNT = "nut graf**, two or three sentences:"
 _VARY = "- Flowing spoken English. Vary your sentence lengths - a short one lands a point. "
 
 
-def ear_note() -> str:
+def ear_note(in_beats: bool = False) -> str:
     import ear_rules
 
-    return ear_rules.note()
+    return ear_rules.note(in_beats)
 
 
 def system_prompt(structured: bool = False) -> str:
@@ -1152,7 +1153,7 @@ def system_prompt(structured: bool = False) -> str:
     shown the short JSON examples instead of the long ones: the long ones are
     286 to 693 words and taught that length (§881)."""
     examples = structured_example_block() if structured else style_example_block()
-    return house_rules() + examples + teaching_pair_block()
+    return house_rules(structured) + examples + teaching_pair_block()
 
 
 def load_structured_examples(folder: str = "structured") -> list:
@@ -2435,8 +2436,7 @@ def length_blocks(plan: EpisodePlan, budget: int) -> tuple:
     length = (f"You have about {plan.minutes} minute"
               f"{'s' if plan.minutes != 1 else ''} - roughly\n"
               f"{budget} words. That is room for {plan.sections[0]}."
-              + selected_structure(
-                  budget, getattr(plan, "length_kind", "") or "search"))
+              + selected_structure(budget))
     finish = ("Finish when the answer is finished. Land on the most concrete thing you have\n"
               "and stop. Do not tease what you are not covering, do not end on a question, and\n"
               "do not summarise what they just heard.")
@@ -2462,7 +2462,7 @@ def length_blocks(plan: EpisodePlan, budget: int) -> tuple:
     return length, finish, time_
 
 
-def selected_structure(budget: int, kind: str = "search") -> str:
+def selected_structure(budget: int) -> str:
     """The four parts of a search or Go Deeper episode (§882): the frame's
     sentence limits from the same config as a browse episode's, and a body
     that is whatever the selected length leaves - the listener chose the
@@ -2494,21 +2494,16 @@ def selected_structure(budget: int, kind: str = "search") -> str:
                  f"{frame_rules.lede_field()}.\n  A question is answered in the "
                  "first sentence. No greeting.")
         lands = f"- the close{short.replace('them', 'its two sentences')}. {the_close('search')}"
-    middle = (f"the rest of the time, about {body} words, in short paragraphs, the\n"
-              "  most important first.")
-    import beat_rules
-
-    if beat_rules.on() and beat_rules.applies_to(kind):
-        middle = beat_rules.prose_body(body)
     return f"""
 
 Build it in four parts, in this order, without naming them:
 - the lede, {_sentences(lede.min_sentences, lede.max_sentences)}{short}: {opens}
 - the nut graf, {_sentences(nut.min_sentences, nut.max_sentences)}{short}: why it
   matters now.
-- the body: {middle}
+- the body: the rest of the time, about {body} words, in short paragraphs, the
+  most important first.
 {lands}
-No sentence over {s.max_sentence_words} words. {_the_ceiling(budget)}{_ear_reminder(kind)}"""
+No sentence over {s.max_sentence_words} words. {_the_ceiling(budget)}{_ear_reminder()}"""
 
 
 def _the_ceiling(budget: int) -> str:
@@ -2748,12 +2743,12 @@ closing lines. Plain text in every string: no markdown, and \\" for a quote mark
   quiet day one paragraph, or none, is the right answer. Each paragraph adds
   something not yet said: never retell the lede or the nut graf, never give a
   fact, name or figure a second time."""
-    one_idea = "one idea"
+    one_idea, normal = "one idea", s.target_words
     if in_beats:
-        one_idea = "one idea with what links it"
+        one_idea, normal = "one idea with what links it", beat_rules.EPISODE_WORDS
         angle, why = beat_rules.angle_what(), beat_rules.nut_what()
         points = beat_rules.beats_what(names["body"])
-        middle = beat_rules.body_what(low, high, s.body_target_words, s.body_max_words)
+        middle = beat_rules.body_what(low, high)
     body = f"""How this episode is built:
 
 {head}
@@ -2764,7 +2759,7 @@ closing lines. Plain text in every string: no markdown, and \\" for a quote mark
 - {names["body"]}: {middle}
 - {names["close"]}: {lands}
 
-Length: about {s.target_words} words for the whole episode is normal, not a
+Length: about {normal} words for the whole episode is normal, not a
 minimum. When in doubt, shorter: an episode under that is a success. Past
 {s.script_cap_words} words the body is cut from the bottom.
 

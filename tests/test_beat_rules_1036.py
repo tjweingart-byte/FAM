@@ -69,12 +69,26 @@ def test_off_no_writer_is_told_any_of_it():
 def test_no_writer_is_told_a_paragraph_stands_alone(beats):
     """The line that asked for a list: cutting from the bottom only needs a
     paragraph never to lean on a later one."""
-    for text in _prompts():
+    for text in (sg.system_prompt(True), sg.build_prompt(_plan())):
         assert "stands alone" not in text and "stands on its" not in text
-    rules = sg.house_rules()
+    rules = sg.house_rules(True)
     assert "The body follows one angle" in rules and "list; causation is a story" in rules
     for old, _new in B.HOUSE:
         assert old in sg.SYSTEM_PROMPT
+
+
+def test_a_search_is_told_exactly_what_it_was(beats):
+    """It plans nothing before it speaks, and all three searches in the first
+    comparison came out worse."""
+    def told():
+        return [sg.system_prompt(), E.reminder(), sg.selected_structure(300),
+                sg.build_prompt(sg.plan_episode("the eagles", 1.5, search=False)),
+                ei.build_structure_note(ei.Brief(structure="explainer")),
+                L.structure("search"), C.check(LISTED, "search")]
+
+    on = told()
+    with B.using(False):
+        assert told() == on
 
 
 def test_the_beats_stay_after_the_nut_graf(beats):
@@ -97,7 +111,7 @@ def test_an_order_only_where_the_plan_gives_one(beats):
     reported in the findings, not given an order."""
     assert set(B.ORDER) <= set(ei.STRUCTURES)
     for shape, text in ei.STRUCTURES.items():
-        note = ei.build_structure_note(ei.Brief(structure=shape))
+        note = ei.build_structure_note(ei.Brief(structure=shape), "myfam")
         assert text in note
         assert ("Its beats, in this order" in note) == (shape in B.ORDER)
 
@@ -105,7 +119,7 @@ def test_an_order_only_where_the_plan_gives_one(beats):
 def test_the_rhythm_is_loosened_in_the_body_alone(beats):
     """The owner, 12.31: "Loosen the body only"."""
     for old, new in B.RHYTHM_IN_THE_RULES:
-        assert old in E._note() and new in E.note()
+        assert old in E._note() and new in E.note(True) and new not in E.note()
     assert "The body needs none" in E.reminder("myfam")
     assert E.reminder(L.ROUNDUP) != E.reminder("myfam")
     long_ = "They kept the line open all night because the pumps had failed and the river was still rising fast."
@@ -233,11 +247,11 @@ def _codes(script, kind="myfam"):
 
 
 def test_the_bengals_script_fails_and_its_rewrite_does_not(beats):
-    assert set(B.CODES) - {"beat_count"} <= _codes(LISTED)
-    assert set(B.warnings(LISTED)) == {"beat_switches", "beat_surname"}
+    assert set(B.CODES) - {"beat_count", "beat_again"} <= _codes(LISTED)
+    assert set(B.warnings(LISTED, "myfam")) == {"beat_switches", "beat_surname"}
     told = C.from_prose(TOLD)
     assert not _codes(told) & set(B.CODES)
-    assert B.warnings(told) == ["beat_surname"], "Bozeman has no first name there either"
+    assert B.warnings(told, "myfam") == ["beat_surname"], "Bozeman has no first name there either"
     with B.using(False):
         assert not _codes(LISTED) & set(B.CODES)
 
@@ -282,11 +296,32 @@ def test_a_figure_time_or_venue_given_twice():
     assert again("They won 24-17.", "They play Dallas next.") == []
 
 
-def test_a_length_somebody_chose_may_need_more_beats(beats):
+@pytest.mark.parametrize("before,after,again", [
+    # The first comparison's own, which `repeat` was too short-sighted to see.
+    ("Their next game is Friday at Utah.", "The next one is Friday at Utah.", True),
+    ("Trump is also weighing renewed strikes on Iran.",
+     "Now Trump is weighing renewed strikes on Iran, and Israel has gone on high alert.", True),
+    ("Joe Milton's season ended with an ankle injury.", "Jalen Hurts is on injured reserve.", False),
+    ("The Boston Celtics beat the Chicago Bulls.", "The Boston Celtics are first in the East.", False),
+])
+def test_a_short_sentence_said_twice(beats, before, after, again):
+    script = C.Script(lede=["It rained on Leeds."], nut_graf=[before], body=[[after]], close=["It stopped."])
+    assert ("beat_again" in _codes(script)) is again
+
+
+def test_a_beat_is_three_sentences_and_a_body_two_or_three_beats(beats):
+    said = sg.build_prompt(_plan())
+    assert "1 to 3 sentences" in said and "Aim for about 80 words in all" in said
+    assert "about 170 words for the whole episode" in said
+    assert L.structure("myfam").paragraph_sentences == (1, 3)
+    with B.using(False):
+        assert L.structure("myfam").paragraph_sentences == (1, 5)
+
+
+def test_too_many_beats(beats):
     four = C.Script(lede=["It rained."], nut_graf=["It mattered."], close=["It stopped."],
                     body=[["It rained on Monday."]] * 4)
     assert "beat_count" in _codes(four, "myfam")
-    assert "beat_count" not in _codes(four, "search")
 
 
 def test_the_phrases_and_limits_are_read_from_the_config():
@@ -312,7 +347,8 @@ def test_what_is_only_guessed_is_never_asked_for(beats):
 def test_the_long_examples_are_not_lists(beats):
     """One run in the five-minute one: two names for the same money."""
     found = [q for q, text, _m in sg.EAR_EXAMPLES + sg.FRAME_EXAMPLES
-             for v in B.check(C.from_prose(text))]
+             for v in C.check(C.from_prose(text), "myfam")
+             if v.code in ("beat_unlinked", "beat_again", "beat_phrase", "beat_close_figure")]
     assert set(found) <= {"what caused the 2008 financial crisis"} and len(found) <= 2
 
 
@@ -406,3 +442,8 @@ def test_the_beats_arm_writes_both_ways_from_one_retrieval():
     report = "\n".join(length_eval.beats_report([row, {"question": "x", "error": "Boom"}]))
     assert "broke `beat_unlinked` | 1 | 1" in report and "Failed: Boom" in report
     assert not B.on()
+
+
+def test_the_beats_arm_leaves_the_searches_out():
+    source = (ROOT / "tools" / "length_eval.py").read_text()
+    assert 'arm not in ("rewrites", "beats") or t[0] != "search"' in source

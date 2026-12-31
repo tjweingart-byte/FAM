@@ -51,9 +51,16 @@ def _config() -> dict:
 
 
 PHRASES = _config()
-_LIMITS = {"beats": [2, 3], "average_words": 17, "unlinked_run": 3,
+_LIMITS = {"beats": [2, 3], "beat_sentences": 3, "body_words": [80, 120],
+           "episode_words": 170,
+           "average_words": 17, "unlinked_run": 3, "said_again": [3, 0.75],
            "same_shape_run": 3, "extra_switches": 1, **(PHRASES.get("limits") or {})}
 BEATS = tuple(_LIMITS["beats"])
+#: The plan's three. At five, the first comparison's bodies ran to 105 words
+#: beside today's 74, and what they had room for was saying things again.
+BEAT_SENTENCES = _LIMITS["beat_sentences"]
+BODY_WORDS = tuple(_LIMITS["body_words"])
+EPISODE_WORDS = _LIMITS["episode_words"]
 #: The episode's average with the body loosened; `ear_rules.AVERAGE_WORDS`
 #: without.
 AVERAGE_WORDS = _LIMITS["average_words"]
@@ -65,7 +72,7 @@ SAME_SHAPE_RUN = _LIMITS["same_shape_run"]
 KEPT_CHARACTERS = 300
 
 #: What a rewrite is asked to fix, and what is only counted.
-CODES = ("beat_unlinked", "beat_count", "beat_close_figure", "beat_phrase")
+CODES = ("beat_unlinked", "beat_count", "beat_again", "beat_close_figure", "beat_phrase")
 WARNINGS = ("beat_switches", "beat_same_shape", "beat_surname")
 
 _forced: ContextVar[Optional[bool]] = ContextVar("body_beats", default=None)
@@ -96,11 +103,13 @@ def using(value: bool):
 
 
 def applies_to(kind: str) -> bool:
-    """Whether an episode of `kind` is one angle told in beats: every kind but
-    the top five."""
+    """Whether an episode of `kind` is one angle told in beats: the kinds
+    written ahead or opened from a tile, but the top five. Not search or Go
+    Deeper: they plan nothing before they speak, and all three searches in the
+    first comparison came out worse."""
     import episode_length
 
-    return kind != episode_length.ROUNDUP
+    return kind in episode_length.COVERED_KINDS and kind != episode_length.ROUNDUP
 
 
 # --- what the writer is told ----------------------------------------------------
@@ -132,6 +141,9 @@ episode answers; when they asked something, it is what they asked. A fact is in 
 the body only if the material lets you finish "which means ..." for that angle. \
 One that is true and does not move it is left out: put it in and the story \
 turns back into a list.
+- **Say each thing once.** The next game, the price, who is out: it has one \
+place in the episode, and coming back to it is not a link. What the body will \
+tell, the nut graf leaves to it; what the close will tell, the body does.
 - **Each sentence follows from the one before**, because a listener can't \
 re-read:
   - Open on something already said and end on what is new.
@@ -144,6 +156,8 @@ across. Going back and forth makes them find their place every time.
   - Explain before you use. If B only makes sense because of A, A comes first.
   - Three or more names in a row are a list. Say what they come to, or give the \
 count and the one that matters most.
+  - Never count or rank anything the material does not: "the third this year" is \
+a fact somebody has to have reported.
   - The exact figure or date, or drop the clause: never "a long stretch", "a \
 number of", "in recent weeks".
   - Someone's first mention is their full name, and who they are.
@@ -158,7 +172,6 @@ crack in one of its piers. The ferry is the only other way across."
 piers. It carried 9 buses an hour, and now the only way across is a ferry that \
 runs twice a day." The mayor moved nothing, so the mayor is gone.
 - The close gives no figure, time or place the lede gave.
-- A topic's top five is five stories: this binds each one, never the five together.
 """
 
 
@@ -204,37 +217,29 @@ def angle_what() -> str:
 
 def nut_what() -> str:
     return ("It gives the angle in\n  words for the listener: what is at stake, "
-            "and why now.")
+            "and why now. The facts that\n  show it wait for the body.")
 
 
 def beats_what(body: str) -> str:
     low, high = BEATS
-    return (f"never spoken. {low} or {high}, in the order the body tells them, one "
+    return (f"never spoken. {low}, or {high} when the story needs it, in the order the body tells them, one "
             "line each:\n  STAKES, CAUSE, EVIDENCE or COMPLICATION, then the claim, "
             "the facts it uses,\n  and \"which means\" what it changes for the angle. "
             "Take the meaning from the\n  material. A fact you can't finish that "
             f"for is left out here, before the\n  {body} is written.")
 
 
-def body_what(low: int, high: int, target: int, most: int) -> str:
+def body_what(low: int, high: int) -> str:
+    target, most = BODY_WORDS
     return (f"one paragraph for each beat, in that order, {low} to {high} sentences: "
-            "the\n  claim, what shows it, what it means. Each sentence follows from "
+            "the\n  claim and what shows it. The meaning chose the facts; say it only "
+            "where a listener\n  would miss it, never as a remark. Each sentence follows from "
             "the one before,\n  and a beat opens on what the last one left. The last "
             "beat is cut first when the\n  episode runs long, so nothing may lean on "
             f"it. Aim for about {target} words in all,\n  never more than {most}. A thin "
             "body is fine: on a quiet day one beat, or none, is\n  the right answer. "
             "Never retell the lede or the nut graf, never give a fact, name\n  or "
             "figure a second time.")
-
-
-def prose_body(words: int) -> str:
-    """The body of a writer that answers in plain text (search, Go Deeper):
-    its length was chosen, so past two minutes it has as many beats as fit."""
-    low, high = BEATS
-    count = f"{low} or {high} beats" if words <= 220 else "beats"
-    return (f"about {words} words, in {count}, a paragraph\n  each: the claim, what "
-            "shows it, what it means for what they asked. Each sentence\n  follows "
-            "from the one before, and each beat from the last.")
 
 
 #: What the body's looser rhythm changes in `ear_rules.note()`.
@@ -332,6 +337,7 @@ def unlinked_runs(sentences: list) -> list:
 #: Where something is, by the words a venue ends on.
 _PLACE = re.compile(r"\b(?:[A-Z][\w'’.-]*\s+)+(?:Stadium|Field|Arena|Center|Centre|"
                     r"Park|Garden|Gardens|Dome|Coliseum|Bowl|Speedway|Circuit)\b")
+_YEAR = re.compile(r"(?<![$\d.,])\b(?:1[5-9]|20)\d\d\b(?![.,]\d)")
 _NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:[.:]\d+)?(?:\s*[-–]\s*\d[\d,]*)*")
 
 
@@ -361,6 +367,31 @@ def said_again(script) -> list:
             if lede & _given(s)]
 
 
+def says_again(script) -> list:
+    """`(sentence, the earlier one)` for each sentence that says one before it
+    again: "The next one is Friday at Utah" after "Their next game is Friday at
+    Utah". The contract's own `repeat` needs six content words and never saw
+    these. Held against one earlier sentence at a time, so a story's own names
+    are not a repeat; whatever the contract already calls one is left to it."""
+    import episode_contract
+    import frame_rules
+
+    least, share = _LIMITS["said_again"]
+    known = set(episode_contract.repeats(script))
+    before, out = [], []
+    for part in ("lede", "nut_graf", "body", "close"):
+        said = body_of(script) if part == "body" else script.part(part)
+        for sentence in said:
+            mine = _stems(_YEAR.sub(" ", sentence))
+            hit = next((old for old, theirs in before
+                        if len(mine & theirs) >= max(least, share * min(len(mine), len(theirs)))),
+                       "")
+            if hit and sentence not in known and not (part == "close" and frame_rules.on()):
+                out.append((sentence, hit))
+            before.append((sentence, mine))
+    return out
+
+
 def held(sentence: str) -> str:
     """The first listed phrase `sentence` says, or ""."""
     said = " ".join(str(sentence).replace("’", "'").lower().split())
@@ -378,8 +409,6 @@ def check(script, kind: str = "search") -> list:
     a script whose parts are known, and never of a top five."""
     if not script.framed or not applies_to(kind):
         return []
-    import episode_length
-
     found: list = []
     body = body_of(script)
     for run in unlinked_runs(body)[:2]:
@@ -388,11 +417,14 @@ def check(script, kind: str = "search") -> list:
                       "open one on what the sentence before it said, or leave out the "
                       f'one the angle needs least: "{" ".join(run)[:240]}"',
                       " ".join(run)))
-    # A length somebody chose may need more; a browse episode's is ours.
-    if len([p for p in script.body if p]) > BEATS[1] and kind in episode_length.COVERED_KINDS:
+    if len([p for p in script.body if p]) > BEATS[1]:
         found.append(("beat_count",
                       f"The body has {len(script.body)} beats; the most is {BEATS[1]}. "
                       "Leave out the last whole.", " ".join(script.body[-1])))
+    for sentence, first in says_again(script)[:3]:
+        found.append(("beat_again",
+                      f'"{sentence[:120]}" says "{first[:120]}" again. Cut it, or say '
+                      "what is new in it.", sentence))
     for sentence, what in said_again(script)[:2]:
         found.append(("beat_close_figure",
                       f"The close gives {what} again, which the lede gave; say what it "
@@ -529,6 +561,9 @@ def fault(code: str, where: list) -> str:
     if code == "beat_close_figure":
         return (f"{where[0]} gives a figure, time or place the lede gave. Say what it "
                 "comes to instead, or leave it out together with what it counts.")
+    if code == "beat_again":
+        return (f"{where[0]} says again what an earlier sentence said. Cut it, or "
+                "keep only what is new in it.")
     if code == "beat_count":
         return f"{span} are one beat too many. Cut every one of them."
     return ""

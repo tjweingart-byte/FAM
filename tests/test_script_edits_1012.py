@@ -340,3 +340,46 @@ def test_a_close_edited_away_costs_no_good_edit():
         good, _ = X.allowed(offered, script, "")
         kept, _ = X.best(script, good, "dailyfam")
     assert list(kept) == [("NUT", 1)]
+
+
+# --- a cut that strands the next sentence (§1036) ----------------------------------
+
+def _nvidia():
+    import episode_contract as C
+
+    return C.Script(
+        lede=["Nvidia closed Tuesday at $140.11."],
+        nut_graf=["Since then, distributors report customers cancelling orders."],
+        body=[["Under the plan Nvidia keeps ownership of its chips.",
+               "That lets it track where they end up.",
+               "He also said Nvidia will build models.", "He gave no date.", "Investors liked it."]],
+        close=["The high was near $243."])
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_a_sentence_the_next_one_points_at_is_not_cut(on):
+    """Heard: "distributors report customers cancelling orders. That lets it
+    track where they end up." With the switch off too: it is the live rewrite."""
+    import beat_rules
+    import script_edits as X
+
+    with beat_rules.using(on):
+        kept, out = X.allowed({("BODY", 1): ""}, _nvidia(), "")
+        assert kept == {} and out == ["BODY 1: the next sentence points at it"]
+        # The two together, or the next one reworded, leave nothing pointing.
+        for more in ({("BODY", 2): ""}, {("BODY", 2): "Nvidia can now track its chips."}):
+            kept, _out = X.allowed({("BODY", 1): "", **more}, _nvidia(), "")
+            assert ("BODY", 1) in kept or more == {("BODY", 2): ""}
+        assert X.allowed({("BODY", 5): ""}, _nvidia(), "")[0]
+
+
+def test_a_run_about_one_person_can_lose_a_sentence():
+    import episode_contract as C
+    import script_edits as X
+
+    script = C.Script(lede=["Huang resigned."], body=[["He stays on the board.", "He gave no date."]],
+                      close=["The stock fell."])
+    assert X.strands({("BODY", 1): ""}, script) == []
+    assert X.strands({("LEDE", 1): ""}, script) == []         # a new part's own subject
+    script.body[0][0] = "Colette Kress stepped in."
+    assert X.strands({("BODY", 1): ""}, script) == [("BODY", 1)]

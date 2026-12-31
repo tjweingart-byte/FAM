@@ -94,11 +94,12 @@ def average_limit(kind: str = "search") -> int:
     return beat_rules.AVERAGE_WORDS if loose(kind) else AVERAGE_WORDS
 
 
-def note() -> str:
+def note(in_beats: bool = False) -> str:
     """The rules as the writer is told them: fixed text, so the cached block
-    is the same from call to call."""
+    is the same from call to call. `in_beats`: for the writer whose body is let
+    off some of them (§1036)."""
     text = _note()
-    if loose():
+    if in_beats:
         import beat_rules
 
         for old, new in beat_rules.RHYTHM_IN_THE_RULES:

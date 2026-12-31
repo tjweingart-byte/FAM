@@ -13,7 +13,8 @@ numbers are at fault, and answers one line for each sentence it changes:
     NUT 2: The board voted to keep it open until June. Nobody objected.
     BODY 5: CUT
 
-Code puts the lines in. A sentence nobody named cannot change, a fix that makes
+Code puts the lines in. A sentence nobody named cannot change, one the next
+sentence points at is not cut, a fix that makes
 the script no better is left out without losing the others, and an answer that
 was cut off keeps the lines it finished. The short sentence each part needs
 (the owner, 12.23: "Keep one per part") is made by splitting one already there,
@@ -250,6 +251,39 @@ def _miscounts(old: str, new: str) -> str:
     return ""
 
 
+#: A sentence that opens by pointing at the one before it: "That lets it track
+#: them", "So they turned back". "It" and "they" too, but see `strands`.
+_POINTS = re.compile(r"^[\"'“‘]?(?P<at>that|this|these|those|so|such|he|she|it|they|his|her|its|"
+                     r"their)(?:['’](?:s|re|d|ll|ve))?\b", re.I)
+_PEOPLE = {"his": "he", "her": "she", "its": "it", "their": "they"}
+
+
+def strands(edits: dict, script) -> list:
+    """The cuts that leave the next sentence pointing at nothing. "The company
+    would keep its chips" was cut and "That lets it track where they end up" was
+    left pointing at cancelled orders (§1036). A run of sentences about "he"
+    loses one safely: the one before still says who."""
+    out = []
+    order = places(script)
+    for at, (tag, n, _p, old) in enumerate(order[:-1]):
+        if edits.get((tag, n)) != "":
+            continue
+        after = next(((t, m, edits.get((t, m), s)) for t, m, _q, s in order[at + 1:]
+                      if edits.get((t, m), s)), None)
+        found = after and _POINTS.match(after[2])
+        if not found:
+            continue
+        word = found["at"].lower()
+        word = _PEOPLE.get(word, word)
+        mine = _POINTS.match(old)
+        same = mine and _PEOPLE.get(mine["at"].lower(), mine["at"].lower()) == word
+        person = word in ("he", "she", "it", "they")
+        # A new part's "they" is the episode's subject, not the last sentence's.
+        if not (person and (same or after[0] != tag)):
+            out.append((tag, n))
+    return out
+
+
 def allowed(edits: dict, script, material: str) -> tuple:
     """`(edits, why others were left out)`: an edit is for a sentence that is
     there (or the next one in its part), says something new, is speech, and
@@ -288,6 +322,9 @@ def allowed(edits: dict, script, material: str) -> tuple:
             out.append(f"{name}: a figure nothing holds")
         else:
             keep[(tag, n)] = words
+    for key in strands(keep, script):
+        del keep[key]
+        out.append(f"{key[0]} {key[1]}: the next sentence points at it")
     return keep, out
 
 
@@ -349,7 +386,8 @@ def best(script, edits: dict, kind: str) -> tuple:
         # An opening or a close edited away, or a lede whose score moved to an
         # edit that was then left out. Never worth it, and still counted, so
         # taking a good edit away never looks as good as taking the bad one.
-        if not new.lede or not new.close or told - _told(" ".join(new.lede)):
+        if not new.lede or not new.close or told - _told(" ".join(new.lede)) \
+                or strands(some, script):
             return 10_000 + count
         return count
 

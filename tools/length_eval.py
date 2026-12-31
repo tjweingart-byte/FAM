@@ -985,7 +985,7 @@ async def main() -> int:
                              "or several, comma-separated, or all (§948); or ear, "
                              "ten episodes as now and for the ear (§980); or frame, "
                              "the same ten as now and with STORY_FRAME (§1011); or "
-                             "beats, the same ten as now and with BODY_BEATS (§1036); or "
+                             "beats, the seven written ahead as now and with BODY_BEATS (§1036); or "
                              "rewrites, the one rewrite made four ways (§1012)")
     parser.add_argument("--ways", default="",
                         help="which rewrites the rewrites arm makes: today, edits, "
@@ -1045,8 +1045,8 @@ async def main() -> int:
                                  rewrites_one, ways=ways, repeats=args.repeats), rewrites)):
         if arm not in arms:
             continue
-        # Only an episode written ahead of the tap is rewritten.
-        asked = [t for t in EAR_TOPICS if arm != "rewrites" or t[0] != "search"][args.skip:]
+        # Only an episode written ahead of the tap is rewritten, or in beats.
+        asked = [t for t in EAR_TOPICS if arm not in ("rewrites", "beats") or t[0] != "search"][args.skip:]
         for kind, question in asked[:args.only] if args.only else asked:
             print(f"... {arm} {kind}: {question}", flush=True)
             try:
