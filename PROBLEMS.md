@@ -60095,7 +60095,7 @@ expressive, Mistral slurred one ending of six; Fish none.
 only an extract could be read; whether the five cloned voices may be given to anybody
 else (D2); Qwen on political news; Ming or VoxCPM2 on a card.
 
-## 1008. A lede that promises, a close that pays it off: built, off, compared once (2026-12-30)
+## 1009. A lede that promises, a close that pays it off: built, off, compared once (2026-12-30)
 
 The owner's episode structure plan (`docs/EPISODE_STRUCTURE_PLAN.md`); what its
 discovery phase found is `docs/EPISODE_STRUCTURE_FINDINGS.md`. About half of
@@ -60166,7 +60166,7 @@ not to repeat did not stop it: the Fed's says "raised" three times over, and
 eggs says its first sentence again where today's four words are better ("The hens
 are back."). Nine of ten was a good draw: over both rounds 14 of 20 keep every
 rule and 13 of 20 land. All three searches broke a rule this time; a tap has no
-rewrite. Five more rewrites ended on `max_tokens`, 11 of 27 over both (§1009).
+rewrite. Five more rewrites ended on `max_tokens`, 11 of 27 over both (§1010).
 
 **Not done:** the headline-echo check (the title is written after the script),
 labelled beats, closing types on the quality row, the editor's pass.
@@ -60174,11 +60174,11 @@ labelled beats, closing types on the quality row, the editor's pass.
 **Not verified:** nothing was heard. No sentence was checked against its sources
 beyond the writer's own guards. Ten questions, once.
 
-Tests: `tests/test_frame_rules_1008.py`.
+Tests: `tests/test_frame_rules_1009.py`.
 
-## 1009. A rewrite that sends back only what it changes: built, off, measured twice (2026-12-31)
+## 1010. A rewrite that sends back only what it changes: built, off, measured twice (2026-12-31)
 
-§1008 found rewrites paid for and thrown away: 11 of 27 over its two runs ended on
+§1009 found rewrites paid for and thrown away: 11 of 27 over its two runs ended on
 `max_tokens`, nearly all before a word was written. A third of a cent each; the
 loss is that the faulty script is the one that is voiced. The owner: "Brainstorm
 solutions for this", then "Test the rewrite fixes" and "build 1 and 2 together".
@@ -60265,4 +60265,4 @@ now a thrown-away one was counted nowhere.
 **Not verified:** nothing was heard. The last change of wording has not been run.
 Fourteen drafts, one evening, one reader who also wrote the code.
 
-Tests: `tests/test_script_edits_1009.py`.
+Tests: `tests/test_script_edits_1010.py`.

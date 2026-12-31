@@ -2751,7 +2751,7 @@ class Settings:
     write_for_ear: bool = field(
         default_factory=lambda: os.environ.get("WRITE_FOR_EAR", "1")
         not in ("0", "false", "False", ""))
-    # How an episode opens and lands (§1008, `frame_rules.py`): the lede a
+    # How an episode opens and lands (§1009, `frame_rules.py`): the lede a
     # promise in 30 words, the close two sentences that pay it off, shown by
     # `examples/frame/` and counted by the one contract. Laid over
     # `WRITE_FOR_EAR`, and nothing without it. **Off until the owner has
@@ -2761,7 +2761,7 @@ class Settings:
         default_factory=lambda: os.environ.get("STORY_FRAME", "0")
         not in ("0", "false", "False", ""))
     # The one rewrite of an episode written ahead sends back only the
-    # sentences it changes (§1009, `script_edits.py`), instead of the whole
+    # sentences it changes (§1010, `script_edits.py`), instead of the whole
     # script. **Off until measured** (`tools/length_eval.py --arms rewrites`).
     rewrite_edits: bool = field(
         default_factory=lambda: os.environ.get("REWRITE_EDITS", "0")

@@ -28,7 +28,7 @@ CODES = ("frame_sentences", "frame_words", "body_room", "paragraph_sentences",
          "lede_lost", "close_lost", "repeat", "long_sentence",
          "unterminated_end", "close_question", "recap", "residue")
 #: With `WRITE_FOR_EAR` on, `ear_rules.CODES` follow these (§980), and with
-#: `STORY_FRAME` on, `frame_rules.CODES` after them (§1008).
+#: `STORY_FRAME` on, `frame_rules.CODES` after them (§1009).
 
 #: A recap or a summary at the end ([speak-from-inside]); the same words
 #: `episode_quality` has always counted.
@@ -173,7 +173,7 @@ def _check(script: Script, kind: str) -> list:
     import frame_rules
 
     if frame_rules.on():
-        # How it opens and lands (§1008), counted here for the same reason.
+        # How it opens and lands (§1009), counted here for the same reason.
         found.extend(Violation(*broken) for broken in frame_rules.check(script, kind))
     return found
 
@@ -189,7 +189,7 @@ def repeats(script: Script, kind: str = "search") -> list:
     """Body and close sentences that retell the lede, the nut graf or an
     earlier sentence (§882's measure).
 
-    A close that pays off its lede (§1008) is made of the story's own words, so
+    A close that pays off its lede (§1009) is made of the story's own words, so
     it is held against one sentence at a time: saying one of them again is a
     recap, picking up the subject is not."""
     import frame_rules

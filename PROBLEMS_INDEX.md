@@ -998,5 +998,5 @@ and `limit` = Lines.
 | 59923 | 76 | 1005. A scrap of JSON was spoken: "This de{"angle." (2026-12-30) |
 | 59999 | 64 | 1006. The ad agent, phase 1: which clips an ad could open on (2026-12-30) |
 | 60063 | 35 | 1007. The voices worth adopting, looked at one by one (2026-12-30) |
-| 60098 | 81 | 1008. A lede that promises, a close that pays it off: built, off, compared once (2026-12-30) |
-| 60179 | 91 | 1009. A rewrite that sends back only what it changes: built, off, measured twice (2026-12-31) |
+| 60098 | 81 | 1009. A lede that promises, a close that pays it off: built, off, compared once (2026-12-30) |
+| 60179 | 91 | 1010. A rewrite that sends back only what it changes: built, off, measured twice (2026-12-31) |

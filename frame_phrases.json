@@ -1,5 +1,5 @@
 {
- "_doc": "Phrases a lede or a close may not hold (PROBLEMS.md §1008, docs/EPISODE_STRUCTURE_PLAN.md), read by frame_rules.py: said to the writer and checked from this one list. `lede` and `close` ask for a rewrite ahead of the tap; `anywhere` is only counted. Matched as whole words, any case.",
+ "_doc": "Phrases a lede or a close may not hold (PROBLEMS.md §1009, docs/EPISODE_STRUCTURE_PLAN.md), read by frame_rules.py: said to the writer and checked from this one list. `lede` and `close` ask for a rewrite ahead of the tap; `anywhere` is only counted. Matched as whole words, any case.",
  "lede": ["welcome back", "welcome to", "hey there", "today we're talking about", "in today's episode", "in this brief", "let's dive in", "let's take a look", "have you ever wondered", "in a world where", "buckle up", "picture this", "great question"],
  "lede_first_word": ["so"],
  "close": ["only time will tell", "time will tell", "it remains to be seen", "we'll have to wait and see", "stay tuned", "that's all for now", "thanks for listening", "until next time", "in conclusion", "in summary", "the bottom line", "ultimately", "at the end of the day", "one thing is for sure", "one thing is clear", "the future looks bright"],

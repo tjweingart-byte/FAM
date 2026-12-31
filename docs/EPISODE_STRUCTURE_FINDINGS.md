@@ -10,7 +10,7 @@ production: ten questions, asked three times, written by the production writer
 without Shakespeare or Mclovin. Nothing was listened to.
 
 > Steps 1 to 3 of section 7 were built the same day, behind `STORY_FRAME` (off), and
-> compared on ten questions: PROBLEMS.md §1008.
+> compared on ten questions: PROBLEMS.md §1009.
 
 ## 1. The short version
 

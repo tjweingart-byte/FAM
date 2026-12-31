@@ -1,4 +1,4 @@
-"""§1008 (`docs/EPISODE_STRUCTURE_PLAN.md`): how an episode opens and lands -
+"""§1009 (`docs/EPISODE_STRUCTURE_PLAN.md`): how an episode opens and lands -
 built, off, counted by the one contract, compared before it is adopted."""
 from __future__ import annotations
 

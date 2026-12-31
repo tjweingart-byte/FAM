@@ -1,9 +1,9 @@
-"""A rewrite that sends back only what it changes (PROBLEMS.md §1009).
+"""A rewrite that sends back only what it changes (PROBLEMS.md §1010).
 
 An episode written ahead of the tap gets one rewrite when it breaks the one
 contract (`ScriptGenerator._settle_structure`). Asked for the whole script
 again, the writer often spent all its room thinking and the paid answer was
-thrown away: six of 13 in §1008's run, five of them before a word was written.
+thrown away: six of 13 in §1009's run, five of them before a word was written.
 It was also asked for two things at once: a new short fact in every part, and
 to cut, add nothing and keep every other sentence word for word.
 
@@ -232,7 +232,7 @@ def _half(sentence: str) -> bool:
 def _miscounts(old: str, new: str) -> str:
     """The word whose figure went while it stayed, or "": "55 missiles and
     nearly 350 drones" became "55 missiles and drones", which is not true
-    (§1009, both tries)."""
+    (§1010, both tries)."""
     left = _figures(new)
     for figure, word in _COUNTED.findall(old):
         if figure.replace(",", "") not in left and re.search(
