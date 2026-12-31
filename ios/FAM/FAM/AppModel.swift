@@ -92,8 +92,8 @@ final class AppModel: ObservableObject {
     @Published var exploreFromDaily = false
     /// searchFAM was opened by dailyFAM's bar (§1039), or by the mic on it:
     /// what it does as it shows (`SearchView.takeAsked`).
-    var searchAsked: SearchAsked?
-    enum SearchAsked { case caret, voice }
+    var searchArrival: SearchArrival?
+    enum SearchArrival { case caret, voice }
     // In the class, not its extension (§754): Swift keeps no stored
     // property in an extension, and Main's iOS build failed on it there.
     /// The public mix a shared `/m/` link opened (§747): its page ends in

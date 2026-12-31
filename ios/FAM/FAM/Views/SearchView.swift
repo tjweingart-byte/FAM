@@ -188,8 +188,8 @@ struct SearchView: View {
     /// listening - or the box, with words or a file already in it, when this
     /// page has no mic either (§643).
     private func takeAsked() {
-        guard tab == .search, let asked = model.searchAsked else { return }
-        model.searchAsked = nil
+        guard tab == .search, let asked = model.searchArrival else { return }
+        model.searchArrival = nil
         if asked == .voice && !goShown {
             openVoice()
             return

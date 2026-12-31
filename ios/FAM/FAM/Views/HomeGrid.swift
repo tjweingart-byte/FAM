@@ -492,14 +492,14 @@ extension AppModel {
 
     /// The search bar tapped (§1039, `openHomeSearch`).
     func openHomeSearch() {
-        searchAsked = .caret
+        searchArrival = .caret
         tabRequest = .search
     }
 
     /// Its mic (`openHomeVoice`): as "hey FAM" does, searchFAM first, so the
     /// voice sheet's X goes back to searchFAM.
     func openHomeVoice() {
-        searchAsked = .voice
+        searchArrival = .voice
         tabRequest = .search
     }
 }
