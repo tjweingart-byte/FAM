@@ -2519,6 +2519,7 @@ def build_structure_note(brief: Brief, kind: str = "search") -> str:
     shape = structure_for(brief.structure, brief)
     if not shape:
         return ""
+    import beat_rules
     import frame_rules
 
     note = (
@@ -2527,7 +2528,7 @@ def build_structure_note(brief: Brief, kind: str = "search") -> str:
         "boxes. Drop any part you have nothing real for and spend the time on "
         "the parts you do - a beat filled with something invented to occupy it "
         "is the worst thing in the episode.\n"
-    ) + frame_rules.shape_note(brief.structure, kind)
+    ) + frame_rules.shape_note(brief.structure, kind) + beat_rules.shape_note(brief, kind)
     # The one beat that cannot simply be dropped, because dropping it leaves
     # the shape with nothing in it - which is why "drop what you have nothing
     # for" was not enough on its own, and why the alternative has to be named

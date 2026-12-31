@@ -1,0 +1,39 @@
+{
+ "_doc": "The body in beats (PROBLEMS.md §1036, docs/BODY_STORYTELLING_PLAN.md 4.6). `limits` are the thresholds: beats is the least and the most in a body; average_words is an episode's most words a sentence with the body loosened; unlinked_run is how many joins running with no link make a list; same_shape_run is how many sentences running may not open as a name and 'is' or 'has'; extra_switches is how often more than once a beat the subject may change. `vague` stands where a figure or a date should; `meta` talks about the episode, which tense does. Phrases are matched whole and lower-case. Read once, by beat_rules.py.",
+ "limits": {
+  "beats": [
+   2,
+   3
+  ],
+  "average_words": 17,
+  "unlinked_run": 3,
+  "same_shape_run": 3,
+  "extra_switches": 1
+ },
+ "vague": [
+  "a long stretch",
+  "a number of",
+  "in recent weeks",
+  "in recent months",
+  "in recent times",
+  "for some time",
+  "quite some time",
+  "a fair amount",
+  "a good deal of",
+  "various"
+ ],
+ "meta": [
+  "has not been played yet",
+  "hasn't been played yet",
+  "has not happened yet",
+  "hasn't happened yet",
+  "in this episode",
+  "this episode",
+  "as we speak",
+  "at the time of recording",
+  "let's look at",
+  "let's turn to",
+  "as mentioned",
+  "as we said"
+ ]
+}

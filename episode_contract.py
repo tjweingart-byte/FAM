@@ -169,7 +169,7 @@ def _check(script: Script, kind: str) -> list:
     if ear_rules.on():
         # Rhythm, figures and marks for the voice (§980), counted here so
         # every surface counts them the same way.
-        found.extend(Violation(*broken) for broken in ear_rules.check(script))
+        found.extend(Violation(*broken) for broken in ear_rules.check(script, kind))
     import frame_rules
 
     if frame_rules.on():
