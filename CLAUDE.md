@@ -164,7 +164,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 
 ## Open problems (`open-problems.md`)
 
-- **Voice**: Mistral reads to all (§1010, §1014), Chatterbox its spare, or a
+- **Voice**: Mistral reads to all (§1010), no spare (§1015), or a
   placeholder **tone** plays and all say so. The owner hears it (§635, §678); a recorded
   listening test is still owed (`verify_voice.py`). Hard names are
   respelled: EI's brief, the writer's `<<SAY:>>` lines,

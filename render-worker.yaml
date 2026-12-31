@@ -394,16 +394,6 @@ services:
           type: web
           name: FAM
           envVarKey: RETRIEVER
-      - key: RUNPOD_API_KEY
-        fromService:
-          type: web
-          name: FAM
-          envVarKey: RUNPOD_API_KEY
-      - key: RUNPOD_ENDPOINT_ID
-        fromService:
-          type: web
-          name: FAM
-          envVarKey: RUNPOD_ENDPOINT_ID
       - key: SMTP_HOST
         fromService:
           type: web

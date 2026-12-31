@@ -262,7 +262,9 @@ async def _ask(text: str, voice_id: str) -> bytes:
                 429: "too much at once"}.get(answer.status_code, "an error on its side"
                                              if answer.status_code >= 500 else "it refused the request")
         error = MistralError(f"Mistral answered {answer.status_code}: {said}")
-        error.again = answer.status_code == 429 or answer.status_code >= 500
+        # 403 too: one came on a key that worked before and after it (§1014), and
+        # with no voice behind this one a listener's episode would stop on it.
+        error.again = answer.status_code in (403, 429) or answer.status_code >= 500
         error.gone = answer.status_code == 404
         raise error
     return _samples(answer)
@@ -618,5 +620,6 @@ def status() -> dict:
         report["listeners"] = {
             "on": ok, "why": "" if ok else reason, "voices": cast(),
             "unknown_voices": unknown_voices(), "spare": bool(spare()[0]),
+            "spare_wanted": settings.voice_backend != "none",
             "private": bool(settings.mistral_private), "ceiling": ceiling(), **_SINCE}
     return report

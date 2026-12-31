@@ -376,7 +376,7 @@
       if (!l.notice) bad.push("Listeners were not told first. The notice is showing now; set MISTRAL_NOTICE=1 to keep it.");
       if (l.unknown_voices.length) bad.push("Mistral has no voice called " + l.unknown_voices.join(", ") + ". Check MISTRAL_VOICES.");
       if (l.worker_differs) bad.push("fam-worker still makes episodes in the old voice. Give it the same Mistral settings.");
-      if (!l.spare) bad.push("There is no backup voice: if Mistral fails, an episode stops.");
+      if (!l.spare && l.spare_wanted) bad.push("There is no backup voice: if Mistral fails, an episode stops.");
       if (!l.spare && !l.private) bad.push("Private searches and attached files are refused, because Mistral is not sent them and FAM's own voice is gone.");
       rows = [["Spent today", "$" + l.spent_today.toFixed(2) + " of $" + l.ceiling.toFixed(2)],
               ["Made before anyone asks", l.ahead],
