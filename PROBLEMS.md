@@ -61451,5 +61451,11 @@ because `.motion-face` was already a class of the small faces', scaled from a co
 simulator here. The owner's phone very likely has Reduce Motion on (§1036), and with it on this does
 not show. §1036's own iPhone build did not run: GitHub had no Mac free for it in half an hour.
 
+**A test failure on GitHub that was nobody's change.** §1036's run failed four tests of
+`team_backfill` with "module 'refile_old' has no attribute 'current_node'". Eight files in `tools/`
+share a name with an app module, sixteen test files put `tools/` first on the import path, and a new
+test file had changed which tests ran together. All sixteen now add it last, and
+`tests/test_tools_never_first.py` refuses the next one.
+
 Tests: `tests/test_face_travels_1037.py`, and "A face travels to its profile and home" in
 `tools/smoke_preview.py`.

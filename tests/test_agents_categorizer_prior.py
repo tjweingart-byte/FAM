@@ -178,7 +178,7 @@ def test_the_trending_edition_hands_nando_its_storys_category():
 
 # ------------------------------------------------------------------ the measurement
 def test_taps_with_context_place_better_than_today_and_never_wrong():
-    sys.path.insert(0, str(ROOT / "tools"))
+    sys.path.append(str(ROOT / "tools"))
     import nando_eval
 
     result = nando_eval.run_context()

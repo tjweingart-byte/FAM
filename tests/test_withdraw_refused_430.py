@@ -12,7 +12,7 @@ import pytest
 
 import history_archive as ha
 
-sys.path.insert(0, "tools")
+sys.path.append("tools")
 import withdraw_refused as wr  # noqa: E402
 
 NOW = datetime(2026, 11, 3, 12, tzinfo=timezone.utc)

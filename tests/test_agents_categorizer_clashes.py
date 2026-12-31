@@ -187,7 +187,7 @@ def test_the_audit_counts_unsure_filings_and_undecided_names(tree):
 
 # ------------------------------------------------------------------ the measurement
 def test_the_held_out_clashes_place_better_than_today_and_never_wrong():
-    sys.path.insert(0, str(ROOT / "tools"))
+    sys.path.append(str(ROOT / "tools"))
     import nando_eval
 
     result = nando_eval.run_held_out()
