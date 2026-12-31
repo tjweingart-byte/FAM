@@ -301,11 +301,12 @@ def test_an_idle_poll_does_not_read_the_follow_graph():
                      r"SOCIAL\.followers\(user\)\)\s+if arrived else \{\}\)", poll)
 
 
-def test_the_faces_row_reads_the_counts_not_the_inbox():
+def test_the_faces_row_reads_no_messages():
     import app as appmod
 
     row = inspect.getsource(appmod._circle_row)
-    assert "MESSAGES.inbox(" not in row and "MESSAGES.unread_by_thread(user)" in row
+    # A message is not a story, so the row has no reason to ask (§1036).
+    assert "MESSAGES." not in row
     assert row.count("SOCIAL.friends(user)") == 1
 
 

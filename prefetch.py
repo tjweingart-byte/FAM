@@ -533,7 +533,7 @@ class Prefetcher:
         self.generator = generator
         self.cache = cache
         self.briefs = briefs if briefs is not None else BriefStore()
-        #: Questions whose answer is a result, until when (§1037).
+        #: Questions whose answer is a result, until when (§1039).
         self._results: dict = {}
         self.budget = budget if budget is not None else Budget(
             max_episodes=settings.prefetch_daily_episodes,
@@ -769,7 +769,7 @@ class Prefetcher:
             return "cached"
 
         # Known to turn on a result, and its brief still current: nothing here
-        # would be written, bought or worth counting again (§1037).
+        # would be written, bought or worth counting again (§1039).
         if level == "script" and self._known_result(candidate):
             self.ledger.skipped_already_cached += 1
             return "cached"
@@ -788,7 +788,7 @@ class Prefetcher:
         kept = plan.brief is not None and not getattr(plan.brief, "degraded", True)
         stopped = bool(getattr(plan.brief, "stopped", False))
         if stopped:
-            kept = False        # half a brief is never a tap's (§1037)
+            kept = False        # half a brief is never a tap's (§1039)
         elif plan.brief is not None:
             self.briefs.put(candidate.query, candidate.minutes, plan.brief,
                             source=candidate.source)
@@ -1224,7 +1224,7 @@ def warm_brief(query: str, minutes: int, context: str = "",
 
     `listener` is False when prefetch itself or an edition is asking. It gets
     the brief and is never counted: a rate that counted it read 43% in a day
-    when no listener had used one (§1037).
+    when no listener had used one (§1039).
 
     Module-level so `script_generator` can ask without importing a prefetcher
     or knowing whether one exists - prefetching is an optimisation, and the

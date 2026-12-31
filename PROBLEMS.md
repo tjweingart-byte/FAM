@@ -61373,7 +61373,105 @@ column stays: it holds what was spent, and the Google Sheet reads it by position
 Tests: `tests/test_usage_monitors_483.py`, `tests/test_gpu_busy_783.py`,
 `tests/test_admin_keith_494.py` (in a browser).
 
-## 1036. What an episode costs, Phase 0 (2026-12-31)
+## 1036. A gold ring with no story behind it (2026-12-31)
+
+The owner, with a screen recording: "there is a bug that pops up every once in a while that shows
+that someone has something on their story when they actually don't." In it a friend's face wears
+the gold ring, a tap opens their profile, and Messages has one unread.
+
+`/api/circle`'s `fresh` was true for a story **or an unread message from them**, and both apps drew
+`fresh` as the story ring. That was the meaning before §297 made the ring a story's. A tap asks
+whether there are stories, found none, and opened the profile. It came and went with unread
+messages, which is why it looked random.
+
+| Where a ring could be wrong | Now |
+|---|---|
+| The faces row, on an unread message | `fresh` is true only with a story in `stories`. The message is the Messages tab's badge |
+| The faces row drawn from the copy the phone keeps, or left open past the 24 hours | Both apps drop a story older than 24 hours before drawing (`dropOldStories`, `CirclePage.current`) |
+| The ring on a friend's profile: any vibe under **two days** old, taken off the story or not, and never a note | `/api/person` says `story`, by the row's own test |
+
+**Installed iPhone apps are put right by the server** for the first row, the one reported: they draw
+the ring from `fresh`. The other two need a new build. The row no longer reads unread counts or
+the latest vibe's time, two reads fewer; `latest_echo_at` had no other reader and is gone.
+
+`test_an_unread_message_lights_the_senders_ring` asserted the bug and now asserts the opposite.
+
+**What the recording also shows:** no movement at all. The profile arrives in one frame, goes back
+in one frame, and the face does not squeeze under the finger, checked at 60 frames a second. The app
+has all three (`PushedScreen` 340 ms in and 260 ms out, `PressedLabel`), and all three switch off
+together only under iOS's Reduce Motion, so that setting is very likely on on that phone. The
+picture also falls back to initials for about 0.4 s, because `Face` asks for it again on the
+profile (`AsyncImage`). Neither is changed here: five ways to open a profile from a face were drawn
+for the owner to pick from first (deck: https://claude.ai/artifact/SVds1vudR7sq3ifMQ7GG9N). Whichever
+is picked, the picture has to be carried across, or it shows initials on the way.
+
+**Not verified:** the Swift was written without a compiler; `ios.yml` is the first compile. That
+the recorded ring was an unread message is read from the recording (the badge, and no other cause
+fits a profile with no recent vibe), not from production's data.
+
+Tests: `tests/test_story_ring_1036.py`.
+
+## 1037. A face travels to its profile (2026-12-31)
+
+"Build option A": the first of the five ways drawn for the owner (§1036's deck). Tap a face and that
+same picture lifts off its row, glides and grows into its place at the top of their profile; Back
+sends it home. In both apps.
+
+| | Out | Back |
+|---|---|---|
+| The picture | 360 ms, 60 to 92 points, 10% off the page and over a shadow at its middle | 270 ms, into its slot |
+| The page | fades in behind over 220 ms, live from its first frame | fades out over 165 ms, already closed |
+| Its parts | rise 14 points one after another, all in by 430 ms | go with the page |
+
+**How it stays inside `motion`:** the profile is opened, or closed, at once with no movement of its
+own, and what moves is a copy that takes no touches. Turned back half way it goes on from where it
+is. With reduced motion there is none of it.
+
+- **Web** (`Motion.faceFrom`, `faceHome`, `faceRise`): anywhere on a page one face is inside what was
+  pressed. `showScreen` takes a third argument that fills the screen before it moves, because a
+  flight has to know where it lands.
+- **iPhone** (`FaceFlight.swift`): drawn in a window over the app, so it is the same over a cover
+  (from dailyFAM) and on a stack (from Messages). Every `Face` in a button says where it is through
+  `PressSlot`, so every row that opens a profile has it with no code of its own.
+- **Initials on the way are gone, movement or not.** On the iPhone `AsyncImage` asked for the picture
+  again on the profile; faces are now kept in memory once loaded (`FacePictures`). On the web a
+  profile opened by handle alone drew "@handle" and initials until the server answered; it is drawn
+  with what the row was showing.
+
+**What uses the ordinary slide:** a face in a sheet (a group's members, a playlist's people, the
+friends who listened) or a story, because what was pressed has gone by the time the profile opens; a
+face scrolled out of sight on the way back; and a drag from the left edge, which goes back under the
+finger as before. A face with a ring still opens its story first.
+
+**Two things that went wrong while building it:** Back fell through to the ordinary slide because the
+leaving page was already hidden when its picture was measured, and the copy landed up and to the left
+because `.motion-face` was already a class of the small faces', scaled from a corner.
+
+**An outside review before the pull request** found four faults, all fixed here. Back on the iPhone
+flew to where the face had been, though the row had gone (unfriended from the profile) or had moved:
+it looks again once the page is closed, and with no face there the page only fades. In both apps a
+second person tapped while the first was flying home started from the first one's place. On the web
+the people drawn as rows outlived a log-out, and a person whose handle is `constructor` was titled
+"Object" until the server answered. The browser check now holds where the picture lands, a flight
+turned back half way, and a second person mid-flight.
+
+**Seen and left:** on the web, a profile opened from another profile, then Back, still shows the
+second person: `goBack` never redraws the first. Main does the same.
+
+**Not verified:** the iPhone's half has been compiled at most (`ios.yml`), never watched moving: no
+simulator here. The owner's phone very likely has Reduce Motion on (§1036), and with it on this does
+not show. §1036's own iPhone build did not run: GitHub had no Mac free for it in half an hour.
+
+**A test failure on GitHub that was nobody's change.** §1036's run failed four tests of
+`team_backfill` with "module 'refile_old' has no attribute 'current_node'". Eight files in `tools/`
+share a name with an app module, sixteen test files put `tools/` first on the import path, and a new
+test file had changed which tests ran together. All sixteen now add it last, and
+`tests/test_tools_never_first.py` refuses the next one.
+
+Tests: `tests/test_face_travels_1037.py`, and "A face travels to its profile and home" in
+`tools/smoke_preview.py`.
+
+## 1038. What an episode costs, Phase 0 (2026-12-31)
 
 The owner sent a plan for Claude's cost per episode, now `docs/EPISODE_COST_PLAN.md`. Its Phase 0 is
 read-only: confirm the findings, measure what can be measured, stop. The findings are the plan's
@@ -61405,10 +61503,10 @@ it is two on each service. `fam-worker` raises the alerts and `render-worker.yam
 set on `fam` alone the alerts would stand. They are typed on the worker and not added to that file: a
 key it names that `fam` lacks fails the Blueprint. Not confirmed in force from here.
 
-## 1037. What an episode costs, kept from drifting up (2026-12-31)
+## 1039. What an episode costs, kept from drifting up (2026-12-31)
 
 **The owner:** "I set them on render, but want to implement ways to prevent them from drifting up
-further. Please look into ways to lower the cost." Built from §1036's findings, ahead of the plan's
+further. Please look into ways to lower the cost." Built from §1038's findings, ahead of the plan's
 phases, and limited to what changes nothing an episode is written from.
 
 **Saved.** Trending and Start here never write a story whose answer is a result, and the brief's first
@@ -61423,7 +61521,7 @@ ships off: `PREFETCH_RESULT_BRIEFS=0`. Either way a question found to be a resul
 the brief's hour and not warmed again each cycle.
 
 **The hit rate.** A brief found by prefetch itself or by an edition is no longer counted as taken
-(§1036). Production read 9 of 21 at 20:19 UTC, every one of them prefetch's own.
+(§1038). Production read 9 of 21 at 20:19 UTC, every one of them prefetch's own.
 
 **Drift.** The plan's alert waits for 1.5x a fixed figure, so after the reset a climb is quiet until
 3.45¢. `cost_watch.trend` compares the last 7 whole days with the 7 before; at `IT_COST_RISE` (1.2)
@@ -61434,13 +61532,13 @@ grew too. Neither caps anything (decided item 21).
 **No call unnoticed.** Four planners reached one episode a month apart and were never in one table.
 CI now fails when a call to Claude has no row in Appendix A of `docs/EPISODE_COST_PLAN.md`.
 
-**Tests.** `tests/test_episode_cost_1037.py`.
+**Tests.** `tests/test_episode_cost_1039.py`.
 
 **Not verified.** The savings are estimates: about $0.03 to 0.07 a day for the editions and $0.13 to
 0.18 for prefetch, of about $1.39. That Start here's seven unwritten questions stop for this reason is
 inferred from their wording. Nothing here has run in production.
 
-## 1038. The editions' briefs at half price (2026-12-31)
+## 1040. The editions' briefs at half price (2026-12-31)
 
 **The owner**, told that listeners would hear no difference and that an edition could be later:
 "Build with the limit", the limit being 15 minutes. The length planner and Shakespeare stay.
@@ -61469,7 +61567,7 @@ a test. Searches, taps, prefetch and push stories are never batched here.
 **What it saves is less than the owner was told**: ~$0.05 a day was half of the brief's price and
 left the cache out. It is at most ~$0.04 a day, and ~$0.01 with no hits.
 
-**Tests.** `tests/test_brief_batch_1038.py`. They caught a missing import that would have failed every
+**Tests.** `tests/test_brief_batch_1040.py`. They caught a missing import that would have failed every
 brief in the app.
 
 **An outside review** (the owner: "double check all changes with an outside agent") read the finished

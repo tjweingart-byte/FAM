@@ -51,6 +51,9 @@ struct PersonOpen: Hashable {
     /// Where the profile was opened from, for its Follow (§669): "" is
     /// "profile"; a `/@handle` link is "profile_link".
     var via: String = ""
+    /// The face it was opened from is travelling to it (`FaceFlight`): which
+    /// flight, 0 for none.
+    var flight: Int = 0
 }
 
 /// A social screen shown over another tab, with its own stack.
@@ -198,7 +201,15 @@ final class SocialModel: ObservableObject {
 
     /// Open a social screen where the listener is: pushed on the stack on
     /// screen, else over the current tab with a stack of its own.
-    func open(_ route: SocialRoute) {
+    func open(_ asked: SocialRoute) {
+        var route = asked
+        var still = Transaction()
+        if case .person(var person) = asked {
+            person.flight = FaceFlight.shared.leave(for: person, picture: api.picture(person.avatar))
+            route = .person(person)
+            // Their picture is what moves (§1037): the page is just there.
+            still.disablesAnimations = person.flight != 0
+        }
         // A conversation already open is gone back to, never stacked again
         // (the owner's 11.12 notes: each tap on a message's banner pushed
         // the same chat once more, so the back arrow led into it again
@@ -217,11 +228,12 @@ final class SocialModel: ObservableObject {
             }
         }
         if cover != nil {
-            coverPath.append(route)
+            withTransaction(still) { coverPath.append(route) }
         } else if onMessagesTab {
-            messagesPath.append(route)
+            withTransaction(still) { messagesPath.append(route) }
         } else {
             coverPath = []
+            if still.disablesAnimations { ScreenStill.next() }
             cover = SocialCover(root: route)
         }
     }
@@ -255,6 +267,8 @@ final class SocialModel: ObservableObject {
     func openAfterClose(_ route: SocialRoute) {
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 600_000_000)
+            // What was pressed went with the sheet or the story.
+            FaceFlight.shared.forget()
             self?.open(route)
         }
     }
@@ -286,12 +300,20 @@ final class SocialModel: ObservableObject {
         }
     }
 
-    /// Back from whichever social screen is on top.
-    func back() {
+    /// Back from whichever social screen is on top. `still`: with no
+    /// movement of its own, a face on its way home over it (§1037).
+    func back(still: Bool = false) {
+        var how = Transaction()
+        how.disablesAnimations = still
         if cover != nil {
-            if coverPath.isEmpty { cover = nil } else { coverPath.removeLast() }
+            if coverPath.isEmpty {
+                if still { ScreenStill.next() }
+                cover = nil
+            } else {
+                withTransaction(how) { _ = coverPath.removeLast() }
+            }
         } else if !messagesPath.isEmpty {
-            messagesPath.removeLast()
+            withTransaction(how) { _ = messagesPath.removeLast() }
         }
     }
 

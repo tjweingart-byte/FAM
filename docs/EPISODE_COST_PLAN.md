@@ -4,7 +4,7 @@ Implementation plan for Claude Code
 
 **Version:** 1.5, 2026-12-31
 **Owner:** Brady
-**Status:** Phase 0 is done as far as this repository and the public health page allow; section 11 lists what still needs Brady's screenshots. Ahead of the phases, at Brady's request the same day, the savings and guards in 11.8 were built (§1037); they reach production with the next deploy.
+**Status:** Phase 0 is done as far as this repository and the public health page allow; section 11 lists what still needs Brady's screenshots. Ahead of the phases, at Brady's request the same day, the savings and guards in 11.8 were built (§1039); they reach production with the next deploy.
 **Written against:** `tjweingart-byte/FAM`, branch `Main`, commit `6859631` (merge of PR #611, 2026-12-31). Line numbers below are from that commit and will drift; function names are the stable reference.
 
 ---
@@ -403,11 +403,11 @@ Notes for the research step:
 
 ## 10. Appendix A: every Claude call, and what it costs
 
-One row for every place FAM asks Claude for something. `tests/test_episode_cost_1037.py` reads this table: a call added to the code without a row here fails CI. **When you add one, say what it costs an episode or a day.** Costs are section 11.2's; "not known" waits for Phase 1's per-step record. Rows below `The Go Deeper fill` are not part of writing one episode.
+One row for every place FAM asks Claude for something. `tests/test_episode_cost_1039.py` reads this table: a call added to the code without a row here fails CI. **When you add one, say what it costs an episode or a day.** Costs are section 11.2's; "not known" waits for Phase 1's per-step record. Rows below `The Go Deeper fill` are not part of writing one episode.
 
 | Row | Spend source on `/admin` | Where | Model and effort (default) | Runs | Batched | Costs |
 |---|---|---|---|---|---|---|
-| The brief | the episode's own (`episodes`, `prefetch`, `edition:*`) | `episode_intelligence._ask`: `understand`, `search`, `frame`, `outline` | `EI_MODEL` (Haiku 5.5), medium | Every brief, 4 calls; a hedge after 6 s on search. **1 call** for a Trending or Start here story that will not be written (§1037) | The mixes' edition, Trending and Start here (§1038), through `claude_batch.Lane` | 0.32 to 0.37¢ with C3P0 |
+| The brief | the episode's own (`episodes`, `prefetch`, `edition:*`) | `episode_intelligence._ask`: `understand`, `search`, `frame`, `outline` | `EI_MODEL` (Haiku 5.5), medium | Every brief, 4 calls; a hedge after 6 s on search. **1 call** for a Trending or Start here story that will not be written (§1039) | The mixes' edition, Trending and Start here (§1040), through `claude_batch.Lane` | 0.32 to 0.37¢ with C3P0 |
 | C3P0 | `agent:contextualizer` | `agents/contextualizer.search_half`, in place of the brief's search part | Haiku 5.5, `EI_AHEAD_EFFORT` medium ahead | Every whole brief while he is on | With the brief | ~0.12 to 0.14¢, inside the brief's |
 | Nando | `agent:categorizer` | `agents/categorizer.ask_tie` | Haiku 5.5 | When nothing solid files the request | No | Not known |
 | Shakespeare | `agent:editor` | `agents/editor.outline` | Haiku 5.5, high ahead, low on search | Editions and write-ahead, half of them while `EDITOR_TRIAL` is on; search with `EDITOR_TANDEM`; never prefetch | No | 0.40¢ |
@@ -558,7 +558,7 @@ Held as written: section 2, F4, F5, F7.2 to F7.5, and F8 for the semantic key.
 
 **On D1:** Phase 0 recommended waiting for the by-day table. Brady decided to reset now (section 9). The table is still worth reading: a rise in progress would now stay quiet until 3.45¢.
 
-### 11.8 Built the same day (§1037)
+### 11.8 Built the same day (§1039)
 
 Brady: "want to implement ways to prevent them from drifting up further. Please look into ways to lower the cost." These change nothing an episode is written from.
 
@@ -576,9 +576,9 @@ Brady: "want to implement ways to prevent them from drifting up further. Please 
 
 **What is left.** One planner instead of three is off the table: Brady keeps the length planner and Shakespeare (D4). While `EDITOR_TRIAL` is on, Shakespeare still sits out about half of the stories he could plan.
 
-### 11.9 The editions' briefs at half price (§1038)
+### 11.9 The editions' briefs at half price (§1040)
 
-Phase 3 item 1, on Brady's yes ("Build with the limit", 2026-12-31). The mixes' edition, Trending and Start here send the brief's calls in a batch; the requests are the ones sent live, held by a test. One cap of 15 minutes for the whole edition (`EDITION_BRIEF_WAIT_SECONDS=900`), cancelling included; past it the rest are asked live. `EDITION_BATCH_BRIEFS=0` puts it back. An outside review found five faults before it merged, all fixed (§1038).
+Phase 3 item 1, on Brady's yes ("Build with the limit", 2026-12-31). The mixes' edition, Trending and Start here send the brief's calls in a batch; the requests are the ones sent live, held by a test. One cap of 15 minutes for the whole edition (`EDITION_BRIEF_WAIT_SECONDS=900`), cancelling included; past it the rest are asked live. `EDITION_BATCH_BRIEFS=0` puts it back. An outside review found five faults before it merged, all fixed (§1040).
 
 **It saves less than the ~$0.05 a day first said: at most ~$0.04, and as little as ~$0.01 if the cache misses.** A brief is ~0.29¢ live with its instructions cached. Half of that is ~0.15¢, but the instructions (~2,300 tokens a call, ~6,000 for C3P0) cost twenty times as much to write to the cache as to read, and Anthropic promises cache hits in a batch only as best effort (30 to 98% typically). So the first call of each kind goes live to warm the cache, and the edition's record says how many of the batched calls read it: `daily_edition.current.report.briefs.read_cached` in `/api/health`. **Below about half, switch it off.**
 

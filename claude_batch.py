@@ -177,7 +177,7 @@ async def _call(alive: Alive) -> None:
         log.warning("claude batch: heartbeat failed (%s)", exc)
 
 
-# ------------------------------------------------------------------ the briefs (§1038)
+# ------------------------------------------------------------------ the briefs (§1040)
 #: A batch goes out once no new request has come for this long, or this long
 #: after the first one waiting, whichever is sooner: an edition's briefs all
 #: start together, so the first is what usually sends it.

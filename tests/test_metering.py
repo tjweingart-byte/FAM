@@ -369,7 +369,7 @@ def test_episode_length_by_surface_asked_and_voiced(store):
 
 
 def test_the_usage_report_prints_episode_length(store):
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+    sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
     import usage_report
 
     u = usage()

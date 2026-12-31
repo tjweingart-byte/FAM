@@ -1026,6 +1026,8 @@ and `limit` = Lines.
 | 61290 | 47 | 1033. The episodes kept before the team checks (2026-12-31) |
 | 61337 | 11 | 1034. The iPhone app's one compiler warning (2026-12-31) |
 | 61348 | 28 | 1035. RunPod is off the admin page (2026-12-31) |
-| 61376 | 32 | 1036. What an episode costs, Phase 0 (2026-12-31) |
-| 61408 | 35 | 1037. What an episode costs, kept from drifting up (2026-12-31) |
-| 61443 | 56 | 1038. The editions' briefs at half price (2026-12-31) |
+| 61376 | 38 | 1036. A gold ring with no story behind it (2026-12-31) |
+| 61414 | 60 | 1037. A face travels to its profile (2026-12-31) |
+| 61474 | 32 | 1038. What an episode costs, Phase 0 (2026-12-31) |
+| 61506 | 35 | 1039. What an episode costs, kept from drifting up (2026-12-31) |
+| 61541 | 56 | 1040. The editions' briefs at half price (2026-12-31) |

@@ -243,7 +243,7 @@ RISE_DOLLARS = 1.1
 
 def trend(now: Optional[float] = None) -> dict:
     """Claude per episode, the last 7 whole days against the 7 before, and
-    which sources grew (§1037). Never raises.
+    which sources grew (§1039). Never raises.
 
     The plan's alert waits for 1.5x a fixed figure, so a slow climb is quiet
     for a long time. `rising` needs the cents up and the dollars a day up a tenth:
@@ -367,7 +367,7 @@ def report(now: Optional[float] = None) -> dict:
 
 def findings(now: Optional[float] = None) -> list:
     """An urgent incident for each figure well above its plan, and a warning
-    for a slow rise below it (§1037)."""
+    for a slow rise below it (§1039)."""
     import incidents as INC
 
     out = []

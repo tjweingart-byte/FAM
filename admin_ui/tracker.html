@@ -1792,7 +1792,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       Number(c.episodes || 0).toLocaleString() + ' episodes written in ' + c.days + ' days. ' + esc(c.note || "") + '</p>' +
       costTrendHtml(c.trend) + costByDayHtml(c.by_day);
   }
-  // This week against the one before, and what grew (§1037).
+  // This week against the one before, and what grew (§1039).
   function costTrendHtml(t) {
     if (!t || !t.week || !t.before) return "";
     function cents(w) { return w.cents_per_episode == null ? 'too few episodes' : w.cents_per_episode.toFixed(2) + '¢'; }

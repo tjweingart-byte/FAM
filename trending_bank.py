@@ -100,7 +100,7 @@ STALE_CLAIM_SECONDS = 20 * 60
 EPISODE_GRACE_SECONDS = 3600
 #: How long the "Start here" write-ahead's batch is waited for (§654): a
 #: third of the grace, so a batch that does not end leaves the live fallback
-#: at least twenty-five minutes (its briefs may have waited fifteen, §1038) before last slot's episodes expire and the cards lose their
+#: at least twenty-five minutes (its briefs may have waited fifteen, §1040) before last slot's episodes expire and the cards lose their
 #: names. Never longer than `EDITION_BATCH_WAIT_SECONDS`.
 STARTUP_BATCH_WAIT_SECONDS = EPISODE_GRACE_SECONDS / 3
 #: What a build cut short by a shutdown writes, so the next boot retries at once.
@@ -934,7 +934,7 @@ async def _start(story, generator, cache, minutes: int, rewrite: bool = False,
         notes.category_prior = categorizer.Prior(story.category, "edition")
     # And its writer is the editions' own, when one is set (§269).
     notes.edition = True
-    # A result is never written here, so it is asked about first (§1037).
+    # A result is never written here, so it is asked about first (§1039).
     notes.stop_on_result = settings.edition_result_first
     notes.brief_lane = lane.seat() if lane is not None else None
     plan = await generator.understand(plan, notes)
@@ -1099,7 +1099,7 @@ def _batches(generator) -> bool:
 async def _briefed(stories: list, generator, cache, minutes: int, rewrite: bool,
                    origin: str, alive) -> dict:
     """Story id -> what `_start` gave (or raised), the briefs bought at half
-    price together (§1038). Empty where they are asked live, one by one."""
+    price together (§1040). Empty where they are asked live, one by one."""
     import claude_batch
 
     turn = asyncio.Semaphore(1)
@@ -1145,7 +1145,7 @@ async def write_batched(stories: list, generator, cache, minutes: int,
 
     results: dict = {}
     waiting: dict = {}
-    # Their briefs first, all at once and at half price (§1038): everything
+    # Their briefs first, all at once and at half price (§1040): everything
     # else is still done one story at a time.
     briefed = await _briefed(stories, generator, cache, minutes, rewrite, origin, alive)
     for story in stories:

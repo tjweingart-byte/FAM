@@ -18,7 +18,7 @@ from agents import categorizer, models
 from agents.categorizer import Prior
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.append(str(ROOT / "tools"))
 import draft_category_vocabulary as D  # noqa: E402
 
 

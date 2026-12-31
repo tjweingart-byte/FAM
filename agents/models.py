@@ -401,7 +401,7 @@ async def ask(request: AgentRequest, *, notes=None, client=None,
               lane=None) -> AgentResult:
     """Send one agent request. Never raises; anything but `ok` is a fallback.
 
-    `lane` (`claude_batch.Lane`, §1038): an edition's brief calls bought at
+    `lane` (`claude_batch.Lane`, §1040): an edition's brief calls bought at
     half price. The request passes every check first and is the same request;
     the limit is on the live call, never on the batch's wait."""
     started = time.monotonic()

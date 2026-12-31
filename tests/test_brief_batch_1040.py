@@ -1,4 +1,4 @@
-"""§1038: an edition's briefs at half price.
+"""§1040: an edition's briefs at half price.
 
 The requests are the ones asked live, so nothing an episode is written from
 changes. What is pinned is that, that the wait has one cap for the whole

@@ -1,4 +1,4 @@
-"""§1037: what an episode costs, kept from drifting up.
+"""§1039: what an episode costs, kept from drifting up.
 
 Three guards - a rise is named before the plan's alert, prefetch's hit rate
 counts listeners alone, every Claude call has a row in the cost plan - and one
@@ -291,7 +291,7 @@ def test_a_rise_is_a_warning_below_the_plan_s_alert(weeks, monkeypatch):
 #: Every place FAM asks Claude for something, and the row of the cost plan's
 #: Appendix A that prices it. **A new call fails the test below until it is
 #: listed here and there**: four planners on one episode arrived one at a
-#: time, and none was ever in the table together (§1036).
+#: time, and none was ever in the table together (§1038).
 CALLS = {
     ("episode_intelligence.py", "make"): "The brief",
     ("length_planner.py", "ask"): "The length planner",

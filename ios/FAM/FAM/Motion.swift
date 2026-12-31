@@ -71,6 +71,10 @@ enum Motion {
         static let rowOut = 0.18, undoIn = 0.22
         static let follow = 0.26
         static let photoDevelop = 0.32
+        /// A face travels to its profile and home (§1037, `FaceFlight`).
+        static let face = 0.36, faceBack = 0.27
+        static let facePage = 0.22, facePageBack = 0.165
+        static let facePart = 0.22, facePartAt = 0.07, faceStagger = 0.035
         static let switchKnob = 0.2
         static let undoBack = 0.2
         /// A line with an action (Undo, Open) stays this long
@@ -419,6 +423,8 @@ struct PictureSpot {
 /// scroll redraws nothing. The press asks it for the one to grow from.
 final class PressSlot {
     private var spots: [UUID: PictureSpot] = [:]
+    /// The people's faces inside it, for a profile to open from (§1037).
+    var faces: [ObjectIdentifier: FaceSpot] = [:]
     /// The button's own frame, in the window.
     var frame: CGRect = .zero
 
@@ -507,6 +513,7 @@ struct PressRecording: ViewModifier {
                 guard down else { return }
                 PlayerMotion.shared.pressed(slot.best)
                 PlayerMotion.shared.pressedButton(slot.frame)
+                FaceFlight.shared.pressed(slot)
             }
     }
 }
@@ -937,6 +944,19 @@ private struct UnderPush: ViewModifier {
     }
 }
 
+/// The next screen to open or close does so with no movement of its own:
+/// a face is travelling to it, or home from it (`FaceFlight`, §1037).
+enum ScreenStill {
+    private static var until = Date.distantPast
+
+    static func next() { until = Date().addingTimeInterval(0.3) }
+
+    static func take() -> Bool {
+        defer { until = .distantPast }
+        return Date() < until
+    }
+}
+
 /// One presented screen's identity, for the `isPresented:` form.
 struct ScreenFlag: Identifiable, Equatable {
     var id: Int { 0 }
@@ -976,9 +996,22 @@ private struct ScreenCover<Item: Identifiable, Screen: View>: ViewModifier {
         still.disablesAnimations = true
         run += 1
         let mine = run
+        let stays = ScreenStill.take()
         if let item {
             state.leaving = false
-            withTransaction(still) { held = item }
+            withTransaction(still) {
+                if stays {
+                    state.curve = nil
+                    state.shown = 1
+                }
+                held = item
+            }
+        } else if stays, held != nil {
+            withTransaction(still) {
+                held = nil
+                state.curve = nil
+                state.shown = 0
+            }
         } else if held != nil, !state.leaving {
             state.leaving = true
             let wait = reduceMotion ? 0 : (vertical ? 0.22 : 0.26)

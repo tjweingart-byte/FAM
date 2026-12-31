@@ -572,7 +572,7 @@ async def search_half(query: str, minutes: int, context: str, now: str, covered:
                     exc)
         _count("call_fell_back_to_brief")
         return await fallback()
-    # With the edition's other brief calls, at half price (§1038).
+    # With the edition's other brief calls, at half price (§1040).
     lane = ei_lane(notes, ahead)
     result = await models.ask(request, notes=notes,     # never raises
                               **({"lane": lane} if lane is not None else {}))

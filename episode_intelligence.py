@@ -362,7 +362,7 @@ class Brief:
     #: answered the second question while pretending to answer the first, and
     #: every stage downstream then took a finished event as given.
     outcome_dependent: bool = False
-    #: Asked with `stop_on_result` and stopped after its first part (§1037):
+    #: Asked with `stop_on_result` and stopped after its first part (§1039):
     #: only `intent`, `subject` and the result are known. Never written from
     #: and never kept.
     stopped: bool = False
@@ -1943,7 +1943,7 @@ def _count(kind: str, path: str) -> None:
 
 
 def _lane(notes, path: str, timeout):
-    """The edition's half-price lane for this brief (§1038), or None."""
+    """The edition's half-price lane for this brief (§1040), or None."""
     return (getattr(notes, "brief_lane", None)
             if path == "ahead" and not timeout else None)
 
@@ -1975,7 +1975,7 @@ async def _ask(client, part: str, query: str, minutes: int, context: str,
         },
         "messages": [{"role": "user", "content": content}],
     }
-    # An edition's brief, bought at half price with the others' (§1038): the
+    # An edition's brief, bought at half price with the others' (§1040): the
     # same request. Asked live when asked again, and where a limit is set.
     lane = _lane(notes, path, timeout)
 
@@ -2091,7 +2091,7 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
                      stop_on_result: bool = False) -> Brief:
     """Work out what this request is, before anything is retrieved.
 
-    `stop_on_result` (§1037), ahead of the tap only: for a caller that writes
+    `stop_on_result` (§1039), ahead of the tap only: for a caller that writes
     nothing when the answer is a result. The understanding part is asked
     first, and when it says so the brief comes back `stopped`, with that part
     alone - not a brief to write from, or to keep. Otherwise the other parts
@@ -2136,7 +2136,7 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
     path = "ahead" if ahead else "search"
     timeout = brief_ceiling(ahead)
     # Where its seconds are filed: a batched brief's are the batch's wait, and
-    # would hide how fast the live ones are (§1038).
+    # would hide how fast the live ones are (§1040).
     clock = "batched" if _lane(notes, path, timeout) is not None else path
     parts = ("understand", "search") if settings.ei_split else ("whole",)
     framed_apart = len(parts) == 2 and bool(settings.ei_frame_apart)
@@ -2324,14 +2324,14 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
 def result_is_the_answer(intent, live_domain, said) -> bool:
     """Whether the question turns on a result: the model said so, or it is a
     recap, an update or a live subject other than weather (§194). One rule
-    for the gate and for the early stop (§1037), so they never disagree."""
+    for the gate and for the early stop (§1039), so they never disagree."""
     return (bool(said) or intent in ("recap", "update")
             or bool(live_domain and live_domain != "weather"))
 
 
 def _stopped(query: str, head: dict, path: str, started: float,
              clock: str) -> Brief:
-    """The brief of a question that will not be written ahead (§1037)."""
+    """The brief of a question that will not be written ahead (§1039)."""
     seconds = round(time.monotonic() - started, 3)
     _SECONDS.setdefault(clock, collections.deque(maxlen=SECONDS_KEPT)).append(seconds)
     _PART_OUTCOMES.setdefault("understand", collections.Counter())["ok"] += 1

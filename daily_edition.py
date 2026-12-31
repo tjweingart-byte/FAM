@@ -102,10 +102,10 @@ CONCURRENCY = 3
 #: price, rounded up (~$0.016 at list, halved, plus room for a longer script).
 BATCH_WRITER_RESERVE_USD = 0.02
 #: What an episode costs before its writer, held with the writer's reserve
-#: from the moment its brief goes out in a batch (§1038): every brief of an
+#: from the moment its brief goes out in a batch (§1040): every brief of an
 #: edition is out at once, so the ceilings are asked for all of them before
 #: any has spent anything. The brief, the evidence and the planners; on the
-#: high side of the 0.6 to 0.8 cents measured (§1036).
+#: high side of the 0.6 to 0.8 cents measured (§1038).
 BATCH_PREPARE_RESERVE_USD = 0.008
 #: What a build cut short by a shutdown writes, so the next boot retries.
 INTERRUPTED = "interrupted: the server stopped during the build"
@@ -1013,7 +1013,7 @@ async def run_slot(sid: str, slot: datetime, now: float, wanted, generator,
     `AHEAD_DAILY_DOLLARS` as at its own ceilings, saying which. Empty (a
     push story) is outside it.
 
-    `batch_briefs` buys the briefs at half price too (§1038), for an edition
+    `batch_briefs` buys the briefs at half price too (§1040), for an edition
     that can be a few minutes later; never a push story, which is news.
     """
     import ahead_budget
@@ -1062,7 +1062,7 @@ async def run_slot(sid: str, slot: datetime, now: float, wanted, generator,
         # writer is not paid until the batch returns, so each prepared
         # episode reserves `BATCH_WRITER_RESERVE_USD` for it up front and the
         # reservation is swapped for the real figure when its answer lands.
-        # With the briefs batched too (§1038) every admitted episode is in
+        # With the briefs batched too (§1040) every admitted episode is in
         # flight, so the ceiling is as good as what is held for each.
         gate = asyncio.Semaphore(concurrency())
         # Batched (§179): each episode is prepared here as it always was,
@@ -1147,7 +1147,7 @@ async def run_slot(sid: str, slot: datetime, now: float, wanted, generator,
             await asyncio.gather(*(one(subject) for subject in subjects_now))
         else:
             # Every brief at once, against ceilings that hold a whole episode
-            # for each (§1038). Whoever that kept out is asked again once the
+            # for each (§1040). Whoever that kept out is asked again once the
             # real figures are in, a few at a time and live, as ever.
             later: list = []
             await asyncio.gather(*(one(subject, lane, later)
