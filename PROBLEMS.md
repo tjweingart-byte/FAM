@@ -61756,6 +61756,18 @@ none newly let through, none newly held. 12,000 more built from verbs and ending
 
 Tests: `tests/test_score_guard_1042.py`.
 
+## 1043. A test that lost a race on a busy machine (2026-12-31)
+
+`Main` went red at e7463ac on one Postgres part: `test_the_outlets_are_searched_beside_and_merged_without_duplicates`
+(`tests/test_story_pool_267.py`), 1 failed and 4,145 passed. Nothing in that merge touches it.
+
+The fake main search slept 0.3 s so that the outlets' search, on another thread, would be in first. A pause of
+the machine longer than that and the packet is built without it, which is what `research.retrieve` is meant to
+do. A half-second stall put on that thread gives the same failure every time. The fake main search now waits
+for the outlets' to come back, however long that takes; the test that a slow one is *not* waited for is as it was.
+
+Only the test changed.
+
 ## 1044. DailyFAM's spacing, and smaller faces: the landing page's Phase 1 (2026-12-31)
 
 The owner's plan for DailyFAM's first screen (`docs/dailyfam-landing-plan.md`), after comparing it

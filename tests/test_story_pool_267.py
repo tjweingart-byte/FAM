@@ -15,6 +15,7 @@ import asyncio
 import dataclasses
 import os
 import sys
+import threading
 import time
 
 import pytest
@@ -242,6 +243,20 @@ def parallel(monkeypatch):
 
     calls = {"main": 0, "outlets": 0, "outlet_delay": 0.0,
              "outlet_error": None}
+    asked, answered = [], threading.Event()
+    look = research._story_look
+
+    def story_look(*args, **kwargs):
+        asked.append(1)         # said before the main search is started
+
+        async def looked():
+            try:
+                return await look(*args, **kwargs)
+            finally:
+                answered.set()
+        return looked()
+
+    monkeypatch.setattr(research, "_story_look", story_look)
 
     def search(query, num_results, recency_days=0, include_domains=(),
                objective="", extra_queries=(), hints=None):
@@ -256,8 +271,12 @@ def parallel(monkeypatch):
                     _result("https://apnews.com/story-2", "from the outlets")], 0.001
         calls["main"] += 1
         # A real search takes seconds; the outlets' one, started first, is
-        # in by the time this is.
-        time.sleep(0.3)
+        # in by the time this is. Waited for, not guessed at: 0.3 s was less
+        # than a pause of CI's machine, and `Main` went red on it (§1043).
+        if calls["outlet_delay"] or not asked:
+            time.sleep(0.3)
+        else:
+            assert answered.wait(30), "the outlets' search never came back"
         return [_result("https://reuters.com/main-1"),
                 _result("https://bbc.co.uk/main-2")], 0.001
 
