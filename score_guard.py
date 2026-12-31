@@ -143,7 +143,8 @@ _SCORED_IN = frozenset(
     "goals points runs tries touchdowns kicks penalties baskets buckets frames sets legs "
     "games holes strokes shots rounds ends matches innings overtimes tiebreaks tiebreakers "
     "sixes wickets falls maps tests heats bouts victories defeats wins losses draws ties "
-    "overs hits aces breaks rubbers innings chukkas tricks majors spares strikes".split())
+    "overs hits aces breaks rubbers innings chukkas tricks majors spares strikes "
+    "spot-kicks conversions markers thrillers heartbreakers numbers".split())
 #: Said anywhere in the sentence, it is about a contest and the pair a score.
 _SCORE_SAID = re.compile(
     r"\b(?:w[io]n|wins|winn\w+|unbeaten|beat\w*|defeat\w*|topp\w+|edg(?:e|ed|es|ing)|"
@@ -163,16 +164,22 @@ _SCORE_SAID = re.compile(
     r"suffer\w*|conced\w*|allow\w*|opener|series|play-?offs?|kick-?off|"
     r"tip-?off|buzzer|whistle|visitors?|hosts?|hosted|opponents?|rivals?)\b", re.I)
 #: What asks for a quantity, right before one: "roughly three to five", "a
-#: department of 12 to 15", "is cutting 20 to 30". Without it, or the start of
-#: a sentence, the pair stays a score: "bowed out 3 to 4 ...", "a 98 to 101 gap".
+#: department of 12 to 15", "is cutting 20 to 30". Without it the pair stays a
+#: score: "bowed out 3 to 4 ...", "a 98 to 101 gap", "a count of 17 to 20".
 _ASKS_HOW_MANY = re.compile(
     r"\b(?:roughly|about|around|approximately|nearly|almost|some|maybe|perhaps|probably|"
-    r"typically|usually|estimated|up to|at least|at most|as many as|every|another|or|of|for|"
-    r"within|says?|said|"
-    r"(?:cut|add|hire|employ|bring|need|want|require|include|send|us|test|sign|buy|sell|build|"
-    r"creat|cost|last|expect|carr|produc|invit|recruit|replac|plan|visit|"
+    r"typically|usually|estimated|up to|at least|at most|as many as|every|another|within|"
+    r"(?:department|team|staff|group|panel|crew|fleet|class|force|pool|list|batch|board|"
+    r"committee|jury|network|workforce|range|average|maximum|minimum|estimate) of|"
+    r"(?:cut|add|hire|employ|bring|need|want|require|include|send|sign|buy|sell|build|"
+    r"creat|cost|expect|carr|produc|invit|recruit|replac|plan|visit|"
     r"train|publish|releas|launch|offer|fund|pay|spend)(?:s|es|ed|d|e|y|ies|ied|ing|ting)?|"
-    r"brought|sent|bought|sold|built|has|have|had|having|takes?|taking|took)\s*$", re.I)
+    r"lasts|lasted|lasting|brought|sent|bought|sold|built)\s*$", re.I)
+#: Where the pair begins its clause, the word after it may be a verb and not a
+#: plural: "17 to 20 sinks Michigan". Then the plural needs a verb of its own.
+_BEGINS_ITS_CLAUSE = re.compile(r"^\W*(?:[\w'’-]+\s*)?$|\b(?:says?|said)\s*$", re.I)
+_ITS_OWN_VERB = re.compile(
+    r"\s+(?:have|are|were|will|would|could|can|may|might|must|should)\b")
 
 
 def _counts_things(text: str, match: "re.Match", a: int, b: int) -> bool:
@@ -193,8 +200,12 @@ def _counts_things(text: str, match: "re.Match", a: int, b: int) -> bool:
     # This sentence only: evidence is read in longer pieces.
     before = re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", before)[-1]
     after = re.split(r"(?<=[.!?])\s", after, maxsplit=1)[0]
-    if before.strip() and not _ASKS_HOW_MANY.search(before):
-        return False
+    rest = after[found.end():]
+    if _BEGINS_ITS_CLAUSE.search(before):
+        if not _ITS_OWN_VERB.match(rest):
+            return False
+    elif not _ASKS_HOW_MANY.search(before) or re.match(r"\s+[A-Z]", rest):
+        return False                # "... 2 to 3 hands City the title"
     said = before + " " + after
     return not (_SCORE_SAID.search(said) or _ROSTER_RE.search(said))
 
@@ -1409,7 +1420,10 @@ _A_STREAK = re.compile(
 _DENIED = re.compile(
     r"^[^,;:—–]*\b(?:has|have)(?:\s+(?:still\s+|yet\s+)?not(?:\s+yet)?|n['’]t)\s+"
     r"(?:won|lost)(?:\s+(?:a (?:single )?game|at home|on the road|there|here))?"
-    r"(?:\s+(?:since|in|all|this)\b(?P<when>[^,;:—–?!]{0,60}))?[.!]?[\"'”’)]*$", re.I)
+    # "Since last night", "since the Bulls came" can be the game itself.
+    r"(?:\s+since(?=[.!]?[\"'”’)]*$|\s+(?:last season|\d{4}|(?:jan|feb|mar|apr|may|jun|jul|"
+    r"aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+\d{1,2})?)\b(?!\s+game))(?P<since>[^,;:—–?!]{0,60})|"
+    r"\s+(?:in|all|this)\b(?P<when>[^,;:—–?!]{0,60}))?[.!]?[\"'”’)]*$", re.I)
 _DENIED_NO_MORE = re.compile(
     r"\b(?:until|till|before|but|now|and|or|end\w*|over|snapp\w*|br[oe]\w+|stopp?\w*|"
     r"halt\w*|tonight|today|this (?:badly|way|much|heavily|big)|like|by|so|except|unless|"
@@ -1419,7 +1433,8 @@ _DENIED_NO_MORE = re.compile(
 def _only_denied(text: str) -> bool:
     """Whether the sentence says a side has not lost, or not won, and no more."""
     found = _DENIED.match(text.strip())
-    return bool(found) and not _DENIED_NO_MORE.search(found["when"] or "")
+    return bool(found) and not _DENIED_NO_MORE.search(
+        found["since"] or found["when"] or "")
 
 
 def _governs_a_game(after: str, verb: str) -> bool:

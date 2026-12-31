@@ -99,6 +99,26 @@ def test_no_verb_and_no_ending_makes_a_score_a_count():
                 assert G.scores_in(sentence), sentence
 
 
+@pytest.mark.parametrize("opener", ["", "A count of ", "A tally of ", "An aggregate of ", "A total of ",
+                                    "The wrong end of ", "For ", "Perhaps ", "Reports say ", "They took "])
+def test_a_verb_after_a_score_is_not_what_it_counts(opener):
+    """The review's second pass: "17 to 20 sinks Michigan"."""
+    for verb in ("sinks", "stings", "earns", "hands", "finishes", "completes", "closes", "clinches", "caps",
+                 "buries", "haunts", "lingers", "decides", "secures", "delights", "flattens"):
+        for tail in ("Michigan", "in Ann Arbor", "the crowd", ""):
+            sentence = f"{opener}17 to 20 {verb} {tail}".strip() + "."
+            assert G.scores_in(sentence), sentence
+
+
+@pytest.mark.parametrize("sentence", [
+    "Duke went home on the wrong end of 98 to 101 thrillers.",
+    "Spain advanced on a count of 3 to 4 successful spot-kicks.",
+    "Ajax had 2 to 3 markers.",
+])
+def test_a_plural_after_a_tally_is_still_a_score(sentence):
+    assert G.scores_in(sentence)
+
+
 def test_a_count_in_a_report_vouches_for_no_score():
     assert not G._report_pairs(["Ferrari will bring 3 to 4 new parts."])
 
@@ -125,6 +145,13 @@ def test_a_count_in_a_report_vouches_for_no_score():
     ("The Celtics had never lost this badly at home.", False),
     ("The Celtics have not lost like this in years.", False),
     ("The Celtics have not lost all month until now.", False),
+    ("The Celtics have not lost since last night.", False),
+    ("The Celtics have not lost since yesterday.", False),
+    ("The Celtics have not lost since the final horn.", False),
+    ("The Celtics have not lost since the Bulls beat them.", False),
+    ("The Celtics have not lost since Chicago came to town.", False),
+    ("The Bulls have not won since Monday.", False),
+    ("The Bulls have not won since 2022.", True),
 ])
 def test_not_losing_is_not_a_loss(sentence, kept):
     assert (guard(BOSTON_WON).why_not(sentence) == "") is kept, guard(BOSTON_WON).why_not(sentence)

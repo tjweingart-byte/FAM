@@ -1032,4 +1032,4 @@ and `limit` = Lines.
 | 61506 | 35 | 1039. What an episode costs, kept from drifting up (2026-12-31) |
 | 61541 | 58 | 1040. The editions' briefs at half price (2026-12-31) |
 | 61599 | 107 | 1041. The body of an episode, in beats (2026-12-31) |
-| 61706 | 48 | 1042. The score check held good sentences (2026-12-31) |
+| 61706 | 52 | 1042. The score check held good sentences (2026-12-31) |
