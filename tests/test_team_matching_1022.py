@@ -21,7 +21,6 @@ import asyncio
 import dataclasses
 import json
 import os
-import sqlite3
 import sys
 import time
 
@@ -340,21 +339,18 @@ def test_an_old_list_is_made_again_and_forgets_the_last_one(nba, monkeypatch):
 
 
 def test_an_old_database_is_widened_and_its_unproven_stories_go(nba, monkeypatch, tmp_path):
+    # Through the store's own connection, so it is Postgres where that is what
+    # the stores are (`DATABASE_URL`).
     path = str(tmp_path / "old.db")
     now = time.time()
-    with sqlite3.connect(path) as db:
-        db.execute("""CREATE TABLE watch_events (
-            id TEXT PRIMARY KEY, key TEXT NOT NULL, label TEXT NOT NULL,
-            title TEXT NOT NULL DEFAULT '', angle TEXT NOT NULL DEFAULT '',
-            query TEXT NOT NULL DEFAULT '', why TEXT NOT NULL DEFAULT '',
-            outlets INTEGER NOT NULL DEFAULT 0, first_seen REAL NOT NULL,
-            last_seen REAL NOT NULL, words TEXT NOT NULL DEFAULT '[]',
-            urls TEXT NOT NULL DEFAULT '[]', verdict TEXT NOT NULL DEFAULT 'no',
-            judged_at REAL NOT NULL DEFAULT 0)""")
+    with watch.WatchStore(path)._connect() as db:
+        for column in ("headlines", "matched"):
+            db.execute(f"ALTER TABLE watch_events DROP COLUMN {column}")
         for ident, title in (("wt-bad", CARD["title"]), ("wt-good", "Lakers fire coach")):
-            db.execute("INSERT INTO watch_events VALUES (?, 'los angeles lakers', "
-                       "'Los Angeles Lakers', ?, '', 'q', '', 3, ?, ?, '[]', '[]', "
-                       "'yes', ?)", (ident, title, now, now, now))
+            db.execute("INSERT INTO watch_events (id, key, label, title, query, "
+                       "outlets, first_seen, last_seen, verdict, judged_at) VALUES "
+                       "(?, 'los angeles lakers', 'Los Angeles Lakers', ?, 'q', 3, "
+                       "?, ?, 'yes', ?)", (ident, title, now, now, now))
     watch.reset(watch.WatchStore(path))
     watch.store().save_spec(watch.code_spec("los angeles lakers", "Los Angeles Lakers"))
     assert len(watch.events_for("Los Angeles Lakers")) == 2
