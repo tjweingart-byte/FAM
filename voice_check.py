@@ -116,9 +116,9 @@ def meant(word: str) -> tuple:
 
 async def say_and_hear(text: str) -> dict:
     """`{"pcm", "rate", "heard", "heard_by"}` from whatever speaks here."""
-    from tts import ChatterboxEngine, build_engine
+    from tts import ChatterboxEngine, own_engine
 
-    engine = build_engine()
+    engine = own_engine()
     if hasattr(engine, "hear"):
         reply = await engine.hear(text)
         reply["rate"] = engine.sample_rate

@@ -173,6 +173,7 @@ FORCED = {
     "VOICE_BACKEND": "chatterbox",
     # §1009: and never a hosted voice, billed by the word.
     "MISTRAL_VOICE": "0",
+    "MISTRAL_LISTENERS": "0",
     # Kept audio stays in scripts.db (§237): a bucket bills per operation,
     # and staging's replays arrive with their bytes (`export_episode`).
     "AUDIO_STORE": "",

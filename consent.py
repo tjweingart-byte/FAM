@@ -118,6 +118,36 @@ AI_NOTICE = {
 }
 
 
+#: Added to `AI_NOTICE` before its last sentence, from `MISTRAL_NOTICE=1` on
+#: (§1010): Mistral reads the finished words aloud. A draft until the owner
+#: approves it; it is not a model vendor above, because it is sent an
+#: episode's words and never the listener's own.
+MISTRAL_SENTENCE = ("Mistral reads the finished episode aloud, and may keep its words and "
+                    "use them to improve its services{except_private}. ")
+MISTRAL_EXCEPT = ", but is never sent a private search or a file"
+
+
+def told_of_mistral() -> int:
+    """0 before listeners are told about Mistral; 1 once they are; 2 once it is
+    also sent what is private. Each is a new wording, so everybody is asked
+    again (`current_version`). Switched on without the notice, it is told anyway."""
+    from mistral_voice import for_listeners, settings
+
+    if not (settings.mistral_notice or for_listeners()):
+        return 0
+    return 2 if settings.mistral_private else 1
+
+
+def ai_notice() -> dict:
+    """What the listener is shown now."""
+    told = told_of_mistral()
+    if not told:
+        return AI_NOTICE
+    said = MISTRAL_SENTENCE.format(except_private=MISTRAL_EXCEPT if told == 1 else "")
+    last = "Your name, email"
+    return {**AI_NOTICE, "body": AI_NOTICE["body"].replace(last, said + last, 1)}
+
+
 class ConsentStore:
     def __init__(self, path: Optional[str] = None) -> None:
         self.path = data_path("CONSENT_DB", "consent.db", path)
@@ -214,7 +244,7 @@ def current_version(scope: str) -> int:
     """The wording a yes must be to. Read at call time, so a bump applies at once."""
     if scope == DEMOGRAPHICS:
         return DEMOGRAPHICS_VERSION
-    return TERMS_VERSION if scope == TERMS else VERSION
+    return (TERMS_VERSION if scope == TERMS else VERSION) + told_of_mistral()
 
 
 def describe_demographics(answer: Optional[dict]) -> dict:
@@ -237,8 +267,9 @@ def describe_terms(answer: Optional[dict]) -> dict:
     agreed to the current Terms and Privacy Policy, and where they are."""
     return {
         "scope": TERMS,
-        "version": TERMS_VERSION,
-        "accepted": bool(answer and answer["allowed"] and answer["version"] >= TERMS_VERSION),
+        "version": current_version(TERMS),
+        "accepted": bool(answer and answer["allowed"]
+                         and answer["version"] >= current_version(TERMS)),
         "accepted_version": answer["version"] if answer else None,
         "at": answer["at"] if answer else None,
         "terms_url": "/terms",
@@ -251,10 +282,10 @@ def describe(answer: Optional[dict]) -> dict:
     return {
         "scope": AI,
         "provider": PROVIDER,
-        "version": VERSION,
-        "notice": AI_NOTICE,
+        "version": current_version(AI),
+        "notice": ai_notice(),
         "asked": answer is not None,
-        "given": bool(answer and answer["allowed"] and answer["version"] >= VERSION),
+        "given": bool(answer and answer["allowed"] and answer["version"] >= current_version(AI)),
         "answered_version": answer["version"] if answer else None,
         "at": answer["at"] if answer else None,
     }

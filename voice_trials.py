@@ -207,7 +207,7 @@ def made_with(voice: str) -> str:
     from config import settings
     from tts import CHATTERBOX_GENERATION
 
-    found = next((v for v in voice_bank.catalogue() if v.slug == voice), None)
+    found = next((v for v in voice_bank.own_catalogue() if v.slug == voice), None)
     how = {k: v for k, v in vars(settings).items() if k.startswith((
         "voice_seams", "voice_finish", "voice_chunking", "voice_gate", "voice_seed", "voice_register",
         "seam_", "finish_", "section_gap", "speakable_text", "pace_level", "audio_opus"))}
@@ -228,7 +228,7 @@ async def speak(sections: list, voice: str, *, ahead: bool, engine=None, name: s
     from pipeline import GenerationStats, PodcastPipeline, _replay
     from script_generator import SectionStart
 
-    given, engine = engine, engine or tts.engine_for_voice(voice)
+    given, engine = engine, engine or tts.own_engine(voice)
     if given is None and engine.name not in ("chatterbox", "remote"):
         raise TrialsError("FAM's voice does not speak on this server.")
     sentences = [SectionStart(s) if n and not i else s
@@ -292,7 +292,7 @@ def to_read(voice: str, wanted: list) -> list:
     """The stories asked for, or a `TrialsError`."""
     import voice_bank
 
-    if voice not in {v.slug for v in voice_bank.catalogue()}:
+    if voice not in {v.slug for v in voice_bank.own_catalogue()}:
         raise TrialsError("That voice is not in the voice bank.")
     stories = {s["id"]: s for s in _read("set.json", {}).get("stories") or []}
     if not set(wanted) <= set(stories):
@@ -344,8 +344,8 @@ def overview() -> dict:
         page, fam, votes = _read("set.json", {}), _read("fam.json", {}), _read("votes.json", [])
     stories = page.get("stories") or []
     now = {s["id"]: _words_of(s) for s in stories}
-    house, ours = voice_bank.house_slug(), []
-    for v in voice_bank.catalogue():
+    house, ours = voice_bank.own_house_slug(), []
+    for v in voice_bank.own_catalogue():
         mark = made_with(v.slug)
         ours.append({
             "id": f"{FAM}:{v.slug}", "service": "FAM", "name": v.label, "about": "", "house": v.slug == house,

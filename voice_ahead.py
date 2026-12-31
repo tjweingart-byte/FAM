@@ -92,6 +92,12 @@ def always_on(engine) -> tuple[bool, str]:
     if engine is None or not getattr(engine, "keeps_audio", False):
         return False, "no production voice keeps audio here"
     name = getattr(engine, "name", "")
+    if name == "mistral":
+        # Paid by the word (§1010): not idle time put to use, so it has an
+        # allowance of its own, asked again before every episode.
+        import mistral_voice
+
+        return mistral_voice.may_voice_ahead()
     import remote_voice
 
     if name == getattr(remote_voice.RemoteChatterboxEngine, "name", "remote"):
@@ -177,6 +183,9 @@ async def endpoint_workers_min(config) -> tuple:
 async def active_worker_free(engine) -> tuple:
     """Whether a chunk sent now can only be voiced by an idle always-on
     worker, so it costs nothing extra; and why. Fails closed."""
+    if getattr(engine, "name", "") == "mistral":
+        # The allowance was asked before this episode; one begun is finished.
+        return True, "Mistral, paid by the word"
     ok, why = always_on(engine)
     if not ok:
         return False, why
@@ -335,7 +344,8 @@ async def run_forever(cache, voice_for, make_pipeline, engine_for,
         wait = IDLE_SECONDS
         try:
             engine = engine_for()
-            ok, why = always_on(engine)
+            # In a thread: Mistral's allowance is read from the day's count.
+            ok, why = await asyncio.to_thread(always_on, engine)
             _STATE["reason"] = why
             if ok:
                 await wait_for_the_active_worker(engine)
