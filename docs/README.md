@@ -42,6 +42,8 @@ and **supporting material**. Every file and folder in `docs/` is listed.
 | [**PROVIDER_TERMS.md**](PROVIDER_TERMS.md) | May FAM keep and reuse what each provider returns? A research note for the owner (§354-§356). |
 | [**ACTIVATION_PRIVACY_DRAFT.md**](ACTIVATION_PRIVACY_DRAFT.md) (and its `.pdf`) | The activation step's Privacy Policy and consent wording, with the seven decisions the owner answered (§409-§410). Live in `pages/privacy.html` and `consent.py`. |
 | [**fam-categories-handoff/**](fam-categories-handoff/README.md) and [**fam-categories-handoff-instructions.md**](fam-categories-handoff-instructions.md) | The categories audit of 2026-12-08 handed to Claude Code: the spec, operating rules, the plan as built (§826-§834), the proposed tree, migration maps, aliases and `scripts/validate.py`. |
+| [**team-identity-audit.md**](team-identity-audit.md) | Why a Cal story wore the Chicago Bears: where a team is carried as a word, how many schools it reaches, and what to change first (§1023). |
+| [**team-names-shared.md**](team-names-shared.md) | Generated: every name more than one team has, and which teams (§1025). |
 | [**operations/**](operations/README.md) | The backend operations handbook for whoever runs production while the owner is away (§508): `00_SYSTEM_MAP` to `10_RUNBOOKS` (the system map, access, GitHub, Claude Code, Render, RunPod, Cloudflare R2, MongoDB Atlas, every other service, signing off on agent rule books, incident runbooks), `HYBRID_VOICE_PLAN.md` (the pod-plus-endpoint voice, built and off, §784), and `FAM_Backend_Operations.pptx`, built from `slides.md` by `build_deck.py`. |
 
 **Generated, design and supporting material**

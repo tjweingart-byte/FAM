@@ -1013,3 +1013,6 @@ and `limit` = Lines.
 | 60692 | 35 | 1020. Mistral refuses some lines, and the episode goes on without them (2026-12-31) |
 | 60727 | 15 | 1021. No Create playlist on dailyFAM (2026-12-31) |
 | 60742 | 63 | 1022. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31) |
+| 60805 | 28 | 1023. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31) |
+| 60833 | 57 | 1024. A shared nickname is nobody's other name, and a school is read first (2026-12-31) |
+| 60890 | 35 | 1025. Every team once, by id: the registry (2026-12-31) |

@@ -2,8 +2,8 @@
 
 ## How this file works
 
-The **core**: every rule in a line or two, loaded every session.
-Reasoning, history and wording live in `docs/claude/*.md` (§168);
+The **core**: every rule in a line or two.
+Reasoning and history live in `docs/claude/*.md` (§168);
 superseded wording has a `> **Current:**` note. Lines end in an ID;
 `grep -n 'rule:ID' docs/claude/*.md` finds the full text.
 
@@ -13,7 +13,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   new `<!-- rule:ID -->` marker, one line here citing `[ID]`.
   `tests/test_claude_md.py` checks IDs and budget.
 - **History:** `PROBLEMS_INDEX.md` lists each PROBLEMS.md section and line
-  (`tools/problems_index.py`; tested). Read by offset.
+  (`tools/problems_index.py`). Read by offset.
 - "CLAUDE.md" cited elsewhere means this core plus `docs/claude/`.
 
 | Topic file | Holds |
@@ -237,7 +237,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one named an everyday
-  phrase (`LEFT_TO_GROW`); no shared nickname alone §895. [taste-tree]
+  phrase (`LEFT_TO_GROW`); shared nicknames name none §1024. [taste-tree]
+  One team list. [team-registry]
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
 - **Anything chosen leads** §695; follow §696. [chosen-subjects] [follow-topics]

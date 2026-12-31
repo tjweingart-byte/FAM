@@ -60801,3 +60801,123 @@ neither `Main` nor this branch builds, which publishing from here would have und
 Tests: `tests/test_team_matching_1022.py`, on the outlets' own headlines
 (`tests/fixtures/davis_trade_2026_12_29.json`). Each part was taken out in turn and a test
 failed each time.
+
+## 1023. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31)
+
+The owner sent a plan for teams that share a name, after "Cal QB Plans Transfer Portal
+Entry" was published over a picture of the Chicago Bears. Its Phase 0 is an audit, then a
+stop for review: `docs/team-identity-audit.md`.
+
+**The cause.** The reviewed tree (§827) loaded `bears -> chicago bears` from its
+`aliases.csv`, with 66 more nicknames that `category_seed.shared_nicknames` says must never
+stand for one team. §895 took such names off the seed's `ALIASES` and refuses them as grown
+nodes, but exempts the owner's, and an owner's alias was never checked. "California Golden
+Bears" therefore matches `chicago bears`, whose picture wins whenever the episode is filed
+broadly (`college sports`), elsewhere in sport (`sports business`) or nowhere.
+
+**Also found.** `category_collisions` has no college reading for any of its 20 names;
+`balldontlie_scores.teams_named` finds the Chicago Bears in "Golden Bears" once a question
+says "NFL"; a rightly filed Cal story still carries the tags `chicago bears` and `nfl`.
+
+**Measured** on the owner's tree rebuilt here (732 nodes, as production reports): 85 of 265
+football schools and 119 of 365 basketball schools reach a pro team's picture when filed
+under nothing, none when filed exactly right. Without the shared aliases: 10 and 15.
+
+**Added:** `tools/team_identity_report.py`, which counts the real episodes. Read-only, free.
+
+**Not verified:** how the incident itself was filed, and the report's numbers on
+production: its database is not reachable from here.
+
+Tests: `tests/test_team_identity_report.py`.
+
+## 1024. A shared nickname is nobody's other name, and a school is read first (2026-12-31)
+
+The owner, on §1023's proposal: "Yes, build Phase 0.5".
+
+**1. The nicknames.** 66 of the owner's aliases made a shared nickname stand for one team.
+They stay on disk and are not read (`categories._one_teams_nickname`); `categories_report.py
+--alone` lists them, and setting one in /admin is refused with the reason. "magic" for hobbies
+and games is not a team's and stays. The reviewed node `athletics` had the same fault without
+being an alias ("Alabama Athletics names a director" was the A's), so it now needs a cue
+(`category_context.json`).
+
+**2. The school first.** `college_conferences.school_spans` finds a school's side in a text:
+with its nickname, with the last word of it ("Cal Bears"), or a two-word nickname alone when
+it ends in a pro team's ("Red Raiders"). Nothing inside one is matched on its own, unless it
+is also said elsewhere. The side reads as its own node, else `college sports`. A bare school
+name is never one: Miami and California are places first.
+
+**3. The clash table.** Eight names a college plays under have a college reading, and a school
+named in full decides. "Quarterback" and four more words of the game count for both sides, so
+"Bears quarterback" is a tie; "Bears quarterback out for Chicago" is the NFL.
+
+**4. The scoreboard.** `teams_named` looks for a nickname only outside a school's name, and a
+nickname two schools of a league share names neither: "college football Tigers" used to return
+two of them, and `pick_teams` could make a game of the two. Schools only, because the
+provider's NBA list holds teams long gone (the Waterloo Hawks).
+
+**A fourth copy, not in the audit.** `category_vocabulary` derived "tigers" -> Detroit in any
+sports question. It is a tie with college sports now. The first version dropped the nickname
+instead, and a test caught what that lost: "Eagles (NFL)" in a daily mix is Philadelphia. The
+second lost the Lakers to Mercyhurst; a tie needs the nickname on the shared list too.
+
+**The review before the pull request found one more.** "Montana grizzlies lose endangered
+species protection" and "Golden eagles return to Ireland" became college sports. A text about
+animals or a storm now names no school (`_NATURE`), and a two-word nickname with no school
+decides only beside a word about sport. It also found the scoreboard's other door: a brief that
+named the entity "Cardinals" for "Louisville Cardinals NFL draft" was given Arizona's facts.
+A nickname that is only the end of a school's name is no longer a professional team there, nor
+in the watcher's new check (§1022), which tied "Louisville Cardinals hire new coach" to Arizona.
+
+| Read as a pro team, unfiled | Before | After |
+|---|---|---|
+| Football schools, of 265 | 85 | 0 |
+| Basketball schools, of 365 | 119 | 0 |
+
+Made-up headlines on the owner's tree rebuilt here. Tagged as a pro team's story: the same
+numbers. Every pro team in that tree is still found by its full name. Matching a text costs
+about 4 microseconds more (7 to 10).
+
+**What it costs.** "Lions game tonight" with nothing else to go on files under sports, not
+Detroit. Pictures are chosen when drawn, so episodes already published change with the deploy;
+a category already stored with an episode does not.
+
+**Not verified:** the deployed service, and how many real episodes were wrong. A script
+already written from the wrong team's facts would not be corrected by this.
+
+Tests: `tests/test_team_names_1024.py`.
+
+## 1025. Every team once, by id: the registry (2026-12-31)
+
+Phase 1 of the team identity plan (§1023). Nothing a listener sees or hears changes: this is
+the list the later phases read. `team_registry.py` holds 1,288 teams under 1,923 names, each
+with a `team_id` ("ncaaf-california", "nfl-chicago-bears") that says its league.
+
+**A merge, not an eleventh list.** §1023 counted ten places that hold teams. The registry is
+read from the tables those are built on (`category_seed`, `college_conferences`,
+`followable_teams`), and `episode_logos.our_teams`, the nearest thing to it before, is now a
+reading of the registry: its 1,258 rows and every name on them came out identical.
+
+**The shared names are found by the code.** 141 names mean more than one club: "Bears" is ten,
+"Bulldogs" fifteen. `docs/team-names-shared.md` is generated and a test compares it with the
+code. All 21 of the plan's appendix are on it. A school's three sides are three teams and one
+club, so "Gonzaga" is not listed as confusing.
+
+**An id is for good.** `team_ids.json` holds every id given; a test fails if one goes, and
+`tools/team_registry_report.py --write` refuses to drop one.
+
+**Where it differs from the plan, and why:**
+
+| The plan | Built | Why |
+|---|---|---|
+| Seed from BALLDONTLIE | Seeded from the tables, the feed's ids joined on the server | It answers with no key, and the same everywhere; a feed team with no match is logged, never guessed |
+| Team colours | Left out | They were for an image prompt, and FAM paints no picture per episode (§1023); no source of ours holds them |
+| `institution` | The school's name as `college_conferences` keys it | No table holds "University of California, Berkeley" and nothing reads it |
+| "Cal" said aloud first | The short name only where it is no other club's and no place's | "Michigan" and "Miami" say the nickname the first time |
+
+**Not verified:** the join against the real feed. There is no BALLDONTLIE key here and its host
+is not allowed, so only made-up rows in the feed's shape were matched. Before Phase 2 reads a
+feed id, run `python tools/team_registry_report.py --feed` where the key is; it prints what
+each league matched and missed.
+
+Tests: `tests/test_team_registry_1025.py`.

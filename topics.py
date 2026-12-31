@@ -1519,7 +1519,7 @@ def _names_a_sport_now(text: str, balldontlie_scores) -> bool:
             return True
     for held in list(balldontlie_scores.TEAMS.values()):
         if held and balldontlie_scores.teams_named(
-                list(held[1].values()), text, "", nicknames=True):
+                list(held[1].values()), text, "", nicknames=True, one=False):
             return True
     return False
 
