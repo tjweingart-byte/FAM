@@ -60739,49 +60739,6 @@ in myFAM, one tap away behind See all playlists.
 
 Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
 
-<<<<<<< HEAD
-## 1026. The December packet: college logos, today's date, one wait for every sport (2026-12-31)
-
-Three items from the owner's annotated screenshots.
-
-**1. College games wear both logos on a story card.** The files were there: FAM already
-keeps college logos from TheSportsDB beside the pro ones (§818, §819). The matching was
-not. A tile's logos were read from its words, and a story says "Panthers and Dukes", which
-names an NFL team but no school: most college games wore nothing, and "Pittsburgh Panthers"
-could be Carolina's. A college game's sides now come from the game itself (its live line
-and subject, `topics.college_logos`), away first as the pro cards draw them. It is both
-logos or neither. A basketball tile does not say men's or women's, so the women's file is
-used where the men's pair is not approved. A written tile keeps its game's logos. Pro games are read exactly as before.
-
-**Measured** with a real refresh from TheSportsDB into a scratch store: football 265 of 265
-teams, NFL 32 of 32, men's basketball 357 of 365. A logo shows only once a person has
-approved it on /admin/episode-logos, for college as for pro.
-
-**2. Today's date, beside "Your playlists".** "Tuesday December 29", from the device's own
-clock and time zone (`todayWords`, `HomePlaylists.todayWords`), drawn again at midnight and
-on coming back to the app. It was first built on every tile, under the name. The owner, asked
-about FAM of the Day's cover (its "TODAY'S EDITION:" is painted into the picture, so nothing can
-be set after it): "It should show it just to the right of 'playlists'". So it is said once, in
-the heading, and the tiles are as they were. Where one line does not fit it breaks after the
-weekday, never inside "September 30"; on a 320 px screen See all playlists goes under it.
-
-**3. One loading screen from the score page, for every sport.** The one the owner pointed at
-was already there, as the stand-in for a game with no picture; other games had a photo or a
-painting over it. The matchup page's button now always opens it: two logos on the card,
-"North Carolina Tar Heels vs California Golden Bears" (home first, as in the picture sent),
-"Getting your episode ready". The logos follow the title's order; before, they were away
-first under a title that was home first. A side with no logo, or one that fails to load, is
-its short name. The X returns to the matchup page with nothing playing. Every other way
-into an episode keeps its wait. Every league on the score page is two sides against each
-other, so nothing else needed a design.
-
-**Seen** in Chromium on the running app at 390 and 320 px, with real logos: a college
-football, a college basketball and an NFL game, and one side with no logo. **Not verified:**
-all three on an iPhone (the Swift is compiled by the iOS workflow only), and production's
-approvals.
-
-Tests: `tests/test_december_packet_1026.py`; two checks in `tools/smoke_preview.py`.
-=======
 ## 1022. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31)
 
 A tile of 12.29 read "Anthony Davis traded to Warriors", and under it "Why the Lakers
@@ -60844,4 +60801,45 @@ neither `Main` nor this branch builds, which publishing from here would have und
 Tests: `tests/test_team_matching_1022.py`, on the outlets' own headlines
 (`tests/fixtures/davis_trade_2026_12_29.json`). Each part was taken out in turn and a test
 failed each time.
->>>>>>> origin/Main
+
+## 1026. The December packet: college logos, today's date, one wait for every sport (2026-12-31)
+
+Three items from the owner's annotated screenshots.
+
+**1. College games wear both logos on a story card.** The files were there: FAM already
+keeps college logos from TheSportsDB beside the pro ones (§818, §819). The matching was
+not. A tile's logos were read from its words, and a story says "Panthers and Dukes", which
+names an NFL team but no school: most college games wore nothing, and "Pittsburgh Panthers"
+could be Carolina's. A college game's sides now come from the game itself (its live line
+and subject, `topics.college_logos`), away first as the pro cards draw them. It is both
+logos or neither. A basketball tile does not say men's or women's, so the women's file is
+used where the men's pair is not approved. A written tile keeps its game's logos. Pro games are read exactly as before.
+
+**Measured** with a real refresh from TheSportsDB into a scratch store: football 265 of 265
+teams, NFL 32 of 32, men's basketball 357 of 365. A logo shows only once a person has
+approved it on /admin/episode-logos, for college as for pro.
+
+**2. Today's date, beside "Your playlists".** "Tuesday December 29", from the device's own
+clock and time zone (`todayWords`, `HomePlaylists.todayWords`), drawn again at midnight and
+on coming back to the app. It was first built on every tile, under the name. The owner, asked
+about FAM of the Day's cover (its "TODAY'S EDITION:" is painted into the picture, so nothing can
+be set after it): "It should show it just to the right of 'playlists'". So it is said once, in
+the heading, and the tiles are as they were. Where one line does not fit it breaks after the
+weekday, never inside "September 30"; on a 320 px screen See all playlists goes under it.
+
+**3. One loading screen from the score page, for every sport.** The one the owner pointed at
+was already there, as the stand-in for a game with no picture; other games had a photo or a
+painting over it. The matchup page's button now always opens it: two logos on the card,
+"North Carolina Tar Heels vs California Golden Bears" (home first, as in the picture sent),
+"Getting your episode ready". The logos follow the title's order; before, they were away
+first under a title that was home first. A side with no logo, or one that fails to load, is
+its short name. The X returns to the matchup page with nothing playing. Every other way
+into an episode keeps its wait. Every league on the score page is two sides against each
+other, so nothing else needed a design.
+
+**Seen** in Chromium on the running app at 390 and 320 px, with real logos: a college
+football, a college basketball and an NFL game, and one side with no logo. **Not verified:**
+all three on an iPhone (the Swift is compiled by the iOS workflow only), and production's
+approvals.
+
+Tests: `tests/test_december_packet_1026.py`; two checks in `tools/smoke_preview.py`.
