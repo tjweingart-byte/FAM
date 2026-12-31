@@ -61370,3 +61370,9 @@ cap and its rewrite; and the rewrite (§1012), about 0.1 to 0.2¢ an episode, wa
 **Not verified.** The admin page, Render's settings and the invoice were not readable here, so dollars
 by day, model and agent, and the trial's result, are open. The length planner's cost is derived from
 50 paired runs, never metered alone. Daily dollars by step assume about 60 episodes and 120 briefs.
+
+**Then: the limits.** The owner chose to reset them now: `IT_COST_PLAN_CLAUDE_CENTS=2.3`,
+`IT_COST_PLAN_AGENTS_CENTS=0.75`, on Render, the code's defaults unchanged. The plan said two values;
+it is two on each service. `fam-worker` raises the alerts and `render-worker.yaml` lists neither key, so
+set on `fam` alone the alerts would stand. They are typed on the worker and not added to that file: a
+key it names that `fam` lacks fails the Blueprint. Not confirmed in force from here.

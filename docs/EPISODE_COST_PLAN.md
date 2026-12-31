@@ -2,7 +2,7 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.1, 2026-12-31
+**Version:** 1.2, 2026-12-31
 **Owner:** Brady
 **Status:** Phase 0 is done as far as this repository and the public health page allow; section 11 lists what still needs Brady's screenshots. Phase 1 has not started and waits for Brady.
 **Written against:** `tjweingart-byte/FAM`, branch `Main`, commit `6859631` (merge of PR #611, 2026-12-31). Line numbers below are from that commit and will drift; function names are the stable reference.
@@ -203,7 +203,9 @@ The alert itself asks for "a lever from the Cost table, or a new plan figure". A
 
 - `IT_COST_PLAN_CLAUDE_CENTS=2.3` and `IT_COST_PLAN_AGENTS_CENTS=0.75`
 
-That resets the plan to what is being spent, so the alert fires only on a 50% rise from here (3.45¢ and 1.13¢), and the "are the agents working?" alert fires under 0.19¢. **It is a baseline, not a target.** Recommended only after Phase 0 confirms the by-day table shows a stable level and not a rise in progress, and to be replaced by section 4.2's limits in Phase 2. As savings land the agents' figure must be lowered in step, or the "well below" alert will fire.
+That resets the plan to what is being spent, so the alert fires only on a 50% rise from here (3.45¢ and 1.13¢), and the "are the agents working?" alert fires under 0.19¢. **Set them on `fam` and on `fam-worker`.** The alerts are raised on `fam-worker` (`worker_role.WORKER_LOOPS`, `agents`), which sees a value set on `fam` only if `render-worker.yaml` lists it, and it does not list these two. `/admin`'s cost card reads `fam`'s.
+
+**It is a baseline, not a target.** Recommended only after Phase 0 confirms the by-day table shows a stable level and not a rise in progress, and to be replaced by section 4.2's limits in Phase 2. As savings land the agents' figure must be lowered in step, or the "well below" alert will fire.
 
 ---
 
@@ -391,7 +393,7 @@ Notes for the research step:
 
 | # | Decision | Whose | Status |
 |---|---|---|---|
-| D1 | Reset the two plan figures to today's baseline now (section 4.4), or leave the alerts standing until Phase 2 | Brady | Open. Phase 0 recommends waiting for the by-day table (11.7) |
+| D1 | Reset the two plan figures to today's baseline now (section 4.4), or leave the alerts standing until Phase 2 | Brady | **Decided 2026-12-31: reset now**, to 2.3 and 0.75. To be set on Render, on both services (4.4); not confirmed in force yet |
 | D2 | The new limits' figures (Phase 2, again in Phase 5) | Brady | Open |
 | D3 | Prefetch per source: keep, reduce, brief-only or off, given the hit rates and the wait a cold tap costs (Phase 3) | Brady | Open. The hit rate shown today cannot be used (11.3) |
 | D4 | For each Phase 4 experiment: ship, do not ship | Brady, after listening | Open |
@@ -550,9 +552,10 @@ Held as written: section 2, F4, F5, F7.2 to F7.5, and F8 for the semantic key.
 3. **The third alert.** Health shows two urgent and one notice, not what the notice says.
 4. **Why 7 of the 8 Start here episodes were not written** at 05:00. Health gives the count, not the reason.
 
-**On D1:** wait. The level looks like $1.39 a day, but one day's page cannot show whether it is steady. If the by-day table is flat, the reset in 4.4 is right.
+**On D1:** Phase 0 recommended waiting for the by-day table. Brady decided to reset now (section 9). The table is still worth reading: a rise in progress would now stay quiet until 3.45¢.
 
 ## 12. Change log
 
 - 1.0, 2026-12-31: first version, written from a read-only clone and one screenshot.
 - 1.1, 2026-12-31: Phase 0 done from the code, production's health page and December's run logs. Section 11 written; status, D1 and D3 annotated; a pointer added to section 3. Sections 1 to 10 are otherwise as written.
+- 1.2, 2026-12-31: D1 decided, reset now. Section 4.4 corrected: the values are needed on both Render services.
