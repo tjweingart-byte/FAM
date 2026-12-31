@@ -359,7 +359,7 @@ def _silenced(phrase: str, source: str) -> bool:
 
 def _one_teams_nickname(phrase: str, target: str) -> bool:
     """Whether an alias would make a nickname several teams share stand for
-    one of them (§1017): "bears" for `chicago bears`. Whoever loaded it - the
+    one of them (§1020): "bears" for `chicago bears`. Whoever loaded it - the
     owner's reviewed table held 66, and "California Golden Bears" wore the
     Chicago Bears' picture. "magic" for `hobbies games` is not one."""
     return target.endswith(" " + phrase) and phrase in _shared_nicknames()
@@ -393,7 +393,7 @@ def _school_nodes(nodes: dict, aliases: dict) -> dict[str, str]:
         return {}
 
 
-#: The heading a school named in full is under when it has no node (§1017).
+#: The heading a school named in full is under when it has no node (§1020).
 SCHOOLS_UNDER = "college sports"
 
 
@@ -475,7 +475,7 @@ def _runs_in(phrase: tuple[str, ...], sequence: tuple[str, ...]) -> bool:
 def _only_in_schools(phrase: tuple[str, ...], every: tuple[str, ...],
                      spans: list) -> bool:
     """Whether every place `phrase` stands in the text is inside a school's
-    name and shorter than it (§1017). False when it is nowhere: `match` says
+    name and shorter than it (§1020). False when it is nowhere: `match` says
     so by its own rule."""
     size, found = len(phrase), False
     for i in range(len(every) - size + 1):
@@ -936,7 +936,7 @@ class CategoryStore:
                     or not alias_words):
                 continue
             if _one_teams_nickname(phrase, target):
-                # §1017: kept on disk, so nothing grows it back, and not read.
+                # §1020: kept on disk, so nothing grows it back, and not read.
                 unread[phrase] = target
                 continue
             aliases[phrase] = target
@@ -1045,7 +1045,7 @@ class CategoryStore:
         return dict(self._aliases)
 
     def unread_aliases(self) -> dict[str, str]:
-        """Aliases on disk the tree does not read (§1017): a nickname several
+        """Aliases on disk the tree does not read (§1020): a nickname several
         teams share, set to stand for one. For the report, never a reader."""
         return dict(getattr(self, "_unread_aliases", {}))
 
@@ -1105,7 +1105,7 @@ class CategoryStore:
         digits are skipped when looking for the run (a node never has one),
         so "Bank of England" still reads as a run of its two real words.
 
-        **A school's side is read before anything inside its name** (§1017).
+        **A school's side is read before anything inside its name** (§1020).
         "California Golden Bears" is a college side: the "bears" and the
         "california" in it name nothing of their own. It answers as the
         school's node where the tree has one, else as `SCHOOLS_UNDER`. A

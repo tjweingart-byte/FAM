@@ -565,6 +565,17 @@ struct FollowerPopup: View {
         return "@" + (h.isEmpty ? "someone" : h)
     }
 
+    /// What they did. By an invitation made for them (§1018): they came.
+    private var news: Text {
+        if let line = person.invitation?.line {
+            return Text(line).font(FAMFont.heading(16, .medium)).foregroundColor(FAMColor.text)
+        }
+        return Text(name).font(FAMFont.heading(16, .semibold)).foregroundColor(FAMColor.text)
+            + Text(social.followerJoined ? " just joined FAM"
+                   : person.followsBack == true ? " accepted your friend request" : " sent you a friend request")
+                .font(FAMFont.heading(16, .medium)).foregroundColor(FAMColor.textMuted)
+    }
+
     var body: some View {
         ZStack {
             Color(hex: 0x0A090F).opacity(0.62)
@@ -576,10 +587,7 @@ struct FollowerPopup: View {
                      size: 64, initialsSize: 22)
                     .padding(.top, 6)
                     .padding(.bottom, 12)
-                (Text(name).font(FAMFont.heading(16, .semibold)).foregroundColor(FAMColor.text)
-                 + Text(social.followerJoined ? " just joined FAM"
-                        : person.followsBack == true ? " accepted your friend request" : " sent you a friend request")
-                    .font(FAMFont.heading(16, .medium)).foregroundColor(FAMColor.textMuted))
+                news
                     .multilineTextAlignment(.center)
                     .lineSpacing(5.6)
                 if let h = person.handle, !h.isEmpty {

@@ -568,11 +568,15 @@ struct WaitlistStatusPage: View {
     @State private var confirmDelete = false
     @State private var confirmSignOut = false
     @State private var share: [Any]?
+    /// "Who's it for?" (§1017).
+    @State private var inviting = false
     /// "Have a FAM Ambassador code?" (§649): the code, its refusal, and
     /// whether it is being sent.
     @State private var ambassadorCode = ""
     @State private var ambassadorProblem = ""
     @State private var ambassadorSending = false
+    /// The arrivals already said at the top (§1018).
+    @State private var told: Set<String> = []
 
     var body: some View {
         ScrollView {
@@ -595,7 +599,7 @@ struct WaitlistStatusPage: View {
                     placeOrGranted(page).padding(.top, 18)
                     if page.status != "active" { ambassadorCard.padding(.top, 14) }
                     shareCard.padding(.top, 14)
-                    WaitlistFamSection(page: page, invite: { invite() }, copy: { copyLink() },
+                    WaitlistFamSection(page: page, invite: { inviting = true }, copy: { copyLink() },
                                        reload: { await load() })
                         .padding(.top, 22)
                 }
@@ -637,12 +641,14 @@ struct WaitlistStatusPage: View {
         .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
             ActivityView(items: share ?? []) { share = nil }
         }
+        .inviteSender(model, open: $inviting, sender: page?.name ?? "") { ownItems }
         // A shared link while one of this page's cards is up: the cards go,
         // so the shared screen is not drawn underneath them (audit 4).
         .onChange(of: model.sharedListen?.id) { _, id in
             guard id != nil else { return }
             menu = nil
             share = nil
+            inviting = false
             confirmDelete = false
             confirmSignOut = false
         }
@@ -789,7 +795,7 @@ struct WaitlistStatusPage: View {
                     .buttonStyle(OutlineButtonStyle())
             }
             .padding(.top, 12)
-            Button { invite() } label: {
+            Button { share = ownItems } label: {
                 HStack(spacing: 8) {
                     Text("Share your link")
                     // `.cta svg`: the same arrow as the join's.
@@ -813,18 +819,24 @@ struct WaitlistStatusPage: View {
         model.nowPlaying.say("Invite link copied")
     }
 
-    /// `invite()`: the share sheet with the web's title ("FAM", an email's
-    /// subject), its words and the link.
-    private func invite() {
+    /// `shareLink()`: the web's title ("FAM", an email's subject), its words
+    /// and this member's own link.
+    private var ownItems: [Any] {
         var items: [Any] = [ShareTextItem(text: "Come get early access to FAM with me.", subject: "FAM")]
         if let url = URL(string: link) { items.append(url) }
-        share = items
+        return items
     }
 
     private func load() async {
         do {
             page = try await model.api.waitlistMe()
             problem = ""
+            // Your FAM is further down, so who came is said at the top too,
+            // once (§1018); their envelope opens when it is scrolled to.
+            if let came = page?.fam?.compactMap(\.invitation).first(where: { !told.contains($0.token) }) {
+                told.insert(came.token)
+                model.nowPlaying.say(came.line)
+            }
         } catch FAMError.signedOut {
             await model.open()
         } catch {
@@ -1177,6 +1189,14 @@ struct WaitlistFamSection: View {
             if searching { searchField.padding(.top, 12) }
             if searching && !searched.isEmpty { results.padding(.top, 10) }
             faces.padding(.top, 14)
+            // Who came by an invitation made for them (§1018).
+            ForEach((page.fam ?? []).compactMap(\.invitation), id: \.token) { came in
+                Text(came.line)
+                    .font(FAMFont.body(12.5))
+                    .foregroundStyle(FAMColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+            }
         }
         .task(id: words) { await search() }
     }
@@ -1255,8 +1275,8 @@ struct WaitlistFamSection: View {
         let empty = max(3, 5 - people.count)
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 14) {
-                ForEach(Array(people.enumerated()), id: \.offset) { _, p in
-                    famFace(p)
+                ForEach(Array(people.enumerated()), id: \.offset) { i, p in
+                    famFace(p, turn: min(i, 5))
                 }
                 ForEach(0..<empty, id: \.self) { _ in
                     Button { invite() } label: {
@@ -1271,14 +1291,19 @@ struct WaitlistFamSection: View {
                 }
             }
         }
+        // The card rises past the row's top as an envelope opens.
+        .scrollClipDisabled()
     }
 
-    private func famFace(_ p: WaitlistFamPerson) -> some View {
+    private func famFace(_ p: WaitlistFamPerson, turn: Int) -> some View {
         let name = p.name ?? ""
         let handle = p.handle ?? ""
         let first = (name.isEmpty ? handle : name).split(separator: " ").first.map(String.init) ?? ""
         return VStack(spacing: 4) {
-            Face(name: name, handle: handle, avatar: p.avatar ?? "", size: 52)
+            InviteArrival(invite: p.invitation, name: name, size: 52, turn: turn,
+                          seen: { token in Task { await model.api.stampInvite(token, "seen") } }) {
+                Face(name: name, handle: handle, avatar: p.avatar ?? "", size: 52)
+            }
             Text(first)
                 .font(FAMFont.body(11.5, .semibold))
                 .foregroundStyle(FAMColor.text)

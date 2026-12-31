@@ -367,7 +367,7 @@ def team_name(team: dict) -> str:
 
 def shared_short_names(teams: list) -> frozenset:
     """The folded short names two schools of a catalogue share ("Tigers" in
-    college football), which name neither (§1017). Schools only: the NBA's
+    college football), which name neither (§1020). Schools only: the NBA's
     catalogue keeps teams long gone (the Waterloo Hawks), and "Hawks" there
     is still Atlanta."""
     import college_conferences
@@ -404,7 +404,7 @@ def pick_teams(teams: list, entity: str, context: str, short: bool = True) -> li
     with `short` off only full names count."""
     parts = {_fold(p) for p in re.split(r",|\bvs?\.?\b|\band\b|@|\bat\b",
                                         entity or "") if p.strip()}
-    # Two schools of one nickname are not a game between them (§1017).
+    # Two schools of one nickname are not a game between them (§1020).
     shared = shared_short_names(teams) if short else frozenset()
     found = {}
     for team in teams or []:

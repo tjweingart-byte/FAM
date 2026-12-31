@@ -471,7 +471,7 @@ def _cue_in(cue: str, text: str) -> bool:
     return re.search(r"(?<![a-z0-9])" + re.escape(cue) + r"(?![a-z0-9])", text) is not None
 
 
-#: Where a college side is filed when only its name decides (§1017).
+#: Where a college side is filed when only its name decides (§1020).
 COLLEGE = "college sports"
 
 
@@ -488,7 +488,7 @@ def clashes(text: str) -> list:
         import category_collisions
 
         low = " ".join((text or "").lower().split())
-        # A school's side named in full is decided before any cue (§1017):
+        # A school's side named in full is decided before any cue (§1020):
         # the "bears" in "California Golden Bears quarterback" is no name of
         # its own, and the hint used to say `nfl`.
         import college_conferences

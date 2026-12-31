@@ -13,7 +13,7 @@
       "nodes": ["acc", "sec", "conferences"],
       "cues": ["college", "ncaa", "football", "basketball", "baseball", "softball", "athletics", "athletic", "realignment", "championship", "tournament", "bowl", "playoff", "media days", "bracket", "big ten", "big 12", "big east"]
     },
-    "the A's, beside every college athletics department (PROBLEMS.md 1017)": {
+    "the A's, beside every college athletics department (PROBLEMS.md 1020)": {
       "nodes": ["athletics"],
       "cues": ["oakland", "sacramento", "las vegas", "a s", "baseball", "al west", "american league", "pitcher", "home run", "homer", "inning", "innings", "bullpen", "shortstop", "outfielder"]
     },

@@ -45,11 +45,11 @@ _SPORTS = ("game", "games", "score", "scores", "trade", "trades", "roster", "coa
 _HOCKEY = _SPORTS + ("puck", "goalie", "goaltender", "nhl", "hockey", "power play",
                      "stanley cup", "rink")
 _BASKETBALL = _SPORTS + ("nba", "basketball", "point guard", "rebounds", "dunk", "three-pointer")
-#: Words of the game itself, played on Saturdays as well as Sundays (§1017):
+#: Words of the game itself, played on Saturdays as well as Sundays (§1020):
 #: beside a nickname a college shares they decide nothing by themselves.
 _GRIDIRON = ("quarterback", "touchdown", "kickoff", "linebacker", "receiver")
 _FOOTBALL = _SPORTS + ("nfl", "super bowl") + _GRIDIRON
-#: What says a side is a college's (§1017). Not "sec" (the regulator, and a
+#: What says a side is a college's (§1020). Not "sec" (the regulator, and a
 #: second) nor a school that is a place first ("California", "Miami"): a
 #: school named with its nickname is read before this table is
 #: (`college_conferences.school_spans`).

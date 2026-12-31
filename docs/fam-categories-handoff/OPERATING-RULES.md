@@ -46,7 +46,7 @@ People are never nodes. A person is an alias on the institution or topic they be
 4. Keys are unique across the whole tree, not just among siblings.
 5. Use the plural for things people follow as a class (Movies, Celebrities, Startups, Semiconductors) and the singular for fields and mass nouns (Physics, Golf, Crypto).
 6. No filler words that create near-duplicates: not `automotive industry`, `retail business`, `energy markets`. Add `industry` only to separate the business from the subject, as in `Defense industry` beside `Military & defense`.
-7. Teams are city plus nickname. Nicknames and short forms are aliases, except a nickname several teams share (`bears`, `tigers`), which is an alias of none (amended with the owner's yes, 2026-12-31, PROBLEMS.md §1017).
+7. Teams are city plus nickname. Nicknames and short forms are aliases, except a nickname several teams share (`bears`, `tigers`), which is an alias of none (amended with the owner's yes, 2026-12-31, PROBLEMS.md §1020).
 8. Join two ideas with `&` when one briefing covers both (`Diabetes & obesity`). Three is the limit.
 
 **Why rule 5:** singular and plural pairs were a recurring duplicate (`celebrity` and `celebrities`, `startup` and `startups`, `movie` and `movies`). A stated convention plus the matching in section 4 stops both forms from existing.
