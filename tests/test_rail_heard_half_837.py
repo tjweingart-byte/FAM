@@ -21,7 +21,7 @@ def test_one_share_everywhere():
 
 
 def test_web_marks_at_half_not_on_the_tap():
-    tap = HTML[HTML.index("function startBankTopic(topicId){"):]
+    tap = HTML[HTML.index("function startBankTopic(topicId, game){"):]
     tap = tap[:tap.index("TOPICS[key] = {")]
     assert "markTileHeard(" not in tap
     report = HTML[HTML.index("reportOutcomeIfHeard = function(heard, whole){"):][:700]

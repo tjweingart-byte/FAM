@@ -27,7 +27,7 @@ def _fn(name, src=HTML):
 
 def test_the_web_loader_never_draws_an_empty_frame():
     daily = _fn("paintLoadingVariant")
-    assert "(thumb ? loaderPhotoHTML(thumb) : loaderStandInHTML(tile))" in daily
+    assert "(game ? loaderGameHTML(game) : thumb ? loaderPhotoHTML(thumb) : loaderStandInHTML(tile))" in daily
     stand = _fn("loaderStandInHTML")
     assert "teamLogoHTML(c.away, c.away_logo)" in stand and "loaderMarkHTML()" in stand
     assert "seedThumbSVG()" in _fn("loaderMarkHTML")
@@ -52,7 +52,7 @@ def test_the_iphone_loader_has_a_stand_in_and_asks_for_the_picture():
     assert "func adoptPicture(_ url: URL, title: String)" in view
     assert "guard var d = dial, d.picture == nil, d.title == title else { return }" in view
     model = _swift("AppModel.swift")
-    assert "if waiting.picture == nil {" in model
+    assert "if waiting.picture == nil && !waiting.game {" in model
     assert "try? await api.card(key, title: title, episode: \"\")" in model
     assert "loading.adoptPicture(url, title: waiting.title)" in model
     assert "out.teams = [card.away, card.home]" in model
