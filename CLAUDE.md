@@ -217,8 +217,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Push**: one "myFAM is ready" a day per person, at their time or a
   learnt one, after the edition, backs off; big stories to followers, all
   once admin-approved; team finals; written first; quiet 22-8. [mix-listen-time]
-- Faces on DailyFAM only, Instagram's, yours first; vibes first; a
-  swipe goes to the next friend's, the picture to the profile; Friends | Following tabs,
+- Faces on DailyFAM only, Instagram's, 52, yours first; vibes first; a
+  swipe goes to the next friend's, picture to the profile; Friends | Following tabs,
   "Invite new users +"; no (+) in YourFAM's header. [friends-vibes-first]
 - **Made for you**: subjects and familiar words vouch only in their own
   field; variety never gives way (≤2 per heading, capped top-up); no

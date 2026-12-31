@@ -2,9 +2,9 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.0, 2026-12-31
+**Version:** 1.2, 2026-12-31
 **Owner:** Brady
-**Status:** Direction and preview approved by Brady, 2026-12-31. Nothing built.
+**Status:** Direction and preview approved by Brady, 2026-12-31. Phase 1 built (web), 2026-12-31; Phases 2 to 6 not started.
 **Mockup:** `dailyfam-landing-preview.png`, approved by Brady ("Looks perfect"); upload it with this file (two phones: the first screen, then scrolled). Sample names, scores and headlines; the fourth playlist, "Sunday reset", is a placeholder.
 
 ---
@@ -273,6 +273,7 @@ Read each rule's full text first. For each, add a `> **Current:**` note in the `
 | `home-playlists` (§998, §1021, §1026) | Four playlists, two by two, picture and name; "See all playlists" at the top right; today's date beside the heading | Same four, as small tiles in a shared grid; "See all playlists" moves under the Playlists chip; the date moves to the chip row. "A tile opens, never plays" and "no Create tile after one to three" stand. |
 | `your-categories` (§1000) | "One way in: nothing else opens Explore"; every arrival opens on Playlists | A category tile on DailyFAM is a second way in and arrives on Explore with that category picked. Arriving by the tab still opens on Playlists. |
 | DailyFAM's page order (`product.md`, §998 note) | Stories, Your playlists, the strip, Made for you, Trending | Stories, chips, the grid, the search bar, the strip, Made for you, Trending. |
+| `friends-vibes-first` (§297) | The faces are "big round pictures" | 52 across, with a smaller (+). The rings, your own face first and vibes first stand. *Added in Phase 1; done for the web.* |
 | `search-bar` | Search lives on searchFAM | Unchanged in substance. Add that DailyFAM carries a door to it that holds no text. |
 
 Rules that must keep holding, untouched: `large-text`, `typefaces`, `old-clients`, `tile-title-angle`, `trending-floor`, `no-not-interested`, `heard-not-tapped`, `motion`.
@@ -377,13 +378,16 @@ Rule notes and `CLAUDE.md` lines (section 8), `docs/FRONTEND.md`, tests updated 
 6. The search bar is a door to searchFAM with its placeholder; the mic starts voice search.
 7. A category tile opens Explore on that category, changing "nothing else opens Explore".
 
+**Settled by Brady on 2026-12-31, starting Phase 1** ("Start Phase 1 with all 3").
+
+8. Back from a category: a « on myFAM's header, only when you came from a tile (Phase 3).
+9. The (+) on your own face is the smaller one the app already has (Phase 1, done).
+10. Smaller faces change `friends-vibes-first`, "big round pictures" (Phase 1, done; row added to section 8).
+
 **Still needed from Brady.**
 
 1. **The header's friend-search circle.** With a search bar on the page, a magnifier in the header that searches friends may confuse. *Default: leave it.*
 2. **iOS timing.** With each web phase, or as one port after phase 4. *Default: one port, phase 5.*
-3. **Back from a category** (13.4, item 1). *Proposed: a « on myFAM's header, only when you came from a tile.*
-4. **The (+) on your own face** (13.4, item 2). *Proposed: the smaller one the app already has.*
-5. **Smaller faces change "big round pictures"** (13.4, item 3), a rule section 8 does not list. *Proposed: add it.*
 
 ---
 
@@ -483,6 +487,7 @@ Three of the seven cards show DailyFAM: the welcome (no target), "Today's storie
 
 - 1.0, 2026-12-31: first version, written from Brady's choice of Option 01 with his two changes, after he approved the preview.
 - 1.1, 2026-12-31: Phase 0 findings added (section 13). Section 12's open list gains the three questions they raise. No decision was changed.
+- 1.2, 2026-12-31: Phase 1 built on the web. Brady settled section 12's three questions from Phase 0; `friends-vibes-first` joins section 8. The loading row, the "could not load" line and a guest's sample note, which section 6 does not list, take the strip's 16 above them.
 
 ---
 

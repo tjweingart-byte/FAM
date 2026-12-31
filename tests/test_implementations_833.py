@@ -48,10 +48,23 @@ def test_the_strip_says_teams_and_stocks_whatever_it_holds():
 
 
 def test_room_between_the_playlists_and_the_strip():
-    """Pick up's room (§833), kept by Your playlists in its place (§998)."""
-    assert "#homeMixes + #myfamFeed > .team-strip:first-child{ margin-top:22px; }" in HTML
+    """Pick up's room (§833), kept by Your playlists in its place (§998);
+    16 rather than 22 since dailyFAM's spacing was set in one place (§1036)."""
+    assert "#screen-myfam .team-strip{ margin:16px 0 0; }" in HTML
+    assert "#homeMixes + #myfamFeed > .team-strip" not in HTML  # it would win
     daily = (IOS / "DailyView.swift").read_text(encoding="utf-8")
     assert ".padding(.bottom, model.teams.isEmpty && model.quotes.isEmpty ? 0 : 12)" in daily
+
+
+def test_dailyfam_spacing_and_faces_are_the_landing_plans():
+    """docs/dailyfam-landing-plan.md, section 6 (§1036): 20 above a rail's
+    heading and 10 under it, on dailyFAM only; faces 52 across."""
+    for rule in ("#screen-myfam .feed-section{ margin:0; }",
+                 "#screen-myfam .feed-title{ margin:20px 0 10px; }",
+                 "#screen-myfam .feed-playall{ margin-bottom:10px; }",
+                 ".myfam-circle .yf-friend{ width:52px;",
+                 ".myfam-circle .yf-ring{ width:52px; height:52px;"):
+        assert rule in HTML, rule
 
 
 

@@ -1593,6 +1593,7 @@ the door. `private` tells the page to say the account is private.
   down); the server still sends `starters` for installed clients.
 
 <!-- rule:friends-vibes-first -->
+> **Current (PROBLEMS.md §1036, the owner's landing page plan: stories are 52 wide, and "Start Phase 1 with all 3"):** the faces on DailyFAM are **52 across, not 72**, on the web; the iPhone follows in that plan's Phase 5. This replaces §297's "big round pictures" below and nothing else in it: the gold ring, the grey one, your own face first and its (+) all stand. The (+) is 18 rather than 24, so it does not cover the picture.
 > **Current (PROBLEMS.md §998, the owner: "Friends stories stay at the top"):** the faces row is still first on DailyFAM, above Your playlists. The friends' rail lower down is gone, and its Find new friends pill with it; the header's Search friends and the row's own Invite stay.
 > **Current (PROBLEMS.md §704):** on the Friends page **Invite new users +** sits at the foot, under the listener's own list, the suggestions and the profile link, not under the search.
 > **Current (PROBLEMS.md §665):** the DailyFAM faces row ends in **Find** (the Friends page) before **Invite**, and YourFAM's Edit profile / Saved for Later row carries an add-person square to the Friends page - a door to finding friends, not the (+) that duplicated Messages' new chat.

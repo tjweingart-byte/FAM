@@ -61372,3 +61372,40 @@ column stays: it holds what was spent, and the Google Sheet reads it by position
 
 Tests: `tests/test_usage_monitors_483.py`, `tests/test_gpu_busy_783.py`,
 `tests/test_admin_keith_494.py` (in a browser).
+
+## 1036. DailyFAM's spacing, and smaller faces: the landing page's Phase 1 (2026-12-31)
+
+The owner's plan for DailyFAM's first screen (`docs/dailyfam-landing-plan.md`), after comparing it
+with Spotify's home: "We have a lot of wasted space". Phase 0 read the code and changed nothing;
+its findings are the plan's section 13. The owner then said "Start Phase 1 with all 3", the three
+being a « back from a category (Phase 3), a smaller (+) and the change to `friends-vibes-first`.
+
+Phase 1 is spacing only, on the web only. Measured in Chromium at 402 x 874, four sample playlists,
+one game, one stock, a two-line heading:
+
+| | Before | Now |
+|---|---|---|
+| A face in the stories row | 72 | 52 |
+| The (+) on your own | 24 | 18, with a 32 tap area that grows away from the face |
+| Playlists to the strip's heading | 22 | 16 |
+| The strip to the next heading | 44 | 20 |
+| "Play all" to the rail under it (its cards start 2 lower) | 14 | 10 |
+| A rail (4 below its cards) to the next heading | 26 | 20 |
+| The first Made for you card, from the top | 752 | 700 |
+
+The tab bar starts at 806, so 106 of that card shows where 54 did. The rest of the way (657) needs
+the small tiles, which are Phase 2.
+
+**A name may run 6 past its face on each side** (`max-width` 64 on a 52 face): at 52 "Christopher"
+was cut. **What the plan's table does not list** - the loading row, "Your feed could not load" and
+a guest's sample note - takes the strip's 16; the last two used to touch the playlists above them.
+
+**Scoped to `#screen-myfam`**, as the plan asks, though no other screen draws these parts today.
+The old `#homeMixes + #myfamFeed > .team-strip:first-child` is gone because it would have won.
+yourFAM was pixel for pixel the same before and after, and every box on myFAM's Playlists page
+stayed where it was.
+
+**Not done:** the iPhone app, which keeps 72 until the plan's Phase 5. **Not verified:** a real
+phone, and the page with real pictures and playlists.
+
+Tests: `tests/test_implementations_833.py`.

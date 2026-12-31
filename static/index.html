@@ -773,7 +773,8 @@
   .feed-rail{ align-items:stretch; }
   /* myFAM sections. Each runs on a different signal, so each says which. */
   .feed-section{ margin:18px 0 4px; }
-  .feed-section + .feed-section{ margin-top:22px; }.feed-empty{ padding:14px 13px; border:1px dashed var(--border-strong); border-radius:12px;
+  .feed-section + .feed-section{ margin-top:22px; }
+  .feed-empty{ padding:14px 13px; border:1px dashed var(--border-strong); border-radius:12px;
     font-size:10.5px; line-height:1.45; color:var(--text-muted); background:transparent; }
   .feed-skeleton{ height:118px; border-radius:13px; background:var(--surface);
     border:1px solid var(--border); opacity:0.55; flex:0 0 150px; }
@@ -4030,10 +4031,17 @@
      (§696; score cards and prices §720, after Google's: where the game
      stands and a Live mark on top, the two sides with their scores below). */
   .team-strip{ margin:0 0 16px; }
-  /* Room between "Your playlists" (§998) and the strip under it, as Pick up
-     had (12.9.26 packet, §833): the strip's heading sat directly on the
-     cards' bottom edges and read as part of them. */
-  #homeMixes + #myfamFeed > .team-strip:first-child{ margin-top:22px; }
+  /* dailyFAM's own spacing (§1036): 8 inside a group, 10 from a heading to
+     its cards, 16 to 20 between sections. The strip keeps 16 above so its
+     heading does not read as part of the playlists' cards (§833); a rail
+     heading's 20 is the whole gap above it, whatever it follows. What has
+     no heading of its own - the loading row, the line when the rails could
+     not load, a guest's sample note - takes the strip's 16. */
+  #screen-myfam .team-strip{ margin:16px 0 0; }
+  #screen-myfam .feed-section{ margin:0; }
+  #screen-myfam .feed-title{ margin:20px 0 10px; }
+  #screen-myfam .feed-playall{ margin-bottom:10px; }
+  #myfamFeed .section-kicker, #myfamFeed > .feed-empty, #myfamFeed > .sample-note{ margin-top:16px; }
   .team-strip-h{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
     text-transform:uppercase; color:var(--text-muted); margin:0 2px 8px; }
   .team-rail{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
@@ -4686,21 +4694,29 @@
      grey one once you have, and your own face first with a (+) badge that
      adds to your story. The ring is a gradient behind the picture, and the
      picture's border in the page colour is the gap between them. */
-  .myfam-circle .yf-friend{ width:72px; gap:6px; }
-  .myfam-circle .yf-ring{ width:72px; height:72px; padding:3px; border:none; background:transparent; }
+  /* 52 across, not 72 (§1036): the row was 98 of the first screen before any
+     content began. The (+) comes down with it, and a name may run 6 past its
+     face on each side, inside the 14 between two of them. */
+  .myfam-circle .yf-friend{ width:52px; gap:6px; }
+  .myfam-circle .yf-ring{ width:52px; height:52px; padding:3px; border:none; background:transparent; }
   /* FAM's colorway, not Instagram's (the owner, after the packet): the gold
      of the wordmark, warming to bronze the way the brand's dusk does. */
   .myfam-circle .yf-ring.fresh{ background:linear-gradient(45deg,#7A5A2E 0%,#B98A3E 30%,#E0B563 62%,#F3D58E 100%); }
   .myfam-circle .yf-ring.seen{ background:var(--text-faint); padding:1.5px; }
   .myfam-circle .yf-ring .av{ width:100%; height:100%; box-sizing:border-box; border:3px solid var(--bg);
-    font-size:20px; overflow:hidden; }
+    font-size:15px; overflow:hidden; }
   .myfam-circle .yf-ring.seen .av{ border-width:4.5px; }
   .myfam-circle .yf-ring .av .av-img{ width:100%; height:100%; object-fit:cover; display:block; }
-  .myfam-circle .yf-friend-name{ font-size:11px; max-width:72px; }
+  .myfam-circle .yf-friend-name{ font-size:11px; width:max-content; max-width:64px; }
   .myfam-circle .yf-friend.invite .yf-ring{ border:1.5px dashed var(--text-faint); }
   .yf-add{ position:absolute; right:0; bottom:0; width:24px; height:24px; border-radius:50%;
     background:var(--text); color:var(--bg); border:3px solid var(--bg); box-sizing:content-box;
     display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  /* On a 52 face a 24 (+) would cover the picture. Its tap area is 32,
+     grown away from the face so the face keeps its own tap. */
+  .myfam-circle .yf-add{ width:18px; height:18px; right:-2px; bottom:-2px; border-width:2.5px; }
+  .myfam-circle .yf-add svg{ width:11px; height:11px; }
+  .myfam-circle .yf-add::after{ content:""; position:absolute; inset:-4px -10px -10px -4px; border-radius:50%; }
   .yf-photo-wrap{ position:relative; flex:none; }
   .yf-photo-wrap .yf-add{ width:18px; height:18px; right:-4px; bottom:-4px; border-width:2.5px; }
   .yf-friend{ width:52px; flex:none; display:flex; flex-direction:column;
