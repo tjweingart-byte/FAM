@@ -612,7 +612,7 @@ def start_at(starts_utc: str, now: float) -> Optional[float]:
 
 def shown_line(line: str, now: Optional[float] = None,
                at: Optional[float] = None) -> str:
-    """A held `live_line` as a listener reads it (§1015, the owner 12.31: "I
+    """A held `live_line` as a listener reads it (§1024, the owner 12.31: "I
     never want to see anything displayed in UTC"): "Starts 8:00 PM" on the
     clock in force, the weekday before it when that is not today there. `at`
     is the game's own start where the caller holds it. Any other line comes
@@ -2324,7 +2324,7 @@ def make_signals():
                 return None
             home, away = sides(row, catalogue)
             home, away = team_said(home), team_said(away)
-            # On the edition's clock, never UTC (§1015): the composer writes
+            # On the edition's clock, never UTC (§1024): the composer writes
             # a title and an angle for everybody from these words.
             stamp = listener_clock.house(now.timestamp())
             start = start_of(row)

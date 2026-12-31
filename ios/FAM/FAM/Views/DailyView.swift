@@ -698,7 +698,7 @@ struct TileCard: View {
             // Else what it sits next to, else the filler's honest
             // words (§713).
             if !becauseText.isEmpty { because.padding(.top, 5) }
-            // No description (§1015, the owner 12.31: "Don't include the
+            // No description (§1024, the owner 12.31: "Don't include the
             // descriptions anymore. I think just have the headline").
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -1882,6 +1882,15 @@ struct WaitlistFamPerson: Decodable, Hashable {
     let initials: String?
     let invited: Bool?
     let waitlisted: Bool?
+    var invitation: JoinedInvite? = nil
+}
+
+/// A friend who joined by an invitation made for them by name (§1018): its
+/// token, and what to say ("TJ opened your invitation and joined FAM.").
+/// The server sends it until the app has shown it (`stampInvite`, `seen`).
+struct JoinedInvite: Decodable, Hashable {
+    let token: String
+    let line: String
 }
 
 /// The status page's own details: `has_password` false for an email-only
@@ -3853,6 +3862,9 @@ struct FollowPerson: Decodable, Hashable, Identifiable {
     /// Your contacts on FAM (§665): the name from this listener's own
     /// address book, sent back from the request and kept nowhere.
     let contactName: String?
+    /// They came by an invitation made for them (§1018), until it has been
+    /// shown here.
+    var invitation: JoinedInvite? = nil
 
     var id: String { userId }
 }
@@ -5009,6 +5021,21 @@ extension FAMAPI {
                        as: WaitlistInviteAnswer.self)
     }
 
+    /// An invite made for one friend (`/api/invite/named`, §1008): a link with
+    /// nothing in it but a token. A name that cannot be shown, or too many in
+    /// an hour, is refused with a sentence.
+    func makeInvite(for name: String) async throws -> NamedInvite {
+        try await send("POST", "api/v1/invite/named", body: ["first_name": name], as: NamedInvite.self)
+    }
+
+    /// The sender's two events: `share_opened`, and `shared` when the phone
+    /// says it was sent. Nothing waits on them.
+    func stampInvite(_ token: String, _ step: String) async {
+        let safe = token.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? token
+        _ = try? await send("POST", "api/v1/invite/named/\(safe)/step", body: ["step": step],
+                            as: InviteStepAnswer.self)
+    }
+
     /// This member's invite link (`/api/invite`, §735): the referral link while
     /// the waitlist runs, the app's invite door once it is off.
     func myInvite() async throws -> String {
@@ -5074,6 +5101,17 @@ struct InvitePage: Decodable {
     let avatar: String?
     let topics: [String]?
     let code: String?
+}
+
+/// `/api/invite/named` (§1008).
+struct NamedInvite: Decodable {
+    let token: String
+    let firstName: String?
+    let link: String
+}
+
+struct InviteStepAnswer: Decodable {
+    let ok: Bool?
 }
 
 /// `/api/invite` (§735).

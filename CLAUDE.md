@@ -164,7 +164,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 
 ## Open problems (`open-problems.md`)
 
-- **Voice**: Mistral reads to all (§1010, §1014), Chatterbox its spare, or a
+- **Voice**: Mistral reads to all (§1010), no spare (§1015), or a
   placeholder **tone** plays and all say so. The owner hears it (§635, §678); a recorded
   listening test is still owed (`verify_voice.py`). Hard names are
   respelled: EI's brief, the writer's `<<SAY:>>` lines,
@@ -344,7 +344,7 @@ Research and truth
   sweep only `balldontlie_scores.SWEPT`, every 15 min while one of their
   games is on, whoever is looking, else a card read a day; others
   on demand; Tiingo 2h, charts 15 min §911; a refused endpoint waits a day. [sweep-on-demand]
-- **The listener's clock, never the server's**, no UTC shown (§1015): `listener_clock` from
+- **The listener's clock, never the server's**, no UTC shown (§1024): `listener_clock` from
   the device's `X-FAM-TZ` (Settings can pin one), never a location; prefetch
   and editions use the edition's zone; the zone is not in `key_for`. [listener-clock]
 - **Local news**: a town's question goes town outlets (RSS, collected
@@ -411,7 +411,7 @@ Browse surfaces
   for everyone; a signal is never a result (except a game's `live_line`, drawn
   beside the title); nothing on the page-load path awaits; **an eviction that
   forgets is a creation** - keep lifecycle clocks outside membership. [tile-title-angle]
-- A tile is its headline, no description (§1015); `STARTUP_TOPICS` is one time-anchored question per facet
+- A tile is its headline, no description (§1024); `STARTUP_TOPICS` is one time-anchored question per facet
   under **Start here**, written ahead at every Trending slot so a card names
   its subject (`STARTUP_WRITE_AHEAD`, §174); `cold` is derived; startup plays never feed
   `popular_facets`; tiles claim no results or digits. [card-hook-startup]

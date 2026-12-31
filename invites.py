@@ -142,6 +142,15 @@ class InviteVisits:
                          " ON invite_visits(user_id)")
         #: The invites made for one person, by name (§1008).
         self.named = NamedInvites(accounts)
+        # When this deployment's page began opening its envelope (§1019),
+        # written once: the measures compare the visits before it and after.
+        # In `FirstRun`'s table of such dates, whichever is made first.
+        with self._conn() as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS first_run_meta ("
+                         " name TEXT PRIMARY KEY, value REAL NOT NULL)")
+            conn.execute("INSERT INTO first_run_meta (name, value)"
+                         " VALUES ('opening_since', ?) ON CONFLICT(name) DO NOTHING",
+                         (time.time(),))
 
     def _conn(self):
         return self.accounts._conn()
@@ -270,6 +279,102 @@ class InviteVisits:
             + " FROM invite_visits").fetchone()
         return {step: int(row[i] or 0) for i, step in enumerate(PAGE_STEPS)}
 
+    def measures(self, leave_out=(), now: float = 0.0) -> dict:
+        """The sealed invitation's three measures (its plan, section 2;
+        §1019), leaving out the invites these accounts sent (the demos).
+
+        * `pages`: of the visits to an invite page, how many moved on and how
+          many joined - on the page as it was, with the card standing still,
+          and with the envelope opening, a member's own link and an invite by
+          name apart. A visit joins when its claim made an account; signing
+          in to an old one does not. Somebody who joined in the app by an
+          invite's code is counted on that invite's last visit before it; a
+          plain link's visitor who does that leaves nothing to count.
+        * `weeks`: invites by name sent, and by how many people, in each of
+          the last four weeks, newest first. Sent is what the phone reported.
+        * `again`: the senders whose first friend joined, since invites by
+          name began, more than a week ago, and how many of them sent
+          another within the week. `waiting` are still inside theirs.
+        * `browsers`: since the envelope opened, how each phone's browser
+          moved on - by itself, or by a tap on the plain button.
+        """
+        now, week, conn = now or time.time(), 7 * 86400, self._conn()
+        leave_out = set(leave_out)
+        since = float(conn.execute("SELECT value FROM first_run_meta"
+                                   " WHERE name = 'opening_since'").fetchone()[0])
+        keys = ("token", "inviter", "device", "browser", "opened", "forwarded",
+                "fallback", "finished", "claimed", "made")
+        visits = [dict(zip(keys, r)) for r in conn.execute(
+            "SELECT v.token, v.inviter, v.device, v.browser, v.opened_at, v.forwarded_at,"
+            " v.fallback_at, v.finished_at, v.claimed_at, COALESCE(a.created, 0)"
+            " FROM invite_visits v LEFT JOIN accounts a ON a.user_id = v.user_id"
+            # No code: it named nobody who could invite when it was opened.
+            " WHERE v.code != '' ORDER BY v.opened_at").fetchall()]
+        keys = ("token", "inviter", "created", "shared", "joined")
+        named = [dict(zip(keys, r)) for r in conn.execute(
+            "SELECT token, inviter, created_at, shared_at, joined_at"
+            " FROM named_invites").fetchall()]
+        card = min([v["opened"] for v in visits
+                    if v["forwarded"] or v["fallback"] or v["finished"]]
+                   + [i["created"] for i in named] + [since])
+        visits = [v for v in visits if v["inviter"] not in leave_out]
+        named = [i for i in named if i["inviter"] not in leave_out]
+
+        by_token: dict = {}
+        for v in visits:
+            # An account from before the visit was signed in to, not made.
+            # One since deleted has no date, and did join.
+            v["joined"] = v["claimed"] > 0 and not 0 < v["made"] < v["opened"]
+            if v["token"]:
+                by_token.setdefault(v["token"], []).append(v)
+        for i in named:
+            mine = by_token.get(i["token"], [])
+            if i["joined"] and mine and not any(v["joined"] for v in mine):
+                ([v for v in mine if v["opened"] <= i["joined"]] or mine)[-1]["joined"] = True
+
+        def tally(rows: list) -> dict:
+            return {"opened": len(rows),
+                    "moved": sum(1 for v in rows if v["forwarded"] or v["fallback"]),
+                    "itself": sum(1 for v in rows if v["forwarded"]),
+                    "joined": sum(1 for v in rows if v["joined"])}
+
+        pages = []
+        for page, start, end in (("before", 0.0, card), ("card", card, since),
+                                 ("opening", since, float("inf"))):
+            for by_name in (False, True):
+                rows = [v for v in visits if start <= v["opened"] < end
+                        and bool(v["token"]) == by_name]
+                if rows:
+                    pages.append({"page": page, "by_name": by_name, **tally(rows)})
+        phones: dict = {}
+        for v in visits:
+            if v["opened"] >= since and v["device"] in ("iphone", "ipad", "android"):
+                phones.setdefault((v["device"], v["browser"]), []).append(v)
+
+        weeks = []
+        for back in range(4):
+            sent = [i["inviter"] for i in named
+                    if now - (back + 1) * week < i["shared"] <= now - back * week]
+            weeks.append({"from": now - (back + 1) * week, "sent": len(sent),
+                          # A sender since deleted has no name: one person.
+                          "senders": len(set(sent))})
+        first: dict = {}
+        for who, at in ([(v["inviter"], v["claimed"]) for v in visits if v["joined"] and v["claimed"]]
+                        + [(i["inviter"], i["joined"]) for i in named if i["joined"]]):
+            if who:
+                first[who] = min(at, first.get(who, at))
+        first = {who: at for who, at in first.items() if at >= card}
+        due = {who: at for who, at in first.items() if at + week <= now}
+        return {"card_since": card, "opening_since": since, "read_on": since + 2 * week,
+                "pages": pages, "weeks": weeks,
+                "again": {"of": len(due), "waiting": len(first) - len(due),
+                          "sent": sum(1 for who, at in due.items() if any(
+                              i["inviter"] == who and at < i["shared"] <= at + week
+                              for i in named))},
+                "browsers": sorted(({"device": d, "browser": b, **tally(rows)}
+                                    for (d, b), rows in phones.items()),
+                                   key=lambda r: -r["opened"])}
+
 
 def furthest(row: dict) -> str:
     """The latest step a visit reached."""
@@ -290,10 +395,16 @@ def furthest(row: dict) -> str:
 NAME_LENGTH = 20
 #: What happens to a named invite, in order. `share_opened` and `shared` are
 #: the sender's (the share sheet came up; the phone said it went); the rest
-#: come from the page and the join.
-NAMED_STEPS = ("share_opened", "shared", "opened", "forwarded", "joined")
+#: come from the page and the join, and `seen` is the sender's again: the
+#: envelope opened beside their friend's name in Your FAM, once (§1018).
+NAMED_STEPS = ("share_opened", "shared", "opened", "forwarded", "joined", "seen")
 #: How long a token is: 16 random bytes, which nobody guesses.
 TOKEN_LENGTH = 22
+#: The invite as somebody types it into the app after installing it (§1018):
+#: the App Store hands nothing on, so the card carries this. Shorter than a
+#: member's own code (`waitlist.CODE_LENGTH`), so neither is ever the other.
+SHORT_CODE_LENGTH = 6
+_SHORT_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 
 _TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,32}$")
 #: A link typed where a name goes, taken out whole: a scheme, `www.`, or a
@@ -353,7 +464,7 @@ class NamedInvites:
     """
 
     COLUMNS = ("token", "inviter", "first_name", "mode", "created_at",
-               *(f"{step}_at" for step in NAMED_STEPS), "joined_user")
+               *(f"{step}_at" for step in NAMED_STEPS), "joined_user", "code")
 
     def __init__(self, accounts) -> None:
         self.accounts = accounts
@@ -373,6 +484,15 @@ class NamedInvites:
                        joined_user     TEXT NOT NULL DEFAULT ''
                    )"""
             )
+            # §1018: added after the table shipped, so a file is widened.
+            for column in ("seen_at REAL NOT NULL DEFAULT 0",
+                           "code TEXT NOT NULL DEFAULT ''"):
+                try:
+                    conn.execute(f"ALTER TABLE named_invites ADD COLUMN {column}")
+                except sqlite3.OperationalError:
+                    pass  # already there
+            conn.execute("CREATE INDEX IF NOT EXISTS named_invites_code"
+                         " ON named_invites(code)")
             conn.execute("CREATE INDEX IF NOT EXISTS named_invites_inviter"
                          " ON named_invites(inviter, created_at)")
 
@@ -405,6 +525,39 @@ class NamedInvites:
             f"SELECT {', '.join(self.COLUMNS)} FROM named_invites WHERE token = ?",
             (token,)).fetchone()
         return dict(zip(self.COLUMNS, row)) if row else None
+
+    def code_for(self, token: str) -> str:
+        """The invite's short code, made the first time a page shows it."""
+        invite = self.get(token)
+        if not invite or invite["code"]:
+            return (invite or {}).get("code", "")
+        for _ in range(8):
+            code = "".join(secrets.choice(_SHORT_ALPHABET) for _ in range(SHORT_CODE_LENGTH))
+            if self.by_code(code) is None:
+                self._conn().execute("UPDATE named_invites SET code = ?"
+                                     " WHERE token = ? AND code = ''", (code, invite["token"]))
+                break
+        return (self.get(token) or {}).get("code", "")
+
+    def by_code(self, code: str) -> Optional[dict]:
+        """The invite a typed short code names, whatever its case, or None."""
+        code = str(code or "").strip().lower()
+        if len(code) != SHORT_CODE_LENGTH or any(c not in _SHORT_ALPHABET for c in code):
+            return None
+        row = self._conn().execute(
+            f"SELECT {', '.join(self.COLUMNS)} FROM named_invites WHERE code = ?",
+            (code,)).fetchone()
+        return dict(zip(self.COLUMNS, row)) if row else None
+
+    def brought(self, inviter: str) -> dict:
+        """The accounts that joined by this member's invites, each with the
+        invite it used."""
+        if not inviter:
+            return {}
+        rows = self._conn().execute(
+            f"SELECT {', '.join(self.COLUMNS)} FROM named_invites"
+            " WHERE inviter = ? AND joined_user != ''", (inviter,)).fetchall()
+        return {row["joined_user"]: row for row in (dict(zip(self.COLUMNS, r)) for r in rows)}
 
     def stamp(self, token: str, step: str, at: float = 0.0) -> bool:
         """Set one step's time, once. False for no such invite or a second

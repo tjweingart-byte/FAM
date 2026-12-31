@@ -174,7 +174,7 @@ def test_the_refusal_says_the_number_and_when_it_comes_back(store, small):
     with pytest.raises(quotas.QuotaExceeded) as exc:
         store.reserve("u1", "free", "episode")
     message = str(exc.value)
-    # On the reader's clock, never UTC (§1015).
+    # On the reader's clock, never UTC (§1024).
     assert "2" in message and "You get more at " in message
     assert "UTC" not in message
     assert "plan" in message.lower()

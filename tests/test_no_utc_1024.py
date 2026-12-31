@@ -1,4 +1,4 @@
-"""Nobody is ever shown a time in UTC (§1015).
+"""Nobody is ever shown a time in UTC (§1024).
 
 The owner, 12.31.26, over a tile reading "Starts 01:00 UTC": "I never want to
 see anything displayed in UTC."

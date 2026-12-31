@@ -1573,7 +1573,7 @@ async def compose(signals: list, now: Optional[float] = None) -> list:
     if not settings.stories_compose:
         return [template(s, now) for s in signals]
 
-    # The edition's clock, not the server's UTC (§1015): the composer writes
+    # The edition's clock, not the server's UTC (§1024): the composer writes
     # "tonight" from this line.
     with listener_clock.server():
         when = listener_clock.now_line()

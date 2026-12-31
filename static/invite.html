@@ -9,14 +9,30 @@
      (`app._render_invite`): a messaging app's link preview runs no script,
      and the first painted frame is already the friend's. -->
 <meta name="theme-color" content="#18151F">
-<script>document.documentElement.className = "js";</script>
 <!--FAM_INVITE_HEAD-->
+<script>
+/* Before anything is drawn: does the envelope open (`waits`, then `opens`),
+   or is this the finished card? The server says who it opens for; this tab
+   says whether it already has. */
+(function () {
+  var root = document.documentElement, on = false;
+  try {
+    var m = document.querySelector('meta[name="fam-invite"]');
+    on = m.getAttribute("data-opens") === "1" && !document.hidden
+      && !sessionStorage.getItem("fam.invite.moved." + m.content);
+  } catch (e) {}
+  root.className = on ? "js waits" : "js";
+})();
+</script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Geist:wght@400..700&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet">
+<!-- Fetched beside the page, never in front of it: a stylesheet holds back
+     the first frame, and the envelope waits for no font. -->
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Geist:wght@400..700&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Geist:wght@400..700&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet"></noscript>
 <style>
   /* Dark behind the card, as the plan draws it (5.4: the paper is the
      lightest thing here); the steps after it are light cards. Large, because
@@ -28,11 +44,39 @@
     --ink:#18151F; --paper:#F4EFE4; --card:#FFFFFF; --copper:#E0B563;
     --deep:#A87520; --muted:#5E5770; --line:rgba(24,21,31,0.12);
     --coral:#C4472E;
+    /* One unit of the drawing: the envelope is 280 by 190 (plan section 5),
+       and the card, 244 wide inside it, is 1.2 times that once it is out. */
+    --u:min(1.127px, calc((100vw - 44px) / 292.8));
+
+    /* THE OPENING, milliseconds from the first frame (plan 6.1). Every
+       animation below reads these, and the script reads --t-fill and
+       --d-fill to move on when the button is full.
+          0  the envelope arrives, over 450
+        500  the seal is pressed, and at 650 it bursts: two rings, dots
+        750  the flap opens, over 400
+       1100  the card slides up out of it; at 1550 it comes forward
+       1500  the envelope falls away
+       1700  who sent it, and at 1900 the button
+       2100  the button fills; full at 3300 */
+    --t-in:0ms;       --d-in:450ms;
+    --t-seal:500ms;   --d-seal:400ms;    /* pressed for 150, then 250 to go */
+    --t-burst:650ms;  --d-burst:850ms;
+    --t-flap:750ms;   --d-flap:400ms;
+    --t-card:1100ms;  --d-card:900ms;    /* 450 up, then 450 forward */
+    --t-over:1550ms;                     /* and from here it is in front */
+    --t-drop:1500ms;  --d-drop:500ms;
+    --t-line:1700ms;  --d-line:300ms;
+    --t-cta:1900ms;   --d-cta:200ms;
+    --t-fill:2100ms;  --d-fill:1200ms;
+
+    --arrive:cubic-bezier(0.2, 1.25, 0.35, 1);  /* past its place, and back */
+    --out:cubic-bezier(0.2, 0.8, 0.2, 1);
+    --between:cubic-bezier(0.65, 0, 0.35, 1);
   }
   *{ box-sizing:border-box; }
   html,body{ margin:0; padding:0; }
   body{
-    background:radial-gradient(520px 430px at 50% 35%, #4A2A26 0%, #241A22 56%, var(--ink) 100%) var(--ink);
+    background:radial-gradient(520px 430px at 50% 35%, #4A2A26 0%, #241A22 56%, var(--ink) 100%) no-repeat var(--ink);
     color:var(--paper);
     font-family:'Geist', system-ui, sans-serif; font-size:19px; line-height:1.5;
     -webkit-font-smoothing:antialiased;
@@ -42,7 +86,8 @@
      the step after it (`past`). Sizes are the plan's units, an envelope 280
      wide, scaled by the card's own width. */
   .invite{ display:flex; flex-direction:column; align-items:center; }
-  .stage:not(.past) .invite{ padding-top:max(24px, 16vh); }
+  /* Room above for the card to rise into: 129 units, where there is that. */
+  .stage:not(.past) .invite{ padding-top:clamp(24px, 22vh, 190px); }
   .past .invite{ display:none; }
   .invite-card{
     container-type:inline-size; width:100%; max-width:330px; margin:0; color:var(--ink);
@@ -61,6 +106,8 @@
   .invite-card .n.whole{ white-space:normal; margin-bottom:6px; }
   .invite-card .t{ margin-top:6px; font-size:25px; font-weight:700; line-height:1.2; }
   .invite-card .f{ margin-top:12px; font-size:16px; line-height:1.3; color:#5B4C42; overflow-wrap:anywhere; }
+  .invite-card .code{ font-family:'Geist Mono', ui-monospace, monospace; letter-spacing:0.08em; color:var(--ink); white-space:nowrap; }
+  .how{ margin:18px 0 0; max-width:330px; text-align:center; font-size:17px; color:#CFC8BC; }
   .line{ margin:26px 0 0; text-align:center; overflow-wrap:anywhere; }
   .cta{
     position:relative; display:flex; align-items:center; justify-content:center; width:100%; max-width:330px;
@@ -70,11 +117,123 @@
   }
   .cta .fill{ position:absolute; inset:0; background:var(--paper); transform:scaleX(0); transform-origin:0 50%; }
   .cta span{ position:relative; mix-blend-mode:difference; }
-  .cta.filling .fill{ transform:scaleX(1); transition:transform 1200ms ease-in-out; }
-  .cta.manual .fill{ transform:none; transition:none; }
+  .cta.manual .fill{ transform:none; }
   .cta:focus-visible{ outline:3px solid var(--copper); outline-offset:3px; }
   /* A computer gets the code to scan, not a button to forward by. */
   .js .cta.desk{ display:none; }
+
+  /* THE ENVELOPE. Drawn only while it opens (`opens`): take the class away at
+     any moment and the page is the finished card. It is hung on the card,
+     which lies where it will end: the envelope's top left is 6.4 units in
+     and 22.6 down from the card's. Nothing here changes but transform and
+     opacity (and which side of the front the card is on, once), so it stays
+     smooth on an old phone. */
+  .show{ position:relative; width:100%; max-width:330px; }
+  .env{ position:relative; transform-origin:50% 0; }  /* the card's own, so the two turns cancel */
+  /* Until the whole of it has arrived: on a slow connection its pieces would
+     otherwise each start as they came. */
+  .waits .invite{ visibility:hidden; }
+  .part, .mark{ display:none; }
+  .opens .part, .opens .mark{ display:block; }
+  .held *{ animation-play-state:paused !important; }
+  .part{ position:absolute; left:calc(6.4 * var(--u)); top:calc(22.6 * var(--u));
+         width:calc(280 * var(--u)); height:calc(190 * var(--u)); }
+  .part.behind{ z-index:1; }
+  .part.front{ z-index:4; }
+  .part i{ position:absolute; inset:0; border-radius:calc(8 * var(--u)); }
+  .behind .back{ background:#D8C6A2; box-shadow:0 calc(14 * var(--u)) calc(34 * var(--u)) rgba(0,0,0,0.42); }
+  .front .l{ background:#EEE1C4; clip-path:polygon(0 0, 50% 56%, 0 100%); }
+  .front .r{ background:#E9DBBC; clip-path:polygon(100% 0, 50% 56%, 100% 100%); }
+  .front .b{ background:#F5EBD5; clip-path:polygon(0 100%, 50% 50%, 100% 100%); }
+  .front img{ position:absolute; left:50%; top:calc(168 * var(--u)); transform:translate(-50%, -50%);
+              width:calc(var(--w) * var(--u)); height:calc(var(--h) * var(--u)); }
+  /* The flap has two sides. The outside lies over the front and turns up and
+     away; past edge-on, the inside is what is seen, behind the card. */
+  .part .flap{ background:#F8F0DF; clip-path:polygon(0 0, 100% 0, 50% 60%); transform-origin:50% 0;
+               -webkit-backface-visibility:hidden; backface-visibility:hidden; }
+  .part .lining{ background:#E0D0B0; top:-100%; bottom:100%; clip-path:polygon(1.6% 100%, 98.4% 100%, 50% 40%);
+                 transform-origin:50% 100%; -webkit-backface-visibility:hidden; backface-visibility:hidden; }
+  .invite-card{ position:relative; z-index:3; }
+  /* The seal, as the preview draws it: dark wine wax lit from the upper left,
+     and the FAM wordmark as it is, 64% of its width. */
+  .seal{ position:absolute; z-index:7; left:calc(110.4 * var(--u)); top:calc(100.6 * var(--u));
+         width:calc(72 * var(--u)); height:calc(72 * var(--u)); border-radius:50%;
+         background:radial-gradient(circle at 35% 30%, #923042, #541424 78%);
+         box-shadow:0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(60,10,16,0.45),
+                    inset 0 0 0 calc(4 * var(--u)) rgba(62,12,24,0.55); }
+  .seal .brand{ position:absolute; left:18%; width:64%; top:50%; height:auto; transform:translateY(-50%);
+                gap:0; align-items:flex-end; }
+  .seal .brand .wm-glyph{ height:auto; flex:0 1 auto; }
+  .seal .brand .f{ width:25.49%; } .seal .brand .m{ width:29.44%; }
+  .seal .brand .a{ width:33.39%; margin:0 7.35% 0 4.34%; }
+  .ring, .dot{ position:absolute; border-radius:50%; opacity:0; pointer-events:none; }
+  .ring{ left:calc(46.4 * var(--u)); top:calc(36.6 * var(--u)); width:calc(200 * var(--u)); height:calc(200 * var(--u));
+         border:2px solid rgba(248,240,223,0.9); }
+  .ring.two{ border-color:rgba(224,181,99,0.8); }
+  .dot{ left:calc(142.4 * var(--u)); top:calc(132.6 * var(--u)); width:calc(8 * var(--u)); height:calc(8 * var(--u));
+        background:#F4E3C0; }
+  .dot:nth-child(3n){ background:var(--copper); }
+
+  .opens .env{ animation:env-in var(--d-in) var(--arrive) var(--t-in) both; }
+  .opens .seal{ animation:seal var(--d-seal) var(--t-seal) both; }
+  .opens .ring{ animation:ring var(--d-burst) ease-out var(--t-burst); }
+  .opens .ring.two{ animation-delay:calc(var(--t-burst) + 150ms); }
+  .opens .dot{ animation:dot var(--d-burst) ease-out calc(var(--t-burst) + 50ms); }
+  .opens .flap{ animation:flap var(--d-flap) var(--between) var(--t-flap) both; }
+  .opens .lining{ animation:lining var(--d-flap) var(--between) var(--t-flap) both; }
+  .opens .part{ animation:drop var(--d-drop) var(--between) var(--t-drop) both; }
+  .opens .invite-card{ transform-origin:50% 0;
+    animation:card var(--d-card) var(--t-card) both, over 1ms step-end var(--t-over) both; }
+  .opens .line{ animation:rise var(--d-line) var(--out) var(--t-line) both; }
+  .opens .cta, .opens .how{ animation:rise var(--d-cta) var(--out) var(--t-cta) both; }
+  .opens .cta .fill{ animation:fill var(--d-fill) ease-in-out var(--t-fill) both; }
+
+  @keyframes env-in{
+    from{ transform:translateY(calc(440 * var(--u))) rotate(30deg) scale(0.5); opacity:0; }
+    15%{ opacity:1; }
+    to{ transform:rotate(-3deg); opacity:1; }
+  }
+  @keyframes seal{
+    from{ transform:none; opacity:1; animation-timing-function:ease-in; }
+    37.5%{ transform:scale(0.85); opacity:1; animation-timing-function:ease-out; }
+    to{ transform:scale(1.75); opacity:0; }
+  }
+  @keyframes ring{ from{ transform:scale(0.3); opacity:1; } to{ transform:scale(2.6); opacity:0; } }
+  @keyframes dot{
+    from{ transform:rotate(var(--a)) translateX(0); opacity:1; }
+    to{ transform:rotate(var(--a)) translateX(calc(var(--r) * var(--u))); opacity:0; }
+  }
+  @keyframes flap{
+    from{ transform:perspective(calc(700 * var(--u))) rotateX(0deg); }
+    to{ transform:perspective(calc(700 * var(--u))) rotateX(180deg); }
+  }
+  @keyframes lining{
+    from{ transform:perspective(calc(700 * var(--u))) rotateX(-180deg); }
+    to{ transform:perspective(calc(700 * var(--u))) rotateX(0deg); }
+  }
+  /* In the envelope it lies 12 down from the envelope's top; it rises until
+     its foot is clear of the front, and only then comes forward, turning
+     straight as it does. `--s` is 1/1.2 unless larger type made it taller. */
+  @keyframes card{
+    from{ transform:translateY(calc(34.6 * var(--u))) scale(var(--s, 0.8333)); animation-timing-function:var(--out); }
+    50%{ transform:translateY(calc(-129.4 * var(--u))) scale(var(--s, 0.8333)); animation-timing-function:var(--between); }
+    to{ transform:rotate(3deg); }
+  }
+  @keyframes over{ from{ z-index:3; } to{ z-index:8; } }
+  @keyframes drop{ to{ transform:translateY(calc(46 * var(--u))); opacity:0; } }
+  @keyframes rise{ from{ transform:translateY(calc(12 * var(--u))); opacity:0; visibility:hidden; } to{ transform:none; opacity:1; visibility:visible; } }
+  @keyframes fill{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+  @keyframes appear{ from{ opacity:0; } to{ opacity:1; } }
+
+  /* Motion off on the phone: the finished card fades in, then the button
+     fills and moves on as it would (plan 6.3). */
+  @media (prefers-reduced-motion: reduce){
+    :root{ --t-fill:400ms; }
+    .opens .part, .opens .mark{ display:none; }
+    .opens .env{ animation:none; }
+    .opens .invite-card, .opens .line, .opens .cta, .opens .how{ animation:appear 300ms ease-out both; }
+    .opens .cta .fill{ animation-timing-function:linear; }
+  }
 
   .after{ display:none; }
   .past .after{ display:block; }
@@ -139,7 +298,41 @@
 <body>
 <main class="stage" id="stage">
   <div class="invite" id="invite">
+    <div class="show">
+      <i class="ring mark" aria-hidden="true"></i><i class="ring two mark" aria-hidden="true"></i>
+      <div aria-hidden="true"><i class="dot mark" style="--a:17deg;--r:150"></i><i class="dot mark" style="--a:47deg;--r:176"></i><i class="dot mark" style="--a:77deg;--r:202"></i><i class="dot mark" style="--a:107deg;--r:228"></i><i class="dot mark" style="--a:137deg;--r:150"></i><i class="dot mark" style="--a:167deg;--r:176"></i><i class="dot mark" style="--a:197deg;--r:202"></i><i class="dot mark" style="--a:227deg;--r:228"></i><i class="dot mark" style="--a:257deg;--r:150"></i><i class="dot mark" style="--a:287deg;--r:176"></i><i class="dot mark" style="--a:317deg;--r:202"></i><i class="dot mark" style="--a:347deg;--r:228"></i></div>
+      <div class="env">
+        <div class="part behind" aria-hidden="true"><i class="lining"></i><i class="back"></i></div>
 <!--FAM_INVITE_CARD-->
+        <div class="part front" aria-hidden="true"><i class="l"></i><i class="r"></i><i class="b"></i><!--FAM_INVITE_ADDRESS--><i class="flap"></i></div>
+        <div class="seal mark" aria-hidden="true"><div class="brand"><span class="wm-glyph f" aria-hidden="true"><svg viewBox="4.55 4.55 12.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/></svg></span><span class="wm-glyph a" aria-hidden="true"><svg viewBox="3.55 4.55 16.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg></span><span class="wm-glyph m" aria-hidden="true"><svg viewBox="4.55 4.55 14.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V6l6 9 6-9v14"/></svg></span></div></div>
+      </div>
+    </div>
+<!--FAM_INVITE_BUTTON-->
+    <script>
+    /* All of it is here: open. Larger type makes the card taller than its
+       envelope, so it is packed smaller and is still inside. */
+    (function () {
+      var root = document.documentElement;
+      if (!root.classList.contains("waits")) return;
+      try {
+        var card = document.getElementById("inviteCard"), w = card.offsetWidth, h = card.offsetHeight;
+        if (h) card.style.setProperty("--s", Math.min(1 / 1.2, 166 / 292.8 * w / h).toFixed(4));
+      } catch (e) {}
+      // Held at its first moment until a frame has really been on the screen
+      // (§1018): a browser still starting up shows nothing for seconds, and
+      // the envelope would open behind a blank page. The second animation
+      // frame is asked for only once the first has been shown.
+      root.className = "js opens held";
+      var go = function () {
+        if (!root.classList.contains("held")) return;
+        root.classList.remove("held");
+        document.dispatchEvent(new Event("fam:opening"));
+      };
+      requestAnimationFrame(function () { requestAnimationFrame(go); });
+      setTimeout(go, 8000);
+    })();
+    </script>
   </div>
 
   <div class="after">
@@ -248,10 +441,10 @@
     el.className = bad ? "say bad" : "say";
   }
 
-  function post(url, body) {
+  function post(url, body, stays) {
     return fetch(url, {
       // `keepalive`: a step is reported as the page is being left.
-      method: "POST", credentials: "same-origin", keepalive: true,
+      method: "POST", credentials: "same-origin", keepalive: !stays,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body || {})
     }).then(function (res) {
@@ -262,6 +455,19 @@
           throw err;
         }
         return json;
+      });
+    });
+  }
+
+  // Their claim. An iPhone fails a post sent on a connection the server has
+  // just closed, with "Load failed" and nothing sent: it is sent once more,
+  // and a second failure is said in words a person can act on.
+  function claim(url, body) {
+    var once = function () { return post(url, body, true); };
+    return once().catch(function (err) {
+      if (err.status) throw err;
+      return once().catch(function (again) {
+        throw again.status ? again : new Error("That didn't go through. Check your connection and try again.");
       });
     });
   }
@@ -295,20 +501,26 @@
     }).catch(function () {});
   }
 
-  // --- the button --------------------------------------------------------
-  // It fills by itself and moves the person on once: to the App Store when
-  // FAM is open (`destination`), else to the step after the card, here. Once
-  // per tab: anybody who comes back, by Back or by switching apps, finds the
-  // plain button and is never sent on again.
-  var FILL_MS = 1200, STILL_HERE_MS = 1200;
-  var cta = $("cta"), dest = data.destination || "", timer = 0;
+  // --- the opening and the button ----------------------------------------
+  // The envelope opens by itself (the stylesheet's storyboard), and when the
+  // button is full the person is moved on, once: to the App Store when FAM is
+  // open (`destination`), else to the step after the card, here. Once per
+  // tab: anybody who comes back, by Back or by switching apps, finds the
+  // finished card and the plain button, and is never sent on again.
+  var STILL_HERE_MS = 1200;
+  var root = document.documentElement;
+  var cta = $("cta"), dest = data.destination || "", timer = 0, shown = 0;
+  function still() {
+    clearTimeout(timer); clearTimeout(shown); timer = shown = 0;
+    root.classList.remove("opens", "held");
+  }
   function manual() {
-    clearTimeout(timer); timer = 0;
-    cta.classList.remove("filling"); cta.classList.add("manual");
+    still();
+    cta.classList.add("manual");
     $("ctaLabel").textContent = dest ? "Open in the App Store" : "Claim your spot";
   }
   function moveOn(how) {
-    clearTimeout(timer); timer = 0;
+    clearTimeout(timer); clearTimeout(shown); timer = shown = 0;
     keep("moved.", "1");
     step(how);
     if (dest) { setTimeout(manual, STILL_HERE_MS); return; }
@@ -324,18 +536,30 @@
     // Already in line, or in: straight to where they stand, unless this is
     // an invitation nobody has used, whose card is shown to anybody first.
     if (state && (!data.unopened || kept("moved."))) { goPast(); return; }
-    if (device.device === "desktop" && data.qr) { step("finished"); render(); return; }
-    if (kept("moved.") || document.hidden) { manual(); return; }
+    if (device.device === "desktop") {
+      step("finished");
+      if (data.qr) render(); else goPast();          // no code to scan: on to the claim
+      return;
+    }
+    if (!root.classList.contains("opens") || document.hidden) { manual(); return; }
     $("ctaLabel").textContent = dest ? "Opening the App Store…" : "Saving your spot…";
-    void cta.offsetWidth;                            // so the fill starts from empty
-    cta.classList.add("filling");
+    if (root.classList.contains("held")) document.addEventListener("fam:opening", fill, { once: true });
+    else fill();
+  }
+  function fill() {
+    // The opening began with the first frame seen, perhaps before this script
+    // ran, so what has already gone is asked of the page rather than assumed.
+    var css = getComputedStyle(root);
+    var ms = function (name) { return parseFloat(css.getPropertyValue(name)) || 0; };
+    var gone = 0;
+    try { gone = cta.querySelector(".fill").getAnimations()[0].currentTime || 0; } catch (e) {}
+    shown = setTimeout(function () { shown = 0; step("finished"); }, Math.max(0, ms("--t-fill") - gone));
     timer = setTimeout(function () {
       timer = 0;
-      step("finished");
       if (document.hidden) { manual(); return; }
       moveOn("forwarded");
       if (dest) location.href = dest;
-    }, FILL_MS);
+    }, Math.max(0, ms("--t-fill") + ms("--d-fill") - gone));
   }
   cta.addEventListener("click", function (event) {
     // Tapped while it fills is moving on early; tapped after is the fallback.
@@ -344,7 +568,7 @@
     else if (visit && !early) post("/api/invite/visit/" + encodeURIComponent(visit) + "/install").catch(function () {});
     moveOn(early ? "forwarded" : "fallback");
   });
-  document.addEventListener("visibilitychange", function () { if (document.hidden && timer) manual(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && (timer || root.classList.contains("held"))) { keep("moved.", "1"); manual(); } });
   window.addEventListener("pageshow", function (e) { if (e.persisted && !timer) manual(); });
 
   // --- the sample brief --------------------------------------------------
@@ -483,7 +707,7 @@
     }
     $("claimBtn").disabled = true;
     say($("claimSay"), "Claiming your spot…");
-    post(url, body).then(afterClaim).catch(function (err) {
+    claim(url, body).then(afterClaim).catch(function (err) {
       $("claimBtn").disabled = false;
       say($("claimSay"), err.message, true);
     });

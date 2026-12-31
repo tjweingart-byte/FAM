@@ -1004,7 +1004,7 @@ struct InviteCodeSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Have an invite?").font(FAMFont.heading(19, .bold)).foregroundStyle(FAMColor.text)
-            Text("Type the code from your invite link.").font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
+            Text("Type the code from your invite, or paste the link.").font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
             TextField("Invite code", text: $code)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .padding(12).background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 12))
@@ -1020,8 +1020,9 @@ struct InviteCodeSheet: View {
     private func submit() {
         let raw = code.trimmingCharacters(in: .whitespacesAndNewlines)
         var found = raw
-        if let r = raw.range(of: "(invite|referralCode)=([A-Za-z0-9_-]+)", options: .regularExpression) {
-            found = String(raw[r]).components(separatedBy: "=").last ?? raw
+        if let r = raw.range(of: "(?<=/i/|/invite/|[?&]invite=|[?&]referralCode=)[A-Za-z0-9_-]+",
+                             options: .regularExpression) {
+            found = String(raw[r])
         }
         let clean = String(found.filter { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }.prefix(64))
         if !clean.isEmpty { use(clean) }

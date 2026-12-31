@@ -1,0 +1,30 @@
+# The app's sources with Demo/'s way in instead of FAMApp's, for the
+# simulator recording (`.github/workflows/ios-recording.yml`, §1017), which
+# takes FAMApp's `@main` off in its own checkout first. Never uploaded.
+include: project.yml
+name: FAMDemo
+targets:
+  FAM:
+    sources:
+      - path: Demo/InviteDemo.swift
+  InviteUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Demo/InviteUITests.swift
+    dependencies:
+      - target: FAM
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.familiarize.fam.uitests
+        GENERATE_INFOPLIST_FILE: true
+schemes:
+  InviteDemo:
+    build:
+      targets:
+        FAM: all
+        InviteUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - InviteUITests

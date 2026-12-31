@@ -1005,4 +1005,9 @@ and `limit` = Lines.
 | 60359 | 101 | 1012. A rewrite that sends back only what it changes: on, measured twice (2026-12-31) |
 | 60460 | 28 | 1013. The app offers the ten Mistral voices the owner chose (2026-12-31) |
 | 60488 | 30 | 1014. One day's ceiling for both services, and private searches go to Mistral (2026-12-31) |
-| 60518 | 36 | 1015. No time in UTC, and a tile is its headline (2026-12-31) |
+| 60518 | 27 | 1015. FAM without a voice of its own, so RunPod can be deleted (2026-12-31) |
+| 60545 | 38 | 1016. The sealed invitation, phase 2: the envelope opens (2026-12-31) |
+| 60583 | 23 | 1017. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31) |
+| 60606 | 43 | 1018. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
+| 60649 | 43 | 1019. The sealed invitation, phase 5: the test list run, and the three measures (2026-12-31) |
+| 60692 | 36 | 1024. No time in UTC, and a tile is its headline (2026-12-31) |

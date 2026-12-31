@@ -6305,7 +6305,7 @@ def _league_of(tile) -> str:
 
 def _shown_line(line: str, now: Optional[float] = None,
                 at: Optional[float] = None) -> str:
-    """A game's line on the listener's clock, never UTC (§1015)."""
+    """A game's line on the listener's clock, never UTC (§1024)."""
     if not line:
         return ""
     import balldontlie_scores

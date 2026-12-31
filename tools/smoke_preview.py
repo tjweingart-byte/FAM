@@ -332,7 +332,7 @@ def main() -> int:
 
         def a_tile_is_a_headline_with_no_description():
             """The owner, 12.31.26: "Don't include the descriptions anymore.
-            I think just have the headline" (§1015). Read off the drawn
+            I think just have the headline" (§1024). Read off the drawn
             cards: every one has its title, and no tile's angle or subtitle
             is anywhere on the rails. And no clock on the page is UTC's.
 

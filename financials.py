@@ -222,7 +222,17 @@ def catalogue() -> list[dict]:
              "Not metered by FAM: copy the line from Render's invoice"),
     ]
     active = _active_workers()
-    if active:
+    if _setting("mistral_listeners", False):
+        rows.append(_row(
+            VOICE, "Mistral", "Voxtral Mini TTS 3.1",
+            "Speaks every new episode; replays cost nothing",
+            "$13 per million characters, about 2.5 cents an episode",
+            "Enter from invoice", 0, "/month", "",
+            "Mistral's Usage page; each episode's row in metering.db (§1010)"))
+    own = str(_setting("voice_backend", "remote")) != "none"
+    if not own:
+        pass
+    elif active:
         flex = int(_setting("remote_voice_flex_workers", 0) or 0)
         rows.append(_row(
             VOICE, "RunPod", "Serverless endpoint, always-on worker (Chatterbox)",
@@ -249,11 +259,12 @@ def catalogue() -> list[dict]:
             "Usage-billed", None, "usage",
             f"An active worker (~${gpu_rate * 730:,.0f}/mo) removes cold starts",
             "Recorded per episode in metering.db (gpu_usd)", ledger="gpu"))
-    rows.append(_row(
-        VOICE, "RunPod", "Network volume (model weights, 20 GB)",
-        "Keeps Chatterbox's weights next to the worker", "20 GB at ~$0.07/GB",
-        "Estimate, confirm", 1.40, "/month", "",
-        "REMOTE_VOICE.md; runpod.io/pricing (verify)"))
+    if own:
+        rows.append(_row(
+            VOICE, "RunPod", "Network volume (model weights, 20 GB)",
+            "Keeps Chatterbox's weights next to the worker", "20 GB at ~$0.07/GB",
+            "Estimate, confirm", 1.40, "/month", "",
+            "REMOTE_VOICE.md; runpod.io/pricing (verify)"))
 
     thumbnails_on = bool(_setting("thumbnails", False))
     rows += [

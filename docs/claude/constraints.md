@@ -546,7 +546,7 @@
   returns its evidence anyway, with the gap *named* to the writer so it is said
   plainly rather than filled from memory in the same confident voice.
 <!-- rule:listener-clock -->
-> **Current (PROBLEMS.md §1015, the owner 12.31.26: "I never want to see anything displayed in UTC"):** no time is shown in UTC, to a listener or on /admin. A game's held line stays "Starts 01:00 UTC", because one line is kept for everybody and `score_card` reads it back; `balldontlie_scores.shown_line` puts it on the clock in force where it leaves the server, so an installed app needs no update. With no zone named, the edition's stands in and says so ("8:00 PM EST"). A limit's sentence is on the reader's clock too; /admin and Keith's notes use the edition's zone (`listener_clock.house`). What is *counted* by the UTC day still is, and is described as ending at 7 PM Eastern.
+> **Current (PROBLEMS.md §1024, the owner 12.31.26: "I never want to see anything displayed in UTC"):** no time is shown in UTC, to a listener or on /admin. A game's held line stays "Starts 01:00 UTC", because one line is kept for everybody and `score_card` reads it back; `balldontlie_scores.shown_line` puts it on the clock in force where it leaves the server, so an installed app needs no update. With no zone named, the edition's stands in and says so ("8:00 PM EST"). A limit's sentence is on the reader's clock too; /admin and Keith's notes use the edition's zone (`listener_clock.house`). What is *counted* by the UTC day still is, and is described as ending at 7 PM Eastern.
 - **An episode is written on the listener's clock, never the server's** *(the
   owner's 10.1 packet, PROBLEMS.md §186).* The server runs in UTC, and the
   writer's "It is currently", EI's `now`, the packet's "today/yesterday" and a
@@ -1214,7 +1214,7 @@
   rule episode intelligence lives by.
 
 <!-- rule:card-hook-startup -->
-> **Current (PROBLEMS.md §1015, the owner 12.31.26: "Don't include the descriptions anymore. I think just have the headline"):** a tile carries **no description**: the subject, the title and, on a game, its line. DailyFAM's rails, their full view and the sign-up sample alike, web and iPhone; `seedHook`, `fitSeedWords` and iOS's `Tile.hook` are gone, and nothing replaces the line. This supersedes §899's four shared lines, §831's visible sentence and §116's hook below. A row is still one height (§899): every card is as tall as the tallest beside it, which two lines of title keep close. `angle`, `subtitle` and `card_angle` are still written, budgeted and sent - an installed iPhone app draws them until it updates - and Explore's and a playlist's rows keep their line.
+> **Current (PROBLEMS.md §1024, the owner 12.31.26: "Don't include the descriptions anymore. I think just have the headline"):** a tile carries **no description**: the subject, the title and, on a game, its line. DailyFAM's rails, their full view and the sign-up sample alike, web and iPhone; `seedHook`, `fitSeedWords` and iOS's `Tile.hook` are gone, and nothing replaces the line. This supersedes §899's four shared lines, §831's visible sentence and §116's hook below. A row is still one height (§899): every card is as tall as the tallest beside it, which two lines of title keep close. `angle`, `subtitle` and `card_angle` are still written, budgeted and sent - an installed iPhone app draws them until it updates - and Explore's and a playlist's rows keep their line.
 > **Current (PROBLEMS.md §899, the owner 12.14: "go with option A, and build the levels of option E as well, character caps"):** every DailyFAM tile on a rail is one height. Its words are four lines, shared: the title at most two (clamped), the line the rest - three under a one-line title, two under a two-line one, one fewer for a score or filler line. Caps are in characters, because characters decide lines: a title `MAX_CARD_TITLE_CHARS` (38), a line `MAX_CARD_LINE` (52), or `MAX_CARD_LINE_LONG` (80) under a title of `TITLE_ONE_LINE_CHARS` (18) or fewer (`startup.card_line_limit`), each under the fit measured with the app's fonts. The writer, composer and watcher are asked in characters too. The page measures the drawn title and holds the line to the lines left (`fitSeedWords`); iOS uses the server's count. This supersedes §831's "whole angle for a cut line": the line is drawn as cut, and the clamp's "…" is only the net for words written before the caps.
 > **Current (PROBLEMS.md §831, the owner 12.9: "the whole descriptive sentence should be visible ... capitalize the first letter"):** on DailyFAM's rail and its full view the hook is not clamped and its first letter is a capital; a `card_angle` that `short_hook` could only end with an ellipsis is not drawn - the whole `angle` is. `MAX_HOOK` still shortens the server's `card_angle`.
 > **Current (PROBLEMS.md §747, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
@@ -2386,6 +2386,16 @@ friend's first name and sends `/i/<token>`.
   you"; one too long for the card at its smallest is the nameless card.
 - **Never an error page.** An unknown token, a deleted sender, or an invite
   somebody else has joined by is the nameless card.
+- **The envelope opens by itself, once** (§1016): 3.3 seconds from the first
+  frame to moving on, which is the plan's ceiling; to shorten it, shorten the
+  button's fill first, and never add a step. One storyboard of times at the
+  top of `static/invite.html`, which the script reads. It ends exactly on the
+  finished card, so taking the `opens` class away at any moment is that card:
+  coming back, leaving part way, a computer and scripts off all show it.
+  With motion switched off the card fades in and the button fills as before.
+- **Only position, scale, rotation and opacity move, with no library, and the
+  page waits for no font**: the address is a small picture of the preview's
+  own handwriting, carried in the page.
 - **The page moves on once per tab.** The button fills for 1.2 s, then goes to
   the App Store (an iPhone, once FAM is open) or gives way to the claim step
   on the same page (while the waitlist runs). Back, a reload, or leaving
@@ -2393,6 +2403,28 @@ friend's first name and sends `/i/<token>`.
   never sent on. With scripts off the button is a real link.
 - **The share sheet carries the link alone**: words beside it split the
   picture off it in Messages.
+- **On the iPhone the envelope seals before the share sheet** (§1017): 1.1
+  seconds, the plan's figure and the owner's exception to `motion`. The link
+  is asked for the moment the name is confirmed, and the sealed envelope
+  leaves only once it is in, so a slow server is seen waiting rather than
+  hidden. A refusal goes back to the question with the name still typed.
+- **The sender hears who came, once** (§1018): "TJ opened your invitation and
+  joined the list." (or "FAM"), never "accepted your friend request", and the
+  small envelope opens beside them in Your FAM when it is scrolled to. The
+  server sends it until the page says `seen`. A friend with no name yet shows
+  the one the sender typed, to that sender alone. In the app only until the
+  iPhone app can receive a push (the owner 12.30).
+- **A card that leads to the App Store carries a code**, six letters, typed at
+  "I Have an Invite": the store hands nothing to the app. Any invite link
+  pasted there works too. No code while the waitlist runs, where they claim on
+  the page.
+- **The envelope opens in front of somebody** (§1018): the page holds it at its
+  first moment until the browser has shown a frame. A Safari still starting up
+  showed a blank page while it played.
+- **Its three measures are read before and after the envelope opened**
+  (§1019, `InviteVisits.measures`, `/admin/waitlist`): a visit joins only when
+  its claim made an account, a percentage always shows its count, and what FAM
+  cannot see is said on the page.
 - **Nothing untrue on the picture**: no badges, countdowns or "expires".
 - **The seal carries the wordmark as it is** (copper, never recoloured) on
   dark wine wax, 72 units of a 280 envelope: the wax changes, not the logo.
