@@ -61438,8 +61438,11 @@ Made for you card starts at **479**, where it was 700 after §1036 and 752 befor
 and Trending's heading are now above the tab bar (806). Categories (Phase 3) and the search bar
 (Phase 4) will use most of that room.
 
-**The chips and the date are changed where they stand** and only the tiles are redrawn, and only
-when they differ, so a pressed chip keeps its press and the keyboard's place.
+**The chips and the date are changed where they stand, and a tile is redrawn only when it differs**,
+so a pressed chip keeps its press, and what did not change keeps its picture and the keyboard.
+
+**Two columns become one** when half the row is under 9.5 em: from 1.7 times the text on a 402 phone,
+1.35 on a 360 one, and at 200% zoom.
 
 The `.hm-*` rules are deleted but `.hm-date`: nothing used them. The heading "Your playlists" is the
 grid's label for a screen reader now.
@@ -61447,6 +61450,16 @@ grid's label for a screen reader now.
 **Looked at:** 0, 1, 3, 4 and 9 playlists, a guest, waiting, a failure, dark, every font on the page at
 1.7 times, and 320, 390 and 402 wide with the longest date of the year.
 
+**Reviewed by a second agent**, which found every number true and no fault of logic, and four things,
+now fixed: at 320 and 360 wide, or with larger text, names split mid-word ("Entertain/ment"), which
+the first version of this entry looked past; the browser check passed five breakages put in on
+purpose (all tiles redrawn every time, no reset at sign-out, no label, a date that never turned, a
+smaller picture); the iPhone's row in PARITY.md still said Done and `product.md` still gave the old
+page. **Left:** a word of thirteen letters still splits at 320 wide, and at 1.35 on 390 and 402; pressing All
+after scrolling down eight playlists can move the chips, since the page becomes shorter than the
+screen; "See all playlists" on white is 4.02:1, the link colour it always had.
+
 **Not verified:** a real phone, a phone's own text-size setting, and real playlists' pictures.
 
-Tests: `tests/test_december_packet_1026.py`, `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+Tests: `tests/test_december_packet_1026.py`, `tests/test_screen_reorg_998.py`,
+`tests/test_motion_round_three_641.py`, `tools/smoke_preview.py`.

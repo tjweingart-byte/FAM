@@ -262,6 +262,14 @@ def test_no_create_playlist_beside_the_playlists():
     assert "if top.count > 2 { row(top, from: 2) }" in home
 
 
+def test_the_chip_is_never_kept_and_never_passed_on():
+    """§1037: All on every open, and for whoever signs in next."""
+    assert 'var homeGridShows = "all";' in INDEX
+    reset = INDEX.split("// Nor their list in Explore, or which one they had picked", 1)[0][-200:]
+    assert 'homeGridShows = "all";' in reset
+    assert "homeGridShows" not in "".join(re.findall(r"localStorage[^\n]*", INDEX))
+
+
 def test_recently_listened_is_on_yourfam():
     assert "Recently listened" in _fn("renderProfile")
     assert 'onclick="openHistory()"' in _fn("renderProfile")

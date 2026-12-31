@@ -432,12 +432,33 @@ def main() -> int:
                 return { square: r[0].top === r[1].top && r[2].top === r[3].top && r[2].top > r[0].bottom,
                          gap: [r[1].left - r[0].right, r[2].top - r[0].bottom].map(Math.round),
                          low: r.some(x => x.height < 52),
+                         pic: Array.from(document.querySelectorAll('#homeMixes .hg-art')).every(
+                             x => x.getBoundingClientRect().width === 52 && x.getBoundingClientRect().height >= 52),
+                         said: e[1].getAttribute('aria-label'),
                          lines: Math.round(n.clientHeight / parseFloat(getComputedStyle(n).lineHeight)),
                          chip: at(c.top - 6) === chip && at(c.bottom + 6) === chip && c.height + 12 >= 42,
                          under: Math.round(r[0].top - c.bottom),
                          wide: document.documentElement.scrollWidth > innerWidth }; }""")
             assert box["square"] and box["gap"] == [8, 8] and not box["low"] and box["lines"] == 2, box
             assert box["chip"] and box["under"] == 8 and not box["wide"], box
+            assert box["pic"] and box["said"] == "Open playlist Mix 2", box
+            # Larger text: one column before a name's words split (§1037).
+            across = """scale => { const g = document.querySelector('#homeMixes .hg-grid');
+                g.style.fontSize = 13 * scale + 'px';
+                const n = getComputedStyle(g).gridTemplateColumns.split(' ').length;
+                g.style.fontSize = ''; return n; }"""
+            assert [page.evaluate(across, s) for s in (1, 1.7)] == [2, 1], "the columns do not follow the text's size"
+            # Only what differs is drawn again: the same tiles, and the
+            # keyboard's place on one of them, through a change beside it.
+            kept = page.evaluate("""() => { const at = () => Array.from(document.querySelectorAll('#homeMixes .hg-tile'));
+                const was = at(); was[0].focus(); paintHomeMixes();
+                const same = at().every((x, i) => x === was[i]);
+                const m = mixes.filter(x => x.id === 'hm2')[0]; m.name = 'Renamed'; paintHomeMixes();
+                const now = at(), out = { same: same, others: now[0] === was[0] && now[2] === was[2],
+                    renamed: now[1] !== was[1] && now[1].textContent === 'Renamed',
+                    focus: document.activeElement === now[0] };
+                m.name = 'Mix 2'; paintHomeMixes(); was[0].blur(); return out; }""")
+            assert all(kept.values()), kept
             # Today's date (§1026) at the right of the chips, on no tile; the
             # longest day of the year is never cut, nor the page widened.
             said = page.evaluate("""() => { var d = new Date();
@@ -453,6 +474,9 @@ def main() -> int:
             assert said["count"] == 1 and said["same"] and said["right"], said
             assert not said["cut"] and not said["wide"], said
             page.evaluate("paintHomeMixes()")
+            assert page.evaluate("""() => { const was = todayWords; todayWords = () => 'Friday January 1';
+                paintHomeMixes(); const got = document.querySelector('#homeMixes .hm-date').textContent;
+                todayWords = was; paintHomeMixes(); return got; }""") == "Friday January 1", "the date never turns"
             # Playlists: up to eight, the rest of them newest first, then the
             # way to them all. The chip keeps the keyboard, and All is a tap back.
             page.focus('#homeMixes .hg-chip[data-show="mixes"]')
