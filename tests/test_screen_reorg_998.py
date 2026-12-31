@@ -270,6 +270,21 @@ def test_the_chip_is_never_kept_and_never_passed_on():
     assert "homeGridShows" not in "".join(re.findall(r"localStorage[^\n]*", INDEX))
 
 
+def test_the_search_bar_on_dailyfam_is_a_door():
+    """§1039: search works in one place, so nothing is typed here, and the
+    words are searchFAM's own rather than a copy that could drift."""
+    bar = INDEX.split('id="homeSearch"', 1)[1].split('id="myfamFeed"', 1)[0]
+    assert "<input" not in bar and "<textarea" not in bar and "FAMiliarize" not in bar
+    assert INDEX.index('id="homeMixes"') < INDEX.index('id="homeSearch"') < INDEX.index('id="myfamFeed"')
+    opens = _fn("openHomeSearch")
+    # In the tap itself: a phone raises no keyboard for a later focus.
+    assert opens.index('setTab("home")') < opens.index(".focus(") and "setTimeout" not in opens
+    # The mic goes the way the wake word does.
+    heard = _fn("openHomeVoice")
+    assert heard.index("Motion.still()") < heard.index('setTab("home")') < heard.index("openVoiceSearch()")
+    assert 'getElementById("homeSearchMic").hidden = !speechRecognitionCtor()' in _fn("paintVoiceMic")
+
+
 def test_recently_listened_is_on_yourfam():
     assert "Recently listened" in _fn("renderProfile")
     assert 'onclick="openHistory()"' in _fn("renderProfile")

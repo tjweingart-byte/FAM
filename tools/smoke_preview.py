@@ -616,6 +616,50 @@ def main() -> int:
                 renderExplorePick(); showHomeGrid('all'); openMyFamTab(); }""")
             page.wait_for_timeout(400)
 
+        def dailyfam_has_a_door_to_search():
+            """The search bar on dailyFAM (§1039): it stands between the grid
+            and the rest, says searchFAM's own words, holds none, opens
+            searchFAM with the caret in its box; its mic opens it listening,
+            and is not there where speech cannot be read."""
+            page.evaluate("""() => { openMyFamTab();
+                window.__sr = { a: window.SpeechRecognition, b: window.webkitSpeechRecognition };
+                window.SpeechRecognition = window.webkitSpeechRecognition = function(){ };
+                SpeechRecognition.prototype.start = function(){ this.onstart && this.onstart(); };
+                SpeechRecognition.prototype.stop = SpeechRecognition.prototype.abort = function(){ };
+                paintVoiceMic(); }""")
+            page.wait_for_timeout(700)
+            got = page.evaluate("""() => { const r = q => document.querySelector(q).getBoundingClientRect();
+                const bar = r('#homeSearch'), ask = r('.hg-ask'), mic = r('#homeSearchMic'), next = document.querySelector('#myfamFeed').firstElementChild;
+                return { over: bar.top - r('#homeMixes').bottom, after: next.getBoundingClientRect().top >= bar.bottom,
+                    high: bar.height, taps: [ask.height, mic.height, mic.width], whole: ask.width + mic.width + 2 - bar.width,
+                    words: document.getElementById('homeSearchWords').textContent,
+                    same: document.getElementById('homeSearchWords').textContent === document.getElementById('searchInput').placeholder,
+                    names: Array.from(document.querySelectorAll('#homeSearch button')).map(b => b.getAttribute('aria-label')),
+                    typed: document.querySelectorAll('#homeSearch input, #homeSearch textarea').length }; }""")
+            assert got["over"] == 12 and got["after"] and got["high"] >= 46 and min(got["taps"]) >= 44, got
+            assert abs(got["whole"]) < 1 and got["same"] and got["words"] and not got["typed"], got
+            assert got["names"] == ["Search FAM", "Search by voice"], got
+            where = """() => ({ on: document.querySelector('.screen.active').id, caret: document.activeElement.id,
+                voice: !document.getElementById('voiceSearch').hidden, listening: VOICE.listening,
+                tab: document.querySelector('.screen.active .tab.active').dataset.tab })"""
+            page.click(".hg-ask")
+            assert page.evaluate(where) == {"on": "screen-home", "caret": "searchInput", "voice": False,
+                                            "listening": False, "tab": "home"}, page.evaluate(where)
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(500)
+            page.click("#homeSearchMic")
+            page.wait_for_timeout(400)
+            got = page.evaluate(where)
+            assert got["on"] == "screen-home" and got["voice"] and got["listening"], got
+            page.evaluate("closeVoiceSearch('quiet')")
+            assert page.evaluate(where)["on"] == "screen-home", "the voice sheet's X left searchFAM"
+            page.evaluate("""() => { window.SpeechRecognition = window.webkitSpeechRecognition = undefined;
+                paintVoiceMic(); openMyFamTab(); }""")
+            page.wait_for_timeout(500)
+            assert not page.is_visible("#homeSearchMic"), "a mic where speech cannot be read"
+            page.evaluate("""() => { window.SpeechRecognition = __sr.a; window.webkitSpeechRecognition = __sr.b;
+                paintVoiceMic(); }""")
+
         def dailyfam_keeps_its_spacing():
             """The landing page's gaps, measured (§1036): 16 over the strip
             and over what has no heading, 20 over a rail's heading, 10 from
@@ -626,7 +670,7 @@ def main() -> int:
                 const feed = document.getElementById('myfamFeed'), kept = feed.innerHTML;
                 const box = e => e.getBoundingClientRect(), $ = q => feed.querySelector(q);
                 const gap = (a, b) => Math.round((box(b).top - box(a).bottom) * 10) / 10;
-                const over = document.getElementById('homeMixes'), out = {};
+                const over = document.getElementById('homeSearch'), out = {};
                 const rail = '<div class="feed-section"><div class="feed-head"><div class="feed-title">T</div>'
                     + '<button class="feed-playall">Play all</button></div><div class="feed-rail"><p>x</p></div></div>';
                 feed.innerHTML = '<div class="team-strip"><div class="team-strip-h">S</div>'
@@ -5948,6 +5992,7 @@ def main() -> int:
               a_cold_start_rail_does_not_claim_to_be_personal)
         check("A category on dailyFAM opens Explore on it, and comes back", categories_open_explore_from_dailyfam)
         check("Your playlists lead dailyFAM, in every state", your_playlists_lead_dailyfam)
+        check("dailyFAM has a door to searchFAM", dailyfam_has_a_door_to_search)
         check("dailyFAM keeps its spacing", dailyfam_keeps_its_spacing)
         check("An unfinished episode carries on from the history",
               an_unfinished_episode_carries_on_from_the_history)

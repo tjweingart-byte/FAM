@@ -51,13 +51,13 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Search is Google's shape**: mic and attach inside the bar's right (go
   takes the mic's slot while typing, §643);
   Length (1-5 min, §219) and Voice bubbles never print the choice; back to 1.5 on
-  every return to the app; **Private** is a lock. [search-bar]
+  every return to the app; **Private** is a lock; DailyFAM's bar is a door. [search-bar]
 - **Private search**: a lock+word; on till off (bubble=Settings)
   search, Go Deeper; no play, history, author; 1st tap explains. [private-search]
 - Searches (Go Deeper too) corrected at send, titles never misspell, EI
   fixes typos [autocorrect-at-send]
-- The from-knowledge cover half on search is deleted; search's wait is
-  in front of the first word and honest - five loading steps from the
+- The from-knowledge cover on search is deleted; its wait is
+  honest, up front - five loading steps from the
   server's marks, each ≥2s (first ≥0.5s, §263), audio held to the fifth; a replay skips them. [search-no-cover]
 - DailyFAM's picture develops or gathers friends, never an empty frame (§886); mixes glide; audio never held [browse-loaders]
 - **The spec: type a question, and within about a second audio starts giving

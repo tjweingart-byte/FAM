@@ -890,8 +890,13 @@ normal opening sentence meets it on the first chunk.
     number of playlists): the followed with a star, then the main ones.
     Playlists is up to eight and See all playlists; Categories up to eight and
     Explore. A playlist's tile opens it and never plays it; a category's opens
-    Explore on it (`openHomeCategory`), over this page, with a « back. (iPhone: still two by two under a heading.) Pick up where you left off is gone from here: an
-    unfinished episode carries on from Recently listened (`pick-up-rail`).
+    Explore on it (`openHomeCategory`), over this page, with a « back.
+    (iPhone: still two by two under a heading.) Pick up where you left off is
+    gone from here: an unfinished episode carries on from Recently listened
+    (`pick-up-rail`).
+  - **The search bar** (`#homeSearch`, §1039, `search-bar`): a door to
+    searchFAM that holds no text (`openHomeSearch`, and `openHomeVoice` for
+    its mic). Web only until the iPhone's port.
 - **A card is the episode's picture, its subject and its title, no
   description** (§1027, `card-hook-startup`); a game adds its line.
   - A `ready` mark shows when the episode is already written.

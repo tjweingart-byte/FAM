@@ -61508,3 +61508,32 @@ At 390 and narrower that date goes under the chips.
 
 Tests: `tests/test_explore_pages_1000.py`, `tests/test_your_categories_229.py`,
 `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+
+## 1039. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31)
+
+The owner: "double check phase three with an outside agent then start phase 4". Phase 4 of
+`docs/dailyfam-landing-plan.md`, on the web only: a bar between the grid and the strip.
+
+- **It is a door, not a second search box.** It looks like searchFAM's bar at rest, with a magnifier in
+  front, and its words are read from that box's placeholder, so the two cannot differ. Nothing is
+  typed on it. A tap opens searchFAM with the caret in its box.
+- **The focus is part of the tap.** A phone raises its keyboard only for a focus made inside the tap,
+  so it is not put off to the end of the slide.
+- **The mic goes the way "hey FAM" goes**: searchFAM first, then the voice sheet over it, so the X
+  goes back to searchFAM. It hides where the browser cannot read speech, as searchFAM's does.
+- Attach, Length, Voice, Private and trending searches stay on searchFAM alone. A guest gets what the
+  centre tab gives a guest: searchFAM.
+
+Measured at 402 x 874 with four playlists, four categories, a game and a stock: the bar is 432 to 478,
+12 under the grid; the strip's heading 494; Made for you's heading 595; its first card 657, with the tab bar at
+806. Those are the figures Phase 0 worked out. Section 2's checks 1 and 2 hold: everything it lists is above the tab bar,
+and the first card's top is on screen.
+
+**Looked at:** a guest, dark, fonts at 1.7 times, 320, 390 and 402 wide, the Categories chip, categories
+failing.
+
+**Not verified:** the owner's mockup was not uploaded with the plan, so nothing was compared with it;
+the keyboard coming up on a real phone (no browser here has one); real speech (the check speaks through a
+stand-in recogniser); the iPhone, which follows in Phase 5.
+
+Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
