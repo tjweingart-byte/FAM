@@ -4427,8 +4427,11 @@ def _invite_picture(name: str, shape: str) -> Response:
         data = link_preview.invitation(name, shape)
         if data is None:
             raise HTTPException(status_code=404, detail="No preview.")
-        kept = _PREVIEWS[key] = (time.time(), data)
-    _PREVIEWS.move_to_end(key)
+        kept = (time.time(), data)
+    # Put back rather than moved: this runs on a worker thread, and another
+    # request may have dropped the key since it was read.
+    _PREVIEWS.pop(key, None)
+    _PREVIEWS[key] = kept
     while len(_PREVIEWS) > PREVIEW_MEMORY:
         _PREVIEWS.popitem(last=False)
     return Response(content=kept[1], media_type="image/jpeg",
