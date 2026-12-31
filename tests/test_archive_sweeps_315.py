@@ -96,7 +96,7 @@ def test_one_price_per_symbol_per_day_the_latest_kept(archive, queued):
                             datetime.fromtimestamp(later, timezone.utc), False, "Tiingo")
     text = record["lines"][0]
     assert text == ("Nvidia (NVDA) last traded at 182.43, up 2.5 percent on the "
-                    "day, as of 20:00 UTC on 2026-10-26 with the US market closed.")
+                    "day, as of 16:00 EDT on 2026-10-26 with the US market closed.")
     assert "closed at" not in text
 
 
