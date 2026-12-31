@@ -54,7 +54,8 @@ def test_the_page_is_compared_with_the_ones_before_it(tmp_path):
         store.page_step(visit, step, OPENING + DAY + 4)
         if user:
             store.claimed(visit, user, at=OPENING + DAY + 60, joined=False)
-    # A demo's own visits are nobody's.
+    # A code that named nobody is nobody's invite, and nor is a demo's.
+    store.opened("", "", "iphone", "safari", at=OPENING + DAY)
     store.opened("d", "demo", "iphone", "safari", at=OPENING + DAY)
     found = store.measures(leave_out={"demo"}, now=OPENING + 2 * DAY)
     assert _pages(found) == {("before", False): (2, 0, 0, 1), ("card", True): (1, 1, 1, 1),

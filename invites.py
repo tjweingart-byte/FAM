@@ -279,7 +279,6 @@ class InviteVisits:
             + " FROM invite_visits").fetchone()
         return {step: int(row[i] or 0) for i, step in enumerate(PAGE_STEPS)}
 
-
     def measures(self, leave_out=(), now: float = 0.0) -> dict:
         """The sealed invitation's three measures (its plan, section 2;
         §1019), leaving out the invites these accounts sent (the demos).
@@ -309,7 +308,8 @@ class InviteVisits:
             "SELECT v.token, v.inviter, v.device, v.browser, v.opened_at, v.forwarded_at,"
             " v.fallback_at, v.finished_at, v.claimed_at, COALESCE(a.created, 0)"
             " FROM invite_visits v LEFT JOIN accounts a ON a.user_id = v.user_id"
-            " ORDER BY v.opened_at").fetchall()]
+            # No code: it named nobody who could invite when it was opened.
+            " WHERE v.code != '' ORDER BY v.opened_at").fetchall()]
         keys = ("token", "inviter", "created", "shared", "joined")
         named = [dict(zip(keys, r)) for r in conn.execute(
             "SELECT token, inviter, created_at, shared_at, joined_at"
