@@ -36,9 +36,12 @@ struct ExplorePicker: View {
     @Binding var state: CategoryState
     @State private var open = false
 
+    /// dailyFAM's tile says the same (§1048).
+    static let friendsLabel = "What your friends are listening to"
+
     private func label(_ id: String) -> String {
         if id.isEmpty { return "Most Played" }
-        if id == FAMAPI.friendsList { return "What your friends are listening to" }
+        if id == FAMAPI.friendsList { return Self.friendsLabel }
         return mixes.categoryLabel(id)
     }
 

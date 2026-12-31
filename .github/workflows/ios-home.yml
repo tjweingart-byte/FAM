@@ -1,0 +1,92 @@
+name: iOS dailyFAM
+
+# dailyFAM on an iPhone simulator, photographed and driven (§1048): the
+# grid, its chips, a category into Explore and back, the search bar and its
+# mic. The app as it ships, against a zero-spend server on the same machine.
+# It runs when its own files or the grid change, or by hand (a Mac for some
+# 15 minutes is too much for every change to a page beside it); the Swift is
+# compiled on every change by "iOS build".
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "ios/FAM/Demo/film_home.py"
+      - "ios/FAM/Demo/HomeUITests.swift"
+      - "ios/FAM/home.yml"
+      - "ios/FAM/FAM/Views/HomeGrid.swift"
+      - ".github/workflows/ios-home.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-home-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  home:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the server
+        run: pip install -r requirements.txt
+
+      - name: Generate the project
+        working-directory: ios/FAM
+        run: |
+          brew install xcodegen
+          # The app takes only an https address; this server is on this machine.
+          sed -i '' 's|raw.hasPrefix("https://")|raw.hasPrefix("http")|' FAM/API.swift
+          grep -q 'raw.hasPrefix("http")' FAM/API.swift
+          xcodegen generate --spec home.yml
+
+      - name: Build for the simulator
+        working-directory: ios/FAM
+        run: |
+          set -o pipefail
+          # 402 wide, the size the web page is measured at.
+          xcrun simctl list devices available -j | python3 -c "
+          import json, re, sys
+          found = [d for ds in json.load(sys.stdin)['devices'].values() for d in ds]
+          print([d['udid'] for d in found if re.fullmatch(r'iPhone (16|17) Pro', d['name'])][-1])" > phone
+          xcodebuild build-for-testing -project FAMDemo.xcodeproj -scheme Home \
+            -destination "id=$(cat phone)" -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" \
+            2>&1 | tee build.log | grep -E "error:|BUILD" || true
+          grep -q "TEST BUILD SUCCEEDED" build.log
+
+      - name: dailyFAM, driven and photographed
+        working-directory: ios/FAM
+        run: python Demo/film_home.py "$(cat phone)"
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dailyfam-iphone
+          path: |
+            ios/FAM/shots
+            ios/FAM/home.mov
+
+      # Where a session can read the log but not the artifact store.
+      - name: The pictures, as text
+        if: always()
+        working-directory: ios/FAM
+        run: |
+          for f in shots/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 80 "$f" --out "$n.jpg" > /dev/null
+            echo "BEGIN $n.jpg"; base64 -b 4000 -i "$n.jpg"; echo "END $n.jpg"
+          done
+          if [ -f home.mov ]; then
+            avconvert --source home.mov --output small.mov --preset Preset1280x720 --replace || cp home.mov small.mov
+            echo "BEGIN small.mov"; base64 -b 4000 -i small.mov; echo "END small.mov"
+          fi
+          true

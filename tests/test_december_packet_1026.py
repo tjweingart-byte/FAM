@@ -158,12 +158,15 @@ def test_it_is_drawn_again_when_the_day_turns():
 
 
 def test_the_date_is_beside_the_heading_and_on_no_tile():
-    assert '<h3>Your playlists</h3><span class="hm-date">\' + todayWords()' in _fn("paintHomeMixes")
+    """On the web it is at the right of the chips (§1045), the heading it sat
+    beside being gone; the iPhone's grid is the same (§1048)."""
+    paint = _fn("paintHomeMixes")
+    assert paint.index('class="hg-chip"') < paint.index('class="hm-date"') < paint.index('class="hg-grid"')
+    assert 'el.querySelector(".hm-date"), today = todayWords()' in paint
     assert "todayWords" not in _fn("homeMixTileHTML")
-    daily = (IOS / "Views" / "DailyView.swift").read_text(encoding="utf-8")
-    home = daily[daily.index("struct HomePlaylists: View"):]
-    assert "HStack(spacing: 8) { heading; date(today) }" in home
-    assert "todayWords" not in home[home.index("private func tile("):home.index("static func todayWords")].replace("(`todayWords`)", "")
+    home = (IOS / "Views" / "HomeGrid.swift").read_text(encoding="utf-8")
+    assert "ViewThatFits(in: .horizontal)" in home and "Self.todayWords(now.date)" in home
+    assert "todayWords" not in home[home.index("// MARK: The tiles"):]
     assert "\"EEEE MMMM'\\u{00A0}'d\"" in home
 
 

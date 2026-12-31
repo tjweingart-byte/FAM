@@ -32,12 +32,25 @@ def _struct(source: str, name: str) -> str:
 
 
 def test_nothing_opens_explore_but_its_own_page():
-    """Exactly one way into Explore: the page's tab, or the swipe to it."""
-    # The two are the tab and the swipe.
+    """Into Explore: the page's tab, the swipe to it, and since §1046 a
+    category on dailyFAM - which stays the only door outside the screen."""
     opens = re.findall(r"""showPlayfamTab\((?:'|")categories(?:'|")""", HTML)
     screen = HTML.split('id="screen-playfam"', 1)[1].split("</section>", 1)[0]
     assert screen.count("showPlayfamTab('categories'") == 1
-    assert len(opens) <= 2, opens
+    # The tab, and one each in the picker and the tile's own function.
+    assert len(opens) == 3, opens
+    door = _fn("openHomeCategory")
+    # Over dailyFAM, never in its place, so « and the edge come back to it;
+    # the category already picked opens too.
+    assert 'navigate("playfam")' in door and "setTab(" not in door
+    assert 'if(id === catPage.root) showPlayfamTab("categories"); else pickCategory(id);' in door
+    assert "openPlayFAM" not in door
+    # It, a category's tile, the friends' tile (§1048), the Explore row.
+    assert len(re.findall(r"openHomeCategory\(", HTML)) == 4
+    # The iPhone's one door is the same three (§1048).
+    grid = _swift("Views/HomeGrid.swift")
+    assert grid.count("model.openHomeCategory(") == 3
+    assert "exploreFromDaily = true" in grid.split("func openHomeCategory", 1)[1]
     assert "/api/explorenew" not in screen
     assert "Saved episodes" not in screen
 

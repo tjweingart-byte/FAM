@@ -76,7 +76,7 @@ def test_the_registry_keeps_its_notes():
 def test_the_phone_carries_what_build_30_lacked():
     api = _swift("API.swift")
     assert "api/v1/explore/ranked" in api                                    # §999
-    assert "openHomeMix" in _swift("Views/DailyView.swift")                  # §998
+    assert "openHomeMix" in _swift("Views/HomeGrid.swift")                  # §998
     assert "Explore & more" in _swift("Views/Shelves.swift")                 # §1003
     assert 'item.surface == "explore"' in _swift("YourFAM.swift")            # §1003
 

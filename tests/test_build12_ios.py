@@ -159,26 +159,17 @@ def test_the_tour_names_the_tabs_the_iphone_has():
     assert 'title: "Your mixes"' not in tour and 'title: "Categories"' not in tour
 
 
-# --- Search friends on dailyFAM (the owner, 11.24) ---------------------------
+# --- Search friends came off dailyFAM (§1050; it went on in §692) -------------
 
-def test_dailyfam_has_a_search_friends_button_top_right_on_the_web():
+def test_dailyfams_header_is_the_wordmark_alone():
+    """The owner took the magnifier away (§1050): the page has a search bar,
+    and this one looked for friends."""
     start = HTML.index('<section class="screen" id="screen-myfam">')
     head = HTML[start:HTML.index('<div class="scroll">', start)]
-    button = head[head.index('id="dailyFriendSearchBtn"') - 40:]
-    assert 'class="myfam-head-btn"' in button and 'aria-label="Search friends"' in button
-    assert 'onclick="openFriendSearch()"' in button
-    # After the wordmark in a header that packs to the right.
-    assert head.index("</h2>") < head.index('id="dailyFriendSearchBtn"')
-    css = HTML.split("  .myfam-header-fixed{", 1)[1].split("}", 1)[0]
-    assert "justify-content:flex-end" in css
-    fn = HTML.split("function openFriendSearch(", 1)[1].split("\n  }\n", 1)[0]
-    # The page that exists, never a second search; a guest gets its door.
-    assert fn.index("openFriends();") < fn.index("if(!AUTH.authenticated) return;") < fn.index(".focus(")
-
-
-def test_dailyfam_has_a_search_friends_button_on_the_iphone():
+    assert "<button" not in head and "openFriendSearch" not in HTML
+    # The height the circle gave it stays, so the page does not move.
+    assert "#screen-myfam .myfam-header-fixed{ min-height:48px; }" in HTML
     daily = _swift("Views/DailyView.swift")
-    head = daily[daily.index('Wordmark(lead: "daily", size: 28)'):][:1400]
-    assert ".overlay(alignment: .trailing)" in head
-    assert "model.social.open(.friends)" in head and "Icons.search" in head
-    assert 'accessibilityLabel("Search friends")' in head
+    head = daily[daily.index('Wordmark(lead: "daily", size: 28)'):daily.index("ScrollViewReader")]
+    assert "minHeight: 48" in head and "Button" not in head and "overlay" not in head
+    assert "Search friends" not in daily

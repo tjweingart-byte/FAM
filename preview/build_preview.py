@@ -307,6 +307,7 @@ def load_fixtures() -> dict:
     import mixes as mixes_mod
     import preferences as prefs_mod
     import stories as stories_mod
+    import subject_icons
     import topics as topics_mod
     import trending as trending_mod
     import sharing
@@ -583,7 +584,8 @@ def load_fixtures() -> dict:
     # Explore's dropdown (§999): `/api/categories`'s shape with the eight
     # facets and nothing followed, and each facet's episodes from the Explore
     # fixture and the bank, most played first, for its lists below.
-    categories = {"facets": [{"id": tag, "label": label, "children": []}
+    categories = {"facets": [{"id": tag, "label": label, "children": [],
+                              "icon": subject_icons.icon_for(label, (), tag)}
                              for tag, label in topics_mod.TAG_LABELS.items()],
                   "all": [], "mine": [], "saved": False}
     by_category, explore_lists = {}, {}

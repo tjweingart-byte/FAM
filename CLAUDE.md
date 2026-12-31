@@ -33,7 +33,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   mic, §151; "hey FAM"/"what's up FAM" wake word, opt-in, §158;
   stopping speech shows a five-second **Search now** with an X, never a silent
   search, §159; the heard words are editable in place and Search now
-  sends the corrected words, §165), **myFAM** (your four playlists, then Made for you and Trending), **DailyFAM** (named mixes of
+  sends the corrected words, §165), **myFAM** (playlists, categories, two rails), **DailyFAM** (named mixes of
   followed subjects `f:nfl` / `f:nfl~Eagles`, never audio; a 05:00 ET
   edition writes active mixes with EI; public mixes searchable, (+)
   copies one; the server owns the date and length a tap sends). **Explore is
@@ -51,13 +51,13 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Search is Google's shape**: mic and attach inside the bar's right (go
   takes the mic's slot while typing, §643);
   Length (1-5 min, §219) and Voice bubbles never print the choice; back to 1.5 on
-  every return to the app; **Private** is a lock. [search-bar]
+  every return to the app; **Private** is a lock; DailyFAM's bar is a door. [search-bar]
 - **Private search**: a lock+word; on till off (bubble=Settings)
   search, Go Deeper; no play, history, author; 1st tap explains. [private-search]
 - Searches (Go Deeper too) corrected at send, titles never misspell, EI
   fixes typos [autocorrect-at-send]
-- The from-knowledge cover half on search is deleted; search's wait is
-  in front of the first word and honest - five loading steps from the
+- The from-knowledge cover on search is deleted; its wait is
+  honest, up front - five loading steps from the
   server's marks, each ≥2s (first ≥0.5s, §263), audio held to the fifth; a replay skips them. [search-no-cover]
 - DailyFAM's picture develops or gathers friends, never an empty frame (§886); mixes glide; audio never held [browse-loaders]
 - **The spec: type a question, and within about a second audio starts giving
@@ -90,7 +90,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   lettered (`/api/myfam/catalog`); typing shows the closest; rows
   say the day made, a date past six days. [dailyfam-catalogue]
 - **myFAM is Playlists | Explore** (§1000): scores on top; one dropdown
-  of lists; cache. [your-categories] [explore-live-rails]
+  of lists; cache; DailyFAM's tiles open it, « §1046. [your-categories] [explore-live-rails]
 - **A queue**: Add to / Go to Queue, player's and tile's ⋯; client state;
   before the grid; a mix survives Go Deeper; drag, swipes §954. [queue]
 
@@ -217,8 +217,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Push**: one "myFAM is ready" a day per person, at their time or a
   learnt one, after the edition, backs off; big stories to followers, all
   once admin-approved; team finals; written first; quiet 22-8. [mix-listen-time]
-- Faces on DailyFAM only, Instagram's, yours first; vibes first; a
-  swipe goes to the next friend's, the picture to the profile; Friends | Following tabs,
+- Faces on DailyFAM only, Instagram's, 52, yours first; vibes first; a
+  swipe goes to the next friend's, picture to the profile; Friends | Following tabs,
   "Invite new users +"; no (+) in YourFAM's header. [friends-vibes-first]
 - **Made for you**: subjects and familiar words vouch only in their own
   field; variety never gives way (≤2 per heading, capped top-up); no
@@ -245,8 +245,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **"Not interested" only in a tile's ⋯** (§499):
   `not_interested` (-1.5) keeps that tile off every rail, Trending and the
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
-- **Your playlists** lead DailyFAM under the faces (§998): four, most played
-  in 30 days, then newest made; a tile opens, never plays. [home-playlists]
+- **Your playlists** lead DailyFAM, chips §1048; four, most played
+  in 30 days, then newest; a tile opens, never plays. [home-playlists]
 - **Pick up is off DailyFAM** (§998): under 85% heard carries on from
   yourFAM's Recently listened, Explore's too; old apps keep it. [pick-up-rail]
 - Unreturned follow = friend request (§747); friend = mutual, derived,

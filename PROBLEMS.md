@@ -61767,3 +61767,315 @@ do. A half-second stall put on that thread gives the same failure every time. Th
 for the outlets' to come back, however long that takes; the test that a slow one is *not* waited for is as it was.
 
 Only the test changed.
+
+## 1044. DailyFAM's spacing, and smaller faces: the landing page's Phase 1 (2026-12-31)
+
+The owner's plan for DailyFAM's first screen (`docs/dailyfam-landing-plan.md`), after comparing it
+with Spotify's home: "We have a lot of wasted space". Phase 0 read the code and changed nothing;
+its findings are the plan's section 13. The owner then said "Start Phase 1 with all 3", the three
+being a « back from a category (Phase 3), a smaller (+) and the change to `friends-vibes-first`.
+
+Phase 1 is spacing only, on the web only. Measured in Chromium at 402 x 874, four sample playlists,
+one game, one stock, a two-line heading:
+
+| | Before | Now |
+|---|---|---|
+| A face in the stories row | 72 | 52 |
+| The (+) on your own | 24 | 18, with a 32 tap area that grows away from the face |
+| Playlists to the strip's heading | 22 | 16 |
+| The strip to the next heading | 44 | 20 |
+| "Play all" to the rail under it (its cards start 2 lower) | 14 | 10 |
+| A rail (4 below its cards) to the next heading | 26 | 20 |
+| The first Made for you card, from the top | 752 | 700 |
+
+The tab bar starts at 806, so 106 of that card shows where 54 did. The rest of the way (657) needs
+the small tiles, which are Phase 2.
+
+**A name may run 6 past its face on each side** (`max-width` 64 on a 52 face): at 52 "Christopher"
+was cut. One of 65 or more ("Bartholomew", 67) fitted under a 72 face and is now cut with an ellipsis.
+**What the plan's table does not list** - the loading row, "Your feed could not load" and
+a guest's sample note - takes the strip's 16; the last two used to touch the playlists above them.
+
+**Scoped to `#screen-myfam`**, as the plan asks, though no other screen draws these parts today.
+The old `#homeMixes + #myfamFeed > .team-strip:first-child` is gone because it would have won.
+yourFAM was pixel for pixel the same before and after, and every box on myFAM's Playlists page
+stayed where it was.
+
+**Reviewed by a second agent that was given the plan and the code, not the conclusions.** It found
+every number above true and nothing moved elsewhere, and four small things, now dealt with: a guest's
+heading sat 36 under the sample note, not 20 (the note kept its own 16 below); with enlarged text
+the row cut the left edge of "Your story"; the newly cut names were not written down; and the tests
+matched the CSS as words, so a later rule could undo a gap unseen. `tools/smoke_preview.py` now
+measures the gaps in a browser.
+
+**Not done:** the iPhone app, which keeps 72 until the plan's Phase 5. **Not verified:** a real
+phone, and the page with real pictures and playlists.
+
+Tests: `tests/test_implementations_833.py`, `tools/smoke_preview.py`.
+
+## 1045. DailyFAM's shortcut grid, playlists only: the landing page's Phase 2 (2026-12-31)
+
+The owner: "double check phase one with an outside agent then start phase 2". The check is in §1044.
+Phase 2 of `docs/dailyfam-landing-plan.md`, on the web only: the 2 x 2 of large playlist tiles is now
+a grid of small ones, under chips.
+
+| Part | Now |
+|---|---|
+| Chips | **All** and **Playlists**; 30 tall, tap area 44. All on every open; the choice is never kept, and signing out resets it |
+| Today's date (§1026) | At the right of the chips. With larger text it goes under them; the month and day never part |
+| A tile | Floor 52, its picture 52 square at the left, its name beside it, two lines at most, 8 between tiles |
+| All | The same four as before, in the same order (`top` from `/api/mixes`) |
+| Playlists | Up to eight: the four, then the newest made. Then "See all playlists", which has left the page's top |
+| None, a guest, waiting, could not load | "Create your first playlist" across both columns; four waiting tiles; the message and retry |
+
+Measured in Chromium at 402 x 874, four playlists, a game and a stock, a two-line heading: the first
+Made for you card starts at **479**, where it was 700 after §1044 and 752 before it. The whole card
+and Trending's heading are now above the tab bar (806). Categories (Phase 3) and the search bar
+(Phase 4) will use most of that room.
+
+**The chips and the date are changed where they stand, and a tile is redrawn only when it differs**,
+so a pressed chip keeps its press, and what did not change keeps its picture and the keyboard.
+
+**Two columns become one** when half the row is under 9.5 em: from 1.7 times the text on a 402 phone,
+1.35 on a 360 one, and at 200% zoom.
+
+The `.hm-*` rules are deleted but `.hm-date`: nothing used them. The heading "Your playlists" is the
+grid's label for a screen reader now.
+
+**Looked at:** 0, 1, 3, 4 and 9 playlists, a guest, waiting, a failure, dark, every font on the page at
+1.7 times, and 320, 390 and 402 wide with the longest date of the year.
+
+**Reviewed by a second agent**, which found every number true and no fault of logic, and four things,
+now fixed: at 320 and 360 wide, or with larger text, names split mid-word ("Entertain/ment"), which
+the first version of this entry looked past; the browser check passed five breakages put in on
+purpose (all tiles redrawn every time, no reset at sign-out, no label, a date that never turned, a
+smaller picture); the iPhone's row in PARITY.md still said Done and `product.md` still gave the old
+page. **Left:** a word of thirteen letters still splits at 320 wide, and at 1.35 on 390 and 402; pressing All
+after scrolling down eight playlists can move the chips, since the page becomes shorter than the
+screen; "See all playlists" on white is 4.02:1, the link colour it always had.
+
+**Not verified:** a real phone, a phone's own text-size setting, and real playlists' pictures.
+
+Tests: `tests/test_december_packet_1026.py`, `tests/test_screen_reorg_998.py`,
+`tests/test_motion_round_three_641.py`, `tools/smoke_preview.py`.
+
+## 1046. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31)
+
+The owner: "double check phase two with an outside agent then start phase 3". The check is in §1045.
+Phase 3 of `docs/dailyfam-landing-plan.md`, on the web only.
+
+| Part | Now |
+|---|---|
+| All | Up to four playlists, then four categories; five beside one or three playlists, so the grid has no hole |
+| Categories (new chip) | Up to eight, then **Explore**, which opens Explore on Most Played |
+| Which | The followed ones in the order kept, each with its star, a deeper one (NFL) under its own name; then the main ones not followed, no star. A guest: the first four main ones |
+| A tile | Its drawing on its main category's colour, its name, TOP 10 |
+| A tap | myFAM's Explore with that category picked, over DailyFAM. A « at the left of myFAM's header, only on that arrival, and the drag from the left edge go back to where the page was |
+| By the tab | As before: Playlists, no « |
+
+- **The one already picked opens too.** `pickCategory` does nothing for the list on show, so a second
+  tap on the same tile would have opened Playlists.
+- **`/api/categories` names a drawing** (`icon`) for each main and followed category, from the table
+  the picker uses (`subject_icons`). An added field; installed apps ignore it.
+- **Nothing grows late.** The last answer is kept on the device, only what a tile draws, never the
+  73 KB tree; on a first-ever open the places wait. A failure draws the playlists alone, says nothing,
+  and the Categories chip asks again.
+- **Signing out clears the categories** in memory and on the device. The one in memory was never
+  cleared before: stars in a drop-down then, the next person's front page now.
+- **A follow in Explore is a tile on coming back**, with no reload.
+- **The myFAM tab's dot stays** when Explore is reached from a tile: it says a playlist is new, and
+  that arrival does not show the playlists. Opening Playlists from there clears it.
+- The chips' sides are 11, were 13: with three of them the longest date was 9 short of fitting at 402.
+
+Measured at 402 x 874 with four playlists, four categories, a game, a stock and a two-line heading:
+the first Made for you card starts at 599 and ends at 796, above the tab bar at 806. The search bar
+(Phase 4) takes about 60 of that.
+
+**Seen while building:** the colours were first beaten by the picture's own grey, so the drawings were
+almost invisible in light; the browser check reads the colour now.
+
+**Looked at:** 0, 2 and 5 followed, an odd number of playlists, none, a guest, the Categories chip, both
+waiting, each failing, dark, fonts at 1.7 times, and 320, 390, 402 and 430 wide with the longest date.
+At 390 and narrower that date goes under the chips.
+
+**Not verified:** a real phone, real lists behind the tiles (one nobody played this week still says TOP
+10 and opens on an empty list), and the iPhone, which keeps the old layout until Phase 5.
+
+**Reviewed by a second agent**, which found the phase whole and these at its edges, all put right:
+- A follow still out at sign-out threw on the emptied list and left Follow dead for the next person, or
+  put the last person's categories on their front page. It now belongs to the account that tapped.
+- A refused follow kept its star on DailyFAM until something else redrew the grid.
+- Somebody who logged in on Explore, reached from a tile, went back to the guest's page.
+- A tile drawn from the kept copy opened a list headed "nfl", with no Follow button.
+- "Technology" with a star split at the common sizes between 1.2 and 1.4 times. The floor for two
+  columns now allows for the star. At 320 wide it still splits; one column there would fill the screen.
+- Turning to Playlists by the keys left the tab's dot on.
+- Nothing tested the real request. One browser check now drives it slow, failed, refused, kept, and out
+  at a sign-out.
+
+Left alone: with a deeper category picked (NFL), Explore's drop-down has no selected row, as it lists the
+main ones only.
+
+Tests: `tests/test_explore_pages_1000.py`, `tests/test_your_categories_229.py`,
+`tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+
+## 1047. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31)
+
+The owner: "double check phase three with an outside agent then start phase 4". Phase 4 of
+`docs/dailyfam-landing-plan.md`, on the web only: a bar between the grid and the strip.
+
+- **It is a door, not a second search box.** It looks like searchFAM's bar at rest, with a magnifier in
+  front, and its words are read from that box's placeholder, so the two cannot differ. Nothing is
+  typed on it. A tap opens searchFAM with the caret in its box.
+- **The focus is part of the tap.** A phone raises its keyboard only for a focus made inside the tap,
+  so it is not put off to the end of the slide.
+- **The mic goes the way "hey FAM" goes**: searchFAM first, then the voice sheet over it, so the X
+  goes back to searchFAM. It hides where the browser cannot read speech, as searchFAM's does.
+- Attach, Length, Voice, Private and trending searches stay on searchFAM alone. A guest gets what the
+  centre tab gives a guest: searchFAM.
+
+Measured at 402 x 874 with four playlists, four categories, a game and a stock: the bar is 432 to 478,
+12 under the grid; the strip's heading 494; Made for you's heading 595; its first card 657, with the tab bar at
+806. Those are the figures Phase 0 worked out. Section 2's checks 1 and 2 hold: everything it lists is above the tab bar,
+and the first card's top is on screen.
+
+**Looked at:** a guest, dark, fonts at 1.7 times, 320, 390 and 402 wide, the Categories chip, categories
+failing.
+
+**Not verified:** the owner's mockup was not uploaded with the plan, so nothing was compared with it;
+the keyboard coming up on a real phone (no browser here has one); real speech (the check speaks through a
+stand-in recogniser); the iPhone, which follows in Phase 5.
+
+**Reviewed by a second agent**, which found one fault that mattered:
+- **A double tap on the bar played an episode.** searchFAM's trending searches land exactly where the bar
+  was, and one plays on a tap. They and the bubbles now ignore taps for the first 450 ms.
+- Holding Enter on the bar ran a search through the box's own Enter; a held key no longer sends.
+- The mic with words or a file already in the box: it would have sent the file with the spoken question
+  unsaid and dropped the words. searchFAM offers no mic then (§643), so the tap opens the box. The plan
+  does not say; this is a choice made here.
+- The voice sheet grew out of searchFAM's mic, which was not on screen; it grows from the FAM mark, as for
+  "hey FAM". The keyboard's focus goes to searchFAM's mic rather than nowhere.
+
+Left for the owner: the bar is announced as "Search FAM", as the plan asks, not by the words drawn on it.
+
+Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+
+## 1048. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31)
+
+The owner: "double check phase four with an outside agent then start phase 5"; then, looking at it,
+"That is good, make the heading font smaller and the tiles all shrunk down a little",
+and "add a what your friends are listening to as one of the top 8 things that redirects them to the explore page that has that". The checks are in §1046 and §1047.
+
+**A little smaller, on both.** "The heading" was read as the rails' (Made for you, Trending), and "the
+tiles all" as the grid's and the rails'. This is the one thing in the plan's rule 5 ("Made for you and
+Trending are not redesigned") the owner has now changed.
+
+| Part | Was | Now |
+|---|---|---|
+| A rail's heading | 20 | 17 |
+| A rail's card | 176 wide | 160 |
+| A shortcut tile | 52 tall, name 13 | 46, name 12 |
+| Its picture | 52 | 46 |
+
+**What your friends are listening to** is one of All's eight, first after the playlists: then three
+categories, four beside an odd number of playlists. It opens Explore on that list, with the same « back.
+Everybody has it; with no friends added, the page it opens says so and has Find friends. It is not under
+Categories, being none. Its picture is the people drawing on the gold of a friend's ring in the faces
+above.
+
+**The iPhone now has all four phases** (`HomeGrid.swift`): the 52 faces and the gaps, the grid and its
+chips, a category or the friends' list opening Explore with « and the edge swipe back, the search bar and
+its mic, and both reviews' fixes. Measured on the web at 402 x 874: the bar 408 to 454, the strip's
+heading 470, the rail's heading 571, its first card 626 (657 before).
+
+**Photographed on a simulator** by a new job (`ios-home.yml`, `Demo/HomeUITests.swift`): the app as it
+ships against a zero-spend server on the same machine. It presses the chips, a category and back, the
+friends' list and the edge swipe back, the bar (the keyboard comes up) and the mic. **It passed**,
+and every part it measures stands where the web's does, 60 lower for the phone's status bar: tiles 179 x
+46, Play all 95 x 25. The run before it showed a category followed in Explore starred on coming back.
+
+Its picture at large text showed the names under the faces cut ("Your st...", "Christ..."): their room
+was 64 at every size, 72 before the faces shrank. It grows with the text now, on both, and the last
+run's picture has them whole. The mic opened the voice sheet; nothing was said to it.
+
+**Not verified:** a real phone; real speech; real lists behind the tiles; the strip on the simulator,
+whose server has no scores or prices.
+
+**Reviewed by a second agent**, which found the sizes, order, words and states the web's, and these, all
+put right:
+- **A main category followed in Explore kept its plain tile** until the whole list had been read again:
+  the server's `all` does not hold the main ones, and they are what Explore's list offers.
+- « stayed after a playlist link, or the card for a playlist just made, had moved on to Playlists.
+- The tab's dot stayed on after a playlist opened from Explore closed onto the playlists.
+- Categories that failed on a first launch were not asked for again with the page.
+- The swipe back from the edge worked over what scrolls, not beside the wordmark. A two-line heading was
+  5 pt too tall.
+- **The tests did not guard the port**: eleven deliberate breaks passed all 147 it ran. A new file now
+  catches the twelve tried here. The simulator's walk could not tell one Explore list from another; it
+  now reads which one opened, and follows a category.
+
+Tests: `tests/test_screen_reorg_998.py`, `tests/test_implementations_833.py`,
+`tests/test_december_packet_1026.py`, `tests/test_build31_ios.py`, `tests/test_build32_ios.py`,
+`tests/test_dailyfam_grid_ios_1048.py`, `tools/smoke_preview.py`, `ios/FAM/Demo/HomeUITests.swift`.
+
+## 1049. The landing page, closed out: the plan's Phase 6 (2026-12-31)
+
+The owner: "double check phase five with an outside agent then start phase 6". The review is in §1048.
+
+- **No style, script or Swift was left behind.** Every class, id and function the old "Your playlists"
+  used is used still or gone; `tools/check_css.py` is clean.
+- **Main merged in**, with the travelling face (§1037) and the gold ring (§1036). Both work with the
+  52 faces: the browser checks for each pass on the merged page. These entries were §1036 to §1040 on
+  the branch, and are §1044 to §1048 since Main took those numbers.
+- **What did not move**, set beside the page from before the plan, element by element: Made for you's and
+  Trending's stories, their order and Play all; a rail's sizes off DailyFAM; 23 other screens. myFAM
+  differs by its « alone.
+- **The plan's list of 18 checks** was walked. The browser checks hold 1 to 12, 16 and 17; 13 and 14 are
+  the comparison above; 15 was read at 1.7 times the text on the web, and on the simulator's large size.
+  Offline was driven too: the kept playlists and the main categories stand under the offline line, a
+  category opened there says it could not load, and « comes back.
+
+**Not verified:** a real phone, real speech, a real evening's data. A card's title has 16 fewer points
+across than its 38-letter cap was measured for (§899); about 80 real titles fit, and one made of wide
+letters would lose its last word.
+
+**Left for the owner:** the header's own search circle, above a page with a search bar on it (§1050).
+
+Tests: `tests/test_dailyfam_grid_ios_1048.py`.
+
+## 1050. No magnifier at the top of DailyFAM (2026-12-31)
+
+The owner: "Also, take away the magnifying glass on the top right". It opened the Friends page (§692,
+the owner's 11.24 note), and since §1047 it stood above a page whose own search bar is about episodes.
+
+- `#dailyFriendSearchBtn` and `openFriendSearch` are gone from the web, the ring over the wordmark's row
+  from `DailyView`. The header is the wordmark alone, the same height, the wordmark where it was.
+- **The Friends page is untouched.** From DailyFAM the web's faces row still ends in Find. The iPhone's
+  row has only Invite, so there the way in is yourFAM's Find friends, or Messages. Said to the owner.
+
+Tests: `tests/test_build12_ios.py`, `tests/test_packet_1001.py`, `tests/test_screen_reorg_998.py`,
+`tools/smoke_preview.py`.
+
+## 1051. The landing page, audited whole (2026-12-31)
+
+The owner: "run a full audit of the changes in this branch with an external agent then open a PR into
+main". One outside agent read the whole branch against `Main`. No data leak, server fault, old-client
+break or merge damage. What it found, and what was done:
+
+- **In a computer's window the grid was one long column.** Over 520 wide the app is drawn as a phone
+  312 across, where the two-column floor (`72px + 5.75em`) asks for more than half the row, so eight
+  tiles stood 424 tall and the stories were off the page. Every check here had run at 430. It keeps
+  two there now, by the rule 320 already had, and the smoke run looks at 1440.
+- **A double tap on a category, or the friends' tile, could start an episode**: Explore's rows land under
+  the finger and play on a tap. The search bar's guard of 450 ms (§1047) covers Explore's panel now,
+  on both (`justIn`, `exploreArrived`).
+- **Every visit to DailyFAM read the whole category tree**, 73 KB with 681 nodes, for a few tiles. It
+  asks again only when what it holds is five minutes old. Explore still asks on every arrival, and a
+  follow reads its own answer back.
+- **The simulator's walk ran for every change to three shared screens**, a Mac for some 15 minutes each.
+  It runs for its own files and the grid, or by hand.
+
+**Left as it is:** with playlists loaded, categories failed and nothing kept, the friends' tile is alone
+in the last row. `.myfam-head-actions` has no user, and had none before this work.
+
+Tests: `tests/test_dailyfam_grid_ios_1048.py`, `tools/smoke_preview.py`.

@@ -86,6 +86,14 @@ final class AppModel: ObservableObject {
     /// The playlist open was opened from dailyFAM's tiles, so Back goes
     /// there (§1001).
     var mixFromDaily = false
+    /// Explore was opened by a category on dailyFAM (§1046): « in myFAM's
+    /// header, and the swipe from the edge, go back there. Off as soon as
+    /// another tab shows, or myFAM's own is pressed.
+    @Published var exploreFromDaily = false
+    /// searchFAM was opened by dailyFAM's bar (§1047), or by the mic on it:
+    /// what it does as it shows (`SearchView.takeAsked`).
+    var searchArrival: SearchArrival?
+    enum SearchArrival { case caret, voice }
     // In the class, not its extension (§754): Swift keeps no stored
     // property in an extension, and Main's iOS build failed on it there.
     /// The public mix a shared `/m/` link opened (§747): its page ends in
@@ -675,6 +683,8 @@ final class AppModel: ObservableObject {
         // `#screen-playfam.active`): its tab, with no mix pushed over it.
         mixes.screenShowing = { [weak self] in
             guard let self else { return false }
+            // Not Explore opened from a category: the playlists are not on show.
+            if self.exploreFromDaily && self.mixes.playfamTab == .categories { return false }
             return self.shownTab == .myfam && self.mixPath.isEmpty
         }
         // An episode ending under the VIBE! editor holds what comes next (§550).
@@ -1567,6 +1577,7 @@ final class AppModel: ObservableObject {
         social.reset()
         mixPlay = nil
         mixFromDaily = false
+        exploreFromDaily = false
         mixPath = []
         dailyPath = []
         inviteLink = nil
@@ -1671,7 +1682,9 @@ final class AppModel: ObservableObject {
 
     private func refreshHomePlaylists() async {
         guard feedDrawn, !isOffline else { return }
-        _ = await mixes.warmPlaylists()
+        // The grid's categories too (`loadMyFamFeed`): one that failed comes back.
+        async let cats: Void = mixes.freshenCategories()
+        _ = await (mixes.warmPlaylists(), cats)
     }
 
     /// The rails dailyFAM draws (§998, `HOME_RAILS`): Made for you and
@@ -2821,6 +2834,7 @@ extension AppModel {
         tabRequest = .myfam
         mixes.playfamTab = .mixes
         mixFromDaily = false
+        exploreFromDaily = false
         mixPath = [.publicMix(id)]
         showPlayer = false
     }
