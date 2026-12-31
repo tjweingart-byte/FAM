@@ -5667,7 +5667,7 @@ def main() -> int:
             assert near(got["start"], got["slot"], 6), f"it did not leave from the face: {got}"
             assert near(got["end"], got["photo"], 1.5), f"it did not land on the profile's picture: {got}"
             assert near(got["homeEnd"], got["slot"], 1.5), f"it did not land back on the face: {got}"
-            assert near(got["turned"], got["before"], 25), f"turned back, it jumped: {got}"
+            assert near(got["turned"], got["before"], 3), f"turned back, it jumped: {got}"
             assert near(got["other"], got["otherSlot"], 6) and got["otherPage"] < 0.1, \
                 f"another person's picture started where the last one's was: {got}"
             assert got["picture"] and got["name"], f"initials on the way: {got}"
