@@ -9289,6 +9289,9 @@ def legal_page(name: str, support_email: str) -> str:
         for after, added in MISTRAL_PRIVACY:
             page = page.replace(after, after + added.format(
                 private=consent_mod.MISTRAL_ON_PRIVATE[told]), 1)
+        if settings.voice_backend == "none":
+            # Nothing is sent to RunPod any more (§1015).
+            page = re.sub(r"\s*<tr><td>RunPod</td>.*?</tr>", "", page, flags=re.S)
     return (page.replace("<main>", _LEGAL_CLOSE + "<main>", 1)
             .replace("{{CONTACT}}", contact)
             .replace("{{EMAIL_LINK}}", link)

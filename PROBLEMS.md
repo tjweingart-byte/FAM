@@ -24085,7 +24085,7 @@ View more, and the mix row's play button (`playPersonMix`) - a friend's mix
 opens, and its own page plays it as a queue. The CSS only those rows used
 went with them.
 
-Tests: `tests/test_friend_profile_345.py`; `test_implementations_1017` and
+Tests: `tests/test_friend_profile_345.py`; `test_implementations_1016` and
 `_134` follow the rows' removal; the smoke run checks the hero, the three
 numbers and the grid on a friend's page, and the (+) on a mix tile.
 
@@ -32218,7 +32218,7 @@ on another facet's branch is another sense of the word. The uncategorised
 case is unchanged - it is a vocabulary problem (an everyday word grown as
 a node), not a ranking one, and is left open: `lead`, like the team names
 in `LEFT_TO_GROW`, should probably not match as a bare word.
-`tests/test_implementations_1016.py::test_a_word_on_another_facet_never_outranks_the_category`.
+`tests/test_implementations_1015.py::test_a_word_on_another_facet_never_outranks_the_category`.
 
 ## 511. "lead" is never a category on its own (2026-11-09)
 
@@ -60512,6 +60512,33 @@ Mistral's own words for a failure. What it was is **not known**.
 
 **Not verified:** the shared count with two real services on Postgres; it was tested as a
 second writer to one store.
+
+Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1015. FAM without a voice of its own, so RunPod can be deleted (2026-12-31)
+
+The owner, having heard Mistral on the live app: "It sounds way better, I am going to
+remove chatterbox now."
+
+Deleting the endpoint alone would have left FAM counting on it: a backup that is not
+there, failed calls to RunPod, and a RunPod line in /admin's costs and in /privacy.
+There was no way to say "no voice of FAM's own"; an unknown `VOICE_BACKEND` stops the app
+from starting. `VOICE_BACKEND=none` now says it. RunPod's other settings may still be there
+and are not used. /privacy stops naming RunPod, /admin's costs show Mistral instead, and
+/admin/voices does not call the missing backup a fault. `render-worker.yaml` no longer
+reads RunPod's key and endpoint from `FAM`, so they can be deleted there.
+
+**What is lost.** When Mistral fails, or $25 is spent, an episode stops and says so. A
+403 is now asked again like a 429 or a 5xx, because the one seen live (§1014) came on a key
+that worked before and after. /admin's tools that make FAM's own voice speak say that
+nothing speaks here.
+
+**Kept.** Chatterbox's code, so going back is a setting and a new endpoint, if the
+recording was saved. The order is in `docs/audio/MISTRAL.md`.
+
+**Verified:** the app started with `none` and RunPod's settings naming an endpoint that
+does not exist; health was ok and a private search played, read by Mistral.
+**Not verified:** the real endpoint deleted.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
 
