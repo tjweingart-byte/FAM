@@ -327,6 +327,12 @@ def screen_results(results, *, query: str = "", live_domain: str = "") -> list:
     from agents import supervisor
 
     results, dropped = supervisor.screen(results)
+    # Another team of the same name (§1029), while an episode's are in force.
+    import team_identity
+
+    results, others = team_identity.screen(results)
+    dropped = list(dropped) + [(host_of(r), f"about another team, {t.split(':')[-1]}")
+                               for r, t in others]
     games_asked = bool(_GAME_WORDS.search(query or ""))
     for result in results:
         if not games_asked and is_simulation(result):

@@ -805,6 +805,13 @@ def settle(notes, query: str = "") -> str:
             # so a growing tree still places it - never stored as his, and
             # never counted as his in the audit or the answer key (§391).
             node = ""
+        elif not locked:
+            import team_identity
+
+            held = team_identity.category(node, notes, query)
+            if held != node:
+                # Another team's of the same name (§1029).
+                node, how = held, "team"
         prior = getattr(notes, "category_prior_seen", None)
         notes.category_settled = {"request": placed.node, "request_how": placed.how,
                                   # Which tap filing it started from (§501).

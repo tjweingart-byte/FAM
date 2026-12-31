@@ -236,6 +236,39 @@ def test_a_page_address_says_the_sport():
     assert {r.team_id for r in found} == {"ncaaf-california", "ncaaf-stanford"}
 
 
+def test_a_bare_headline_is_read_with_its_own_article():
+    start = T.resolve_teams("Lakers beat Warriors", registry=REG)
+    assert {r.status for r in start} == {T.AMBIGUOUS}
+    story = ("The Los Angeles Lakers beat the Golden State Warriors 112-105 on Tuesday.",)
+    found = T.with_evidence(start, [("Lakers beat Warriors", "", *story),
+                                    ("Warriors fall to Lakers", "", *story)], registry=REG)
+    assert {r.team_id for r in found} == {"nba-los-angeles-lakers", "nba-golden-state-warriors"}
+    # A story that names two of the name says neither.
+    both = "The Chicago Bears and the Baylor Bears both won."
+    left = T.with_evidence(T.resolve_teams("Bears win", registry=REG),
+                           [("Bears win", "", both), ("Bears win", "", both)], registry=REG)
+    assert left[0].status == T.AMBIGUOUS
+
+
+def test_what_was_looked_up_by_the_guess_is_not_evidence():
+    """The encyclopedia and the archive are asked for the brief's own name:
+    "Chicago Bears" comes back because it was asked for."""
+    n = notes()
+    T.at_request(plan("Bears win", entity="Chicago Bears"), n)
+    n.provenance = provenance.Provenance(items=[
+        *provenance.from_reference(types.SimpleNamespace(
+            title="Chicago Bears", url="https://en.wikipedia.org/wiki/x", qid="Q1", facts=["f"])),
+        provenance.Attribution(label="a", title="Bears win"),
+        provenance.Attribution(label="b", title="Bears hold on")])
+    packet = ("SOURCE 1\nTitle: Bears win\nSource type: earlier reporting from FAM's archive\n"
+              "Key evidence:\nThe Chicago Bears won.\n\nSOURCE 2\nTitle: Bears hold on\n"
+              "Key evidence:\nThe Chicago Bears won.\n")
+    T.after_research(n, packet)
+    assert n.teams[0].status == T.AMBIGUOUS
+    T.after_research(n, packet.replace("earlier reporting from FAM's archive", "wire"))
+    assert n.teams[0].team_id == "nfl-chicago-bears"
+
+
 def test_a_settled_name_is_never_reopened():
     start = T.resolve_teams("Chicago Bears stadium vote", registry=REG)
     assert T.with_evidence(start, art("Baylor Bears", "Baylor Bears win"),

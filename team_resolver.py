@@ -512,17 +512,21 @@ def _once(found: list) -> list:
 # --------------------------------------------------------------------------
 def with_evidence(found: list, articles, registry=None) -> list:
     """The same teams, with what is still open settled by the headlines the
-    episode is written from: `((title, url), ...)`. Each headline is resolved
-    by itself, and an open name is settled only when `AGREE` of them name one
-    of its candidates and none names another."""
+    episode is written from: `((title, url, passages), ...)`. Each headline is
+    resolved by itself, and an open name is settled only when `AGREE` of them
+    name one of its candidates and none names another. A headline as bare as
+    the request ("Lakers beat Warriors") is read with its article's own words,
+    which say "the Los Angeles Lakers" when the headline does not."""
     if not any(r.status == AMBIGUOUS for r in found):
         return found
     reg = registry or team_registry.current()
     read = []
-    for title, url in list(articles or ())[:MAX_HEADLINES]:
+    for title, url, *passages in list(articles or ())[:MAX_HEADLINES]:
         if title:
-            read.append((title, [r for r in resolve_teams(title, url=url, registry=reg)
-                                 if not r.former]))
+            # The request is about sport already: "Bears hold on" need not say so.
+            read.append((title, [r for r in resolve_teams(title, url=url, sport=True,
+                                                          registry=reg)
+                                 if not r.former], _only_theirs(reg, *passages)))
     out = []
     for r in found:
         if r.status != AMBIGUOUS:
@@ -531,9 +535,12 @@ def with_evidence(found: list, articles, registry=None) -> list:
         open_ids = set(r.candidates)
         ids: dict = {}
         clubs: dict = {}
-        for title, named in read:
-            for club in {n.club for n in named
-                         if n.club and n.club in reg.clubs(open_ids)}:
+        for title, named, passages in read:
+            said = {n.club for n in named if n.club} & reg.clubs(open_ids)
+            if not said and any(n.mention == r.mention for n in named):
+                said = passages & reg.clubs(open_ids)
+                said = said if len(said) == 1 else set()
+            for club in said:
                 clubs.setdefault(club, []).append(title)
             for team_id in {n.team_id for n in named} & open_ids:
                 ids.setdefault(team_id, []).append(title)
@@ -561,6 +568,29 @@ def with_evidence(found: list, articles, registry=None) -> list:
     return _once(out)
 
 
+def _only_theirs(reg, passages: str = "") -> set:
+    """The clubs a text names by a name only they have."""
+    return {next(iter(clubs)) for clubs in (
+        reg.clubs(m.team_ids) for m in reg.mentions(passages or "")) if len(clubs) == 1}
+
+
+#: A source in the packet (`research.build_packet`), and the two kinds that
+#: were looked up by the brief's own name for the subject: a guess comes back
+#: as whatever was guessed, so neither says whose name it was.
+_SOURCE = re.compile(r"^SOURCE \d+[ \t]*$", re.M)
+_BY_NAME = ("reference encyclopedia", "FAM's archive")
+
+
+def _packet(evidence: str) -> dict:
+    """`{title: the article's words}` of a packet."""
+    out = {}
+    for part in _SOURCE.split(evidence or "")[1:]:
+        title = re.search(r"^Title: (.+)$", part, re.M)
+        if title and not any(k in part for k in _BY_NAME):
+            out[title.group(1).strip()] = part[title.end():]
+    return out
+
+
 # --------------------------------------------------------------------------
 # On an episode
 # --------------------------------------------------------------------------
@@ -585,7 +615,7 @@ def at_request(plan, notes) -> None:
         found = resolve_teams(text, plan.context or "", node, sport=(
             getattr(plan.brief, "live_domain", "") == "sports"))
         said = " ".join(str(getattr(plan.brief, name, "") or "")
-                        for name in ("live_entity", "subject")) if plan.brief else ""
+                        for name in ("live_entity", "subject", "search_query")) if plan.brief else ""
         notes.teams = [_leaning(r, said) for r in found]
     except Exception:  # noqa: BLE001 - never worth an episode
         log.exception("could not resolve the teams in a request")
@@ -600,14 +630,17 @@ def _leaning(r: Resolution, said: str) -> Resolution:
     return replace(r, leaning=sorted(named)[0]) if len(reg.clubs(named)) == 1 else r
 
 
-def after_research(notes) -> None:
-    """Once the material is in: what was open, against its headlines."""
+def after_research(notes, evidence: str = "") -> None:
+    """Once the material is in: what was open, against its articles."""
     if notes is None or not getattr(notes, "teams", None):
         return
     try:
         items = getattr(getattr(notes, "provenance", None), "items", None) or ()
+        words = _packet(evidence)
         notes.teams = with_evidence(notes.teams, [
-            (i.title, i.url) for i in items if i.title and not i.private])
+            (i.title, i.url, words.get(i.title.strip(), "")) for i in items
+            # Wikipedia and Wikidata are credited as articles (§278).
+            if i.title and not i.private and not str(i.tier or "").startswith("reference")])
     except Exception:  # noqa: BLE001
         log.exception("could not read the teams off an episode's sources")
 
