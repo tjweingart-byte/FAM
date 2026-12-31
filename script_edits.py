@@ -116,6 +116,11 @@ def _fault(violation, script) -> str:
         return (f"{span}: more than {ear_rules.FIGURES_A_CHUNK} figures close "
                 "together. Leave out the one the story needs least, together with "
                 "what it counts.")
+    if code.startswith("beat_"):
+        import beat_rules
+
+        return beat_rules.fault(code, where) or (
+            f"{at}: {violation.message}" if at else violation.message)
     if code == "repeat" and at:
         return f"{at} says again what was already said. Cut it."
     return f"{at}: {violation.message}" if at else violation.message
@@ -144,6 +149,9 @@ def ask(stream) -> str:
     if not found:
         return ""
     faults = "\n".join(f"- {_fault(v, script)}" for v in found)
+    import beat_rules
+
+    joining = beat_rules.JOINING if beat_rules.on() else ""
     return f"""{faults}
 
 Fix these and nothing else. Answer with one line for each sentence you change, \
@@ -158,7 +166,7 @@ longer one: "The board voted on Tuesday to keep the library open until June, and
 nobody objected." becomes "The board voted on Tuesday to keep the library open \
 until June. Nobody objected."
 What you write says what the old sentence said, less what you leave out, and \
-nothing more. Every piece is a whole sentence that makes sense alone, never the \
+nothing more.{joining} Every piece is a whole sentence that makes sense alone, never the \
 end of one ("At the United Nations." "Until the test is done."), and never one \
 that only repeats or comments on what was just said ("Those four got it."). Look \
 at every part named above: most have a sentence that splits or shortens well. \
@@ -248,6 +256,8 @@ def allowed(edits: dict, script, material: str) -> tuple:
     gives no figure that neither the script nor the material holds."""
     from structured_script import leaks_structure, split_sentences
 
+    import beat_rules
+
     here = {(tag, n): s for tag, n, _p, s in places(script)}
     most = {tag: max([n for t, n in here if t == tag], default=0) for tag, _ in PARTS}
     known = _figures(" ".join(here.values())) | _figures(material)
@@ -272,6 +282,8 @@ def allowed(edits: dict, script, material: str) -> tuple:
         elif (tag == "LEDE" and _keeps_its_figures(script)
               and _told(here.get((tag, n), "")) - _told(_without(here, edits, (tag, n)) + words)):
             out.append(f"{name}: the lede lost its figure")
+        elif beat_rules.on() and beat_rules.claims_a_cause(here.get((tag, n), ""), words):
+            out.append(f"{name}: a cause the script did not give")
         elif _figures(words) - known:
             out.append(f"{name}: a figure nothing holds")
         else:

@@ -16,6 +16,7 @@ import episode_contract as C
 import episode_intelligence as ei
 import episode_length as L
 import frame_rules as F
+import script_edits as X
 import script_generator as sg
 import structured_script as S
 
@@ -307,3 +308,63 @@ def test_the_long_examples_are_not_lists(beats):
     found = [q for q, text, _m in sg.EAR_EXAMPLES + sg.FRAME_EXAMPLES
              for v in B.check(C.from_prose(text))]
     assert set(found) <= {"what caused the 2008 financial crisis"} and len(found) <= 2
+
+
+# --- the one rewrite ------------------------------------------------------------------
+
+def _stream(script):
+    stream = S.StructuredStream(L.structure("myfam")).holding(
+        {n: " ".join(script.part(n)) for n in ("lede", "nut_graf", "close")},
+        [" ".join(p) for p in script.body])
+    stream.mode = "post"
+    return stream
+
+
+def test_the_rewrite_is_told_what_to_join_by_number(beats):
+    asked = X.ask(_stream(LISTED))
+    assert re.search(r"- BODY \d to BODY \d do not follow from each other", asked)
+    assert "- CLOSE 1 gives a figure, time or place the lede gave" in asked
+    assert "BODY 2" in asked and "a long stretch" in asked
+    assert B.JOINING in asked and "The body has no sentence of" not in asked
+    with B.using(False):
+        assert "do not follow" not in X.ask(_stream(LISTED)) and B.JOINING not in X.ask(_stream(LISTED))
+
+
+def test_a_rewrite_never_adds_a_cause(beats):
+    """The plan's section 3: no new facts. "Joined" with a because, two true
+    sentences make a claim nobody reported."""
+    script = _stream(LISTED).contract_script()
+    edits = {("BODY", 3): "Jacoby Brissett starts because Lamar Jackson is hurt.",
+             ("BODY", 4): "Jackson is on injured reserve, so Baltimore will struggle.",
+             ("BODY", 5): "The Bengals are without Bozeman, Cedric Johnson and Shemar Stewart."}
+    kept, out = X.allowed(edits, script, "")
+    assert set(kept) == {("BODY", 5)}
+    assert sum("a cause the script did not give" in why for why in out) == 2
+    with B.using(False):
+        assert len(X.allowed(edits, script, "")[0]) == 3
+    assert not B.claims_a_cause("He left because it rained.", "It rained, so he left.")
+    assert not B.claims_a_cause("They have won 9.", "They have won 9 so far.")
+
+
+def test_edits_that_join_the_list_are_put_in(beats):
+    answer = "\n".join([
+        "BODY 2: Burrow faces a Baltimore side that beat Cleveland 23-20 last Sunday.",
+        "BODY 3: Jacoby Brissett starts for Baltimore, and he has thrown 12 interceptions.",
+        "BODY 4: CUT", "BODY 6: CUT", "CLOSE 1: They only have to win it."])
+    before = _stream(LISTED)
+    after, record = X.rewritten(before, answer, "23-20")
+    assert after is not None and record["kept"] >= 3, record
+    left = {v.code for v in C.check(after.contract_script(), "myfam")}
+    assert not left & {"beat_unlinked", "beat_close_figure", "beat_phrase"}
+    assert len(after.violations()) < len(before.violations())
+
+
+def test_a_beat_too_many_is_cut_whole(beats):
+    script = C.Script(lede=["It rained on Leeds.", "Nobody left."], nut_graf=["The river rose.", "It is still rising."],
+                      body=[["The river reached the bridge.", "It closed at noon."], ["The trains stopped."],
+                            ["The schools shut."], ["The market moved.", "It opens on Friday."]],
+                      close=["The rain is easing.", "The river is not."])
+    asked = X.ask(_stream(script))
+    assert "BODY 5 to BODY 6 are one beat too many" in asked
+    after, _record = X.rewritten(_stream(script), "BODY 5: CUT\nBODY 6: CUT", "")
+    assert len(after.contract_script().body) == 3

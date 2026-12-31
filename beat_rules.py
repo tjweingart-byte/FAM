@@ -491,3 +491,44 @@ def measure(script, kind: str = "search") -> dict:
             "warnings": warnings(script, kind), "joins": len(joins),
             "unlinked": sum(not linked(a, b) for a, b in joins),
             "body_sentences": len(body), "switches": switches(body)}
+
+
+# --- the rewrite -------------------------------------------------------------------
+
+#: Words that claim one thing made another happen.
+_CAUSE = re.compile(r"\b(?:because|therefore|as a result|that's why|that is why|"
+                    r"which is why|thanks to|due to|led to|caused)\b"
+                    r"|(?:^|,\s*)so\b(?!\s+(?:far|much|many|long|few|that)\b)", re.I)
+
+
+#: What the rewrite's request adds: how two sentences may be joined.
+JOINING = (" To join one to the sentence before it, open on words that sentence "
+           "used, or on he, she, it or they; never on a \"because\" or a \"so\" "
+           "that was not there.")
+
+
+def claims_a_cause(old: str, new: str) -> bool:
+    """Whether `new` says something caused something and `old` did not. Asked to
+    join two facts, a writer reaches for "because"; nothing here can tell
+    whether the material says so, so the edit is refused."""
+    return bool(_CAUSE.search(new.replace("’", "'"))
+                and not _CAUSE.search(old.replace("’", "'")))
+
+
+def fault(code: str, where: list) -> str:
+    """One broken rule, said with the numbers to change; "" for the message
+    as it is."""
+    if not where:
+        return ""
+    span = where[0] if len(where) == 1 else f"{where[0]} to {where[-1]}"
+    if code == "beat_unlinked":
+        return (f"{span} do not follow from each other: a listener hears a list. "
+                "Change one or two so that each opens on something the sentence "
+                "before it said, or cut the one the story needs least. Never say "
+                "one thing caused another unless the material does.")
+    if code == "beat_close_figure":
+        return (f"{where[0]} gives a figure, time or place the lede gave. Say what it "
+                "comes to instead, or leave it out together with what it counts.")
+    if code == "beat_count":
+        return f"{span} are one beat too many. Cut every one of them."
+    return ""
