@@ -59,6 +59,9 @@ def test_the_request_names_numbers_and_asks_for_no_new_fact():
     # The two orders that could not both be followed (§1009).
     assert "a fact not already said" not in asked and "word for word" not in asked
     assert "Nothing new has to be found" in asked
+    # A sample answer with numbers in it was copied, numbers and all: NUT 2 and
+    # BODY 5 came back for scripts where neither was at fault.
+    assert "NUT 2" not in asked and "BODY 5" not in asked
     assert X.ask(_stream({**DOC, "lede": "The Eagles won on Sunday. It was close.",
                           "body": ["He scored 31 points. Nobody else came near."],
                           "close": "They play Dallas next. It's at home."})) == ""
@@ -107,7 +110,7 @@ def test_a_bad_fix_does_not_cost_a_good_one():
         _stream(), f"LEDE 1: The Eagles beat the Giants 24-17 on Sunday. It was close.\nBODY 3: {long}",
         "")
     assert list(record["edits"]) == ["LEDE 1"]
-    assert "BODY 3: made it no better" in record["left_out"]
+    assert record["left_out"][0].startswith("BODY 3: made it no better: The coach said again")
     assert held.as_json()["body"][1] == DOC["body"][1]
 
 

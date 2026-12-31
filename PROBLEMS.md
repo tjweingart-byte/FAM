@@ -60176,7 +60176,7 @@ beyond the writer's own guards. Ten questions, once.
 
 Tests: `tests/test_frame_rules_1008.py`.
 
-## 1009. A rewrite that sends back only what it changes: built, off, measured once (2026-12-31)
+## 1009. A rewrite that sends back only what it changes: built, off, measured twice (2026-12-31)
 
 §1008 found rewrites paid for and thrown away: 11 of 27 over its two runs ended on
 `max_tokens`, nearly all before a word was written. A third of a cent each; the
@@ -60223,7 +60223,32 @@ and keeps what it counted, that takes a score or price out of the lede, or that
 ends in half a sentence. The run's own edits put back through it: every one of
 those is refused, and one fair line that was refused too no longer is. Filler,
 and a fragment with no tell ("Year two of the rules."), rest on the wording.
-**The new wording has not been run.**
+The new wording was then run, below.
+
+**The fixed version, seven new drafts, three tries each** (run 52889971885,
+$0.104). The owner: "Run the fixed rewrite". Beside today's from the run above,
+on other drafts:
+
+| | as now (14) | first version (14) | fixed (21) |
+|---|---|---|---|
+| kept | 9 | 14 | 19 |
+| ran out of room | 5 | 0 | 1 |
+| faults before -> after | 4.4 -> 2.5 | 4.4 -> 0.1 | 4.6 -> 1.4 |
+| parts with no short sentence, before -> after | 40 -> 24 | 40 -> 1 | 60 -> 22 |
+| tokens out, median | 4,656 | 2,485 | 1,963 |
+| seconds, median | 19 | 11 | 9 |
+
+All 19 kept were read: no false line, no half sentence, and the Celtics' fourth
+quarter stayed live in both that were kept. One soft claim ("is running the
+offense" for 9 assists) and two weak closes ("Horner is a candidate."). It mends
+less because it was told it may leave a part, and took that where a plain split
+was there.
+
+**And it copied its instructions.** The refused edits were mostly to `NUT 2` and
+`BODY 5`, which are the numbers in the sample answer it was shown. The sample
+has no numbers now, the request says most parts do have a sentence that splits,
+and a refused edit is recorded with its words, which this run did not keep. That
+last wording is not measured.
 
 **Found: today's rewrite is not shown the live state, and turns a live game into
 a preview.** The Celtics draft had them 74-73 up in the third quarter. All five
@@ -60237,7 +60262,7 @@ A rewrite and how it ended is now a step on /admin and in the failure rate
 (`rewrite`: ok, not_better, out_of_room, failed), whichever way it is made; until
 now a thrown-away one was counted nowhere.
 
-**Not verified:** nothing was heard. The guards after the run were tested on its
-lines, not by a new run. Seven drafts, one evening, one reader.
+**Not verified:** nothing was heard. The last change of wording has not been run.
+Fourteen drafts, one evening, one reader who also wrote the code.
 
 Tests: `tests/test_script_edits_1009.py`.

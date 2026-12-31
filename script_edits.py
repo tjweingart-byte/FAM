@@ -146,9 +146,9 @@ def ask(stream) -> str:
     return f"""{faults}
 
 Fix these and nothing else. Answer with one line for each sentence you change, \
-starting with its number, and write nothing else:
-NUT 2: the new words, as one sentence or two
-BODY 5: {CUT}
+starting with its part and number as the script above has them, and write \
+nothing else. After the colon go the new words, as one sentence or two, or the \
+word {CUT} to take the sentence out.
 
 A sentence you do not answer for stays exactly as it is, so change as few as \
 you can. One change can fix two faults.
@@ -159,9 +159,10 @@ until June. Nobody objected."
 What you write says what the old sentence said, less what you leave out, and \
 nothing more. Every piece is a whole sentence that makes sense alone, never the \
 end of one ("At the United Nations." "Until the test is done."), and never one \
-that only repeats or comments on what was just said ("Those four got it."). When \
-a part has no sentence that splits or shortens well, leave it: a true, natural \
-sentence comes before the rhythm.
+that only repeats or comments on what was just said ("Those four got it."). Look \
+at every part named above: most have a sentence that splits or shortens well. \
+Leave one only when none does, because a true, natural sentence comes before the \
+rhythm.
 {_room(stream.s.kind)} Where a split would pass that, cut or shorten instead.
 The first fix that works is good enough: this is small work, so do not weigh \
 several."""
@@ -354,8 +355,11 @@ def rewritten(stream, answer: str, material: str, cut_off: bool = False) -> tupl
     kept, _left = best(script, good, stream.s.kind)
     record = {"offered": len(offered), "kept": len(kept),
               "edits": {f"{t} {n}": w[:300] or CUT for (t, n), w in kept.items()},
-              "left_out": (refused + [f"{t} {n}: made it no better"
-                                      for t, n in good if (t, n) not in kept])[:12]}
+              # With its words: without them the second run could not say why
+              # the same two sentences were refused in try after try.
+              "left_out": (refused + [f"{t} {n}: made it no better: {w[:120] or CUT}"
+                                      for (t, n), w in good.items()
+                                      if (t, n) not in kept])[:12]}
     if not kept:
         return None, record
     new = applied(script, kept)
