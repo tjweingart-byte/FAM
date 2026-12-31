@@ -1368,6 +1368,8 @@
   *columns* stay, read by nothing, on the same reasoning as the language field
   - they are what a scheduled digest would read on the day there is one.
 <!-- rule:trending-category-pin -->
+> **Current (PROBLEMS.md §1022):** a composed tile is also held to **the teams its signal names** (`stories._teams_added`, `episode_logos.unsupported_teams`): an angle naming another is replaced by the signal's own line, a title or a question that does is templated. Sport only, in code, and it leans towards silence: a team counts as named by any of its names, its nickname with a capital, what the press shortens it to, or its place when one team in the league has it.
+
 - **A composed story names its category and its anchors.** *(PROBLEMS.md
   §188, `stories.resolve_category`, `stories.pin_query`,
   `trending_bank.anchors_of`.)* The composer chooses the most specific

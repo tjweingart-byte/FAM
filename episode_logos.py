@@ -1442,6 +1442,11 @@ def named_teams(text: str) -> list:
 
 def _mentions(text: str) -> list:
     """`[(word position, {(league, key)})]` for `named_teams`."""
+    return [(at, found) for at, _said, found in _said_teams(text)]
+
+
+def _said_teams(text: str) -> list:
+    """`[(word position, the words it was said in, {(league, key)})]`."""
     names, _nodes = _index()
     words = _key(text).split()
     out, i = [], 0
@@ -1449,11 +1454,132 @@ def _mentions(text: str) -> list:
         for n in range(min(_LONGEST, len(words) - i), 0, -1):
             found = names.get(" ".join(words[i:i + n]))
             if found:
-                out.append((i, set(found)))
+                out.append((i, " ".join(words[i:i + n]), set(found)))
                 i += n
                 break
         else:
             i += 1
+    return out
+
+
+# ------------------------------------- a tile may name only what it was given --
+#
+# §1022. "Why the Lakers traded Anthony Davis to Warriors" was written from
+# headlines that named no seller: the model supplied the team it remembered.
+# `unsupported_teams` is the check that needs no model.
+
+#: What the press shortens a team to, where the team's own name does not say
+#: it. Read by `unsupported_teams` alone; a logo is still never drawn from one.
+SAID_SHORT = {
+    "76ers": "philadelphia sixers", "cavs": "cleveland cavaliers",
+    "mavs": "dallas mavericks", "dubs": "golden state warriors",
+    "gsw": "golden state warriors", "niners": "san francisco 49ers",
+    "bucs": "tampa bay buccaneers", "pats": "new england patriots",
+    "jags": "jacksonville jaguars", "habs": "montreal canadiens",
+    "yanks": "new york yankees",
+}
+
+
+def leagues_about(subject: str, kind: str = "", evidence: str = "") -> set:
+    """The leagues whose teams a tile about `subject` could name: its node's
+    in the tree, else those of the team it is, else - for a person or a team
+    the tree does not hold - those of the teams its headlines name. Empty
+    for anything that is not sport, where "Michigan" is a state."""
+    node = _key(subject)
+    chain = _chain(node) if node else set()
+    if "sports" in chain:
+        placed = {n for nodes in LEAGUE_NODES.values() for n in nodes}
+        if chain & (placed | set(SPORT_NODE.values())):
+            return {lg for lg in LEAGUE_NODES if _fits(lg, chain)}
+        kind = kind or "team"       # sport, and no more is known
+    if kind == "place":
+        return set()
+    own = {lg for found in named_teams(subject) for lg, _k in found}
+    if own:
+        return own & set(LEAGUE_NODES)
+    if kind not in ("team", "person"):
+        return set()
+    return {lg for _said, found in _teams_said(evidence, set(LEAGUE_NODES))
+            for lg, _k in found}
+
+
+def _teams_said(text: str, leagues: set) -> list:
+    """`[(words, {(league, key)})]`: every team of `leagues` the text names,
+    by any name, by what the press shortens it to, and by an everyday
+    nickname written with a capital ("Warriors")."""
+    out = []
+    for _at, said, found in _said_teams(text):
+        found = {t for t in found if t[0] in leagues}
+        if found:
+            out.append((said, found))
+    have = {k for _said, found in out for _lg, k in found}
+    for word in set(_key(text).split()) & set(SAID_SHORT):
+        full = SAID_SHORT[word]
+        found = {t for t in _index()[0].get(full, ()) if t[0] in leagues}
+        if found and full not in have:
+            out.append((word, found))
+    for word in sorted(_capitalised(text) & set(_everyday())):
+        found = {t for t in _everyday()[word] if t[0] in leagues}
+        if found and not {k for _lg, k in found} & have:
+            out.append((word, found))
+    return out
+
+
+def names_team(label: str, text: str) -> bool:
+    """Whether `text` names the team `label` is, by any of its names or an
+    everyday nickname written with a capital: "Warriors", which a list of
+    names worth searching for leaves out. False when `label` is no team."""
+    ours = {t for found in named_teams(label) for t in found}
+    if not ours:
+        return False
+    return any(found & ours for _said, found in
+               _teams_said(text, {lg for lg, _k in ours}))
+
+
+def _place_of(key: str) -> str:
+    """A pro team's place: its key less its nickname."""
+    import category_seed
+
+    words = key.split()
+    two = key.endswith(category_seed._TWO_WORD_NICKNAMES)  # noqa: SLF001
+    return " ".join(words[:-2] if two else words[:-1])
+
+
+def unsupported_teams(text: str, evidence: str, leagues: Iterable[str],
+                      allowed: str = "") -> list:
+    """The teams `text` names that `evidence` does not, as the words they
+    were said in (§1022). Code, no model, and it leans towards silence: a
+    team counts as named by any of its names, by the same word, by its place
+    when that place has one team in the league ("Golden State"), or by being
+    `allowed` (a subject something other than the headlines tied in)."""
+    leagues = set(leagues or ()) & set(LEAGUE_NODES)
+    if not leagues or not (text or "").strip():
+        return []
+    given = f"{evidence} . {allowed}"
+    padded = f" {_key(given)} "
+    keys = {k for _said, found in _teams_said(given, leagues) for _lg, k in found}
+    key_words = {w for k in keys for w in k.split()}
+    places = {_place_of(k) for k in keys} - {""}
+    everyday = _everyday()
+    known: dict = {}
+    for teams in list(_index()[0].values()) + list(everyday.values()):
+        for lg, k in teams:
+            known.setdefault(lg, set()).add(k)
+    out = []
+    for said, found in _teams_said(text, leagues):
+        if f" {said} " in padded or {k for _lg, k in found} & keys:
+            continue
+        if said in places:
+            continue        # "Houston", of a story that named the Rockets
+        if said in everyday and said in key_words:
+            continue        # "Tigers", of a story that named LSU's
+        for lg, k in found:
+            place = _place_of(k)
+            if (lg not in COLLEGE and place and f" {place} " in padded
+                    and sum(_place_of(o) == place for o in known.get(lg, ())) == 1):
+                break
+        else:
+            out.append(said)
     return out
 
 

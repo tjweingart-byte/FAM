@@ -67,6 +67,21 @@ What they return is headlines, in the shape the copy's are, so one filter
 (`_about`), one clustering and one judge read all three. A headline is never
 evidence: the episode is still researched on the tap.
 
+What ties a story to a subject (§1022)
+--------------------------------------
+A Lakers follower was told "Why the Lakers traded Anthony Davis to Warriors":
+the spec's people are a model's memory, he was on the Lakers' list, and his
+name alone made the trade theirs. So a remembered person only *finds* a
+story; something current has to tie it to the subject (`_prove`): headlines
+from enough outlets naming the subject itself, else the league's own player
+list (`_on_roster`), else - a coach, an executive, anybody the list does not
+hold - a headline or an article's description naming the subject. A player
+the list places on another team the coverage names is not theirs. A list is
+rebuilt after
+`SPEC_LIFE_SECONDS`. And the tile may name no team its headlines do not
+(`_only_what_was_said`). Each event keeps the headlines it was judged on and
+what tied it (`Event.headlines`, `matched`).
+
 What it never does
 ------------------
 * **Subtract availability.** A playlist's subject is quiet only while the
@@ -86,6 +101,7 @@ What it never does
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import hashlib
 import json
 import logging
@@ -117,6 +133,20 @@ PER_SUBJECT = 2
 JUDGE_BATCH = 10
 #: New specs enriched by a model in one pass; the rest wait for the next.
 SPECS_PER_PASS = 10
+#: How long a model's list of a subject's people stands before it is asked
+#: for again (§1022). It used to stand for ever.
+SPEC_LIFE_SECONDS = 30 * 86400.0
+#: Player-list lookups in one pass, how long an answer is believed, and how
+#: long a failure is.
+ROSTER_PER_PASS = 20
+ROSTER_SECONDS = 86400.0
+ROSTER_RETRY_SECONDS = 3600.0
+#: Stories found by a person's name alone that one subject may have waiting
+#: to be tied to it. More than `PER_SUBJECT`: the ones that are not tied make
+#: nothing and are not remembered, so they must not stand in front.
+PER_SUBJECT_UNPROVEN = 8
+#: Of an article's description, how many a judge is shown and how long.
+SUMMARIES, SUMMARY_CHARS = 3, 300
 #: Shortest name worth matching (`push_stories.MIN_NAME`'s reason).
 MIN_NAME = 3
 #: How long a read of the store is reused by the page-load path.
@@ -140,7 +170,9 @@ SPEC_SYSTEM = (
     "and look-alikes a headline could be confused with, to leave out (another "
     "team with the same nickname, another place with the same name). Give "
     "only what you are confident of; an empty list is a fine answer. Never "
-    "a single everyday word as a name."
+    "a single everyday word as a name. People change teams and jobs, and "
+    "your memory of them is out of date: leave out anyone you are not sure "
+    "is still there on the date given."
 )
 SPEC_SCHEMA = {
     "type": "object",
@@ -158,9 +190,13 @@ JUDGE_SYSTEM = (
     "You decide whether a listening app should tell somebody about a news "
     "story because of a subject they chose to follow. For each numbered "
     "story you are given the subject, what kind of thing it is, the "
-    "headlines of the outlets running it, how many outlets that is, and "
-    "what followers of the subject were already told.\n\n"
-    "Answer three questions, strictly.\n"
+    "headlines of the outlets running it, sometimes an article's own "
+    "summary, how many outlets that is, and what followers of the subject "
+    "were already told.\n\n"
+    "Your memory of who plays for, coaches, runs, works at or owns what is "
+    "out of date, and these stories are often about exactly that changing. "
+    "Use only the headlines and summaries for any such fact.\n\n"
+    "Answer four questions, strictly.\n"
     "about: is the subject what the story is about - not a passing mention, "
     "not a namesake, not a different team or place with a similar name?\n"
     "matters: would a person who follows this subject want to be told? For "
@@ -171,8 +207,16 @@ JUDGE_SYSTEM = (
     "a closure, a major storm, a big employer - and NOT one incident: one "
     "fire, one crash, one arrest, one weather forecast. Routine previews, "
     "rumours, listicles, betting odds and ticket sales do not matter.\n"
-    "new: is it different from everything they were already told?\n\n"
-    "When all three are yes, write the tile. title: what happened, in up to "
+    "new: is it different from everything they were already told?\n"
+    "former: is the subject there only as the past - a team somebody in the "
+    "story used to play for, a company they used to run - with no part in "
+    "what happened now?\n\n"
+    "When the first three are yes and former is no, write the tile. Name "
+    "only the people, teams and organisations the headlines and summaries "
+    "name, in the part they give them: if they do not say who sold a player, "
+    "write the line without it, and leave out where anybody used to be. A "
+    "missing detail costs nothing; a wrong one costs trust. "
+    "title: what happened, in up to "
     "six words and 38 characters, saying only what the headlines say - no "
     "score, no figure the headlines do not give. direction: up to eight "
     "words on what the episode will explain, 52 characters at most. query: 6-16 words, the question the episode "
@@ -191,12 +235,13 @@ JUDGE_SCHEMA = {
                     "about": {"type": "boolean"},
                     "matters": {"type": "boolean"},
                     "new": {"type": "boolean"},
+                    "former": {"type": "boolean"},
                     "title": {"type": "string"},
                     "direction": {"type": "string"},
                     "query": {"type": "string"},
                     "why": {"type": "string"},
                 },
-                "required": ["n", "about", "matters", "new", "title",
+                "required": ["n", "about", "matters", "new", "former", "title",
                              "direction", "query", "why"],
                 "additionalProperties": False,
             },
@@ -264,6 +309,11 @@ class Event:
     words: tuple = ()
     urls: tuple = ()
     verdict: str = "yes"
+    #: The headlines the judge read, and what tied the story to the subject:
+    #: "name", "roster: <player>" or "article" (§1022). Empty on a row
+    #: written before both were kept.
+    headlines: tuple = ()
+    matched: str = ""
 
     def current(self, now: float) -> bool:
         s = _settings()
@@ -282,6 +332,12 @@ class Candidate:
     words: tuple
     urls: tuple
     told: list = field(default_factory=list)
+    #: What some of the articles say of themselves (`Article.description`).
+    summaries: tuple = ()
+    #: As `Event.matched`; "" until something ties the story to the subject.
+    matched: str = ""
+    #: The spec's people the headlines name.
+    people: tuple = ()
 
     @property
     def id(self) -> str:
@@ -335,6 +391,15 @@ class WatchStore:
                 checked_at REAL NOT NULL DEFAULT 0)""")
             db.execute("""CREATE TABLE IF NOT EXISTS watch_state (
                 name TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')""")
+        # §1022. Each on its own connection, after the tables are committed:
+        # on Postgres a failed statement spoils the transaction it is in.
+        for column in ("headlines TEXT NOT NULL DEFAULT '[]'",
+                       "matched TEXT NOT NULL DEFAULT ''"):
+            try:
+                with self._connect() as db:
+                    db.execute(f"ALTER TABLE watch_events ADD COLUMN {column}")
+            except Exception:  # noqa: BLE001 - already there
+                pass
 
     @contextmanager
     def _connect(self):
@@ -389,14 +454,16 @@ class WatchStore:
 
     # -- events ----------------------------------------------------------
     _EVENT_COLS = ("id, key, label, title, angle, query, why, outlets,"
-                   " first_seen, last_seen, words, urls, verdict")
+                   " first_seen, last_seen, words, urls, verdict, headlines,"
+                   " matched")
 
     @staticmethod
     def _event(row) -> Event:
         return Event(row[0], row[1], row[2], row[3], row[4], row[5], row[6],
                      int(row[7] or 0), float(row[8]), float(row[9]),
                      tuple(json.loads(row[10] or "[]")),
-                     tuple(json.loads(row[11] or "[]")), row[12] or "no")
+                     tuple(json.loads(row[11] or "[]")), row[12] or "no",
+                     tuple(json.loads(row[13] or "[]")), row[14] or "")
 
     def remembered(self, since: float) -> list:
         """Every story judged since `since`, told or turned down."""
@@ -431,12 +498,17 @@ class WatchStore:
             db.execute("DELETE FROM watch_events WHERE id = ?", (event.id,))
             db.execute(
                 f"INSERT INTO watch_events ({self._EVENT_COLS}, judged_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (event.id, event.key, event.label, event.title[:200],
                  event.angle[:200], event.query[:300], event.why[:300],
                  event.outlets, event.first_seen, event.last_seen,
                  json.dumps(list(event.words)), json.dumps(list(event.urls)),
-                 event.verdict, now))
+                 event.verdict, json.dumps(list(event.headlines)),
+                 event.matched[:120], now))
+
+    def drop_event(self, event_id: str) -> None:
+        with self._lock, self._connect() as db:
+            db.execute("DELETE FROM watch_events WHERE id = ?", (event_id,))
 
     def touch(self, event_id: str, last_seen: float, outlets: int) -> None:
         """The story is still being reported: move its clock, never back."""
@@ -548,6 +620,7 @@ def reset(watch_store: Optional[WatchStore] = None) -> None:
     """Forget process state (and use this store). For tests and a wipe."""
     global _STORE
     _STORE = watch_store
+    _ROSTER.clear()
     _forget_snapshot()
 
 
@@ -602,6 +675,7 @@ async def enrich(spec: Spec) -> Optional[Spec]:
     """Step 1's model call: the names, people and look-alikes the tree does
     not hold. None when it could not be asked - the code spec stands."""
     s = _settings()
+    today = time.strftime("%d %B %Y", time.gmtime())
     try:
         import credentials
         from anthropic_client import build_async_client
@@ -613,7 +687,8 @@ async def enrich(spec: Spec) -> Optional[Spec]:
                 output_config={"effort": "low", "format": {
                     "type": "json_schema", "schema": SPEC_SCHEMA}},
                 messages=[{"role": "user",
-                           "content": f"<subject>{spec.label}</subject>"}]),
+                           "content": f"Today is {today}.\n"
+                                      f"<subject>{spec.label}</subject>"}]),
             timeout=float(s.watch_timeout_seconds))
         import metering
 
@@ -670,6 +745,23 @@ def _about(spec: Spec, title: str) -> bool:
     return any(push_stories.phrase_in(p, title) for p in spec.phrases())
 
 
+def _names_it(spec: Spec, text: str) -> bool:
+    """The subject itself is named, not merely somebody listed for it: by
+    one of its names, or - a team - by the nickname the names leave out
+    because it is an everyday word ("Warriors")."""
+    import push_stories
+
+    if any(push_stories.phrase_in(n, text) for n in spec.names):
+        return True
+    try:
+        import episode_logos
+
+        return episode_logos.names_team(spec.label, text)
+    except Exception:  # noqa: BLE001 - its own names still answer
+        log.exception("watch: could not read a team's other names")
+        return False
+
+
 def _headlines(now: float):
     """The copy's headlines for the watch window, read once (`gdelt.
     Headlines`), or None - `detect` then asks the copy itself, as before.
@@ -695,6 +787,7 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
     Never raises."""
     import gdelt
     import news_clusters
+    import push_stories
 
     s = _settings()
     since = now - float(s.watch_window_hours) * 3600.0
@@ -712,6 +805,8 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
         return [], []
     seen_at = {r[1]: float(r[2]) for r in rows}
     said = {r[1]: r[0] for r in rows}
+    # What an article says of itself, where a service sent it (§1022).
+    about = {r[1]: r[4] for r in asked or () if len(r) > 4 and r[4]}
     # Every headline here says the subject's name, and two shared words and
     # a name are all `news_clusters` asks of one story - so an album and an
     # engagement became one, and a story turned down last week swallowed
@@ -735,19 +830,170 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
         stamps = [seen_at.get(u, now) for u in group["urls"]]
         known = next((e for e in past
                       if news_clusters.same_story(words, e.words)), None)
+        # Named by the subject's own name, by as many outlets as a story
+        # needs - never by one that calls a player its "former" star (§1022).
+        naming = {news_clusters.host(u) for u in group["urls"]
+                  if _names_it(spec, said[u])}
+        matched = "name" if len(naming) >= need else ""
         if known is not None:
-            touched.append((known.id, max(stamps), group["outlets"]))
+            # A row from before `matched` was kept is not kept alive by a
+            # person's name alone.
+            if matched or known.matched:
+                touched.append((known.id, max(stamps), group["outlets"]))
             continue
-        if len(candidates) >= PER_SUBJECT:
+        if (sum(1 for c in candidates if bool(c.matched) == bool(matched))
+                >= (PER_SUBJECT if matched else PER_SUBJECT_UNPROVEN)):
             continue
-        # The judge reads the headlines as the outlets wrote them.
-        titles = list(dict.fromkeys(said[u] for u in group["urls"]))[:HEADLINES]
+        # The judge reads the headlines as the outlets wrote them, the ones
+        # that name the subject first.
+        titles = list(dict.fromkeys(said[u] for u in sorted(
+            group["urls"], key=lambda u: not _names_it(spec, said[u]))))[:HEADLINES]
         candidates.append(Candidate(
             spec=spec, headlines=titles, outlets=group["outlets"],
             first_seen=min(stamps), last_seen=max(stamps), words=words,
             urls=tuple(group["urls"][:8]),
-            told=[e.title for e in past if e.verdict == "yes"][:5]))
+            told=[e.title for e in past if e.verdict == "yes"][:5],
+            summaries=tuple(dict.fromkeys(
+                about[u] for u in sorted(
+                    group["urls"], key=lambda u: not _names_it(spec, about.get(u, "")))
+                if about.get(u))),
+            matched=matched,
+            people=tuple(p for p in spec.people if any(
+                push_stories.phrase_in(p, said[u]) for u in group["urls"]))))
     return candidates, touched
+
+
+# --------------------------------------------------------------------------
+# 2a. What ties a story to the subject (§1022)
+# --------------------------------------------------------------------------
+#: `{(league, person): (asked at, the team the league lists them on, or ""
+#: for nobody, or None for a request that failed)}`. In memory: a restart
+#: asks again, one request a person.
+_ROSTER: dict = {}
+
+
+async def _on_roster(spec: Spec, person: str, room: list, now: float) -> tuple:
+    """`(theirs, the other team)` from the league's own player list: `(True,
+    "")` on this team, `(False, its name)` on another, `(None, "")` when it
+    cannot say - not a team of a league BALLDONTLIE lists, nobody of that
+    name, two of them, no key, no answer. The list goes back to 1946 and
+    does not say who still plays, so another team may be a coach's old one:
+    the caller weighs it. Asked only about somebody a headline just named,
+    once a day (`rule:sweep-on-demand`)."""
+    try:
+        import balldontlie
+        import episode_logos
+
+        if not balldontlie.PlayerReports().diagnose()[0]:
+            return None, ""
+        ours: set = set()
+        for name in (spec.label, spec.key):
+            for found in episode_logos.named_teams(name):
+                ours |= {t for t in found if t[0] in balldontlie.LEAGUES}
+        elsewhere = ""
+        for league in sorted({lg for lg, _k in ours}):
+            held = _ROSTER.get((league, person))
+            life = ROSTER_RETRY_SECONDS if held and held[1] is None else ROSTER_SECONDS
+            if held is None or now - held[0] >= life:
+                if room[0] <= 0:
+                    continue
+                room[0] -= 1
+                try:
+                    team = await balldontlie.team_of(league, person)
+                except Exception as exc:  # noqa: BLE001 - not known, never "no"
+                    log.warning("watch: %s's player list could not be read: %s",
+                                league, exc)
+                    team = None
+                held = _ROSTER[(league, person)] = (now, team)
+            if not held[1]:
+                continue
+            listed = {t for found in episode_logos.named_teams(held[1])
+                      for t in found if t[0] == league}
+            if not listed:
+                continue        # a team FAM does not know by that name
+            if listed & ours:
+                return True, ""
+            elsewhere = held[1]
+        return (False, elsewhere) if elsewhere else (None, "")
+    except Exception:  # noqa: BLE001 - the articles decide
+        log.exception("watch: could not ask who a player is with")
+        return None, ""
+
+
+async def _prove(found: list, room: list, now: float) -> list:
+    """The candidates something current ties to their subject, at most
+    `PER_SUBJECT`, each with what did (`Candidate.matched`).
+
+    A listing on another team outranks one mention of this one only when the
+    coverage names that other team too: "Former Lakers star" of a player the
+    Wizards just traded. A coach listed on the team they once played for is
+    this team's, by the article that says so."""
+    import episode_logos
+
+    out = []
+    for c in found:
+        if not c.matched:
+            said = [(p, await _on_roster(c.spec, p, room, now)) for p in c.people]
+            on = next((p for p, (yes, _team) in said if yes), "")
+            coverage = (*c.headlines, *c.summaries)
+            if on:
+                c.matched = f"roster: {on}"
+            elif any(team and episode_logos.names_team(team, " . ".join(coverage))
+                     for _p, (_yes, team) in said):
+                log.info("watch: %r is not %s news: the league lists them "
+                         "elsewhere", c.headlines[:1], c.spec.label)
+            elif any(_names_it(c.spec, t) for t in coverage):
+                c.matched = "article"
+        if c.matched and len(out) < PER_SUBJECT:
+            out.append(c)
+    return out
+
+
+def _unproven(events: list, specs: dict) -> list:
+    """Told stories from before §1022 whose title does not name their
+    subject: nothing says what tied them, so they are dropped and, while
+    still reported, looked at again under the rule above."""
+    return [e for e in events if e.verdict == "yes" and not e.matched
+            and e.key in specs and not _names_it(specs[e.key], e.title)]
+
+
+def _only_what_was_said(c: Candidate, title: str, angle: str, query: str) -> tuple:
+    """`(title, angle, query, why)` with no team in them that the headlines
+    and summaries do not name (`episode_logos.unsupported_teams`): a
+    direction that names one is left out, a question that does is asked in
+    the leading headline's own words, and a title that does makes no tile
+    (`why` says so). Never raises."""
+    import stories
+
+    try:
+        import episode_logos
+
+        given = " . ".join((*c.headlines, *c.summaries))
+        leagues = episode_logos.leagues_about(c.spec.label, c.spec.kind, given)
+        # The league's own list tied this subject in; the headlines need not.
+        allowed = c.spec.label if c.matched.startswith("roster") else ""
+
+        def added(text: str) -> list:
+            return episode_logos.unsupported_teams(text, given, leagues, allowed)
+
+        wrong = added(title)
+        if wrong:
+            return title, angle, query, f"the title named {', '.join(wrong)}, which no headline does"
+        wrong = added(angle)
+        if wrong:
+            log.warning("watch: direction dropped, it names %s and no headline "
+                        "does: %r", wrong, angle)
+            angle = ""
+        wrong = added(query)
+        if wrong:
+            log.warning("watch: question replaced, it names %s and no headline "
+                        "does: %r", wrong, query)
+            query = f"{c.headlines[0]}: what happened and why it matters"
+            if not stories._safe(query):  # noqa: SLF001
+                return title, angle, query, "the question named a team no headline does"
+    except Exception:  # noqa: BLE001 - a check that broke never costs a story
+        log.exception("watch: could not check a tile's teams")
+    return title, angle, query, ""
 
 
 def _split(urls: list, said: dict, own_words: set) -> list:
@@ -853,8 +1099,14 @@ async def ask_gnews(spec: Spec, now: float) -> list:
                  "GNEWS_TRENDING_RESERVE)"))
     words = " ".join(spec.label.replace('"', " ").split())
     found = await client.search(f'"{words}"', since, LOOK_ARTICLES)
-    return _recent([(a.title, a.url, _stamp(a.published_date, now), a.country)
+    return _recent([(a.title, a.url, _stamp(a.published_date, now), a.country,
+                     _summary(a.description))
                     for a in found.articles], now)
+
+
+def _summary(text) -> str:
+    """An article's description or first passage, as the judge is shown it."""
+    return " ".join(str(text or "").split())[:SUMMARY_CHARS]
 
 
 def _search_blocking(spec: Spec, turn: int) -> list:
@@ -889,7 +1141,8 @@ async def ask_search(spec: Spec, now: float, turn: int = 0) -> list:
     results = await asyncio.to_thread(_search_blocking, spec, turn)
     return _recent([(str(getattr(r, "title", "") or ""),
                      str(getattr(r, "url", "") or ""),
-                     _stamp(getattr(r, "published_date", ""), now), "")
+                     _stamp(getattr(r, "published_date", ""), now), "",
+                     _summary(next(iter(getattr(r, "highlights", None) or ()), "")))
                     for r in results or ()], now)
 
 
@@ -1083,12 +1336,13 @@ def listings() -> dict:
 # 3. Judge
 # --------------------------------------------------------------------------
 def judge_prompt(candidates: list) -> str:
-    lines = []
+    lines = [time.strftime("Today is %A %d %B %Y.", time.gmtime())]
     for n, c in enumerate(candidates, 1):
         lines.append(f"<story n=\"{n}\">")
         lines.append(f"subject: {c.spec.label} ({c.spec.kind})")
         lines.append(f"outlets: {c.outlets}")
         lines.extend(f"headline: {h}" for h in c.headlines)
+        lines.extend(f"summary: {t}" for t in c.summaries[:SUMMARIES])
         lines.append("already told: " + ("; ".join(c.told) if c.told else "nothing"))
         lines.append("</story>")
     return "\n".join(lines)
@@ -1145,21 +1399,29 @@ async def judge(candidates: list, now: Optional[float] = None) -> Optional[list]
         angle = " ".join(str(row.get("direction") or "").split())
         query = " ".join(str(row.get("query") or "").split())
         yes = bool(row.get("about") and row.get("matters") and row.get("new")
-                   and title and query)
+                   and not row.get("former") and title and query)
         # A title is what the headlines say happened, never a result
         # (`rule:score-guard`): a hit is a no, logged like every other.
         if yes and not (stories._safe(title) and stories._safe(angle)  # noqa: SLF001
                         and stories._safe(query)):  # noqa: SLF001
             yes, row = False, {**row, "why": "the tile stated a result"}
         if yes:
-            query = stories.pin_query(query, c.spec.names[:1] + c.spec.people[:2])
+            title, angle, query, wrong = _only_what_was_said(c, title, angle, query)
+            if wrong:
+                yes, row = False, {**row, "why": wrong}
+                log.warning("watch: no tile, %s: %r", wrong, title)
+        if yes:
+            # Its own name, and only the people the headlines name: the rest
+            # of the list is a model's memory (§1022).
+            query = stories.pin_query(query, c.spec.names[:1] + c.people[:2])
         out.append(Event(
             id=c.id, key=c.spec.key, label=c.spec.label,
             title=title if yes else (c.headlines[0] if c.headlines else ""),
             angle=angle if yes else "", query=query if yes else "",
             why=" ".join(str(row.get("why") or "no verdict returned").split()),
             outlets=c.outlets, first_seen=c.first_seen, last_seen=c.last_seen,
-            words=c.words, urls=c.urls, verdict="yes" if yes else "no"))
+            words=c.words, urls=c.urls, verdict="yes" if yes else "no",
+            headlines=tuple(c.headlines), matched=c.matched))
     return out
 
 
@@ -1175,7 +1437,7 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
     now = time.time() if now is None else now
     report = {"at": now, "subjects": 0, "checked": 0, "candidates": 0,
               "judged": 0, "made": 0, "turned_down": 0, "still_reported": 0,
-              "specs_enriched": 0, "detail": ""}
+              "untied": 0, "specs_enriched": 0, "detail": ""}
     if not enabled():
         report["detail"] = "off (WATCH=0)"
         return report
@@ -1212,6 +1474,9 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
         specs = await asyncio.to_thread(store().specs)
         remembered = await asyncio.to_thread(store().remembered,
                                              now - MEMORY_SECONDS)
+        for event in _unproven(remembered, specs):
+            await asyncio.to_thread(store().drop_event, event.id)
+            remembered.remove(event)
         candidates, judgeable, enriched = [], {}, 0
         ready: dict = {}
         for key in order:
@@ -1220,10 +1485,15 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
             if spec is None:
                 spec = code_spec(key, want["label"])
                 store().save_spec(spec)
-            if (spec.source == "code" and want["sendable"]
+            old = spec.source == "model" and now - spec.made_at >= SPEC_LIFE_SECONDS
+            if ((spec.source == "code" or old) and want["sendable"]
                     and enriched < SPECS_PER_PASS):
                 enriched += 1
-                better = await enrich(spec)
+                # An old list is made again from the subject's own names,
+                # never from the last answer's.
+                better = await enrich(dataclasses.replace(
+                    code_spec(key, want["label"]), checked_at=spec.checked_at,
+                    judgeable=spec.judgeable) if old else spec)
                 if better is not None:
                     spec = better
                     store().save_spec(spec)
@@ -1252,7 +1522,20 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
 
         moved: set = set()
         found_for: dict = {}
+        room = [ROSTER_PER_PASS]
+
+        async def prove() -> None:
+            """Only what something current ties to its subject (§1022). What
+            is left out is counted: it is where a true story would be lost."""
+            untied = 0
+            for key in list(found_for):
+                found = found_for[key]
+                found_for[key] = await _prove(found, room, now)
+                untied += sum(1 for c in found if not c.matched)
+            report["untied"] = untied
+
         await asyncio.to_thread(read, {})
+        await prove()
         if can_ask:
             # Asked about: every subject whose name may leave, most followed
             # first; the web search only where nothing was found at all.
@@ -1265,6 +1548,7 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
             report["asked"] = counts
             if asked:
                 await asyncio.to_thread(read, asked)
+                await prove()
         for key in order:
             candidates.extend(found_for.get(key, ()))
         report["listings_asked"] = await resolve_listings(
