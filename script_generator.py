@@ -42,6 +42,7 @@ from anthropic_client import build_async_client
 from cache import is_shareable, research_reason
 import live_captions
 import structured_script
+import team_gate
 import team_identity
 import team_resolver
 from config import as_minutes, settings
@@ -1496,8 +1497,11 @@ class ScriptNotes:
     continued: str = ""
     continued_words: int = 0
     #: Why this finished script may not be kept - "" when it may (§903,
-    #: `incomplete_reason`). Every store reads it before `put`.
+    #: `incomplete_reason`; or about the wrong team, §1030). Every store
+    #: reads it before `put`.
     incomplete: str = ""
+    #: What `team_gate` found and did, for the quality row; empty for almost all.
+    team_gate: dict = dataclasses.field(default_factory=dict)
 
 
 async def _live_by(task, plan, domain: str, began: float):
@@ -3575,7 +3579,9 @@ def incomplete_reason(plan, notes, sentences) -> str:
 
 def _note_incomplete(plan, notes, sentences) -> None:
     if notes is not None:
-        notes.incomplete = incomplete_reason(plan, notes, sentences)
+        # Not whole, or about another team of the name (§1030).
+        notes.incomplete = (incomplete_reason(plan, notes, sentences)
+                            or team_gate.held(plan, notes, sentences))
 
 
 def not_kept(notes, query: str, where: str) -> bool:
@@ -3585,7 +3591,9 @@ def not_kept(notes, query: str, where: str) -> bool:
     if not why:
         return False
     log.warning("not keeping %r (%s): %s", query, where, why)
-    pipeline_errors.record("episode", "an incomplete episode was not kept",
+    wrong = (getattr(notes, "team_gate", None) or {}).get("held")
+    pipeline_errors.record("episode", "an episode about the wrong team was not kept"
+                           if wrong else "an incomplete episode was not kept",
                            f"{where}: {why}", query, pipeline_errors.NOTICE)
     return True
 
@@ -3605,6 +3613,8 @@ async def settle_length(generator, plan, notes, sentences: list) -> list:
         except Exception:  # noqa: BLE001
             log.warning("length settle failed", exc_info=True)
             settled = sentences
+    # Last, over what every rewrite above handed back (§1030).
+    settled = team_gate.settle(settled, notes)
     _note_incomplete(plan, notes, settled)
     return settled
 
@@ -4096,7 +4106,7 @@ class _ScriptReader:
             self.notes.title = team_identity.title(self.notes.title, self.notes, _spoken)
             self.notes.summary = episode_title.line(
                 extract_summary(self.buffer), self.notes.title, _request)
-            self.notes.category = team_identity.category(
+            self.notes.category = team_identity.words(
                 extract_category(self.buffer), self.notes, f"{_request} {self.notes.title}")
             self._note_drops()
             # What the quality record judges it against (§309).
@@ -5686,7 +5696,9 @@ class ScriptGenerator:
         if (notes is not None and sentences
                 and getattr(notes, "structured_stream", None) is not None):
             sentences = await self._settle_structure(plan, notes, sentences)
+            sentences = await self._settle_teams(plan, notes, sentences)
             return await self._settle_facts(plan, notes, sentences)
+        sentences = await self._settle_teams(plan, notes, sentences)
         lp = getattr(notes, "length_plan", None) if notes is not None else None
         if lp is None or not sentences:
             return sentences
@@ -5800,6 +5812,54 @@ class ScriptGenerator:
         except Exception:  # noqa: BLE001 - a check never costs an episode
             log.warning("structure checks failed for %r", plan.query, exc_info=True)
         return sentences
+
+    async def _settle_teams(self, plan: EpisodePlan, notes: ScriptNotes | None,
+                            sentences: list) -> list:
+        """A script about the wrong team (§1030), rewritten once by its own
+        writer and kept only when that mended it. The same list, and no call,
+        for every other episode. Before the fact check, which then reads what
+        this wrote. Never raises."""
+        if notes is None or not sentences or getattr(self, "client", None) is None:
+            return sentences
+        try:
+            sentences = team_gate.settle(sentences, notes)
+            found = team_gate.check(plan, notes, sentences)
+            if not found:
+                return sentences
+            stream, said = notes.structured_stream, [f"{f.what}: {f.detail}" for f in found]
+            asked = team_gate.ask(found, notes)
+            if stream is not None and stream.mode != "prose":
+                from agents import supervisor_facts
+
+                source = getattr(notes, "structured_plan", None) or plan
+                revised, again = await self._structured_revision(
+                    source, notes, sentences, stream, asked,
+                    lead="An editor read it and found this fault:",
+                    beside=supervisor_facts.beside(source), kept_as="team_revision")
+                good = bool(revised and again is not None
+                            and again.sections["lede"].spoken
+                            and again.sections["close"].spoken
+                            and len(again.violations()) <= len(stream.violations()))
+            else:
+                revised, again = await self._length_repair(
+                    plan, notes, sentences, asked, None), None
+                good = bool(revised)
+            revised = team_gate.settle(revised, notes) if good else sentences
+            good = good and not team_gate.check(plan, notes, revised)
+            team_gate.note(notes, first=said, rewritten=good)
+            team_gate.SINCE_BOOT["rewritten" if good else "not_mended"] += 1
+            log.warning("teams: %r was rewritten (%s): %s", plan.query,
+                        "mended" if good else "still wrong", "; ".join(said))
+            if not good:
+                return sentences
+            if again is not None:
+                notes.structured_stream = again
+            # Named from what the first script turned out to be about.
+            notes.title = team_identity.title(notes.title, notes, " ".join(map(str, revised)))
+            return revised
+        except Exception:  # noqa: BLE001 - a check never costs an episode
+            log.warning("the team check failed for %r", plan.query, exc_info=True)
+            return sentences
 
     async def _settle_facts(self, plan: EpisodePlan, notes: ScriptNotes,
                             sentences: list) -> list:

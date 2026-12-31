@@ -414,7 +414,9 @@ def _compose(monkeypatch, **row):
 
 def test_a_composed_angle_may_not_supply_the_seller(nba, monkeypatch):
     story = _compose(monkeypatch, angle=CARD["angle"])
-    assert not story.degraded and story.title == CARD["title"]
+    # Composed, not templated; and it says whose Warriors (§1030).
+    assert not story.degraded
+    assert story.title == CARD["title"].replace("Warriors", "Golden State Warriors")
     assert story.angle == "Leading the news, in 9 articles today"
     assert _compose(monkeypatch).angle == "The deal, explained"
 

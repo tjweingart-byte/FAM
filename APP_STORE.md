@@ -14,8 +14,8 @@ the week of the first submission.
 
 ## Where things stand
 
-*As of 2026-12-31 (PROBLEMS.md through §1030).* The app is built and on
-TestFlight: version 1.0.0, build 32 the latest cut (`ios/FAM/project.yml`, §1030), bundle id
+*As of 2026-12-31 (PROBLEMS.md through §1031).* The app is built and on
+TestFlight: version 1.0.0, build 32 the latest cut (`ios/FAM/project.yml`, §1031), bundle id
 `net.familiarize.fam`, iOS 17.0 and later, iPhone only. App Store Connect was
 filled in with the owner in §537. Not yet submitted for App Review.
 
@@ -300,12 +300,12 @@ The common reasons a first submission stalls, as they apply to FAM:
 
 ## Part C - The answers App Store Connect asks for
 
-### Listing (drafts, updated for build 32 - §1030)
+### Listing (drafts, updated for build 32 - §1031)
 
 App Store Connect does not follow this file: with build 32 its description,
 review notes and any screenshot of dailyFAM or myFAM must be replaced by hand:
 the screens have moved (§998-§1001), cards have no description line (§1027), and
-the invitation's line and the voice's company are new (§1030).
+the invitation's line and the voice's company are new (§1031).
 
 * **Name** (30 characters): `FAM by APALI` (as App Store Connect has it).
   Alternate: `FAM: Audio Stories`.
@@ -539,7 +539,7 @@ appeals go through that person.
 TestFlight is how builds reach testers before the App Store, and the way
 to use the waitlist period. **Running since §537**: the spike went first
 (`IOS_APP.md` stage 2), then the app from build 2 (§538); build 32 is the
-latest (§1030). The steps below are kept as the record of how it was set up.
+latest (§1031). The steps below are kept as the record of how it was set up.
 
 ### What it takes
 

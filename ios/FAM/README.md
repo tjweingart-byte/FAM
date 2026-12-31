@@ -4,8 +4,8 @@ The native app (`IOS_APP.md` stage 4): a client of the same API the web uses,
 built on the player that passed the lock-screen spike (`ios/FAMSpike`,
 PROBLEMS.md §537).
 
-*As of 2026-12-31 (PROBLEMS.md through §1030): build 32; the last full audit
-of Main is its own (§1030). Deploy the server before this build reaches
+*As of 2026-12-31 (PROBLEMS.md through §1031): build 32; the last full audit
+of Main is its own (§1031). Deploy the server before this build reaches
 testers: the invitation calls routes an older server does not have.*
 
 **Stage 1 (§538, the first build):** sign in / make an account (terms ticked, §228), the

@@ -1673,6 +1673,15 @@ async def compose(signals: list, now: Optional[float] = None) -> list:
             log.warning("stories: composed tile asserts an outcome, templating "
                         "instead: %r / %r / %r", title, angle, query)
             continue
+        # Whose Bears (§1030): the category the composer guessed is what the
+        # tile wears now and its episode is filed under later.
+        import team_identity
+
+        signal = signals[index]
+        title, query, category = team_identity.tile(
+            title, query, category, " . ".join(
+                [signal.subject, signal.observation, *(getattr(signal, "anchors", ()) or ())]),
+            sport=signal.domain == SPORTS or "sports" in tuple(signal.tags or ()))
         # A team nothing it was shown names (§1022): in the angle the
         # signal's own line stands instead, in the title or the question the
         # whole tile is templated.

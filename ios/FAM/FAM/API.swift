@@ -5000,7 +5000,7 @@ extension FAMAPI {
     /// code names nobody.
     func invite(_ code: String) async throws -> DoorInviter {
         // As it is: `request` encodes the path, and encoding it here first made
-        // "-" into "%252D", which is nobody's (§1030).
+        // "-" into "%252D", which is nobody's (§1031).
         let page = try await get("api/v1/invite/" + code, [], as: InvitePage.self)
         return DoorInviter(code: page.code ?? code, name: page.name ?? (page.handle.map { "@" + $0 } ?? ""),
                            avatar: page.avatar ?? "", topics: page.topics ?? [])

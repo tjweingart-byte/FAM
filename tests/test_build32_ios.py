@@ -1,4 +1,4 @@
-"""iOS build 32 (PROBLEMS.md §1030): what Main gained since build 31 is in it.
+"""iOS build 32 (PROBLEMS.md §1031): what Main gained since build 31 is in it.
 The number and the contract move together, and the first test holds them to
 each other. The Swift is read as text: the iOS build on CI compiles it."""
 from __future__ import annotations

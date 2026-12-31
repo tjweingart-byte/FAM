@@ -35,7 +35,7 @@ EMAIL, PASSWORD = "brady@fam.test", "correct horse battery"
 SIMCTL = ["xcrun", "simctl"]
 
 
-#: Half of all tokens hold a "-" or a "_", and the app once lost those (§1030):
+#: Half of all tokens hold a "-" or a "_", and the app once lost those (§1031):
 #: every token this server makes holds both, so no run passes by luck.
 TOKENS = """import secrets
 _real = secrets.token_urlsafe

@@ -37,6 +37,9 @@ log = logging.getLogger("fam.teams")
 #: What this has done since boot, for a report and the tests.
 SINCE_BOOT: "collections.Counter[str]" = collections.Counter()
 
+#: What a tile's title is cut to (`stories._story_from`).
+TILE_TITLE = 80
+
 _SPORT_SAID = {
     "ncaaf": "college football", "ncaab": "men's college basketball",
     "ncaaw": "women's college basketball", "nfl": "NFL", "nba": "NBA", "wnba": "WNBA",
@@ -432,6 +435,8 @@ class Namer:
                 if clubs:
                     named |= clubs
                     continue
+                if teams.reg.clubs(m.team_ids) & named - teams.clubs:
+                    continue             # "the Chicago Bears called. The Bears..."
                 for team in teams.subjects:
                     if team.club not in named and _bare(teams, team, m) \
                             and _capital(sentence, start):
@@ -598,3 +603,61 @@ def category(node: str, notes, text: str = "", teams: "Teams | None" = None) -> 
     except Exception:  # noqa: BLE001 - never worth an episode's filing
         log.exception("could not hold a category to its teams")
         return node
+
+
+def words(text: str, notes, about: str = "") -> str:
+    """The writer's own category words, held as the filed node is: they are
+    read against the tree each time the episode is drawn, so "chicago bears
+    news" is Chicago's picture as surely as the node is."""
+    try:
+        teams = Teams(getattr(notes, "teams", None))
+        if not text or not teams or not (teams.alikes or teams.open):
+            return text
+        import stories
+
+        node = stories.resolve_category(text)
+        if not node:
+            # Nothing in the tree says it, so it would be placed by nearness
+            # of meaning, which knows no team from its look-alike.
+            import topics
+
+            ids = [t.team_id for t in teams.settled] or [
+                t for r in (*teams.sides, *teams.open) for t in r.candidates]
+            return _general(topics.category_tree(), teams.reg, ids)
+        filed = category(node, notes, about, teams)
+        return text if filed == node else filed
+    except Exception:  # noqa: BLE001 - never worth an episode's filing
+        log.exception("could not hold a category's words to its teams")
+        return text
+
+
+def tile(title_said: str, query: str, node: str, shown: str, sport: bool = False) -> tuple:
+    """`(title, query, category)` of a composed tile, held to the teams its
+    own headlines name. A tile is seen before its episode exists, and its
+    category is what the episode is then filed under."""
+    try:
+        import types
+
+        # Read off the headlines alone: the title and the question are the
+        # composer's, and may be the guess this is here to catch.
+        found = team_resolver.resolve_teams(shown, sport=sport)
+        teams = Teams(found)
+        if not teams or not (teams.alikes or teams.open):
+            return title_said, query, node
+        held = types.SimpleNamespace(teams=found)
+        new = title(title_said, held, shown)
+        # The question is what gets searched: a guess gives way to the team,
+        # or goes back to the word while nothing says whose it is.
+        asked = title(query, held, shown)
+        for r in teams.open:
+            new, asked = _as_said(new, r, teams), _as_said(asked, r, teams)
+        if len(new) > TILE_TITLE:
+            new = title_said             # a name cut in half says less
+        filed = category(node, held, f"{title_said} {query}", teams)
+        if (new, asked, filed) != (title_said, query, node):
+            SINCE_BOOT["tiles"] += 1
+            log.info("teams: the tile %r (%s) is %r (%s)", title_said, node, new, filed)
+        return new, asked, filed
+    except Exception:  # noqa: BLE001 - a check that broke never costs a tile
+        log.exception("could not hold a tile to its teams")
+        return title_said, query, node

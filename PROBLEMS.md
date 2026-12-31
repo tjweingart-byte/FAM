@@ -61120,11 +61120,61 @@ names only a look-alike, with no passage naming ours, would be dropped wrongly.
 
 Tests: `tests/test_team_identity_1029.py`.
 
-## 1030. iOS build 32: the audit of Main since build 31 (2026-12-31)
+## 1030. A script about the wrong team is not kept (2026-12-31)
+
+Phase 4 of the team identity plan (§1023), the owner: "Then start with phase 4". `team_gate.py`
+reads the finished script once more before it is kept.
+
+| Fault | Example, for a Cal story | Not a fault |
+|---|---|---|
+| Another team | "The Chicago Bears lost their passer", and Cal never said | Chicago named beside Cal |
+| The other level's words | "He was on the practice squad" | The same, with an NFL team named |
+| A guess | "Bears win" told as Chicago's, when nothing in the material says Chicago | A scoreboard or an article says so |
+
+Written ahead (editions, Trending, Start here, prefetch): one rewrite by the same writer, kept
+only when it mends the fault and breaks no more limits. Still wrong, it is not kept and the tap
+writes it. At a tap the sentences are already being heard, so there is no rewrite: the episode is
+heard once and not kept, as a short one is (§903). A right script costs no call.
+
+**Two holes this closed.**
+
+1. **A rewrite was never checked.** The length repair and the fact check read their answers with a
+   reader that has no notes, so §1029's "say whose team first" did not run on them. The first
+   mention is now made whole over the finished script, whatever wrote it last.
+2. **A tile was filed by a guess.** The composer picks a tile's category, the tile wears its
+   picture before any episode exists, and the resolver then took that category as what the tap was
+   filed under. A Cal tile the composer called `chicago bears` argued for Chicago. The title,
+   question and category are now held to the teams the tile's own headlines name; when they
+   settle nothing, the nickname stays and the picture is the sport's. A tile's title therefore
+   says "Golden State Warriors" where it said "Warriors" (Hawaii has them too), unless that
+   would not fit.
+
+The writer's own category words are held as the filed node is: they are read against the tree
+each time the episode is drawn, so "chicago bears news" had been let through.
+
+**Where it differs from the plan:**
+
+| The plan | Built | Why |
+|---|---|---|
+| A vision model on every episode's picture | `tools/team_pictures.py`: each same-name team's picture looked at once | One picture per category, reused (§1023) |
+| Any level word is a contradiction | Four of one, a few of the other, and only with nobody of that level in the script | "Traded touchdowns", "his sophomore season" and a drafted player's college are ordinary |
+| Every team must be resolved | An open name passes with the general picture | The plan's own generic path |
+
+Failures are on /admin's errors ("an episode about the wrong team was not kept"), in the log with
+the resolution, and on the quality row (`measures["team_gate"]`).
+
+**Not verified:** real episodes, so how often it fires is unknown, and a false alarm costs a
+written-ahead episode its head start. The pictures have not been looked at: they are on the
+server. `python tools/team_pictures.py --sheet out/` is free; `--check` is paid, about $0.002 each
+(an estimate).
+
+Tests: `tests/test_team_gate_1030.py`.
+
+## 1031. iOS build 32: the audit of Main since build 31 (2026-12-31)
 
 **Asked.** The owner: "Run a full audit of all the changes since the last build and make
 sure everything is included in the new build." Every merge on `Main` from build 31
-(`df94f92`) to `2e3776e` (#584-#606) was read against the Swift. No pull request was
+(`df94f92`) to `2eccf27` (#584-#607) was read against the Swift. No pull request was
 open and no other branch held work `Main` lacks.
 
 | Change | On the iPhone |
@@ -61134,7 +61184,7 @@ open and no other branch held work `Main` lacks.
 | §1013 the ten voices | Nothing to build: Settings' and search's lists draw the server's |
 | §1008, §1016-§1019: the sealed invitation | In the build. **One fault, fixed here** |
 | §1021 no Create playlist on dailyFAM | In the build (`HomePlaylists`) |
-| §1022-§1025, §1028, §1029: which team a name means | Nothing: the server decides, the app draws |
+| §1022-§1025, §1028-§1030: which team a name means | Nothing: the server decides, the app draws |
 | §1026 college logos, today's date, one wait for every sport | Logos are the server's; `todayWords` and `play(_:fromMatchup:)` are in the build |
 | §1027 no time in UTC, a tile is its headline | In the build (`TileCard`, `SampleCarousel`); build 31 and earlier get the same lines from the server |
 

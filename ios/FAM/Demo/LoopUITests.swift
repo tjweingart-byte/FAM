@@ -23,7 +23,7 @@ final class LoopUITests: XCTestCase {
             putAwayPasswords()
             // By its place: iOS's "Save password?" can slide over the button
             // between the look and the tap, and `tap()` then ends the test
-            // (§1030). The next time round puts it away.
+            // (§1031). The next time round puts it away.
             if uninvited.exists && uninvited.isHittable {
                 uninvited.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             }
