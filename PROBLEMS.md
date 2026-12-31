@@ -61426,7 +61426,7 @@ a grid of small ones, under chips.
 
 | Part | Now |
 |---|---|
-| Chips | **All** and **Playlists**; 30 tall, tap area 46. All on every open; the choice is never kept, and signing out resets it |
+| Chips | **All** and **Playlists**; 30 tall, tap area 44. All on every open; the choice is never kept, and signing out resets it |
 | Today's date (§1026) | At the right of the chips. With larger text it goes under them; the month and day never part |
 | A tile | Floor 52, its picture 52 square at the left, its name beside it, two lines at most, 8 between tiles |
 | All | The same four as before, in the same order (`top` from `/api/mixes`) |
