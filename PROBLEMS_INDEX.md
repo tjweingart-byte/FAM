@@ -1013,4 +1013,4 @@ and `limit` = Lines.
 | 60692 | 35 | 1020. Mistral refuses some lines, and the episode goes on without them (2026-12-31) |
 | 60727 | 15 | 1021. No Create playlist on dailyFAM (2026-12-31) |
 | 60742 | 28 | 1022. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31) |
-| 60770 | 54 | 1023. A shared nickname is nobody's other name, and a school is read first (2026-12-31) |
+| 60770 | 56 | 1023. A shared nickname is nobody's other name, and a school is read first (2026-12-31) |

@@ -382,6 +382,16 @@ def shared_short_names(teams: list) -> frozenset:
     return frozenset(short for short, schools in held.items() if len(schools) > 1)
 
 
+def _a_schools_name(full: str, nick: str, context: str) -> bool:
+    """Whether a professional team's short name is only the end of a school's
+    in this question: "Cardinals" picked out of "Louisville Cardinals NFL
+    draft" is not Arizona (§1023)."""
+    import college_conferences
+
+    return (not college_conferences.school_of(full)
+            and college_conferences.only_a_schools(nick, context))
+
+
 def pick_team(teams: list, entity: str, context: str) -> Optional[dict]:
     """The team the question names: its full name anywhere in the wording,
     or its short name only when that is the whole entity ("Lakers") - a
@@ -392,7 +402,8 @@ def pick_team(teams: list, entity: str, context: str) -> Optional[dict]:
         short = str(team.get("name") or team.get("short_name") or "").strip()
         if full and _names(context, full):
             found[team.get("id")] = team
-        elif short and _fold(short) == _fold(entity):
+        elif (short and _fold(short) == _fold(entity)
+              and not _a_schools_name(full, short, context)):
             found[team.get("id")] = team
     return next(iter(found.values())) if len(found) == 1 else None
 
@@ -411,7 +422,8 @@ def pick_teams(teams: list, entity: str, context: str, short: bool = True) -> li
         full = str(team.get("full_name") or team.get("display_name") or "").strip()
         nick = str(team.get("name") or team.get("short_name") or "").strip()
         if (full and _names(context, full)) or (
-                short and nick and _fold(nick) in parts and _fold(nick) not in shared):
+                short and nick and _fold(nick) in parts and _fold(nick) not in shared
+                and not _a_schools_name(full, nick, context)):
             found[team.get("id")] = team
     return list(found.values())
 

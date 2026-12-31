@@ -133,6 +133,28 @@ def test_an_animal_or_a_storm_is_not_the_side_named_after_it(tree):
     assert categorizer.suggest(None, "Golden Bears game tonight").node == "college sports"
 
 
+def test_a_nickname_picked_out_of_a_schools_name_is_not_the_pro_team():
+    nfl = [{"id": 1, "full_name": "Arizona Cardinals", "name": "Cardinals"},
+           {"id": 2, "full_name": "Chicago Bears", "name": "Bears"}]
+    college = [{"id": 7, "full_name": "California Golden Bears", "name": "Golden Bears"}]
+
+    def three(teams, entity, text):
+        one = B.pick_team(teams, entity, text)
+        return [{t["id"] for t in rows} for rows in (
+            [one] if one else [], B.pick_teams(teams, entity, text),
+            BS.teams_named(teams, text, entity, nicknames=True))]
+
+    # The brief names the entity "Cardinals"; the question says whose.
+    assert three(nfl, "Cardinals", "Louisville Cardinals NFL draft") == [set()] * 3
+    assert three(nfl, "Bears", "California Golden Bears quarterback NFL draft") == [set()] * 3
+    # Said on its own, or beside the school, it is still the team.
+    assert three(nfl, "Cardinals", "Cardinals score tonight") == [{1}] * 3
+    assert three(nfl, "Bears", "Cal Golden Bears vs Chicago Bears") == [{2}] * 3
+    assert three(nfl, "Bears", "") == [{2}] * 3
+    # The school's own row is found by its own nickname.
+    assert three(college, "Golden Bears", "Cal Golden Bears game") == [{7}] * 3
+
+
 def test_the_mark_a_school_leaves_joins_no_two_words():
     left = cc.without_schools("Detroit LSU Tigers lions").split()
     assert left == ["detroit", cc.SCHOOL_MARK, "lions"]

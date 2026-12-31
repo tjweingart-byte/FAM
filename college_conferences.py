@@ -737,3 +737,12 @@ def without_schools(text: str) -> str:
         kept += list(words[at:start]) + [SCHOOL_MARK]
         at = end
     return " ".join(kept + list(words[at:]))
+
+
+def only_a_schools(nickname: str, text: str) -> bool:
+    """Whether every place `text` says `nickname` is inside a school's name:
+    the "Cardinals" of "Louisville Cardinals NFL draft" (§1023). False when
+    the text does not say it at all."""
+    nick = f" {' '.join(words_in(nickname))} "
+    return (nick.strip() != "" and nick in f" {' '.join(words_in(text))} "
+            and nick not in f" {without_schools(text)} ")

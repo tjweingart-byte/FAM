@@ -1640,7 +1640,8 @@ def teams_named(teams: list, context: str, entity: str,
                      or (schools and cc.school_of(full) in schools)):
             found.append(team)
         elif short and nick not in shared and (
-                nick == balldontlie._fold(entity)  # noqa: SLF001
+                (nick == balldontlie._fold(entity)  # noqa: SLF001
+                 and not balldontlie._a_schools_name(full, short, context))  # noqa: SLF001
                 or (nicknames and len(short) > 3 and nick in outside)):
             found.append(team)
     unique = list({t.get("id"): t for t in found}.values())

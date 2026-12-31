@@ -60801,7 +60801,9 @@ second lost the Lakers to Mercyhurst; a tie needs the nickname on the shared lis
 **The review before the pull request found one more.** "Montana grizzlies lose endangered
 species protection" and "Golden eagles return to Ireland" became college sports. A text about
 animals or a storm now names no school (`_NATURE`), and a two-word nickname with no school
-decides only beside a word about sport.
+decides only beside a word about sport. It also found the scoreboard's other door: a brief that
+named the entity "Cardinals" for "Louisville Cardinals NFL draft" was given Arizona's facts.
+A nickname that is only the end of a school's name is no longer a professional team there.
 
 | Read as a pro team, unfiled | Before | After |
 |---|---|---|
