@@ -2,9 +2,9 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.5, 2026-12-31
+**Version:** 1.6, 2026-12-31
 **Owner:** Brady
-**Status:** Phases 3 and 4 built (sections 12.10 and 12.11). Waiting for Brady: a look at both on real iPhones, which needs iOS build 32, and a yes to Phase 5.
+**Status:** Phases 1 to 4 merged. Phase 5: everything that can be checked without a phone has passed (section 12.12). Waiting for Brady: the phone checks in 12.12, and two weeks of real use after the envelope is live before the numbers are compared.
 
 ---
 
@@ -624,6 +624,40 @@ Differences from the plan:
 
 For Brady, in App Store Connect: make the custom product page, with this artwork first and real screenshots of the app after it (Apple asks that screenshots show the app in use), then put its address in `APP_STORE_INVITE_URL`.
 
+### 12.12 Phase 5, so far
+
+Run without a phone:
+
+| Section 9 | Result |
+|---|---|
+| Long, one-letter, accented, apostrophe names | Pass, page and picture. Chinese and Arabic names are on the card; the envelope says "for you", because the handwriting has no such letters. |
+| Bad and used tokens | Pass: the no-name card. Invites do not expire. |
+| Opened on a computer | Pass in Chrome's engine. Safari's engine is run on GitHub. |
+| Scripts switched off | Pass. |
+| Slow 3G | The background paints first and the envelope follows about 0.07 seconds later, not in the very first frame. The finished card never flashes before it. |
+| Screen reader | The card's sentence and the button are what a screen reader is given. **VoiceOver itself needs a phone.** |
+| Reduced motion | Pass, emulated. |
+| In-app browsers | With Instagram's identity the page moves on once, then shows the button. **Whether Instagram lets the App Store open needs a phone.** |
+| Preview | The live site serves the right tags and pictures of 53 and 58 KB. **How each app shows them needs phones.** |
+
+For Brady, on real phones:
+
+| Do this | It passes if |
+|---|---|
+| Send an invite to an iPhone in Messages, then the same link with `?shape=tall` on the end | Both show the name and the seal. Say which shows larger. |
+| Send the same two in WhatsApp (iPhone and Android) and Google Messages (Android) | The name and the seal are not cut off |
+| Tap one from Messages, and one from WhatsApp | The envelope opens smoothly in about 3 seconds and moves on by itself |
+| Come back to the page | The plain button, and it does not move you on again |
+| Open one inside Instagram and one inside Facebook | It moves on, or the button works |
+| Try an iPhone four or more years old, and a mid-range Android | Still smooth |
+| Turn on Reduce Motion and open one | The card, with no envelope |
+| Turn on VoiceOver and open one | It reads "Invitation for ... Your spot is saved.", then the button |
+| Once build 32 is out, send one from the app | A light tap as the seal lands, then the share sheet |
+
+The App Store lines wait until FAM is open: while the waitlist runs, the page moves on to "Claim your spot".
+
+The numbers of section 2 are on `/admin/waitlist`, under Invitations, with the date from which they can be compared. The card standing still (Phase 1) has been live since 2026-12-31, so if the envelope follows it within days, the comparison is mostly against the page before Phase 1.
+
 ---
 
 ## 13. Change log
@@ -636,6 +670,7 @@ For Brady, in App Store Connect: make the custom product page, with this artwork
 - 2026-12-31, v1.3: Phase 2 built. Section 12.9 added.
 - 2026-12-31, v1.4: Phase 3 built. Section 12.10 added.
 - 2026-12-31, v1.5: Phase 4 built. Section 12.11 added, decision 3 recorded.
+- 2026-12-31, v1.6: Phase 5 begun. Section 12.12 added.
 
 ---
 
