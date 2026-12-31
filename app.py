@@ -9104,16 +9104,16 @@ _LEGAL_TEMPLATES = {name: (PROJECT_ROOT / "pages" / f"{name}.html").read_text(en
 #: The privacy policy's date. Change it whenever pages/privacy.html changes.
 PRIVACY_UPDATED = "28 November 2026"
 #: What /privacy says once listeners are told about Mistral (§1010,
-#: `MISTRAL_NOTICE`): a draft for the owner, shown by nothing until then. Each is
+#: `MISTRAL_NOTICE`), shown by nothing until then. Each is
 #: (the words in pages/privacy.html it follows, the words added).
 MISTRAL_PRIVACY_UPDATED = "31 December 2026"
 MISTRAL_PRIVACY = (
     ("      Anthropic does not use it to train its models.</li>\n",
      "    <li>The finished episode is read aloud by Mistral, which may keep its words\n"
-     "      and use them to improve its services{except_private}.</li>\n"),
+     "      and use them to improve its services{private}.</li>\n"),
     ("turn into speech. Nothing is stored there.</td></tr>\n",
      "    <tr><td>Mistral</td><td>The words of an episode, to turn into speech. It may keep them "
-     "and use them to improve its services{except_private}. Never your name or account.</td></tr>\n"),
+     "and use them to improve its services{private}. Never your name or account.</td></tr>\n"),
 )
 #: The terms' effective date. Change it with `consent.TERMS_VERSION` whenever
 #: pages/terms.html changes in a way people must agree to again.
@@ -9178,7 +9178,7 @@ def legal_page(name: str, support_email: str) -> str:
         updated = MISTRAL_PRIVACY_UPDATED
         for after, added in MISTRAL_PRIVACY:
             page = page.replace(after, after + added.format(
-                except_private=consent_mod.MISTRAL_EXCEPT if told == 1 else ""), 1)
+                private=consent_mod.MISTRAL_ON_PRIVATE[told]), 1)
     return (page.replace("<main>", _LEGAL_CLOSE + "<main>", 1)
             .replace("{{CONTACT}}", contact)
             .replace("{{EMAIL_LINK}}", link)

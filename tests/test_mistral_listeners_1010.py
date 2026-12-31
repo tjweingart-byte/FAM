@@ -1,6 +1,6 @@
 """Mistral as the voice everybody hears (PROBLEMS.md §1010): off by default, kept
-and replayed as any voice is, FAM's own voice when it fails, nothing private
-sent, listeners told first, and a way back. No key and no network."""
+and replayed as any voice is, FAM's own voice when it fails, listeners told first
+(what is private included), and a way back. No key and no network."""
 from __future__ import annotations
 
 import asyncio
@@ -119,7 +119,10 @@ def test_off_by_default_and_the_voice_is_the_one_it_was(monkeypatch):
     from config import Settings
 
     fresh = Settings()
-    assert (fresh.mistral_listeners, fresh.mistral_notice, fresh.mistral_private) == (False,) * 3
+    assert (fresh.mistral_listeners, fresh.mistral_notice) == (False,) * 2
+    # The owner, 31 December 2026 (§1014).
+    assert fresh.mistral_private is True
+    assert (fresh.mistral_ahead_dollars, fresh.mistral_listener_dollars) == (5, 25)
     monkeypatch.setenv("MISTRAL_API_KEY", "x")
     assert not mistral_voice.for_listeners()
     assert tts.production_engines() == tts.own_engines()
@@ -312,9 +315,33 @@ def test_voicing_ahead_never_falls_back_to_a_gpu(mistral, own):
     assert not own.read
 
 
+def test_fam_and_its_worker_share_one_days_ceiling(mistral, own, cache, monkeypatch):
+    """The owner (§1014): $25 in all, not each. The worker writes the same count."""
+    run(mistral_voice.say("The tide turned at noon.", "sky"))
+    here = mistral_voice.spent_today()
+    provider_usage.store().add({}, {(mistral_voice._day(), "voice", f"mistral:{mistral_voice.MODEL}"):
+                                    (1, 0, 0, 0, 0, 24.99999, 0)})
+    assert mistral_voice.spent_today() == here            # not looked at again yet
+    mistral_voice._READ["at"] = time.monotonic() - mistral_voice.SHARED_SECONDS
+    assert mistral_voice.spent_today() == pytest.approx(here + 24.99999)
+    assert "$25 for Mistral" in mistral_voice.may_voice_ahead()[1]
+    mistral.sent.clear()
+    pcm, _, _ = play(cache)
+    assert len(pcm) > 24000 and own.read and not mistral.sent
+
+
+def test_a_count_that_cannot_be_read_forgets_nothing(mistral, monkeypatch):
+    run(mistral_voice.say("The tide turned at noon.", "sky"))
+    here = mistral_voice.spent_today()
+    mistral_voice._READ["at"] = time.monotonic() - mistral_voice.SHARED_SECONDS
+    monkeypatch.setattr(provider_usage, "store", lambda: 1 / 0)
+    assert here > 0 and mistral_voice.spent_today() == here
+
+
 # --- what is private ----------------------------------------------------------------
 
 def test_a_private_search_keeps_fams_voice_or_is_refused(mistral, own, served, monkeypatch):
+    switch(monkeypatch, mistral_private=False)
     woken = []
     monkeypatch.setattr(appmod, "_wake_remote_voice", lambda **k: woken.append(k))
     client = TestClient(appmod.app)
@@ -338,7 +365,8 @@ def test_a_private_search_keeps_fams_voice_or_is_refused(mistral, own, served, m
     assert ask(q="why is the sea green", private=1).status_code == 200 and mistral.sent
 
 
-def test_the_replay_of_a_private_search_is_private(mistral, own, served):
+def test_the_replay_of_a_private_search_is_private(mistral, own, served, monkeypatch):
+    switch(monkeypatch, mistral_private=False)
     plan = plan_episode("why harbours empty at low tide", 1)
     play(served, engine=own, voice="remote:arthur")
     assert not appmod._not_for_mistral(plan, False)
@@ -369,11 +397,12 @@ def test_the_notice_comes_before_the_switch_and_asks_everybody_again(monkeypatch
     assert page.count("Mistral") == 2 and appmod.MISTRAL_PRIVACY_UPDATED in page
     for text in (page, shown["notice"]["body"]):
         assert ("never sent a private search" in text) is (not private)
+        assert ("private searches and attached files included" in text) is private
         assert "{" not in text.split("<main>")[-1]
 
 
 def test_switched_on_without_the_notice_the_policy_is_true_anyway(mistral):
-    assert "Mistral" in appmod.legal_page("privacy", "") and consent.told_of_mistral() == 1
+    assert "Mistral" in appmod.legal_page("privacy", "") and consent.told_of_mistral() == 2
 
 
 # --- /admin and health ------------------------------------------------------------------
@@ -383,7 +412,7 @@ def test_the_page_says_who_reads_and_what_is_wrong(mistral, alone, monkeypatch):
     monkeypatch.setattr(worker_role, "report", lambda: {"worker": {"alive": True, "voice": "remote"}})
     said = TestClient(appmod.app).get("/api/admin/voice/hosted").json()["listeners"]
     assert said["on"] and said["voices"] == ["Sky", "Howard"] and said["worker_differs"]
-    assert said["spare"] is False and said["private"] is False and said["notice"] is False
+    assert said["spare"] is False and said["private"] is True and said["notice"] is False
 
 
 def test_the_worker_says_which_voice_it_speaks_with(monkeypatch, tmp_path):

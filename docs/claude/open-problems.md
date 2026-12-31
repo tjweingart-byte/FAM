@@ -21,10 +21,12 @@
 > Mistral's, and /admin says so; with neither, the episode stops and says so.
 > **Told before switched**: `MISTRAL_NOTICE=1` changes /privacy and the AI notice
 > and asks everybody again; the policy promises that. **Private searches and
-> attached files are not sent** (previews may learn from what they are sent):
-> they keep FAM's own voice, and are refused in words once it is gone, until
-> the owner sets `MISTRAL_PRIVATE=1`. Voicing ahead is paid by the word, so it
-> has its own allowance (`MISTRAL_AHEAD_DOLLARS`). Chatterbox's code stays until
+> attached files go too** (the owner, §1014, 31 December 2026; previews may learn
+> from what they are sent, and the notice says these are included);
+> `MISTRAL_PRIVATE=0` keeps them with FAM's own voice, or refuses them in words
+> once it is gone. Voicing ahead is paid by the word, so it has its own
+> allowance (`MISTRAL_AHEAD_DOLLARS`, $5 of the $25 a day, which FAM and
+> fam-worker share). **On since 31 December 2026** (the owner, in Render). Chatterbox's code stays until
 > the switch has been on and the owner has deleted RunPod.
 >
 > **Current (PROBLEMS.md §1009):** the owner, 31 December 2026: "we want to go
