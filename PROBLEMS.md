@@ -60993,6 +60993,13 @@ win national title" and "Cal upsets Stanford" name the school and stay open on t
 because the words do not say it; a `/college-football/` page or "women" settles it.
 About a millisecond a line, no call and no wait.
 
+**One team is not proof either.** Run over 79 made-up headlines, the first version was sure of three
+wrong teams: "Saints fire coach" was also the Portland Fire, "Lightning strikes Orlando golf
+course" the Magic, "Twins born on New Year's Day win hearts" the Minnesota Twins. Each name has
+only one team, so there was nothing to choose and "win" was enough. A place, a one-word club or
+an ordinary word now needs its own sport, its opponent or its filing beside it, and stays open
+for the headlines without. "Fire" alone is never a team.
+
 **Found while building it.** "Trade" was read as any sport and is professional only. "Tackle"
 is football only as a position ("starting tackle"). "Bald eagles" was a team until `bald` was
 added to that name's cues. And the clash check asked the category tree whether a reading is a

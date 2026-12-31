@@ -47,6 +47,7 @@ SPORT_WORDS = {
                  "linebacker", "receiver", "receivers", "running back", "tight end",
                  "left tackle", "right tackle", "starting tackle", "offensive line",
                  "defensive end", "cornerback", "field goal", "american football",
+                 "offensive coordinator", "defensive coordinator", "kicker", "punter",
                  "gridiron", "heisman", "super bowl", "bowl game"),
     "basketball": ("basketball", "hoops", "point guard", "shooting guard", "power forward",
                    "rebounds", "dunk", "dunks", "three pointer", "three pointers",
@@ -92,13 +93,22 @@ GAME_WORDS = ("game", "games", "score", "scores", "coach", "roster", "season", "
               "starting lineup", "team", "sports")
 #: Between two names, says they played each other; `_NEXT_TO` only as the
 #: one word between them ("receiver at Baylor").
-VERSUS = frozenset("""v vs versus lose loses lost beat beats beating defeat defeats defeated top tops
+VERSUS = frozenset("""v vs versus lose loses lost fall falls fell beat beats beating defeat defeats defeated top tops
     upset upsets edge edges rout routs host hosts face faces facing stun stuns down downs
     against play plays blank blanks""".split())
 _NEXT_TO = frozenset({"at", "over"})
 #: Between a team and a school, says the school is where a player came from.
 SIGNS = frozenset("""sign signs signed draft drafts drafted select selects pick picks claim
     claims waive waives cut cuts acquire acquires trade trades former ex""".split())
+#: Right after an ordinary word, says it is a team ("Thunder game"); the
+#: second only where the line also says its sport ("Heat win NBA opener").
+_ITS_GAME = frozenset({"game", "games", "roster", "lineup"})
+_ACTS = frozenset("""win wins won beat beats lose loses lost trade trades sign signs hire
+    hires waive waives draft drafts land lands acquire acquires place places rout routs
+    edge edges fall falls clinch advance coach guard forward center goalie bullpen pitcher
+    shortstop rookie fans""".split())
+#: A headline's verb far more often than Portland's team, whatever the sport.
+_NEVER_ALONE = frozenset({"fire"})
 #: Before a place, says it is only where something happened.
 _WHERE = frozenset({"in", "from", "near", "outside"})
 #: The address a sports page files a story under.
@@ -159,13 +169,17 @@ class _Open:
     former: bool = False
     #: The last kind of rule that took candidates away.
     by: str = "name"
+    #: What agreed with it: "sport" (a sport, a league, a page's section),
+    #: "level", "opponent" or "topic".
+    backed: set = field(default_factory=set)
 
-    def narrow(self, reg, keep, why: str, by: str = "rules") -> bool:
+    def narrow(self, reg, keep, why: str, by: str = "rules", kind: str = "") -> bool:
         """Keep only the candidates `keep` accepts; never none of them."""
         left = tuple(t for t in self.ids if keep(reg.teams[t]))
         if not left:
             self.evidence.append(f"not applied, no {self.said} fits: {why}")
             return False
+        self.backed.add(kind)
         if len(left) < len(self.ids):
             self.ids, self.by = left, by
             self.evidence.append(why)
@@ -278,7 +292,7 @@ def _topic_of(node: str) -> tuple:
 
 
 def resolve_teams(text: str, context: str = "", node: str = "", feed: tuple = (),
-                  url: str = "", registry=None) -> list:
+                  url: str = "", sport: bool = False, registry=None) -> list:
     """Every team a story names, each a `Resolution`, in the order said.
 
     `text` is the request or the headline. `context` is what surrounds it -
@@ -286,7 +300,8 @@ def resolve_teams(text: str, context: str = "", node: str = "", feed: tuple = ()
     its own. `node` is the category the tap is *already* filed under (a tile,
     a mix's subject): never a category a model picked for these words.
     `feed` is `((league, the provider's id), ...)` for a story that came from
-    the sports feed. `url` is the page a headline was on.
+    the sports feed. `url` is the page a headline was on. `sport` says the
+    story is already known to be sport, and nothing about which.
     """
     reg = registry or team_registry.current()
     if feed:
@@ -313,7 +328,7 @@ def resolve_teams(text: str, context: str = "", node: str = "", feed: tuple = ()
     level, level_word = _level_in(around)
     women = _said(around, WOMEN_WORDS)
     section = _section(url)
-    sporty = bool(in_sport or sports or leagues or level or section
+    sporty = bool(in_sport or sport or sports or leagues or level or section
                   or _said(around, GAME_WORDS) or any(_strong(reg, m) for m in named)
                   or any(_versus(words[a.end:b.start]) and _nickname(reg, a)
                          and _nickname(reg, b) for a, b in zip(named, named[1:])))
@@ -322,7 +337,7 @@ def resolve_teams(text: str, context: str = "", node: str = "", feed: tuple = ()
         # name is still a team, whatever the page.
         named = [m for m in named if any(_full_name(reg.teams[t], m.alias)
                                          for t in m.team_ids)]
-    named = [m for m in named if not _another_thing(m, text)]
+    named = [m for m in named if m.alias not in _NEVER_ALONE and not _another_thing(m, text)]
     opened = [_Open(m.start, m.end, m.alias, m.team_ids) for m in named]
     for m in opened:
         before = words[max(0, m.at - 1):m.at]
@@ -336,15 +351,15 @@ def resolve_teams(text: str, context: str = "", node: str = "", feed: tuple = ()
             m.narrow(reg, lambda t: t.level == level, f"'{level_word}' is {level}-only")
         if leagues:
             m.narrow(reg, lambda t: bool(set(t.leagues) & set(leagues)),
-                     "says " + ", ".join(sorted(set(leagues.values()))))
+                     "says " + ", ".join(sorted(set(leagues.values()))), kind="sport")
         if sports:
             m.narrow(reg, lambda t: t.sport in sports,
-                     "says " + ", ".join(sorted(set(sports.values()))))
+                     "says " + ", ".join(sorted(set(sports.values()))), kind="sport")
         if women:
             m.narrow(reg, lambda t: t.gender == "women", f"says '{women}'")
         if section:
             m.narrow(reg, lambda t: bool(set(t.leagues) & set(section)),
-                     f"on a {'/'.join(section)} page")
+                     f"on a {'/'.join(section)} page", kind="sport")
     # Two sides of a game share a league, and are not one club.
     for a, b in zip(opened, opened[1:]):
         if _versus(words[a.end:b.at]):
@@ -367,20 +382,21 @@ def resolve_teams(text: str, context: str = "", node: str = "", feed: tuple = ()
         for m in opened:
             team = {t for t in reg.candidates(topic) if t in m.ids}
             if team:
-                m.narrow(reg, lambda t: t.team_id in team, f"filed under {topic}", "topic")
+                m.narrow(reg, lambda t: t.team_id in team, f"filed under {topic}", "topic", "topic")
             elif topic_leagues:
                 m.narrow(reg, lambda t: bool(set(t.leagues) & topic_leagues),
-                         f"filed under {topic}", "topic")
+                         f"filed under {topic}", "topic", "topic")
             if topic_level:
-                m.narrow(reg, lambda t: t.level == topic_level, f"filed under {topic}", "topic")
+                m.narrow(reg, lambda t: t.level == topic_level, f"filed under {topic}", "topic", "topic")
     opened = [m for m in opened if _stands(reg, m, opened, sports)]
     # "Chicago" beside the Bears says where they are from, not a second team.
     settled = {reg.teams[m.ids[0]].place for m in opened
-               if len(m.ids) == 1 and not _place_only(reg, m)} - {""}
+               if len(m.ids) == 1 and not _place_only(reg, m)
+               and _proven(reg, m, words)} - {""}
     opened = [m for m in opened if not (
         len(m.ids) > 1 and _place_only(reg, m)
         and any(team_registry.norm(p) == m.said for p in settled))]
-    return _once([_close(reg, m) for m in opened])
+    return _once([_close(reg, m, words) for m in opened])
 
 
 def _section(url: str) -> tuple:
@@ -422,7 +438,7 @@ def _opponents(reg, a: _Open, b: _Open) -> None:
         return
     for m, other in ((a, b), (b, a)):
         m.narrow(reg, lambda t: bool(set(t.leagues) & shared),
-                 f"plays '{other.said}' in {'/'.join(sorted(shared))}")
+                 f"plays '{other.said}' in {'/'.join(sorted(shared))}", kind="opponent")
 
 
 def _stands(reg, m: _Open, opened: list, sports: dict) -> bool:
@@ -430,6 +446,9 @@ def _stands(reg, m: _Open, opened: list, sports: dict) -> bool:
     the sport of the story is another one ("Storm delays Yankees game")."""
     teams = [reg.teams[t] for t in m.ids]
     own = {t.sport for t in teams}
+    if len(m.ids) == 1 and sports and not own & set(sports) and (
+            _place_only(reg, m) or not teams[0].nickname):
+        return False                     # "Lightning strikes Orlando golf course"
     motor = own == {"motorsport"}
     if not motor and m.said not in _everyday() and m.said not in team_registry._CLUB_WORDS:  # noqa: SLF001
         return True
@@ -441,7 +460,33 @@ def _stands(reg, m: _Open, opened: list, sports: dict) -> bool:
     return not about or bool(own & about)
 
 
-def _close(reg, m: _Open) -> Resolution:
+def _proven(reg, m: _Open, words: tuple) -> bool:
+    """Whether the only team a name may be is one here. "Twins", "Magic" and
+    "Orlando" each name one team, and are said every day of something else:
+    a place or a one-word club needs its sport beside it, an ordinary word
+    needs an opponent, its filing, or to be doing what a team does."""
+    alias = m.said
+    teams = [reg.teams[t] for t in reg.candidates(alias)]
+    if len(teams) != 1 or teams[0].level != "pro" or _full_name(teams[0], alias):
+        return True
+    if not teams[0].nickname and " " in alias:
+        return True                      # "Real Madrid", "Leeds United"
+    if m.backed & {"opponent", "topic"}:
+        return True
+    if not teams[0].nickname or alias == team_registry.norm(teams[0].place):
+        return "sport" in m.backed
+    if alias not in _everyday():
+        return True
+    after = words[m.end] if m.end < len(words) else ""
+    return after in _ITS_GAME or (
+        "sport" in m.backed and after in _ACTS and words[max(0, m.at - 1)] != "all")
+
+
+def _close(reg, m: _Open, words: tuple) -> Resolution:
+    if len(m.ids) == 1 and not _proven(reg, m, words):
+        return Resolution(m.said, AMBIGUOUS, evidence=(
+            *m.evidence, "also said of other things, and nothing here says its sport"),
+            candidates=m.ids, former=m.former)
     clubs = reg.clubs(m.ids)
     club = next(iter(clubs)) if len(clubs) == 1 else ""
     if len(m.ids) == 1:
@@ -537,7 +582,8 @@ def at_request(plan, notes) -> None:
         # The reading a listener chose is their own words (§426); the one
         # assumed for an old app (`brief.reading`) is a guess.
         text = " ".join(filter(None, (plan.query, getattr(plan, "reading", "") or "")))
-        found = resolve_teams(text, plan.context or "", node)
+        found = resolve_teams(text, plan.context or "", node, sport=(
+            getattr(plan.brief, "live_domain", "") == "sports"))
         said = " ".join(str(getattr(plan.brief, name, "") or "")
                         for name in ("live_entity", "subject")) if plan.brief else ""
         notes.teams = [_leaning(r, said) for r in found]

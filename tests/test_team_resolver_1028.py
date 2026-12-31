@@ -141,6 +141,40 @@ def test_a_story_that_is_not_about_a_team_names_none(text):
     assert T.resolve_teams(text, registry=REG) == []
 
 
+@pytest.mark.parametrize("text", [
+    "Twins born on New Year's Day win hearts", "Orlando wins bid for world expo",
+    "Oklahoma City wins grant", "Liverpool wins heritage status",
+    "Loss sparks basketball debate", "Magic night in the NBA", "NHL all-stars win",
+    "Bills to pay before the NFL season", "Senators win vote on budget",
+    "Fever outbreak cancels basketball game", "Lakers fire basketball coach",
+    "Chelsea beats rent record", "Lightning strikes Orlando golf course",
+])
+def test_a_place_or_an_ordinary_word_is_not_a_team_on_the_strength_of_win(text):
+    """Each names one team only, so nothing was left to choose between: "win"
+    is not a reason to think the Minnesota Twins had them."""
+    assert not [r for r in T.resolve_teams(text, registry=REG) if r.team_id]
+
+
+@pytest.mark.parametrize("text,ids", [
+    ("thunder game tonight", {"nba-oklahoma-city-thunder"}),
+    ("Heat win NBA opener", {"nba-miami-heat"}),
+    ("Liverpool beat Everton", {"soccer-liverpool", "soccer-everton"}),
+    ("Nationals beat Mets", {"mlb-washington-nationals", "mlb-new-york-mets"}),
+    ("Mercedes F1 upgrade", {"f1-mercedes"}),
+    ("Oklahoma City Thunder win", {"nba-oklahoma-city-thunder"}),
+])
+def test_and_is_one_when_the_line_says_so(text, ids):
+    assert {r.team_id for r in T.resolve_teams(text, registry=REG)} == ids
+
+
+def test_headlines_prove_an_ordinary_word_too():
+    start = T.resolve_teams("Liverpool win again", registry=REG)
+    assert start[0].status == T.AMBIGUOUS
+    found = T.with_evidence(start, art("Liverpool beat Everton", "Liverpool FC beat Everton"),
+                            registry=REG)
+    assert found[0].team_id == "soccer-liverpool"
+
+
 def test_the_clash_table_says_which_readings_are_sport():
     import category_collisions
 
