@@ -60645,3 +60645,38 @@ a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simula
 **Not verified:** two real phones; the custom product page, which a person makes in App
 Store Connect. **Not built:** the push. No iPhone build can receive one yet, and the
 owner chose the app first (12.30).
+
+## 1019. Mistral refuses some lines, and the episode goes on without them (2026-12-31)
+
+The 403 of §1014 came back on the live service, after two more tries, as soon as RunPod was
+switched off (§1015). /admin's row now said why: "Request blocked by guardrail policy".
+Mistral runs a filter on the text it is asked to read. Its documentation describes one for
+chat, with thresholds an account can set, and says nothing of one for speech.
+
+**Measured** on 43 short lines (three cents). 25 passed: war, murder, suicide rates,
+Hitler, swearing, every voice. Of 18 more chosen to be harder, 8 were refused: slave
+owners whipping children, the Klan burning a cross, the Rwandan genocide and a pamphlet of
+lies about Jews (hate), a brothel (sexual), a girl who cut herself (self-harm), and two
+lines about a chatbot being tricked (jailbreaking). It is about the words of one line, so
+the same line is refused every time.
+
+The owner was offered RunPod back as the voice behind Mistral, or the lines left out:
+"leave out the refused lines for now".
+
+**What happens.** A refused passage is asked for again a sentence at a time, as written,
+and only a sentence refused on its own is not heard. The line stays in the kept script and
+passes in the captions, so a voice that will read it finds it there. It is not counted as
+Mistral failing, so voicing ahead goes on. /admin/voices counts lines left out, and
+Pipeline errors names each with what the filter took it for; not for a private search or a
+file, where only the kind is noted. A refusal is not retried, as other failures are.
+Nothing is reworded to get past it.
+
+**What it costs.** A story about slavery can lose the line that matters most, and an
+opening line can be the one that goes. An episode refused whole says it has no speech.
+
+**Verified** on the real service, with a refused line in a four-line script: the other
+three were read, the audio kept, and the same script voiced ahead.
+**Not verified:** how often this happens to listeners. On the day, 3 of about 50 episodes
+voiced ahead had been stopped by it.
+
+Tests: `tests/test_mistral_listeners_1010.py`.

@@ -108,7 +108,7 @@ _READ: dict = {"at": 0.0}
 #: The last plays, newest first, for the admin who asked for them.
 _RECENT: deque = deque(maxlen=40)
 #: The listeners' voice since this process started, for /admin and health.
-_SINCE: dict = {"pieces": 0, "failed": 0, "last_failure": "", "last_failure_at": 0.0,
+_SINCE: dict = {"pieces": 0, "failed": 0, "left_out": 0, "last_failure": "", "last_failure_at": 0.0,
                 "last_spoke_at": 0.0}
 #: Voices Mistral said it does not have: {slug: when}.
 _GONE: dict = {}
@@ -229,6 +229,22 @@ def _samples(answer: httpx.Response) -> bytes:
     return pcm
 
 
+def _refused_for(answer: httpx.Response) -> str:
+    """What Mistral's own filter took these words for ("hate and discrimination"),
+    or "" when this is any other failure (§1019)."""
+    try:
+        said = answer.json()
+        if said.get("type") != "guardrail_violation":
+            return ""
+        kinds = [kind.replace("_", " ") for guard in said.get("guardrails") or []
+                 for found in guard.values()
+                 for kind, about in (found.get("categories") or {}).items()
+                 if about.get("violated")]
+        return ", ".join(dict.fromkeys(kinds)) or "it did not say what for"
+    except (ValueError, AttributeError, TypeError):
+        return ""
+
+
 async def _ask(text: str, voice_id: str) -> bytes:
     """One request. Raises `MistralError` with why; `.again` says it may pass."""
     import provider_usage
@@ -255,16 +271,22 @@ async def _ask(text: str, voice_id: str) -> bytes:
             told = str(told.get("message") or told.get("detail") or "")
         except (ValueError, AttributeError):
             told = ""
+        refused = _refused_for(answer)
+        if refused:
+            told = f"{told} ({refused})".strip()
         provider_usage.record("mistral", False, why=f"HTTP {answer.status_code} {told}".strip())
         log.warning("Mistral answered %s: %s", answer.status_code, told[:300])
         said = {401: "the key was refused", 402: "the account has no credit left, or "
                 "pay-as-you-go is off", 404: "it no longer has this voice",
                 429: "too much at once"}.get(answer.status_code, "an error on its side"
                                              if answer.status_code >= 500 else "it refused the request")
+        if refused:
+            said = f"its filter refused these words ({refused})"
         error = MistralError(f"Mistral answered {answer.status_code}: {said}")
-        # 403 too: one came on a key that worked before and after it (§1014), and
-        # with no voice behind this one a listener's episode would stop on it.
-        error.again = answer.status_code in (403, 429) or answer.status_code >= 500
+        # Its filter says the same about the same words every time (§1019).
+        error.refused = refused
+        error.again = not refused and (answer.status_code in (403, 429)
+                                       or answer.status_code >= 500)
         error.gone = answer.status_code == 404
         raise error
     return _samples(answer)
@@ -485,6 +507,10 @@ class ListenerVoice(TTSEngine):
                 return await self._speak(text, ahead)
             except MistralError as exc:
                 why = str(exc)
+                if getattr(exc, "refused", "") and spare()[0] is None:
+                    # Not Mistral failing: `pipeline._refused` leaves out the
+                    # line it will not read and the episode goes on (§1019).
+                    raise
             except Exception as exc:  # noqa: BLE001 - never a silent episode
                 log.exception("Mistral failed")
                 why = f"Mistral failed ({type(exc).__name__})"
@@ -526,6 +552,11 @@ class ListenerVoice(TTSEngine):
         _SINCE["pieces"] += 1
         _SINCE["last_spoke_at"] = time.time()
         return pcm
+
+    @staticmethod
+    def note_left_out() -> None:
+        """One line Mistral refused is not in what was heard (§1019)."""
+        _SINCE["left_out"] += 1
 
     @staticmethod
     def _note_failure(why: str) -> None:
@@ -590,7 +621,7 @@ def reset() -> None:
     _RECENT.clear()
     _GONE.clear()
     _REST["until"] = 0.0
-    _SINCE.update(pieces=0, failed=0, last_failure="", last_failure_at=0.0, last_spoke_at=0.0)
+    _SINCE.update(pieces=0, failed=0, left_out=0, last_failure="", last_failure_at=0.0, last_spoke_at=0.0)
 
 
 def engine_for(slug: str, instead: TTSEngine, instead_voice: Optional[str] = None,

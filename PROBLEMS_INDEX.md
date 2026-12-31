@@ -1009,3 +1009,4 @@ and `limit` = Lines.
 | 60545 | 38 | 1016. The sealed invitation, phase 2: the envelope opens (2026-12-31) |
 | 60583 | 23 | 1017. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31) |
 | 60606 | 43 | 1018. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
+| 60649 | 35 | 1019. Mistral refuses some lines, and the episode goes on without them (2026-12-31) |

@@ -26,6 +26,14 @@ from script_generator import plan_episode
 from tests.test_mistral_voice_1009 import LINES, Fam, Writer, _spoken, run
 
 
+#: What Mistral's filter answers, as it did on 31 December 2026 (§1019).
+FILTERED = {"object": "error", "message": "Request blocked by guardrail policy",
+            "type": "guardrail_violation", "code": "1920", "raw_status_code": 403,
+            "guardrails": [{"moderation_llm_v2": {"action": "block", "categories": {
+                "sexual": {"violated": False}, "hate_and_discrimination": {"violated": True},
+                "selfharm": {"violated": False}, "jailbreaking": {"violated": False}}}}]}
+
+
 def switch(monkeypatch, **values):
     for name, value in values.items():
         monkeypatch.setitem(mistral_voice.settings.__dict__, name, value)
@@ -39,11 +47,13 @@ def mistral(monkeypatch, tmp_path):
 
     class Stand:
         def __init__(self):
-            self.sent, self.fail = [], None
+            self.sent, self.fail, self.refuse = [], None, None
 
         def answer(self, request):
             body = json.loads(request.content)
             self.sent.append(body)
+            if self.refuse and self.refuse in body["input"]:
+                return httpx.Response(403, json=FILTERED)
             status = self.fail(len(self.sent), body) if self.fail else 0
             if status:
                 return httpx.Response(status, json={"message": "no"})
@@ -426,6 +436,78 @@ def test_with_no_voice_of_its_own_fam_asks_runpod_for_nothing(mistral, monkeypat
 def test_one_refusal_does_not_stop_a_listener_with_nothing_behind(mistral, alone, cache):
     mistral.fail = lambda n, body: 403 if n == 2 else 0
     assert play(cache)[1].audio == "kept"
+
+
+# --- Mistral's filter (§1019) ----------------------------------------------------------
+
+REFUSED = LINES[1]
+
+
+@pytest.fixture
+def noted(monkeypatch):
+    import pipeline_errors
+
+    rows = []
+    monkeypatch.setattr(pipeline_errors, "record", lambda *a, **k: rows.append(a))
+    return rows
+
+
+@pytest.mark.parametrize("lines", (LINES, [LINES[0], f"{LINES[1]}", LINES[2], "And that was that."]))
+def test_only_the_refused_line_is_left_out(mistral, alone, cache, noted, lines):
+    mistral.refuse = "settled on the mud"
+    pcm, stats, _ = play(cache, lines=lines)
+    assert pcm and stats.audio == "kept"
+    answered = " ".join(b["input"] for b in mistral.sent if mistral.refuse not in b["input"])
+    for line in lines:
+        assert (line in answered) == (line != REFUSED)
+    # The kept script is whole, and each line has its place in the audio.
+    assert stats.script == lines and len(stats.starts) == len(lines)
+    assert stats.starts == sorted(stats.starts)
+    assert stats.starts[1] == pytest.approx(stats.starts[2], abs=0.7)
+    said = [r for r in noted if r[1] == "a line was left out of an episode"]
+    assert len(said) == 1 and "hate and discrimination" in said[0][2] and "mud" in said[0][2]
+    listeners = mistral_voice.status()["listeners"]
+    assert listeners["left_out"] == 1 and listeners["failed"] == 0
+    # Mistral is well: voicing ahead is not made to wait.
+    assert mistral_voice.may_voice_ahead()[0]
+    before = len(mistral.sent)
+    assert play(cache, lines=lines)[1].audio == "stored" and len(mistral.sent) == before
+
+
+def test_the_same_words_are_not_asked_twice(mistral, alone):
+    mistral.refuse = "mud"
+    with pytest.raises(mistral_voice.MistralError) as told:
+        run(mistral_voice.say(REFUSED, "sky", (0.0, 0.0)))
+    assert told.value.refused == "hate and discrimination" and len(mistral.sent) == 1
+
+
+def test_with_a_voice_behind_it_that_voice_reads_the_line(mistral, own, cache):
+    mistral.refuse = "mud"
+    stats = play(cache)[1]
+    assert any("mud" in text for text, _ in own.read) and stats.audio != "kept"
+    assert mistral_voice.status()["listeners"]["left_out"] == 0
+
+
+def test_an_episode_all_refused_has_no_speech(mistral, alone, cache, noted):
+    mistral.refuse = " "
+    pcm, stats, _ = play(cache)
+    assert not pcm and stats.sentences == 0 and stats.audio != "kept"
+
+
+def test_a_private_searchs_words_are_not_noted(mistral, alone, noted):
+    import cache as cache_mod_
+
+    mistral.refuse = "mud"
+    pipe = PodcastPipeline(generator=Writer(LINES), cache=None, voice="mistral:sky",
+                           engine=mistral_voice.ListenerVoice())
+    pipe.origin = cache_mod_.PRIVATE_ORIGIN
+
+    async def go():
+        return [c async for c in pipe.stream_pcm(plan_episode("my own question", 1), GenerationStats())]
+
+    assert run(go())
+    said = [r for r in noted if r[1] == "a line was left out of an episode"]
+    assert said and "mud" not in str(said) and "my own question" not in str(said)
 
 
 # --- /admin and health ------------------------------------------------------------------

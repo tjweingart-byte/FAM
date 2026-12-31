@@ -32,6 +32,19 @@ was made meanwhile still plays.
 
 From step 2 there is no backup: when Mistral fails, an episode stops and says so.
 
+## What Mistral will not read (§1019)
+
+Mistral checks all the text it is sent and answers 403, "Request blocked by guardrail
+policy", for what its filter takes to be hate, sexual content, self-harm or
+"jailbreaking". It does this to factual news and history too, and there is no setting
+for speech in its documentation. FAM asks again for each sentence of that passage alone
+and leaves out only what is refused. The line stays in the script and the captions.
+/admin/voices counts them, and Pipeline errors says which line and what for.
+
+With `VOICE_BACKEND=remote` FAM's own voice reads the rest of such an episode instead.
+The owner wrote to support@mistral.ai on 31 December 2026 to ask for the filter to be
+changed for this account.
+
 ## The limits
 
 | Setting | Unset | |
