@@ -2,7 +2,7 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.0, 2026-12-30
+**Version:** 1.2, 2026-12-31
 **Owner:** Brady
 **Status:** Phase 1 built (section 12.8). Waiting for Brady: a real-phone recording, which picture shape to keep, and a yes to Phase 2.
 
