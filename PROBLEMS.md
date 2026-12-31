@@ -60591,6 +60591,9 @@ judge does with `former` is unmeasured. Only teams are checked: an invented comp
 person or role in a tile is still possible, and so is a wrong team inside a script. Those
 are the plan's fact sheet.
 
+The preview was not republished: nothing drawn changed, and the live page holds lines
+neither `Main` nor this branch builds, which publishing from here would have undone.
+
 Tests: `tests/test_team_matching_1016.py`, on the outlets' own headlines
 (`tests/fixtures/davis_trade_2026_12_29.json`). Each part was taken out in turn and a test
 failed each time.
