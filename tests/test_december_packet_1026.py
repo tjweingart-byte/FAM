@@ -1,5 +1,5 @@
 """The December packet (PROBLEMS.md §1026): college logos on game tiles,
-today's date on the playlist tiles, one wait for every sport."""
+today's date beside Your playlists, one wait for every sport."""
 from __future__ import annotations
 
 import io
