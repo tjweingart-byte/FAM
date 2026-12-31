@@ -38,14 +38,19 @@ CHARS = WORDS * CHARS_PER_WORD
 SECONDS = episode_length.structure("myfam").target_seconds   # CODE: 90
 SCALES = (3_000, 10_000, 25_000, 50_000, 100_000, 500_000, 1_000_000)
 
-# ---------- hosted voices, USD per million characters (PLAN) ----------
+# ---------- hosted voices, USD per million characters ----------
+# The providers' own list prices, read 2026-12-30 (docs/audio/BAKEOFF.md).
 API = {
     "ElevenLabs v4": 80.00,
     "ElevenLabs v4 Turbo": 40.00,
+    "Cartesia Sonic 3.6 (Scale, overage)": 38.00,
     "Qwen-Audio-3.1-TTS-Plus (international)": 30.00,
+    "Gemini 3.8 Flash TTS (from 1 January 2027)": 28.00,
+    "Qwen-Audio-4-TTS (international)": 20.00,
+    "Inworld TTS-2 (on demand)": 20.00,
     "Fish Audio S3 Pro": 15.00,
     "Voxtral Mini TTS 3.1 (preview)": 13.00,
-    "Speechify Simba 3.5": 6.58,
+    "Speechify Simba 3.5 (Starter)": 15.00,
 }
 REGEN = 1.10             # ESTIMATE: a tenth of the audio made again
 

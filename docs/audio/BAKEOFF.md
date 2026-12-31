@@ -25,6 +25,40 @@ have not been tried.
 One take each: a second could differ. Fish's figures are its free model's, not
 the paid one's. First audio is from this harness's machine.
 
+## The field, looked at again on 30 December 2026
+
+PROBLEMS.md §1007. **Best placed: Fish S3 Pro, paid**, once its terms are settled and
+the blind test agrees. Nothing here has been heard against FAM's own voice.
+
+| | Elo | List price, a million characters | What stands in the way |
+|---|---|---|---|
+| Fish S3 Pro | 1340 | $15 (bytes) | No opt-out from training found for self-serve; no agreement on data or uptime below enterprise |
+| Voxtral 3.1 | 1344 | $13 | Public preview: changes without notice, no opt-out from data collection, may be retired before release |
+| Eleven v4 Turbo | 1346 | $40 | Whether the plain request takes it is undocumented; training on unless switched off |
+| Cartesia Sonic 3.6 | 1296 | $38-65 | Price; training on unless switched off. Released, a version can be pinned, Scottish and Australian voices |
+| Inworld TTS-2 | 1276 | $12-20 | No Scottish voice; 4,000 characters a request; opt-out unclear |
+| Speechify Simba 3.5 | 1300 | $10-15, not $6.58 | Must say it is AI at each use; who owns the audio is not clear |
+| Qwen-Audio-4 | 1370 | $20 | Out today. Political news untested; no British preset; on the Pentagon's 1260H list |
+| Gemini 3.8 Flash TTS | 1287 | about $28 from 1 January | Not for apps under-18s are likely to use; the voice is reported to change near two minutes |
+| Fish Drama 3 | 1279 | $50, not $15 | Dearer and ranked lower than S3 Pro; own weights free only under $500,000 a year |
+| StepAudio 3 | 1309 | $14 | 1,000 characters a request; wide licence over the text |
+| MOSS 2.0 Pro | 1310 | $2.99 | Terms are for non-commercial use without a separate agreement |
+
+Out: Hume (shut 13 November 2026), OpenAI (its speech models shut 6 January 2027),
+Azure HD 2.5, Polly and Kokoro (little above Chatterbox), VibeVoice, Higgs and
+Voxtral's open weights (licences). To run ourselves, **Ming-3.0-tts-0.5B** and
+**VoxCPM2** are the two worth timing on a card; Chatterbox itself has been
+"no longer maintained" since August 2026.
+
+Mistral, Fish, Alibaba's prices, Chatterbox and Drama 3's licence were read on the
+providers' own pages, ElevenLabs' too; the rest are search extracts of them, because
+this session's network refuses those sites. Read the terms before signing.
+
+**Fish's free model is not its paid one for speed.** On 30 December `s3-pro-free`
+took 30.5 s to its first sound and 82 s for 56 s of audio; `s3-pro`, the same
+words: 0.19-0.48 s, and 7 seconds of audio a second, two at once included.
+Voxtral: 0.45-0.64 s and 8. So the free model is for listening only.
+
 ## The voices
 
 | | Voice | Model | List price | Ellie's part | Sinco's part |
@@ -179,7 +213,7 @@ first word's wait (D4), terms, privacy, load, previews, and a fallback.
 [Request](https://docs.fish.audio/api-reference/endpoint/openapi-v1/text-to-speech),
 [prices](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits).
 - `s3-pro-free` is the same model at no charge for testing, under fair use.
-  Take the time to first audio again on `s3-pro`.
+  `s3-pro` is far quicker (above).
 - Charged by the byte: a curly quotation mark is three.
 - Its library is mostly voices people uploaded. `voices A4` lists only Fish's
   own, made from a written description and so nobody's, and the ones it has

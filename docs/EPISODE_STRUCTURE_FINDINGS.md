@@ -9,6 +9,9 @@ that the three December comparison runs wrote (51239829745, 51407968146,
 production: ten questions, asked three times, written by the production writer
 without Shakespeare or Mclovin. Nothing was listened to.
 
+> Steps 1 to 3 of section 7 were built the same day, behind `STORY_FRAME` (off), and
+> compared on ten questions: PROBLEMS.md §1008.
+
 ## 1. The short version
 
 1. **Most of the plan's frame is already here.** Lede, nut graf, body and close;
