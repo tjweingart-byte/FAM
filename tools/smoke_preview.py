@@ -470,6 +470,44 @@ def main() -> int:
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
+        def dailyfam_keeps_its_spacing():
+            """The landing page's gaps, measured (§1036): 16 over the strip
+            and over what has no heading, 20 over a rail's heading, 10 from
+            it to the rail, faces 52, and no name cut on its left."""
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(700)
+            got = page.evaluate("""() => {
+                const feed = document.getElementById('myfamFeed'), kept = feed.innerHTML;
+                const box = e => e.getBoundingClientRect(), $ = q => feed.querySelector(q);
+                const gap = (a, b) => Math.round((box(b).top - box(a).bottom) * 10) / 10;
+                const over = document.getElementById('homeMixes'), out = {};
+                const rail = '<div class="feed-section"><div class="feed-head"><div class="feed-title">T</div>'
+                    + '<button class="feed-playall">Play all</button></div><div class="feed-rail"><p>x</p></div></div>';
+                feed.innerHTML = '<div class="team-strip"><div class="team-strip-h">S</div>'
+                    + '<div class="team-rail"><p>x</p></div></div>' + rail + rail;
+                const heads = feed.querySelectorAll('.feed-title'), rails = feed.querySelectorAll('.feed-rail');
+                out.strip = gap(over, $('.team-strip-h'));
+                out.heading = gap($('.team-strip'), heads[0]);
+                out.rail = gap($('.feed-playall'), rails[0]);
+                out.next = gap(rails[0], heads[1]);
+                feed.innerHTML = '<div class="sample-note">N</div>' + rail;
+                out.note = gap(over, $('.sample-note')); out.underNote = gap($('.sample-note'), $('.feed-title'));
+                feed.innerHTML = '<div class="feed-empty">E</div>'; out.failed = gap(over, $('.feed-empty'));
+                feed.innerHTML = '<div class="feed-section"><div class="section-kicker">L</div></div>';
+                out.loading = gap(over, $('.section-kicker'));
+                feed.innerHTML = kept;
+                const me = yfMe; yfMe = yfMe || { name: 'Jordan Lee', handle: 'jordan', avatar: '', stories: [] };
+                paintMyFamCircle();
+                const ring = document.querySelector('#myfamCircle .yf-ring');
+                out.face = box(ring).width;
+                out.nameRoom = box(ring).left - box(document.querySelector('#myfamCircle .yf-friends')).left;
+                yfMe = me; paintMyFamCircle();
+                return out; }""")
+            want = {"strip": 16, "heading": 20, "rail": 10, "next": 20, "note": 16,
+                    "underNote": 20, "failed": 16, "loading": 16, "face": 52}
+            assert {k: got[k] for k in want} == want, got
+            assert got["nameRoom"] >= 6, got
+
         def an_unfinished_episode_carries_on_from_the_history():
             """Recently listened on yourFAM (§998) opens the history, whose
             unfinished rows say how much is left and play on from there."""
@@ -5763,6 +5801,7 @@ def main() -> int:
         check("a cold start's rail does not claim to be personal",
               a_cold_start_rail_does_not_claim_to_be_personal)
         check("Your playlists lead dailyFAM, in every state", your_playlists_lead_dailyfam)
+        check("dailyFAM keeps its spacing", dailyfam_keeps_its_spacing)
         check("An unfinished episode carries on from the history",
               an_unfinished_episode_carries_on_from_the_history)
         check("myFAM's header stays put while the rails scroll", myfam_header_stays_put)

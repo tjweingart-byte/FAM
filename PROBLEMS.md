@@ -61397,7 +61397,8 @@ The tab bar starts at 806, so 106 of that card shows where 54 did. The rest of t
 the small tiles, which are Phase 2.
 
 **A name may run 6 past its face on each side** (`max-width` 64 on a 52 face): at 52 "Christopher"
-was cut. **What the plan's table does not list** - the loading row, "Your feed could not load" and
+was cut. One of 65 or more ("Bartholomew", 67) fitted under a 72 face and is now cut with an ellipsis.
+**What the plan's table does not list** - the loading row, "Your feed could not load" and
 a guest's sample note - takes the strip's 16; the last two used to touch the playlists above them.
 
 **Scoped to `#screen-myfam`**, as the plan asks, though no other screen draws these parts today.
@@ -61405,7 +61406,14 @@ The old `#homeMixes + #myfamFeed > .team-strip:first-child` is gone because it w
 yourFAM was pixel for pixel the same before and after, and every box on myFAM's Playlists page
 stayed where it was.
 
+**Reviewed by a second agent that was given the plan and the code, not the conclusions.** It found
+every number above true and nothing moved elsewhere, and four small things, now dealt with: a guest's
+heading sat 36 under the sample note, not 20 (the note kept its own 16 below); with enlarged text
+the row cut the left edge of "Your story"; the newly cut names were not written down; and the tests
+matched the CSS as words, so a later rule could undo a gap unseen. `tools/smoke_preview.py` now
+measures the gaps in a browser.
+
 **Not done:** the iPhone app, which keeps 72 until the plan's Phase 5. **Not verified:** a real
 phone, and the page with real pictures and playlists.
 
-Tests: `tests/test_implementations_833.py`.
+Tests: `tests/test_implementations_833.py`, `tools/smoke_preview.py`.

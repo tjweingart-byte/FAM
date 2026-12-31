@@ -4041,7 +4041,8 @@
   #screen-myfam .feed-section{ margin:0; }
   #screen-myfam .feed-title{ margin:20px 0 10px; }
   #screen-myfam .feed-playall{ margin-bottom:10px; }
-  #myfamFeed .section-kicker, #myfamFeed > .feed-empty, #myfamFeed > .sample-note{ margin-top:16px; }
+  #myfamFeed .section-kicker, #myfamFeed > .feed-empty{ margin-top:16px; }
+  #myfamFeed > .sample-note{ margin:16px 0 0; }
   .team-strip-h{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
     text-transform:uppercase; color:var(--text-muted); margin:0 2px 8px; }
   .team-rail{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
@@ -4688,7 +4689,9 @@
   .hm-err{ width:100%; padding:14px 13px; border:1px dashed var(--border-strong); border-radius:12px;
     background:none; text-align:left; font-family:'Geist', sans-serif; font-size:12px;
     line-height:1.45; color:var(--text-muted); cursor:pointer; min-height:44px; }
-  .myfam-circle .yf-friends{ margin-top:4px; gap:14px; }
+  /* 6 of the page's margin on the left, so the first name may run past its
+     face without the row cutting it. */
+  .myfam-circle .yf-friends{ margin:4px 0 0 -6px; padding-left:8px; gap:14px; }
   /* Instagram's row (§297, the Birthday packet): big round pictures, a
      gradient ring round anybody with a story you have not watched, a thin
      grey one once you have, and your own face first with a (+) badge that
