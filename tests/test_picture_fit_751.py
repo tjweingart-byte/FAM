@@ -313,7 +313,7 @@ def test_with_no_tree_nothing_is_kept_and_nothing_raises(monkeypatch):
 
 
 def test_the_report_tool_prints_the_pictures(tree, capsys):
-    sys.path.insert(0, os.path.join(os.path.dirname(appmod.__file__), "tools"))
+    sys.path.append(os.path.join(os.path.dirname(appmod.__file__), "tools"))
     import categories_report
 
     picture_fit.note("tile", {"url": "/api/thumb/nba", "node": "nba"},

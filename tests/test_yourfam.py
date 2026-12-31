@@ -64,7 +64,9 @@ def test_the_circle_is_friends_first_and_lit_only_by_what_is_stored(client):
 
 
 @pytest.mark.usefixtures("everyone_friends")
-def test_an_unread_message_lights_the_senders_ring(client):
+def test_an_unread_message_rings_nobody(client):
+    """§1036: the ring is a story and nothing else. It used to be lit by an
+    unread message too, so a tap on a ringed face opened a profile."""
     me = signed_in(client, "ian@b.com", "Ian", "ian")
     tj = TestClient(appmod.app)
     with tj:
@@ -72,8 +74,10 @@ def test_an_unread_message_lights_the_senders_ring(client):
         tj.post("/api/messages", json={"to": me, "text": "listen to this"})
         tj.post("/api/friends/follow", json={"user_id": me})   # friends, §747
     client.post("/api/friends/follow", json={"user_id": his})
-    row = client.get("/api/profile").json()["circle"][0]
-    assert row["fresh"] is True and row["vibed"] is False
+    assert client.get("/api/messages").json()["unread"] == 1, "no message was waiting"
+    for row in (client.get("/api/profile").json()["circle"][0],
+                client.get("/api/circle", params={"notes": 1}).json()["circle"][0]):
+        assert row["stories"] == [] and row["fresh"] is False and row["vibed"] is False
 
 
 def test_nobody_in_the_graph_is_an_empty_circle_not_strangers(client):

@@ -308,7 +308,7 @@ def test_c3p0s_title_is_cleaned_and_three_to_eight_words(title, kept):
 
 # ------------------------------------------------------------------ the drafting tool
 def test_drafting_never_writes_the_deployments_tree(monkeypatch, tmp_path, capsys):
-    sys.path.insert(0, str(ROOT / "tools"))
+    sys.path.append(str(ROOT / "tools"))
     import draft_category_vocabulary as D
 
     empty = C.CategoryStore(str(tmp_path / "live.db"))

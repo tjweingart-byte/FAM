@@ -2134,7 +2134,7 @@ extension FAMAPI {
 extension StoryReel {
     /// Your story as the faces row has it (`viewMyNewStory`), or nil.
     @MainActor static func mine(_ model: AppModel) -> StoryReel? {
-        guard let me = model.circle?.me, let stories = me.stories, !stories.isEmpty else { return nil }
+        guard let me = model.circle?.current().me, let stories = me.stories, !stories.isEmpty else { return nil }
         return StoryReel(people: [StoryPerson(id: "me", name: "Your story", handle: me.handle ?? "",
                                               avatar: me.avatar ?? "", stories: stories, mine: true)],
                          start: 0)

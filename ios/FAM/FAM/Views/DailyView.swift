@@ -915,27 +915,9 @@ struct Face: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        let key = handle.isEmpty ? name : handle
-        let source = name.isEmpty ? (handle.isEmpty ? "?" : handle) : name
-        let letters = PersonFace.initials(source)
-        ZStack {
-            Circle().fill(PersonFace.hue(key))
-            Text(letters.isEmpty ? "?" : letters)
-                .font(FAMFont.body(initialsSize ?? size * 0.4, .bold))
-                .foregroundStyle(FAMColor.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-            if let url = model.api.picture(avatar) {
-                // Held to the circle's size before it is clipped: a photo
-                // scaled to fill is larger than its frame, and unclipped it
-                // spilled out of the friends pill.
-                AsyncImage(url: url) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
-                    .frame(width: size, height: size)
-            }
-        }
-        .frame(width: size, height: size)
-        .clipShape(Circle())
-        .accessibilityHidden(true)
+        FaceDrawing(name: name, handle: handle, url: model.api.picture(avatar), size: size, initialsSize: initialsSize)
+            .modifier(FaceSpotReader(handle: handle, size: size))
+            .accessibilityHidden(true)
     }
 }
 

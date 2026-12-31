@@ -299,7 +299,7 @@ def test_a_new_tree_object_is_built_in_the_background(tree, monkeypatch):
 
 
 def test_the_probe_meters_itself(monkeypatch, tmp_path):
-    sys.path.insert(0, str(ROOT / "tools"))
+    sys.path.append(str(ROOT / "tools"))
     import agent_probe
     from agents import adapters
 

@@ -61372,3 +61372,101 @@ column stays: it holds what was spent, and the Google Sheet reads it by position
 
 Tests: `tests/test_usage_monitors_483.py`, `tests/test_gpu_busy_783.py`,
 `tests/test_admin_keith_494.py` (in a browser).
+
+## 1036. A gold ring with no story behind it (2026-12-31)
+
+The owner, with a screen recording: "there is a bug that pops up every once in a while that shows
+that someone has something on their story when they actually don't." In it a friend's face wears
+the gold ring, a tap opens their profile, and Messages has one unread.
+
+`/api/circle`'s `fresh` was true for a story **or an unread message from them**, and both apps drew
+`fresh` as the story ring. That was the meaning before §297 made the ring a story's. A tap asks
+whether there are stories, found none, and opened the profile. It came and went with unread
+messages, which is why it looked random.
+
+| Where a ring could be wrong | Now |
+|---|---|
+| The faces row, on an unread message | `fresh` is true only with a story in `stories`. The message is the Messages tab's badge |
+| The faces row drawn from the copy the phone keeps, or left open past the 24 hours | Both apps drop a story older than 24 hours before drawing (`dropOldStories`, `CirclePage.current`) |
+| The ring on a friend's profile: any vibe under **two days** old, taken off the story or not, and never a note | `/api/person` says `story`, by the row's own test |
+
+**Installed iPhone apps are put right by the server** for the first row, the one reported: they draw
+the ring from `fresh`. The other two need a new build. The row no longer reads unread counts or
+the latest vibe's time, two reads fewer; `latest_echo_at` had no other reader and is gone.
+
+`test_an_unread_message_lights_the_senders_ring` asserted the bug and now asserts the opposite.
+
+**What the recording also shows:** no movement at all. The profile arrives in one frame, goes back
+in one frame, and the face does not squeeze under the finger, checked at 60 frames a second. The app
+has all three (`PushedScreen` 340 ms in and 260 ms out, `PressedLabel`), and all three switch off
+together only under iOS's Reduce Motion, so that setting is very likely on on that phone. The
+picture also falls back to initials for about 0.4 s, because `Face` asks for it again on the
+profile (`AsyncImage`). Neither is changed here: five ways to open a profile from a face were drawn
+for the owner to pick from first (deck: https://claude.ai/artifact/SVds1vudR7sq3ifMQ7GG9N). Whichever
+is picked, the picture has to be carried across, or it shows initials on the way.
+
+**Not verified:** the Swift was written without a compiler; `ios.yml` is the first compile. That
+the recorded ring was an unread message is read from the recording (the badge, and no other cause
+fits a profile with no recent vibe), not from production's data.
+
+Tests: `tests/test_story_ring_1036.py`.
+
+## 1037. A face travels to its profile (2026-12-31)
+
+"Build option A": the first of the five ways drawn for the owner (§1036's deck). Tap a face and that
+same picture lifts off its row, glides and grows into its place at the top of their profile; Back
+sends it home. In both apps.
+
+| | Out | Back |
+|---|---|---|
+| The picture | 360 ms, 60 to 92 points, 10% off the page and over a shadow at its middle | 270 ms, into its slot |
+| The page | fades in behind over 220 ms, live from its first frame | fades out over 165 ms, already closed |
+| Its parts | rise 14 points one after another, all in by 430 ms | go with the page |
+
+**How it stays inside `motion`:** the profile is opened, or closed, at once with no movement of its
+own, and what moves is a copy that takes no touches. Turned back half way it goes on from where it
+is. With reduced motion there is none of it.
+
+- **Web** (`Motion.faceFrom`, `faceHome`, `faceRise`): anywhere on a page one face is inside what was
+  pressed. `showScreen` takes a third argument that fills the screen before it moves, because a
+  flight has to know where it lands.
+- **iPhone** (`FaceFlight.swift`): drawn in a window over the app, so it is the same over a cover
+  (from dailyFAM) and on a stack (from Messages). Every `Face` in a button says where it is through
+  `PressSlot`, so every row that opens a profile has it with no code of its own.
+- **Initials on the way are gone, movement or not.** On the iPhone `AsyncImage` asked for the picture
+  again on the profile; faces are now kept in memory once loaded (`FacePictures`). On the web a
+  profile opened by handle alone drew "@handle" and initials until the server answered; it is drawn
+  with what the row was showing.
+
+**What uses the ordinary slide:** a face in a sheet (a group's members, a playlist's people, the
+friends who listened) or a story, because what was pressed has gone by the time the profile opens; a
+face scrolled out of sight on the way back; and a drag from the left edge, which goes back under the
+finger as before. A face with a ring still opens its story first.
+
+**Two things that went wrong while building it:** Back fell through to the ordinary slide because the
+leaving page was already hidden when its picture was measured, and the copy landed up and to the left
+because `.motion-face` was already a class of the small faces', scaled from a corner.
+
+**An outside review before the pull request** found four faults, all fixed here. Back on the iPhone
+flew to where the face had been, though the row had gone (unfriended from the profile) or had moved:
+it looks again once the page is closed, and with no face there the page only fades. In both apps a
+second person tapped while the first was flying home started from the first one's place. On the web
+the people drawn as rows outlived a log-out, and a person whose handle is `constructor` was titled
+"Object" until the server answered. The browser check now holds where the picture lands, a flight
+turned back half way, and a second person mid-flight.
+
+**Seen and left:** on the web, a profile opened from another profile, then Back, still shows the
+second person: `goBack` never redraws the first. Main does the same.
+
+**Not verified:** the iPhone's half has been compiled at most (`ios.yml`), never watched moving: no
+simulator here. The owner's phone very likely has Reduce Motion on (§1036), and with it on this does
+not show. §1036's own iPhone build did not run: GitHub had no Mac free for it in half an hour.
+
+**A test failure on GitHub that was nobody's change.** §1036's run failed four tests of
+`team_backfill` with "module 'refile_old' has no attribute 'current_node'". Eight files in `tools/`
+share a name with an app module, sixteen test files put `tools/` first on the import path, and a new
+test file had changed which tests ran together. All sixteen now add it last, and
+`tests/test_tools_never_first.py` refuses the next one.
+
+Tests: `tests/test_face_travels_1037.py`, and "A face travels to its profile and home" in
+`tools/smoke_preview.py`.
