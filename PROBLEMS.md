@@ -60822,3 +60822,38 @@ a category already stored with an episode does not.
 already written from the wrong team's facts would not be corrected by this.
 
 Tests: `tests/test_team_names_1023.py`.
+
+## 1024. Every team once, by id: the registry (2026-12-31)
+
+Phase 1 of the team identity plan (§1022). Nothing a listener sees or hears changes: this is
+the list the later phases read. `team_registry.py` holds 1,288 teams under 1,916 names, each
+with a `team_id` ("ncaaf-california", "nfl-chicago-bears") that says its league.
+
+**A merge, not an eleventh list.** §1022 counted ten places that hold teams. The registry is
+read from the tables those are built on (`category_seed`, `college_conferences`,
+`followable_teams`), and `episode_logos.our_teams`, the nearest thing to it before, is now a
+reading of the registry: its 1,258 rows and every name on them came out identical.
+
+**The shared names are found by the code.** 141 names mean more than one club: "Bears" is ten,
+"Bulldogs" fifteen. `docs/team-names-shared.md` is generated and a test compares it with the
+code. All 21 of the plan's appendix are on it. A school's three sides are three teams and one
+club, so "Gonzaga" is not listed as confusing.
+
+**An id is for good.** `team_ids.json` holds every id given; a test fails if one goes, and
+`tools/team_registry_report.py --write` refuses to drop one.
+
+**Where it differs from the plan, and why:**
+
+| The plan | Built | Why |
+|---|---|---|
+| Seed from BALLDONTLIE | Seeded from the tables, the feed's ids joined on the server | It answers with no key, and the same everywhere; a feed team with no match is logged, never guessed |
+| Team colours | Left out | They were for an image prompt, and FAM paints no picture per episode (§1022); no source of ours holds them |
+| `institution` | The school's name as `college_conferences` keys it | No table holds "University of California, Berkeley" and nothing reads it |
+| "Cal" said aloud first | The short name only where it is no other club's and no place's | "Michigan" and "Miami" say the nickname the first time |
+
+**Not verified:** the join against the real feed. There is no BALLDONTLIE key here and its host
+is not allowed, so only made-up rows in the feed's shape were matched. Before Phase 2 reads a
+feed id, run `python tools/team_registry_report.py --feed` where the key is; it prints what
+each league matched and missed.
+
+Tests: `tests/test_team_registry_1024.py`.

@@ -748,6 +748,19 @@
   time, "Not now" remembered. `rule:mfy-chosen-only` is unchanged by it.
   Not on the iPhone yet.
 
+<!-- rule:team-registry -->
+**What a team is lives in `team_registry.py`, once** (PROBLEMS.md §1024,
+Phase 1 of the team identity plan, the owner 12.31.26: "move on to the next
+phase"). Every team has a `team_id` naming its league and itself
+("ncaaf-california"); a school's three sides are three teams of one club. It
+is read from the tables that already held teams (`category_seed`,
+`college_conferences`, `followable_teams`): add a team there, never in a new
+list. An id is never reused or dropped (`team_ids.json`, tested); a team that
+changes its name keeps its id through `KEPT_IDS`. Which names several teams
+share is derived (`Registry.shared`, `docs/team-names-shared.md`), never
+listed by hand. `mentions` says every team a name may mean and never picks
+one: choosing is Phase 2's resolver.
+
 <!-- rule:taste-tree -->
 > **Current (PROBLEMS.md §1023, the owner 12.31.26, over "Cal QB Plans Transfer Portal Entry" wearing the Chicago Bears: "Yes, build Phase 0.5"):** **a nickname several teams share is never another name for one of them either, whoever loaded it.** §895 exempted the owner's reviewed tree, which held 66 ("bears" for `chicago bears`); that exemption is gone for aliases. They stay on disk, are not read (`CategoryStore.unread_aliases`), and setting one is refused with the reason. **A school's side is read before anything inside its name** (`college_conferences.school_spans`): "California Golden Bears" is neither the Chicago Bears nor the state - it is the school's own node, else `college sports`. The same two rules hold in the vocabulary, the clash table and the scoreboard's `teams_named`. In a sports question a nickname alone that a college shares is a tie (sports), unless its league is named or the mix's subject is that league. "Quarterback" decides nothing between the NFL and a college. The owner's reviewed *nodes* are still exempt.
 > **Current (PROBLEMS.md §895, the owner 12.14.26, over a college basketball game filed under the NBA because a grown "hornets" node sat under the Charlotte Hornets: "Because the team names are the same for different sports, investigate potential solutions to this"; the owner chose this as fix 3):** **a nickname several teams share is never a node alone** (`category_seed.shared_nicknames`: "tigers", "hornets", "wildcats", "bulldogs"). Derived, never listed by hand: every known team's nickname - the four major leagues', the WNBA's, the power conferences' mascots - counted, kept where two teams share it or it is also an everyday subject (`followable_teams.EVERYDAY`). Like §513, a grown node that is only one is refused at mint and left out of the tree as read (`categories._silenced`; the row stays, `silenced()` and `categories_report.py --alone` list it); its school or city with it ("alabama state hornets") is a team and stays; the seed's and the owner's nodes are exempt. Nor is one ever an alias (the owner 12.14.26: "Remove bruins and oilers from the seed aliases"; a test holds `ALIASES` off the list).
