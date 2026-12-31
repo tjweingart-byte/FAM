@@ -650,6 +650,13 @@ class Settings:
     ei_outline: bool = field(
         default_factory=lambda: os.environ.get("EI_OUTLINE", "1")
         not in ("0", "false", "False", ""))
+    # **Trending and Start here ask the brief's first call alone** (§1037).
+    # A story whose answer is a result is never written ahead, and that call
+    # is the one that says so; the other three are bought only for a story
+    # that will be written, unchanged. `0` sends all four at once, as before.
+    edition_result_first: bool = field(
+        default_factory=lambda: os.environ.get("EDITION_RESULT_FIRST", "1")
+        not in ("0", "false", "False", ""))
     # How long a searched brief waits for the outline once the other two
     # parts are in; past it the writer plans the piece itself, as before.
     ei_outline_grace_seconds: float = _env_float("EI_OUTLINE_GRACE_SECONDS", 0.5)
@@ -1756,6 +1763,13 @@ class Settings:
     # the waste, which is the right place to start with no hit rate in hand.
     prefetch_level: str = field(
         default_factory=lambda: os.environ.get("PREFETCH_LEVEL", "brief").strip().lower())
+    # At `script` a question whose answer is a result is never written ahead:
+    # the warm stops after its brief and keeps it for a tap (§1037). `0` stops
+    # after the brief's first call and keeps nothing, so that tap waits for
+    # its own brief. The owner's choice: money against the wait.
+    prefetch_result_briefs: bool = field(
+        default_factory=lambda: os.environ.get("PREFETCH_RESULT_BRIEFS", "1")
+        not in ("0", "false", "False", ""))
     # How many candidates one cycle may warm. Sources are interleaved, so this
     # is shared across them rather than being per source.
     prefetch_per_cycle: int = _env_int("PREFETCH_PER_CYCLE", 6)
@@ -3099,6 +3113,10 @@ class Settings:
     # times their plan, with AGENTS on, is urgent - agents that spend
     # nothing are agents that are not working. 0 turns it off.
     it_cost_well_below: float = _env_float("IT_COST_WELL_BELOW", 0.25)
+    # A slow rise (§1037): Claude per episode over the last 7 whole days at
+    # IT_COST_RISE times the 7 before, with the dollars up too, is a warning
+    # that names what grew - before the plan's own alert. 0 turns it off.
+    it_cost_rise: float = _env_float("IT_COST_RISE", 1.2)
     it_warn_share: float = _env_float("IT_WARN_SHARE", 0.80)
     it_urgent_share: float = _env_float("IT_URGENT_SHARE", 0.95)
     # Atlas's monitor (§484): which project and cluster the Admin API is asked

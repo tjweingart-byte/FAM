@@ -362,6 +362,10 @@ class Brief:
     #: answered the second question while pretending to answer the first, and
     #: every stage downstream then took a finished event as given.
     outcome_dependent: bool = False
+    #: Asked with `stop_on_result` and stopped after its first part (§1037):
+    #: only `intent`, `subject` and the result are known. Never written from
+    #: and never kept.
+    stopped: bool = False
     #: The town or city the request is about, as "Town, Region, Country",
     #: when what they want is what is happening *there* - its news, its
     #: events, its weather (§194). Empty for one specific happening there
@@ -935,10 +939,8 @@ def gate(brief: Brief, query: str) -> Brief:
     # **Except weather** (§194): a forecast is never a result and has no
     # "finished", so the result caution and the in-progress shape it brings
     # would only make a weather episode hedge about nothing.
-    brief.outcome_dependent = (bool(brief.outcome_dependent)
-                               or brief.intent in ("recap", "update")
-                               or bool(brief.live_domain
-                                       and brief.live_domain != "weather"))
+    brief.outcome_dependent = result_is_the_answer(
+        brief.intent, brief.live_domain, brief.outcome_dependent)
 
     # Nothing has been retrieved, so the result of anything recent is unknown
     # here by construction. Saying so is what stops the writer inventing one.
@@ -2069,8 +2071,15 @@ def _search_fields(data: dict, query: str) -> dict:
 async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = "",
                      notes=None, now: str | None = None, covered=(),
                      ahead: bool = False, reading: str = "",
-                     defer_framing: bool = False, heard: str = "") -> Brief:
+                     defer_framing: bool = False, heard: str = "",
+                     stop_on_result: bool = False) -> Brief:
     """Work out what this request is, before anything is retrieved.
+
+    `stop_on_result` (§1037), ahead of the tap only: for a caller that writes
+    nothing when the answer is a result. The understanding part is asked
+    first, and when it says so the brief comes back `stopped`, with that part
+    alone - not a brief to write from, or to keep. Otherwise the other parts
+    are then asked exactly as they always are.
 
     `defer_framing` (§603): with the framing apart (`EI_FRAME_APART`), a
     caller that will await `finish(brief)` before the writer may take the
@@ -2158,7 +2167,20 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
                                               candidates, fallback, reading=reading,
                                               heard=heard)
 
-        main = asyncio.gather(*(_timed(part, path, ask(part), notes) for part in parts))
+        first = None
+        if stop_on_result and ahead and len(parts) == 2:
+            first = await _timed("understand", path, ask("understand"), notes)
+            if first[0] == "ok" and result_is_the_answer(
+                    first[1].get("intent"), first[1].get("live_domain"),
+                    first[1].get("outcome_dependent")):
+                return _stopped(query, first[1], path, started)
+
+        async def told():
+            return first
+
+        main = asyncio.gather(*(
+            told() if part == "understand" and first is not None
+            else _timed(part, path, ask(part), notes) for part in parts))
         if framed_apart:
             # The framing, started with the rest and never holding the
             # search (§603).
@@ -2278,6 +2300,29 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
              brief.why_now or "-", brief.why_now_confidence, brief.retrieval,
              brief.broader, path, _SECONDS[path][-1])
     return brief
+
+
+def result_is_the_answer(intent, live_domain, said) -> bool:
+    """Whether the question turns on a result: the model said so, or it is a
+    recap, an update or a live subject other than weather (§194). One rule
+    for the gate and for the early stop (§1037), so they never disagree."""
+    return (bool(said) or intent in ("recap", "update")
+            or bool(live_domain and live_domain != "weather"))
+
+
+def _stopped(query: str, head: dict, path: str, started: float) -> Brief:
+    """The brief of a question that will not be written ahead (§1037)."""
+    seconds = round(time.monotonic() - started, 3)
+    _SECONDS.setdefault(path, collections.deque(maxlen=SECONDS_KEPT)).append(seconds)
+    _PART_OUTCOMES.setdefault("understand", collections.Counter())["ok"] += 1
+    pipeline_errors.step("brief", path, "stopped", seconds)
+    _count("stopped", path)
+    log.info("EI %r -> the answer is a result; stopped after the first call "
+             "[%s, %.2fs]", query, path, seconds)
+    return Brief(query=query, intent=str(head.get("intent", "")),
+                 subject=str(head.get("subject", "")) or query,
+                 live_domain=str(head.get("live_domain", "")),
+                 outcome_dependent=True, stopped=True)
 
 
 class _Answered:

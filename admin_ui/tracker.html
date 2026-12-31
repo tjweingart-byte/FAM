@@ -1790,7 +1790,16 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     $("kpis").insertAdjacentHTML("beforeend", html);
     $("keithCost").innerHTML = '<div class="kpis">' + html + '</div><p class="sub">' +
       Number(c.episodes || 0).toLocaleString() + ' episodes written in ' + c.days + ' days. ' + esc(c.note || "") + '</p>' +
-      costByDayHtml(c.by_day);
+      costTrendHtml(c.trend) + costByDayHtml(c.by_day);
+  }
+  // This week against the one before, and what grew (§1037).
+  function costTrendHtml(t) {
+    if (!t || !t.week || !t.before) return "";
+    function cents(w) { return w.cents_per_episode == null ? 'too few episodes' : w.cents_per_episode.toFixed(2) + '¢'; }
+    function side(w) { return '<b>' + cents(w) + '</b> · ' + num(w.usd_a_day, "USD") + ' a day · ' + Number(w.episodes || 0).toLocaleString() + ' episodes'; }
+    var grew = (t.grew || []).map(function (g) { return esc(g.source) + ' +' + num(g.usd_a_day, "USD") + ' a day'; }).join(", ");
+    return '<p class="sub"><b class="' + (t.rising ? 'lvl-warn' : 'lvl-ok') + '">' + (t.rising ? 'Rising' : 'Last 7 whole days') + '</b>: ' +
+      side(t.week) + '. The 7 before: ' + side(t.before) + '.' + (grew ? ' Grew most: ' + grew + '.' : '') + '</p>';
   }
   // Claude per episode, day by day, and what spent it: a rise reads as a
   // source that grew or an episode count that fell.

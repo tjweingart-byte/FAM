@@ -533,6 +533,8 @@ class Prefetcher:
         self.generator = generator
         self.cache = cache
         self.briefs = briefs if briefs is not None else BriefStore()
+        #: Questions whose answer is a result, until when (§1037).
+        self._results: dict = {}
         self.budget = budget if budget is not None else Budget(
             max_episodes=settings.prefetch_daily_episodes,
             max_briefs=settings.prefetch_daily_briefs,
@@ -711,6 +713,21 @@ class Prefetcher:
                             candidate.query, candidate.source, exc)
                 return "failed"
 
+    def _known_result(self, candidate: Candidate) -> bool:
+        """Whether this question was found, within a brief's lifetime, to be
+        one whose script is never warmed."""
+        now = time.time()
+        for key in [k for k, until in self._results.items() if until <= now]:
+            self._results.pop(key, None)
+        return BriefStore.key(candidate.query, candidate.minutes) in self._results
+
+    def _remember_result(self, candidate: Candidate) -> None:
+        # Until the brief kept for it goes stale: its own clock where there is
+        # one, so the two end together.
+        held = self.briefs.entry(candidate.query, candidate.minutes)
+        self._results[BriefStore.key(candidate.query, candidate.minutes)] = (
+            held.expires if held is not None else time.time() + self.briefs.ttl)
+
     async def _warm(self, candidate: Candidate, level: str) -> str:
         import metering
         from script_generator import ScriptNotes, plan_episode
@@ -751,6 +768,14 @@ class Prefetcher:
             self.ledger.skipped_already_cached += 1
             return "cached"
 
+        # Known to turn on a result, and its brief still current: nothing here
+        # would be written, bought or worth counting again (§1037).
+        if level == "script" and self._known_result(candidate):
+            self.ledger.skipped_already_cached += 1
+            return "cached"
+        notes.stop_on_result = (level == "script"
+                                and not settings.prefetch_result_briefs)
+
         # Contextual relevance, ahead of the tap. This is the half that costs
         # the listener seconds on search and can cost them nothing here.
         #
@@ -761,7 +786,10 @@ class Prefetcher:
         # tap path or not at all. PROBLEMS.md §89.
         plan = await self.generator.understand(plan, notes)
         kept = plan.brief is not None and not getattr(plan.brief, "degraded", True)
-        if plan.brief is not None:
+        stopped = bool(getattr(plan.brief, "stopped", False))
+        if stopped:
+            kept = False        # half a brief is never a tap's (§1037)
+        elif plan.brief is not None:
             self.briefs.put(candidate.query, candidate.minutes, plan.brief,
                             source=candidate.source)
 
@@ -812,9 +840,11 @@ class Prefetcher:
             # Charged as a brief, because a brief is what it bought: the warm
             # stopped before a word was written.
             self._charge(_dollars(notes), level="brief")
+            self._remember_result(candidate)
             self.ledger.skipped_volatile += 1
-            log.info("prefetch kept only the brief for %r (%s): the answer is a "
+            log.info("prefetch kept %s for %r (%s): the answer is a "
                      "result, so a warmed script would be stale on arrival",
+                     "nothing" if stopped else "only the brief",
                      candidate.query, candidate.source)
             return "volatile"
 
@@ -1188,8 +1218,13 @@ def reset() -> None:
     _CYCLES.clear()
 
 
-def warm_brief(query: str, minutes: int, context: str = ""):
+def warm_brief(query: str, minutes: int, context: str = "",
+               listener: bool = True):
     """A brief built before the tap, if there is one. Used by the writing path.
+
+    `listener` is False when prefetch itself or an edition is asking. It gets
+    the brief and is never counted: a rate that counted it read 43% in a day
+    when no listener had used one (§1037).
 
     Module-level so `script_generator` can ask without importing a prefetcher
     or knowing whether one exists - prefetching is an optimisation, and the
@@ -1203,7 +1238,8 @@ def warm_brief(query: str, minutes: int, context: str = ""):
     # Recorded here because this is the only place that knows a *tap* used it,
     # which is the same rule `note_consumed` keeps for scripts: warmed and
     # taken are counted separately or the ledger is describing intentions.
-    _PREFETCHER.ledger.note_brief_taken(item.source)
+    if listener:
+        _PREFETCHER.ledger.note_brief_taken(item.source)
     return item.brief
 
 

@@ -494,6 +494,7 @@ Operations and honesty
 - **Failures must be visible** (/admin); announcing is not enough if the
   thing keeps a record; a feedback report names its APIs, never keys. [failures-visible]
 - Keith emails only what lasts. [keith-email]
+- Cost: warned on a rise, never capped; a new Claude call needs its row. [cost-guards]
 - `/api/health` reports `build` and `search_mode_source`; anything settable in
   two places belongs there. [server-says-build]
 - **Verify, do not inspect** - readiness checks do the real action. [verify-not-inspect]

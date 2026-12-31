@@ -934,6 +934,8 @@ async def _start(story, generator, cache, minutes: int, rewrite: bool = False,
         notes.category_prior = categorizer.Prior(story.category, "edition")
     # And its writer is the editions' own, when one is set (§269).
     notes.edition = True
+    # A result is never written here, so it is asked about first (§1037).
+    notes.stop_on_result = settings.edition_result_first
     plan = await generator.understand(plan, notes)
     # A name that means two things the story did not settle (§426).
     import script_generator

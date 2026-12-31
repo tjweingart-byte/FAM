@@ -3079,6 +3079,19 @@ preview is tappable.
   pop-up still shows every alert at once: the email is paced, the alert is
   never silenced (keith.md never 6).
 
+<!-- rule:cost-guards -->
+- **What an episode costs is watched for a rise, and every Claude call is
+  priced in one table** *(PROBLEMS.md §1037, the owner 12.31: "want to
+  implement ways to prevent them from drifting up further")*.
+  `cost_watch.trend` warns when Claude per episode over 7 whole days is
+  `IT_COST_RISE` times the 7 before and dollars a day rose too, and names what
+  grew; fewer episodes alone is volume, never a rise. Nothing is capped or
+  held for it (decided item 21). A call to Claude added to the code needs a
+  row in Appendix A of `docs/EPISODE_COST_PLAN.md`, or CI fails. A saving
+  leaves every request an episode is written from as it was, or it is heard
+  by the owner first; `EDITION_RESULT_FIRST` is the first kind.
+  `PREFETCH_RESULT_BRIEFS` trades a listener's wait, so it is the owner's.
+
 <!-- rule:server-says-build -->
 - **A running server says which code it is running.** *(PROBLEMS.md §77.)*
   `/api/health` reports `build` (the commit, from `RENDER_GIT_COMMIT`,

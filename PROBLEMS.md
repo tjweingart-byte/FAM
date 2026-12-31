@@ -61404,3 +61404,38 @@ by day, model and agent, and the trial's result, are open. The length planner's 
 it is two on each service. `fam-worker` raises the alerts and `render-worker.yaml` lists neither key, so
 set on `fam` alone the alerts would stand. They are typed on the worker and not added to that file: a
 key it names that `fam` lacks fails the Blueprint. Not confirmed in force from here.
+
+## 1037. What an episode costs, kept from drifting up (2026-12-31)
+
+**The owner:** "I set them on render, but want to implement ways to prevent them from drifting up
+further. Please look into ways to lower the cost." Built from §1036's findings, ahead of the plan's
+phases, and limited to what changes nothing an episode is written from.
+
+**Saved.** Trending and Start here never write a story whose answer is a result, and the brief's first
+call (`understand`) is the one that says so; all four were bought together and thrown away. They now
+ask it alone (`stop_on_result`), and buy the other three only for a story that will be written. The
+requests for a written story are byte for byte what they were, held by a test. The gate and the early
+stop share one rule, `result_is_the_answer`. `EDITION_RESULT_FIRST=0`, set on `fam-worker` where the
+edition runs, sends all four again. An edition takes a few seconds a story longer.
+
+Prefetch can do the same, but its brief is kept an hour for a tap, so it is the owner's trade and
+ships off: `PREFETCH_RESULT_BRIEFS=0`. Either way a question found to be a result is remembered for
+the brief's hour and not warmed again each cycle.
+
+**The hit rate.** A brief found by prefetch itself or by an edition is no longer counted as taken
+(§1036). Production read 9 of 21 at 20:19 UTC, every one of them prefetch's own.
+
+**Drift.** The plan's alert waits for 1.5x a fixed figure, so after the reset a climb is quiet until
+3.45¢. `cost_watch.trend` compares the last 7 whole days with the 7 before; at `IT_COST_RISE` (1.2)
+with dollars a day up too it opens a warning that names what grew. Cents up and dollars flat is fewer
+episodes, which has reopened the old alert before, and is not a rise. The urgent alert now names what
+grew too. Neither caps anything (decided item 21).
+
+**No call unnoticed.** Four planners reached one episode a month apart and were never in one table.
+CI now fails when a call to Claude has no row in Appendix A of `docs/EPISODE_COST_PLAN.md`.
+
+**Tests.** `tests/test_episode_cost_1037.py`.
+
+**Not verified.** The savings are estimates: about $0.03 to 0.07 a day for the editions and $0.13 to
+0.18 for prefetch, of about $1.39. That Start here's seven unwritten questions stop for this reason is
+inferred from their wording. Nothing here has run in production.

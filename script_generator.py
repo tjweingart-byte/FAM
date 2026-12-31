@@ -1429,6 +1429,9 @@ class ScriptNotes:
     #: `EI_AHEAD_TIMEOUT_SECONDS` rather than the search path's 8 s. A
     #: prefetch warm counts as ahead whether or not this is set.
     ahead: bool = False
+    #: Whoever asked writes nothing when the answer is a result, so the brief
+    #: may stop after the call that says so (§1037). Ahead of the tap only.
+    stop_on_result: bool = False
     #: True for an episode one of the two editions writes (Trending,
     #: DailyFAM): its writer is `EDITION_WRITER_MODEL` when that is set
     #: (`writer_for`, §269).
@@ -1562,6 +1565,7 @@ async def _nando_decides_ahead(plan: "EpisodePlan", notes) -> "EpisodePlan":
     """
     brief = plan.brief
     if (brief is None or getattr(brief, "degraded", False)
+            or getattr(brief, "stopped", False)     # never written (§1037)
             or getattr(brief, "category_pick", "")
             or not _agent_runs(notes, "categorizer")):
         return plan
@@ -5166,7 +5170,11 @@ class ScriptGenerator:
         # Never for a chosen reading (§426): the warmed brief is the one that
         # did not know which thing was meant.
         warmed = (None if plan.reading
-                  else prefetch.warm_brief(plan.query, plan.minutes, plan.context))
+                  else prefetch.warm_brief(
+                      plan.query, plan.minutes, plan.context,
+                      # Prefetch and the editions finding a warmed brief is
+                      # not a listener using one (§1037).
+                      listener=_writer_path(notes) == "search"))
         if warmed is not None:
             log.info("using a brief warmed before the tap for %r", plan.query)
             _publish_title(notes, warmed)
@@ -5209,6 +5217,9 @@ class ScriptGenerator:
         # first word is held to `EI_TIMEOUT_SECONDS`.
         if ahead:
             extra["ahead"] = True
+            # A caller that writes nothing when the answer is a result (§1037).
+            if getattr(notes, "stop_on_result", False):
+                extra["stop_on_result"] = True
         # The reading the listener chose (§426), only when there is one.
         if plan.reading:
             extra["reading"] = plan.reading

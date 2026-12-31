@@ -2,9 +2,9 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.2, 2026-12-31
+**Version:** 1.3, 2026-12-31
 **Owner:** Brady
-**Status:** Phase 0 is done as far as this repository and the public health page allow; section 11 lists what still needs Brady's screenshots. Phase 1 has not started and waits for Brady.
+**Status:** Phase 0 is done as far as this repository and the public health page allow; section 11 lists what still needs Brady's screenshots. Ahead of the phases, at Brady's request the same day, the savings and guards in 11.8 were built (§1037); they reach production with the next deploy.
 **Written against:** `tjweingart-byte/FAM`, branch `Main`, commit `6859631` (merge of PR #611, 2026-12-31). Line numbers below are from that commit and will drift; function names are the stable reference.
 
 ---
@@ -395,36 +395,40 @@ Notes for the research step:
 |---|---|---|---|
 | D1 | Reset the two plan figures to today's baseline now (section 4.4), or leave the alerts standing until Phase 2 | Brady | **Decided 2026-12-31: reset now**, to 2.3 and 0.75. To be set on Render, on both services (4.4); not confirmed in force yet |
 | D2 | The new limits' figures (Phase 2, again in Phase 5) | Brady | Open |
-| D3 | Prefetch per source: keep, reduce, brief-only or off, given the hit rates and the wait a cold tap costs (Phase 3) | Brady | Open. The hit rate shown today cannot be used (11.3) |
+| D3 | Prefetch per source: keep, reduce, brief-only or off, given the hit rates and the wait a cold tap costs (Phase 3) | Brady | Open. The counter is fixed (11.8). The first choice to make is `PREFETCH_RESULT_BRIEFS` |
 | D4 | For each Phase 4 experiment: ship, do not ship | Brady, after listening | Open |
 | D5 | If the length planner goes: keep widened retrieval on thin days by a code check, or drop it | Brady, on Claude Code's research note | Open |
 
 ---
 
-## 10. Appendix A: every Claude call found, by spend source
+## 10. Appendix A: every Claude call, and what it costs
 
-Read from the code at commit `6859631`. "Batched" and "Cached" are what the code does, not what production's switches select.
+One row for every place FAM asks Claude for something. `tests/test_episode_cost_1037.py` reads this table: a call added to the code without a row here fails CI. **When you add one, say what it costs an episode or a day.** Costs are section 11.2's; "not known" waits for Phase 1's per-step record. Rows below `The Go Deeper fill` are not part of writing one episode.
 
-| Spend source (as `/admin` shows it) | Where | Model setting (default) | Runs | Batched | Instructions cached |
-|---|---|---|---|---|---|
-| `episodes`, `prefetch`, `edition:*` (brief) | `episode_intelligence._ask`: `understand`, `search`, `frame`, `outline` | `EI_MODEL` (Haiku 5.5), `EI_EFFORT` medium | Every brief: up to 4 calls; a hedge after 6 s on search | No | Yes, 1 h |
-| `agent:contextualizer` (C3P0) | `agents/contextualizer.search_half`, replaces the brief's search part | `CONTEXTUALIZER_MODEL` (Haiku 5.5); `EI_AHEAD_EFFORT` medium ahead | Every brief while he is on | No | Yes |
-| `agent:categorizer` (Nando) | `agents/categorizer` (`ask_tie`, his own call ahead) | `CATEGORIZER_MODEL` (Haiku 5.5) | When nothing solid files the request | No | Yes |
-| `agent:editor` (Shakespeare) | `agents/editor.outline` from `_with_editor` (ahead) and `_tandem_plan` (search) | `EDITOR_MODEL` / `EDITOR_SEARCH_MODEL` (Haiku 5.5); `EDITOR_EFFORT` high ahead, low on search | Editions and write-ahead; search with `EDITOR_TANDEM` | No | Yes |
-| in the episode's source | `length_planner.ask` | Haiku 5.5 (`SMALL_MODEL`, fixed in code); `LENGTH_PLANNER_EFFORT` medium, low on a tap | Every content-driven browse episode; up to 4 calls | No | No (plain string) |
-| in the episode's source | The writer: `ScriptGenerator._written`, `_stream_tandem`, `batch_request` | `WRITER_MODEL` (Haiku 5.5); `EFFORT` low on search, `AHEAD_WRITER_EFFORT` medium ahead | Every episode; twice in tandem | Ahead only | Yes, 5 min |
-| in the episode's source | Repairs (`_repair`), continuation (`CONTINUE_SHORT`), `writer_warm` | The writer's | On a failed sentence; a short episode; a cold cache at a tap | No | Partly |
-| `agent:supervisor` (Mclovin) | `agents/supervisor` screen, `settle_unsettled`, `grounding.second_look` | `SUPERVISOR_SCREEN_MODEL` (Haiku 5.5) | Ahead only, on pages code cannot settle | No | Yes |
-| `agent:supervisor:nightly` | Mclovin's review | `SUPERVISOR_JUDGE_MODEL` (Opus 5.5) | 40 verdicts a night | n/a | Yes |
-| `agent:housekeeper` (Consuela) | `agents/housekeeper`, `agents/dedupe` | Haiku 5.5; Sonnet 5.5 review | New articles; periodic combs | Partly | Yes |
-| `go deeper fill` | `go_deeper.py` | `GO_DEEPER_FILL_MODEL` (Haiku 5.5) | After the store, when the writer left out its lines | No | No |
-| `story composer` | `stories.py` | `STORIES_MODEL` → `MODEL` (**Sonnet 5** in `render.yaml`) | Once per refresh window | No | No |
-| `topic title` | `topic_title.py` | Haiku 5.5 | When a long topic is added to a mix | No | No |
-| `thumbnails`, `photo check` | `thumbnails.py`, `image_check.py` | Haiku 5.5 | Off in `render.yaml` (`THUMBNAILS=0`) | No | No |
-| `category placer`, `category auditor`, `category screen:nightly` | `categories.py`, `category_gate.py`, `category_screen.py` | Haiku 5.5 | Background | No | No |
-| `canonical key` | `cache.py` | **Haiku 4.5** by default | Only with `CACHE_SEMANTIC_KEY=1` | No | No |
-| quality grader | `episode_quality.py` | `QUALITY_GRADER_MODEL` → `MODEL` (Sonnet) | Only with `QUALITY_GRADE` on | No | No |
-| `watch`, `community outreach`, `admin questions`, `edition:push` | `watch.py`, `communities.py`, `admin_tracker.py`, `push_stories.py` | Haiku 5.5 / `MODEL` | Background or on an admin's action | No | No |
+| Row | Spend source on `/admin` | Where | Model and effort (default) | Runs | Batched | Costs |
+|---|---|---|---|---|---|---|
+| The brief | the episode's own (`episodes`, `prefetch`, `edition:*`) | `episode_intelligence._ask`: `understand`, `search`, `frame`, `outline` | `EI_MODEL` (Haiku 5.5), medium | Every brief, 4 calls; a hedge after 6 s on search. **1 call** for a Trending or Start here story that will not be written (§1037) | No | 0.32 to 0.37¢ with C3P0 |
+| C3P0 | `agent:contextualizer` | `agents/contextualizer.search_half`, in place of the brief's search part | Haiku 5.5, `EI_AHEAD_EFFORT` medium ahead | Every whole brief while he is on | No | ~0.12 to 0.14¢, inside the brief's |
+| Nando | `agent:categorizer` | `agents/categorizer.ask_tie` | Haiku 5.5 | When nothing solid files the request | No | Not known |
+| Shakespeare | `agent:editor` | `agents/editor.outline` | Haiku 5.5, high ahead, low on search | Editions and write-ahead, half of them while `EDITOR_TRIAL` is on; search with `EDITOR_TANDEM`; never prefetch | No | 0.40¢ |
+| The length planner | the episode's own | `length_planner.ask` | Haiku 5.5, medium | Every content-driven episode written ahead; asked again when its answer fails | No | 0.18 to 0.22¢ |
+| The writer | the episode's own | `ScriptGenerator._written`, `_stream_tandem` (twice), `batch_request` through `claude_batch` | Haiku 5.5, low on search, medium ahead | Every episode | Ahead only | ~0.16¢ batched, ~0.33¢ live |
+| The rewrite | the episode's own | `_structured_revision`, `_length_repair` (§1012, §1030) | The writer's | 6 to 7 scripts in 10 written ahead | No | 0.17 to 0.29¢ |
+| Repairs | the episode's own | `_repair`, `_continue_if_short` (§903), `writer_warm._warm` | The writer's | A failed sentence; a short episode; a cold cache at a tap | No | Not known |
+| Mclovin's checks | `agent:supervisor` | `agents/supervisor.judge_unsettled`, `agents/grounding.second_look`, `agents/supervisor_facts.read` | Haiku 5.5 | Ahead, on pages code cannot settle; the fact read is off | No | Not known |
+| The evidence digest | the episode's own | `evidence_digest.digest` | Haiku 5.5 | Off | No | 0 |
+| The Go Deeper fill | `go deeper fill` | `go_deeper.ask` | Haiku 5.5 | After the store, when the writer left out its lines | No | Not known |
+| The story composer | `story composer` | `stories.compose` | `STORIES_MODEL` (**Sonnet 5**) | Once per refresh window | No | ~$0.12 a day |
+| The watcher | `watch judge`, `watch spec` | `watch.judge`, `watch.enrich` | Haiku 5.5 | Every 15 minutes, only on something new | No | Not known |
+| Topic titles | `topic title` | `topic_title._ask_model` | Haiku 5.5 | A long topic added to a mix | No | Tiny |
+| The category jobs | `category placer`, `category auditor`, `category screen:nightly` | `categories.place`, `category_gate.claude_auditor`, `category_screen.claude_screen` | Haiku 5.5 | Background | No | Not known |
+| Pictures | `thumbnails`, `photo check` | `thumbnails.claude_writer`, `claude_checker`, `image_check.check` | Haiku 5.5 | Thumbnails off; a photo when somebody posts one | No | 0 with thumbnails off |
+| The canonical key | `canonical key` | `cache.canonical_key` | **Haiku 4.5** | Off (`CACHE_SEMANTIC_KEY`) | No | 0 |
+| The quality grader | `quality grader` | `episode_quality.grade_script` | `MODEL` (Sonnet 5) | Off unless `QUALITY_GRADE` is on | No | 0 |
+| Nightly agents | `agent:*:nightly` | Mclovin's review (`agents/supervisor_training`), Nando's answer key (`agents/training`), Consuela (`agents/housekeeper`, `agents/dedupe`), Hermione (`pronounce_flags`) | Haiku 5.5 to Opus 5.5 | Nightly, any volume; not in the per-episode figure | Partly | Shown on `/admin` as dollars a month |
+| Admin and outreach | `admin questions`, `community outreach`, the ad agent | `admin_tracker._model_sql`, `communities`, `ad_judge` | Haiku 5.5 / `MODEL` | When an admin asks, or by their own schedule | No | Not known |
+| The agents' one door | each agent's own | `agents/adapters/anthropic_adapter.send` | | Every agent row above goes through it | | Counted in those rows |
+| By hand | none in production | `compare_models`, `diagnose_api` | | An operator runs them | No | 0 |
 
 ## Appendix B: where the figures came from
 
@@ -533,7 +537,7 @@ Every field of the brief has a reader, `search_angles` included. Nando's tie cal
 4. **The rewrite was missing** from F1 and Appendix A (`_settle_structure`, `_structured_revision`, §1012), as was the wrong-team rewrite (§1030). It runs live at full price.
 5. **F6: the prefetch ceiling** is 200 episodes a day in production, not 50.
 6. **Section 3's table: `RETRIEVER` is on,** so C3P0's request for Sonic is read.
-7. **Appendix A: the watcher spends as `watch judge` and `watch spec`,** not `watch`. Hermione's nightly read, the evidence digest (off) and Keith's calls are missing.
+7. **Appendix A (since corrected): the watcher spends as `watch judge` and `watch spec`,** not `watch`. Hermione's nightly read, the evidence digest (off) and Keith's calls are missing.
 8. **Section 4.3's "after this plan" figure** for an episode written ahead (0.5 to 0.8¢) looks low. With half the brief's price and one planner gone, 0.7 to 0.9¢ is likelier (estimate).
 9. **F7.1 is real but tiny.** Every brief call since the restart read the cache and none wrote it.
 
@@ -554,8 +558,27 @@ Held as written: section 2, F4, F5, F7.2 to F7.5, and F8 for the semantic key.
 
 **On D1:** Phase 0 recommended waiting for the by-day table. Brady decided to reset now (section 9). The table is still worth reading: a rise in progress would now stay quiet until 3.45¢.
 
+### 11.8 Built the same day (§1037)
+
+Brady: "want to implement ways to prevent them from drifting up further. Please look into ways to lower the cost." These change nothing an episode is written from.
+
+| What | Saves (estimate) | Switch |
+|---|---|---|
+| Trending and Start here ask the brief's first call alone, and buy the other three only for a story that will be written. The requests for a written story are identical, held by a test | ~$0.03 to 0.07 a day | `EDITION_RESULT_FIRST=0` |
+| Prefetch may do the same. **Off until Brady says**: a listener who taps such a tile within the hour would wait for its brief | ~$0.13 to 0.18 a day | `PREFETCH_RESULT_BRIEFS=0` turns it on |
+
+| Guard | What it does |
+|---|---|
+| A rise is a warning | Claude per episode over 7 whole days at 1.2x the 7 before, with dollars a day up too, opens a warning on /admin that names the three sources that grew most. Fewer episodes alone is not a rise. `IT_COST_RISE` |
+| The urgent alert says what grew | The same sentence, in the alert that is emailed |
+| No call unnoticed | CI fails when a Claude call is added without a row in Appendix A |
+| The hit rate | Counts a brief taken by a listener, and nobody else. This is the part of Phase 1 item 6 that was wrong rather than missing |
+
+**What is left, by size.** Half price for the brief on the mixes' edition and Trending, by batching it (Phase 3 item 1): ~$0.05 a day, and it makes the 05:00 edition slower. One planner instead of three (Phase 4, Experiment 1): ~$0.12 a day for the length planner and ~$0.08 for Shakespeare, each only after Brady has listened. The planner needs its own switch first, and Shakespeare's trial is already collecting plays.
+
 ## 12. Change log
 
 - 1.0, 2026-12-31: first version, written from a read-only clone and one screenshot.
 - 1.1, 2026-12-31: Phase 0 done from the code, production's health page and December's run logs. Section 11 written; status, D1 and D3 annotated; a pointer added to section 3. Sections 1 to 10 are otherwise as written.
 - 1.2, 2026-12-31: D1 decided, reset now. Section 4.4 corrected: the values are needed on both Render services.
+- 1.3, 2026-12-31: 11.8 added; Appendix A rewritten as the table CI checks, with the calls 11.6 found missing.
