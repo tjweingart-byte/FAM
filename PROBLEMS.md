@@ -61460,7 +61460,7 @@ fixed and the stranded cut held (Nvidia, BODY 3). What did not move:
   longer sentences share under the 0.75 it asks for. So "broke none" is worth little here.
 - Oil's repeat was reported to the rewrite by the older check, and its answer left it in.
 
-**Found, not fixed: `ScoreGuard` takes counts for scores**, in today's writing too. It removed "roughly
+**Found (fixed in §1037): `ScoreGuard` takes counts for scores**, in today's writing too. It removed "roughly
 three to five laps" (3-5) and "a department of 12 to 15 full-time racing stewards" (12-15) from
 Formula 1, which left "They will work for F1 first" with nobody for "they", and took "The Celtics
 have not lost since Nov. 29" for a claim that they lost.
@@ -61470,3 +61470,45 @@ checked against their sources, which the log does not hold. Fixture 1 is the lin
 quotes; the whole Bengals script is not here.
 
 Tests: `tests/test_beat_rules_1036.py`.
+
+---
+
+## 1037. The score check held good sentences (2026-12-31)
+
+**Found** reading §1036's second comparison: Formula 1 promised shorter races and never said how much
+shorter, and said "They will work for F1 first" with nobody for "they". `ScoreGuard` had removed both
+sentences. The owner: "Fix the score checker".
+
+**How often.** Every sentence it removed in the 61 writing runs still on GitHub, 270 different ones, put
+through the check again as it stands. Most are what it is for: a score, a quarter or a lead nothing vouches
+for. Four kinds seen in the last runs are plain misreadings, and only those changed:
+
+| Read as | What was said |
+|---|---|
+| a 12-15 score | "a department of 12 to 15 full-time racing stewards", "20 to 30 employees", "three to five laps" |
+| the winner losing | "The Celtics have not lost since Nov. 29", "Boston has not lost since" |
+| a level game | "Zach Ertz is tied with Harold Carmichael at 589 catches" |
+| a cut that leaves a sentence | "the Bulls never led after the second quarter began", spoken as "never led began" |
+
+**Fixed** in `score_guard.py`:
+
+- `_counts_things`: a range is known by its shape, not by another noun in `_NOT_A_SCORE_AFTER`, which had
+  missed the next one each time (§933, §857). It rises, is joined by "to", and is followed by the plural it
+  counts. A result, lead or score word in its clause, a name right before it, a dash, or any doubt leaves it
+  a score. A range in a report no longer vouches for a score either.
+- `_only_denied`: "have not lost" is no loss, unless the sentence says a loss as well. "Not only lost" is one.
+- `_A_SHARED_RECORD`: tied at catches, sacks, titles and the like; never points, goals, runs or touchdowns.
+- A period that began or ended is not cut out of its sentence: the sentence goes, as for any other.
+
+**Measured.** Of the 270, the 8 misread as above now stand and the other 262 are decided as before, word for
+word. Every pair in those logs that is newly a range is one (20 of 20). Rising scores are held in 96 ways of
+saying them.
+
+**Left as they are:** what earlier sections decided to hold - a quarter, a lead or a record with no scoreboard
+(§936, §944) - though some read well ("Software still trails human drivers", "Now Purdy leads by a healthy
+margin", about the MVP race). "Cost them 3-5 places" said with a dash, and "it was 12 to 15 laps", are still
+taken for scores: a dash is how a record is written, and "it was 3 to 4" is a score.
+
+**Not verified:** no new episode was written with it.
+
+Tests: `tests/test_score_guard_1037.py`.

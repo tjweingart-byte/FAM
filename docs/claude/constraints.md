@@ -708,6 +708,8 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §1037):** a rising range joined by "to" and followed by what it counts ("12 to 15 full-time racing stewards") is not a score, known by its shape (`_counts_things`); any result, lead or score word in its clause, or any doubt, leaves it one. "Have not lost" is no loss; a shared record ("tied with Harold Carmichael at 589 catches") is not a level game; a period that began or ended is never cut out of its sentence.
+
 > **Current (PROBLEMS.md §996):** the day and the time a game started, in the scoreboard's own sentence, vouch for no score.
 
 > **Current (PROBLEMS.md §980):** "Trail" in the Portland Trail Blazers is a name, never who is ahead.
