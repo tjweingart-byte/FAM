@@ -35,6 +35,15 @@ def test_the_sizes_are_the_webs():
     assert "min(origin.width, 52)" in faces      # the story grows from the same circle
 
 
+def test_a_name_under_a_face_is_whole_at_larger_text():
+    """The room for it grew with nothing: "Your st..." at large text."""
+    faces = _swift("Views/Stories.swift")
+    assert "@ScaledMetric(relativeTo: .body) private var nameRoom: CGFloat = 64" in faces
+    assert ".frame(maxWidth: max(64, nameRoom))" in faces and faces.count(".frame(width: place)") == 2
+    assert "(place - 52) / 2 + 29.5" in faces    # the (+) stays on the face
+    assert "max-width:max(64px, 5.8em)" in WEB
+
+
 def test_all_holds_eight_with_no_hole():
     tiles = _body(GRID, "@ViewBuilder private var tiles: some View {")
     assert "playlists(shows == .mixes ? 8 : 4)" in tiles

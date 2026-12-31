@@ -1035,5 +1035,5 @@ and `limit` = Lines.
 | 61642 | 46 | 1043. DailyFAM's shortcut grid, playlists only: the landing page's Phase 2 (2026-12-31) |
 | 61688 | 60 | 1044. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31) |
 | 61748 | 41 | 1045. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31) |
-| 61789 | 52 | 1046. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31) |
-| 61841 | 26 | 1047. The landing page, closed out: the plan's Phase 6 (2026-12-31) |
+| 61789 | 58 | 1046. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31) |
+| 61847 | 26 | 1047. The landing page, closed out: the plan's Phase 6 (2026-12-31) |

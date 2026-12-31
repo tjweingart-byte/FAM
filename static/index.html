@@ -4757,7 +4757,8 @@
   /* 52 across, not 72 (§1042): the row was 98 of the first screen before any
      content began. The (+) comes down with it, and a name may run 6 past its
      face on each side, inside the 14 between two of them. */
-  .myfam-circle .yf-friend{ width:52px; gap:6px; }
+  /* The name's room grows with larger text, and the face's place with it. */
+  .myfam-circle .yf-friend{ font-size:11px; width:max(52px, 5.8em - 12px); gap:6px; }
   .myfam-circle .yf-ring{ width:52px; height:52px; padding:3px; border:none; background:transparent; }
   /* FAM's colorway, not Instagram's (the owner, after the packet): the gold
      of the wordmark, warming to bronze the way the brand's dusk does. */
@@ -4767,7 +4768,7 @@
     font-size:15px; overflow:hidden; }
   .myfam-circle .yf-ring.seen .av{ border-width:4.5px; }
   .myfam-circle .yf-ring .av .av-img{ width:100%; height:100%; object-fit:cover; display:block; }
-  .myfam-circle .yf-friend-name{ font-size:11px; width:max-content; max-width:64px; }
+  .myfam-circle .yf-friend-name{ font-size:inherit; width:max-content; max-width:max(64px, 5.8em); }
   .myfam-circle .yf-friend.invite .yf-ring{ border:1.5px dashed var(--text-faint); }
   .yf-add{ position:absolute; right:0; bottom:0; width:24px; height:24px; border-radius:50%;
     background:var(--text); color:var(--bg); border:3px solid var(--bg); box-sizing:content-box;

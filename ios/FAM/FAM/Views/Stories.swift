@@ -24,6 +24,10 @@ struct FacesRow: View {
     @State private var frames = FaceFrames()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("storiesSeen") private var seenJSON = "{}"
+    /// A name's room, which grows with the text (`large-text`).
+    @ScaledMetric(relativeTo: .body) private var nameRoom: CGFloat = 64
+    /// A face's place in the row: 52, wider only where its name needs it.
+    private var place: CGFloat { max(52, nameRoom - 12) }
 
     var body: some View {
         if let circle = model.circle?.current(), !(circle.circle.isEmpty && circle.me == nil) {
@@ -62,7 +66,7 @@ struct FacesRow: View {
                                     .stroke(FAMColor.textFaint, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                             faceName("Invite", FAMColor.textMuted)
                         }
-                        .frame(width: 52)
+                        .frame(width: place)
                     }
                     .buttonStyle(.press)
                     .accessibilityLabel("Invite a friend")
@@ -132,7 +136,7 @@ struct FacesRow: View {
                     .contentShape(Circle())
                 }
                 .buttonStyle(.press)
-                .offset(x: 29.5, y: 29.5)
+                .offset(x: (place - 52) / 2 + 29.5, y: 29.5)
                 .accessibilityLabel("Add to your story")
             }
     }
@@ -182,17 +186,17 @@ struct FacesRow: View {
             .frame(width: 52, height: 52)
             faceName(label, FAMColor.text)
         }
-        .frame(width: 52)
+        .frame(width: place)
     }
 
     /// A name may run 6 past its face on each side, inside the 14 between
-    /// two of them (`max-width:64px`).
+    /// two of them (`max-width:max(64px, 5.8em)`).
     private func faceName(_ words: String, _ color: Color) -> some View {
         Text(words)
             .font(FAMFont.body(11))
             .foregroundStyle(color)
             .lineLimit(1)
-            .frame(maxWidth: 64)
+            .frame(maxWidth: max(64, nameRoom))
             .padding(.horizontal, -6)
     }
 

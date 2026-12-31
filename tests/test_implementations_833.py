@@ -62,7 +62,7 @@ def test_dailyfam_spacing_and_faces_are_the_landing_plans():
     for rule in ("#screen-myfam .feed-section{ margin:0; }",
                  "#screen-myfam .feed-title{ margin:20px 0 10px; font-size:17px; }",
                  "#screen-myfam .feed-playall{ margin-bottom:10px; }",
-                 ".myfam-circle .yf-friend{ width:52px;",
+                 ".myfam-circle .yf-friend{ font-size:11px; width:max(52px, 5.8em - 12px);",
                  ".myfam-circle .yf-ring{ width:52px; height:52px;"):
         assert rule in HTML, rule
 

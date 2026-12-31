@@ -61816,7 +61816,13 @@ heading 470, the rail's heading 571, its first card 626 (657 before).
 
 **Photographed on a simulator** by a new job (`ios-home.yml`, `Demo/HomeUITests.swift`): the app as it
 ships against a zero-spend server on the same machine. It presses the chips, a category and back, the
-friends' list and the edge swipe back, the bar (the keyboard comes up) and the mic. @@SIM@@
+friends' list and the edge swipe back, the bar (the keyboard comes up) and the mic. **It passed**,
+and every part it measures stands where the web's does, 60 lower for the phone's status bar: tiles 179 x
+46, Play all 95 x 25. The run before it showed a category followed in Explore starred on coming back.
+
+Its picture at large text showed the names under the faces cut ("Your st...", "Christ..."): their room
+was 64 at every size, 72 before the faces shrank. It grows with the text now, on both. The mic's picture
+has iOS's own question over it, so nothing was heard there.
 
 **Not verified:** a real phone; real speech; real lists behind the tiles; the strip on the simulator,
 whose server has no scores or prices.
