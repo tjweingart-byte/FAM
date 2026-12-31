@@ -82,6 +82,8 @@ def test_the_five_proposals_draw_on_the_real_page(data, tmp_path):
     answers = {"/api/admin/tracker": data["tracker"], "/api/admin/agents": data["agents"],
                "/api/admin/fixes": data["fixes"], "/api/admin/incidents": data["incidents"],
                "/api/admin/schema": {"stores": []}}
+    data["tracker"]["gpu_busy"].update(own_voice=False, taps=[
+        {"surface": "myfam", "taps": 3, "kept": 2, "script": 1, "written": 0, "kept_share": 0.667}])
     errors = []
     with playwright.sync_playwright() as pw:
         try:
@@ -125,6 +127,10 @@ def test_the_five_proposals_draw_on_the_real_page(data, tmp_path):
         assert "85% of this day's 100" in page.inner_text("#providers")
         usage = page.inner_text("#usageMonitors")
         assert "fam-db storage" in usage and "grow the disk" in usage
+        # RunPod is off the page (§1035): the taps are drawn, a GPU's hours are not.
+        voiced = page.inner_text("#gpuCard")
+        assert "How each tap was voiced" in voiced and "myfam" in voiced
+        assert "Always-on workers" not in voiced and "RunPod" not in page.content()
         # (3) Claude's spend by what spent it, searches apart.
         spend = page.inner_text("#claudeSpend")
         assert "edition:trending" in spend and "$0.60" in spend
