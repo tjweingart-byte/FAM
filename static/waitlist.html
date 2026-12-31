@@ -345,10 +345,10 @@
   .av img{ width:100%; height:100%; object-fit:cover; }
   .fam-person:nth-child(4n+1) .av{ background:#F2D2B6; color:#3A2A22; }
   .fam-person:nth-child(4n+3) .av{ background:#8FAE9A; color:#1E1B27; }
-  /* A friend who came by an invitation made for them (§1016): beside their
+  /* A friend who came by an invitation made for them (§1017): beside their
      name in Your FAM the small envelope opens, once, and falls away from
      their face. The object is the invite page's, in its units (280 by 190,
-     with room above for the card). `tests/test_invite_payoff_1016.py` keeps
+     with room above for the card). `tests/test_invite_payoff_1017.py` keeps
      this the same in static/index.html and static/waitlist.html. */
   .env-mini{ position:absolute; pointer-events:none; animation:em-go 300ms ease-in both;
     animation-delay:calc(1700ms + var(--i, 0) * 250ms); }
@@ -2266,7 +2266,7 @@
     return (w[0] || "·").slice(0, 2).toUpperCase();
   }
 
-  // The small envelope (§1016), the same in static/index.html and
+  // The small envelope (§1017), the same in static/index.html and
   // static/waitlist.html.
   function envelopeMini(){
     var g = function(x, w, box, paths){

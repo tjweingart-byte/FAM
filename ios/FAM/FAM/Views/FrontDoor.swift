@@ -568,14 +568,14 @@ struct WaitlistStatusPage: View {
     @State private var confirmDelete = false
     @State private var confirmSignOut = false
     @State private var share: [Any]?
-    /// "Who's it for?" (§1015).
+    /// "Who's it for?" (§1016).
     @State private var inviting = false
     /// "Have a FAM Ambassador code?" (§649): the code, its refusal, and
     /// whether it is being sent.
     @State private var ambassadorCode = ""
     @State private var ambassadorProblem = ""
     @State private var ambassadorSending = false
-    /// The arrivals already said at the top (§1016).
+    /// The arrivals already said at the top (§1017).
     @State private var told: Set<String> = []
 
     var body: some View {
@@ -832,7 +832,7 @@ struct WaitlistStatusPage: View {
             page = try await model.api.waitlistMe()
             problem = ""
             // Your FAM is further down, so who came is said at the top too,
-            // once (§1016); their envelope opens when it is scrolled to.
+            // once (§1017); their envelope opens when it is scrolled to.
             if let came = page?.fam?.compactMap(\.invitation).first(where: { !told.contains($0.token) }) {
                 told.insert(came.token)
                 model.nowPlaying.say(came.line)
@@ -1189,7 +1189,7 @@ struct WaitlistFamSection: View {
             if searching { searchField.padding(.top, 12) }
             if searching && !searched.isEmpty { results.padding(.top, 10) }
             faces.padding(.top, 14)
-            // Who came by an invitation made for them (§1016).
+            // Who came by an invitation made for them (§1017).
             ForEach((page.fam ?? []).compactMap(\.invitation), id: \.token) { came in
                 Text(came.line)
                     .font(FAMFont.body(12.5))

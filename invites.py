@@ -291,11 +291,11 @@ NAME_LENGTH = 20
 #: What happens to a named invite, in order. `share_opened` and `shared` are
 #: the sender's (the share sheet came up; the phone said it went); the rest
 #: come from the page and the join, and `seen` is the sender's again: the
-#: envelope opened beside their friend's name in Your FAM, once (§1016).
+#: envelope opened beside their friend's name in Your FAM, once (§1017).
 NAMED_STEPS = ("share_opened", "shared", "opened", "forwarded", "joined", "seen")
 #: How long a token is: 16 random bytes, which nobody guesses.
 TOKEN_LENGTH = 22
-#: The invite as somebody types it into the app after installing it (§1016):
+#: The invite as somebody types it into the app after installing it (§1017):
 #: the App Store hands nothing on, so the card carries this. Shorter than a
 #: member's own code (`waitlist.CODE_LENGTH`), so neither is ever the other.
 SHORT_CODE_LENGTH = 6
@@ -379,7 +379,7 @@ class NamedInvites:
                        joined_user     TEXT NOT NULL DEFAULT ''
                    )"""
             )
-            # §1016: added after the table shipped, so a file is widened.
+            # §1017: added after the table shipped, so a file is widened.
             for column in ("seen_at REAL NOT NULL DEFAULT 0",
                            "code TEXT NOT NULL DEFAULT ''"):
                 try:

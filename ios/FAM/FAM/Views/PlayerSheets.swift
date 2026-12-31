@@ -1313,7 +1313,7 @@ struct ShareSubject: Identifiable {
 
 struct ActivityView: UIViewControllerRepresentable {
     let items: [Any]
-    /// Whether it was sent, where the caller asks (an invite, §1015).
+    /// Whether it was sent, where the caller asks (an invite, §1016).
     var finished: ((Bool) -> Void)? = nil
     let done: () -> Void
 

@@ -1072,10 +1072,10 @@
   .ff-invite{ margin-top:22px; }
   .ff-again{ display:block; margin:6px auto 0; }
   .fr-from{ font-size:11px; color:var(--text-muted); margin-top:3px; }
-  /* A friend who came by an invitation made for them (§1016): beside their
+  /* A friend who came by an invitation made for them (§1017): beside their
      name in Your FAM the small envelope opens, once, and falls away from
      their face. The object is the invite page's, in its units (280 by 190,
-     with room above for the card). `tests/test_invite_payoff_1016.py` keeps
+     with room above for the card). `tests/test_invite_payoff_1017.py` keeps
      this the same in static/index.html and static/waitlist.html. */
   .env-mini{ position:absolute; pointer-events:none; animation:em-go 300ms ease-in both;
     animation-delay:calc(1700ms + var(--i, 0) * 250ms); }
@@ -34172,7 +34172,7 @@ window.FamAudio = (function () {
     followerJoined = false;
     document.getElementById("nfBack").textContent = "Confirm";
     // A follow is a friend request (§747); one followed back is an answer.
-    // By an invitation made for them it is neither: they came (§1016).
+    // By an invitation made for them it is neither: they came (§1017).
     document.getElementById("nfName").innerHTML = person.invitation ? escapeHtml(person.invitation.line)
       : "<b>" + escapeHtml(person.name || ("@" + (person.handle || "someone")))
       + (person.follows_back ? "</b> accepted your friend request" : "</b> sent you a friend request");
@@ -34271,7 +34271,7 @@ window.FamAudio = (function () {
     }).catch(function(e){ Motion.follow(who.user_id, false); toast(e.message); });
   }
 
-  // The small envelope (§1016), the same in static/index.html and
+  // The small envelope (§1017), the same in static/index.html and
   // static/waitlist.html.
   function envelopeMini(){
     var g = function(x, w, box, paths){

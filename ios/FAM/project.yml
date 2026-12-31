@@ -128,7 +128,7 @@ targets:
           - Geist-Bold.ttf
           - GeistMono-Regular.ttf
           - GeistMono-Bold.ttf
-          # The invitation's handwriting (`SealedEnvelope`, §1015).
+          # The invitation's handwriting (`SealedEnvelope`, §1016).
           - Caveat-SemiBold.ttf
     settings:
       base:

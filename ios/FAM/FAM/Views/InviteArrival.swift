@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - A friend who came by an invitation (§1016)
+// MARK: - A friend who came by an invitation (§1017)
 //
 // sealed-invitation-plan.md 7.6: beside their name in Your FAM the small
 // envelope opens, once, and falls away from their face. It is the sender's

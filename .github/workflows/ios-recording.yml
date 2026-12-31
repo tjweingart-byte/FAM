@@ -1,11 +1,11 @@
 name: iOS recording
 
-# Sending an invite, driven and filmed on an iPhone simulator (§1015): the
+# Sending an invite, driven and filmed on an iPhone simulator (§1016): the
 # app's own `InviteSender` on a bare page (ios/FAM/Demo), with a server that
 # answers after 300 ms. It shows what the Swift draws, which no other check
 # here can. A simulator is not a phone: it has no haptics and its frame rate
 # is the runner's, not an iPhone's. The second job films the whole
-# invitation on two simulators (§1016): the app itself, and Safari.
+# invitation on two simulators (§1017): the app itself, and Safari.
 on:
   push:
     branches: ["claude/**"]

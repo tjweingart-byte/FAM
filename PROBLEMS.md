@@ -24085,7 +24085,7 @@ View more, and the mix row's play button (`playPersonMix`) - a friend's mix
 opens, and its own page plays it as a queue. The CSS only those rows used
 went with them.
 
-Tests: `tests/test_friend_profile_345.py`; `test_implementations_1016` and
+Tests: `tests/test_friend_profile_345.py`; `test_implementations_1017` and
 `_134` follow the rows' removal; the smoke run checks the hero, the three
 numbers and the grid on a friend's page, and the (+) on a mix tile.
 
@@ -32218,7 +32218,7 @@ on another facet's branch is another sense of the word. The uncategorised
 case is unchanged - it is a vocabulary problem (an everyday word grown as
 a node), not a ranking one, and is left open: `lead`, like the team names
 in `LEFT_TO_GROW`, should probably not match as a bare word.
-`tests/test_implementations_1015.py::test_a_word_on_another_facet_never_outranks_the_category`.
+`tests/test_implementations_1016.py::test_a_word_on_another_facet_never_outranks_the_category`.
 
 ## 511. "lead" is never a category on its own (2026-11-09)
 
@@ -60485,7 +60485,7 @@ suit, since each of the four reads every kind.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
 
-## 1014. The sealed invitation, phase 2: the envelope opens (2026-12-31)
+## 1015. The sealed invitation, phase 2: the envelope opens (2026-12-31)
 
 The owner's plan, section 6.1, on phase 1's page: the envelope arrives, the seal is
 pressed and bursts, the flap opens, the card slides out and comes forward, the envelope
@@ -60515,7 +60515,7 @@ frame. The rule is `sealed-invite`; what differs from the plan is its section 12
 - Three phase 1 tests looked for "TJ" anywhere in a page, and the handwriting's encoded
   letters hold every pair sooner or later.
 
-**Checked:** `tests/test_invite_opening_1014.py`; `tools/smoke_invite.py` holds the
+**Checked:** `tests/test_invite_opening_1015.py`; `tools/smoke_invite.py` holds the
 opening still and checks each start and length against the plan's table, that nothing
 but position, scale, rotation and opacity moves, that the card starts inside its
 envelope and lands exactly on the finished one, and motion switched off. Measured at
@@ -60523,7 +60523,7 @@ real speed in Chromium with the processor slowed 4 times: 60 frames a second.
 
 **Not verified:** any real phone, and Safari at all: only Chromium runs here.
 
-## 1015. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31)
+## 1016. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31)
 
 The owner's plan, sections 4.1 and 6.2, in the app. "Who's it for?" takes a first name;
 the envelope takes its card, closes, is sealed and flies off, 1.1 seconds, and the
@@ -60534,7 +60534,7 @@ from the plan is its section 12.10.
 milliseconds since the name was confirmed, so a single linear animation drives every
 part and any moment can be drawn still. `InviteSender` asks for the link as the envelope
 rises; the sealed envelope waits for it, and a refusal returns to the question with the
-name still typed. `tests/test_invite_sender_1015.py` holds papers, wax, sizes and times
+name still typed. `tests/test_invite_sender_1016.py` holds papers, wax, sizes and times
 to the picture's and the page's.
 
 **Filmed, because nothing here can compile Swift or see it.**
@@ -60546,7 +60546,7 @@ at the edge of its own box, and the handwriting leans out of it, so the envelope
 **Not verified:** a real phone, the tap of the seal (a simulator has no haptics), and
 Messages itself.
 
-## 1016. The sealed invitation, phase 4: the sender hears who came (2026-12-31)
+## 1017. The sealed invitation, phase 4: the sender hears who came (2026-12-31)
 
 The owner's plan, sections 7.6, 7.7 and 7.9. The rule is `sealed-invite`; what differs
 from the plan is its section 12.11.
@@ -60582,7 +60582,7 @@ at its first moment until a frame has been on the screen (`held`), the button's 
 The same film's claim answered "Load failed": an iPhone fails a post sent on a connection
 the server has just closed. It is sent once more, then said in plain words (`claim`).
 
-**Checked:** `tests/test_invite_payoff_1016.py`; `tools/smoke_invite.py`, both servers in
+**Checked:** `tests/test_invite_payoff_1017.py`; `tools/smoke_invite.py`, both servers in
 a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simulators.
 
 **Not verified:** two real phones; the custom product page, which a person makes in App

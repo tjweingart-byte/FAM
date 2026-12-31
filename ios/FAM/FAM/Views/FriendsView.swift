@@ -30,7 +30,7 @@ struct FriendsView: View {
     @State private var unflipping: Set<String> = []
     /// Your profile link, in the phone's share sheet.
     @State private var sharing: [Any]?
-    /// "Who's it for?" (§1015).
+    /// "Who's it for?" (§1016).
     @State private var inviting = false
     /// The tab asked for (`friendsTab`); `shownTab` is the one drawn.
     @State private var tab: FriendsTab = .friends
@@ -208,7 +208,7 @@ struct FriendsView: View {
                 }
             } else {
                 // Whoever came by an invitation leads (the server's order,
-                // §1016), so a row's place among them is its place here.
+                // §1017), so a row's place among them is its place here.
                 ForEach(Array(g.friends.enumerated()), id: \.element.id) { i, p in row(p, turn: i) }
                 if !incoming.isEmpty {
                     Button { tab = .requests } label: {
