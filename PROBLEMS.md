@@ -60646,7 +60646,7 @@ a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simula
 Store Connect. **Not built:** the push. No iPhone build can receive one yet, and the
 owner chose the app first (12.30).
 
-## 1019. Mistral refuses some lines, and the episode goes on without them (2026-12-31)
+## 1020. Mistral refuses some lines, and the episode goes on without them (2026-12-31)
 
 The 403 of §1014 came back on the live service, after two more tries, as soon as RunPod was
 switched off (§1015). /admin's row now said why: "Request blocked by guardrail policy".

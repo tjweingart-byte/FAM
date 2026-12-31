@@ -385,7 +385,7 @@
   been waiting; a wait you were warned about is a different experience from the
   same wait unexplained.
 <!-- rule:slurs-only -->
-> **Current (PROBLEMS.md §1019):** the owner, 31 December 2026: "leave out the
+> **Current (PROBLEMS.md §1020):** the owner, 31 December 2026: "leave out the
 > refused lines for now". Mistral's own filter will not read some factual lines
 > (slavery, genocide, self-harm). With no voice behind it, that one line is not
 > heard and the episode goes on; FAM removes nothing itself, the kept script and

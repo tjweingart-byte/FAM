@@ -1192,7 +1192,7 @@ class PodcastPipeline:
 
     async def _refused(self, chunk: AssembledChunk, spoken, exc: Exception,
                        pace: PaceController, stats: GenerationStats) -> AsyncIterator[bytes]:
-        """A chunk the voice's own service will not read (§1019): its sentences
+        """A chunk the voice's own service will not read (§1020): its sentences
         one at a time, as written, so only the one refused is left out."""
         if len(spoken) < 2:
             for sentence in spoken:

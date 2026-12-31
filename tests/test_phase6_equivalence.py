@@ -463,7 +463,7 @@ def test_both_architectures_are_reached_only_through_the_selector():
     # Each appears exactly once, inside its own speaker's loop. `_speak_item`
     # was the second site - the one item the old handover pulled by hand - and
     # it went with the handover (§108).
-    # And once more inside `_speak_chunk`'s own `_refused` (§1019), which gives
+    # And once more inside `_speak_chunk`'s own `_refused` (§1020), which gives
     # it back a refused chunk a sentence at a time: still Phase 6's own.
     refused = inspect.getsource(PodcastPipeline._refused)
     assert refused.count("self._speak_chunk(") == 1

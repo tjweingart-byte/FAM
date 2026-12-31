@@ -26,7 +26,7 @@ from script_generator import plan_episode
 from tests.test_mistral_voice_1009 import LINES, Fam, Writer, _spoken, run
 
 
-#: What Mistral's filter answers, as it did on 31 December 2026 (§1019).
+#: What Mistral's filter answers, as it did on 31 December 2026 (§1020).
 FILTERED = {"object": "error", "message": "Request blocked by guardrail policy",
             "type": "guardrail_violation", "code": "1920", "raw_status_code": 403,
             "guardrails": [{"moderation_llm_v2": {"action": "block", "categories": {
@@ -438,7 +438,7 @@ def test_one_refusal_does_not_stop_a_listener_with_nothing_behind(mistral, alone
     assert play(cache)[1].audio == "kept"
 
 
-# --- Mistral's filter (§1019) ----------------------------------------------------------
+# --- Mistral's filter (§1020) ----------------------------------------------------------
 
 REFUSED = LINES[1]
 

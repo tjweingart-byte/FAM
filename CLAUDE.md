@@ -301,7 +301,7 @@ Audio and the opening
   on the speaking call; EI on every episode. Only work *before* the tap may be
   spent on latency. [nothing-before-material]
 - **No filler, ever, and no setting for it.** [no-filler]
-- **Slurs are the only words removed**, and lines Mistral refuses §1019 ("a slur", `content_filter.py`; names and messages too);
+- **Slurs are the only words removed**, and lines Mistral refuses §1020 ("a slur", `content_filter.py`; names and messages too);
   swearing stays and puts an E before the title. Whole words only;
   `DELIBERATELY_ABSENT` says why a word is not listed. [slurs-only]
 - **Situate, never orient**, in the first two sentences: who, what, when. [situate]

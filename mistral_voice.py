@@ -231,7 +231,7 @@ def _samples(answer: httpx.Response) -> bytes:
 
 def _refused_for(answer: httpx.Response) -> str:
     """What Mistral's own filter took these words for ("hate and discrimination"),
-    or "" when this is any other failure (§1019)."""
+    or "" when this is any other failure (§1020)."""
     try:
         said = answer.json()
         if said.get("type") != "guardrail_violation":
@@ -283,7 +283,7 @@ async def _ask(text: str, voice_id: str) -> bytes:
         if refused:
             said = f"its filter refused these words ({refused})"
         error = MistralError(f"Mistral answered {answer.status_code}: {said}")
-        # Its filter says the same about the same words every time (§1019).
+        # Its filter says the same about the same words every time (§1020).
         error.refused = refused
         error.again = not refused and (answer.status_code in (403, 429)
                                        or answer.status_code >= 500)
@@ -509,7 +509,7 @@ class ListenerVoice(TTSEngine):
                 why = str(exc)
                 if getattr(exc, "refused", "") and spare()[0] is None:
                     # Not Mistral failing: `pipeline._refused` leaves out the
-                    # line it will not read and the episode goes on (§1019).
+                    # line it will not read and the episode goes on (§1020).
                     raise
             except Exception as exc:  # noqa: BLE001 - never a silent episode
                 log.exception("Mistral failed")
@@ -555,7 +555,7 @@ class ListenerVoice(TTSEngine):
 
     @staticmethod
     def note_left_out() -> None:
-        """One line Mistral refused is not in what was heard (§1019)."""
+        """One line Mistral refused is not in what was heard (§1020)."""
         _SINCE["left_out"] += 1
 
     @staticmethod

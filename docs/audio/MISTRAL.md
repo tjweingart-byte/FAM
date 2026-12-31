@@ -32,7 +32,7 @@ was made meanwhile still plays.
 
 From step 2 there is no backup: when Mistral fails, an episode stops and says so.
 
-## What Mistral will not read (§1019)
+## What Mistral will not read (§1020)
 
 Mistral checks all the text it is sent and answers 403, "Request blocked by guardrail
 policy", for what its filter takes to be hate, sexual content, self-harm or

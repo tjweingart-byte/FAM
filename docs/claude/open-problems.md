@@ -30,7 +30,7 @@
 > voice is going** (§1015, the owner: "I am going to remove chatterbox now"):
 > `VOICE_BACKEND=none` is no voice of FAM's own, so nothing asks RunPod and
 > Mistral has no spare. Chatterbox's code stays, unused, as the way back.
-> A line Mistral's filter refuses is left out and the episode goes on (§1019).
+> A line Mistral's filter refuses is left out and the episode goes on (§1020).
 >
 > **Current (PROBLEMS.md §1009):** the owner, 31 December 2026: "we want to go
 > with mistral", and then "Swap Fish for Mistral" in what was built switched
