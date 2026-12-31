@@ -1324,7 +1324,22 @@ struct HomePlaylists: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 11)
                     .padding(.top, 9)
+                    .padding(.bottom, mix.items.isEmpty ? 11 : 3)
+                // Today's date (§1019, `.hm-date`): every playlist is made
+                // new each day; one with no topics has nothing of today's.
+                // Read each minute, and at once on coming back to the app,
+                // so it turns over at this phone's midnight.
+                if !mix.items.isEmpty {
+                    TimelineView(.everyMinute) { now in
+                        Text(HomePlaylists.todayWords(now.date))
+                            .font(FAMFont.body(11))
+                            .foregroundStyle(FAMColor.textMuted)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 11)
                     .padding(.bottom, 11)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(FAMColor.surface)
@@ -1333,8 +1348,17 @@ struct HomePlaylists: View {
             .contentShape(shape)
         }
         .buttonStyle(.press)
-        .accessibilityLabel(mix.name)
+        .accessibilityLabel(mix.items.isEmpty ? mix.name : mix.name + ", " + Self.todayWords(Date()))
         .accessibilityHint("Opens the playlist")
+    }
+
+    /// "Tuesday December 29" on this phone's clock (`todayWords`): no comma,
+    /// year or ordinal; the month and the day never part.
+    static func todayWords(_ date: Date) -> String {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "EEEE MMMM'\u{00A0}'d"
+        return format.string(from: date)
     }
 
     /// `.hm-tile.make`: dashed, as myFAM's "New playlist" is.

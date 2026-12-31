@@ -477,6 +477,20 @@ def main() -> int:
                          wide: document.documentElement.scrollWidth > innerWidth }; }""")
             assert box["square"] and not box["small"] and box["lines"] == 2, box
             assert box["all"] >= 44 and not box["wide"], box
+            # Today's date (§1019) on a playlist that has topics, none on an
+            # empty one; the longest day of the year is never cut.
+            assert not page.query_selector("#homeMixes .hm-date"), "an empty playlist says a date"
+            said = page.evaluate("""() => { var d = new Date();
+                mixes.forEach(function(m){ m.items = [{ id: 'a', title: 'A' }]; });
+                paintHomeMixes();
+                var all = Array.from(document.querySelectorAll('#homeMixes .hm-date'));
+                var words = all.map(x => x.textContent.replace(/\u00a0/g, ' '));
+                var want = ['weekday', 'month', 'day'].map(k => d.toLocaleDateString('en-US',
+                    { [k]: k === 'day' ? 'numeric' : 'long' })).join(' ');
+                all.forEach(function(x){ x.textContent = todayWords(new Date(2026, 8, 30, 12)); });
+                return { words: words, want: want, cut: all.some(x => x.scrollWidth > x.clientWidth) }; }""")
+            assert said["words"] == [said["want"]] * 4 and not said["cut"], said
+            page.evaluate("mixes.forEach(function(m){ m.items = []; }); paintHomeMixes()")
             page.evaluate("mixes = mixes.filter(m => m.top === 1 || m.top === 2); paintHomeMixes()")
             words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
             assert len(words) == 3 and words[2] == "Create playlist", words

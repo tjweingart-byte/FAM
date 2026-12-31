@@ -502,6 +502,7 @@
    it for a demo - the same bargain Explore already makes.
 
 <!-- rule:home-playlists -->
+> **Current (PROBLEMS.md §1019, the owner's December packet: "Add today's date to these"):** a tile with topics says today under its name, "Tuesday December 29", by the device's clock; it turns at midnight and on coming back. An empty playlist says none, and See all playlists does not show it.
 - **Your playlists lead DailyFAM** *(PROBLEMS.md §998, the owner's screen reorganization, answers of
   2026-12-24.)* Under the friends' stories and above every rail, both clients
   show four of the listener's playlists, two by two: the picture the playlist

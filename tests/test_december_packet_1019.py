@@ -113,3 +113,48 @@ def test_a_written_tile_keeps_its_games_logos():
 ])
 def test_a_schools_nickname_is_not_a_pro_team(text, category, expected):
     assert [team[0][1] for team in TL.subjects(text, category)] == expected
+
+
+# ---- 2. today's date on the playlists' tiles ----
+
+def _node(script, tz="America/Los_Angeles"):
+    if not shutil.which("node"):
+        pytest.skip("node is not installed")
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True,
+                         env={"TZ": tz, "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/node22/bin:"
+                              + str(pathlib.Path(shutil.which("node")).parent)})
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_the_date_is_this_devices_day_in_the_owners_words():
+    # 05:00 UTC on the 30th is 9 p.m. on the 29th in San Diego; three hours
+    # and a second later it is the 30th there.
+    at = ["2026-12-30T05:00:00Z", "2026-12-30T08:00:01Z", "2026-09-30T19:00:00Z"]
+    said = _node(_fn("todayWords") + "console.log(JSON.stringify(" + json.dumps(at)
+                 + ".map(function(t){ return todayWords(new Date(t)); })))")
+    assert [s.replace("\u00a0", " ") for s in said] == [
+        "Tuesday December 29", "Wednesday December 30", "Wednesday September 30"]
+    assert all(s.count("\u00a0") == 1 for s in said), "the month and the day can part"
+
+
+def test_the_tiles_are_drawn_again_when_the_day_turns():
+    said = _node("""
+      var RealDate = Date, now = Date.parse("2026-12-30T07:59:50Z"), waits = [], paints = 0;
+      global.Date = class extends RealDate { constructor(...a){ a.length ? super(...a) : super(now); } };
+      global.setTimeout = function(f, ms){ waits.push([f, ms]); };
+      function paintHomeMixes(){ paints++; }
+      """ + _fn("homeMixesAtMidnight") + """
+      homeMixesAtMidnight();
+      var first = waits[0][1]; now += first; waits[0][0]();
+      console.log(JSON.stringify({ first: first, paints: paints, next: waits[1][1] }));""")
+    assert said["first"] == 11000 and said["paints"] == 1
+    assert 23.9 * 3600e3 < said["next"] <= 24 * 3600e3
+    assert 'if(!document.hidden) paintHomeMixes();' in INDEX
+
+
+def test_a_playlist_with_no_topics_says_no_date():
+    assert "(m.items || []).length ? '<span class=\"hm-date\">'" in _fn("homeMixTileHTML")
+    daily = (IOS / "Views" / "DailyView.swift").read_text(encoding="utf-8")
+    assert "if !mix.items.isEmpty {\n                    TimelineView(.everyMinute)" in daily
+    assert "\"EEEE MMMM'\\u{00A0}'d\"" in daily

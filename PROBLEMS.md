@@ -60662,3 +60662,14 @@ its own. A written tile keeps its game's logos. Pro games are read exactly as be
 **Measured** with a real refresh from TheSportsDB into a scratch store: football 265 of 265
 teams, NFL 32 of 32, men's basketball 357 of 365. A logo shows only once a person has
 approved it on /admin/episode-logos, for college as for pro.
+
+**2. Today's date on Your playlists' tiles.** "Tuesday December 29" under the name, from
+the device's own clock and time zone (`todayWords`, `HomePlaylists.todayWords`), drawn
+again at midnight and on coming back to the app. Every playlist with topics says it,
+because each is made new every day; an empty one does not. On a 320 px screen "Wednesday
+September 30" breaks after the weekday, never inside "September 30". The page behind See
+all playlists is another component and does not change.
+
+**Not done:** the date after "TODAY'S EDITION:" on FAM of the Day's cover. Those words are
+nowhere in the code: they are painted into the uploaded cover, which this session could not
+see, so there is no position to put the date at. Its date is under its name like the rest.
