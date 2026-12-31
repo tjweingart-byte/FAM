@@ -812,8 +812,8 @@ class PodcastPipeline:
         """How a listener's tap was voiced, by surface (§783): `kept` audio
         (no GPU), a ready `script` voiced on the GPU while they waited, or
         `written` and voiced. Never for voicing ahead, which nobody tapped."""
-        if self.ahead:
-            return
+        if self.ahead or getattr(self.engine, "hosted", False):
+            return  # nobody tapped, or no GPU of ours voiced it (§1008)
         import gpu_busy
 
         gpu_busy.tap(self.origin or "tap", how)
@@ -962,7 +962,9 @@ class PodcastPipeline:
                 if thoughts is not None:
                     # Packet 2 (§975): the size is chosen when the voice is
                     # free, not when the sentence arrives.
-                    thinker = ThoughtAssembler(first_alone=first_alone)
+                    piece = getattr(self.engine, "piece", None)
+                    thinker = ThoughtAssembler(first_alone=first_alone,
+                                               **({"piece": piece} if piece else {}))
                     # A writer that breaks off: what it wrote is still said,
                     # as chunks already queued always were, then it fails.
                     broke: Optional[Exception] = None
@@ -1139,7 +1141,7 @@ class PodcastPipeline:
         # (`spoken_text`) and hard names respelled (`pronunciation`, §165);
         # the captions and the cache keep the digits and the real spelling.
         self._may_voice()
-        voiced = _note_voice_residue(speakable(respell(fit.text)), stats)
+        voiced = _note_voice_residue(speakable(self._respelled(fit.text)), stats)
         pcm, matched = await self._matched(voiced, fit.text, wpm, stats, pace)
         synth_seconds = time.perf_counter() - started
         tts_done = stats.marks.mark("first_tts_complete")
@@ -1285,6 +1287,15 @@ class PodcastPipeline:
         finally:
             voice_schedule.CURRENT.reset(token)
             stats.voice_wait += turn.waited
+            # A voice paid for by the word (§1008), in this episode's row.
+            owed = getattr(self.engine, "take_cost", None)
+            if owed is not None:
+                stats.usage.add_voice(owed())
+
+    def _respelled(self, text: str) -> str:
+        """Hard names as Chatterbox needs them written. A voice that says them
+        itself (`respells = False`, §1008) is given the real spelling."""
+        return respell(text) if getattr(self.engine, "respells", True) else text
 
     def _episode_seed(self, stats: "GenerationStats") -> int | None:
         """The one seed every take of this episode is read from (§978), or
@@ -1506,7 +1517,7 @@ class PodcastPipeline:
         """The chunk at the episode's own pace (`pace_level`): only for an
         engine with no rate control (Chatterbox), and before anything is
         measured from it, so the captions and the budget see what is heard."""
-        if not getattr(self.engine, "levels_pace", False):
+        if not getattr(self.engine, "levels_pace", False) or getattr(self.engine, "own_pace", False):
             return pcm
         if stats.pace_leveller is None:
             import pace_level
@@ -1594,7 +1605,7 @@ class PodcastPipeline:
         stats.take_synthesis_mark(stats.marks)
         started = time.perf_counter()
         self._may_voice()
-        voiced = _note_voice_residue(speakable(respell(sentence)), stats)
+        voiced = _note_voice_residue(speakable(self._respelled(sentence)), stats)
         pcm, matched = await self._matched(voiced, sentence, wpm, stats, pace)
         synth_seconds = time.perf_counter() - started
         tts_done = stats.marks.mark("first_tts_complete")

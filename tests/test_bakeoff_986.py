@@ -31,8 +31,11 @@ def _app_files():
 
 
 def test_nothing_the_app_runs_imports_it_or_names_a_hosted_voice():
-    hosts = [c.host for c in V.HOSTED.values()]
+    """`fish_voice.py` alone may (§1008): admins only, off by default, and
+    `tests/test_fish_voice_1008.py` holds it to that."""
     for path in _app_files():
+        hosts = [c.host for c in V.HOSTED.values()
+                 if not (path.name == "fish_voice.py" and c.host == V.Fish.host)]
         text = path.read_text(encoding="utf-8")
         for node in ast.walk(ast.parse(text)):
             names = ([a.name for a in node.names] if isinstance(node, ast.Import) else

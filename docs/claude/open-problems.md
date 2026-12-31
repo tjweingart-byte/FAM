@@ -10,6 +10,17 @@
 ## Open problems, in the order they hurt
 
 <!-- rule:op-voice -->
+> **Current (PROBLEMS.md §1008):** the owner, 31 December 2026: "Build Fish into
+> FAM, switched off". `fish_voice.py`, and nothing else in the app, may ask
+> Fish Audio: off unless `FISH_VOICE=1`, and then only for the plays of an admin
+> who chose it on /admin/voices. Nothing it says is kept or served to anybody
+> else, private searches and attachments never go to it, a day's dollars are
+> capped, and FAM's own voice reads on when it fails. **There is no setting that
+> gives it to listeners**: that is still a decision nobody has made, and it
+> waits for Fish's written terms, the rights to its voices and a listening test.
+> FAM's own recordings are never sent to a service to be copied. This narrows
+> §986 and §997 below by that one file.
+>
 > **Current (PROBLEMS.md §979):** 0.7 / 0.35 was measured against four other
 > settings with takes a thought long: none steadier or livelier. It stays until
 > the owner picks another by ear on /admin.

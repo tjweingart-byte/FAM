@@ -49,7 +49,7 @@ PROVIDERS = ("balldontlie", "parallel", "perplexity", "gdelt", "polymarket",
              "gnews", "tiingo", "thesportsdb",
              "wikidata", "wikipedia", "wikimedia_enterprise",
              "nws", "open_meteo", "local_feeds",
-             "reddit", "x", "anthropic", "gemini", "r2")
+             "reddit", "x", "anthropic", "gemini", "fish", "r2")
 
 LABELS = {
     "balldontlie": "BALLDONTLIE",
@@ -78,6 +78,8 @@ LABELS = {
     "anthropic": "Claude (Anthropic)",
     # §480: the tile pictures' image model (`thumbnails._google_post`).
     "gemini": "Google image model",
+    # §1008: a hosted voice, for admins trying it (`fish_voice`).
+    "fish": "Fish Audio (voice trial)",
     # §480: the audio and picture bucket (`audio_store.R2AudioStore`), by
     # Cloudflare's operation class.
     "r2": "Cloudflare R2",
@@ -133,6 +135,11 @@ def _plans() -> dict:
         "thesportsdb": (
             "premium: 100 requests/min; FAM asks ~12 lists a week plus new badges",
             "no higher plan needed"),
+        # §1008: admins only, and only with FISH_VOICE=1.
+        "fish": (
+            f"pay-as-you-go, $15 per million bytes; FAM stops at "
+            f"${settings.fish_daily_dollars:g} a day; 5 requests at once",
+            "a monthly plan raises how many at once (docs.fish.audio)"),
         # §278: the reference look. Keyless routes are free; Wikimedia asks
         # identified clients to stay near 200 requests a minute.
         "wikidata": (

@@ -381,6 +381,12 @@ services:
       # scrubs it.
       - key: SPORTSDB_API_KEY
         sync: false
+      # Fish Audio's key (§1008), for an admin trying its voice on their own
+      # plays; FISH_VOICE=1 switches that on. Never on staging, which scrubs it.
+      - key: FISH_API_KEY
+        sync: false
+      - key: FISH_VOICE
+        sync: false
       # Weather and place names outside what NWS covers (§194): Open-Meteo's
       # API Standard plan, $29/month to 1M calls. NWS needs no key. Never on
       # staging, which scrubs it.

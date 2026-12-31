@@ -998,3 +998,4 @@ and `limit` = Lines.
 | 59923 | 76 | 1005. A scrap of JSON was spoken: "This de{"angle." (2026-12-30) |
 | 59999 | 64 | 1006. The ad agent, phase 1: which clips an ad could open on (2026-12-30) |
 | 60063 | 35 | 1007. The voices worth adopting, looked at one by one (2026-12-30) |
+| 60098 | 54 | 1008. Fish can read an admin's own episodes, switched off (2026-12-31) |

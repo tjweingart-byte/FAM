@@ -60094,3 +60094,57 @@ expressive, Mistral slurred one ending of six; Fish none.
 **Not verified:** how any of it sounds beside FAM's voice; any provider's terms where
 only an extract could be read; whether the five cloned voices may be given to anybody
 else (D2); Qwen on political news; Ming or VoxCPM2 on a card.
+
+## 1008. Fish can read an admin's own episodes, switched off (2026-12-31)
+
+The owner, after the look at each voice (§1007): "Build Fish into FAM, switched off".
+
+**What it does.** With `FISH_VOICE=1` and `FISH_API_KEY` set, /admin/voices has a
+choice: FAM's own voice, Rhona or Gareth (Fish Audio S3 Pro). Whoever chooses has the
+episodes they play read by it, on the web and the phone, with no change to either app:
+`/api/audio` asks whether the *session* is an admin's and what that account chose. A
+`voice=` in a request cannot reach it. Off, which is how it ships, nothing asks Fish.
+
+**There is deliberately no setting for listeners.** Fish's written terms, the rights to
+the two voices and a test with real listeners are all owed first.
+
+**What keeps it apart from everybody else's episodes** (`fish_voice.py`):
+
+- `keeps_audio` is False. Its audio is never stored or replayed to anybody, and it
+  never becomes the voice an episode is remembered in. The script is kept as usual.
+- Private searches, attachments, review plays and demo accounts are never sent to it.
+- `instead` is the engine the episode would have had. When Fish refuses, times out or
+  passes `FISH_DAILY_DOLLARS`, that voice reads the rest and /admin says why. The rest,
+  not the one piece: two voices taking turns is worse than one change.
+- The day's dollars are taken before a piece is sent and read back after a restart.
+- `spend_guard` removes the key and holds the switch off on staging.
+
+**How it is read.** FAM's joins and finish, as on the recordings; not FAM's pace
+levelling, since Fish keeps its own. A whole paragraph at a time (900 characters, not
+350): it carries its tone across one. No respellings: they are written for Chatterbox.
+Square and angle brackets are taken out, because Fish reads them as directions.
+
+**Cost** goes in the episode's row as its own line (`voice_usd`) with no GPU time beside
+it, and in the day's spend. The Google Sheet's Daily Spend tab does not have the line.
+
+**Measured** through the pipeline with the real service, "Why the sky is blue", both
+voices at once (2.4 cents in all):
+
+| | Rhona | Gareth |
+|---|---|---|
+| First sound (0.4 s of it the stand-in writer) | 1.3 s | 1.3 s |
+| Length of the 152 words | 57 s | 60 s |
+| Least audio in hand | 1.7 s | 1.8 s |
+| Cost | 1.2 cents | 1.2 cents |
+
+Nobody waited for a next piece, and nothing was cut at the length.
+
+**Known.** An episode a device already keeps plays from the device, in the voice it was
+kept in. Two people hearing one episode at once in two voices share one caption track,
+as with FAM's own voices today, so an admin's play can shift another's captions.
+
+**Not verified.** On the live service: the key is not there yet. How it sounds over many
+real episodes, which is what this is for.
+
+Tests: `tests/test_fish_voice_1008.py` (a stand-in for Fish, no key). The page was
+driven in Chromium at 390 px: off, on, chosen, refused.

@@ -2832,6 +2832,14 @@ class Settings:
     seam_gap: float = field(default_factory=lambda: _env_float("SEAM_GAP", 0.30))
     seam_section_gap: float = field(
         default_factory=lambda: _env_float("SEAM_SECTION_GAP", 0.50))
+    # Fish Audio reading an admin's own plays (§1008, `fish_voice.py`): off,
+    # and with it on still nobody but an admin who chose it on /admin/voices.
+    # The ceiling is dollars a UTC day; an episode costs about 2 cents.
+    fish_voice: bool = field(
+        default_factory=lambda: os.environ.get("FISH_VOICE", "0")
+        in ("1", "true", "True"))
+    fish_daily_dollars: float = field(
+        default_factory=lambda: _env_float("FISH_DAILY_DOLLARS", 1.0))
     # The last touch on the sound (§983, Packet 8, `finishing.py`): rumble cut
     # below `FINISH_HIGHPASS_HZ`, `FINISH_WARMTH_DB` more below about
     # `FINISH_WARMTH_HZ` (0, none: the owner heard both and chose it), loud syllables eased by

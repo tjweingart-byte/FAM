@@ -252,3 +252,10 @@ first word's wait (D4), terms, privacy, load, previews, and a fallback.
   first audio starts at the voice, not at a listener's tap.
 - FAM's normaliser reads the aircraft "737-800" as "seven hundred thirty-seven
   to eight hundred". Found while building this; not fixed.
+
+## On real episodes (PROBLEMS.md §1008)
+
+The recordings are chosen stories. To hear Fish on whatever FAM writes, set
+`FISH_VOICE=1` and `FISH_API_KEY` on the service, then choose Rhona or Gareth on
+/admin/voices, signed in with the account you listen with. Only that account's
+plays change. `FISH_DAILY_DOLLARS` (1) stops it for the day.
