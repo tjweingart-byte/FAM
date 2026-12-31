@@ -61183,4 +61183,9 @@ older server does not have.
 `sealed-invitation-plan.md` 12.12; the date beside Your playlists at the largest text, the
 headline-only cards and the wait from a matchup page are to be looked at too.
 
+**CI, a test's own fault.** One Postgres part failed on two private-search tests of §1010.
+Not the app: earlier files in that part reload `config` and then `app`, so `app` held
+another settings object than the one the tests switched. Which files share a part moves
+with every file added. Repeated here with those files alone; the switch now sets both.
+
 Tests: `tests/test_build32_ios.py`.

@@ -35,8 +35,11 @@ FILTERED = {"object": "error", "message": "Request blocked by guardrail policy",
 
 
 def switch(monkeypatch, **values):
-    for name, value in values.items():
-        monkeypatch.setitem(mistral_voice.settings.__dict__, name, value)
+    # Both: `app` holds another settings object once a test before this one
+    # has reloaded `config` and then `app` (§1030).
+    for held in (mistral_voice.settings, appmod.settings):
+        for name, value in values.items():
+            monkeypatch.setitem(held.__dict__, name, value)
 
 
 @pytest.fixture
