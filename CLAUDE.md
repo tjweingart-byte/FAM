@@ -493,8 +493,7 @@ Operations and honesty
   credentials and metering are never wiped. [wipe-derived]
 - **Failures must be visible** (/admin); announcing is not enough if the
   thing keeps a record; a feedback report names its APIs, never keys. [failures-visible]
-- Keith emails only what lasts. [keith-email]
-- Cost: warned on a rise, never capped; a new Claude call needs its row. [cost-guards]
+- Keith emails only what lasts. [keith-email] New Claude call: cost row [cost-guards]
 - `/api/health` reports `build` and `search_mode_source`; anything settable in
   two places belongs there. [server-says-build]
 - **Verify, do not inspect** - readiness checks do the real action. [verify-not-inspect]
@@ -575,10 +574,10 @@ Every change ends the same way, without being asked [ship-loop]:
 - Fonts differ here and in CI [fonts-env]
 - No Anthropic key here: paid runs go via `writing.yml`, on the owner's yes. [no-api-key]
 - `tools/shots.py`, `stall_probe.py`, `compare_search.py` first. [shots-probes]
-- Deleting CSS broke the app: `tools/check_css.py`, `shots.py`. [css-deletion]
+- Deleting CSS: `tools/check_css.py`, `shots.py`. [css-deletion]
 - A top-level name declared twice in `static/index.html` silently wins (`tools/check_js.py`). [js-dup-names]
 - **A setting is settled only where it is copied** - `.env.example` must agree
   with `config.py`; interface literals pinned to their variable. [settings-copied]
-- `PROBLEMS.md` is the engineering log; add to it. [problems-log]
+- Log work in `PROBLEMS.md`. [problems-log]
 - Tests: no key or speech engine [tests-no-key]
 - `diagnose_api.py`, `compare_models.py` [diag-tools]
