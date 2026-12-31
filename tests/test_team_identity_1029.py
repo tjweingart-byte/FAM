@@ -162,6 +162,14 @@ def test_a_writer_who_did_it_right_is_left_alone():
     assert " ".join(read(notes, plan, text)) == text
 
 
+def test_the_city_said_first_is_enough():
+    _p, notes = episode("Cardinals bullpen gives up lead in the ninth")
+    namer = I.Namer(notes)
+    first = "St. Louis led by two."
+    namer.said(namer.say(first))
+    assert namer.say("The Cardinals gave it back.") == "The Cardinals gave it back."
+
+
 def test_two_teams_of_one_name_are_never_swapped():
     _p, notes = episode("Cal and Baylor football: which Bears are better?")
     namer = I.Namer(notes)
@@ -208,6 +216,29 @@ def test_nandos_filing_is_held_to_it_too():
     notes.category = "chicago bears"
     assert categorizer.settle(notes, CAL) == "cal golden bears"
     assert notes.category_settled["how"] == "team"
+
+
+def test_a_filing_comes_back_when_the_articles_say_whose_it_is(tree):
+    from agents import categorizer
+
+    if tree.get("los angeles lakers") is None:
+        tree.owner_add("los angeles lakers", "nba", "test")
+        tree.reload()
+    query = "Lakers beat Warriors"
+    _p, notes = episode(query)
+    placed = categorizer.Placement(node="los angeles lakers", how="code")
+    notes.filed_before_teams = placed.node
+    notes.category_placement = dataclasses.replace(
+        placed, node=I.category(placed.node, notes, query))
+    assert notes.category_placement.node == "sports"
+    story = "Title: {}\nKey evidence:\nThe Los Angeles Lakers beat the Golden State Warriors.\n"
+    titles = ("Lakers beat Warriors", "Warriors fall to Lakers")
+    notes.provenance = provenance.Provenance(items=[
+        provenance.Attribution(label=t, title=t) for t in titles])
+    T.after_research(notes, "".join(f"SOURCE {i}\n" + story.format(t)
+                                    for i, t in enumerate(titles, 1)))
+    I.file_again(notes, query)
+    assert notes.category_placement.node == "los angeles lakers"
 
 
 # -- through `prepare` -------------------------------------------------------

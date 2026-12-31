@@ -61086,6 +61086,15 @@ left open. But the brief writes "Chicago Bears" for "Bears" and searched for tha
 headlines agreed with the guess: fame by another route. The search now carries the listener's
 word. The category goes to the sport, never to one of the teams it might be.
 
+**And settled by the articles' own words.** Making this live showed how often a common headline
+is open: "Lakers beat Warriors" is, because Mercyhurst and Hawaii use those names, and the
+episode would have lost its Lakers picture. An exception for famous names would have been fame
+again. Its articles say "the Los Angeles Lakers", so a bare headline is now read with its own
+article; two must agree, as before. The encyclopedia entry and the archive's recall do not count:
+both are looked up by the brief's name for the subject, so they return the guess. The
+encyclopedia did count until a test caught it, because it is credited as an article. A filing an
+open name had moved to its sport goes back once the articles say whose it is.
+
 **Found while building it.** A category named "california" is the state's, and was taken for the
 team's own. The writer's example for saying a name whole was Cal's in every episode, Chicago's
 too; each team now has its own. And the first version did nothing at all: an error on every

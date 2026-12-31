@@ -428,8 +428,8 @@ class Namer:
         try:
             named, changes = set(self.named), []
             for start, end, m in _spans(teams.reg, sentence):
-                clubs = teams.reg.clubs(m.team_ids)
-                if len(clubs) == 1:
+                clubs = self._told(m)
+                if clubs:
                     named |= clubs
                     continue
                 for team in teams.subjects:
@@ -451,15 +451,22 @@ class Namer:
             log.exception("could not check a sentence's teams")
             return sentence
 
+    def _told(self, m) -> set:
+        """Whose name a mention has made plain: a name only one club has, or
+        the city or school of a team here ("St. Louis led by two")."""
+        clubs = self.teams.reg.clubs(m.team_ids)
+        if len(clubs) == 1:
+            return set(clubs)
+        return {t.club for t in self.teams.subjects
+                if t.team_id in m.team_ids and m.alias == team_registry.norm(t.place)}
+
     def said(self, sentence: str) -> None:
         """A sentence that will be heard: what it names has been named."""
         teams = self.teams
         if teams is None or not teams.subjects:
             return
         for m in teams.reg.mentions(sentence):
-            clubs = teams.reg.clubs(m.team_ids)
-            if len(clubs) == 1:
-                self.named |= clubs
+            self.named |= self._told(m)
 
 
 # --------------------------------------------------------------------------
@@ -520,6 +527,28 @@ def _general(tree, reg, team_ids) -> str:
     wanted = [*nodes, *(headings if len(headings) == 1 else ()), "sports"]
     return next((n for n in wanted if n == "sports" or (n and tree.get(n) is not None)),
                 "sports")
+
+
+def file_again(notes, text: str = "") -> None:
+    """After the articles: a filing an open name moved to its sport goes back
+    where it was when it was the right team's after all, or to that team."""
+    before = getattr(notes, "filed_before_teams", "")
+    placed = getattr(notes, "category_placement", None)
+    if not before or placed is None:
+        return
+    try:
+        import dataclasses
+
+        node = category(before, notes, text)
+        if node != placed.node:
+            notes.category_placement = dataclasses.replace(placed, node=node)
+            key = getattr(notes, "caption_key", "")
+            if key:
+                import live_captions
+
+                live_captions.publish_category(key, node)
+    except Exception:  # noqa: BLE001
+        log.exception("could not file an episode again")
 
 
 def category(node: str, notes, text: str = "", teams: "Teams | None" = None) -> str:

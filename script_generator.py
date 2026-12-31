@@ -1349,6 +1349,9 @@ class ScriptNotes:
     #: kept beside the script. `team_identity` is what every later
     #: stage asks it through (§1029).
     teams: list = dataclasses.field(default_factory=list)
+    #: Where Nando filed it before a name still open moved it to its sport
+    #: (§1029), for `team_identity.file_again` once the articles say whose.
+    filed_before_teams: str = ""
     #: The reading taken for an older client that cannot ask (§426): C3P0's
     #: likeliest, "" otherwise. Such an episode is kept but never current,
     #: so a client that can ask is never served the guess under the plain key.
@@ -5381,6 +5384,7 @@ class ScriptGenerator:
                                                    pick, unsure=unsure)
                 filed = team_identity.category(placed.node, notes, plan.query)
                 if filed != placed.node and (placed.how or "").split("~")[0] != "provider":
+                    notes.filed_before_teams = placed.node
                     placed = dataclasses.replace(placed, node=filed)
                 notes.category_placement = placed
                 notes.category_prior_seen = prior
@@ -5587,7 +5591,8 @@ class ScriptGenerator:
                 notes.archive = carried
             _publish_sources(notes)
             # A team the request left open, against the headlines (§1028).
-            team_resolver.after_research(notes)
+            team_resolver.after_research(notes, plan.evidence)
+            team_identity.file_again(notes, plan.query)
         # Which live provider this episode was routed to and what it said
         # (§264), one row for /admin. In memory; written off this path.
         live_routing.record(plan.query, plan.brief,
