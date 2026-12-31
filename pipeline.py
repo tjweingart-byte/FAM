@@ -1140,7 +1140,14 @@ class PodcastPipeline:
         # the captions and the cache keep the digits and the real spelling.
         self._may_voice()
         voiced = _note_voice_residue(speakable(self._respelled(fit.text)), stats)
-        pcm, matched = await self._matched(voiced, fit.text, wpm, stats, pace)
+        try:
+            pcm, matched = await self._matched(voiced, fit.text, wpm, stats, pace)
+        except Exception as exc:  # noqa: BLE001 - only a refusal is handled
+            if not getattr(exc, "refused", ""):
+                raise
+            async for piece in self._refused(chunk, fit.spoken, exc, pace, stats):
+                yield piece
+            return
         synth_seconds = time.perf_counter() - started
         tts_done = stats.marks.mark("first_tts_complete")
         if not pcm:
@@ -1182,6 +1189,42 @@ class PodcastPipeline:
             log.info("first audio ready after %.2fs", stats.first_audio_at)
         yield pcm
         yield gap
+
+    async def _refused(self, chunk: AssembledChunk, spoken, exc: Exception,
+                       pace: PaceController, stats: GenerationStats) -> AsyncIterator[bytes]:
+        """A chunk the voice's own service will not read (§1020): its sentences
+        one at a time, as written, so only the one refused is left out."""
+        if len(spoken) < 2:
+            for sentence in spoken:
+                self._leave_out(sentence, exc, pace, stats)
+            return
+        for sentence in spoken:
+            alone = dataclasses.replace(
+                chunk, text=str(sentence), parts=[sentence], sentences=1,
+                words=count_words(sentence), characters=len(sentence), starts_section=False)
+            async for piece in self._speak_chunk(alone, pace, stats):
+                yield piece
+
+    def _leave_out(self, sentence: str, exc: Exception, pace: PaceController,
+                   stats: GenerationStats) -> None:
+        """A sentence that is not heard. It stays in the script and passes in the
+        captions with no time of its own, so the kept script is whole and can be
+        read whole by a voice that will."""
+        stats.script.append(sentence)
+        stats.starts.append(pace.elapsed)
+        live_captions.publish(stats.caption_key, (sentence,), (pace.elapsed,),
+                              owner=stats.caption_owner or None)
+        note = getattr(self.engine, "note_left_out", None)
+        if note is not None:
+            note()
+        # The words, unless they are somebody's private search or their file:
+        # neither has captions or is kept.
+        named = self.ahead or (stats.caption_key and self.origin != PRIVATE_ORIGIN)
+        log.warning("a line was left out: %s", exc)
+        pipeline_errors.record(
+            "voice", "a line was left out of an episode",
+            f"{exc}: {str(sentence)[:200]!r}" if named else str(exc),
+            (stats.query or stats.title) if named else "", pipeline_errors.NOTICE)
 
     @staticmethod
     def _real_wpm(planned: float, stats: "GenerationStats") -> float:
@@ -1604,7 +1647,13 @@ class PodcastPipeline:
         started = time.perf_counter()
         self._may_voice()
         voiced = _note_voice_residue(speakable(self._respelled(sentence)), stats)
-        pcm, matched = await self._matched(voiced, sentence, wpm, stats, pace)
+        try:
+            pcm, matched = await self._matched(voiced, sentence, wpm, stats, pace)
+        except Exception as exc:  # noqa: BLE001 - only a refusal is handled
+            if not getattr(exc, "refused", ""):
+                raise
+            self._leave_out(sentence, exc, pace, stats)
+            return
         synth_seconds = time.perf_counter() - started
         tts_done = stats.marks.mark("first_tts_complete")
         if not pcm:

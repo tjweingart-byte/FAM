@@ -1233,7 +1233,7 @@ struct FriendsListened: View {
 /// gives (`Mix.top`: most played in 30 days, then the newest made). A tile
 /// opens the playlist's page and never starts it; the rest are behind See
 /// all playlists. Fewer than four are drawn alone, with no Create playlist
-/// beside them (§1020); with none, one full-width card.
+/// beside them (§1021); with none, one full-width card.
 struct HomePlaylists: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var mixes: MixesModel

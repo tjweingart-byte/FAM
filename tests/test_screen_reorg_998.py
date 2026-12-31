@@ -254,7 +254,7 @@ def test_every_word_says_playlist():
 
 
 def test_no_create_playlist_beside_the_playlists():
-    """§1020: the owner took the tile off dailyFAM. Only somebody with no
+    """§1021: the owner took the tile off dailyFAM. Only somebody with no
     playlist at all is offered one there."""
     home = _swift("DailyView.swift").split("struct HomePlaylists", 1)[1].split("// MARK: - View more", 1)[0]
     assert "Create playlist" not in _fn("paintHomeMixes") and "Create playlist" not in home
