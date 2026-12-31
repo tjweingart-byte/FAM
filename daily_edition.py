@@ -1062,6 +1062,8 @@ async def run_slot(sid: str, slot: datetime, now: float, wanted, generator,
         # writer is not paid until the batch returns, so each prepared
         # episode reserves `BATCH_WRITER_RESERVE_USD` for it up front and the
         # reservation is swapped for the real figure when its answer lands.
+        # With the briefs batched too (§1038) every admitted episode is in
+        # flight, so the ceiling is as good as what is held for each.
         gate = asyncio.Semaphore(concurrency())
         # Batched (§179): each episode is prepared here as it always was,
         # under the same gate and ceilings, and its writer waits in

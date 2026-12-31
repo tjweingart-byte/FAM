@@ -403,6 +403,23 @@ def test_the_dollar_ceiling_holds_with_every_brief_out_at_once(
     assert report["stopped"]
 
 
+def test_the_day_s_shared_budget_asks_again_too(model, quick, mixes, monkeypatch):
+    """The path production is on: `AHEAD_DAILY_DOLLARS`."""
+    import ahead_budget
+
+    model["understand"] = _reply(EXPLAINS)
+    monkeypatch.setattr(cb, "run", _writers_apart(cb.run, None))
+    asked = []
+
+    def allows(writer):
+        asked.append(writer)
+        return (False, "shared_dollars") if len(asked) == 3 else (True, "")
+    monkeypatch.setattr(ahead_budget, "allows", allows)
+    generator = Generator(SimpleNamespace(messages=SimpleNamespace(batches=Batches(model))))
+    report = build(generator, 5, batch_briefs=True, writer="dailyfam")
+    assert report["written"] == 5 and not report["skipped_for_shared_budget"], report
+
+
 def test_a_place_an_episode_gives_back_is_used(model, quick, mixes, monkeypatch):
     model["understand"] = _reply(EXPLAINS)
     monkeypatch.setattr(cb, "run", _writers_apart(cb.run, None))
@@ -573,6 +590,45 @@ def test_a_first_call_that_hangs_holds_nobody_past_a_minute(model, quick, monkey
         first.cancel()
         return batched
     assert asyncio.run(go()) is True
+
+
+PARAMS = {"model": "m", "system": "s", "output_config": {
+    "format": {"schema": {"properties": {"intent": 1}}}}}
+
+
+def test_the_fifteen_minutes_start_at_the_first_call(model, quick):
+    batches = Batches(model)
+
+    async def go():
+        lane = lane_of(batches, quick)
+
+        async def slow():
+            quick.now += 850
+            return "live"
+        await lane.seat().ask(PARAMS, slow)
+        return await lane.seat().ask(PARAMS, slow)
+    assert asyncio.run(go()) == ("live", False) and not batches.sent
+
+
+def test_when_the_first_call_fails_another_warms_the_cache(model, quick):
+    """Else the whole batch reads its instructions cold, at full weight."""
+    batches = Batches(model)
+    lives = []
+
+    async def go():
+        lane = lane_of(batches, quick)
+
+        async def live():
+            lives.append(1)
+            await asyncio.sleep(0.01)
+            if len(lives) == 1:
+                raise RuntimeError("dropped")
+            return "live"
+        return await asyncio.gather(*(lane.seat().ask(PARAMS, live) for _ in range(4)),
+                                    return_exceptions=True)
+    first, second, *rest = asyncio.run(go())
+    assert isinstance(first, RuntimeError) and second == ("live", False)
+    assert [batched for _, batched in rest] == [True, True] and len(lives) == 2
 
 
 def test_a_place_is_never_given_back_twice(quick):

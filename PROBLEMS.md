@@ -61480,7 +61480,7 @@ branch and found five faults, each fixed with a test that fails without it:
 | Every brief went live together when the service failed, and gave up together | 280 s down: 9 of 10 Trending stories written from a plainer brief, against 1 of 10 live |
 | The ceilings were asked for every subject before any had spent | A $1.00 ceiling let all 200 subjects through, against 36 live |
 | Nothing kept the edition's claim alive while it researched | Matters past about 500 subjects |
-| The 15 minutes began after the first live call, which had no limit | A hung call held everyone |
+| The 15 minutes began after the first live call, which had no limit | A hung call held every subject; it holds one place now |
 | The rise warning opened on fewer episodes and a tenth of a cent | Now needs dollars a day up a tenth, and spend kept on every day it compares |
 
 Also: a blank `EDITION_RESULT_FIRST` or `PREFETCH_RESULT_BRIEFS` is the default, not off; and the parts
@@ -61488,7 +61488,8 @@ of the feature no test would have missed are now pinned.
 
 **Known and left.** An edition stopped mid-batch (a deploy at 05:00) leaves its batch running at
 Anthropic, billed and not counted, and the next boot buys those briefs again, as the writers' batch
-already did. The rise warning stays quiet when cents rise and episodes fall enough that dollars do not.
+already did. A first call that hangs still holds Trending and Start here, which have one place, as any
+hung call always did. The rise warning stays quiet when cents rise and episodes fall enough that dollars do not.
 
 **Not verified.** No batch has been sent: there is no key here. How long one takes, and the hit rate,
 are known after the first edition: `daily_edition.current.report.briefs` in `/api/health`
