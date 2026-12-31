@@ -877,7 +877,6 @@ normal opening sentence meets it on the first chunk.
   floor (`topics.RAIL_MINIMUM`); the other rails never invent a tile
   (`bank-for-guests`).
 - **Above the rails:**
-  - **Search friends**, top right (§692, `openFriendSearch`).
   - The friends' faces row (`/api/circle`), vibes first
     (`friends-vibes-first`), fetched alongside the feed and never waited on.
   - The free-month card (`#freeMonthCard`, `free-month`).

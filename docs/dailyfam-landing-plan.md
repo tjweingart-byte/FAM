@@ -384,14 +384,13 @@ Rule notes and `CLAUDE.md` lines (section 8), `docs/FRONTEND.md`, tests updated 
 9. The (+) on your own face is the smaller one the app already has (Phase 1, done).
 10. Smaller faces change `friends-vibes-first`, "big round pictures" (Phase 1, done; row added to section 8).
 
-**Still needed from Brady.**
-
-1. **The header's friend-search circle.** With a search bar on the page, a magnifier in the header that searches friends may confuse. *Default: leave it.*
+**Still needed from Brady.** Nothing.
 
 **Settled by Brady on 2026-12-31, on seeing Phase 4.**
 
 11. The rails' headings and all the tiles are a little smaller ("That is good, make the heading font smaller and the tiles all shrunk down a little"): headings 17, rail cards 160 wide, shortcut tiles 46 tall with their names at 12. This changes section 0's rule 5 for size only.
 12. What your friends are listening to is one of All's eight and opens Explore on that list ("add a what your friends are listening to as one of the top 8 things that redirects them to the explore page that has that"). It takes a category's place, so three categories follow it. Not a chip: decision 4 stands.
+13. The header's friend-search circle is gone ("take away the magnifying glass on the top right", PROBLEMS.md §1050).
 13. iOS came as one port (Phase 5, done).
 
 ---
@@ -498,6 +497,7 @@ Three of the seven cards show DailyFAM: the welcome (no target), "Today's storie
 - 1.5, 2026-12-31: Phase 4 built on the web, to 5.5 as written. The mockup has still not been uploaded, so the first screen was checked against sections 2, 4 and 6 and not against the picture. The mic hides where speech cannot be read (13.4, item 10).
 - 1.6, 2026-12-31: Phases 3 and 4 checked by second readers and their findings put right (PROBLEMS.md §1046, §1047). Phase 5 built: all four phases on the iPhone. Brady's two changes on seeing it are decisions 11 and 12. Choices the plan left open: the mic on the bar opens the box instead when searchFAM already holds words or a file; the friends' tile comes first after the playlists and is not under Categories.
 - 1.7, 2026-12-31: Phase 5 checked by a second reader and its findings put right (PROBLEMS.md §1048). Phase 6 done (§1049): `Main` merged in, the log entries renumbered §1044 to §1048, the test list in section 10 walked, no dead styles found. Section 12's one open question stands.
+- 1.8, 2026-12-31: that question answered: the circle is gone (PROBLEMS.md §1050, decision 13).
 
 ---
 

@@ -212,7 +212,7 @@ def test_a_place_in_another_episode_is_not_a_place_in_this_one(tmp_path):
 
 def test_the_page_is_faces_then_playlists_then_the_rails():
     screen = INDEX.split('id="screen-myfam"', 1)[1].split("</section>", 1)[0]
-    at = [screen.index(f'id="{i}"') for i in ("dailyFriendSearchBtn", "myfamCircle", "homeMixes", "myfamFeed")]
+    at = [screen.index(f'id="{i}"') for i in ("myfamCircle", "homeMixes", "myfamFeed")]
     assert at == sorted(at)
     assert 'var HOME_RAILS = ["from_history", "world_trending"];' in INDEX
     assert "HOME_RAILS.indexOf(sec.key) !== -1" in _fn("renderMyFamFeed")

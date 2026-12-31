@@ -238,30 +238,26 @@ def main() -> int:
             assert page.evaluate("document.getElementById('famTour').hidden"), \
                 "a skipped tour came back by itself"
 
-        def dailyfam_has_a_search_friends_button():
-            """The owner's 11.24 note (§692): a Search friends circle top
-            right of dailyFAM, opening the Friends screen with the caret in
-            its search."""
+        def dailyfams_header_is_the_wordmark_alone():
+            """The owner took the magnifier away (§1050). The wordmark keeps
+            its place and the header its height; Find, in the faces row, is
+            the way to the Friends page."""
             ensure_account()
             page.evaluate("openMyFamTab()")
             page.wait_for_selector("#screen-myfam.active", timeout=10000)
-            page.wait_for_timeout(500)
-            box = page.eval_on_selector("#dailyFriendSearchBtn", """b => {
-                var r = b.getBoundingClientRect(), s = b.closest('.screen').getBoundingClientRect();
-                var w = b.closest('.myfam-header').querySelector('.wordmark').getBoundingClientRect();
-                return { w: r.width, h: r.height, right: s.right - r.right, clear: r.left - w.right,
-                         label: b.getAttribute('aria-label') };
+            page.wait_for_selector("#myfamCircle [aria-label='Find friends']", timeout=10000)
+            box = page.eval_on_selector("#screen-myfam .myfam-header", """h => {
+                var r = h.getBoundingClientRect(), w = h.querySelector('.wordmark').getBoundingClientRect();
+                return { height: r.height, buttons: h.querySelectorAll('button').length,
+                         off: Math.abs((w.left + w.right) / 2 - (r.left + r.right) / 2),
+                         up: w.top - r.top, down: r.bottom - w.bottom };
             }""")
-            assert box["label"] == "Search friends", box
-            assert 33 <= box["w"] <= 35 and 33 <= box["h"] <= 35, box
-            assert 30 <= box["right"] <= 46, "not at the top right: %r" % box
-            assert box["clear"] >= 8, "the circle sits on the wordmark: %r" % box
-            page.click("#dailyFriendSearchBtn")
+            assert box["buttons"] == 0 and 47 <= box["height"] <= 49, box
+            assert box["off"] <= 1 and box["up"] >= 0 and box["down"] >= 0, box
+            page.click("#myfamCircle [aria-label='Find friends']")
             page.wait_for_timeout(1200)
             assert page.eval_on_selector(".screen.active", "e => e.id") \
-                == "screen-friends", "Search friends did not open Friends"
-            assert page.evaluate("document.activeElement && document.activeElement.id") \
-                == "friendSearch", "the caret is not in the search"
+                == "screen-friends", "Find did not open Friends"
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
@@ -6179,7 +6175,7 @@ def main() -> int:
         check("The first run asks, then lets you in", first_run_asks_before_it_shows_the_app)
         check("The tour walks the app and can be skipped", the_tour_walks_the_app_and_can_be_skipped)
         check("No weekly recap pops up", no_weekly_recap_pops_up)
-        check("dailyFAM has a Search friends button", dailyfam_has_a_search_friends_button)
+        check("dailyFAM's header is the wordmark alone", dailyfams_header_is_the_wordmark_alone)
         check("myFAM renders a rail per signal", myfam)
         check("a tile is a headline with no description",
               a_tile_is_a_headline_with_no_description)
