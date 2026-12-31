@@ -61373,6 +61373,229 @@ column stays: it holds what was spent, and the Google Sheet reads it by position
 Tests: `tests/test_usage_monitors_483.py`, `tests/test_gpu_busy_783.py`,
 `tests/test_admin_keith_494.py` (in a browser).
 
+## 1036. A gold ring with no story behind it (2026-12-31)
+
+The owner, with a screen recording: "there is a bug that pops up every once in a while that shows
+that someone has something on their story when they actually don't." In it a friend's face wears
+the gold ring, a tap opens their profile, and Messages has one unread.
+
+`/api/circle`'s `fresh` was true for a story **or an unread message from them**, and both apps drew
+`fresh` as the story ring. That was the meaning before §297 made the ring a story's. A tap asks
+whether there are stories, found none, and opened the profile. It came and went with unread
+messages, which is why it looked random.
+
+| Where a ring could be wrong | Now |
+|---|---|
+| The faces row, on an unread message | `fresh` is true only with a story in `stories`. The message is the Messages tab's badge |
+| The faces row drawn from the copy the phone keeps, or left open past the 24 hours | Both apps drop a story older than 24 hours before drawing (`dropOldStories`, `CirclePage.current`) |
+| The ring on a friend's profile: any vibe under **two days** old, taken off the story or not, and never a note | `/api/person` says `story`, by the row's own test |
+
+**Installed iPhone apps are put right by the server** for the first row, the one reported: they draw
+the ring from `fresh`. The other two need a new build. The row no longer reads unread counts or
+the latest vibe's time, two reads fewer; `latest_echo_at` had no other reader and is gone.
+
+`test_an_unread_message_lights_the_senders_ring` asserted the bug and now asserts the opposite.
+
+**What the recording also shows:** no movement at all. The profile arrives in one frame, goes back
+in one frame, and the face does not squeeze under the finger, checked at 60 frames a second. The app
+has all three (`PushedScreen` 340 ms in and 260 ms out, `PressedLabel`), and all three switch off
+together only under iOS's Reduce Motion, so that setting is very likely on on that phone. The
+picture also falls back to initials for about 0.4 s, because `Face` asks for it again on the
+profile (`AsyncImage`). Neither is changed here: five ways to open a profile from a face were drawn
+for the owner to pick from first (deck: https://claude.ai/artifact/SVds1vudR7sq3ifMQ7GG9N). Whichever
+is picked, the picture has to be carried across, or it shows initials on the way.
+
+**Not verified:** the Swift was written without a compiler; `ios.yml` is the first compile. That
+the recorded ring was an unread message is read from the recording (the badge, and no other cause
+fits a profile with no recent vibe), not from production's data.
+
+Tests: `tests/test_story_ring_1036.py`.
+
+## 1037. A face travels to its profile (2026-12-31)
+
+"Build option A": the first of the five ways drawn for the owner (§1036's deck). Tap a face and that
+same picture lifts off its row, glides and grows into its place at the top of their profile; Back
+sends it home. In both apps.
+
+| | Out | Back |
+|---|---|---|
+| The picture | 360 ms, 60 to 92 points, 10% off the page and over a shadow at its middle | 270 ms, into its slot |
+| The page | fades in behind over 220 ms, live from its first frame | fades out over 165 ms, already closed |
+| Its parts | rise 14 points one after another, all in by 430 ms | go with the page |
+
+**How it stays inside `motion`:** the profile is opened, or closed, at once with no movement of its
+own, and what moves is a copy that takes no touches. Turned back half way it goes on from where it
+is. With reduced motion there is none of it.
+
+- **Web** (`Motion.faceFrom`, `faceHome`, `faceRise`): anywhere on a page one face is inside what was
+  pressed. `showScreen` takes a third argument that fills the screen before it moves, because a
+  flight has to know where it lands.
+- **iPhone** (`FaceFlight.swift`): drawn in a window over the app, so it is the same over a cover
+  (from dailyFAM) and on a stack (from Messages). Every `Face` in a button says where it is through
+  `PressSlot`, so every row that opens a profile has it with no code of its own.
+- **Initials on the way are gone, movement or not.** On the iPhone `AsyncImage` asked for the picture
+  again on the profile; faces are now kept in memory once loaded (`FacePictures`). On the web a
+  profile opened by handle alone drew "@handle" and initials until the server answered; it is drawn
+  with what the row was showing.
+
+**What uses the ordinary slide:** a face in a sheet (a group's members, a playlist's people, the
+friends who listened) or a story, because what was pressed has gone by the time the profile opens; a
+face scrolled out of sight on the way back; and a drag from the left edge, which goes back under the
+finger as before. A face with a ring still opens its story first.
+
+**Two things that went wrong while building it:** Back fell through to the ordinary slide because the
+leaving page was already hidden when its picture was measured, and the copy landed up and to the left
+because `.motion-face` was already a class of the small faces', scaled from a corner.
+
+**An outside review before the pull request** found four faults, all fixed here. Back on the iPhone
+flew to where the face had been, though the row had gone (unfriended from the profile) or had moved:
+it looks again once the page is closed, and with no face there the page only fades. In both apps a
+second person tapped while the first was flying home started from the first one's place. On the web
+the people drawn as rows outlived a log-out, and a person whose handle is `constructor` was titled
+"Object" until the server answered. The browser check now holds where the picture lands, a flight
+turned back half way, and a second person mid-flight.
+
+**Seen and left:** on the web, a profile opened from another profile, then Back, still shows the
+second person: `goBack` never redraws the first. Main does the same.
+
+**Not verified:** the iPhone's half has been compiled at most (`ios.yml`), never watched moving: no
+simulator here. The owner's phone very likely has Reduce Motion on (§1036), and with it on this does
+not show. §1036's own iPhone build did not run: GitHub had no Mac free for it in half an hour.
+
+**A test failure on GitHub that was nobody's change.** §1036's run failed four tests of
+`team_backfill` with "module 'refile_old' has no attribute 'current_node'". Eight files in `tools/`
+share a name with an app module, sixteen test files put `tools/` first on the import path, and a new
+test file had changed which tests ran together. All sixteen now add it last, and
+`tests/test_tools_never_first.py` refuses the next one.
+
+Tests: `tests/test_face_travels_1037.py`, and "A face travels to its profile and home" in
+`tools/smoke_preview.py`.
+
+## 1038. What an episode costs, Phase 0 (2026-12-31)
+
+The owner sent a plan for Claude's cost per episode, now `docs/EPISODE_COST_PLAN.md`. Its Phase 0 is
+read-only: confirm the findings, measure what can be measured, stop. The findings are the plan's
+section 11. Nothing was changed or spent.
+
+**Measured on production's health page:** an episode written ahead costs 1.2 to 1.55¢ with its web
+search, so the 1¢ plan was never reachable. The brief alone is 0.32 to 0.37¢ and is the largest step,
+because it is also bought for questions that are then not written: 5 of 10 Trending stories and 13 of
+16 prefetch passes stopped after it, the answer being a result.
+
+**A counter that is wrong, not fixed here.** Prefetch's brief hit rate counts prefetch.
+`ScriptGenerator.understand` asks `prefetch.warm_brief` on every path, and that function calls every
+find a tap. At `PREFETCH_LEVEL=script` a question whose answer is a result is warmed again each cycle,
+finds its own brief, and is counted warmed and taken. Production read 5 of 15; 16 passes less 11
+briefs bought is 5, and no tap was written in that hour. With a stand-in for the model: one brief,
+three cycles, no listener, "67%". The daily brief count holds the same repeats. The fix is Phase 1's.
+
+**Wrong in the plan:** `EDITOR_TRIAL` is already on, so half of Shakespeare's cost is already gone;
+`LENGTH_MODE=legacy` is not a "no planner" switch, since it also turns off the structured writer, its
+cap and its rewrite; and the rewrite (§1012), about 0.1 to 0.2¢ an episode, was missing.
+
+**Not verified.** The admin page, Render's settings and the invoice were not readable here, so dollars
+by day, model and agent, and the trial's result, are open. The length planner's cost is derived from
+50 paired runs, never metered alone. Daily dollars by step assume about 60 episodes and 120 briefs.
+
+**Then: the limits.** The owner chose to reset them now: `IT_COST_PLAN_CLAUDE_CENTS=2.3`,
+`IT_COST_PLAN_AGENTS_CENTS=0.75`, on Render, the code's defaults unchanged. The plan said two values;
+it is two on each service. `fam-worker` raises the alerts and `render-worker.yaml` lists neither key, so
+set on `fam` alone the alerts would stand. They are typed on the worker and not added to that file: a
+key it names that `fam` lacks fails the Blueprint. Not confirmed in force from here.
+
+## 1039. What an episode costs, kept from drifting up (2026-12-31)
+
+**The owner:** "I set them on render, but want to implement ways to prevent them from drifting up
+further. Please look into ways to lower the cost." Built from §1038's findings, ahead of the plan's
+phases, and limited to what changes nothing an episode is written from.
+
+**Saved.** Trending and Start here never write a story whose answer is a result, and the brief's first
+call (`understand`) is the one that says so; all four were bought together and thrown away. They now
+ask it alone (`stop_on_result`), and buy the other three only for a story that will be written. The
+requests for a written story are byte for byte what they were, held by a test. The gate and the early
+stop share one rule, `result_is_the_answer`. `EDITION_RESULT_FIRST=0`, set on `fam-worker` where the
+edition runs, sends all four again. An edition takes a few seconds a story longer.
+
+Prefetch can do the same, but its brief is kept an hour for a tap, so it is the owner's trade and
+ships off: `PREFETCH_RESULT_BRIEFS=0`. Either way a question found to be a result is remembered for
+the brief's hour and not warmed again each cycle.
+
+**The hit rate.** A brief found by prefetch itself or by an edition is no longer counted as taken
+(§1038). Production read 9 of 21 at 20:19 UTC, every one of them prefetch's own.
+
+**Drift.** The plan's alert waits for 1.5x a fixed figure, so after the reset a climb is quiet until
+3.45¢. `cost_watch.trend` compares the last 7 whole days with the 7 before; at `IT_COST_RISE` (1.2)
+with dollars a day up a tenth too it opens a warning that names what grew. Cents up and dollars flat is fewer
+episodes, which has reopened the old alert before, and is not a rise. The urgent alert now names what
+grew too. Neither caps anything (decided item 21).
+
+**No call unnoticed.** Four planners reached one episode a month apart and were never in one table.
+CI now fails when a call to Claude has no row in Appendix A of `docs/EPISODE_COST_PLAN.md`.
+
+**Tests.** `tests/test_episode_cost_1039.py`.
+
+**Not verified.** The savings are estimates: about $0.03 to 0.07 a day for the editions and $0.13 to
+0.18 for prefetch, of about $1.39. That Start here's seven unwritten questions stop for this reason is
+inferred from their wording. Nothing here has run in production.
+
+## 1040. The editions' briefs at half price (2026-12-31)
+
+**The owner**, told that listeners would hear no difference and that an edition could be later:
+"Build with the limit", the limit being 15 minutes. The length planner and Shakespeare stay.
+
+**Built.** The mixes' edition, Trending and Start here buy their briefs through the Message Batches
+API, as their writers already were (§179, §654). `claude_batch.Lane` gathers the calls: a brief is
+four of them in up to two rounds, made deep inside each episode's preparation, C3P0's through the
+agents' one door with every check first. The requests are byte for byte the ones asked live, held by
+a test. Searches, taps, prefetch and push stories are never batched here.
+
+- **One cap for the edition**, `EDITION_BRIEF_WAIT_SECONDS` (900), cancelling included and shared by
+  both of Trending's rounds. Past it, or when a batch fails, the rest are asked live.
+- **The first call of each kind goes live.** The instructions are read from Claude's prompt cache at a
+  twentieth of what writing them costs, a batch gets cache hits only as best effort, and changing the
+  answer's shape invalidates the cache. Without a warm cache half price saves almost nothing.
+- A brief that is out gives its place in the edition back (`Seat.away`), so all the briefs are in one
+  batch and the searches after them still run six at a time, Trending's one. The first call that goes
+  live takes the place again for the rest of the brief.
+- Each brief that is out holds a whole episode's money against the ceilings
+  (`BATCH_PREPARE_RESERVE_USD` and the writer's), and whoever that keeps out is asked again, live, once
+  the real figures are in.
+- Timings of batched briefs are filed under "ahead, half price", apart from the live ones.
+
+`EDITION_BATCH_BRIEFS=0` asks every brief live. Set it on `fam-worker` too, where Trending runs.
+
+**What it saves is less than the owner was told**: ~$0.05 a day was half of the brief's price and
+left the cache out. It is at most ~$0.04 a day, and ~$0.01 with no hits.
+
+**Tests.** `tests/test_brief_batch_1040.py`. They caught a missing import that would have failed every
+brief in the app.
+
+**An outside review** (the owner: "double check all changes with an outside agent") read the finished
+branch and found five faults, each fixed with a test that fails without it:
+
+| What it found | Before the fix |
+|---|---|
+| Every brief went live together when the service failed, and gave up together | 280 s down: 9 of 10 Trending stories written from a plainer brief, against 1 of 10 live |
+| The ceilings were asked for every subject before any had spent | A $1.00 ceiling let all 200 subjects through, against 36 live |
+| Nothing kept the edition's claim alive while it researched | Matters past about 500 subjects |
+| The 15 minutes began after the first live call, which had no limit | A hung call held every subject; it holds one place now |
+| The rise warning opened on fewer episodes and a tenth of a cent | Now needs dollars a day up a tenth, and spend kept on every day it compares |
+
+Also: a blank `EDITION_RESULT_FIRST` or `PREFETCH_RESULT_BRIEFS` is the default, not off; and the parts
+of the feature no test would have missed are now pinned.
+
+**Known and left.** An edition stopped mid-batch (a deploy at 05:00) leaves its batch running at
+Anthropic, billed and not counted, and the next boot buys those briefs again, as the writers' batch
+already did. A first call that hangs still holds Trending and Start here, which have one place, as any
+hung call always did. The rise warning stays quiet when cents rise and episodes fall enough that dollars do not.
+
+**Not verified.** No batch has been sent: there is no key here. How long one takes, and the hit rate,
+are known after the first edition: `daily_edition.current.report.briefs` in `/api/health`
+(`answered`, `read_cached`). `metering` prices a one-hour cache write at the five-minute rate, so a cold
+batch is under-counted on /admin; read the hit rate, not only the dollars.
+
+---
+
 ## 1041. The body of an episode, in beats (2026-12-31)
 
 The owner sent "FAM: Body Storytelling Plan" (`docs/BODY_STORYTELLING_PLAN.md`): the middle of

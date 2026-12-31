@@ -15,7 +15,7 @@ def _tool():
 
 def test_the_writing_run_offers_it():
     import sys
-    sys.path.insert(0, str(ROOT / "tools"))
+    sys.path.append(str(ROOT / "tools"))
     import writing_run
 
     assert "tools/cutoff_eval.py" in writing_run.TOOLS

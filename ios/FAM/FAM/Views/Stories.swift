@@ -26,15 +26,15 @@ struct FacesRow: View {
     @AppStorage("storiesSeen") private var seenJSON = "{}"
 
     var body: some View {
-        if let circle = model.circle, !(circle.circle.isEmpty && circle.me == nil) {
+        if let circle = model.circle?.current(), !(circle.circle.isEmpty && circle.me == nil) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 14) {
                     if let me = circle.me {
                         myFace(me)
                     }
                     ForEach(Array(circle.circle.enumerated()), id: \.element.id) { index, person in
-                        let state: Ring = person.stories.isEmpty ? (person.fresh == true ? .fresh : .none)
-                                                                 : ring(for: person.userId, person.stories)
+                        // A story, or no ring (§1036): never an unread message.
+                        let state: Ring = ring(for: person.userId, person.stories)
                         let label = firstName(person.name, handle: person.handle)
                         let face = faceItem(name: person.name, handle: person.handle, avatar: person.avatar,
                                             label: label, ring: state, plus: false)

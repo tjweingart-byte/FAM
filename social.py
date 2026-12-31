@@ -1381,30 +1381,6 @@ class SocialStore:
                         "at": at, "title": title or ""}
         return out
 
-    def latest_echo_at(self, user_ids, viewer: str = "") -> dict:
-        """user_id -> when they last vibed anything, for a named set only.
-
-        What YourFAM's avatar row asks. `echoes_among` cannot answer it: it
-        keeps one row per *episode*, so two friends vibing the same one hides
-        the earlier of them, and its row cap lets one prolific account crowd
-        everybody else out. One grouped read per person has neither problem.
-        """
-        ids = [str(u) for u in (user_ids or []) if u]
-        if not ids:
-            return {}
-        marks = ",".join("?" for _ in ids)
-        try:
-            where, args = self._visible("e", viewer)
-            rows = self._conn().execute(
-                "SELECT user_id, MAX(at) FROM echoes e"
-                f" WHERE user_id IN ({marks}) AND unstoried = 0" + where +
-                " GROUP BY user_id", (*ids, *args),
-            ).fetchall()
-        except Exception:
-            log.exception("could not read the circle's latest vibes")
-            return {}
-        return {user_id: float(at or 0.0) for user_id, at in rows}
-
     def stories_among(self, user_ids, since: float,
                       per_person: int = 10, viewer: str = "",
                       notes: bool = False) -> dict:

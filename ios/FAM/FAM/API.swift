@@ -1712,8 +1712,26 @@ struct SavedItem: Decodable {
 
 /// `/api/circle?notes=1`.
 struct CirclePage: Decodable {
-    let circle: [CirclePerson]
-    let me: CircleMe?
+    var circle: [CirclePerson]
+    var me: CircleMe?
+
+    /// How long a story is up, in seconds (`CIRCLE_VIBE_WINDOW`).
+    static let storyLife: Double = 24 * 3600
+
+    /// The row without the stories that have come down since it was asked
+    /// for (`dropOldStories`, §1036): it is drawn from the copy this phone
+    /// kept, and stays drawn while the app is open.
+    func current(at now: Double = Date().timeIntervalSince1970) -> CirclePage {
+        var page = self
+        let from = now - Self.storyLife
+        for i in page.circle.indices {
+            page.circle[i].stories.removeAll { $0.at < from }
+        }
+        if let mine = page.me?.stories {
+            page.me?.stories = mine.filter { $0.at >= from }
+        }
+        return page
+    }
 }
 
 struct CirclePerson: Decodable, Identifiable {
@@ -1721,8 +1739,8 @@ struct CirclePerson: Decodable, Identifiable {
     let name: String
     let handle: String
     let avatar: String
-    let fresh: Bool?
-    let stories: [Story]
+    /// Their stories up now: the only thing that rings a face (§1036).
+    var stories: [Story]
     var id: String { userId }
 }
 
@@ -1730,7 +1748,7 @@ struct CircleMe: Decodable {
     let name: String?
     let handle: String?
     let avatar: String?
-    let stories: [Story]?
+    var stories: [Story]?
 }
 
 /// A vibe on someone's story, or a note (`kind: "note"`, no episode).
@@ -3922,6 +3940,8 @@ struct PersonPage: Decodable {
     let mixes: [PersonMix]?
     let vibes: [PersonVibe]?
     let vibeCount: Int?
+    /// A story of theirs is up now: the ring (§1036).
+    let story: Bool?
     let interests: [String]?
     let interestLabels: [String]?
     /// Beside each label, its league's mark or team's logo ("" for neither,

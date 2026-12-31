@@ -3266,6 +3266,8 @@ def _health_report(request: Request) -> dict:
                                     else "config.py default"),
             "edition_batch": settings.edition_batch,
             "edition_batch_wait_seconds": settings.edition_batch_wait_seconds,
+            "edition_batch_briefs": settings.edition_batch_briefs,
+            "edition_brief_wait_seconds": settings.edition_brief_wait_seconds,
             "edition_batch_source": ("EDITION_BATCH env var"
                                      if os.environ.get("EDITION_BATCH", "").strip()
                                      else "config.py default"),
@@ -5618,6 +5620,11 @@ async def person_profile(request: Request,
                   for e in ([] if locked else
                             SOCIAL.echoes_by(target, limit=12, viewer=me))],
         "vibe_count": len(SOCIAL.echoes_by(target, limit=200, viewer=me)),
+        # Whether a story of theirs is up now, for the ring round their
+        # picture: the faces row's own test (§1036). Both apps read it off
+        # the newest vibe, for two days, though a story is up for one.
+        "story": bool(not locked and SOCIAL.stories_among(
+            [target], time.time() - CIRCLE_VIBE_WINDOW, viewer=me, notes=True)),
         "interests": interests,
         "interest_labels": [row["label"] for row in shown],
         # Beside each label, its league's mark or its team's approved logo
@@ -18392,9 +18399,6 @@ async def profile_stats_read(request: Request, period: str = Query("month", max_
 #: direction - it was a week, and a badge that outlives its story is a badge
 #: that opens nothing).
 CIRCLE_VIBE_WINDOW = 24 * 3600
-#: The gold ring - "something new from this person" - is the same day: a vibe
-#: still up as a story, or a message you have not read yet.
-CIRCLE_FRESH_WINDOW = CIRCLE_VIBE_WINDOW
 CIRCLE_MAX = 12
 #: How many friends and follows are looked at for vibes before the row is cut
 #: to `CIRCLE_MAX`, so a vibe sorts to the front from anywhere in the list.
@@ -18404,11 +18408,11 @@ CIRCLE_CANDIDATES = 200
 def _circle_row(user: str, notes: bool = False) -> list[dict]:
     """The story-style avatar row on YourFAM: friends (follows too until §747).
 
-    Every flag is read off something stored - the echoes table and the
-    unread counts - so a ring or a badge on somebody's face is a claim the
-    app can back. Nothing here is a play or a completion: what a friend has
-    listened to is theirs, and only what they chose to show (a vibe) or sent
-    (a message) may light up their picture.
+    Every flag is read off the stories themselves, so a ring or a badge on
+    somebody's face is a story a tap can open (§1036). Nothing here is a play
+    or a completion: what a friend has listened to is theirs, and only what
+    they chose to show may light up their picture. An unread message is the
+    Messages tab's to say.
     """
     if not user:
         return []
@@ -18439,29 +18443,25 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
     people.sort(key=lambda p: (0, -_newest(p["user_id"])) if stories.get(p["user_id"])
                 else (1, 0.0))
     people = people[:CIRCLE_MAX]
-    latest = SOCIAL.latest_echo_at([p["user_id"] for p in people], viewer=user)
-    # Whose conversation has something unread: the counts alone (§761). It
-    # built the whole inbox - every thread's last message - to read one flag.
-    waiting = MESSAGES.unread_by_thread(user)
-    unread = {p["user_id"] for p in people
-              if waiting.get(messages_mod.thread_id(user, p["user_id"]))}
     friends = {p["user_id"] for p in all_friends}
     out = []
     for person in people:
         uid = person["user_id"]
-        vibed_at = latest.get(uid, 0.0)
+        up = stories.get(uid) or []
         out.append({
             "user_id": uid,
             "name": person.get("name") or "",
             "handle": person.get("handle") or "",
             "avatar": person.get("avatar") or "",
             "friend": uid in friends,
-            "vibed": bool(vibed_at) and now - vibed_at <= CIRCLE_VIBE_WINDOW,
-            "fresh": (uid in unread
-                      or (bool(vibed_at) and now - vibed_at <= CIRCLE_FRESH_WINDOW)),
+            "vibed": any(v.get("kind") != "note" for v in up),
+            # The gold ring, and only ever a story (§1036). It was lit by an
+            # unread message too, so a face wore a ring that opened nothing;
+            # every installed app draws it from this field.
+            "fresh": bool(up),
             # Their vibes of the last 24 hours, oldest first: what tapping
             # the face plays, story by story.
-            "stories": stories.get(uid, []),
+            "stories": up,
         })
     return out
 

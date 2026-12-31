@@ -39,7 +39,7 @@ def test_every_example_is_a_seeded_node_or_none(tree):
 
 def test_no_example_is_one_of_the_measured_questions():
     import sys
-    sys.path.insert(0, str(ROOT / "tools"))
+    sys.path.append(str(ROOT / "tools"))
     import nando_eval
 
     measured = {q for q, _l in nando_eval.QUESTIONS} | {q for q, _l in nando_eval.HELD_OUT}
