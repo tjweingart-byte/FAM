@@ -24085,7 +24085,7 @@ View more, and the mix row's play button (`playPersonMix`) - a friend's mix
 opens, and its own page plays it as a queue. The CSS only those rows used
 went with them.
 
-Tests: `tests/test_friend_profile_345.py`; `test_implementations_1016` and
+Tests: `tests/test_friend_profile_345.py`; `test_implementations_1019` and
 `_134` follow the rows' removal; the smoke run checks the hero, the three
 numbers and the grid on a friend's page, and the (+) on a mix tile.
 
@@ -60542,7 +60542,7 @@ does not exist; health was ok and a private search played, read by Mistral.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
 
-## 1016. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31)
+## 1019. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31)
 
 A tile of 12.29 read "Anthony Davis traded to Warriors", and under it "Why the Lakers
 traded Anthony Davis to Warriors", with the Lakers' logo and picture. Washington traded
@@ -60594,6 +60594,6 @@ are the plan's fact sheet.
 The preview was not republished: nothing drawn changed, and the live page holds lines
 neither `Main` nor this branch builds, which publishing from here would have undone.
 
-Tests: `tests/test_team_matching_1016.py`, on the outlets' own headlines
+Tests: `tests/test_team_matching_1019.py`, on the outlets' own headlines
 (`tests/fixtures/davis_trade_2026_12_29.json`). Each part was taken out in turn and a test
 failed each time.

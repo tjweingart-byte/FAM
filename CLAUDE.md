@@ -227,7 +227,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Made for you ranks on chosen topics alone** (§705): no listening,
   place, crowd, learned order; none: Start here; a past open's
   unplayed drop §894. [mfy-chosen-only]
-- **The watcher** (`watch.py`, §706, §1016): followed subjects' headlines from
+- **The watcher** (`watch.py`, §706, §1019): followed subjects' headlines from
   GDELT's copy, GNews, web search; a remembered name proves nothing;
   tiles name only teams headlines do; judged, no = nothing;
   events lead Made for you, play in mixes; quiet says so. [watcher]
