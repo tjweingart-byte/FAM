@@ -1,6 +1,6 @@
-"""iOS build 32 (PROBLEMS.md §1025), while it is open: the invitation's part.
-The number and the contract are cut last, together, and the first test holds
-them to each other. The Swift is read as text: the iOS build on CI compiles it."""
+"""iOS build 32 (PROBLEMS.md §1030): what Main gained since build 31 is in it.
+The number and the contract move together, and the first test holds them to
+each other. The Swift is read as text: the iOS build on CI compiles it."""
 from __future__ import annotations
 
 import json
@@ -16,15 +16,16 @@ IOS = ROOT / "ios" / "FAM" / "FAM"
 INVITATION = ("/api/invite/named", "/api/invite/named/")
 
 
-def test_build_32_is_not_numbered_without_its_contract():
+def test_build_32_is_numbered_with_its_contract():
     project = (ROOT / "ios" / "FAM" / "project.yml").read_text()
     number = int(re.search(r'CURRENT_PROJECT_VERSION: "(\d+)"', project).group(1))
     contract = json.loads((ROOT / "releases/contracts/ios-1.0.0.json").read_text())
     registry = json.loads((ROOT / "releases/registry.json").read_text())
     cut = [r for r in registry["releases"] if r["platform"] == "ios"][0]
     assert int(cut["build"]) == number
-    if number >= 32:
-        assert set(INVITATION) <= set(contract["routes"])
+    assert number >= 32
+    assert set(INVITATION) <= set(contract["routes"])
+    assert "Recut for build 32" in cut["notes"]
 
 
 def test_a_cut_from_this_swift_promises_the_invitation():
@@ -60,3 +61,28 @@ def test_every_voice_the_server_offers_reaches_the_phones_lists():
     assert len(mistral_voice.LISTENERS_HEAR) == 10
     for view, page in (("SettingsView.swift", "you"), ("SearchView.swift", "model")):
         assert f"for v in {page}.voices?.voices ?? []" in (IOS / "Views" / view).read_text()
+
+
+def test_a_path_is_encoded_once():
+    """`request` encodes the whole path. A token encoded before it went out as
+    %252D and was nobody's: about half of all invites were never marked."""
+    api = (IOS / "API.swift").read_text()
+    assert "base.appendingPathComponent(path)" in api
+    assert "addingPercentEncoding" not in api
+    assert '"api/v1/invite/named/\\(token)/step"' in api
+
+
+def test_the_film_never_passes_on_a_lucky_token():
+    film = (ROOT / "ios" / "FAM" / "Demo" / "film_loop.py").read_text()
+    assert 'made[:4] + "-" + made[5:8] + "_" + made[9:]' in film
+    assert '"share_opened_at", "seen_at"' in film
+
+
+def test_what_main_changed_on_the_screens_is_in_the_swift():
+    daily = (IOS / "Views" / "DailyView.swift").read_text()
+    home = daily[daily.index("struct HomePlaylists"):]
+    assert "todayWords" in home                                   # §1026
+    assert '"Create playlist"' not in home                        # §1021
+    assert "fromMatchup: true" in (IOS / "Views" / "LiveCards.swift").read_text()  # §1026
+    tile = (IOS / "API.swift").read_text()
+    assert "var hook" not in tile                                 # §1027

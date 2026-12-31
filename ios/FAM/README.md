@@ -4,8 +4,9 @@ The native app (`IOS_APP.md` stage 4): a client of the same API the web uses,
 built on the player that passed the lock-screen spike (`ios/FAMSpike`,
 PROBLEMS.md §537).
 
-*As of 2026-12-25 (PROBLEMS.md through §1004): build 31; the last full audit
-of Main is its own (§1004).*
+*As of 2026-12-31 (PROBLEMS.md through §1030): build 32; the last full audit
+of Main is its own (§1030). Deploy the server before this build reaches
+testers: the invitation calls routes an older server does not have.*
 
 **Stage 1 (§538, the first build):** sign in / make an account (terms ticked, §228), the
 waitlist's waiting screen with today's samples, **DailyFAM** (the rails, a
@@ -28,26 +29,6 @@ on every change, and by the owner for each upload.
 `tests/test_ios_app_contract.py` checks in CI that every request routes,
 every decoded field is sent, and the waitlist still lets the samples through.
 
-## Build 32, open
-
-Not cut. What is on `Main` to `8103e35` is read against the Swift (PROBLEMS.md
-§1025); other changes are still on their way. **To finish it:**
-
-1. Read what `Main` has taken since `8103e35` against the Swift, as §1025 did:
-   `git diff 8103e35 origin/Main -- static/index.html app.py ios`.
-2. `CURRENT_PROJECT_VERSION` 32 in `project.yml`, then the contract:
-
-   ```bash
-   python tools/cut_release.py --platform ios --version 1.0.0 --build 32 --source ios/FAM/FAM --force
-   ```
-
-   `tests/test_build32_ios.py` fails if the number goes up without it. Then the
-   registry's `notes`, this file's build number, `APP_STORE.md`, `IOS_APP.md`.
-3. Deploy the server **before** the build goes to TestFlight: the invitation
-   calls routes an older server does not have.
-4. Archive and upload (the owner), then the phone checks in
-   `sealed-invitation-plan.md` 12.12.
-
 ## Build it
 
 ```bash
@@ -56,7 +37,7 @@ cd ios/FAM && xcodegen && open FAM.xcodeproj
 
 Signing & Capabilities: Team **Apali, LLC**. Product > Run with the iPhone
 plugged in. The bundle id is `net.familiarize.fam`, the same as the spike,
-so it **replaces the spike** on the phone. Version 1.0.0, build 31
+so it **replaces the spike** on the phone. Version 1.0.0, build 32
 (`CURRENT_PROJECT_VERSION` in `project.yml`); iOS 17.0 and later, iPhone
 only. Raise the build number before every TestFlight upload.
 

@@ -14,8 +14,8 @@ the week of the first submission.
 
 ## Where things stand
 
-*As of 2026-12-25 (PROBLEMS.md through §1004).* The app is built and on
-TestFlight: version 1.0.0, build 31 the latest cut (`ios/FAM/project.yml`, §1004), bundle id
+*As of 2026-12-31 (PROBLEMS.md through §1030).* The app is built and on
+TestFlight: version 1.0.0, build 32 the latest cut (`ios/FAM/project.yml`, §1030), bundle id
 `net.familiarize.fam`, iOS 17.0 and later, iPhone only. App Store Connect was
 filled in with the owner in §537. Not yet submitted for App Review.
 
@@ -40,7 +40,7 @@ filled in with the owner in §537. Not yet submitted for App Review.
 | iOS + server | In-app purchase, 3.1.1 | Built (§657): StoreKit 2 in the app (`ios/FAM/FAM/Store.swift`), verified by the server (`apple_iap.py`, `/api/billing/apple`, Server Notifications v2 at `/api/billing/apple/notifications`). The owner's App Store Connect steps are in "Plans and prices" below |
 | iOS | Privacy manifest, current SDK, IPv6, network resilience, accessibility, no prototype wording | Part B, "What the iOS build must have" |
 | To build | APNs push for the app (today's push is Web Push, `push.py`; the app asks for none) | Only if 1.0 sends pushes |
-| iOS | The iOS app itself (`IOS_APP.md` stages 2-4) | Built: build 31 the latest cut; screen-by-screen state in `ios/FAM/PARITY.md` |
+| iOS | The iOS app itself (`IOS_APP.md` stages 2-4) | Built: build 32 the latest cut; screen-by-screen state in `ios/FAM/PARITY.md` |
 
 The two hard rejections (1.2 and 5.1.2(i)) are built in the server and the web
 client; the iOS app must draw the same menus and the same notice from the same
@@ -300,12 +300,12 @@ The common reasons a first submission stalls, as they apply to FAM:
 
 ## Part C - The answers App Store Connect asks for
 
-### Listing (drafts, updated for build 31 - §1004)
+### Listing (drafts, updated for build 32 - §1030)
 
-App Store Connect does not follow this file: after build 31 its description and
-any screenshot of dailyFAM or myFAM must be replaced by hand, since the screens
-they show have moved (§998-§1001). The invitation's line under WITH FRIENDS and
-the review notes' voice are for build 32 (§1025).
+App Store Connect does not follow this file: with build 32 its description,
+review notes and any screenshot of dailyFAM or myFAM must be replaced by hand:
+the screens have moved (§998-§1001), cards have no description line (§1027), and
+the invitation's line and the voice's company are new (§1030).
 
 * **Name** (30 characters): `FAM by APALI` (as App Store Connect has it).
   Alternate: `FAM: Audio Stories`.
@@ -538,8 +538,8 @@ appeals go through that person.
 
 TestFlight is how builds reach testers before the App Store, and the way
 to use the waitlist period. **Running since §537**: the spike went first
-(`IOS_APP.md` stage 2), then the app from build 2 (§538); build 31 is the
-latest (§1004). The steps below are kept as the record of how it was set up.
+(`IOS_APP.md` stage 2), then the app from build 2 (§538); build 32 is the
+latest (§1030). The steps below are kept as the record of how it was set up.
 
 ### What it takes
 
@@ -601,7 +601,7 @@ build that uses either.
 1. Part A steps 1-6 (paperwork, in parallel with the work below).
 2. Hear an episode in the production voice (`IOS_APP.md` stage 0) - met, the
    owner said in §537.
-3. The audio spike, then the app (`IOS_APP.md` stages 2-4) - done; build 31.
+3. The audio spike, then the app (`IOS_APP.md` stages 2-4) - done; build 32.
 4. Link `ios/FAMSafety` into the app target and wire it (its README) - done.
 5. Run `tools/load_test.py` against staging at the tester count planned for
    the beta; fix what it finds.
