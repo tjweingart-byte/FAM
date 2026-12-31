@@ -215,18 +215,13 @@ services:
       # service between a serverless endpoint and an always-on pod - or back
       # to an in-process card on GPU hosting - is these variables and nothing
       # else. See REMOTE_VOICE.md.
+      #
+      # `none` since §1015: Mistral reads to everybody and RunPod is not asked.
+      # `remote`, with RunPod's keys, brings Chatterbox back.
       - key: VOICE_BACKEND
-        value: remote
+        value: none
       - key: REMOTE_VOICE_TRANSPORT
         value: runpod      # runpod (sleeps when idle) | http (always-on pod)
-      # The endpoint id from the RunPod console. Not a secret, but it names
-      # *your* endpoint, so it is asked for rather than committed.
-      - key: RUNPOD_ENDPOINT_ID
-        sync: false
-      # Authorises a job on it. Same handling as the Anthropic key: the
-      # dashboard, or FAM_SECRETS. Never in this file.
-      - key: RUNPOD_API_KEY
-        sync: false
       # Chatterbox's rate. It has to be right before the first request: the
       # stream header is written from it before any audio exists, and the
       # engine refuses a worker that answers at a different rate rather than

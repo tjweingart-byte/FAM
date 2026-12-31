@@ -20,14 +20,17 @@ settings. /admin/voices says in words when something here is missing.
 **Back again:** `MISTRAL_LISTENERS=0` on both, while RunPod is still set up. What
 was made meanwhile still plays.
 
-**Leaving RunPod:** first its always-on worker to 0 (in RunPod, and
-`REMOTE_VOICE_ACTIVE_WORKERS=0` here), so it costs only when it is used; it then takes
-about a minute to wake. Later copy `reference_3.wav` and `reference_3.rights.json` off
-its volume, take RunPod out of the code and both blueprints, deploy, and only then
-delete the endpoint and the volume. Do not delete `RUNPOD_ENDPOINT_ID` in Render by
-hand first: `fam-worker`'s blueprint takes it from `FAM` and fails without it, and while
-it names a deleted endpoint FAM still counts on a backup it no longer has. From then
-there is no backup: when Mistral fails, an episode stops and says so.
+**Leaving RunPod (§1015), in this order:**
+
+1. Deploy a build that knows `VOICE_BACKEND=none`. An older one will not start on it.
+2. Set `VOICE_BACKEND=none` on `FAM` and on `fam-worker`. Nothing asks RunPod from then.
+3. Save `reference_3.wav` and `reference_3.rights.json` from its volume. Without them
+   Chatterbox can never sound as it did.
+4. Delete the endpoint, then the volume, and turn off RunPod's auto-pay.
+5. Then `RUNPOD_API_KEY` and `RUNPOD_ENDPOINT_ID` can go from `FAM`: `fam-worker`'s
+   blueprint no longer names them.
+
+From step 2 there is no backup: when Mistral fails, an episode stops and says so.
 
 ## The limits
 
