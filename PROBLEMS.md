@@ -18479,7 +18479,7 @@ the overlay could linger under search's peek, a failed catalogue fetch left
 with no categories loaded the overlay had no tiles - all closed.
 
 `app.py`, `cache.py`, `static/index.html`, `docs/claude/product.md`,
-`tests/test_packet_1012.py` (and the tests that pinned the bookshelf in
+`tests/test_packet_1016.py` (and the tests that pinned the bookshelf in
 DailyFAM's header).
 
 ## 256. No refusal popup, no "that's all we found", one tab icon, and a backfill that holds one episode
@@ -18514,7 +18514,7 @@ research fallbacks recorded on each episode are where to look.
 had a 7-wide chevron over a 5-wide one; both are 7 wide now
 (`M8.5 12.5L12 9l3.5 3.5M8.5 17L12 13.5l3.5 3.5`), in all six tab bars and
 on the two copies §255 added (the player's Home logo and Explore's back
-button, pinned by `tests/test_packet_1012.py`).
+button, pinned by `tests/test_packet_1016.py`).
 Every other copy of the mark (the wordmark's A, `icon.svg`, the voice mark,
 the share and waitlist pages) already drew two identical `7-7 7 7` strokes.
 
@@ -24044,7 +24044,7 @@ Find new friends pill. A friend's page (`screen-person`) is unchanged.
 Tests: `tests/test_yourfam_hero_341.py` (every vibe and mix on the profile
 carries `thumb`; a failing picker gives ""; hero, numbers, buttons,
 interests in that order; the hub cards are gone; two tabs over one grid,
-cover before thumb, honest empty lines). `test_packet_1011`, `_1002_second`
+cover before thumb, honest empty lines). `test_packet_1015`, `_1002_second`
 and `_929` follow the pill's removal; the smoke run's `profile()` checks the
 hero, the three numbers, the two tabs and the three-across grid.
 
@@ -46145,7 +46145,7 @@ phone.
 on Main failed nine tests no CI run had finished on; all followed from
 §751 (#390).
 
-- **The player's tile picture** (`test_feedback_1002`, `test_packet_1010`):
+- **The player's tile picture** (`test_feedback_1002`, `test_packet_1014`):
   both pinned `refreshPlayerCard`'s `fromTile` return, which §751 removed
   on purpose (a tile's picture is asked about and `keeps` decides). The
   tests now pin the new rule: no such return, and `askPlayerCard`'s `keeps`
@@ -60213,7 +60213,7 @@ real episodes, which is what this is for.
 Tests: `tests/test_mistral_voice_1009.py` (a stand-in for Mistral, no key). The page was
 driven in Chromium at 390 px: off, on, chosen, refused.
 
-## 1010. The sealed invitation, phase 2: the envelope opens (2026-12-31)
+## 1014. The sealed invitation, phase 2: the envelope opens (2026-12-31)
 
 The owner's plan, section 6.1, on phase 1's page: the envelope arrives, the seal is
 pressed and bursts, the flap opens, the card slides out and comes forward, the envelope
@@ -60243,10 +60243,71 @@ frame. The rule is `sealed-invite`; what differs from the plan is its section 12
 - Three phase 1 tests looked for "TJ" anywhere in a page, and the handwriting's encoded
   letters hold every pair sooner or later.
 
-**Checked:** `tests/test_invite_opening_1010.py`; `tools/smoke_invite.py` holds the
+**Checked:** `tests/test_invite_opening_1014.py`; `tools/smoke_invite.py` holds the
 opening still and checks each start and length against the plan's table, that nothing
 but position, scale, rotation and opacity moves, that the card starts inside its
 envelope and lands exactly on the finished one, and motion switched off. Measured at
 real speed in Chromium with the processor slowed 4 times: 60 frames a second.
 
 **Not verified:** any real phone, and Safari at all: only Chromium runs here.
+
+## 1015. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31)
+
+The owner's plan, sections 4.1 and 6.2, in the app. "Who's it for?" takes a first name;
+the envelope takes its card, closes, is sealed and flies off, 1.1 seconds, and the
+phone's share sheet opens with the link alone. The rule is `sealed-invite`; what differs
+from the plan is its section 12.10.
+
+**How it is built.** `SealedEnvelope` is one view worked out from one number, the
+milliseconds since the name was confirmed, so a single linear animation drives every
+part and any moment can be drawn still. `InviteSender` asks for the link as the envelope
+rises; the sealed envelope waits for it, and a refusal returns to the question with the
+name still typed. `tests/test_invite_sender_1015.py` holds papers, wax, sizes and times
+to the picture's and the page's.
+
+**Filmed, because nothing here can compile Swift or see it.**
+`.github/workflows/ios-recording.yml` drives the sheet on a simulator and draws eleven
+moments for four names. The first film found what no test had: iOS cuts a line of text
+at the edge of its own box, and the handwriting leans out of it, so the envelope said
+"for Tj". A hard space each side is the room it needs.
+
+**Not verified:** a real phone, the tap of the seal (a simulator has no haptics), and
+Messages itself.
+
+## 1016. The sealed invitation, phase 4: the sender hears who came (2026-12-31)
+
+The owner's plan, sections 7.6, 7.7 and 7.9. The rule is `sealed-invite`; what differs
+from the plan is its section 12.11.
+
+**What was wrong before it.** A friend who joined by an invite follows its sender and is
+followed back, so the app told the sender "TJ accepted your friend request", which nobody
+had sent. And a friend who joined with an email alone has no name yet, so Your FAM showed
+an empty face.
+
+**What happens now.**
+
+- **The sentence.** Until it has been seen, a friend's row carries `invitation`: a token
+  and a line, "TJ opened your invitation and joined the list." (or "FAM"). The app's
+  popup and banner, the Friends page and the waitlist's page say it; the name the sender
+  typed stands in for a missing one, for that sender only.
+- **The envelope opens beside them, once.** It waits sealed over their face until it is
+  on the screen, opens, and falls away. The page stamps `seen` as it starts and the
+  server never sends it again. On the web it is `envelopeMini`, the same in both pages;
+  on the iPhone, `InviteArrival`, the sender's own envelope run backwards. Motion off:
+  the sentence, and no envelope.
+- **A code past the App Store.** The store hands nothing to the app, so a card that leads
+  there carries six letters, and "I Have an Invite" takes them, or any FAM invite link
+  pasted whole. While the waitlist runs there is no code: they claim on the page.
+- **The store's artwork** is `tools/invite_store_art.py`, drawn from the invite page
+  itself. The address the page leaves for is `APP_STORE_INVITE_URL`.
+
+**Found on the way.** Your FAM is far down the waitlist's page, so an envelope that
+opened as the page loaded was never seen: it now waits to be scrolled to, and the news is
+also said at the top. The app's invite sheet did not know a `/i/` link.
+
+**Checked:** `tests/test_invite_payoff_1016.py`; `tools/smoke_invite.py`, both servers in
+a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simulators.
+
+**Not verified:** two real phones; the custom product page, which a person makes in App
+Store Connect. **Not built:** the push. No iPhone build can receive one yet, and the
+owner chose the app first (12.30).

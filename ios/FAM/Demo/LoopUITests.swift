@@ -1,6 +1,6 @@
 import XCTest
 
-/// The whole invitation, driven as two people would (§1012). Each test is
+/// The whole invitation, driven as two people would (§1016). Each test is
 /// one turn on one phone; `film_loop.py` runs them in order.
 final class LoopUITests: XCTestCase {
     private let app = XCUIApplication()

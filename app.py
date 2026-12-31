@@ -4131,7 +4131,7 @@ def _invite_used(raw: str) -> tuple[str, Optional[dict]]:
     """What somebody arrived with - a code typed from the card, a pasted
     link, or what a link carried - as the inviter's own code (which is what a
     join credits) and the invite made for them by name, if it was one
-    (§1012). Anything else comes back as it was, for `WAITLIST` to refuse."""
+    (§1016). Anything else comes back as it was, for `WAITLIST` to refuse."""
     raw = str(raw or "").strip()[:300]
     found = _INVITE_IN_LINK.search(raw)
     raw = found.group(1) if found else raw
@@ -4152,7 +4152,7 @@ def _invite_brought(user_id: str, named: Optional[dict], referrer: str) -> None:
 
 def _with_invitations(user: str, *lists: list) -> list:
     """These rows of people, saying who came by an invite `user` made for them
-    (§1012). Somebody who joined with their email alone has no name yet, so
+    (§1016). Somebody who joined with their email alone has no name yet, so
     the one their inviter typed stands in - for the inviter only. Until its
     envelope has opened in Your FAM (`seen`), the row carries `invitation`:
     the token to stamp, and the sentence, which says the list while they are
@@ -4281,7 +4281,7 @@ async def invite_door(code: str, request: Request) -> dict:
     return {"name": person.get("name") or "", "handle": person.get("handle") or "",
             "avatar": person.get("avatar") or "", "topics": topics,
             # What the sign-up sends back: a named invite's own, so that the
-            # invite is used and its sender hears who came (§1012).
+            # invite is used and its sender hears who came (§1016).
             "code": named["token"] if named else waitlist_mod.clean_code(own)}
 
 
@@ -4467,7 +4467,7 @@ def _render_invite(request: Request, code: str, inviter: str,
     # Whether the envelope opens: on a phone, for somebody whose card is
     # shown at all (`unopened`, below). A computer gets the finished card and
     # a code to scan. The page's first script reads it before anything is
-    # drawn, and holds what this tab has already seen (§1010).
+    # drawn, and holds what this tab has already seen (§1014).
     opens = device["device"] != "desktop" and (unopened or not standing["state"])
     data = {
         "code": code if inviter else "",
@@ -4514,7 +4514,7 @@ def _render_invite(request: Request, code: str, inviter: str,
                     if settings.waitlist else APP_PATH + (f"?invite={code}" if code and inviter else ""))
     label = "Open in the App Store" if dest else "Claim your spot"
     # On its way to the App Store, which passes nothing to the app: the card
-    # carries what they type there (§1012). Everywhere else they claim here.
+    # carries what they type there (§1016). Everywhere else they claim here.
     typed = (INVITES.named.code_for(token) if name else data["code"]) if dest else ""
     page = (_invite_template()
             .replace("<!--FAM_INVITE_HEAD-->", head)
@@ -5400,7 +5400,7 @@ def friends_read(request: Request) -> dict:
     _read_limit(request)
     user = _require_account(request)
     # Who came by an invite made for them says so, until it has been seen
-    # (§1012).
+    # (§1016).
     following, followers, friends, fresh, announce = _with_invitations(
         user, *(_without_apart(user, people) for people in (
             SOCIAL.following(user), SOCIAL.followers(user), SOCIAL.friends(user),

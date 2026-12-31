@@ -1,4 +1,4 @@
-"""What the sender gets back (PROBLEMS.md §1012, sealed-invitation-plan.md
+"""What the sender gets back (PROBLEMS.md §1016, sealed-invitation-plan.md
 phase 4): who joined by their invite, the envelope that opens beside them
 once, and the code that carries an invite past the App Store. The motion is
 `tools/smoke_invite.py`; the whole loop on two phones is

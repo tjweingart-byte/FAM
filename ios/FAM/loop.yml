@@ -1,5 +1,5 @@
 # The app as it ships, driven on a simulator against a server on the same
-# machine (`Demo/film_loop.py`, §1012). `.github/workflows/ios-recording.yml`
+# machine (`Demo/film_loop.py`, §1016). `.github/workflows/ios-recording.yml`
 # lets `FAMAPI.configuredBase` read a plain http address in its own checkout
 # first; the app itself only ever takes https. Never uploaded.
 include: project.yml

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// MARK: - The sealed invitation, as its sender sees it (§1011)
+// MARK: - The sealed invitation, as its sender sees it (§1015)
 //
 // sealed-invitation-plan.md 6.2, the friend's opening run backwards. In
 // milliseconds from the name being confirmed:
@@ -15,7 +15,7 @@ import UIKit
 //
 // The object is the one on the message's picture (`link_preview._envelope`)
 // and on the invite page (`static/invite.html`): the same units, papers,
-// wax, wordmark and handwriting. `tests/test_invite_sender_1011.py` holds
+// wax, wordmark and handwriting. `tests/test_invite_sender_1015.py` holds
 // the three together.
 
 /// One movement: when it starts and how long it takes, in milliseconds.

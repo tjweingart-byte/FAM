@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Inviting one friend (§1011, sealed-invitation-plan.md 4.1)
+// MARK: - Inviting one friend (§1015, sealed-invitation-plan.md 4.1)
 
 /// "Who's it for?", the envelope sealing (`SealedEnvelope`), then the
 /// phone's share sheet with the link and nothing else: words beside it split

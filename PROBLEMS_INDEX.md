@@ -1001,3 +1001,5 @@ and `limit` = Lines.
 | 60098 | 51 | 1008. The sealed invitation, phase 1: an invite with a friend's name on it (2026-12-31) |
 | 60149 | 67 | 1009. Mistral can read an admin's own episodes, switched off (2026-12-31) |
 | 60216 | 38 | 1010. The sealed invitation, phase 2: the envelope opens (2026-12-31) |
+| 60254 | 23 | 1011. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31) |
+| 60277 | 38 | 1012. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |

@@ -565,7 +565,7 @@ struct FollowerPopup: View {
         return "@" + (h.isEmpty ? "someone" : h)
     }
 
-    /// What they did. By an invitation made for them (§1012): they came.
+    /// What they did. By an invitation made for them (§1016): they came.
     private var news: Text {
         if let line = person.invitation?.line {
             return Text(line).font(FAMFont.heading(16, .medium)).foregroundColor(FAMColor.text)
