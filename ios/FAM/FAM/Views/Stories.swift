@@ -1284,13 +1284,13 @@ struct StoryViewer: View {
     /// Whether it grows from a face: one was given, and motion is on.
     private var grows: Bool { origin != .zero && !reduceMotion }
 
-    /// The circle the story shows through: the face's 72 pt circle at
+    /// The circle the story shows through: the face's 52 pt circle at
     /// first, then one past every corner of the screen (`circleIn`).
     @ViewBuilder
     private func storyMask(_ geo: GeometryProxy) -> some View {
         if grows {
             let frame = geo.frame(in: .global)
-            let side = min(origin.width, 72)
+            let side = min(origin.width, 52)
             let cx = origin.midX - frame.minX
             let cy = origin.minY + side / 2 - frame.minY
             let far = (frame.width * frame.width + frame.height * frame.height).squareRoot()
