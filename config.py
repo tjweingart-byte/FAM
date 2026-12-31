@@ -3062,7 +3062,7 @@ class Settings:
     pronunciation_timeout_seconds: float = _env_float("PRONUNCIATION_TIMEOUT_SECONDS", 60.0)
     pronunciation_max_tokens: int = _env_int("PRONUNCIATION_MAX_TOKENS", 3000)
     # **Keith's usage monitors** (§483, keith.md "always" 6): the owner's
-    # monthly budget per service in dollars, "runpod=300,anthropic=200".
+    # monthly budget per service in dollars, "anthropic=200,r2=5".
     # Empty: the spend is shown with no share of anything. A warning at
     # IT_WARN_SHARE of a limit, urgent at IT_URGENT_SHARE or when the month's
     # pace will pass it. Read hourly, only while IT_AGENT is on.
