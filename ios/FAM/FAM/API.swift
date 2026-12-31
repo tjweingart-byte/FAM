@@ -2262,6 +2262,8 @@ struct AudioRefusal: Decodable {
     let quota: QuotaVerdict?
     let readings: [String]?
     let likeliest: String?
+    /// The one reading that is a team they follow (§1032), taken unasked.
+    let chosen: String?
 }
 
 /// A replay answered with a link to its kept audio (`_linked_audio`,

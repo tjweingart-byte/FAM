@@ -105,7 +105,7 @@ owner's tree. Only two schools, Cal and UCLA, are categories of their own.
 | Gate check 6: a vision model per episode | The same few pictures are reused, so it would re-check them forever | Check each team picture once, when it is added |
 | Resolver step 5: a separate model call | The brief call already picks from a closed list and can say "ambiguous" (§375, §426) | Use that call; no added cost |
 | Retrieval through Exa | Exa is gone; it is Perplexity, then Parallel, then GDELT | Same rule, applied there |
-| Phase 5: ask when a search is ambiguous; team search with leagues | Both exist (§426, §746) | Keep them, store the `team_id` |
+| Phase 5: ask when a search is ambiguous; team search with leagues | Both exist (§426, §746) | Keep them; the `team_id` is read from the follow's words, not stored beside them (built, §1032) |
 | Phase 6: regenerate pictures | Pictures are chosen when drawn | Only scripts, and cards already shared, need a look |
 
 One conflict is with the owner's own rules. `OPERATING-RULES.md` says team

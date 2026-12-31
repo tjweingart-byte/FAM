@@ -61239,3 +61239,50 @@ another settings object than the one the tests switched. Which files share a par
 with every file added. Repeated here with those files alone; the switch now sets both.
 
 Tests: `tests/test_build32_ios.py`.
+
+## 1032. Following a team, and which one a search means (2026-12-31)
+
+Phase 5 of the team identity plan (§1023), the owner: "Open the phase 4 PR then move to phase 5.
+Let me know if phase 5 needs a new iOS build". **It does not.** The installed app already draws
+"Which one do you mean?", and its team rows and scores are what the server sends.
+
+`team_follows.py` reads which teams a listener follows and what to ask.
+
+| What | Before | Now |
+|---|---|---|
+| "Giants news" typed | Searched as said; the articles decided | Asked: New York Giants, NFL or San Francisco Giants, MLB |
+| The same, following one of them | The same | That team, unasked (web); first on the card (iPhone until its next build) |
+| Follows Alabama football | Alabama's basketball on the scores row too | Football only |
+| Follows "Drake" or "Washington State" from the picker | Drake Bulldogs' and Cougars' games | The rapper; the state |
+| Team search for "Eagles" | A to Z, twelve rows, so Philadelphia could be cut | Professional, then major conferences, then the rest |
+| The picker's "Cal Golden Bears" | Listed beside "California Golden Bears" | Listed once |
+| Follows only "Giants" | Words, no team | The same, and asked once in Settings |
+
+**When it asks.** Only a question somebody typed (a search or a Go Deeper, never a tile), from an
+app that can ask, and only where two teams FAM offers anybody share the name (`_offered`: a
+league it reads or a major conference). So "Lakers" is not asked, though Mercyhurst has the name.
+Nor is "New York news", "Philadelphia sports teams", or a name whose rival in the question settles
+the league ("the Tigers and Yankees"). Those go on as in §1028.
+
+**Where it differs from the plan:**
+
+| The plan | Built | Why |
+|---|---|---|
+| Store the `team_id` with the follow; migrate old ones | Read from the follow's words each time | Installed apps send the whole list back as text, so a stored id would be a second copy to fall out of step. A team's whole name is only its own |
+| Prefer a followed team | Through the episode's `reading`, so under its own key | One script is shared by everybody: "Giants news" written for a San Francisco follower would play to a New York one |
+| Ask about an old unclear follow | In Settings' Topics you follow only | §886: "I no longer want 'Follow ____?' popups to be anywhere in the app" |
+| Tree nodes carry a `team_id` | Placed by name against the registry; a second name for one team is not listed | The same reason: one list |
+
+A listener who follows the chosen team pays one more brief call, as every answered "which one"
+does (§426). A question already written under its plain words is still served without asking
+until it ages out, also as §426.
+
+Found on the way: Phase 4's `team_gate.py` was not on the list of files that may read `agents/`
+(`test_agents_model_layer`), the one failure of its full run; listed in its own commit.
+
+**Not verified:** a real search (no key here), so how often it asks is unmeasured:
+`team_identity.SINCE_BOOT["asked"]` and the log line "teams: which one is asked". The Swift was
+written without a compiler. The web was driven in a browser: the Settings question, a search
+answered by a followed team, and one that shows the card.
+
+Tests: `tests/test_team_follows_1032.py`.

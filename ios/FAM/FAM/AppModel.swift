@@ -2694,6 +2694,9 @@ final class AppModel: ObservableObject {
             showPlayer = false
             let readings = Array((player.refusal?.readings ?? []).prefix(4))
             readingAsk = ReadingAsk(question: ep.key.query, readings: readings, episode: ep)
+            // Exactly one of them is a team they follow: that one, unasked
+            // (§1032, the web's `askReading`).
+            if let chosen = player.refusal?.chosen, !chosen.isEmpty { answerReading(chosen) }
             return true
         case let .refused(status, _) where status == 429 && player.refusal?.refusedBy == "quota"
             && player.refusal?.quota != nil:

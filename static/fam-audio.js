@@ -716,6 +716,9 @@ window.FamAudio = (function () {
           if (res.status === 300 && body.readings) {
             err.readings = body.readings;
             err.likeliest = body.likeliest || "";
+            // The one of them that is a team they follow (§1032): theirs,
+            // taken without asking.
+            err.chosen = body.chosen || "";
           }
           throw err;
         });

@@ -392,6 +392,10 @@ def test_nothing_on_the_listener_path_imports_the_model_layer():
         # Which team a name means (§1028) reads what the tap was filed under
         # and the clash table through Nando's helpers: code only, no model.
         "team_resolver.py": {"categorizer"},
+        # The check on a finished script (§1030) reads what stood beside the
+        # packet through Mclovin's `beside`: text only. The module's own
+        # model call is never made from there.
+        "team_gate.py": {"supervisor_facts"},
         # C3P0 rides in the brief's search half (§375).
         "episode_intelligence.py": {"contextualizer", "categorizer"},
         # Nando's worked examples read his paths (§380).
