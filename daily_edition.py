@@ -700,6 +700,10 @@ def _finish(pending: "_Pending", sentences: list, cache, length: int,
         extra["threads"] = tuple(notes.threads)
     cache.put(key, sentences, ttl, query, notes.thread, length,
               bucket_for(pending.plan), sources, "", notes.title, **extra)
+    # The teams it means, with why (§1028).
+    import team_resolver
+
+    team_resolver.keep(cache, key, notes)
     # Stored without a way down: filled in after the store (§807).
     import go_deeper
 

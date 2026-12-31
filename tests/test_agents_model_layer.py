@@ -389,6 +389,9 @@ def test_nothing_on_the_listener_path_imports_the_model_layer():
         "prefetch.py": {"categorizer"},
         "daily_edition.py": {"categorizer"},
         "trending_bank.py": {"categorizer"},
+        # Which team a name means (§1028) reads what the tap was filed under
+        # and the clash table through Nando's helpers: code only, no model.
+        "team_resolver.py": {"categorizer"},
         # C3P0 rides in the brief's search half (§375).
         "episode_intelligence.py": {"contextualizer", "categorizer"},
         # Nando's worked examples read his paths (§380).

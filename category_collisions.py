@@ -150,7 +150,7 @@ COLLISIONS: dict[str, tuple[Reading, ...]] = {
         Reading("college sports", _COLLEGE + _GRIDIRON + ("boston college", "eastern michigan",
                                                           "georgia southern")),
         Reading("", ("bird", "birds", "nest", "migration", "wildlife", "bald eagle",
-                     "species", "wingspan")),
+                     "species", "wingspan", "bald", "golden eagle", "nesting")),
     ),
     "united": (
         Reading("airlines", ("airline", "airlines", "flight", "flights", "route", "routes",

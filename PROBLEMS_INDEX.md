@@ -1018,3 +1018,4 @@ and `limit` = Lines.
 | 60890 | 35 | 1025. Every team once, by id: the registry (2026-12-31) |
 | 60925 | 42 | 1027. No time in UTC, and a tile is its headline (2026-12-31) |
 | 60967 | 42 | 1026. The December packet: college logos, today's date, one wait for every sport (2026-12-31) |
+| 61009 | 57 | 1028. Which team a name means is decided once, on evidence (2026-12-31) |

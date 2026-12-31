@@ -992,6 +992,10 @@ def _finish(story, plan, key: str, notes, sentences: list, cache, minutes: int,
         extra["threads"] = tuple(notes.threads)
     cache.put(key, sentences, ttl, story.query, notes.thread, minutes,
               bucket_for(plan), sources, "", notes.title, **extra)
+    # The teams it means, with why (§1028).
+    import team_resolver
+
+    team_resolver.keep(cache, key, notes)
     # Stored without a way down: filled in after the store (§807).
     import go_deeper
 

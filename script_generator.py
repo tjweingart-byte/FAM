@@ -42,6 +42,7 @@ from anthropic_client import build_async_client
 from cache import is_shareable, research_reason
 import live_captions
 import structured_script
+import team_resolver
 from config import as_minutes, settings
 
 import research as research_mod
@@ -1342,6 +1343,10 @@ class ScriptNotes:
     #: Whether Nando's own call was already made ahead of the tap, where the
     #: brief was built (§501), answered or not: never made twice.
     category_ahead_asked: bool = False
+    #: The teams this episode means (`team_resolver.Resolution`, §1028):
+    #: read from the request, then from its headlines for what was open, and
+    #: kept beside the script. Nothing reads it yet.
+    teams: list = dataclasses.field(default_factory=list)
     #: The reading taken for an older client that cannot ask (§426): C3P0's
     #: likeliest, "" otherwise. Such an episode is kept but never current,
     #: so a client that can ask is never served the guess under the plain key.
@@ -5281,6 +5286,8 @@ class ScriptGenerator:
             # A name that means two things and nobody chose (decided item 15,
             # §426): asked before any plugin, Sonic included, is called.
             plan = _settle_reading(plan, notes)
+            # Which teams the request means (§1028): in code, no wait.
+            team_resolver.at_request(plan, notes)
             # Public figures only (decided item 16, §431): is the person
             # this is about known to the reference look? Before any search.
             await _public_look(plan, notes)
@@ -5556,6 +5563,8 @@ class ScriptGenerator:
                 carried["live"] = live_kept
                 notes.archive = carried
             _publish_sources(notes)
+            # A team the request left open, against the headlines (§1028).
+            team_resolver.after_research(notes)
         # Which live provider this episode was routed to and what it said
         # (§264), one row for /admin. In memory; written off this path.
         live_routing.record(plan.query, plan.brief,

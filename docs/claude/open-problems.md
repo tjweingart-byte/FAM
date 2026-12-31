@@ -761,7 +761,17 @@ list. An id is never reused or dropped (`team_ids.json`, tested); a team that
 changes its name keeps its id through `KEPT_IDS`. Which names several teams
 share is derived (`Registry.shared`, `docs/team-names-shared.md`), never
 listed by hand. `mentions` says every team a name may mean and never picks
-one: choosing is Phase 2's resolver.
+one: `team_resolver.py` does (§1028, the owner 12.31.26: "merged, start
+Phase 2"). **It decides on evidence, never on which team is better known**:
+rules in code take candidates away, a name with more than one left stays
+`ambiguous`, and a school whose sport is not said is known as the school and
+no more, never assumed the men's side. "Draft" is not evidence of either
+level. A model's expansion of a name (the brief's "Chicago Bears" for
+"Bears") is a guess: kept as `leaning`, never used. It runs on the request,
+then on the headlines the episode is written from for what was open, makes
+no call, and is kept with its reasons beside the script (`scripts.teams`).
+Nothing reads the answer yet (Phase 3). `tools/team_resolution_report.py`
+says how much is left open.
 
 <!-- rule:taste-tree -->
 > **Current (PROBLEMS.md §1024, the owner 12.31.26, over "Cal QB Plans Transfer Portal Entry" wearing the Chicago Bears: "Yes, build Phase 0.5"):** **a nickname several teams share is never another name for one of them either, whoever loaded it.** §895 exempted the owner's reviewed tree, which held 66 ("bears" for `chicago bears`); that exemption is gone for aliases. They stay on disk, are not read (`CategoryStore.unread_aliases`), and setting one is refused with the reason. **A school's side is read before anything inside its name** (`college_conferences.school_spans`): "California Golden Bears" is neither the Chicago Bears nor the state - it is the school's own node, else `college sports`. The same two rules hold in the vocabulary, the clash table and the scoreboard's `teams_named`. In a sports question a nickname alone that a college shares is a tie (sports), unless its league is named or the mix's subject is that league. "Quarterback" decides nothing between the NFL and a college. The owner's reviewed *nodes* are still exempt.
