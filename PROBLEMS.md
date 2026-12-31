@@ -60645,3 +60645,20 @@ a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simula
 **Not verified:** two real phones; the custom product page, which a person makes in App
 Store Connect. **Not built:** the push. No iPhone build can receive one yet, and the
 owner chose the app first (12.30).
+
+## 1019. The December packet: college logos, today's date, one wait for every sport (2026-12-31)
+
+Three items from the owner's annotated screenshots.
+
+**1. College games wear both logos on a story card.** The files were there: FAM already
+keeps college logos from TheSportsDB beside the pro ones (§818, §819). The matching was
+not. A tile's logos were read from its words, and a story says "Panthers and Dukes", which
+names an NFL team but no school: most college games wore nothing, and "Pittsburgh Panthers"
+could be Carolina's. A college game's sides now come from the game itself (its live line
+and subject, `topics.college_logos`), away first as the pro cards draw them. It is both
+logos or neither. Men's basketball borrows the school's football file where it has none of
+its own. A written tile keeps its game's logos. Pro games are read exactly as before.
+
+**Measured** with a real refresh from TheSportsDB into a scratch store: football 265 of 265
+teams, NFL 32 of 32, men's basketball 357 of 365. A logo shows only once a person has
+approved it on /admin/episode-logos, for college as for pro.

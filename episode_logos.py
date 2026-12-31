@@ -1542,7 +1542,13 @@ def subjects(text: str, category: str = "", game: Optional[dict] = None) -> list
     # "Lakers and Chiefs both win" must not wear the Lakers alone.
     covered = {k for _at, options in teams for _lg, k in options}
     words = _key(text).split()
+    whole = f" {' '.join(words)} "
     for word in _capitalised(text) & set(_everyday()):
+        # Already said by a team's whole name: "Pittsburgh Panthers" is not
+        # Carolina's, nor "Louisville Cardinals" a team we cannot place
+        # (§1019).
+        if any(k.endswith(f" {word}") and f" {k} " in whole for k in covered):
+            continue
         options = {t for t in _everyday()[word] if t[1] not in covered}
         if not options:
             continue

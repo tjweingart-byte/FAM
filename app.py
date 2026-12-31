@@ -14832,6 +14832,7 @@ def _categorise_written_tile(tile: dict, words: str) -> None:
     if not node:
         return
     text = " ".join(str(tile.get(k, "")) for k in ("title", "angle", "query"))
+    said = (*(tile.get("tags") or ()), node)
     tags = stories_mod.refine_tags(tile.get("tags") or (), node, text)
     tile["tags"] = list(tags)
     found = thumbnails.pick_for_tile(tile.get("query", ""), tags, category=node)
@@ -14839,6 +14840,10 @@ def _categorise_written_tile(tile: dict, words: str) -> None:
     tile["thumb_borrowed"] = bool(found and found.get("fallback"))
     tile["thumb_facet"] = (found["facet"] if found
                            else stories_mod.facet_for(node))
+    # A college game keeps the logos of its two sides (§1019): the written
+    # title says "Panthers and Dukes", which names no school.
+    if "logos" in tile and topics_mod.college_game(tile.get("live_line") or "", said):
+        return
     import episode_logos
 
     tile["logos"] = episode_logos.for_response(episode_logos.for_episode(
