@@ -494,8 +494,9 @@ def clashes(text: str) -> list:
         import college_conferences
 
         words = college_conferences.words_in(low)
-        in_schools = {w for start, end, _s in college_conferences.school_spans(words)
-                      for w in words[start:end]}
+        spans = college_conferences.school_spans(words)
+        in_schools = {w for start, end, _s in spans for w in words[start:end]}
+        with_school = {w for start, end, s in spans if s for w in words[start:end]}
         outside = (college_conferences.without_schools(low).split()
                    if in_schools else ())
         out = []
@@ -504,9 +505,14 @@ def clashes(text: str) -> list:
             if not _cue_in(name, here):
                 continue
             if name in in_schools and name not in outside:
-                college = next((r for r in readings if r.node == COLLEGE), None)
-                out.append((name, college or category_collisions.Reading(COLLEGE, ()),
-                            readings, True))
+                college = (next((r for r in readings if r.node == COLLEGE), None)
+                           or category_collisions.Reading(COLLEGE, ()))
+                # Only the nickname ("Golden Eagles"), no school: a side only
+                # where something says sport, else the bird is as likely.
+                sure = name in with_school or any(
+                    _cue_in(cue, low) for r in (college, *readings)
+                    if r.node and _facet(r.node) == "sports" for cue in r.cues)
+                out.append((name, college if sure else None, readings, sure))
                 continue
             rest = re.sub(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", " ", here)
             # A cue that holds the name itself ("new york jets") is read in

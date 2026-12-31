@@ -120,6 +120,19 @@ def test_the_weather_and_the_places_are_not_schools():
         assert cc.school_spans(cc.words_in(text)) == [], text
 
 
+def test_an_animal_or_a_storm_is_not_the_side_named_after_it(tree):
+    for text in ("Montana grizzlies lose endangered species protection",
+                 "Maine black bears wildlife survey", "Florida gators and wetland habitat",
+                 "Miami hurricanes: how the city plans for landfall"):
+        assert "college sports" not in tree.match(text), text
+        assert categorizer.suggest(None, text).node != "college sports", text
+    # A nickname with no school and nothing about sport decides nothing.
+    [(_name, decided, _readings, cued)] = categorizer.clashes("Golden eagles return to Ireland")
+    assert decided is None and not cued
+    assert "college sports" in tree.match("Montana Grizzlies win Big Sky title")
+    assert categorizer.suggest(None, "Golden Bears game tonight").node == "college sports"
+
+
 def test_the_mark_a_school_leaves_joins_no_two_words():
     left = cc.without_schools("Detroit LSU Tigers lions").split()
     assert left == ["detroit", cc.SCHOOL_MARK, "lions"]

@@ -1010,4 +1010,4 @@ and `limit` = Lines.
 | 60583 | 23 | 1017. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31) |
 | 60606 | 43 | 1018. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
 | 60649 | 28 | 1019. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31) |
-| 60677 | 49 | 1020. A shared nickname is nobody's other name, and a school is read first (2026-12-31) |
+| 60677 | 54 | 1020. A shared nickname is nobody's other name, and a school is read first (2026-12-31) |

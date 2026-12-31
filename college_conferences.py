@@ -691,13 +691,25 @@ def _phrases() -> dict:
     return {first: tuple(rows) for first, rows in out.items()}
 
 
+#: Words that say the animal or the storm is meant, not the side named after
+#: it: "Montana grizzlies lose endangered species protection", "Miami
+#: hurricanes: the city plans for landfall". Never a word a game uses.
+_NATURE = frozenset("""animal animals biologist biologists conservation conservationists
+    endangered habitat habitats hibernation hunting landfall evacuation evacuations migration
+    nest nesting nests poaching reintroduced reintroduction rewilding sighting sightings
+    species wetland wetlands wildlife zoo zoos""".split())
+
+
 def school_spans(words: tuple) -> list:
     """`[(start, end, school)]`: where a text's words (`words_in`) name a
     school's side, the longest name at each place, left to right. `school`
     is "" where only a two-word nickname was said, which several schools may
     share. What a nickname, a city or a state means inside one of these is
     the school's, never its own: "California Golden Bears" holds neither the
-    Chicago Bears nor the state. Memory only."""
+    Chicago Bears nor the state. None at all in a text about animals or a
+    storm (`_NATURE`). Memory only."""
+    if not _NATURE.isdisjoint(words):
+        return []
     phrases = _phrases()
     out, i = [], 0
     while i < len(words):

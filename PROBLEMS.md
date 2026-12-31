@@ -60705,6 +60705,11 @@ sports question. It is a tie with college sports now. The first version dropped 
 instead, and a test caught what that lost: "Eagles (NFL)" in a daily mix is Philadelphia. The
 second lost the Lakers to Mercyhurst; a tie needs the nickname on the shared list too.
 
+**The review before the pull request found one more.** "Montana grizzlies lose endangered
+species protection" and "Golden eagles return to Ireland" became college sports. A text about
+animals or a storm now names no school (`_NATURE`), and a two-word nickname with no school
+decides only beside a word about sport.
+
 | Read as a pro team, unfiled | Before | After |
 |---|---|---|
 | Football schools, of 265 | 85 | 0 |
