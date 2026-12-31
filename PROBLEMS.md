@@ -24085,7 +24085,7 @@ View more, and the mix row's play button (`playPersonMix`) - a friend's mix
 opens, and its own page plays it as a queue. The CSS only those rows used
 went with them.
 
-Tests: `tests/test_friend_profile_345.py`; `test_implementations_1016` and
+Tests: `tests/test_friend_profile_345.py`; `test_implementations_1021` and
 `_134` follow the rows' removal; the smoke run checks the hero, the three
 numbers and the grid on a friend's page, and the (+) on a mix tile.
 
@@ -60738,3 +60738,66 @@ in myFAM, one tap away behind See all playlists.
 **Not verified:** the iPhone change was read, not built; it reaches phones with the next build.
 
 Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+
+## 1022. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31)
+
+A tile of 12.29 read "Anthony Davis traded to Warriors", and under it "Why the Lakers
+traded Anthony Davis to Warriors", with the Lakers' logo and picture. Washington traded
+him. The owner's plan is "FAM: factual grounding plan"; the trace is
+`docs/grounding-phase0-report.md`; the owner then: "Build team matching fix".
+
+**The cause.** The watcher (§706) asks a small model once for the people each followed
+subject turns on, and kept the answer for ever. Davis was on the Lakers' list. His name
+in a headline was enough to make the trade Lakers news, the judge was then told the
+subject was the Lakers, and it supplied the seller nobody had named. The category, logo
+and picture followed the subject. The mechanism is reproduced; production's own row for
+that tile has not been read.
+
+**What changed** (`watch.py`, `episode_logos.py`, `balldontlie.py`, `stories.py`):
+
+1. A listed person finds a story and proves nothing. Something current has to tie it to
+   the subject (`_prove`): headlines from two outlets naming the subject; else BALLDONTLIE
+   having the player on that team; else a headline or an article's own description naming
+   it. A player listed on another team that the coverage names is not theirs, whatever one
+   "former Lakers star" headline says. The descriptions GNews and the web search already sent were thrown away;
+   they are kept, and the judge reads them.
+2. A tile names only the teams its headlines name (`episode_logos.unsupported_teams`, in
+   code). A direction that names another is dropped, a question that does is asked in the
+   leading headline's words, a title that does makes no tile. The Trending composer's
+   tiles are held to the same.
+3. So the logos and picture are right without a change of their own: a story that is not
+   theirs makes no tile, and one that is wears the teams it names.
+4. An event keeps the headlines it was judged on and what tied it. The list is made again
+   every 30 days. The model is told the date and that its memory is out of date, and a
+   subject there only as the past ("former") is a no.
+
+No new model call, except the list again once a month a subject. BALLDONTLIE is asked at
+most 20 names a pass, each once a day, on the flat plan.
+
+**Found on the way.** "Warriors" is on the list of everyday words a team is never searched
+by, so "Shams: Warriors acquire Anthony Davis" did not count as naming the Warriors. The
+tie reads teams the way the logos do, which knows it with a capital.
+
+**Found on review.** The first version let any other team on the player list settle it.
+BALLDONTLIE's list runs from 1946 and marks nobody as retired, so a coach who once played
+would have been somebody else's, and their firing lost. The other team now has to be in the
+coverage. And "Houston" in a tile was refused when the headlines said "Rockets".
+
+**What it costs.** A true story whose coverage never names the team, about somebody the
+player list does not hold (a coach, an executive), is not told. Every one is counted
+(`untied` in the pass's report), so the size of that is there to read.
+
+**Not verified:** no live model and no live BALLDONTLIE answered here; the judge is a
+stand-in that says yes to everything, which is the worst case for the code. What a real
+judge does with `former` is unmeasured. For a followed
+person whose headlines name no team at all, there is no league to check a tile against, and
+nothing is. Only teams are checked: an invented company,
+person or role in a tile is still possible, and so is a wrong team inside a script. Those
+are the plan's fact sheet.
+
+The preview was not republished: nothing drawn changed, and the live page holds lines
+neither `Main` nor this branch builds, which publishing from here would have undone.
+
+Tests: `tests/test_team_matching_1022.py`, on the outlets' own headlines
+(`tests/fixtures/davis_trade_2026_12_29.json`). Each part was taken out in turn and a test
+failed each time.

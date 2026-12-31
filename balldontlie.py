@@ -1132,12 +1132,31 @@ def _nhl_team_named(entry: dict, name: str) -> bool:
 # --------------------------------------------------------------------------
 # Sentences - one fact each, in words a voice can read
 # --------------------------------------------------------------------------
-def identity_line(league: League, row: dict) -> str:
-    name = full_name(row)
+def current_team(row: dict) -> Optional[dict]:
+    """The team a player's catalogue row says they are on: its `team`, else
+    the latest season of its `teams` (hockey), else None."""
     team = row.get("team") if isinstance(row.get("team"), dict) else None
     if team is None and isinstance(row.get("teams"), list) and row["teams"]:
         team = max((t for t in row["teams"] if isinstance(t, dict)),
                    key=lambda t: t.get("season") or 0, default=None)
+    return team
+
+
+async def team_of(league_key: str, name: str,
+                  reports: Optional["PlayerReports"] = None) -> str:
+    """The team `name` is on in the league's own player list, as it says it,
+    or "" when the list holds no one player of that whole name, or places
+    them nowhere (§1022, the watcher). One request; raises what
+    `Client.get` raises, so a refusal is never read as "not on a team"."""
+    league = LEAGUES[league_key]
+    reports = reports or PlayerReports(shared_client())
+    row, _why = pick_player(await reports.search(league, name), name)
+    return team_name(current_team(row) or {}) if row else ""
+
+
+def identity_line(league: League, row: dict) -> str:
+    name = full_name(row)
+    team = current_team(row)
     position = str(row.get("position") or "").strip()
     position = position if len(position) > 3 else ""
     where = team_name(team) if team else ""
