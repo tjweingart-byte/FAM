@@ -1,0 +1,13 @@
+{
+ "query": "how did max verstappen do in the singapore sprint",
+ "angle": "Verstappen won a race he had lost at the first corner, because the man who beat him crashed.",
+ "beats": [
+  "CAUSE: Russell crashed out of the lead; a wet track, too wide at the last corner; which means Verstappen led without passing anyone",
+  "COMPLICATION: he still had to hold it; intermediate tyres, grip changing every lap, Hamilton chasing; which means the win was luck first and driving second"
+ ],
+ "body": [
+  "Russell took his lead to the last corner of the opening lap, on a track that was still half wet. There he ran too wide over the kerb, lost the rear and hit the inside wall. The safety car came out, and Verstappen had the lead without passing anyone.",
+  "He still had to keep it. The grip changed every lap, so he nursed his intermediate tyres to the end, with Hamilton and Charles Leclerc chasing."
+ ],
+ "close": "Verstappen's own word for his start was \"horrendous\". It cost him nothing."
+}

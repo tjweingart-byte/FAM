@@ -240,6 +240,11 @@
      (`rule:no-filler`): it is the rest of the same piece, from the same
      material, and nothing plays until it is written.
 <!-- rule:structured-scripts -->
+> **Current (PROBLEMS.md §1041):** a planning tag (`<angle>`, `<beats>`, `<points>`) is
+> never speech either: whole blocks are taken out before a script is read, whatever
+> format the writer was asked for, and the last gate refuses a sentence holding one.
+> With `BODY_BEATS` on (off) `body_points` are `beats`, in the same place, and a
+> paragraph may lean on what came before it, never on what comes after.
 > **Current (PROBLEMS.md §1005):** a tile written by two calls (the tandem's
 > hand-over, §456) has two objects: the reader starts the second from its
 > beginning with what was said still counted (`new_call`), and the second call is
@@ -703,6 +708,8 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §1042):** a rising range joined by "to", after a word that asks for a quantity (or with a verb of its own, where it opens its clause) and before what it counts ("a department of 12 to 15 full-time racing stewards"), is not a score (`_counts_things`); a contest's word, a team or a scoring unit in its sentence makes it one, and so does anything no list knows. "The Celtics have not lost since Nov. 29" is no loss only as the whole sentence (`_DENIED`); a shared career record ("tied with Harold Carmichael at 589 catches") is not a level game; a period that began or ended is never cut out of its sentence.
+
 > **Current (PROBLEMS.md §996):** the day and the time a game started, in the scoreboard's own sentence, vouch for no score.
 
 > **Current (PROBLEMS.md §980):** "Trail" in the Portland Trail Blazers is a name, never who is ahead.

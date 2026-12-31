@@ -4,17 +4,17 @@ The native app (`IOS_APP.md` stage 4): a client of the same API the web uses,
 built on the player that passed the lock-screen spike (`ios/FAMSpike`,
 PROBLEMS.md §537).
 
-*As of 2026-12-31 (PROBLEMS.md through §1041): build 33, still open (below); the
-last full audit of Main is its own (§1041). Deploy the server before a build
+*As of 2026-12-31 (PROBLEMS.md through §1043): build 33, still open (below); the
+last full audit of Main is its own (§1043). Deploy the server before a build
 reaches testers.*
 
 ## Build 33, open
 
-Not uploaded. `Main` to `e7463ac` is read against the Swift (PROBLEMS.md §1041);
+Not uploaded. `Main` to `57c84c1` is read against the Swift (PROBLEMS.md §1043);
 other changes are still on their way into it. **To finish it:**
 
-1. Read what `Main` has taken since `e7463ac` against the Swift, as §1041 did:
-   `git diff e7463ac origin/Main -- static/index.html app.py ios`.
+1. Read what `Main` has taken since `57c84c1` against the Swift, as §1043 did:
+   `git diff 57c84c1 origin/Main -- static/index.html app.py ios`.
 2. If a route or a decoded shape changed, recut the contract. The number stays 33
    until it has been uploaded:
 
@@ -22,7 +22,7 @@ other changes are still on their way into it. **To finish it:**
    python tools/cut_release.py --platform ios --version 1.0.0 --build 33 --source ios/FAM/FAM --force
    ```
 
-   Then the registry's `notes`, §1041's table, and take this section out.
+   Then the registry's `notes`, §1043's table, and take this section out.
 3. Deploy the server, then archive and upload (the owner).
 
 **Stage 1 (§538, the first build):** sign in / make an account (terms ticked, §228), the

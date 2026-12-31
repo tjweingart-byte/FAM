@@ -64,6 +64,7 @@ ALIASES = {
     "ending": "close", "end": "close", "kicker": "close", "outro": "close",
     "closer": "close",
     "body_points": "body_points", "points": "body_points",
+    "beats": "body_points",
     "angle": "angle",
 }
 #: Every key the reader knows; anything else written at the top is recorded
@@ -96,7 +97,10 @@ _ONLY_TOP = frozenset(("angle", "lede", "nut_graf", "body_points"))
 #: its value opening - or a name only the script uses. A quotation is none of
 #: these: `its "angle on the war"` and `"a mess": "never again," she said` are
 #: speech, and a kept episode that says them is not retired.
-_LEAK = re.compile(r'[{}]|(?:^|,)\s*"[a-z_]+"\s*:\s*["\[]|\b(?:nut_graf|body_points)\b')
+#: A planning tag is one too (§1041): the gate took the tag off
+#: `<angle>The lander had to ...` and said the words.
+_LEAK = re.compile(r'[{}]|(?:^|,)\s*"[a-z_]+"\s*:\s*["\[]|\b(?:nut_graf|body_points)\b'
+                   r'|</?(?i:angle|beats|points|body_points)(?![a-z])')
 
 
 def leaks_structure(text: str) -> bool:
@@ -104,6 +108,162 @@ def leaks_structure(text: str) -> bool:
     never speech: the last gate before the voice, what may be kept, and the
     sweep of kept scripts all ask this one question."""
     return bool(_LEAK.search(str(text or "")))
+
+
+class PlanningTags:
+    """Takes `<angle>`, `<beats>` and `<points>` blocks out of a writer's text
+    before it is read as speech (§1041), whoever wrote them and whatever it was
+    asked for: only the tagged reader knows these tags, and it is off. The gate
+    before the voice sees one sentence at a time, so it could drop the one with
+    the tag in it and never the next.
+
+    A block begins where a line or a sentence does: "scores <points> on every
+    drive" is text. One left open ends at the next section's tag, at a blank
+    line unless another beat follows, or after `MOST` characters; then only what
+    reads as planning goes (`_left_open`) and the rest is given back, so a
+    forgotten closing tag never costs the episode. The JSON answer is passed as
+    it came, and what it says is read by a filter of its own (`decoded`). Text
+    with no such tag passes too, held only while a "<" could still be the start
+    of one."""
+
+    NAMES = ("angle", "beats", "points", "body_points")
+    #: More than any plan runs to: an angle, or three beats.
+    MOST = 1500
+    _LABEL = re.compile(r"(?:[-*\d.)\s]*)(?:STAKES|CAUSE|EVIDENCE|COMPLICATION)\b")
+    _LABEL_MOST = 18
+    _LISTED = re.compile(r"\s*(?:[-*•]|\d{1,2}[.)]\s)")
+    _FIRST = re.compile(r"\s*.*?(?:\n|[.!?][\"'”’)]*(?:\s+|$)|$)", re.S)
+
+    def __init__(self, decoded: bool = False) -> None:
+        #: Reading what a JSON answer's fields say: a blank line is where the
+        #: next field begins, and a tag in one may cost it a sentence only.
+        self.decoded = decoded
+        self.inside = ""            # the block being read
+        self.tag = ""               # a "<..." that may be one of ours
+        self.held = ""              # the block so far, in case it is left open
+        self.gap = ""               # what follows a blank line inside a block
+        self.newlines = 0
+        self.dropped = 0
+        self.before = "\n"          # the end of what was passed on
+        self.json = False
+
+    def feed(self, text: str) -> str:
+        if self.json:
+            return text
+        if not (self.inside or self.tag or "<" in text or "{" in text):
+            self._passed(text)
+            return text
+        out = []
+        for i, ch in enumerate(text):
+            if ch == "{" and not (self.decoded or self.tag) and (
+                    re.search(r"\n\s*$", self.held or "\n") if self.inside
+                    else self._line_starts()):
+                self._close()                     # the answer itself begins
+                self.json = True
+                return "".join(out) + text[i:]
+            said = self._char(ch)
+            self._passed(said)
+            out.append(said)
+        return "".join(out)
+
+    def finish(self) -> str:
+        tag, self.tag = self.tag, ""
+        if not self.inside:
+            return tag
+        gap = "" if self._LABEL.match(self.gap) else self.gap
+        if gap and not self.decoded:
+            self._close()
+            return gap
+        return self._left_open() + gap
+
+    def _passed(self, text: str) -> None:
+        self.before = (self.before + text)[-8:]
+
+    def _line_starts(self) -> bool:
+        return self.before.rstrip(" \t")[-1:] in ("", "\n")
+
+    def _may_open(self) -> bool:
+        return self._line_starts() or bool(re.search(r"[.!?>:][\"'”’)]*\s*$", self.before))
+
+    def _close(self) -> None:
+        self.inside = self.held = self.gap = ""
+        self.newlines = 0
+
+    def _left_open(self) -> str:
+        """What a block nobody closed held that is not planning: past an angle's
+        one sentence, or a list's own lines."""
+        held, name = self.held, self.inside
+        self._close()
+        first = True
+        while held.strip():
+            if name != "angle" and (self._LABEL.match(held) or self._LISTED.match(held)):
+                end = held.find("\n", len(held) - len(held.lstrip()))
+                held = held[end + 1:] if end >= 0 else ""
+            elif first:
+                held = held[self._FIRST.match(held).end():]
+                if name == "angle":
+                    break
+            else:
+                break
+            first = False
+        return held.lstrip()
+
+    def _char(self, ch: str) -> str:
+        if self.tag:
+            held = self.tag + ch
+            if ch == ">":
+                self.tag = ""
+                return self._whole(held)
+            if re.match(r"</?[A-Za-z_]*$", held) and len(held) < 16 and (
+                    self.inside or any(n.startswith(held.strip("</").lower())
+                                       for n in self.NAMES)):
+                self.tag = held
+                return ""
+            self.tag = ""
+            return self._kept(held) if self.inside else held
+        if ch == "<":
+            self.tag = ch
+            return ""
+        return self._inner(ch) if self.inside else ch
+
+    def _whole(self, tag: str) -> str:
+        name = tag.strip("</>").lower()
+        if name in self.NAMES:
+            if tag.startswith("</"):
+                self._close()
+                return ""
+            if not self.inside and not self._may_open():
+                return tag
+            self._close()
+            self.inside = name
+            self.dropped += 1
+            return ""
+        if self.inside and canonical_key(name) in _KNOWN:
+            self._close()                         # left open: a section begins
+        return self._kept(tag) if self.inside else tag
+
+    def _kept(self, text: str) -> str:
+        """`text` read inside a block: "" until the block proves left open."""
+        self.held += text
+        return self._left_open() if len(self.held) > self.MOST else ""
+
+    def _inner(self, ch: str) -> str:
+        if self.newlines < 2:
+            if not ch.isspace():
+                self.newlines = 0
+            elif self.held.strip():               # "<angle>" on a line of its own
+                self.newlines += ch == "\n"
+            return self._kept(ch)
+        self.gap += ch
+        if self._LABEL.match(self.gap):
+            self.held += self.gap
+            self.gap, self.newlines = "", 0       # another beat
+        elif len(self.gap.lstrip()) > self._LABEL_MOST:
+            gap = self.gap
+            kept = self._left_open() if self.decoded else ""
+            self._close()
+            return f"{kept}\n\n{gap}" if kept else gap
+        return ""
 
 
 def canonical_key(key: str) -> str:
@@ -803,6 +963,17 @@ class StructuredStream:
                        "trimmed_paragraphs": len(self.trimmed)}
         out["body_points"] = len(self.points)
         out["angle"] = bool(self.angle)
+        import beat_rules
+
+        if beat_rules.on():
+            # What it planned beside what it wrote (§1041): cut to a length, it
+            # is for reading back and never spoken.
+            out["plan"] = {"angle": self.angle[:beat_rules.KEPT_CHARACTERS],
+                           "beats": [p[:beat_rules.KEPT_CHARACTERS]
+                                     for p in self.points[:8]]}
+            if self.mode != "prose":
+                out["beat_warnings"] = beat_rules.warnings(self.contract_script(),
+                                                           self.s.kind)
         out["trimmed"] = bool(self.trimmed) or any(
             s.dropped for s in self.sections.values())
         out["long_sentences"] = len(self.long_sentences())
@@ -898,10 +1069,13 @@ class StructuredStream:
     def as_json(self) -> dict:
         """The script as the writer wrote it, every sentence included, for a
         revision to start from."""
+        import beat_rules
+
+        points = beat_rules.field() if beat_rules.on() else "body_points"
         return {"angle": self.angle,
                 "lede": " ".join(self.sections["lede"].raw.split()),
                 "nut_graf": " ".join(self.sections["nut_graf"].raw.split()),
-                "body_points": list(self.points),
+                points: list(self.points),
                 "body": list(self.paragraphs),
                 "close": " ".join(self.sections["close"].raw.split())}
 
@@ -915,11 +1089,11 @@ def revise_instruction(stream: StructuredStream) -> str:
     return ("\n".join(f"- {line}" for line in found)
             + "\n\nFix these by cutting the lowest-value points and sentences, "
             "never by squeezing the same content into denser sentences. "
-            + _for_the_ear() + "Keep "
+            + _for_the_ear(stream.s.kind) + "Keep "
             "every sentence the fixes do not touch, word for word.")
 
 
-def _for_the_ear() -> str:
+def _for_the_ear(kind: str = "search") -> str:
     """How a rhythm is fixed (§980): by splitting, never by padding and never
     at the price of a fact. "" while the switch is off."""
     import ear_rules
@@ -929,7 +1103,7 @@ def _for_the_ear() -> str:
     return ("Fix the rhythm by splitting a long sentence into two that say the "
             "same thing in no more words. Never cut a fact the story needs to "
             "fix the rhythm. Split only what the list below names: a sentence it "
-            "does not name stays as it is. " + ear_rules.reminder() + " ")
+            "does not name stays as it is. " + ear_rules.reminder(kind) + " ")
 
 
 #: The tags a tagged script is written in (§930, P4.8), each read through

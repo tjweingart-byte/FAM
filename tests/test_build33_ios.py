@@ -1,4 +1,4 @@
-"""iOS build 33 (PROBLEMS.md §1041): what Main gained since build 32 is in it.
+"""iOS build 33 (PROBLEMS.md §1043): what Main gained since build 32 is in it.
 The Swift is read as text: the iOS build on CI compiles it."""
 from __future__ import annotations
 

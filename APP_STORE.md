@@ -14,8 +14,8 @@ the week of the first submission.
 
 ## Where things stand
 
-*As of 2026-12-31 (PROBLEMS.md through §1041).* The app is built and on
-TestFlight: version 1.0.0, build 33 the latest cut (`ios/FAM/project.yml`, §1041), bundle id
+*As of 2026-12-31 (PROBLEMS.md through §1043).* The app is built and on
+TestFlight: version 1.0.0, build 33 the latest cut (`ios/FAM/project.yml`, §1043), bundle id
 `net.familiarize.fam`, iOS 17.0 and later, iPhone only. App Store Connect was
 filled in with the owner in §537. Not yet submitted for App Review.
 
@@ -539,7 +539,7 @@ appeals go through that person.
 TestFlight is how builds reach testers before the App Store, and the way
 to use the waitlist period. **Running since §537**: the spike went first
 (`IOS_APP.md` stage 2), then the app from build 2 (§538); build 33 is the
-latest (§1041). The steps below are kept as the record of how it was set up.
+latest (§1043). The steps below are kept as the record of how it was set up.
 
 ### What it takes
 

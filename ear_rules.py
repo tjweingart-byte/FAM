@@ -80,9 +80,34 @@ def using(value: bool):
         _forced.reset(token)
 
 
-def note() -> str:
+def loose(kind: str = "search") -> bool:
+    """Whether the body of `kind` is let off the short sentence and the limit
+    on long ones running (§1041: the owner, 12.31, "Loosen the body only")."""
+    import beat_rules
+
+    return beat_rules.on() and beat_rules.applies_to(kind)
+
+
+def average_limit(kind: str = "search") -> int:
+    import beat_rules
+
+    return beat_rules.AVERAGE_WORDS if loose(kind) else AVERAGE_WORDS
+
+
+def note(in_beats: bool = False) -> str:
     """The rules as the writer is told them: fixed text, so the cached block
-    is the same from call to call."""
+    is the same from call to call. `in_beats`: for the writer whose body is let
+    off some of them (§1041)."""
+    text = _note()
+    if in_beats:
+        import beat_rules
+
+        for old, new in beat_rules.RHYTHM_IN_THE_RULES:
+            text = text.replace(old, new)
+    return text
+
+
+def _note() -> str:
     return f"""\
 - **Write it for one voice to say.** The voice takes its rhythm from your \
 sentences. These come after accuracy and after being brief: never drop a fact \
@@ -107,14 +132,19 @@ answered in the next sentence. Never at the end.
 """
 
 
-def reminder() -> str:
+def reminder(kind: str = "search") -> str:
     """Said again in the request, beside the parts it binds. In the first ten
     episodes the writer, told only in the house rules, left the short sentence
     out of most parts; and the few it wrote to order said nothing ("It was a
     clean, final answer."). In the second ten it over-corrected ahead of the
     tap - 9 words a sentence, and "Vasseur is gone." after a sentence that had
     said so - so the rest of a part's sentences are given a length too. One a
-    part stays: the owner, 12.23, "Keep one per part"."""
+    part stays: the owner, 12.23, "Keep one per part". With `BODY_BEATS` on,
+    the body is let off it (§1041)."""
+    if loose(kind):
+        import beat_rules
+
+        return beat_rules.rhythm(_landing())
     return (f"The rhythm, part by part. The opening, the second paragraph, the "
             f"body and the last paragraph each have one sentence of {SHORT_WORDS} "
             "words or fewer. One is enough. It carries a fact the sentences "
@@ -217,6 +247,15 @@ def average(sentences: list) -> float:
     return sum(_count(s) for s in sentences) / len(sentences) if sentences else 0.0
 
 
+def _long_runs_of(script, kind: str) -> list:
+    """The long runs of the whole script; with its body let off (§1041), those
+    of what comes before the body and after it."""
+    if not (script.framed and loose(kind)):
+        return long_runs(script.sentences())
+    return (long_runs(script.part("lede") + script.part("nut_graf"))
+            + long_runs(script.part("close")))
+
+
 def long_runs(sentences: list) -> list:
     """The third sentence of every run of three or more long ones."""
     out, run = [], 0
@@ -258,7 +297,7 @@ def _labelled(sentence: str) -> bool:
     return said != " ".join(sentence.split()) or bool(_MARKDOWN.match(sentence))
 
 
-def check(script) -> list:
+def check(script, kind: str = "search") -> list:
     """Every way an `episode_contract.Script` breaks the rules code can count,
     as `(code, message, sentence)`. The 24-word limit is the contract's own
     `long_sentence`, whose number comes from the structure."""
@@ -267,20 +306,23 @@ def check(script) -> list:
         return []
     found: list = []
     mean = average(sentences)
-    if mean > AVERAGE_WORDS:
+    most = average_limit(kind)
+    if mean > most:
         found.append(("ear_average",
                       f"The sentences average {mean:.1f} words; the most is "
-                      f"{AVERAGE_WORDS}. Split the longest where one idea ends and "
+                      f"{most}. Split the longest where one idea ends and "
                       "the next begins.", ""))
     if script.framed:
         for name, said in parts(script):
+            if name == "The body" and loose(kind):
+                continue
             if not any(_count(s) <= SHORT_WORDS for s in said):
                 found.append(("ear_short",
                               f"{name} has no short sentence; give it one of "
                               f"{SHORT_WORDS} words or fewer, a fact not already said."
                               + (" " + _landing().strip() if name == "The close"
                                  and _landing() else ""), ""))
-    for sentence in long_runs(sentences)[:4]:
+    for sentence in _long_runs_of(script, kind)[:4]:
         found.append(("ear_run",
                       f"This is the third long sentence in a row; make it or the one "
                       f'before it short: "{sentence[:120]}"', sentence))

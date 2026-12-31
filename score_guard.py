@@ -108,6 +108,110 @@ _SCORE = re.compile(
     rf"(?<![\w.:])({_NUM})(\s*(?:-|–|—|\bto\b)\s*)({_NUM})(?![\w%]|[.:]\d)", re.I)
 
 
+#: A range of things, not a score (§1042): "12 to 15 full-time racing
+#: stewards", "20 to 30 employees", "three to five laps". Known by its shape -
+#: rising, joined by "to", then the plural it counts - because a list of nouns
+#: always missed the next one. A wrong score is the one thing never said, so
+#: everything below only ever refuses the reading.
+_RANGE_WORD = r"[a-z][a-z'’]*(?:-[a-z]+)*"
+_RANGE_OF = re.compile(
+    rf"^\s+(?:of (?:the|its|his|her|their|our|those|these) )?"
+    rf"(?P<first>(?:{_RANGE_WORD}\s+){{0,3}}?)(?P<noun>people|men|women|children|"
+    r"[a-z][a-z'’-]*[^\Wsiu]s)\b")
+#: Words that end the phrase: after a real score, the sentence goes on with one.
+_NOT_COUNTED = frozenset(
+    "a an the and or but nor so yet as at by for from in into of off on onto out over "
+    "per than through to under until till up upon with within without about above across "
+    "after against along alongside amid amidst among amongst around atop before behind "
+    "below beneath beside besides between beyond by despite down during except following "
+    "given inside like minus near notwithstanding opposite outside past plus round since "
+    "throughout toward towards underneath unlike versus via vs while whilst "
+    "when where which who whose that this these those there here then now if because "
+    "though although unless whereas once twice again also too just even still only "
+    "already always perhaps sometimes afterwards afterward thanks today tonight yesterday "
+    "tomorrow early late last next is was are were be been has have had does do did it its "
+    "he she his her they their we our you your i my no not all both each every some any "
+    "another other others courtesy "
+    # What a side is, and what is said of a score.
+    "winners losers victors hosts visitors favorites favourites underdogs champions "
+    "leaders starters means shows makes leaves puts gives keeps sends moves drops says "
+    "comes goes gets takes lifts sees ends wins loses leads trails hurts tells stands "
+    "sits remains separates reads feels looks seems flatters matters settles seals "
+    "entering heading going".split()) | frozenset(_UNITS) | frozenset(_TENS)
+#: What a game is scored or settled in: "2 to 3 goals" may be the score.
+_SCORED_IN = frozenset(
+    "goals points runs tries touchdowns kicks penalties baskets buckets frames sets legs "
+    "games holes strokes shots rounds ends matches innings overtimes tiebreaks tiebreakers "
+    "sixes wickets falls maps tests heats bouts victories defeats wins losses draws ties "
+    "overs hits aces breaks rubbers innings chukkas tricks majors spares strikes "
+    "spot-kicks conversions markers thrillers heartbreakers numbers".split())
+#: Said anywhere in the sentence, it is about a contest and the pair a score.
+_SCORE_SAID = re.compile(
+    r"\b(?:w[io]n|wins|winn\w+|unbeaten|beat\w*|defeat\w*|topp\w+|edg(?:e|ed|es|ing)|"
+    r"outlast\w*|rout\w*|blank\w*|down(?:ed|s|ing)|stunn?\w*|lost|los(?:e|es|er|ers|ing|s|ses)|"
+    r"fell|falls?|fallen|lead(?!er)\w*|led|trail\w*|tied|ties?|level\w*|drew|draws?|drawn|"
+    r"ahead|behind|scor\w+|outscor\w+|unscor\w+|final\w*|semi-?final\w*|quarter-?final\w*|"
+    r"record|results?|victor\w*|upsets?|decision|games?|match\w*|half|halftime|halves|"
+    r"quarters?|periods?|innings?|overtime|shoot-?outs?|penalt\w+|gap|margin|deficit|"
+    r"advantage|cushion|prevail\w*|surviv\w*|crush\w*|hammer\w*|swe(?:pt|ep\w*)|eliminat\w*|"
+    r"succumb\w*|thrash\w*|thump\w*|trounc\w*|maul\w*|whipp\w*|humbl\w*|humiliat\w*|"
+    r"outplay\w*|outclass\w*|outpoint\w*|overcame|overcome\w*|overpower\w*|overwhelm\w*|"
+    r"dominat\w*|dismantl\w*|demolish\w*|destroy\w*|dispatch\w*|knock\w*|"
+    r"went through|go(?:es)? through|went under|went out|took (?:it|the|game|set|both)|"
+    r"come-?back\w*|came (?:back|from|out|up)|ralli\w+|rally\w*|held (?:on|off)|hung on|"
+    r"squeak\w*|slipp\w*|stumbl\w*|collaps\w*|cruis\w*|roll(?:ed|s)|romp\w*|coast(?:ed|s)|"
+    r"triumph\w*|conquer\w*|vanquish\w*|bested|clipp?ed|nipp?ed|pipp?ed|stopped|"
+    r"suffer\w*|conced\w*|allow\w*|opener|series|play-?offs?|kick-?off|"
+    r"tip-?off|buzzer|whistle|visitors?|hosts?|hosted|opponents?|rivals?)\b", re.I)
+#: What asks for a quantity, right before one: "roughly three to five", "a
+#: department of 12 to 15", "is cutting 20 to 30". Without it the pair stays a
+#: score: "bowed out 3 to 4 ...", "a 98 to 101 gap", "a count of 17 to 20".
+_ASKS_HOW_MANY = re.compile(
+    r"\b(?:roughly|about|around|approximately|nearly|almost|some|maybe|perhaps|probably|"
+    r"typically|usually|estimated|up to|at least|at most|as many as|every|another|within|"
+    r"(?:department|team|staff|group|panel|crew|fleet|class|force|pool|list|batch|board|"
+    r"committee|jury|network|workforce|range|average|maximum|minimum|estimate) of|"
+    r"(?:cut|add|hire|employ|bring|need|want|require|include|send|sign|buy|sell|build|"
+    r"creat|cost|expect|carr|produc|invit|recruit|replac|plan|visit|"
+    r"train|publish|releas|launch|offer|fund|pay|spend)(?:s|es|ed|d|e|y|ies|ied|ing|ting)?|"
+    r"lasts|lasted|lasting|brought|sent|bought|sold|built)\s*$", re.I)
+#: Where the pair begins its clause, the word after it may be a verb and not a
+#: plural: "17 to 20 sinks Michigan". Then the plural needs a verb of its own.
+_BEGINS_ITS_CLAUSE = re.compile(r"^\W*(?:[\w'’-]+\s*)?$|\b(?:says?|said)\s*$", re.I)
+_ITS_OWN_VERB = re.compile(
+    r"\s+(?:have|are|were|will|would|could|can|may|might|must|should)\b")
+
+
+def _counts_things(text: str, match: "re.Match", a: int, b: int) -> bool:
+    """Whether the pair at `match` is a range of things. Refused for a word
+    about a contest anywhere in the sentence, a side named, a unit games are
+    scored in, or no word before it that asks for a quantity."""
+    if a >= b or match.group(2).strip().lower() != "to":
+        return False
+    before, after = text[:match.start()], text[match.end():]
+    found = _RANGE_OF.match(after)
+    if not found:
+        return False
+    words = found["first"].split() + [found["noun"]]
+    if any(w in _NOT_COUNTED or w in _SCORED_IN or w.endswith("ly") for w in words):
+        return False
+    if len(words) > 1 and re.search(r"(?:ing|ed)$", words[0]):
+        return False                # "3 to 4 giving visitors ..."
+    # This sentence only: evidence is read in longer pieces.
+    before = re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", before)[-1]
+    after = re.split(r"(?<=[.!?])\s", after, maxsplit=1)[0]
+    rest = after[found.end():]
+    asked = _ASKS_HOW_MANY.search(before)
+    if _BEGINS_ITS_CLAUSE.search(before):
+        if not _ITS_OWN_VERB.match(rest) or (
+                before.strip() and not asked and not re.search(r"(?i)\bsa(?:ys?|id)\s*$", before)):
+            return False            # "Duke 98 to 101 fans are ..."
+    elif not asked or re.match(r"\s+[A-Z]", rest):
+        return False                # "... 2 to 3 hands City the title"
+    said = before + " " + after
+    return not (_SCORE_SAID.search(said) or _ROSTER_RE.search(said))
+
+
 def _value(token: str) -> Optional[int]:
     token = token.strip().lower()
     if token.isdigit():
@@ -150,6 +254,8 @@ def scores_at(text: str) -> list:
         if a is None or b is None or a > 200 or b > 200:
             continue
         if _NOT_A_SCORE_AFTER.match(text[match.end():]):
+            continue
+        if _counts_things(text, match, a, b):
             continue
         before = text[:match.start()].rstrip().lower()
         if re.search(rf"\b(?:{_MONTHS})\.?$", before):
@@ -457,6 +563,23 @@ def _result_tonight(text: str) -> bool:
     return False
 
 
+#: A record two people share (§1042): "Zach Ertz is tied with Harold
+#: Carmichael at 589 catches". Career counts only, never what a box score or a
+#: scoreboard is kept in.
+_A_SHARED_RECORD = re.compile(
+    rf"^(?P<other>\s+with\s+[^,.;:?!]{{2,60}}?)?\s+(?:at|on)\s+(?:\d{{1,5}}|{_NUM})\s+"
+    r"(?:(?:career|all-time|straight|total)\s+)?(?:catches|receptions|sacks|titles|"
+    r"championships|majors|medals|poles|podiums|caps)\b", re.I)
+_THE_GAME = re.compile(r"\b(?:games?|match(?:es)?|contest|it|score\w*|series|sides|teams|clubs)\b",
+                       re.I)
+
+
+def _shares_a_record(text: str, after: str) -> bool:
+    found = _A_SHARED_RECORD.match(after)
+    return bool(found) and not (_TONIGHT.search(text) or _THE_GAME.search(text)
+                                or _ROSTER_RE.search(found["other"] or ""))
+
+
 def _standing_in(text: str) -> bool:
     """Whether `text` says where a game stands now: who is ahead or level.
     Not "up to fourth", "down to their third-string", "tied for eighth",
@@ -472,6 +595,9 @@ def _standing_in(text: str) -> bool:
         if re.search(r"\btied$", word) and re.match(r"\s+for\b", after, re.I):
             continue
         if word.startswith("lead") and _LEADS_A_SEASON.match(after):
+            continue
+        if re.search(r"\btied\b", word) and _shares_a_record(
+                text, after if word.endswith("tied") else text[m.start() + 4:]):
             continue
         # A table's record (§941): "In the East, Boston leads at eighteen and
         # eight, with Miami second" - never said as now or of a part.
@@ -1034,7 +1160,10 @@ _COMMA_OR_END_AFTER = re.compile(r"^\s*(?:,|[.!?…]|$)")
 #: Cut there, what is left is not a sentence ("struggled badly of the season").
 _PERIOD_BELONGS = re.compile(
     r"^\s*(?:of|pick|picks|selection|choice|draft|series|exit|matchup|"
-    r"appearance|berth|bye|sweep|upset|loss|win|game|games|leader|leaders)\b",
+    r"appearance|berth|bye|sweep|upset|loss|win|game|games|leader|leaders|"
+    # What the period did (§1042): "never led after the second half began" was
+    # spoken as "never led began".
+    r"began|begins|starts|started|opened|opens|ended|ends|closed|closes)\b",
     re.I)
 #: A word a clause cannot end on, or stand before "and" with nothing between:
 #: "that made it.", "The Chiefs are and hold", "The Bills come in, the Rams."
@@ -1284,6 +1413,30 @@ _A_STREAK = re.compile(
     r"(?:\s+(?:straight|in a row|of|games|times|consecutive|matches|"
     r"starts|points?|yards?)\b|\s*$|[,.;]?\s*(?:on the season|this season|"
     r"overall))", re.I)
+
+
+#: A side said not to have lost, or won, and nothing else (§1042): "The Celtics
+#: have not lost since Nov. 29", after a win, was removed as saying they lost.
+#: The whole sentence, word for word: a side's name, the present perfect, a time.
+#: Anything more can be the result itself - "The Bulls beat a team that has not
+#: lost since November", "... this season apart from last night".
+_MONTH = (r"(?:Jan(?:uary|\.)?|Feb(?:ruary|\.)?|Mar(?:ch|\.)?|Apr(?:il|\.)?|May|June?|July?|"
+          r"Aug(?:ust|\.)?|Sept?(?:ember|\.)?|Oct(?:ober|\.)?|Nov(?:ember|\.)?|Dec(?:ember|\.)?)")
+_DENIED = re.compile(
+    r"^[\"'“‘(]*(?:The )?(?P<side>[A-Z][\w.'’]*(?: [A-Z\d][\w.'’]*){0,3}) "
+    r"(?:(?:has|have) (?:still )?not|hasn['’]t|haven['’]t) (?:won|lost)"
+    r"(?: a (?:single )?game)?(?: (?:at home|on the road|there|here))?"
+    rf"(?: since(?: (?:last season|\d{{4}}|{_MONTH}(?: \d{{1,2}})?(?:,? \d{{4}})?)"
+    r"(?: (?:at|in) [A-Z][\w.'’]*(?: [A-Z][\w.'’]*){0,2})?)?"
+    r"| (?:all|this) (?:month|season|year)"
+    rf"| in {_MONTH}| in (?:a|[a-z]+|\d+) (?:weeks?|months?|years?))?"
+    r"[.!]?[\"'”’)]*$")
+
+
+def _only_denied(text: str) -> bool:
+    """Whether the sentence says a side has not lost, or not won, and no more."""
+    found = _DENIED.match(" ".join(text.split()))
+    return bool(found) and len(teams_named(found["side"])) == 1
 
 
 def _governs_a_game(after: str, verb: str) -> bool:
@@ -1726,6 +1879,8 @@ class ScoreGuard:
         sentence."""
         names = self._named(text)
         if not any(x[2] is not None for x in names):
+            return ""
+        if _only_denied(text):
             return ""
         won = "says the losing side won; the scoreboard says they lost"
         lost = "says the winning side lost; the scoreboard says they won"

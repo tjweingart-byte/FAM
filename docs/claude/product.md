@@ -1157,6 +1157,12 @@ not state the conclusion.
 > every writer and every format.
 
 <!-- rule:one-contract -->
+> **Current (PROBLEMS.md §1041):** with `BODY_BEATS` on (**off** until the owner has
+> compared the two) the contract also counts whether the body follows from itself -
+> `beat_rules.CODES` - and never holds a top five to it. The owner, 2026-12-31:
+> "Loosen the body only": there, no short sentence is asked for and long ones may run;
+> the lede, nut graf and close keep "one per part". The one revision may join two
+> sentences and never with a cause the script did not have.
 > **Current (PROBLEMS.md §1012):** the one revision ahead of the tap sends back
 > only the sentences it changes, by number (`REWRITE_EDITS`, on since 2026-12-31;
 > the owner: "Turn it on"), and code puts them in (`script_edits.py`). An edit
@@ -1239,6 +1245,8 @@ good one, and those have fixes in different files. Read the EI block first.
 twenty-prompt milestone.
 
 <!-- rule:examples-lever -->
+> **Current (PROBLEMS.md §1041):** with `BODY_BEATS` on (off by default) the three
+> structured examples have their middle told in beats (`examples/beats/`).
 > **Current (PROBLEMS.md §1011):** with `STORY_FRAME` on (off by default) the writer is
 > shown `examples/frame/`, the ear examples with new openings and closes.
 > **Current (PROBLEMS.md §980):** with `WRITE_FOR_EAR` on, the writer is shown
