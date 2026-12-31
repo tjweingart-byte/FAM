@@ -99,6 +99,9 @@ struct FaceDrawing: View {
 /// window. Hidden while its picture is on its way home to it.
 final class FaceSpot: ObservableObject {
     @Published var away = false
+    /// Drawn now. A row taken away while a profile was open is not, and one
+    /// a stack had covered is again once it is uncovered.
+    var present = false
     var handle = ""
     var size: CGFloat = 0
     var frame: CGRect = .zero
@@ -114,7 +117,9 @@ struct FaceSpotReader: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if let slot, !handle.isEmpty {
+        // The small faces on tiles and rows open nobody's profile: not
+        // measured, so a scroll past them costs nothing.
+        if let slot, !handle.isEmpty, size >= 30 {
             content
                 .opacity(spot.away ? 0 : 1)
                 .background(GeometryReader { geo in
@@ -124,13 +129,17 @@ struct FaceSpotReader: ViewModifier {
                         .onChange(of: frame) { _, now in note(now, in: slot) }
                         .onChange(of: handle) { _, _ in note(frame, in: slot) }
                 })
-                .onDisappear { slot.faces[ObjectIdentifier(spot)] = nil }
+                .onDisappear {
+                    spot.present = false
+                    slot.faces[ObjectIdentifier(spot)] = nil
+                }
         } else {
             content
         }
     }
 
     private func note(_ frame: CGRect, in slot: PressSlot) {
+        spot.present = true
         spot.handle = handle
         spot.size = size
         spot.frame = frame
@@ -158,6 +167,7 @@ final class FaceFlight {
     /// the picture, and the picture.
     private final class Flying {
         let id: Int
+        let handle: String
         let opening: Bool
         let window: UIWindow
         let page: UIView
@@ -168,8 +178,9 @@ final class FaceFlight {
         var landed: (() -> Void)?
         weak var spot: FaceSpot?
 
-        init(id: Int, opening: Bool, window: UIWindow, page: UIView, face: UIView, start: CGRect, alpha: Float) {
+        init(id: Int, handle: String, opening: Bool, window: UIWindow, page: UIView, face: UIView, start: CGRect, alpha: Float) {
             self.id = id
+            self.handle = handle
             self.opening = opening
             self.window = window
             self.page = page
@@ -202,7 +213,7 @@ final class FaceFlight {
               let window = Self.appWindow,
               window.bounds.contains(CGPoint(x: spot.frame.midX, y: spot.frame.midY)),
               let still = window.snapshotView(afterScreenUpdates: false) else { return 0 }
-        let mid = turn()
+        let mid = turn(for: person.handle)
         last += 1
         let id = last
         // Its place at rest: the press had squeezed the button about its
@@ -244,14 +255,21 @@ final class FaceFlight {
             return
         }
         f.landed = landed
-        // Once this layout has been committed: the frame is final by then.
+        // Once its place holds still from one frame to the next: a page just
+        // put up may take its safe area a frame later.
         Task { @MainActor [weak self] in
+            var to = home()
+            for _ in 0..<4 {
+                try? await Task.sleep(nanoseconds: Self.oneFrame)
+                let now = home()
+                if now == to { break }
+                to = now
+            }
             guard let self, self.flying === f, !f.moving else {
                 begin()
                 landed()
                 return
             }
-            var to = home()
             guard to.width > 4 else {
                 begin()
                 self.finish(f)
@@ -275,7 +293,7 @@ final class FaceFlight {
               let window = Self.appWindow,
               let still = window.snapshotView(afterScreenUpdates: false) else { return false }
         legs[id] = nil
-        let mid = turn()
+        let mid = turn(for: handle)
         // Scrolled past, it comes back in over the top edge.
         let start = CGRect(x: photo.minX, y: max(photo.minY, -photo.height), width: photo.width, height: photo.height)
         // What is under the picture on the page: the wash, 15 % of its way
@@ -285,16 +303,46 @@ final class FaceFlight {
                             face: FaceDrawing(name: name, handle: handle, url: url,
                                               size: Self.side, initialsSize: 28),
                             start: mid?.frame ?? start, alpha: mid.map { 1 - $0.alpha } ?? 1) else { return false }
-        f.spot = leg.spot
-        leg.spot.away = true
         flying = f
         close()
-        let rest = leg.rest
+        let rest = leg.rest, spot = leg.spot
         Task { @MainActor [weak self] in
+            // Where their face is now the page is closed: nearly always where
+            // it was, on the first look. A row that has moved is given a few
+            // frames to be laid out again.
+            var slot: CGRect?
+            for _ in 0..<5 {
+                try? await Task.sleep(nanoseconds: Self.oneFrame)
+                let theirs = spot.present && Self.same(spot.handle, handle)
+                slot = theirs ? spot.frame : nil
+                if let now = slot, abs(now.midX - rest.midX) < 2, abs(now.midY - rest.midY) < 2 {
+                    slot = rest
+                    break
+                }
+            }
             guard let self, self.flying === f else { return }
-            self.fly(f, to: rest, for: Motion.Dur.faceBack, fading: Motion.Dur.facePageBack)
+            if let slot, slot.width > 4, f.window.bounds.contains(CGPoint(x: slot.midX, y: slot.midY)) {
+                f.spot = spot
+                spot.away = true
+                self.fly(f, to: slot, for: Motion.Dur.faceBack, fading: Motion.Dur.facePageBack)
+            } else {
+                self.fade(f, for: Motion.Dur.facePageBack)
+            }
         }
         return true
+    }
+
+    /// One frame at 60 a second.
+    private static let oneFrame: UInt64 = 17_000_000
+
+    /// Their face is not there any more (unfriended from the profile, a row
+    /// drawn in another order): the page fades and the picture with it.
+    private func fade(_ f: Flying, for time: Double) {
+        f.moving = true
+        UIView.animate(withDuration: time, delay: 0, options: [.curveEaseOut], animations: {
+            f.page.alpha = 0
+            f.face.alpha = 0
+        }, completion: { [weak self] _ in self?.finish(f) })
     }
 
     // MARK: Drawing it
@@ -348,7 +396,7 @@ final class FaceFlight {
         root.view.addSubview(face)
 
         over.isHidden = false
-        return Flying(id: id, opening: opening, window: over, page: page, face: face, start: start, alpha: alpha)
+        return Flying(id: id, handle: drawing.handle, opening: opening, window: over, page: page, face: face, start: start, alpha: alpha)
     }
 
     /// Along a path that dips 14 pt and lifts 10 % off the page at its
@@ -405,14 +453,15 @@ final class FaceFlight {
     }
 
     /// A flight turned back, or begun again, half way: the next goes on
-    /// from where the picture is.
-    private func turn() -> (frame: CGRect, alpha: Float)? {
+    /// from where the picture is - that person's. Someone else's, tapped
+    /// meanwhile, ends this one and starts from its own place.
+    private func turn(for handle: String) -> (frame: CGRect, alpha: Float)? {
         guard let f = flying else { return nil }
         let face = f.face.layer.presentation() ?? f.face.layer
         let page = f.page.layer.presentation() ?? f.page.layer
         let now = (frame: face.frame, alpha: page.opacity)
         finish(f)
-        return now
+        return Self.same(f.handle, handle) ? now : nil
     }
 
     private func finish(_ f: Flying) {

@@ -5620,26 +5620,56 @@ def main() -> int:
                 var mid = function(el){ var b = el.getBoundingClientRect();
                     return [b.x + b.width / 2, b.y + b.height / 2, b.width]; };
                 var slot = mid(face.querySelector(".av")), out = { slot: slot };
-                face.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-                face.click();
+                var tap = function(f){ f.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+                    f.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })); f.click(); };
+                tap(face);
                 out.opened = here(); out.up = flying();
                 out.start = out.up ? mid(document.querySelector(".face-flight .yf-photo")) : null;
                 out.picture = !!document.querySelector("#personBody .yf-photo img");
                 out.name = document.getElementById("personBody").textContent.indexOf("Fay Travel") >= 0;
+                // To the end of its path, held there: exactly on the photo.
+                var toEnd = function(){ var g = document.querySelector(".face-flight"), a = g && g.getAnimations()[0];
+                    if(!a) return null;
+                    a.pause(); a.currentTime = a.effect.getComputedTiming().endTime - 0.01;
+                    var m = mid(g); a.play(); return m; };
+                out.end = toEnd();
+                out.photo = mid(document.querySelector("#personBody .yf-photo"));
                 await wait(700);
                 out.left = document.querySelectorAll(".face-flight, .face-flying").length;
                 goBack();
                 out.back = here(); out.home = flying();
+                out.homeEnd = toEnd();
                 await wait(600);
                 out.after = document.querySelectorAll(".face-flight, .face-flying, .leaving").length;
                 out.shown = getComputedStyle(face.querySelector(".av")).visibility;
+                // Turned back half way, it goes on from where it is; somebody
+                // else tapped meanwhile starts from their own place.
+                yfCircle = yfCircle.concat([{ user_id: "u_smoke_two", name: "Cat Other", handle: "catother",
+                                              avatar: pic, stories: [] }]);
+                paintMyFamCircle();
+                var two = document.querySelectorAll('#myfamCircle .yf-friend[data-i]');
+                await Promise.all([two[0], two[1]].map(function(f){ return f.querySelector("img").decode(); }));
+                var at = function(){ var g = document.querySelector(".face-flight"); return g ? mid(g) : null; };
+                var other = mid(two[1].querySelector(".av"));
+                tap(two[0]); await wait(90);
+                out.before = at(); goBack(); out.turned = at();
+                await wait(60);
+                tap(two[1]); out.other = at(); out.otherSlot = other;
+                out.otherPage = +getComputedStyle(document.getElementById("screen-person")).opacity;
+                await wait(700); goBack(); await wait(600);
                 yfCircle = kept; paintMyFamCircle();
                 return out;
             }"""
+            near = lambda a, b, by: all(abs(x - y) < by for x, y in zip(a, b))
             got = page.evaluate(travel)
             assert got["opened"] == "screen-person" and got["back"] == "screen-myfam", f"held by its movement: {got}"
             assert got["up"] == 1 and got["home"] == 1, f"the face did not travel: {got}"
-            assert all(abs(a - b) < 6 for a, b in zip(got["start"], got["slot"])), f"it did not leave from the face: {got}"
+            assert near(got["start"], got["slot"], 6), f"it did not leave from the face: {got}"
+            assert near(got["end"], got["photo"], 1.5), f"it did not land on the profile's picture: {got}"
+            assert near(got["homeEnd"], got["slot"], 1.5), f"it did not land back on the face: {got}"
+            assert near(got["turned"], got["before"], 25), f"turned back, it jumped: {got}"
+            assert near(got["other"], got["otherSlot"], 6) and got["otherPage"] < 0.1, \
+                f"another person's picture started where the last one's was: {got}"
             assert got["picture"] and got["name"], f"initials on the way: {got}"
             assert got["left"] == 0 and got["after"] == 0 and got["shown"] == "visible", f"something was left behind: {got}"
             page.emulate_media(reduced_motion="reduce")

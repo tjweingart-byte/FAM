@@ -61447,6 +61447,17 @@ finger as before. A face with a ring still opens its story first.
 leaving page was already hidden when its picture was measured, and the copy landed up and to the left
 because `.motion-face` was already a class of the small faces', scaled from a corner.
 
+**An outside review before the pull request** found four faults, all fixed here. Back on the iPhone
+flew to where the face had been, though the row had gone (unfriended from the profile) or had moved:
+it looks again once the page is closed, and with no face there the page only fades. In both apps a
+second person tapped while the first was flying home started from the first one's place. On the web
+the people drawn as rows outlived a log-out, and a person whose handle is `constructor` was titled
+"Object" until the server answered. The browser check now holds where the picture lands, a flight
+turned back half way, and a second person mid-flight.
+
+**Seen and left:** on the web, a profile opened from another profile, then Back, still shows the
+second person: `goBack` never redraws the first. Main does the same.
+
 **Not verified:** the iPhone's half has been compiled at most (`ios.yml`), never watched moving: no
 simulator here. The owner's phone very likely has Reduce Motion on (§1036), and with it on this does
 not show. §1036's own iPhone build did not run: GitHub had no Mac free for it in half an hour.

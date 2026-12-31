@@ -8690,8 +8690,10 @@
       // player opens under it with no movement of its own, and whatever is
       // moving on the loader - its arrival, its rings - carries on.
       if(how === "player-open" && searchLoader()){ swiped = null; return; }
-      // A face turned back half way goes on from where it is (§1037).
-      var mid = faceRun ? { at: box(faceRun.g), page: +getComputedStyle(faceRun.page).opacity } : null;
+      // A face turned back half way goes on from where it is (§1037) - that
+      // face: someone else's, tapped meanwhile, starts from its own place.
+      var whose = typeof viewingProfile !== "undefined" && viewingProfile ? viewingProfile.handle : "";
+      var mid = faceRun && faceRun.handle === whose ? { at: box(faceRun.g), page: +getComputedStyle(faceRun.page).opacity } : null;
       settle();
       var drag = swiped && Date.now() - swiped.at < 300 ? swiped : null;
       swiped = null;
@@ -8773,7 +8775,7 @@
         ghosts.push(fl.g); flights.push(fl.a); anims.push(fl.a);
         face.style.visibility = "hidden"; hidden.push(face);
         profile.classList.add("face-flying");
-        faceRun = { g: fl.g, page: profile, at: Date.now(), anims: anims, opening: opening, risen: [] };
+        faceRun = { g: fl.g, handle: whose, page: profile, at: Date.now(), anims: anims, opening: opening, risen: [] };
         if(opening){
           anims.push(run(to, [{ opacity: mid ? mid.page : 0 }, { opacity: 1 }], DUR.facePage));
           var said = faceOf[from.id].hit.querySelector(".yf-friend-name");
@@ -25838,6 +25840,7 @@
         // a friends list left in a variable is the previous listener's data
         // sitting in the next one's app.
         friendsData = { following: [], followers: [], friends: [], counts: {} };
+        rowPeople = Object.create(null);
         friendsLoaded = false;
         // And the episodes kept on this device for offline listening.
         forgetOfflineCopies();
@@ -29813,7 +29816,8 @@
 
   //: The people drawn as rows, by handle: a row opens a profile by handle
   //: alone, and this is the name and picture it was showing.
-  var rowPeople = {};
+  //: No prototype: "constructor" is a handle anyone may have.
+  var rowPeople = Object.create(null);
   //: What `/api/person` last answered for the profile on screen.
   var personPublished = null;
   var personInterests = [];

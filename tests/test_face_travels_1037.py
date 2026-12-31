@@ -60,6 +60,27 @@ def test_a_profile_is_drawn_with_the_name_and_picture_that_were_tapped():
     assert body.index("showScreen(") < body.index("renderFriendProfile(viewingProfile)")
 
 
+def test_the_people_drawn_as_rows_go_with_the_account():
+    """Their names and pictures were still there for the next listener."""
+    out = INDEX[INDEX.index("a friends list left in a variable is the previous listener's data"):][:400]
+    assert "rowPeople = Object.create(null);" in out
+    assert "var rowPeople = Object.create(null);" in INDEX, "a handle may be `constructor`"
+
+
+def test_iphone_home_is_where_the_face_is_now():
+    """The outside review: it flew to where the face had been, though the row
+    had gone (unfriended from the profile) or held somebody else."""
+    home = FLIGHT[FLIGHT.index("func home(_ id"):FLIGHT.index("// MARK: Drawing it")]
+    after = home[home.index("close()"):]
+    assert "spot.present && Self.same(spot.handle, handle)" in after
+    assert "self.fade(f, for:" in after
+    assert "spot.present = false" in FLIGHT
+
+
+def test_iphone_one_persons_flight_is_not_carried_on_as_anothers():
+    assert "Self.same(f.handle, handle) ? now : nil" in FLIGHT
+
+
 def test_iphone_reduced_motion_opens_it_as_any_other_screen():
     for name in ("func leave(for", "func home(_ id"):
         body = FLIGHT[FLIGHT.index(name):]
