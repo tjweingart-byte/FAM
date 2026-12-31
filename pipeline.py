@@ -812,7 +812,7 @@ class PodcastPipeline:
         """How a listener's tap was voiced, by surface (§783): `kept` audio
         (no GPU), a ready `script` voiced on the GPU while they waited, or
         `written` and voiced. Never for voicing ahead, which nobody tapped."""
-        if self.ahead or getattr(self.engine, "hosted", False):
+        if self.ahead or getattr(getattr(self, "engine", None), "hosted", False):
             return  # nobody tapped, or no GPU of ours voiced it (§1008)
         import gpu_busy
 
