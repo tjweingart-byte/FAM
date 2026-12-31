@@ -917,7 +917,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     <section class="card section" id="usageCard">
       <h2>What each service says it was used for</h2>
-      <p class="sub">Read hourly by Keith from each service's own figures (§483-§487): Render, MongoDB Atlas, Cloudflare R2, RunPod and Claude, against your plan or the monthly budget in <b>IT_BUDGETS</b>. A warning at 80%, urgent at 95% or when the month's pace will pass it, with the next plan's price. Nothing here is read until <b>AGENTS</b> and <b>IT_AGENT</b> are on.</p>
+      <p class="sub">Read hourly by Keith from each service's own figures (§483-§487): Render, MongoDB Atlas, Cloudflare R2 and Claude, against your plan or the monthly budget in <b>IT_BUDGETS</b>. A warning at 80%, urgent at 95% or when the month's pace will pass it, with the next plan's price. Nothing here is read until <b>AGENTS</b> and <b>IT_AGENT</b> are on.</p>
       <div id="usageMonitors"></div>
     </section>
     <section class="card section" id="claudeSpendCard">
@@ -931,8 +931,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       <div id="aheadSpend"></div>
     </section>
     <section class="card section" id="gpuCard">
-      <h2>The voice GPU, hours worked a day</h2>
-      <p class="sub">Every chunk the voice spoke, timed by the worker itself (RunPod's own <b>executionTime</b>; on a pod, the call). <b>Listeners</b> is work somebody was waiting for; <b>background</b> is episodes voiced ahead on an always-on worker nobody needed (§610), which costs nothing extra. <b>Cards busy</b> is hours worked over the hours in the day: keep the console's <b>Active workers</b> near the listeners' share of it, and let flex workers cover peaks (§783). <b>Start wait</b> is RunPod's queue plus any worker boot; a <b>slow start</b> waited longer than the figure below, usually a flex worker booting cold. A day ends at 7 PM Eastern (8 PM in summer); today is still filling.</p>
+      <h2>How each tap was voiced</h2>
       <div id="gpuBusy"></div>
     </section>
     <section class="card section" id="listensCard">
@@ -1737,12 +1736,22 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     var el = $("gpuBusy");
     if (!el) return;
     if (!g || g.error) { el.innerHTML = '<p class="sub">' + esc((g && g.error) || "Nothing counted yet.") + '</p>'; return; }
+    var taps = (g.taps || []).map(function (t) {
+      var share = t.kept_share == null ? '—' : Math.round(t.kept_share * 100) + '%';
+      return '<tr><td>' + esc(t.surface) + '</td><td class="n">' + Number(t.taps || 0).toLocaleString() + '</td><td class="n">' + share +
+        '</td><td class="n">' + (t.kept || 0) + '</td><td class="n">' + (t.script || 0) + '</td><td class="n">' + (t.written || 0) + '</td></tr>';
+    }).join("");
+    var tapsHtml = '<p class="sub">Last ' + (g.report_days || 14) + ' days. <b>Kept</b> replayed stored audio: nothing was voiced. <b>Script ready</b> had its words written ahead but was voiced while the listener waited - on myFAM and DailyFAM, the ones voicing ahead had not reached yet. <b>Written</b> was written and voiced on the tap (every search; rail tiles while <b>RAILS_EDITION</b> is off).</p>' +
+      (taps ? '<div class="tbl"><table><thead><tr><th>Surface</th><th class="n">Taps</th><th class="n">Kept</th><th class="n">Kept audio</th><th class="n">Script ready</th><th class="n">Written</th></tr></thead><tbody>' + taps + '</tbody></table></div>' : '<p class="sub">No taps counted yet.</p>');
+    // The card's hours, only while FAM has a voice of its own (§1035).
+    if (g.own_voice === false) { el.innerHTML = tapsHtml; return; }
     var hybrid = !!g.hybrid;
     var workers = hybrid ? '<p class="sub">The hybrid is on (§784): the <b>pod</b> is the always-on card, the <b>endpoint</b> takes a listener\'s chunk the pod cannot take in time, at flex prices. Endpoint workers at most: <b>' +
       (g.flex_workers == null ? '—' : g.flex_workers) + '</b></p>' : '<p class="sub">Always-on workers: <b>' + (g.active_workers == null ? '—' : g.active_workers) +
       '</b> · flex beside them: <b>' + (g.flex_workers == null ? '—' : g.flex_workers) + '</b> · from <b>' +
-      esc(g.workers_from === "runpod" ? "RunPod's console" : "the settings (RunPod not read)") + '</b></p>';
-    if (!g.days || !g.days.length) { el.innerHTML = workers + '<p class="sub">No chunk voiced yet.</p>'; if (!(g.taps || []).length) return; g.days = []; }
+      esc(g.workers_from === "runpod" ? "the endpoint's console" : "the settings (the console not read)") + '</b></p>';
+    workers = tapsHtml + '<h3 class="ah">The voice GPU, hours worked a day</h3><p class="sub">Every chunk the voice spoke, timed by the worker itself (on a pod, the call). <b>Listeners</b> is work somebody was waiting for; <b>background</b> is episodes voiced ahead on an always-on worker nobody needed (§610), which costs nothing extra. <b>Cards busy</b> is hours worked over the hours in the day: keep the console\'s <b>Active workers</b> near the listeners\' share of it, and let flex workers cover peaks (§783). <b>Start wait</b> is the endpoint\'s queue plus any worker boot; a <b>slow start</b> waited longer than the figure below, usually a flex worker booting cold. A day ends at 7 PM Eastern (8 PM in summer); today is still filling.</p>' + workers;
+    if (!g.days || !g.days.length) { el.innerHTML = workers + '<p class="sub">No chunk voiced yet.</p>'; return; }
     function h(v) { return Number(v || 0).toFixed(1) + ' h'; }
     var rows = g.days.map(function (d) {
       return '<tr><td>' + esc(d.day) + (d.today ? ' <small style="color:var(--muted)">so far</small>' : '') + '</td>' +
@@ -1753,18 +1762,11 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         ' / ' + Number(d.max_start_wait_seconds || 0).toFixed(0) + ' s</td><td class="n">' + (d.slow_starts || 0) + '</td>' +
         (hybrid ? '<td class="n">' + h(d.pod_hours) + '</td><td class="n">' + h(d.endpoint_hours) + '</td><td class="n">' + (d.overflows || 0) + '</td>' : '') + '</tr>';
     }).join("");
-    var taps = (g.taps || []).map(function (t) {
-      var share = t.kept_share == null ? '—' : Math.round(t.kept_share * 100) + '%';
-      return '<tr><td>' + esc(t.surface) + '</td><td class="n">' + Number(t.taps || 0).toLocaleString() + '</td><td class="n">' + share +
-        '</td><td class="n">' + (t.kept || 0) + '</td><td class="n">' + (t.script || 0) + '</td><td class="n">' + (t.written || 0) + '</td></tr>';
-    }).join("");
-    var tapsHtml = '<h3 class="ah">How each tap was voiced, last ' + (g.report_days || 14) + ' days</h3><p class="sub"><b>Kept</b> replayed stored audio: no GPU, no wait for a worker. <b>Script ready</b> had its words written ahead but was voiced on the GPU while the listener waited - on myFAM and DailyFAM, the ones voicing ahead had not reached yet. <b>Written</b> was written and voiced on the tap (every search; rail tiles while <b>RAILS_EDITION</b> is off).</p>' +
-      (taps ? '<div class="tbl"><table><thead><tr><th>Surface</th><th class="n">Taps</th><th class="n">Kept</th><th class="n">Kept audio</th><th class="n">Script ready</th><th class="n">Written</th></tr></thead><tbody>' + taps + '</tbody></table></div>' : '<p class="sub">No taps counted yet.</p>');
     el.innerHTML = workers + '<p><b>' + esc(g.advice || "") + '</b></p>' +
       '<div class="tbl"><table><thead><tr><th>Day</th><th class="n">Worked</th><th class="n">Listeners</th><th class="n">Background</th>' +
       '<th class="n">Cards busy</th><th class="n">Peak at once</th><th class="n">Chunks</th><th class="n">Start wait avg / max</th>' +
       '<th class="n">Slow starts (&gt;' + Number(g.slow_start_seconds || 15).toFixed(0) + ' s)</th>' +
-      (hybrid ? '<th class="n">Pod</th><th class="n">Endpoint</th><th class="n">Overflows</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' + tapsHtml;
+      (hybrid ? '<th class="n">Pod</th><th class="n">Endpoint</th><th class="n">Overflows</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
   function drawCost(c) {
     var old = document.querySelectorAll("#kpis .kpi.cost");

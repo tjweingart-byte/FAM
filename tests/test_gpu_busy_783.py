@@ -130,6 +130,19 @@ def test_the_admin_page_draws_it():
     page = open(os.path.join(os.path.dirname(__file__), "..", "admin_ui",
                              "tracker.html")).read()
     assert 'id="gpuBusy"' in page and "drawGpu(s.gpu_busy)" in page
+    assert "RunPod" not in page                                # §1035
+
+
+@pytest.mark.parametrize("backend, own", (("none", False), ("remote", True)))
+def test_the_gpus_hours_go_with_fams_own_voice(monkeypatch, backend, own):
+    """§1035: with `VOICE_BACKEND=none` there is no card to count hours of.
+    How each tap was voiced is still counted."""
+    import config
+
+    monkeypatch.setitem(config.settings.__dict__, "voice_backend", backend)
+    gpu_busy.tap("myfam", "kept")
+    out = gpu_busy.report()
+    assert out["own_voice"] is own and out["taps"][0]["kept"] == 1
 
 
 def test_remote_voice_counts_an_http_pod_call(monkeypatch):

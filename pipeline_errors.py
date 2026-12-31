@@ -790,8 +790,8 @@ EXPLAIN = (
      _ex("No voice",
          "The server could not reach any voice, so nothing was made.",
          "The listener heard nothing.",
-         "The GPU voice worker is down or unreachable.",
-         "Check the voice worker (RunPod) and /api/health.")),
+         "The voice FAM is set to use did not answer.",
+         "Look at the voice on /api/health.")),
     ("episode", r"^failed before any audio",
      _ex("Failed before any audio",
          "The episode failed before its first word was spoken.",
@@ -819,9 +819,9 @@ EXPLAIN = (
          "audio still plays.",
          "The pod moved and nothing told the app its new address, the pod "
          "or its worker stopped, the address in REMOTE_VOICE_URL is stale, or "
-         "RunPod's API has not answered for minutes.",
+         "the GPU host's API has not answered for minutes.",
          "Read the detail: it names every address tried and why each failed. "
-         "Then check the pod on RunPod (Connect tab for its direct address) "
+         "Then check the pod in its host's console (its direct address) "
          "and /api/health.")),
     ("voice", r"^check unanswered",
      _ex("A voice check got no answer",
@@ -830,7 +830,7 @@ EXPLAIN = (
          "verified is kept. Reported once an hour at most.",
          "Nothing, unless it lasts: three in a row is reported as \"No voice "
          "worker can speak\".",
-         "RunPod's API or the network to it was slow for a moment.",
+         "The GPU host's API or the network to it was slow for a moment.",
          "Nothing for one. A run of them every day is worth a longer "
          "VOICE_PROBE_TIMEOUT.")),
     ("voice", r"^registration lapsed",

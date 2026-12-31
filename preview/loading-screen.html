@@ -225,6 +225,11 @@
   .fam-dev-mark g{ stroke:var(--text-faint); opacity:.55; }
   .fam-dev-logos{ gap:18%; }
   .fam-dev-logos .sc-badge{ transform:scale(2.1); }
+  /* A game from its matchup page (§1026): its side's short name wherever
+     there is no logo, at a size a word can be read at. */
+  .fam-dev-logos .sc-badge.is-short{ transform:none; width:auto; min-width:22px; height:auto;
+    background:none; font-size:18px; color:var(--text); }
+  .fam-dev-logos .sc-badge.is-short.logo-on{ transform:scale(2.1); width:22px; height:22px; font-size:0; }
   /* Two speeds (picture-develop: B, §641): a ready tile - written and
      voiced ahead, so its audio is a few hundred ms away - is sharp in
      420 ms, before the loader can leave, so the last frame of it is the

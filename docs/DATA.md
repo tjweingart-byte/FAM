@@ -388,7 +388,7 @@ calls, tokens, dollars at `metering.PRICES`, and calls with no price
 (`unpriced`, never $0). Every Claude answer is counted once there
 (`metering.Usage.add_model_call`, `metering.count_call`); no listener id.
 Its third, `monitor_readings` (§483), is Keith's usage monitors' readings of
-each service's own figures (RunPod's spend so far), one row per reading as
+each service's own figures, one row per reading as
 JSON, kept 90 days. `gpu_busy`, `gpu_lanes` and `gpu_taps` (`gpu_busy.py`,
 §783) count the voice GPU's busy hours for `/admin`; `ahead_spend`
 (`ahead_budget.py`) is what work done ahead of the tap spent per day. Since §211 `gdelt` counts the export-file downloads (~200 a day,

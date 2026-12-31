@@ -61344,3 +61344,31 @@ sees changes: a newer picture or a closed player still drops the old one.
 
 The compile of Main (`ios.yml`) had it as the only warning in our code. This was written without a
 compiler; the same workflow on the pull request says whether it is gone.
+
+## 1035. RunPod is off the admin page (2026-12-31)
+
+The owner, sending Keith's alert "Keith cannot read runpod's usage" (open since Dec 30, seen
+130 times): "runpod was removed. Please remove runpod from the admin page".
+
+§1015 took RunPod out of the costs and /privacy when `VOICE_BACKEND=none`, and missed Keith's
+hourly read of its bill (§483). With the key still set and nothing behind it, that read failed
+every hour, and the failure is an incident.
+
+| Where | Now |
+|---|---|
+| Keith's monitor of RunPod's bill | Deleted, whatever `VOICE_BACKEND` says: the monitors run on `fam-worker`, whose settings are its own |
+| The alert | Closes by itself on Keith's next round: its cause is no longer found. The readings kept (90 days) are not shown |
+| "The voice GPU, hours worked a day" | Drawn only while FAM has a voice of its own (`gpu_busy.report`'s `own_voice`). The card keeps "How each tap was voiced", which counts Mistral's too |
+| The errors page's advice about the voice | Names no RunPod; "No voice" points at /api/health, as the voice may be Mistral |
+
+**Kept.** The code that speaks to RunPod, as §1015 left it. Going back to it brings the GPU's
+hours back on /admin, and not the bill: that monitor would be written again.
+
+**Not changed:** Keith's rule book ("always" 6) still names RunPod among what he watches. It is
+signed by the owner, so its words are the owner's to change. The financials' "GPU voice ($)"
+column stays: it holds what was spent, and the Google Sheet reads it by position.
+
+**Not verified:** the alert closing on production, which needs `FAM` and `fam-worker` deployed.
+
+Tests: `tests/test_usage_monitors_483.py`, `tests/test_gpu_busy_783.py`,
+`tests/test_admin_keith_494.py` (in a browser).
