@@ -61821,8 +61821,8 @@ and every part it measures stands where the web's does, 60 lower for the phone's
 46, Play all 95 x 25. The run before it showed a category followed in Explore starred on coming back.
 
 Its picture at large text showed the names under the faces cut ("Your st...", "Christ..."): their room
-was 64 at every size, 72 before the faces shrank. It grows with the text now, on both. The mic's picture
-has iOS's own question over it, so nothing was heard there.
+was 64 at every size, 72 before the faces shrank. It grows with the text now, on both, and the last
+run's picture has them whole. The mic opened the voice sheet; nothing was said to it.
 
 **Not verified:** a real phone; real speech; real lists behind the tiles; the strip on the simulator,
 whose server has no scores or prices.
