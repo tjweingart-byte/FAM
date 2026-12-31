@@ -5001,8 +5001,9 @@ extension FAMAPI {
     /// Who an invite link is from (`/api/invite/<code>`, §735); 404 when the
     /// code names nobody.
     func invite(_ code: String) async throws -> DoorInviter {
-        let safe = code.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? code
-        let page = try await get("api/v1/invite/" + safe, [], as: InvitePage.self)
+        // As it is: `request` encodes the path, and encoding it here first made
+        // "-" into "%252D", which is nobody's (§1031).
+        let page = try await get("api/v1/invite/" + code, [], as: InvitePage.self)
         return DoorInviter(code: page.code ?? code, name: page.name ?? (page.handle.map { "@" + $0 } ?? ""),
                            avatar: page.avatar ?? "", topics: page.topics ?? [])
     }
@@ -5030,11 +5031,10 @@ extension FAMAPI {
         try await send("POST", "api/v1/invite/named", body: ["first_name": name], as: NamedInvite.self)
     }
 
-    /// The sender's two events: `share_opened`, and `shared` when the phone
-    /// says it was sent. Nothing waits on them.
+    /// The sender's events: `share_opened`, `shared` when the phone says it
+    /// was sent, and `seen`. Nothing waits on them.
     func stampInvite(_ token: String, _ step: String) async {
-        let safe = token.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? token
-        _ = try? await send("POST", "api/v1/invite/named/\(safe)/step", body: ["step": step],
+        _ = try? await send("POST", "api/v1/invite/named/\(token)/step", body: ["step": step],
                             as: InviteStepAnswer.self)
     }
 

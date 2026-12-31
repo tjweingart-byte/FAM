@@ -14,8 +14,8 @@ the week of the first submission.
 
 ## Where things stand
 
-*As of 2026-12-25 (PROBLEMS.md through §1004).* The app is built and on
-TestFlight: version 1.0.0, build 31 the latest cut (`ios/FAM/project.yml`, §1004), bundle id
+*As of 2026-12-31 (PROBLEMS.md through §1031).* The app is built and on
+TestFlight: version 1.0.0, build 32 the latest cut (`ios/FAM/project.yml`, §1031), bundle id
 `net.familiarize.fam`, iOS 17.0 and later, iPhone only. App Store Connect was
 filled in with the owner in §537. Not yet submitted for App Review.
 
@@ -40,7 +40,7 @@ filled in with the owner in §537. Not yet submitted for App Review.
 | iOS + server | In-app purchase, 3.1.1 | Built (§657): StoreKit 2 in the app (`ios/FAM/FAM/Store.swift`), verified by the server (`apple_iap.py`, `/api/billing/apple`, Server Notifications v2 at `/api/billing/apple/notifications`). The owner's App Store Connect steps are in "Plans and prices" below |
 | iOS | Privacy manifest, current SDK, IPv6, network resilience, accessibility, no prototype wording | Part B, "What the iOS build must have" |
 | To build | APNs push for the app (today's push is Web Push, `push.py`; the app asks for none) | Only if 1.0 sends pushes |
-| iOS | The iOS app itself (`IOS_APP.md` stages 2-4) | Built: build 31 the latest cut; screen-by-screen state in `ios/FAM/PARITY.md` |
+| iOS | The iOS app itself (`IOS_APP.md` stages 2-4) | Built: build 32 the latest cut; screen-by-screen state in `ios/FAM/PARITY.md` |
 
 The two hard rejections (1.2 and 5.1.2(i)) are built in the server and the web
 client; the iOS app must draw the same menus and the same notice from the same
@@ -185,8 +185,9 @@ the content stays in the inbox. It needs mail delivery (`SMTP_HOST`,
 Since November 2025 an app must **say in the app** where personal data goes
 to a third-party AI and **get an explicit yes before it goes**. What is sent
 to Anthropic is the listener's own words - a typed or spoken search, a Go
-Deeper question, an attachment - with their local date and time. Built
-(`consent.py`):
+Deeper question, an attachment - with their local date and time. Mistral, which
+reads the finished episode aloud, is named in the same notice (§1010, §1014).
+Built (`consent.py`):
 
 * **The notice** - title, body naming Anthropic, what still works without it,
   and the two buttons - is the server's (`GET /api/consent`), so the web and
@@ -235,7 +236,7 @@ built; the rest are the owner's or the iOS app's.
 | 3 | The app must ship a privacy manifest (`PrivacyInfo.xcprivacy`): saved settings (`UserDefaults`), file dates and similar "required reason" APIs, plus any SDK's own (Google Sign-In ships one) | 5.1.1 | **Built** (`ios/FAM/FAM/PrivacyInfo.xcprivacy`); its collected types must match Part C's table |
 | 4 | EU trader status, or no EU storefronts | DSA | Owner, Part A step 6 |
 | 5 | The data providers' plans must allow a commercial app. `PROVIDER_ROLLOUT.md` says BALLDONTLIE's and Finnhub's free plans are non-commercial; check GNews, API-Sports and Tiingo the same way. App Store Connect asks whether you have the rights to third-party content | 5.2.2 | Owner: move to commercial plans or get it in writing |
-| 6 | **The voice must be up for the whole review.** With the voice down an episode is the honest placeholder tone, which a reviewer rejects as incomplete. Hear an episode in the production voice first (`IOS_APP.md` stage 0), then watch the pod from submission to approval | 2.1 | Owner |
+| 6 | **The voice must be up for the whole review.** With the voice down an episode is the honest placeholder tone, which a reviewer rejects as incomplete. Hear an episode in the production voice first (`IOS_APP.md` stage 0), then watch /admin/voices from submission to approval: Mistral reads everything and nothing stands behind it (§1015), so past its daily ceiling, or if it fails, an episode stops and says so | 2.1 | Owner |
 | 7 | **The waitlist.** While `WAITLIST=1`, a new sign-up from a public listing waits; reviewers sometimes sign up fresh instead of using the demo account, and "betas belong in TestFlight". The waiting screen now plays the sign-up samples (§302), so a waiting person still hears FAM; the iOS app's waiting screen must do the same from `/api/welcome`. Safest is still to run the waitlist period on external TestFlight (Part E) and submit to the App Store when it is off | 2.1, 2.2 | Samples **built** (web, and the iPhone's waiting screen from `/api/welcome`, §538); TestFlight-or-App-Store is the owner's decision |
 | 8 | Build with the SDK Apple currently requires (Xcode 26 / iOS 26 SDK since April 2026, as read in October 2026 and not re-checked 2026-12-13 - check "Upcoming requirements" the week you submit); review runs on an **IPv6-only** network, so the app reaches the server by hostname, never an IP literal | 2.1 | iOS app |
 
@@ -299,11 +300,12 @@ The common reasons a first submission stalls, as they apply to FAM:
 
 ## Part C - The answers App Store Connect asks for
 
-### Listing (drafts, updated for build 31 - §1004)
+### Listing (drafts, updated for build 32 - §1031)
 
-App Store Connect does not follow this file: after build 31 its description and
-any screenshot of dailyFAM or myFAM must be replaced by hand, since the screens
-they show have moved (§998-§1001).
+App Store Connect does not follow this file: with build 32 its description,
+review notes and any screenshot of dailyFAM or myFAM must be replaced by hand:
+the screens have moved (§998-§1001), cards have no description line (§1027), and
+the invitation's line and the voice's company are new (§1031).
 
 * **Name** (30 characters): `FAM by APALI` (as App Store Connect has it).
   Alternate: `FAM: Audio Stories`.
@@ -336,7 +338,8 @@ they show have moved (§998-§1001).
   > your friends are listening to, and every category.
   >
   > WITH FRIENDS - Follow friends, send episodes in messages and group chats,
-  > and share a vibe: a line from an episode, posted to your story.
+  > and share a vibe: a line from an episode, posted to your story. Invite
+  > somebody new with an envelope addressed to them.
   >
   > YOUR FAM - Save episodes for later, finish the ones you left part way, and
   > choose light or dark.
@@ -378,7 +381,7 @@ types in the table below, checked 2026-12-13).
 | User Content: Photos or videos | profile, cover and group photos, attached images | App functionality |
 | User Content: Emails or text messages | messages and group chats | App functionality |
 | User Content: Customer support | feedback reports | App functionality |
-| User Content: Other | vibes and their lines, replies and likes on vibes, survey answers, attached documents and links | App functionality, analytics |
+| User Content: Other | vibes and their lines, replies and likes on vibes, survey answers, attached documents and links, and a friend's first name typed for an invitation (§1008, iPhone from build 32) | App functionality, analytics |
 | Search history | `events.text` for `search`, spoken searches as text | App functionality, product personalization |
 | Identifiers: User ID | the server-minted listener id | App functionality |
 | Usage data: Product interaction | plays, finishes, skips, picks, shares, saves, vibes, follows | Product personalization, analytics |
@@ -447,8 +450,8 @@ step 6).
 ### Review notes (template, updated for build 4)
 
 > FAM writes a short audio story in answer to a question. Episodes are
-> written with AI (Anthropic's Claude) from current sources and read by our
-> own voice model; the sources are shown on the player.
+> written with AI (Anthropic's Claude) from current sources and read aloud by
+> an AI voice (Mistral's text to speech); the sources are shown on the player.
 >
 > Demo account: `<email>` / `<password>`. It is a full member, so it skips the
 > pre-launch waitlist that new sign-ups see. A second account, `<email2>`, is
@@ -460,7 +463,9 @@ step 6).
 > and start immediately.
 >
 > Before the first search the app asks permission to send the question to
-> Anthropic to write the episode; nothing is sent without that yes.
+> Anthropic, which writes the episode. The same notice names Parallel and
+> Perplexity, which find the sources, and Mistral, which reads the finished
+> episode aloud. Nothing the person asks is sent without that yes.
 >
 > User content: messages, profiles, vibes and replies can be reported from
 > their ⋯ menu, and anyone can be blocked from their profile or a chat
@@ -533,8 +538,8 @@ appeals go through that person.
 
 TestFlight is how builds reach testers before the App Store, and the way
 to use the waitlist period. **Running since §537**: the spike went first
-(`IOS_APP.md` stage 2), then the app from build 2 (§538); build 31 is the
-latest (§1004). The steps below are kept as the record of how it was set up.
+(`IOS_APP.md` stage 2), then the app from build 2 (§538); build 32 is the
+latest (§1031). The steps below are kept as the record of how it was set up.
 
 ### What it takes
 
@@ -596,7 +601,7 @@ build that uses either.
 1. Part A steps 1-6 (paperwork, in parallel with the work below).
 2. Hear an episode in the production voice (`IOS_APP.md` stage 0) - met, the
    owner said in §537.
-3. The audio spike, then the app (`IOS_APP.md` stages 2-4) - done; build 31.
+3. The audio spike, then the app (`IOS_APP.md` stages 2-4) - done; build 32.
 4. Link `ios/FAMSafety` into the app target and wire it (its README) - done.
 5. Run `tools/load_test.py` against staging at the tester count planned for
    the beta; fix what it finds.

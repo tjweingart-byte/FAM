@@ -21,7 +21,12 @@ final class LoopUITests: XCTestCase {
         let uninvited = app.buttons["Join the waitlist without one"]
         for _ in 0..<30 where !mine.exists {
             putAwayPasswords()
-            if uninvited.exists && uninvited.isHittable { uninvited.tap() }
+            // By its place: iOS's "Save password?" can slide over the button
+            // between the look and the tap, and `tap()` then ends the test
+            // (§1031). The next time round puts it away.
+            if uninvited.exists && uninvited.isHittable {
+                uninvited.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            }
             sleep(1)
         }
         found(mine, within: 5)
