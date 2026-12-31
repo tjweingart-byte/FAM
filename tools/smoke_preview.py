@@ -431,9 +431,9 @@ def main() -> int:
                 var mid = c.left + c.width / 2, at = y => document.elementFromPoint(mid, y);
                 return { square: r[0].top === r[1].top && r[2].top === r[3].top && r[2].top > r[0].bottom,
                          gap: [r[1].left - r[0].right, r[2].top - r[0].bottom].map(Math.round),
-                         low: r.some(x => x.height < 52),
+                         low: r.some(x => x.height < 46),
                          pic: Array.from(document.querySelectorAll('#homeMixes .hg-art')).every(
-                             x => x.getBoundingClientRect().width === 52 && x.getBoundingClientRect().height >= 52),
+                             x => x.getBoundingClientRect().width === 46 && x.getBoundingClientRect().height >= 46),
                          said: e[1].getAttribute('aria-label'),
                          lines: Math.round(n.clientHeight / parseFloat(getComputedStyle(n).lineHeight)),
                          chip: at(c.top - 6) === chip && at(c.bottom + 6) === chip && c.height + 12 >= 42,
@@ -540,8 +540,8 @@ def main() -> int:
                 catPage = { root: '', node: '', episodes: [], empty: '' };
                 takeCategories(__answer); }""")
             cats = lambda: page.eval_on_selector_all(  # noqa: E731
-                "#homeMixes .hg-tile.cat", "e => e.map(x => x.dataset.cat + (x.querySelector('.cat-star') ? '*' : ''))")
-            assert cats() == ["nfl*", "money*", "sports", "business"], cats()
+                "#homeMixes .hg-tile.cat", "e => e.map(x => (x.dataset.cat || 'friends') + (x.querySelector('.cat-star') ? '*' : ''))")
+            assert cats() == ["friends", "nfl*", "money*", "sports"], cats()
             look = page.evaluate("""() => { const t = document.querySelector('#homeMixes [data-cat="nfl"]'),
                 a = t.querySelector('.hg-art'), s = document.querySelector('#homeMixes [data-cat="sports"]');
                 return { said: t.getAttribute('aria-label'), plain: s.getAttribute('aria-label'),
@@ -550,21 +550,21 @@ def main() -> int:
                     high: Array.from(document.querySelectorAll('#homeMixes .hg-tile')).map(x => x.getBoundingClientRect().height) }; }""")
             assert look["said"] == "Open NFL in Explore, following" and look["plain"] == "Open Sport in Explore", look
             assert look["tone"] == "rgb(86, 64, 47)" and look["words"] == ["NFL", "TOP 10"] and look["drawn"], look
-            assert set(look["high"]) == {52}, look
+            assert set(look["high"]) == {46}, look
             page.evaluate("mixes.pop(); paintHomeMixes()")
             assert len(cats()) == 5, f"an odd number of playlists leaves a hole: {cats()}"
             page.click('#homeMixes .hg-chip[data-show="cats"]')
             assert len(cats()) == 8 and not page.query_selector("#homeMixes [data-mix]"), cats()
             assert page.text_content("#homeMixes .hg-wide.all") == "Explore"
             page.evaluate("showHomeGrid('all'); AUTH.authenticated = false; paintHomeMixes()")
-            assert cats() == ["sports", "business", "money", "tech"], f"a guest's: {cats()}"
+            assert cats() == ["friends", "sports", "business", "money"], f"a guest's: {cats()}"
             # Waiting holds the places; a failure draws nothing and says
             # nothing; what this device last heard stands in for both.
             page.evaluate("""() => { AUTH.authenticated = true; mixes = []; homeMixesState = 'wait';
                 catData = homeCatsKept = null; homeCatsState = 'wait'; paintHomeMixes(); }""")
-            assert page.eval_on_selector_all("#homeMixes .hg-tile.wait", "e => e.length") == 8
+            assert page.eval_on_selector_all("#homeMixes .hg-tile.wait", "e => e.length") == 7
             page.evaluate("homeMixesState = 'ready'; homeCatsState = 'failed'; paintHomeMixes()")
-            assert page.eval_on_selector_all("#homeMixes .hg-grid > *", "e => e.length") == 1
+            assert page.eval_on_selector_all("#homeMixes .hg-grid > *", "e => e.length") == 2 and cats() == ["friends"], cats()
             page.evaluate("homeCatsKept = __answer; paintHomeMixes()")
             assert len(cats()) == 4, "the last answer does not stand in"
             page.evaluate("""() => { mixes = [1,2,3,4].map(n => ({ id: 'hm' + n, items: [], top: n, created_at: n, name: 'Mix ' + n }));
@@ -600,6 +600,13 @@ def main() -> int:
                 got = page.evaluate(where)
                 assert got["on"] == "screen-myfam" and got["tab"] == "myfam" and got["top"] == top, (again, got, top)
                 assert "sports*" in cats(), cats()
+            # What friends are listening to, one of the eight (§1040).
+            page.click("#homeMixes .hg-tile.friends")
+            page.wait_for_timeout(500)
+            got = page.evaluate(where)
+            assert got["pick"] == "friends" and got["shown"].startswith("What your friends") and got["back"], got
+            page.click("#playfamBack")
+            page.wait_for_timeout(500)
             page.click('#homeMixes .hg-chip[data-show="cats"]')
             page.click("#homeMixes .hg-wide.all")
             page.wait_for_timeout(500)
@@ -613,6 +620,94 @@ def main() -> int:
                 mixes = __hc.mixes; homeMixesState = __hc.state; catDataReq++; catData = __hc.cats;
                 homeCatsKept = __hc.kept; homeCatsState = __hc.cs; catPage = __hc.page;
                 try { localStorage.removeItem('famLastCategories'); } catch(e){}
+                renderExplorePick(); showHomeGrid('all'); openMyFamTab(); }""")
+            page.wait_for_timeout(400)
+
+        def the_categories_survive_a_bad_answer():
+            """The grid's categories through the real request (§1038): held
+            places while it is out, the kept copy drawn and named, nothing on
+            a failure and asked again by the chip; a refused follow taken
+            back; a follow out at sign-out touches nobody else's; the tab's
+            dot goes only when the playlists are looked at."""
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(900)
+            page.evaluate("""() => {
+                window.__hc = { mixes: mixes, state: homeMixesState, auth: AUTH.authenticated, cats: catData, kept: homeCatsKept,
+                    cs: homeCatsState, page: catPage, fetch: window.fetch, take: takeMixes, fresh: freshMixes, seen: mixDotSeenHere,
+                    epoch: authEpoch };
+                AUTH.authenticated = true; homeMixesReq++; homeMixesState = 'ready'; mixes = [];
+                takeMixes = () => {};
+                window.__answer = { facets: catData.facets, all: [], saved: true,
+                    mine: [{ id: 'nfl', label: 'NFL', facet: 'sports', icon: 'football', children: [], today: 0 }] };
+                window.__out = [];
+                window.fetch = function(u, o){
+                    if(u === '/api/categories' || u === '/api/categories/mine' || String(u).indexOf('/api/explore/ranked') === 0)
+                        return new Promise((yes, no) => __out.push({ u: u, no: () => no(new TypeError('gone')),
+                            say: (d, s) => yes(new Response(JSON.stringify(d), { status: s || 200 })) }));
+                    return __hc.fetch.apply(window, arguments);
+                };
+                // The last one asked: an older answer is ignored.
+                window.__take = u => { const i = __out.map(x => x.u.split('?')[0]).lastIndexOf(u); return __out.splice(i, 1)[0]; };
+                try { localStorage.removeItem('famLastCategories'); } catch(e){}
+                catPage = { root: '', node: '', episodes: [], empty: '' };
+                catData = homeCatsKept = null; loadMyCategories(); }""")
+            tiles = lambda q: page.eval_on_selector_all("#homeMixes " + q, "e => e.length")  # noqa: E731
+            cats = lambda: page.eval_on_selector_all(  # noqa: E731
+                "#homeMixes .hg-tile.cat", "e => e.map(x => (x.dataset.cat || 'friends') + (x.querySelector('.cat-star') ? '*' : ''))")
+            assert tiles(".wait") == 3 and cats() == ["friends"], "no places held while the categories are asked for"
+            page.evaluate("__take('/api/categories').no()")
+            page.wait_for_timeout(60)
+            assert tiles(".wait") == 0 and cats() == ["friends"], "a failure is not the playlists alone"
+            page.click('#homeMixes .hg-chip[data-show="cats"]')
+            assert page.evaluate("__out.length") == 1 and tiles(".wait") == 8, "the chip does not ask again"
+            page.evaluate("__take('/api/categories').say(__answer)")
+            page.wait_for_timeout(60)
+            assert cats()[0] == "nfl*", cats()
+            # The next open: what this device last heard, at once, by name.
+            page.evaluate("showHomeGrid('all'); catData = homeCatsKept = null; loadMyCategories()")
+            assert cats()[1] == "nfl*", f"the kept copy is not drawn: {cats()}"
+            page.evaluate("freshMixes = { ids: ['x'], edition: 'smoke-1038' }; mixDotSeenHere = ''; localStorage.removeItem(MIX_DOT_SEEN); drawMixDot()")
+            dot = lambda: page.evaluate("mixDotSeen() !== 'smoke-1038'")  # noqa: E731
+            page.click('#homeMixes [data-cat="nfl"]')
+            page.wait_for_timeout(100)
+            page.evaluate("__take('/api/explore/ranked').say({ episodes: [], saved: true })")
+            page.wait_for_timeout(700)
+            assert page.text_content("#explorePick .ex-pick").strip() == "NFL", page.text_content("#explorePick")
+            assert "NFL" in page.text_content("#catPanel") and "nfl" not in page.text_content("#catPanel"), page.text_content("#catPanel")
+            assert dot(), "arriving on Explore cleared the playlists' dot"
+            page.evaluate("__take('/api/categories').say(__answer)")
+            page.wait_for_timeout(60)
+            assert page.query_selector("#catPanel .cat-follow"), "no Follow once the categories came"
+            page.focus("#pfTabCats")
+            page.keyboard.press("ArrowLeft")
+            assert not dot(), "turning to Playlists by the keys leaves the dot"
+            # Refused: the tile goes back too.
+            page.evaluate("openMyFamTab(); openHomeCategory('sports')")
+            page.wait_for_timeout(100)
+            page.evaluate("__take('/api/explore/ranked').say({ episodes: [], saved: true })")
+            page.wait_for_timeout(700)
+            page.click("#catPanel .cat-follow")
+            page.click("#playfamBack")
+            assert "sports*" in cats(), cats()
+            page.evaluate("__take('/api/categories/mine').say({ detail: 'No' }, 400)")
+            page.wait_for_timeout(60)
+            assert "sports*" not in cats() and "nfl*" in cats(), f"a refused follow keeps its star: {cats()}"
+            # Out at sign-out: the next person's are theirs.
+            page.evaluate("openHomeCategory('sports')")
+            page.wait_for_timeout(100)
+            page.evaluate("__take('/api/explore/ranked').say({ episodes: [], saved: true })")
+            page.wait_for_timeout(700)
+            page.click("#catPanel .cat-follow")
+            page.evaluate("""() => { authEpoch++; catFollowBusy = false;
+                takeCategories(Object.assign({}, __answer, { mine: [{ id: 'f1', label: 'Formula 1', facet: 'sports', icon: 'flag' }] }));
+                __take('/api/categories/mine').no(); }""")
+            page.wait_for_timeout(60)
+            assert cats()[1] == "f1*" and "nfl*" not in cats(), f"the last person's categories: {cats()}"
+            page.evaluate("""() => { window.fetch = __hc.fetch; takeMixes = __hc.take; AUTH.authenticated = __hc.auth;
+                mixes = __hc.mixes; homeMixesState = __hc.state; catDataReq++; catReq++; catData = __hc.cats; authEpoch = __hc.epoch;
+                homeCatsKept = __hc.kept; homeCatsState = __hc.cs; catPage = __hc.page;
+                freshMixes = __hc.fresh; mixDotSeenHere = __hc.seen; drawMixDot();
+                try { localStorage.removeItem('famLastCategories'); localStorage.removeItem(MIX_DOT_SEEN); } catch(e){}
                 renderExplorePick(); showHomeGrid('all'); openMyFamTab(); }""")
             page.wait_for_timeout(400)
 
@@ -645,7 +740,23 @@ def main() -> int:
             page.click(".hg-ask")
             assert page.evaluate(where) == {"on": "screen-home", "caret": "searchInput", "voice": False,
                                             "listening": False, "tab": "home"}, page.evaluate(where)
+            # The second of a double tap lands on a trending search or a
+            # bubble, and a trending search plays on a tap.
+            live = """() => ['.trend-searches', '.fam-controls'].map(q =>
+                getComputedStyle(document.querySelector('#screen-home ' + q)).pointerEvents).join()"""
             page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(500)
+            page.evaluate("document.getElementById('searchInput').value = 'half typed'")
+            assert page.evaluate("document.querySelector('.hg-ask').click(), (%s)()" % live) == "none,none"
+            assert page.input_value("#searchInput") == "half typed" and page.evaluate("stack.join()") == "home"
+            page.wait_for_timeout(600)
+            assert page.evaluate(live) == "auto,auto", "the trending searches stay dead"
+            # Words in the box: the mic opens the box, as searchFAM has none then.
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(500)
+            page.click("#homeSearchMic")
+            assert page.evaluate(where)["caret"] == "searchInput" and not page.evaluate(where)["voice"]
+            page.evaluate("document.getElementById('searchInput').value = ''; paintSearchBar(); openMyFamTab()")
             page.wait_for_timeout(500)
             page.click("#homeSearchMic")
             page.wait_for_timeout(400)
@@ -5991,6 +6102,7 @@ def main() -> int:
         check("a cold start's rail does not claim to be personal",
               a_cold_start_rail_does_not_claim_to_be_personal)
         check("A category on dailyFAM opens Explore on it, and comes back", categories_open_explore_from_dailyfam)
+        check("dailyFAM's categories stand a slow, failed or refused answer", the_categories_survive_a_bad_answer)
         check("Your playlists lead dailyFAM, in every state", your_playlists_lead_dailyfam)
         check("dailyFAM has a door to searchFAM", dailyfam_has_a_door_to_search)
         check("dailyFAM keeps its spacing", dailyfam_keeps_its_spacing)
