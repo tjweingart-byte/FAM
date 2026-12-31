@@ -263,7 +263,12 @@ def test_a_script_that_broke_a_limit_is_revised_once():
 
     notes, sentences = _written(_doc(lede="One. Two. Three."))
     gen, asked = _generator(json.dumps(_doc()))
-    out = asyncio.run(gen.settle_length(_structured_plan(), notes, sentences))
+    import script_edits
+
+    # The whole script again: `REWRITE_EDITS=0` since §1012, whose own way is
+    # `tests/test_script_edits_1012.py`.
+    with script_edits.using(False):
+        out = asyncio.run(gen.settle_length(_structured_plan(), notes, sentences))
     assert len(asked) == 1
     ask = asked[0]["messages"][0]["content"]
     assert "The lede is 3 sentences; it must be 1 to 2." in ask

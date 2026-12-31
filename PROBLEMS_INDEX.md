@@ -1001,4 +1001,6 @@ and `limit` = Lines.
 | 60098 | 51 | 1008. The sealed invitation, phase 1: an invite with a friend's name on it (2026-12-31) |
 | 60149 | 67 | 1009. Mistral can read an admin's own episodes, switched off (2026-12-31) |
 | 60216 | 62 | 1010. Mistral can read to everybody, switched off (2026-12-31) |
-| 60278 | 28 | 1011. The app offers the ten Mistral voices the owner chose (2026-12-31) |
+| 60278 | 81 | 1011. A lede that promises, a close that pays it off: built, off, compared twice (2026-12-30) |
+| 60359 | 101 | 1012. A rewrite that sends back only what it changes: on, measured twice (2026-12-31) |
+| 60460 | 28 | 1013. The app offers the ten Mistral voices the owner chose (2026-12-31) |

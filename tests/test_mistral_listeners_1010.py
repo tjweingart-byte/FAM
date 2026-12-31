@@ -150,7 +150,7 @@ def test_on_it_is_the_one_voice_and_its_cast_is_the_bank(mistral, monkeypatch):
 
 
 def test_unset_the_app_offers_the_owners_ten(mistral, monkeypatch):
-    """The owner named them, 31 December 2026 (§1011), in this order."""
+    """The owner named them, 31 December 2026 (§1013), in this order."""
     monkeypatch.delenv("MISTRAL_VOICES", raising=False)
     switch(monkeypatch, mistral_voices=type(mistral_voice.settings)().mistral_voices)
     listed = TestClient(appmod.app).get("/api/voices").json()

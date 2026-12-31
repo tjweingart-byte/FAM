@@ -80,7 +80,7 @@ VOICES = {
     "paul-confident": {"id": "en_paul_confident", "name": "Paul, Confident",
                        "about": "American man"},
 }
-#: The owner's ten, in the order they gave them (§1011). The first is the house
+#: The owner's ten, in the order they gave them (§1013). The first is the house
 #: voice: the one that reads when nobody picked. `MISTRAL_VOICES` replaces the list.
 LISTENERS_HEAR = ("howard", "harriet", "oliver-curious", "oliver-confident", "mary", "david",
                   "jane-confident", "margaret", "james", "paul-confident")
