@@ -1077,20 +1077,20 @@ it would raise their voice, and seldom.
 _VOICE_SHAPE_AFTER = NUMBERS_RULE + "\n"
 
 
-def house_rules() -> str:
+def house_rules(structured: bool = False) -> str:
     """`SYSTEM_PROMPT`, with `VOICE_SHAPE_NOTE` among its format rules when
     `VOICE_SHAPE` is on. Off, the text is `SYSTEM_PROMPT` itself."""
     import ear_rules
 
     if ear_rules.on():
-        return _rules_for_the_ear()
+        return _rules_for_the_ear(structured)
     if not getattr(settings, "voice_shape", False):
         return SYSTEM_PROMPT
     head, found, tail = SYSTEM_PROMPT.partition(_VOICE_SHAPE_AFTER)
     return head + found + VOICE_SHAPE_NOTE + tail if found else SYSTEM_PROMPT
 
 
-def _rules_for_the_ear() -> str:
+def _rules_for_the_ear(structured: bool = False) -> str:
     """`SYSTEM_PROMPT` with `ear_rules.note()` among its format rules and the
     sentence counts of the switched-on structure in place of the old ones
     (§980), so the rules never ask for two different things."""
@@ -1098,12 +1098,16 @@ def _rules_for_the_ear() -> str:
 
     nut = L.structure("search").nut_graf
     text = SYSTEM_PROMPT
+    import beat_rules
+
+    # The body in beats (§1041) is the structured writer's alone.
+    in_beats = structured and beat_rules.on()
     for old, new in (
-            *_frame_in_the_rules(),
+            *_frame_in_the_rules(), *(_beats_in_the_rules() if in_beats else ()),
             (CLOSE_DEFINITION, the_close("search")),
             (_NUT_COUNT, f"nut graf**, {_sentences(nut.min_sentences, nut.max_sentences)}:"),
             (_VARY + NUMBERS_RULE + "\n",
-             "- Spoken English. " + NUMBERS_RULE + "\n" + ear_note())):
+             "- Spoken English. " + NUMBERS_RULE + "\n" + ear_note(in_beats))):
         if old not in text:
             log.error("the house rules no longer hold %r; the ear rules go "
                       "without that change", old[:60])
@@ -1123,6 +1127,14 @@ def _frame_in_the_rules() -> tuple:
             (_THEN_STOP, _THEN_STOP + frame_rules.ending_note()))
 
 
+def _beats_in_the_rules() -> tuple:
+    """The body's rules (§1041) where the house rules describe the body."""
+    import beat_rules
+
+    (body, beats), (causes, runs) = beat_rules.HOUSE
+    return ((body, beats), (causes + "\n", runs + "\n" + beat_rules.note()))
+
+
 #: The end of the house rules' line on landing it, the close filled in.
 _THEN_STOP = CLOSE_DEFINITION + " Then stop.\n"
 #: The two passages of `SYSTEM_PROMPT` the ear rules replace.
@@ -1130,10 +1142,10 @@ _NUT_COUNT = "nut graf**, two or three sentences:"
 _VARY = "- Flowing spoken English. Vary your sentence lengths - a short one lands a point. "
 
 
-def ear_note() -> str:
+def ear_note(in_beats: bool = False) -> str:
     import ear_rules
 
-    return ear_rules.note()
+    return ear_rules.note(in_beats)
 
 
 def system_prompt(structured: bool = False) -> str:
@@ -1142,7 +1154,7 @@ def system_prompt(structured: bool = False) -> str:
     shown the short JSON examples instead of the long ones: the long ones are
     286 to 693 words and taught that length (§881)."""
     examples = structured_example_block() if structured else style_example_block()
-    return house_rules() + examples + teaching_pair_block()
+    return house_rules(structured) + examples + teaching_pair_block()
 
 
 def load_structured_examples(folder: str = "structured") -> list:
@@ -1170,6 +1182,46 @@ EAR_STRUCTURED_EXAMPLES = load_structured_examples("ear/structured")
 FRAME_STRUCTURED_EXAMPLES = load_structured_examples("frame/structured")
 
 
+def load_beat_examples(folder: str = "beats") -> dict:
+    """`examples/beats/*.json` (§1041), by question: the planning and the body
+    of a structured example written in beats, and the close it has while
+    `STORY_FRAME` is off."""
+    import json
+    import pathlib
+
+    found: dict = {}
+    directory = pathlib.Path(__file__).resolve().parent / "examples" / folder
+    for path in sorted(directory.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            found[str(data["query"])] = {k: data[k] for k in ("angle", "beats", "body", "close")}
+        except (OSError, ValueError, KeyError, TypeError):
+            log.warning("skipping beat example %s", path.name)
+    return found
+
+
+BEAT_EXAMPLES = load_beat_examples()
+
+
+def _in_beats(shown: list) -> list:
+    """The structured examples with their middle told in beats: the lede and the
+    nut graf are the ones already shown, so the two switches never disagree."""
+    import frame_rules
+
+    out = []
+    for query, script in shown:
+        beats = BEAT_EXAMPLES.get(query)
+        if beats is None:
+            out.append((query, script))
+            continue
+        out.append((query, {
+            "angle": beats["angle"], "lede": script["lede"],
+            "nut_graf": script["nut_graf"], "beats": beats["beats"],
+            "body": beats["body"],
+            "close": script["close"] if frame_rules.on() else beats["close"]}))
+    return out
+
+
 def structured_example_block() -> str:
     """The structured examples for the system prompt - fixed text, so the
     cached block is the same from call to call. No word counts: a count
@@ -1184,6 +1236,10 @@ def structured_example_block() -> str:
         shown = EAR_STRUCTURED_EXAMPLES or shown
     if frame_rules.on():
         shown = FRAME_STRUCTURED_EXAMPLES or shown
+    import beat_rules
+
+    if beat_rules.on():
+        shown = _in_beats(shown)
     if not shown:
         return ""
     parts = ["\nThis is the house voice, in the shape these episodes are "
@@ -2571,12 +2627,12 @@ Never:
   Never rush the lead."""
 
 
-def _ear_reminder() -> str:
+def _ear_reminder(kind: str = "search") -> str:
     """The ear rules the writer kept least, said again beside the parts they
     bind (§980). "" while it is off."""
     import ear_rules
 
-    return "\n\n" + ear_rules.reminder() if ear_rules.on() else ""
+    return "\n\n" + ear_rules.reminder(kind) if ear_rules.on() else ""
 
 
 def _most_numbers() -> str:
@@ -2595,7 +2651,7 @@ def _content_for_the_ear(text: str, kind: str) -> str:
     return (text.replace(CLOSE_DEFINITION, the_close(kind))
             .replace("At most one or two numbers per sentence",
                      "At most one number per sentence")
-            + "\n\n" + ear_rules.reminder())
+            + "\n\n" + ear_rules.reminder(kind))
 
 
 def _sentences(low: int, high: int) -> str:
@@ -2614,9 +2670,11 @@ def structured_length_blocks(plan: EpisodePlan) -> tuple:
     lede, nut, close = s.lede, s.nut_graf, s.close
     low, high = s.paragraph_sentences
     candidates = ""
+    import beat_rules
     import structured_script
 
     _tagged = structured_script.tagged()
+    in_beats = beat_rules.on() and beat_rules.applies_to(s.kind)
     lp = getattr(plan, "length_plan", None)
     if lp is not None and getattr(lp, "selected_beats", None):
         lines = "\n".join(f"- {beat.summary} (why it matters: "
@@ -2625,7 +2683,7 @@ def structured_length_blocks(plan: EpisodePlan) -> tuple:
                 if lp.status == L.STATUS_INSUFFICIENT else "")
         candidates = ("\n\nAn editor has read the material and suggests these "
                       "points, most important first. They are candidates: put "
-                      "each through the test for " + ("points" if _tagged else "body_points") + ", and keep this order "
+                      "each through the test for " + (beat_rules.field() if in_beats else "points" if _tagged else "body_points") + ", and keep this order "
                       f"unless the material says otherwise.{thin}\n{lines}")
         if getattr(lp, "angle", ""):
             candidates += f"\nThe editor's through-line: {lp.angle}"
@@ -2657,6 +2715,9 @@ closing lines. Plain text in every string: no markdown, and \\" for a quote mark
 {"angle": "...", "lede": "...", "nut_graf": "...", "body_points": ["..."], "body": ["...", "..."], "close": "..."}
 """
         names = {k: k for k in ("lede", "nut_graf", "body_points", "body", "close", "angle")}
+    if in_beats:
+        planned, names["body_points"] = names["body_points"], beat_rules.field()
+        head = head.replace(f'"{planned}"', '"beats"').replace(f"{planned}>", "beats>")
     import frame_rules
 
     opens = """The
@@ -2676,36 +2737,46 @@ closing lines. Plain text in every string: no markdown, and \\" for a quote mark
         opens = (f"{what[0].upper()}{what[1:]}. No greeting, no show "
                  'name, no "today we\n  look at".')
         lands = f"at most {close.max_words} words in all. {the_close(s.kind)}"
-    body = f"""How this episode is built:
-
-{head}
-- {names["angle"]}: one sentence, never spoken. What this episode is about today and why
-  this listener would care. Decide it first; everything after it serves it.
-- {names["lede"]}: {_sentences(lede.min_sentences, lede.max_sentences)}, at most {asked_words} words. {opens}
-- {names["nut_graf"]}: {_sentences(nut.min_sentences, nut.max_sentences)}, at most {nut.max_words} words. Why it
-  matters now: the context that makes the lede land.
-- {names["body_points"]}: never spoken. The points the body will make, most important
+    angle = """one sentence, never spoken. What this episode is about today and why
+  this listener would care. Decide it first; everything after it serves it."""
+    why = """Why it
+  matters now: the context that makes the lede land."""
+    points = """never spoken. The points the body will make, most important
   first. Keep a point only if a smart friend who follows this would be annoyed
-  not to hear it. Drop the rest before you write the body.
-- {names["body"]}: paragraphs of {low} to {high} sentences, one point each, most to least
+  not to hear it. Drop the rest before you write the body."""
+    middle = f"""paragraphs of {low} to {high} sentences, one point each, most to least
   important. Each stands alone, so any paragraph can be cut from the bottom
   without breaking what comes after it. Aim for about {s.body_target_words}
   words in all, never more than {s.body_max_words}. A thin body is fine: on a
   quiet day one paragraph, or none, is the right answer. Each paragraph adds
   something not yet said: never retell the lede or the nut graf, never give a
-  fact, name or figure a second time.
+  fact, name or figure a second time."""
+    one_idea, normal = "one idea", s.target_words
+    if in_beats:
+        one_idea, normal = "one idea with what links it", beat_rules.EPISODE_WORDS
+        angle, why = beat_rules.angle_what(), beat_rules.nut_what()
+        points = beat_rules.beats_what(names["body"])
+        middle = beat_rules.body_what(low, high)
+    body = f"""How this episode is built:
+
+{head}
+- {names["angle"]}: {angle}
+- {names["lede"]}: {_sentences(lede.min_sentences, lede.max_sentences)}, at most {asked_words} words. {opens}
+- {names["nut_graf"]}: {_sentences(nut.min_sentences, nut.max_sentences)}, at most {nut.max_words} words. {why}
+- {names["body_points"]}: {points}
+- {names["body"]}: {middle}
 - {names["close"]}: {lands}
 
-Length: about {s.target_words} words for the whole episode is normal, not a
+Length: about {normal} words for the whole episode is normal, not a
 minimum. When in doubt, shorter: an episode under that is a success. Past
 {s.script_cap_words} words the body is cut from the bottom.
 
-Every sentence: at most {s.max_sentence_words} words, one idea, active voice,
+Every sentence: at most {s.max_sentence_words} words, {one_idea}, active voice,
 written for the ear. {_most_numbers()} at most, rounded unless the precision
 is the point. {ATTRIBUTION} Never speculate beyond the sources or add
 anything that is not in the material. When there is more than fits, leave out
 the least important points whole - never squeeze them into denser
-sentences.{_ear_reminder()}{candidates}"""
+sentences.{_ear_reminder(s.kind)}{candidates}"""
     finish = ("Do not tease what you are not covering and do not end on a "
               "question.")
     return body, finish, ""
@@ -3723,6 +3794,12 @@ class _ScriptReader:
         self.plain = (None if self.structured is not None else
                       structured_script.prose_stream(
                           getattr(plan, "length_kind", "") or "search"))
+        #: Takes planning tags out of any text but the tagged reader's, which
+        #: knows them (§1041).
+        self.planning = (None if getattr(self.structured, "format", "") == "tags"
+                         else structured_script.PlanningTags())
+        #: ... and out of what a JSON answer's fields say, once decoded.
+        self.fields = structured_script.PlanningTags(decoded=True)
         #: What a structured script's reader passed on, after the checks.
         self.heard: list = []
         # The close is kept (§929, rule:close-is-kept): for a prose script
@@ -3837,8 +3914,15 @@ class _ScriptReader:
         return [line]
 
     def feed(self, text: str) -> list[str]:
+        if self.planning is not None:
+            text = self.planning.feed(text)
+        return self._read(text)
+
+    def _read(self, text: str) -> list[str]:
         if self.structured is not None:
             text = self.structured.feed(text)
+            if self.planning is not None:
+                text = self.fields.feed(text)
             if not text:
                 return []
             out = self._feed_text(text)
@@ -3858,7 +3942,7 @@ class _ScriptReader:
                              and "{" not in text):
             return text
         if plain.mode != "prose":
-            return plain.feed(text)
+            return self.fields.feed(plain.feed(text))
         out = ""
         for at, ch in enumerate(text):
             out += plain.feed(ch)
@@ -3873,7 +3957,7 @@ class _ScriptReader:
             pipeline_errors.record(
                 "writer", "a plain script came back as JSON", "read as JSON",
                 getattr(self.plan, "query", ""), pipeline_errors.NOTICE)
-            return plain.feed(text[at + 1:])
+            return self.fields.feed(plain.feed(text[at + 1:]))
         return out
 
     def new_call(self) -> tuple:
@@ -3883,6 +3967,8 @@ class _ScriptReader:
         Returns what `restore` puts back."""
         kept = self.buffer
         self.buffer = ""
+        if self.planning is not None:
+            kept += self.planning.finish() + self.fields.finish()
         self.repeats.new_call()
         before = None
         if self.structured is not None:
@@ -4053,12 +4139,20 @@ class _ScriptReader:
         given one.
         """
         out: list[str] = []
+        if self.planning is not None:
+            rest = self.planning.finish()
+            if rest:
+                out.extend(self._read(rest))
         if self.structured is not None:
             # What the JSON still owed (a section cut off mid-way), read as
             # sentences before the tail; then the structure's record.
-            out.extend(self._feed_text(self.structured.finish()))
+            owed = self.structured.finish()
+            if self.planning is not None:
+                owed = self.fields.feed(owed) + self.fields.finish()
+            out.extend(self._feed_text(owed))
         elif self.plain is not None:
-            out.extend(self._feed_text(self.plain.finish()))
+            owed = self.plain.finish()
+            out.extend(self._feed_text(self.fields.feed(owed) + self.fields.finish()))
         self.buffer = _take_pronunciations(self.buffer, self.notes, self.shared,
                                            final=True)
         tail = clean_for_speech(self.buffer)

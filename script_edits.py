@@ -13,7 +13,8 @@ numbers are at fault, and answers one line for each sentence it changes:
     NUT 2: The board voted to keep it open until June. Nobody objected.
     BODY 5: CUT
 
-Code puts the lines in. A sentence nobody named cannot change, a fix that makes
+Code puts the lines in. A sentence nobody named cannot change, one the next
+sentence points at is not cut, a fix that makes
 the script no better is left out without losing the others, and an answer that
 was cut off keeps the lines it finished. The short sentence each part needs
 (the owner, 12.23: "Keep one per part") is made by splitting one already there,
@@ -116,6 +117,11 @@ def _fault(violation, script) -> str:
         return (f"{span}: more than {ear_rules.FIGURES_A_CHUNK} figures close "
                 "together. Leave out the one the story needs least, together with "
                 "what it counts.")
+    if code.startswith("beat_"):
+        import beat_rules
+
+        return beat_rules.fault(code, where) or (
+            f"{at}: {violation.message}" if at else violation.message)
     if code == "repeat" and at:
         return f"{at} says again what was already said. Cut it."
     return f"{at}: {violation.message}" if at else violation.message
@@ -144,6 +150,9 @@ def ask(stream) -> str:
     if not found:
         return ""
     faults = "\n".join(f"- {_fault(v, script)}" for v in found)
+    import beat_rules
+
+    joining = beat_rules.JOINING if beat_rules.on() else ""
     return f"""{faults}
 
 Fix these and nothing else. Answer with one line for each sentence you change, \
@@ -158,7 +167,7 @@ longer one: "The board voted on Tuesday to keep the library open until June, and
 nobody objected." becomes "The board voted on Tuesday to keep the library open \
 until June. Nobody objected."
 What you write says what the old sentence said, less what you leave out, and \
-nothing more. Every piece is a whole sentence that makes sense alone, never the \
+nothing more.{joining} Every piece is a whole sentence that makes sense alone, never the \
 end of one ("At the United Nations." "Until the test is done."), and never one \
 that only repeats or comments on what was just said ("Those four got it."). Look \
 at every part named above: most have a sentence that splits or shortens well. \
@@ -242,11 +251,49 @@ def _miscounts(old: str, new: str) -> str:
     return ""
 
 
+#: A sentence that opens by pointing at the one before it: "That lets it track
+#: them", "So they turned back". "It" and "they" too, but see `strands`.
+#: "This week" and "so far" point at the calendar, not at a sentence.
+_POINTS = re.compile(r"^[\"'“‘]?(?!(?:this|that) (?:week|weekend|month|year|season|morning|"
+                     r"afternoon|evening|time|spring|summer|autumn|fall|winter)\b|so far\b|"
+                     r"such is\b)(?P<at>that|this|these|those|so|such|he|she|it|they|his|her|its|"
+                     r"their)(?:['’](?:s|re|d|ll|ve))?\b", re.I)
+_PEOPLE = {"his": "he", "her": "she", "its": "it", "their": "they"}
+
+
+def strands(edits: dict, script) -> list:
+    """The cuts that leave the next sentence pointing at nothing. "The company
+    would keep its chips" was cut and "That lets it track where they end up" was
+    left pointing at cancelled orders (§1041). A run of sentences about "he"
+    loses one safely: the one before still says who."""
+    out = []
+    order = places(script)
+    for at, (tag, n, _p, old) in enumerate(order[:-1]):
+        if edits.get((tag, n)) != "":
+            continue
+        after = next(((t, m, edits.get((t, m), s)) for t, m, _q, s in order[at + 1:]
+                      if edits.get((t, m), s)), None)
+        found = after and _POINTS.match(after[2])
+        if not found:
+            continue
+        word = found["at"].lower()
+        word = _PEOPLE.get(word, word)
+        mine = _POINTS.match(old)
+        same = mine and _PEOPLE.get(mine["at"].lower(), mine["at"].lower()) == word
+        person = word in ("he", "she", "it", "they")
+        # A new part's "they" is the episode's subject, not the last sentence's.
+        if not (person and (same or after[0] != tag)):
+            out.append((tag, n))
+    return out
+
+
 def allowed(edits: dict, script, material: str) -> tuple:
     """`(edits, why others were left out)`: an edit is for a sentence that is
     there (or the next one in its part), says something new, is speech, and
     gives no figure that neither the script nor the material holds."""
     from structured_script import leaks_structure, split_sentences
+
+    import beat_rules
 
     here = {(tag, n): s for tag, n, _p, s in places(script)}
     most = {tag: max([n for t, n in here if t == tag], default=0) for tag, _ in PARTS}
@@ -272,10 +319,17 @@ def allowed(edits: dict, script, material: str) -> tuple:
         elif (tag == "LEDE" and _keeps_its_figures(script)
               and _told(here.get((tag, n), "")) - _told(_without(here, edits, (tag, n)) + words)):
             out.append(f"{name}: the lede lost its figure")
+        elif beat_rules.on() and beat_rules.claims_a_cause(here.get((tag, n), ""), words):
+            out.append(f"{name}: a cause the script did not give")
         elif _figures(words) - known:
             out.append(f"{name}: a figure nothing holds")
         else:
             keep[(tag, n)] = words
+    # Again until none is left: a sentence put back may point at the cut before it.
+    while left := strands(keep, script):
+        for key in left:
+            del keep[key]
+            out.append(f"{key[0]} {key[1]}: the next sentence points at it")
     return keep, out
 
 
@@ -337,7 +391,8 @@ def best(script, edits: dict, kind: str) -> tuple:
         # An opening or a close edited away, or a lede whose score moved to an
         # edit that was then left out. Never worth it, and still counted, so
         # taking a good edit away never looks as good as taking the bad one.
-        if not new.lede or not new.close or told - _told(" ".join(new.lede)):
+        if not new.lede or not new.close or told - _told(" ".join(new.lede)) \
+                or strands(some, script):
             return 10_000 + count
         return count
 

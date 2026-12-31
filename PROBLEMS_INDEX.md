@@ -1030,10 +1030,13 @@ and `limit` = Lines.
 | 61414 | 60 | 1037. A face travels to its profile (2026-12-31) |
 | 61474 | 32 | 1038. What an episode costs, Phase 0 (2026-12-31) |
 | 61506 | 35 | 1039. What an episode costs, kept from drifting up (2026-12-31) |
-| 61541 | 56 | 1040. The editions' briefs at half price (2026-12-31) |
-| 61597 | 45 | 1044. DailyFAM's spacing, and smaller faces: the landing page's Phase 1 (2026-12-31) |
-| 61642 | 46 | 1045. DailyFAM's shortcut grid, playlists only: the landing page's Phase 2 (2026-12-31) |
-| 61688 | 60 | 1046. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31) |
-| 61748 | 41 | 1047. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31) |
-| 61789 | 58 | 1048. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31) |
-| 61847 | 26 | 1049. The landing page, closed out: the plan's Phase 6 (2026-12-31) |
+| 61541 | 58 | 1040. The editions' briefs at half price (2026-12-31) |
+| 61599 | 107 | 1041. The body of an episode, in beats (2026-12-31) |
+| 61706 | 53 | 1042. The score check held good sentences (2026-12-31) |
+| 61759 | 45 | 1044. DailyFAM's spacing, and smaller faces: the landing page's Phase 1 (2026-12-31) |
+| 61804 | 46 | 1045. DailyFAM's shortcut grid, playlists only: the landing page's Phase 2 (2026-12-31) |
+| 61850 | 60 | 1046. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31) |
+| 61910 | 41 | 1047. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31) |
+| 61951 | 58 | 1048. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31) |
+| 62009 | 25 | 1049. The landing page, closed out: the plan's Phase 6 (2026-12-31) |
+| 62034 | 13 | 1050. No magnifier at the top of DailyFAM (2026-12-31) |
