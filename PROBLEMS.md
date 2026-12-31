@@ -62080,34 +62080,49 @@ in the last row. `.myfam-head-actions` has no user, and had none before this wor
 
 Tests: `tests/test_dailyfam_grid_ios_1048.py`, `tools/smoke_preview.py`.
 
-## 1052. iOS build 33, open: Main since build 32 (2026-12-31)
+## 1052. iOS build 33: the audit of Main since build 32 (2026-12-31)
 
-**Asked.** The owner: "Build what's in this branch now, but more changes are being made that will
-be included in the build". So the number is raised and what is on `Main` is read against the Swift
-now, and the build stays open: `ios/FAM/README.md`, "Build 33, open", says how to finish it. Read:
-every merge from build 32 (`2b4c39a`) to `57c84c1` (#609-#615).
+**Asked.** The owner: "Ok, all other changes are in. Run a full audit to make sure nothing is left
+out from the last build for this new iOS build." Every merge on `Main` from build 32 (`2b4c39a`) to
+`355dde5` (#609-#618) was read against the Swift, and an outside agent read the same difference on
+its own. No other pull request was open and no other branch held work `Main` lacks.
 
 | Change | On the iPhone |
 |---|---|
 | §1032 a followed team answers "Which one do you mean?" | In the build |
 | §1032 Settings asks "Which Giants do you follow?" | **Was missing, added here** |
-| §1033 episodes kept before the team checks; §1035 RunPod off the admin page | Nothing: the server's and /admin's |
+| §1033, §1035, §1038-§1043: episodes kept before the team checks, RunPod off /admin, what an episode costs, beats, the score check, a test | Nothing: the server's, /admin's and the tests' |
 | §1034 the lock screen picture's compiler warning | In the build |
-| §1038-§1040 what an episode costs, the editions' briefs at half price; §1041, §1042 the body of an episode and the score check | Nothing: the server's |
 | §1036 a gold ring is always a story | In the build. The false ring from an unread message is put right on every app by the server |
-| §1037 a face travels to its profile | In the build |
+| §1037 a face travels to its profile | In the build, and from dailyFAM's smaller faces (§1044) |
+| §1044-§1051 dailyFAM's first screen: smaller faces, the grid and its chips, categories and the friends' list into Explore, the search bar, no magnifier | In the build (`HomeGrid.swift`). **Two faults, fixed here** |
 
 **"Which Giants do you follow?"** (`TopicsEditorView`, as the web's `unclearHTML`): at the top of
 Settings' Topics you follow, each team with its league. Picking one takes the bare name's place in
 the list. It is asked once: leaving the screen, saved or not, sends `teams_asked`.
 
+**Fixed after the audit:**
+- **A follow could be undone.** When a category's follow was kept but the list's next read failed,
+  the button went back to Follow and the tile lost its star; the next follow then sent the whole list
+  from the old copy, and the server dropped the first. It is older than this build (§642), and the new
+  tiles would have shown it. A follow now stands until a list read since it says so, and an answer
+  asked for before a tap is never drawn over it.
+- **One column on a 320-wide phone** (Display Zoom on the smallest ones), where the web keeps two: eight tiles filled the screen.
+- The picture in flight is drawn outside the app's views, so it is told the phone's text size:
+  initials might have changed size as they took off and landed.
+
+**The simulator's walk is longer** (`Demo/HomeUITests.swift`): it opens a face's profile and comes
+back, twice, on film, and answers the Giants question and looks again.
+
 **The contract.** `CURRENT_PROJECT_VERSION` 33, recut: no route is new and nothing is removed. The
-preferences answer has gained `topics_unclear` and `topics_teams`, and the picker's teams `team_ids`.
+preferences answer has gained `topics_unclear` and `topics_teams`, the picker's teams `team_ids`, and
+the categories an `icon`.
 
-**Not in it yet:** what the open branches hold. On this date none of them changed the Swift.
+**Order.** Deploy the server first: the ring on a profile, the categories' drawings and the question
+are read from fields an older server does not send. Without them there is no ring, no drawing and no question.
 
-**Not verified:** nothing ran on a phone. To look at: the face landing on the profile's picture and
-back on its row, from dailyFAM and from Messages, with Reduce Motion off; and the question above,
-which needs an account that follows a bare "Giants".
+**Not verified:** nothing ran on a phone. To look at there: the face landing on the profile's picture
+and back in its row, from dailyFAM and from Messages, with Reduce Motion off; the grid with real
+playlists; and the search bar's mic.
 
 Tests: `tests/test_build33_ios.py`.

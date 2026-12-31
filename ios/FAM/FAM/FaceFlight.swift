@@ -350,7 +350,10 @@ final class FaceFlight {
     private func raise(id: Int, opening: Bool, still: UIView, over window: UIWindow, hole: CGRect, colour: UIColor,
                        face drawing: FaceDrawing, start: CGRect, alpha: Float) -> Flying? {
         guard let scene = window.windowScene else { return nil }
-        let renderer = ImageRenderer(content: drawing)
+        // Drawn outside the app's own views, so it is told the text size:
+        // initials are the same size in flight as on the page.
+        let text = DynamicTypeSize(window.traitCollection.preferredContentSizeCategory) ?? .large
+        let renderer = ImageRenderer(content: drawing.environment(\.dynamicTypeSize, text))
         renderer.scale = window.screen.scale
         guard let image = renderer.uiImage else { return nil }
 

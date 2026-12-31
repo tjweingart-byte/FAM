@@ -300,12 +300,13 @@ The common reasons a first submission stalls, as they apply to FAM:
 
 ## Part C - The answers App Store Connect asks for
 
-### Listing (drafts, updated for build 32 - §1031)
+### Listing (drafts, updated for build 33 - §1052)
 
-App Store Connect does not follow this file: with build 32 its description,
+App Store Connect does not follow this file: with build 33 its description,
 review notes and any screenshot of dailyFAM or myFAM must be replaced by hand:
-the screens have moved (§998-§1001), cards have no description line (§1027), and
-the invitation's line and the voice's company are new (§1031).
+dailyFAM's first screen is new (§1044-§1050), the screens have moved
+(§998-§1001), cards have no description line (§1027), and the invitation's line
+and the voice's company are new since build 31 (§1031).
 
 * **Name** (30 characters): `FAM by APALI` (as App Store Connect has it).
   Alternate: `FAM: Audio Stories`.
@@ -329,9 +330,9 @@ the invitation's line and the voice's company are new (§1031).
   > five minutes. Every episode is researched first, and its sources are shown
   > on the player. Go Deeper picks up where an episode leaves off.
   >
-  > DAILYFAM - Your friends' stories, the playlists you play most, stories made
-  > for you, and what's trending around the world. Play a whole row hands-free
-  > with Play all.
+  > DAILYFAM - Your friends' stories, the playlists you play most, your favorite
+  > categories, stories made for you, and what's trending around the world.
+  > Play a whole row hands-free with Play all.
   >
   > MYFAM - Make a playlist of the subjects and teams you follow, and FAM has
   > it written for you every morning. Explore shows what is played most, what

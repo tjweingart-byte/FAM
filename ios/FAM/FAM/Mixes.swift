@@ -122,6 +122,7 @@ final class MixesModel: ObservableObject {
     func reset() {
         resets += 1
         followShown = [:]
+        followSaved = []
         topicPending = [:]
         mixes = []
         state = .loading
@@ -443,11 +444,23 @@ final class MixesModel: ObservableObject {
         if categoriesFailed { categoriesFailed = false }
         let asker = resets
         let asked = shelf?.account ?? 0
-        guard let read = try? await api.categoriesKeeping(), asker == resets else {
-            if asker == resets && categories == nil && !Task.isCancelled { categoriesFailed = true }
+        // Never older than what is drawn: a slow answer from before a
+        // follow would take its star back (the web's `catDataReq`).
+        categoryAsks += 1
+        let ask = categoryAsks
+        let saved = followSaved
+        let answer = try? await api.categoriesKeeping()
+        guard asker == resets, ask > categoryDrawn else { return false }
+        guard let read = answer else {
+            if categories == nil && !Task.isCancelled { categoriesFailed = true }
             return false
         }
         categories = read.0
+        categoryDrawn = ask
+        // Read back: the answer says it now. Not before - a follow whose
+        // read failed was undone by the next one's whole list (§1052).
+        for id in saved { followShown[id] = nil }
+        followSaved.subtract(saved)
         categoriesAt = Date()
         shelf?.rememberRow(read.1, as: OfflineShelf.categoriesFile, atMost: Self.exploreKeepMax, asked: asked)
         return true
@@ -461,6 +474,11 @@ final class MixesModel: ObservableObject {
 
     /// Follow or unfollow tapped and not yet read back, by node.
     @Published private(set) var followShown: [String: Bool] = [:]
+    /// Those the server has kept, until a list read since says so.
+    private var followSaved: Set<String> = []
+    /// The asks so far, and the one whose answer is drawn.
+    private var categoryAsks = 0
+    private var categoryDrawn = 0
 
     /// Follow or unfollow one node (§642's category-follow): Following on
     /// the tap, the whole list sent, put back if refused; the list is read
@@ -474,15 +492,20 @@ final class MixesModel: ObservableObject {
         let adding = !follows(id)
         if adding { if !ids.contains(id) { ids.append(id) } } else { ids.removeAll { $0 == id } }
         followShown[id] = adding
+        followSaved.remove(id)
+        // An answer asked for before this tap knows nothing of it.
+        categoryAsks += 1
+        categoryDrawn = categoryAsks
+        let asker = resets
         do {
             try await api.followCategories(ids)
+            guard asker == resets else { return false }
+            if followShown[id] == adding { followSaved.insert(id) }
             say(adding ? "Added to your categories" : "Removed from your categories", nil, nil)
-            Task { @MainActor in
-                await self.loadCategories()
-                if self.followShown[id] == adding { self.followShown[id] = nil }
-            }
+            Task { @MainActor in await self.loadCategories() }
             return true
         } catch {
+            guard asker == resets else { return false }
             if followShown[id] == adding { followShown[id] = nil }
             say(Self.sentence(error, else: "Could not save that"), nil, nil)
             return false

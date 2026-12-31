@@ -375,7 +375,9 @@ struct HomeTileLayout: Layout {
 
     private func rows(_ width: CGFloat, _ subviews: Subviews) -> [Row] {
         let half: CGFloat = (width - gap) / 2
-        let two = half >= max(em * 9.5, 72 + em * 5.75)
+        // A 320-wide phone keeps two (the web's `max-width:340px`): one
+        // would be a screen of tiles.
+        let two = half >= (width <= 304 ? em * 9.5 : max(em * 9.5, 72 + em * 5.75))
         var groups: [[Int]] = []
         // The last row has a place left in it.
         var open = false

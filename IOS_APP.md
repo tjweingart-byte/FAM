@@ -201,7 +201,7 @@ paperwork: delete, report, block, filter. *Built on the server and the web*
 (§222, `APP_STORE.md` Part B): the app draws the same menus, the same notice
 and handles `X-FAM-Consent` from the same endpoints.
 
-**Stage 6 — TestFlight.** *Running* (build 32 is the latest uploaded, §1031; build 33 is open, §1052).
+**Stage 6 — TestFlight.** *Running* (build 33 is the latest cut, §1052).
 Internal testers first (no review), then external
 (reviewed, and the 1.2 items must be in by then). Budget the beta as GPU-hours
 against tester count, because concurrency is bounded by the card, not by the
