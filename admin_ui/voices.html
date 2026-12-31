@@ -123,9 +123,15 @@
     </section>
   </div>
 
+  <section class="card" id="everyone" hidden>
+    <h2>Who reads to listeners</h2>
+    <p class="sub" id="everyoneNow"></p>
+    <div id="everyoneMore"></div>
+  </section>
+
   <section class="card" id="mine" hidden>
     <h2>Hear real episodes in Mistral's voice</h2>
-    <p class="sub">Choose who reads the episodes you play in FAM, on the web and the phone. Only you hear it: listeners always hear FAM's own voice.</p>
+    <p class="sub">Choose who reads the episodes you play in FAM, on the web and the phone. Only you hear it: your choice changes nothing for listeners.</p>
     <div class="chips" id="mineChips" role="group" aria-label="Who reads my episodes"></div>
     <p class="note" id="mineNote" role="status"></p>
     <div id="minePlays"></div>
@@ -359,7 +365,31 @@
       timer = setTimeout(function () { api("/api/admin/voice/trials").then(take).catch(fail); }, 5000);
   }
   // -- my own episodes, in Mistral's voice -------------------------------------
+  function drawEveryone(l) {
+    var bad = [], rows = [];
+    $("everyone").hidden = false;
+    $("everyoneNow").textContent = l.on ? (l.voices.length > 2 ? "Mistral, in " + l.voices.length + " voices: " + l.voices.join(", ") : "Mistral, in " + l.voices.join(" and ")) + "."
+      : l.asked_for ? "FAM's own voice. Mistral is switched on for everybody but cannot start: " + l.why + "."
+      : "FAM's own voice. " + (l.notice ? "Listeners have been told about Mistral. Setting MISTRAL_LISTENERS=1 on the server gives it to everybody."
+          : "To give everybody Mistral, set MISTRAL_NOTICE=1 on the server to tell them, then MISTRAL_LISTENERS=1 to switch.");
+    if (l.on) {
+      if (!l.notice) bad.push("Listeners were not told first. The notice is showing now; set MISTRAL_NOTICE=1 to keep it.");
+      if (l.unknown_voices.length) bad.push("Mistral has no voice called " + l.unknown_voices.join(", ") + ". Check MISTRAL_VOICES.");
+      if (l.worker_differs) bad.push("fam-worker still makes episodes in the old voice. Give it the same Mistral settings.");
+      if (!l.spare) bad.push("There is no backup voice: if Mistral fails, an episode stops.");
+      if (!l.spare && !l.private) bad.push("Private searches and attached files are refused, because Mistral is not sent them and FAM's own voice is gone.");
+      rows = [["Spent today", "$" + l.spent_today.toFixed(2) + " of $" + l.ceiling.toFixed(2)],
+              ["Made before anyone asks", l.ahead],
+              ["If Mistral fails", l.spare ? "FAM's own voice reads the rest" : "The episode stops"],
+              ["Failed since the server started", l.failed ? l.failed + ". Last: " + l.last_failure : "None"]];
+    }
+    $("everyoneMore").innerHTML = bad.map(function (b) { return '<p class="note err">' + esc(b) + "</p>"; }).join("") +
+      (rows.length ? "<table>" + rows.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>" : "");
+  }
   function drawMine(d) {
+    drawEveryone(d.listeners);
+    // Everybody hears Mistral, this admin included: nothing is left to choose.
+    if (d.listeners.on) { $("mine").hidden = true; return; }
     var can = d.ready && d.account;
     $("mine").hidden = false;
     $("mineChips").innerHTML = [{ id: "", name: "FAM's own voice" }].concat(d.voices).map(function (v) {

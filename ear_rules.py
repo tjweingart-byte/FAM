@@ -124,8 +124,21 @@ def reminder() -> str:
             f"{CHOPPY_WORDS} to {LONG_WORDS + 4} words and are joined by what "
             "links them: because, so, but, and. A string of short ones is as "
             "hard to follow as a long one. "
+            + _landing() +
             f"No {_word(LONG_RUN)} sentences running over {LONG_WORDS} words. One "
             "number to a sentence: a second number starts a second sentence.")
+
+
+def _landing() -> str:
+    """What the close's short sentence is when it is the last line of an
+    episode that pays off its lede (§1011): it has no new fact to carry. ""
+    while that is off."""
+    import frame_rules
+
+    if not frame_rules.on():
+        return ""
+    return ("The close's short one may be its last line: that one brings the "
+            "lede's subject home instead of giving a new fact. ")
 
 
 _WORDS = {1: "one", 2: "two", 3: "three", 4: "four"}
@@ -264,7 +277,9 @@ def check(script) -> list:
             if not any(_count(s) <= SHORT_WORDS for s in said):
                 found.append(("ear_short",
                               f"{name} has no short sentence; give it one of "
-                              f"{SHORT_WORDS} words or fewer, a fact not already said.", ""))
+                              f"{SHORT_WORDS} words or fewer, a fact not already said."
+                              + (" " + _landing().strip() if name == "The close"
+                                 and _landing() else ""), ""))
     for sentence in long_runs(sentences)[:4]:
         found.append(("ear_run",
                       f"This is the third long sentence in a row; make it or the one "

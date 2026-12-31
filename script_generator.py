@@ -58,14 +58,14 @@ EXAMPLE_MINUTES: dict[str, int] = {}
 EXAMPLE_STEMS: dict[str, str] = {}
 
 
-def load_ear_examples() -> list[tuple[str, str, int]]:
+def load_ear_examples(folder: str = "ear") -> list[tuple[str, str, int]]:
     """`examples/ear/*.txt`: `(query, script, minutes)`, the house examples
     said for the ear (§980), shown in place of them when `WRITE_FOR_EAR` is
     on. Read once at import."""
     import pathlib
 
     found = []
-    directory = pathlib.Path(__file__).resolve().parent / "examples" / "ear"
+    directory = pathlib.Path(__file__).resolve().parent / "examples" / folder
     for path in sorted(directory.glob("*.txt")):
         head, _, body = path.read_text(encoding="utf-8").partition("\n\n")
         minutes = path.name.split("-", 1)[0]
@@ -77,6 +77,9 @@ def load_ear_examples() -> list[tuple[str, str, int]]:
 
 
 EAR_EXAMPLES = load_ear_examples()
+#: The same again with a lede that promises and a close that pays it off
+#: (§1011): shown in their place when `STORY_FRAME` is on.
+FRAME_EXAMPLES = load_ear_examples("frame")
 
 
 def load_style_examples() -> list[tuple[str, str]]:
@@ -124,10 +127,13 @@ STYLE_EXAMPLES = load_style_examples()
 def style_example_block() -> str:
     """The examples, formatted for the system prompt. Empty when there are none."""
     import ear_rules
+    import frame_rules
 
     shown = [(q, s, EXAMPLE_MINUTES.get(q)) for q, s in STYLE_EXAMPLES]
     if ear_rules.on():
         shown = EAR_EXAMPLES or shown
+    if frame_rules.on():
+        shown = FRAME_EXAMPLES or shown
     if not shown:
         return ""
     parts = [
@@ -1089,6 +1095,7 @@ def _rules_for_the_ear() -> str:
     nut = L.structure("search").nut_graf
     text = SYSTEM_PROMPT
     for old, new in (
+            *_frame_in_the_rules(),
             (CLOSE_DEFINITION, the_close("search")),
             (_NUT_COUNT, f"nut graf**, {_sentences(nut.min_sentences, nut.max_sentences)}:"),
             (_VARY + NUMBERS_RULE + "\n",
@@ -1101,6 +1108,19 @@ def _rules_for_the_ear() -> str:
     return text
 
 
+def _frame_in_the_rules() -> tuple:
+    """How an episode opens and lands (§1011), each under the heading of the
+    house rules it belongs to. Nothing while `STORY_FRAME` is off."""
+    import frame_rules
+
+    if not frame_rules.on():
+        return ()
+    return (("The opening:\n", "The opening:\n" + frame_rules.note()),
+            (_THEN_STOP, _THEN_STOP + frame_rules.ending_note()))
+
+
+#: The end of the house rules' line on landing it, the close filled in.
+_THEN_STOP = CLOSE_DEFINITION + " Then stop.\n"
 #: The two passages of `SYSTEM_PROMPT` the ear rules replace.
 _NUT_COUNT = "nut graf**, two or three sentences:"
 _VARY = "- Flowing spoken English. Vary your sentence lengths - a short one lands a point. "
@@ -1143,6 +1163,7 @@ def load_structured_examples(folder: str = "structured") -> list:
 STRUCTURED_EXAMPLES = load_structured_examples()
 #: The same, said for the ear (§980): shown in their place when it is on.
 EAR_STRUCTURED_EXAMPLES = load_structured_examples("ear/structured")
+FRAME_STRUCTURED_EXAMPLES = load_structured_examples("frame/structured")
 
 
 def structured_example_block() -> str:
@@ -1152,10 +1173,13 @@ def structured_example_block() -> str:
     import json
 
     import ear_rules
+    import frame_rules
 
     shown = STRUCTURED_EXAMPLES
     if ear_rules.on():
         shown = EAR_STRUCTURED_EXAMPLES or shown
+    if frame_rules.on():
+        shown = FRAME_STRUCTURED_EXAMPLES or shown
     if not shown:
         return ""
     parts = ["\nThis is the house voice, in the shape these episodes are "
@@ -2313,6 +2337,11 @@ def length_blocks(plan: EpisodePlan, budget: int) -> tuple:
     finish = ("Finish when the answer is finished. Land on the most concrete thing you have\n"
               "and stop. Do not tease what you are not covering, do not end on a question, and\n"
               "do not summarise what they just heard.")
+    import frame_rules
+
+    if frame_rules.on():
+        finish = finish.replace("Land on the most concrete thing you have\nand stop.",
+                                "Land it on the close described above\nand stop.")
     time_ = ("The time is the listener's, not a quota. If the story resolves early, stop\n"
              "there; a short piece that lands beats a long one padded out. If you catch\n"
              "yourself saying a topic is complex, or restating something, the story is over -\n"
@@ -2352,17 +2381,25 @@ def selected_structure(budget: int) -> str:
     # of the first six searches kept it when it was only a general rule.
     short = (f", one of them {ear_rules.SHORT_WORDS} words or fewer"
              if ear_rules.on() else "")
+    import frame_rules
+
+    opens = ("the subject\n  and what has happened, in particulars. No greeting.")
+    lands = (f"- the close, {_sentences(close.min_sentences, close.max_sentences)}"
+             f"{short}: the most\n  concrete thing you have. No recap.")
+    if frame_rules.on():
+        opens = (f"at most {frame_rules.LEDE_WORDS} words,\n  "
+                 f"{frame_rules.lede_field()}.\n  A question is answered in the "
+                 "first sentence. No greeting.")
+        lands = f"- the close{short.replace('them', 'its two sentences')}. {the_close('search')}"
     return f"""
 
 Build it in four parts, in this order, without naming them:
-- the lede, {_sentences(lede.min_sentences, lede.max_sentences)}{short}: the subject
-  and what has happened, in particulars. No greeting.
+- the lede, {_sentences(lede.min_sentences, lede.max_sentences)}{short}: {opens}
 - the nut graf, {_sentences(nut.min_sentences, nut.max_sentences)}{short}: why it
   matters now.
 - the body: the rest of the time, about {body} words, in short paragraphs, the
   most important first.
-- the close, {_sentences(close.min_sentences, close.max_sentences)}{short}: the most
-  concrete thing you have. No recap.
+{lands}
 No sentence over {s.max_sentence_words} words. {_the_ceiling(budget)}{_ear_reminder()}"""
 
 
@@ -2428,7 +2465,14 @@ def the_close(kind: str = "search") -> str:
     """The one definition of the close (§930, P4.1, rule:one-contract), said
     the same to every writer: the search and Go Deeper prompt, the browse
     writer, the top five, the tandem's second call and the continuation. Its
-    sentence count is `episode_length.structure(kind).close`'s."""
+    sentence count is `episode_length.structure(kind).close`'s; with
+    `STORY_FRAME` on it is `frame_rules`' two that pay off the lede (§1011),
+    for every kind but the top five."""
+    import frame_rules
+
+    if frame_rules.on() and frame_rules.applies_to(kind):
+        return (f"The close is {frame_rules.CLOSE_SENTENCES} sentences: "
+                f"{frame_rules.close_what()}")
     try:
         import episode_length as L
 
@@ -2558,14 +2602,31 @@ closing lines. Plain text in every string: no markdown, and \\" for a quote mark
 {"angle": "...", "lede": "...", "nut_graf": "...", "body_points": ["..."], "body": ["...", "..."], "close": "..."}
 """
         names = {k: k for k in ("lede", "nut_graf", "body_points", "body", "close", "angle")}
+    import frame_rules
+
+    opens = """The
+  subject and what has happened, in particulars. No greeting, no show name, no
+  "today we look at"."""
+    asked_words = lede.max_words
+    lands = f"""{_sentences(close.min_sentences, close.max_sentences)}, at most {close.max_words} words. A last
+  concrete detail, or a next step already scheduled - a date, a vote, a game -
+  said as a fact. It leans only on the lede and nut graf, never on a body
+  paragraph. No recap, no summary, no prediction, no question, and no fact or
+  figure already said: a close that repeats the lede is a recap."""
+    if frame_rules.on():
+        # A promise and its payoff (§1011): the line above is what taught the
+        # writer to stop on a side fact.
+        asked_words = frame_rules.LEDE_WORDS
+        what = frame_rules.lede_field()
+        opens = (f"{what[0].upper()}{what[1:]}. No greeting, no show "
+                 'name, no "today we\n  look at".')
+        lands = f"at most {close.max_words} words in all. {the_close(s.kind)}"
     body = f"""How this episode is built:
 
 {head}
 - {names["angle"]}: one sentence, never spoken. What this episode is about today and why
   this listener would care. Decide it first; everything after it serves it.
-- {names["lede"]}: {_sentences(lede.min_sentences, lede.max_sentences)}, at most {lede.max_words} words. The
-  subject and what has happened, in particulars. No greeting, no show name, no
-  "today we look at".
+- {names["lede"]}: {_sentences(lede.min_sentences, lede.max_sentences)}, at most {asked_words} words. {opens}
 - {names["nut_graf"]}: {_sentences(nut.min_sentences, nut.max_sentences)}, at most {nut.max_words} words. Why it
   matters now: the context that makes the lede land.
 - {names["body_points"]}: never spoken. The points the body will make, most important
@@ -2578,11 +2639,7 @@ closing lines. Plain text in every string: no markdown, and \\" for a quote mark
   quiet day one paragraph, or none, is the right answer. Each paragraph adds
   something not yet said: never retell the lede or the nut graf, never give a
   fact, name or figure a second time.
-- {names["close"]}: {_sentences(close.min_sentences, close.max_sentences)}, at most {close.max_words} words. A last
-  concrete detail, or a next step already scheduled - a date, a vote, a game -
-  said as a fact. It leans only on the lede and nut graf, never on a body
-  paragraph. No recap, no summary, no prediction, no question, and no fact or
-  figure already said: a close that repeats the lede is a recap.
+- {names["close"]}: {lands}
 
 Length: about {s.target_words} words for the whole episode is normal, not a
 minimum. When in doubt, shorter: an episode under that is a success. Past
@@ -2913,7 +2970,7 @@ for the script.
     if plan.brief is not None:
         try:
             brief_block = episode_intelligence.build_brief_block(
-                plan.brief, plan.minutes)
+                plan.brief, plan.minutes, getattr(plan, "length_kind", "") or "search")
         except Exception:  # noqa: BLE001
             log.warning("a brief could not be rendered; writing without it",
                         exc_info=True)
@@ -5649,13 +5706,27 @@ class ScriptGenerator:
 
         stream = notes.structured_stream
         record = notes.length if isinstance(notes.length, dict) else {}
+        import script_edits
+
         try:
-            ask = structured_script.revise_instruction(stream)
+            # §1012: only the sentences at fault, or the whole script again.
+            edits = script_edits.on() and stream.mode != "prose"
+            ask = (script_edits.ask(stream) if edits
+                   else structured_script.revise_instruction(stream))
             record["violations"] = stream.violations()
             record["revised"] = False
             if ask and getattr(self, "client", None) is not None:
+                started = time.monotonic()
+                beside = ""
+                if edits:
+                    # The live state, which the whole-script rewrite is not
+                    # shown: it told a game in progress as a preview (§1012).
+                    from agents import supervisor_facts
+
+                    beside = supervisor_facts.beside(
+                        getattr(notes, "length_source_plan", None) or plan)
                 revised, again = await self._structured_revision(
-                    plan, notes, sentences, stream, ask)
+                    plan, notes, sentences, stream, ask, edits=edits, beside=beside)
                 if again is not None:
                     before, after = len(stream.violations()), len(again.violations())
                     whole = (again.sections["lede"].spoken
@@ -5668,6 +5739,14 @@ class ScriptGenerator:
                         notes.structured_stream = again
                     else:
                         record["revision_rejected"] = after
+                # A paid rewrite that was thrown away was counted nowhere.
+                stop = (record.get("revision") or {}).get("stop")
+                pipeline_errors.step(
+                    "rewrite", _writer_path(notes),
+                    "ok" if record["revised"] else
+                    "out_of_room" if stop == "max_tokens" else
+                    "failed" if stop is None else "not_better",
+                    time.monotonic() - started)
             import episode_length as L
 
             final = L.count_words(" ".join(str(x) for x in sentences))
@@ -5817,14 +5896,17 @@ class ScriptGenerator:
                                    stream, ask: str, *,
                                    lead: str = "It broke these limits:", beside: str = "",
                                    room: dict | None = None, timeout: float = 60,
-                                   kept_as: str = "revision") -> tuple:
+                                   kept_as: str = "revision", edits: bool = False) -> tuple:
         """The one revision: the object as written, every limit it broke with
         its numbers, and the material. `(sentences, stream)` read by a fresh
         structured reader - so every guard runs again - or `([], None)`.
         `beside` is what the writer had next to the packets, for a rewrite
         asked about facts (§990); `room` what it may spend; `kept_as` where
-        its record goes on `notes.length`."""
+        its record goes on `notes.length`. With `edits` the answer is only the
+        sentences it changes, put in by code (§1012, `script_edits`)."""
         import json
+
+        import script_edits
 
         model, _effort = writer_for(notes)
         source = getattr(notes, "length_source_plan", None) or plan
@@ -5832,17 +5914,20 @@ class ScriptGenerator:
         if sentences and "powered by Tiingo" in str(sentences[-1]):
             credit = str(sentences[-1])
         tags = getattr(stream, "format", "json") == "tags"
+        material = (source.evidence_digest or source.evidence
+                    or getattr(notes, "written_from", "") or "")[:24000]
         content = (
-            ("You wrote this FAM episode in tagged sections:\n<script>\n"
+            ("You wrote this FAM episode, numbered here by part:\n<script>\n"
+             + script_edits.numbered(stream.contract_script()) if edits else
+             "You wrote this FAM episode in tagged sections:\n<script>\n"
              + stream.as_text() if tags else
              "You wrote this FAM episode as a JSON object:\n<script>\n"
              + json.dumps(stream.as_json(), ensure_ascii=False, indent=1))
             + "\n</script>\n\nThe material it was written from:\n<material>\n"
             + (beside + "\n\n" if beside else "")
-            + (source.evidence_digest or source.evidence
-               or getattr(notes, "written_from", "") or "")[:24000]
+            + material
             + f"\n</material>\n\n{lead}\n" + ask
-            + ("\n\nReply with the revised tagged sections alone, the same six "
+            + ("" if edits else "\n\nReply with the revised tagged sections alone, the same six "
                "sections in the same order, nothing escaped: no notes, no markers, "
                "nothing after </close>. Never add anything that is not in the "
                "material." if tags else
@@ -5862,6 +5947,13 @@ class ScriptGenerator:
         text = "".join(
             getattr(b, "text", "") or "" for b in (getattr(message, "content", None) or [])
             if getattr(b, "type", "") == "text")
+        stop = str(getattr(message, "stop_reason", "") or "")
+        edited: dict = {}
+        if edits:
+            held, edited = script_edits.rewritten(
+                stream, text, f"{beside}\n{material}", cut_off=stop == "max_tokens")
+            text = ("" if held is None else held.as_text() if tags
+                    else json.dumps(held.as_json(), ensure_ascii=False))
         structured = source if getattr(source, "structured", False) else \
             dataclasses.replace(source, structured=True,
                                 length_kind=getattr(plan, "length_kind", ""))
@@ -5873,9 +5965,14 @@ class ScriptGenerator:
         if notes is not None and isinstance(notes.length, dict):
             # Why a rewrite was refused could not be told from its record (§980).
             notes.length[kept_as] = {
-                "stop": str(getattr(message, "stop_reason", "") or ""),
+                "stop": stop,
+                "out": int(getattr(getattr(message, "usage", None),
+                                   "output_tokens", 0) or 0),
+                **({"edits": edited} if edits else {}),
                 "words": count_words(" ".join(str(x) for x in out)),
-                "left": (reader.structured.violations()
+                # No edit worth making: the script stands, and so do its faults.
+                "left": (stream.violations() if edits and not text else
+                         reader.structured.violations()
                          if reader.structured is not None else ["no script came back"])}
         if reader.structured is None or reader.structured.mode == "prose":
             return [], None

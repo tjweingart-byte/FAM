@@ -1359,7 +1359,7 @@ def _wake_remote_voice(force: bool = False) -> None:
     or keep a reference the request has to clean up. A no-op for every backend
     but a serverless one, where there is genuinely something asleep.
     """
-    if settings.voice_backend != "remote":
+    if settings.voice_backend != "remote" or (not force and mistral_voice.for_listeners()):
         return
     try:
         import remote_voice
@@ -7976,7 +7976,7 @@ async def admin_voices(request: Request) -> dict:
     """The voice bank as stored. Admin only, like `/api/usage`."""
     _require_admin(request)
     return {"voices": [v.as_dict() | {"sha256": v.sha256, "added": v.added}
-                       for v in voice_bank.catalogue()]}
+                       for v in voice_bank.own_catalogue()]}
 
 
 class ExpressionTrialRequest(BaseModel):
@@ -8217,9 +8217,28 @@ class HostedVoiceRequest(BaseModel):
     voice: str = Field("", max_length=40)
 
 
+def _listener_voice_report() -> dict:
+    """Who reads to listeners (§1010), what it costs and what is wrong."""
+    listeners = mistral_voice.status().get("listeners") or {}
+    out = {"on": mistral_voice.for_listeners(), "asked_for": settings.mistral_listeners,
+           "told": bool(consent_mod.told_of_mistral()), "notice": settings.mistral_notice,
+           **{k: v for k, v in listeners.items() if k != "on"}}
+    if listeners:
+        out["voices"] = [mistral_voice.VOICES[s]["name"] for s in listeners["voices"]]
+        out["spent_today"] = round(mistral_voice.spent_today(), 2)
+        out["ahead"] = mistral_voice.may_voice_ahead()[1]
+        worker = worker_role.report().get("worker") or {}
+        # fam-worker writes and voices ahead with its own settings: one left as
+        # it was would go on making episodes in the old voice.
+        out["worker_differs"] = bool(worker.get("alive")
+                                     and worker.get("voice") not in (None, _voice_engine()))
+    return out
+
+
 def _hosted_voice_report(user: str) -> dict:
     on, why = mistral_voice.ready()
     return {
+        "listeners": _listener_voice_report(),
         "ready": on, "why": why, "account": bool(user),
         "voices": [{"id": slug, "name": v["name"], "about": v["about"]}
                    for slug, v in mistral_voice.VOICES.items()],
@@ -9194,6 +9213,18 @@ _LEGAL_TEMPLATES = {name: (PROJECT_ROOT / "pages" / f"{name}.html").read_text(en
                     for name in LEGAL_PAGES}
 #: The privacy policy's date. Change it whenever pages/privacy.html changes.
 PRIVACY_UPDATED = "28 November 2026"
+#: What /privacy says once listeners are told about Mistral (§1010,
+#: `MISTRAL_NOTICE`): a draft for the owner, shown by nothing until then. Each is
+#: (the words in pages/privacy.html it follows, the words added).
+MISTRAL_PRIVACY_UPDATED = "31 December 2026"
+MISTRAL_PRIVACY = (
+    ("      Anthropic does not use it to train its models.</li>\n",
+     "    <li>The finished episode is read aloud by Mistral, which may keep its words\n"
+     "      and use them to improve its services{except_private}.</li>\n"),
+    ("turn into speech. Nothing is stored there.</td></tr>\n",
+     "    <tr><td>Mistral</td><td>The words of an episode, to turn into speech. It may keep them "
+     "and use them to improve its services{except_private}. Never your name or account.</td></tr>\n"),
+)
 #: The terms' effective date. Change it with `consent.TERMS_VERSION` whenever
 #: pages/terms.html changes in a way people must agree to again.
 TERMS_UPDATED = "21 October 2026"
@@ -9251,10 +9282,17 @@ def legal_page(name: str, support_email: str) -> str:
         link = "us through the app"
         contact = ('<p class="note">Report anything from its menu in the app; a person '
                    'reviews every report.</p>')
-    return (_LEGAL_TEMPLATES[name].replace("<main>", _LEGAL_CLOSE + "<main>", 1)
+    page, updated = _LEGAL_TEMPLATES[name], PRIVACY_UPDATED
+    told = consent_mod.told_of_mistral()
+    if told and name == "privacy":
+        updated = MISTRAL_PRIVACY_UPDATED
+        for after, added in MISTRAL_PRIVACY:
+            page = page.replace(after, after + added.format(
+                except_private=consent_mod.MISTRAL_EXCEPT if told == 1 else ""), 1)
+    return (page.replace("<main>", _LEGAL_CLOSE + "<main>", 1)
             .replace("{{CONTACT}}", contact)
             .replace("{{EMAIL_LINK}}", link)
-            .replace("{{UPDATED}}", PRIVACY_UPDATED)
+            .replace("{{UPDATED}}", updated)
             .replace("{{TERMS_UPDATED}}", TERMS_UPDATED)
             .replace("{{REVIEW_HOURS}}", str(moderation_mod.REVIEW_HOURS)))
 
@@ -11191,6 +11229,24 @@ def _kept_voice(plan, engine: str) -> str:
     return ""
 
 
+def _kept_before(key: str, engine: str) -> str:
+    """The voice this episode's audio is already kept in, when that is one of
+    the engine FAM spoke with before (§1010) and none is kept in today's: the
+    same episode, already made, so it is played and not made again. "" when
+    there is none, which is always the case while the voice has never changed."""
+    lookup = getattr(SCRIPT_CACHE, "audio_voices", None)
+    if not key or lookup is None:
+        return ""
+    try:
+        kept = [v for v in lookup(key) if ":" in v]
+    except Exception:  # noqa: BLE001 - then it is voiced again
+        return ""
+    engines = {v.split(":", 1)[0] for v in kept}
+    if engine in engines or "mistral" not in engines | {engine}:
+        return ""
+    return kept[0] if kept else ""
+
+
 def _episode_voice(user: str, where: str, plan, asked: str,
                    picked: bool = False) -> Optional[str]:
     """The voice this play is spoken in (§147). None is the default voice.
@@ -11226,19 +11282,56 @@ def _episode_voice(user: str, where: str, plan, asked: str,
         # The app always names the voice it shows - the default, or the last
         # one picked - and naming it is not picking it for this search (§447).
         if not picked:
-            slug = _house_voice(plan) or _kept_voice(plan, engine) or slug
+            slug = _house_voice(plan) or _kept_voice(plan, engine) or next(
+                (v for v in (_kept_before(k, engine) for k in _served_keys(plan)) if v), "") or slug
     else:
+        before = _kept_before(_plan_key(plan), engine)
+        if before:
+            return before
         slug = _drawn_slug(_episode_key(plan), draw=where not in ("explore", "share"))
+    if ":" in slug:
+        return slug
     if not slug or voice_bank.is_default(slug):
         return None
     return f"{engine}:{slug}"
+
+
+def _plan_key(plan) -> str:
+    """The cache key a play is served from: a heard episode's own (§173)."""
+    if getattr(plan, "episode", "") and SCRIPT_CACHE is not None:
+        try:
+            return SCRIPT_CACHE.resolve_episode(plan.episode) or ""
+        except Exception:  # noqa: BLE001
+            return ""
+    return _episode_key(plan)
+
+
+def _not_for_mistral(plan, private: bool) -> bool:
+    """Whether this episode is one Mistral is not sent (§1010): a private
+    search, somebody's own file, or the replay of a private one."""
+    if settings.mistral_private or not mistral_voice.for_listeners():
+        return False
+    if private or plan.attachments:
+        return True
+    try:
+        key = _plan_key(plan)
+        return bool(key) and SCRIPT_CACHE.origin_of(key) == cache_mod.PRIVATE_ORIGIN
+    except Exception:  # noqa: BLE001 - not known to be public is private
+        log.exception("could not read whose episode this is")
+        return True
+
+
+#: What a private search or an attached file is told when FAM's own voice is
+#: gone and `MISTRAL_PRIVATE` is 0. Said before anything is written or spent.
+NO_PRIVATE_VOICE = ("FAM can't read private searches or attached files aloud right now. "
+                    "Search without Private, or ask without the file.")
 
 
 async def _hosted_voice(request: Request, user: str, pipeline, asked: str):
     """Mistral's engine for this play (§1009), or None: only for the app session
     of an account that is an admin, and only when they chose it."""
     try:
-        if not (user and mistral_voice.ready()[0]
+        if not (user and mistral_voice.ready()[0] and not mistral_voice.for_listeners()
                 and _allowed_admin(getattr(request.state, "listener", None))):
             return None
         slug = await asyncio.to_thread(voice_bank.bank().hosted_choice, user)
@@ -11257,10 +11350,14 @@ def _drawn_slug(key: str, draw: bool = True) -> str:
         slug = store.voice_of(key) if (key and store is not None) else ""
     except Exception:  # noqa: BLE001
         slug = ""
-    if slug and not voice_bank.known(slug):
+    left = bool(slug) and not voice_bank.known(slug)
+    if left:
         slug = ""
     if not slug and draw:
         slug = voice_bank.random_slug()
+        if left and hasattr(store, "replace_voice"):
+            # The voice it was given has left: `set_voice` would keep it (§1010).
+            return store.replace_voice(key, slug) or slug
         if key and store is not None and hasattr(store, "set_voice"):
             # First one wins: two listeners tapping one tile at once
             # hear the same voice.
@@ -11274,6 +11371,9 @@ def _ahead_voice(key: str) -> Optional[str]:
     engine = _voice_engine()
     if not engine:
         return None
+    before = _kept_before(key, engine)
+    if before:
+        return before
     slug = _drawn_slug(key)
     if not slug or voice_bank.is_default(slug):
         return None
@@ -13568,7 +13668,7 @@ def _record_terms(request: Request, user_id: str) -> None:
     record that this person agreed. Never fails a sign-up."""
     try:
         CONSENT.record(user_id, True, scope=consent_mod.TERMS,
-                       version=consent_mod.TERMS_VERSION,
+                       version=consent_mod.current_version(consent_mod.TERMS),
                        client=request.headers.get(client_versions.HEADER, ""))
     except Exception:  # noqa: BLE001 - logged; the account still exists
         log.exception("could not record a terms acceptance")
@@ -19706,6 +19806,18 @@ async def audio(
         pipeline.origin = cache_mod.PRIVATE_ORIGIN
         pipeline.author = ""
 
+    # §1010: what Mistral is not sent plays what is kept, which sends nothing
+    # (`stored_only` holds it to that), else keeps FAM's own voice, else is
+    # refused in words before anything is written.
+    if _not_for_mistral(plan, private):
+        if await pipeline.has_stored_audio(plan):
+            pipeline.stored_only = True
+        else:
+            own, own_voice = await asyncio.to_thread(mistral_voice.spare)
+            if own is None:
+                _refund(reserved, user)
+                raise HTTPException(status_code=503, detail=NO_PRIVATE_VOICE)
+            pipeline.engine, pipeline.voice = own, own_voice
     # §1009: an admin who asked for Mistral's voice on /admin/voices is read to
     # by it. Asked of the session at every play, never of the request, so
     # nobody else can reach it. Not a private search, whose words go to

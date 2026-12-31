@@ -18479,7 +18479,7 @@ the overlay could linger under search's peek, a failed catalogue fetch left
 with no categories loaded the overlay had no tiles - all closed.
 
 `app.py`, `cache.py`, `static/index.html`, `docs/claude/product.md`,
-`tests/test_packet_1016.py` (and the tests that pinned the bookshelf in
+`tests/test_packet_1012.py` (and the tests that pinned the bookshelf in
 DailyFAM's header).
 
 ## 256. No refusal popup, no "that's all we found", one tab icon, and a backfill that holds one episode
@@ -18514,7 +18514,7 @@ research fallbacks recorded on each episode are where to look.
 had a 7-wide chevron over a 5-wide one; both are 7 wide now
 (`M8.5 12.5L12 9l3.5 3.5M8.5 17L12 13.5l3.5 3.5`), in all six tab bars and
 on the two copies §255 added (the player's Home logo and Explore's back
-button, pinned by `tests/test_packet_1016.py`).
+button, pinned by `tests/test_packet_1012.py`).
 Every other copy of the mark (the wordmark's A, `icon.svg`, the voice mark,
 the share and waitlist pages) already drew two identical `7-7 7 7` strokes.
 
@@ -24044,7 +24044,7 @@ Find new friends pill. A friend's page (`screen-person`) is unchanged.
 Tests: `tests/test_yourfam_hero_341.py` (every vibe and mix on the profile
 carries `thumb`; a failing picker gives ""; hero, numbers, buttons,
 interests in that order; the hub cards are gone; two tabs over one grid,
-cover before thumb, honest empty lines). `test_packet_1015`, `_1002_second`
+cover before thumb, honest empty lines). `test_packet_1011`, `_1002_second`
 and `_929` follow the pill's removal; the smoke run's `profile()` checks the
 hero, the three numbers, the two tabs and the three-across grid.
 
@@ -46145,7 +46145,7 @@ phone.
 on Main failed nine tests no CI run had finished on; all followed from
 §751 (#390).
 
-- **The player's tile picture** (`test_feedback_1002`, `test_packet_1014`):
+- **The player's tile picture** (`test_feedback_1002`, `test_packet_1010`):
   both pinned `refreshPlayerCard`'s `fromTile` return, which §751 removed
   on purpose (a tile's picture is asked about and `keeps` decides). The
   tests now pin the new rule: no such return, and `askPlayerCard`'s `keeps`
@@ -60212,6 +60212,278 @@ real episodes, which is what this is for.
 
 Tests: `tests/test_mistral_voice_1009.py` (a stand-in for Mistral, no key). The page was
 driven in Chromium at 390 px: off, on, chosen, refused.
+
+## 1010. Mistral can read to everybody, switched off (2026-12-31)
+
+The owner, asked whether to build the listeners' version of §1009 now: "Build it
+switched off". The aim is to stop paying for RunPod (about $420 a month, always on).
+What to set, in what order, and the wording to approve: `docs/audio/MISTRAL.md`.
+
+**What it does.** `MISTRAL_LISTENERS=1` with a key puts `mistral_voice.ListenerVoice` in
+the one production slot. A switch of its own rather than a third `VOICE_BACKEND`:
+that setting still names FAM's own voice, which is the backup, so everything that
+finds and watches RunPod is unchanged and going back is one setting. The voices
+every surface lists, draws and keeps are then `MISTRAL_VOICES` (`voice_bank.catalogue`);
+/admin's tools for FAM's own voice ask for it by name (`tts.own_engine`,
+`voice_bank.own_catalogue`). Without a key the switch does nothing and says so.
+
+**Audio is kept and replayed**, under `mistral:` ids. **What was made before is still
+played** (`app._kept_before`), both ways: without it every kept episode would have been
+paid for again at its next play, and a guest, who may play only kept audio, would have
+found an empty page. If that audio is gone the episode is voiced again under the new
+name (`pipeline._settle_voice`). An episode given a voice that has left now draws a
+present one; before, `set_voice` kept the old name for good.
+
+**When Mistral fails** it is asked up to three times, then FAM's own voice reads the
+rest, for as long as it is set up; new episodes start there for a minute rather than
+each wait for the same answer. None of that is kept as Mistral's. With no backup the
+episode stops with an error. A voice Mistral no longer has (404) is replaced by the
+next in the list, taken off it for an hour, and reported.
+
+**Money.** `MISTRAL_LISTENER_DOLLARS` (25) a day, per service. A listener's episode is
+voiced just in time (`shares_workers`), so one left part-way is not paid for whole.
+Voicing ahead was free on a card that is always on and is not free here: an allowance
+of its own, `MISTRAL_AHEAD_DOLLARS` (1), about 35 episodes and at most $30 a month,
+and it never falls back to a GPU.
+
+**Private searches and attached files are not sent.** The model is a preview that may
+learn from what it is sent. They keep FAM's own voice and are refused in words once
+it is gone, until the owner decides (`MISTRAL_PRIVATE`). The replay of a private
+search counts as one.
+
+**Listeners are told first.** /privacy promises word in the app before a change in who
+receives what. `MISTRAL_NOTICE=1` adds Mistral to it and to the AI notice, and raises both
+versions, so the cards installed apps already have ask everybody again. If the switch
+goes on without it, the pages say it anyway and /admin says it was not told first.
+
+**/admin/voices** says who reads to listeners, what today cost, what happens on a
+failure and what is wrong: no key, an unknown name, no backup, `fam-worker` still on
+the old voice (its heartbeat now carries it). An admin can try all 14 English voices.
+`/api/health` has the same under `mistral_voice.listeners`.
+
+**Measured** with the real service (1.3 cents): all 14 voices answered. "Why the sky is
+blue" in Howard: first sound 1.3 s with 0.4 s of it the stand-in writer, 51 s long, never
+less than 1.8 s in hand, 1.1 cents; played again from the kept audio for nothing.
+
+**Known.** The ceiling is counted by `FAM` and `fam-worker` separately. Over 24,000
+characters a minute Mistral may answer late or 429. The Google Sheet's Daily Spend
+has no Mistral line. `render-worker.yaml` does not name the settings: a key FAM lacks
+fails that Blueprint. With RunPod asleep, a private search waits about a minute.
+
+**Not verified.** On the live service, or with many listeners at once. Whether
+listeners like it: no test with them has been done. The wording is a draft.
+
+Tests: `tests/test_mistral_listeners_1010.py`. The page was driven in Chromium at 390 px.
+
+## 1011. A lede that promises, a close that pays it off: built, off, compared twice (2026-12-30)
+
+The owner's episode structure plan (`docs/EPISODE_STRUCTURE_PLAN.md`); what its
+discovery phase found is `docs/EPISODE_STRUCTURE_FINDINGS.md`. About half of
+December's 30 closes stopped on a side fact ("Holiday trading is thin."), and
+the writer was doing what it was told: end on "a last concrete detail", and "a
+close that repeats the lede is a recap". The owner: "Build closes and ledes".
+
+Behind `STORY_FRAME`, **off**. Off, 154 rendered prompts and checks hash the same
+as before the change.
+
+- **`frame_rules.py`**: one close for every writer (two sentences, the second a
+  last line of 5 to 12 words about the lede's own subject), a lede of 30 words, an
+  opening and a close for each signed story shape, and the checks. They join
+  `episode_contract`, so the one revision ahead of the tap is asked to fix them;
+  at a tap they are counted.
+- **`frame_phrases.json`**: the plan's phrase lists, once, for prompt and check.
+- **`examples/frame/`**: the ear examples with new openings and closes and no new
+  figure. The first drafts nearly all closed on "So ..."; one does now, because an
+  example's habit becomes every episode's.
+- **Two instructions that argued with it.** The ear rules ask each part for a
+  short sentence "that carries a fact"; the last line has none to carry. And the
+  repeat check held a close against every word already said, which a callback is
+  made of: it is now held against one sentence at a time, so a recap is still caught.
+- A topic's top five keeps its own close, and the playbook's signed shapes are
+  untouched.
+
+**Ten questions, each written both ways from one retrieval** (run 52866014895,
+$0.151 of model calls, web searches not counted):
+
+| | now | new |
+|---|---|---|
+| broke none of the frame's rules | 1 of 10 | 9 of 10 |
+| more than one figure in the lede | 3 | 0 |
+| last line outside 5 to 12 words | 5 | 0 |
+| close never comes back to the lede | 2 | 0 |
+| has a turn | 6 of 10 | 6 of 10 |
+| ear rules broken | 14 | 15 |
+| words, median | 186 | 182 |
+| rewrites asked / kept | 6 / 4 | 7 / 3 |
+
+The counts only say the writer does as asked. Read, by one reader who also wrote
+the rules: seven of the ten new closes land ("There simply were not enough hens.",
+"Philadelphia led with four minutes left and lost it.") and three do not. Oil and
+the Fed say the first closing sentence again ("Oil is still up for 2026."), and
+Nvidia's would close any story ("under pressure from every side right now"). One
+new lede is worse than the old: Apollo 13's crew "came home because their
+spacecraft was never meant to bring them back". The close is now told to go one
+step past its first sentence; that line was added after this run and is in the next.
+
+**Found on the way: rewrites are paid for and thrown away.** Six of the 13 asked
+for in this run ended on `max_tokens` with no usable script, two of them in today's
+writing. `_revision_room` gives 6,000 tokens for thinking and script together.
+Production has the same limit; not changed here.
+
+**The same ten again, with that line in (run 52884281664, $0.155): no better.**
+The owner: "Run it again".
+
+| | now | new |
+|---|---|---|
+| broke none of the frame's rules | 2 of 10 | 5 of 10 |
+| last line outside 5 to 12 words | 3 | 1 |
+| close never comes back to the lede | 3 | 1 |
+| ear rules broken | 12 | 14 |
+| rewrites asked / kept | 7 / 4 | 7 / 5 |
+
+Six new closes land and four do not, on the same one reader's word. Being told
+not to repeat did not stop it: the Fed's says "raised" three times over, and
+eggs says its first sentence again where today's four words are better ("The hens
+are back."). Nine of ten was a good draw: over both rounds 14 of 20 keep every
+rule and 13 of 20 land. All three searches broke a rule this time; a tap has no
+rewrite. Five more rewrites ended on `max_tokens`, 11 of 27 over both (§1012).
+
+**Not done:** the headline-echo check (the title is written after the script),
+labelled beats, closing types on the quality row, the editor's pass.
+
+**Not verified:** nothing was heard. No sentence was checked against its sources
+beyond the writer's own guards. Ten questions, once.
+
+Tests: `tests/test_frame_rules_1011.py`.
+
+## 1012. A rewrite that sends back only what it changes: on, measured twice (2026-12-31)
+
+§1011 found rewrites paid for and thrown away: 11 of 27 over its two runs ended on
+`max_tokens`, nearly all before a word was written. A third of a cent each; the
+loss is that the faulty script is the one that is voiced. The owner: "Brainstorm
+solutions for this", then "Test the rewrite fixes" and "build 1 and 2 together".
+
+**Why it ran out.** Thinking and script share 6,000 tokens, and the request could
+not be satisfied: a new short fact in every part, and also cut, add nothing, and
+keep every other sentence word for word.
+
+**Built, behind `REWRITE_EDITS`** (`script_edits.py`). The script is shown
+numbered by part; the answer is one line for each sentence changed (`NUT 2: ...`,
+`BODY 5: CUT`); code puts them in. An edit the script is no better for is left
+out without losing the others, and a cut-off answer keeps the lines it finished.
+The short sentence each part needs ("Keep one per part") is made by splitting one
+that is there. The result is read by the same reader, every guard included.
+
+**Seven drafts, each rewritten four ways, twice** (`tools/length_eval.py --arms
+rewrites`, run 52886343594, $0.195 of model calls, web searches not counted):
+
+| 14 rewrites each | as now | only the changes | less thinking | double the room |
+|---|---|---|---|---|
+| kept | 9 | 14 | 14 | 14 |
+| ran out of room | 5 | 0 | 0 | 0 |
+| faults, 4.4 before | 2.5 | 0.1 | 0.9 | 1.3 |
+| left with none | 3 | 12 | 6 | 4 |
+| parts with no short sentence | 24 | 1 | 7 | 12 |
+| tokens out, median | 4,656 | 2,485 | 2,446 | 5,450 |
+| seconds, median | 19 | 11 | 10 | 23 |
+| dollars | 0.041 | 0.024 | 0.026 | 0.043 |
+
+**The table is not the whole of it: read line by line, the edits had faults the
+contract does not count.** Told to "take out" a figure, both tries turned "55
+missiles and nearly 350 drones" into "55 missiles and drones", which is false; both
+took 17-13 out of the Eagles lede; four splits left half a sentence ("Until that
+tanking test is done."); two were filler ("Those four got it."). The other ways
+have their own filler ("Nobody has moved.", "He is 36."), and less thinking cut
+facts nobody named.
+
+Fixed after the run: the request asks for the second figure to have its own
+sentence or to go with what it counts, for whole sentences only, and says that a
+part with nothing to split may be left. Code refuses an edit that drops a figure
+and keeps what it counted, that takes a score or price out of the lede, or that
+ends in half a sentence. The run's own edits put back through it: every one of
+those is refused, and one fair line that was refused too no longer is. Filler,
+and a fragment with no tell ("Year two of the rules."), rest on the wording.
+The new wording was then run, below.
+
+**The fixed version, seven new drafts, three tries each** (run 52889971885,
+$0.104). The owner: "Run the fixed rewrite". Beside today's from the run above,
+on other drafts:
+
+| | as now (14) | first version (14) | fixed (21) |
+|---|---|---|---|
+| kept | 9 | 14 | 19 |
+| ran out of room | 5 | 0 | 1 |
+| faults before -> after | 4.4 -> 2.5 | 4.4 -> 0.1 | 4.6 -> 1.4 |
+| parts with no short sentence, before -> after | 40 -> 24 | 40 -> 1 | 60 -> 22 |
+| tokens out, median | 4,656 | 2,485 | 1,963 |
+| seconds, median | 19 | 11 | 9 |
+
+All 19 kept were read: no false line, no half sentence, and the Celtics' fourth
+quarter stayed live in both that were kept. One soft claim ("is running the
+offense" for 9 assists) and two weak closes ("Horner is a candidate."). It mends
+less because it was told it may leave a part, and took that where a plain split
+was there.
+
+**And it copied its instructions.** The refused edits were mostly to `NUT 2` and
+`BODY 5`, which are the numbers in the sample answer it was shown. The sample
+has no numbers now, the request says most parts do have a sentence that splits,
+and a refused edit is recorded with its words, which this run did not keep. That
+last wording is not measured.
+
+**Found: today's rewrite is not shown the live state, and turns a live game into
+a preview.** The Celtics draft had them 74-73 up in the third quarter. All five
+whole-script rewrites that were kept said they "visit" Chicago on Wednesday,
+because the request carries the packets and not `plan.live`
+([started-not-finished]). The edits kept the game live both times and are now
+shown the state as well (`supervisor_facts.beside`, as §990's are). **`REWRITE_EDITS=0` still has
+this.**
+
+A rewrite and how it ended is now a step on /admin and in the failure rate
+(`rewrite`: ok, not_better, out_of_room, failed), whichever way it is made; until
+now a thrown-away one was counted nowhere.
+
+**Two bugs found reviewing the branch, both fixed.** A lede edit could give its
+score to the next sentence's edit, and when that one mended no fault it was left
+out, so "17-13" was never said: `best` now reads the finished lede. And an answer
+that cut the whole close scored every choice the same, so the good edits listed
+before it were thrown away too. A test each; both fail on the old code.
+
+**On by default (2026-12-31).** The owner, shown both runs: "Turn it on". It
+reaches listeners with the next deploy of `Main`; `/admin`'s `rewrite` step says
+how many fail.
+
+**Not verified:** nothing was heard. The last change of wording has not been run.
+Fourteen drafts, one evening, one reader who also wrote the code.
+
+Tests: `tests/test_script_edits_1012.py`.
+
+## 1013. The app offers the ten Mistral voices the owner chose (2026-12-31)
+
+The owner: "Make sure the voices you can select in the app are the ones that match what
+Mistral has", then the list: Howard, Harriet, Oliver Curious, Oliver Confident, Mary, David,
+Jane Confident, Margaret, James, Paul Confident. §1010 had offered Sky and Howard.
+
+They are `mistral_voice.LISTENERS_HEAR`, in that order, so Howard reads when nobody picked;
+an episode nobody picked a voice for is drawn from all ten. `MISTRAL_VOICES` still replaces
+the list. To Mistral a mood is a voice of its own ("Oliver - Curious"), so these are its
+own, not a setting of ours. The neutral Jane, Oliver and Paul, and Sky, Fred, Hugo,
+Sheila and Rob, stay on /admin to try. Rows read "Howard (British)", as FAM's own read
+"Arthur (English)".
+
+Installed iPhone apps show it with no update: both sheets draw whatever the server
+lists. While only an admin hears Mistral (`MISTRAL_VOICE=1`), the pickers still list
+FAM's own voices, because those are what listeners get.
+
+`docs/audio/MISTRAL.md` told the owner to delete `RUNPOD_ENDPOINT_ID` by hand. That
+fails `fam-worker`'s blueprint, which reads it from `FAM`; the code goes first now.
+
+**Measured.** All ten answered a sentence from the real service (1.3 cents).
+In Chromium against the running app, a list of 14 rows fitted at 375x667 and 390x844, the
+last one reachable, Cancel on screen. **Not verified:** on an iPhone, where the sheet was
+read in the code (it scrolls), not run; and how a mood sounds on a story it does not
+suit, since each of the four reads every kind.
+
+Tests: `tests/test_mistral_listeners_1010.py`.
 
 ## 1014. The sealed invitation, phase 2: the envelope opens (2026-12-31)
 

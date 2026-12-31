@@ -10,14 +10,30 @@
 ## Open problems, in the order they hurt
 
 <!-- rule:op-voice -->
+> **Current (PROBLEMS.md §1010):** the owner, 31 December 2026: "Build it switched
+> off", of Mistral for everybody. `MISTRAL_LISTENERS=1` (with `MISTRAL_API_KEY`)
+> puts `mistral_voice.ListenerVoice` in the one production slot; off, everything
+> below stands. On, the owner's ten Mistral voices (§1013; `MISTRAL_VOICES`
+> replaces the list) are the bank every surface lists and draws
+> from, its audio is kept and replayed under `mistral:` ids, and audio kept in
+> the voice before is still played. FAM's own voice (`VOICE_BACKEND`) is then the
+> spare: it reads the rest of an episode Mistral fails in, is never kept as
+> Mistral's, and /admin says so; with neither, the episode stops and says so.
+> **Told before switched**: `MISTRAL_NOTICE=1` changes /privacy and the AI notice
+> and asks everybody again; the policy promises that. **Private searches and
+> attached files are not sent** (previews may learn from what they are sent):
+> they keep FAM's own voice, and are refused in words once it is gone, until
+> the owner sets `MISTRAL_PRIVATE=1`. Voicing ahead is paid by the word, so it
+> has its own allowance (`MISTRAL_AHEAD_DOLLARS`). Chatterbox's code stays until
+> the switch has been on and the owner has deleted RunPod.
+>
 > **Current (PROBLEMS.md §1009):** the owner, 31 December 2026: "we want to go
 > with mistral", and then "Swap Fish for Mistral" in what was built switched
 > off. `mistral_voice.py`, and nothing else in the app, may ask Mistral: off
 > unless `MISTRAL_VOICE=1`, and then only for the plays of an admin who chose it
 > on /admin/voices. Nothing it says is kept or served to anybody else, private
 > searches and attachments never go to it, a day's dollars are capped, and FAM's
-> own voice reads on when it fails. **There is no setting that gives it to
-> listeners**: the direction is chosen and the switch is not. It waits for
+> own voice reads on when it fails. The switch for listeners is §1010's. It waits for
 > Mistral's written terms on the text it is sent (its models are previews), a
 > listening test, and what listeners are told about who reads their words.
 > FAM's own recordings are never sent to a service to be copied. This narrows

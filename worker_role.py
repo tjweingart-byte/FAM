@@ -178,6 +178,16 @@ def reset(beat_store: Optional[BeatStore] = None) -> None:
         _STORE = beat_store
 
 
+def _voice() -> str:
+    """The production voice this process speaks with, by its engine's name."""
+    try:
+        import tts
+
+        return tts.production_engines()[0].name
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _stopped_loops() -> dict:
     try:
         import incidents
@@ -188,12 +198,16 @@ def _stopped_loops() -> dict:
         return {}
 
 
+#: Kept beside the stopped loops, which it is not (§1010): the worker's voice.
+VOICE = "voice:"
+
+
 async def beat_forever(build: str, every: float = BEAT_SECONDS) -> None:
     """The worker's heartbeat, for the web's health. Never raises."""
     while True:
         try:
             await asyncio.to_thread(store().beat, "worker", time.time(), build,
-                                    _stopped_loops())
+                                    {**_stopped_loops(), VOICE: _voice()})
         except Exception:  # noqa: BLE001 - the next beat tries again
             log.warning("worker: could not write a heartbeat", exc_info=True)
         await asyncio.sleep(every)
@@ -318,8 +332,11 @@ def report(now: Optional[float] = None) -> dict:
         out["worker"] = {"alive": False, "why": "no heartbeat yet: is fam-worker running?"}
         return out
     age = round(now - last["at"], 1)
+    voice = last["loops"].pop(VOICE, None)
     out["worker"] = {"alive": age <= STALE_SECONDS, "seen_seconds_ago": age,
                      "build": last["build"], "stopped_loops": last["loops"]}
+    if voice:
+        out["worker"]["voice"] = voice
     own = _FOLLOW.get("build")
     if own and last["build"]:
         out["worker"]["in_step"] = own.startswith(last["build"]) or last["build"].startswith(own)
