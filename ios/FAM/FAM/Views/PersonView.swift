@@ -259,11 +259,9 @@ struct PersonView: View {
         return at.isEmpty ? place : place + " \u{00B7} " + at
     }
 
-    /// Their newest vibe is under 48 hours old: the story ring.
-    private var ringed: Bool {
-        guard let at = page?.vibes?.map({ $0.at ?? 0 }).max() else { return false }
-        return Date().timeIntervalSince1970 - at < 48 * 3600
-    }
+    /// A story of theirs is up now, as the faces row has it: the ring. It
+    /// was a vibe under 48 hours old, and a story is up for 24 (§1035).
+    private var ringed: Bool { page?.story == true }
 
     @ViewBuilder private var photo: some View {
         if ringed {

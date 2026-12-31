@@ -27326,6 +27326,7 @@
     var el = document.getElementById("myfamCircle");
     if(!el) return;
     if(!yfCircle.length && !yfMe){ el.innerHTML = ""; el.hidden = true; return; }
+    yfCircle.forEach(dropOldStories); dropOldStories(yfMe);
     el.hidden = false;
     // The same row as is drawn is left alone, and a changed one keeps its
     // sideways scroll (§641: every open snapped it back to the start and
@@ -27402,6 +27403,16 @@
   var storyLeft = STORY_MS, storyStarted = 0, storyHeld = false, storyHoldTimer = null;
 
   function hasStories(person){ return !!(person && person.stories && person.stories.length); }
+  //: How long a story is up, in seconds (`CIRCLE_VIBE_WINDOW`).
+  var STORY_LIFE = 24 * 3600;
+  // The row is drawn from the copy kept on the device, and stays drawn while
+  // the app sits open: a story that has come down since is dropped here, so
+  // its ring goes with it (§1035).
+  function dropOldStories(person){
+    if(!hasStories(person)) return;
+    var from = Date.now() / 1000 - STORY_LIFE;
+    person.stories = person.stories.filter(function(v){ return v.at >= from; });
+  }
   function storySeenMap(){
     try { return JSON.parse(localStorage.getItem("famStoriesSeen") || "{}") || {}; }
     catch(e){ return {}; }
@@ -27419,8 +27430,10 @@
     return (storySeenMap()[person.user_id] || 0) < last;
   }
   function yfRingClass(person){
-    if(hasStories(person)) return storiesUnseen(person) ? " fresh" : " seen";
-    return person.fresh ? " fresh" : "";
+    // A story, or no ring (§1035): never an unread message, which is the
+    // Messages tab's to say. A ring with nothing behind it opened a profile.
+    if(!hasStories(person)) return "";
+    return storiesUnseen(person) ? " fresh" : " seen";
   }
 
   function openStory(i){
@@ -29701,9 +29714,9 @@
     var theirVibes = pub.vibes || [];
     var face = { name: pub.name || person.name, handle: person.handle,
                  avatar: pub.avatar || person.avatar || "" };
-    // The ring is a story: a vibe in the last two days.
-    var newest = theirVibes.length ? (theirVibes[0].at || 0) : 0;
-    var fresh = newest && (Date.now() / 1000 - newest) < 2 * 86400;
+    // The ring is a story that is up now, as the faces row draws it (§1035).
+    // It was a vibe under two days old, and a story is up for one.
+    var fresh = pub.story === true;
 
     document.getElementById("personTop").innerHTML =
       '<button class="yf-back" onclick="goBack()" aria-label="Back">' + yfIcon("back", 20) + '</button>'

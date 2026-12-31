@@ -61344,3 +61344,40 @@ sees changes: a newer picture or a closed player still drops the old one.
 
 The compile of Main (`ios.yml`) had it as the only warning in our code. This was written without a
 compiler; the same workflow on the pull request says whether it is gone.
+
+## 1035. A gold ring with no story behind it (2026-12-31)
+
+The owner, with a screen recording: "there is a bug that pops up every once in a while that shows
+that someone has something on their story when they actually don't." In it a friend's face wears
+the gold ring, a tap opens their profile, and Messages has one unread.
+
+`/api/circle`'s `fresh` was true for a story **or an unread message from them**, and both apps drew
+`fresh` as the story ring. That was the meaning before §297 made the ring a story's. A tap asks
+whether there are stories, found none, and opened the profile. It came and went with unread
+messages, which is why it looked random.
+
+| Where a ring could be wrong | Now |
+|---|---|
+| The faces row, on an unread message | `fresh` is true only with a story in `stories`. The message is the Messages tab's badge |
+| The faces row drawn from the copy the phone keeps, or left open past the 24 hours | Both apps drop a story older than 24 hours before drawing (`dropOldStories`, `CirclePage.current`) |
+| The ring on a friend's profile: any vibe under **two days** old, taken off the story or not, and never a note | `/api/person` says `story`, by the row's own test |
+
+**Installed iPhone apps are put right by the server** for the first row, the one reported: they draw
+the ring from `fresh`. The other two need a new build. The row no longer reads unread counts or
+the latest vibe's time, two reads fewer; `latest_echo_at` had no other reader and is gone.
+
+`test_an_unread_message_lights_the_senders_ring` asserted the bug and now asserts the opposite.
+
+**What the recording also shows:** no movement at all. The profile arrives in one frame, goes back
+in one frame, and the face does not squeeze under the finger, checked at 60 frames a second. The app
+has all three (`PushedScreen` 340 ms in and 260 ms out, `PressedLabel`), and all three switch off
+together only under iOS's Reduce Motion, so that setting is very likely on on that phone. The
+picture also falls back to initials for about 0.4 s, because `Face` asks for it again on the
+profile (`AsyncImage`). Neither is changed here: five ways to open a profile from a face were drawn
+for the owner to pick from first.
+
+**Not verified:** the Swift was written without a compiler; `ios.yml` is the first compile. That
+the recorded ring was an unread message is read from the recording (the badge, and no other cause
+fits a profile with no recent vibe), not from production's data.
+
+Tests: `tests/test_story_ring_1035.py`.
