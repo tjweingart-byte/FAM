@@ -60963,3 +60963,53 @@ updates: with the words withheld it would print "Playing across FAM now" instead
 
 Tests: `tests/test_no_utc_1027.py`, and the tile's in `tests/test_startup_topics.py`,
 `tests/test_dailyfam_tile_831.py`, `tests/test_dailyfam_tile_899.py`.
+
+## 1028. Which team a name means is decided once, on evidence (2026-12-31)
+
+Phase 2 of the team identity plan (§1023), the owner: "merged, start Phase 2". Nothing a
+listener sees or hears changes yet. Every new episode now works out which teams it means and
+keeps the answer, with its reasons, beside the script; Phase 3 is what makes the picture, the
+search and the script use it.
+
+**How it decides** (`team_resolver.py`). A name starts as every team it may mean (§1025) and
+each fact in the story takes some away: a level only one side has ("transfer portal", "injured
+reserve"), a league or a sport, "women", the section of the page, the other side of a game,
+the same club named elsewhere in the line, and what the tap was already filed under. One left
+is the answer. More than one is `ambiguous`, with who is left. The incident's own headline is
+`ncaaf-california` because it says "transfer portal" and "QB".
+
+**Twice.** On the request, before research; then, for a name still open, on the headlines the
+episode will be written from: two must name the same club and none another. "Bears win" is open
+on its words and Chicago's once two headlines say so.
+
+**A guess is not evidence.** The brief writes "Chicago Bears" for "Bears" because Chicago is
+the famous one, which is how the incident happened. What it says is kept as `leaning`, so the
+report can show how often it was wrong, and decides nothing.
+
+**Measured:** all 141 names several clubs share, one made-up story for each team each name may
+mean (1,013): every one the right team. The same names with nothing beside them: none decided.
+The plan's own edge cases come out as its appendix says, with one reading of it: "UConn Huskies
+win national title" and "Cal upsets Stanford" name the school and stay open on the side,
+because the words do not say it; a `/college-football/` page or "women" settles it.
+About a millisecond a line, no call and no wait.
+
+**Found while building it.** "Trade" was read as any sport and is professional only. "Tackle"
+is football only as a position ("starting tackle"). "Bald eagles" was a team until `bald` was
+added to that name's cues. And the clash check asked the category tree whether a reading is a
+sport, so the same headline read differently on an empty tree; it now goes by the reading.
+
+**Where it differs from the plan, and why:**
+
+| The plan | Built | Why |
+|---|---|---|
+| A cheap model breaks ties from a closed list | Left out; the headlines are read instead | No key here to measure it, and a model asked to choose between Bears is the fault this fixes. The report says whether enough is left open to want one |
+| The only place a name becomes a team | The only place that *chooses*; the scoreboard, watcher and logos still read names their own way | Swapping them changes what is heard, and is Phase 3 |
+| Player and coach names | Not read | No roster of ours covers colleges, and a remembered roster is out of date (§1022) |
+| The feed's id first | Built and tested, called by nothing yet | A sports tile does not carry the feed's team ids to the writer; that is Phase 3 too |
+
+**Not verified:** real episodes. There is no key here, so how many are left open is unknown:
+`python tools/team_resolution_report.py` on the server once a day of episodes has been written.
+An episode kept from before has no answer (Phase 6). The headline rules were written from
+examples, not from a sample of real ones.
+
+Tests: `tests/test_team_resolver_1028.py`.

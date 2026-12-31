@@ -1000,6 +1000,8 @@ class MemoryScriptCache:
         #: key -> the writer's `<<CATEGORY:>>` words (§189).
         self._categories: dict[str, str] = {}
         self._category_nodes: dict[str, str] = {}
+        #: The teams each episode means, as JSON (`team_resolver`, §1028).
+        self._teams: dict[str, str] = {}
         #: key -> its other loose ends (§710).
         self._threads: dict[str, tuple] = {}
         #: key -> (bucket, packed vector). Kept beside the entries rather than
@@ -1139,6 +1141,10 @@ class MemoryScriptCache:
             self._category_nodes[key] = category_node
         elif before is not None and list(before[1]) != list(sentences):
             self._category_nodes.pop(key, None)
+        # Its teams are stored after the write (`team_resolver.keep`, §1028):
+        # new words never keep an answer about the old ones.
+        if before is not None and list(before[1]) != list(sentences):
+            self._teams.pop(key, None)
         # First writer only. A second listener asking the same question is
         # served from this entry and never rewrites it, so authorship stays
         # "who paid for this" rather than "who asked most recently".
@@ -1154,7 +1160,7 @@ class MemoryScriptCache:
         self._clocks[target] = (sourced, 1.0)
         self._origins[target] = ARCHIVE_ORIGIN
         for table in (self._authors, self._voices, self._sources, self._titles,
-                      self._summaries, self._categories, self._category_nodes,
+                      self._summaries, self._categories, self._category_nodes, self._teams,
                       self._threads, self._plays):
             if key in table:
                 table[target] = table[key]
@@ -1188,7 +1194,7 @@ class MemoryScriptCache:
         self._data.pop(key, None)
         for table in (self._authors, self._origins, self._voices, self._sources,
                       self._titles, self._summaries, self._categories,
-                      self._category_nodes, self._threads, self._vectors,
+                      self._category_nodes, self._teams, self._threads, self._vectors,
                       self._plays, self._created, self._clocks):
             table.pop(key, None)
         return target
@@ -1437,6 +1443,24 @@ class MemoryScriptCache:
             self._category_nodes.pop(key, None)
         return True
 
+    def set_teams(self, key: str, teams: str) -> bool:
+        """See `SqliteScriptCache.set_teams`."""
+        if key not in self._data:
+            return False
+        self._teams[key] = teams or ""
+        return True
+
+    def teams(self, key: str) -> str:
+        return self._teams.get(key, "")
+
+    def team_rows(self, limit: int = 2000) -> list:
+        now = time.time()
+        rows = [(self._data[k][3], t, self._origins.get(k, ""), self.sourced_at(k) or 0.0)
+                for k, t in self._teams.items()
+                if t and k in self._data and self._data[k][0] >= now
+                and self._origins.get(k, "") != PRIVATE_ORIGIN]
+        return sorted(rows, key=lambda r: -r[3])[:limit]
+
     def audio_objects(self, key: str) -> list:
         return []
 
@@ -1622,6 +1646,7 @@ class MemoryScriptCache:
             self._summaries.pop(key, None)
             self._categories.pop(key, None)
             self._category_nodes.pop(key, None)
+            self._teams.pop(key, None)
             self._threads.pop(key, None)
             self._vectors.pop(key, None)
             self._clocks.pop(key, None)
@@ -1641,7 +1666,7 @@ class MemoryScriptCache:
         removed = len(self._data)
         for table in (self._data, self._authors, self._origins, self._voices,
                       self._sources, self._titles,
-                      self._summaries, self._categories, self._category_nodes,
+                      self._summaries, self._categories, self._category_nodes, self._teams,
                       self._threads, self._vectors, self._audio, self._clocks):
             table.clear()
         return removed
@@ -1789,6 +1814,8 @@ class SqliteScriptCache:
                 # category tag for life. '' for rows Nando did not file,
                 # which keep `category`'s words.
                 ("category_node", "ALTER TABLE scripts ADD COLUMN category_node TEXT NOT NULL DEFAULT ''"),
+                # The teams it means and why, as JSON (`team_resolver`, §1028).
+                ("teams", "ALTER TABLE scripts ADD COLUMN teams TEXT NOT NULL DEFAULT ''"),
                 # §710: the episode's other loose ends, one per line, beside
                 # `thread` for Go Deeper. '' for rows written before it.
                 ("threads", "ALTER TABLE scripts ADD COLUMN threads TEXT NOT NULL DEFAULT ''"),
@@ -2165,6 +2192,9 @@ class SqliteScriptCache:
                 "                  THEN excluded.category_node"
                 "                  WHEN scripts.sentences = excluded.sentences"
                 "                  THEN scripts.category_node ELSE '' END,"
+                # Its teams are stored after the write (§1028).
+                "  teams = CASE WHEN scripts.sentences = excluded.sentences"
+                "               THEN scripts.teams ELSE '' END,"
                 # §147. Where it came from is the first writer's, except that
                 # a search re-writing it makes it a searched episode. Its
                 # voice is the first one it was given, so every later play
@@ -2991,6 +3021,39 @@ class SqliteScriptCache:
         except Exception:
             log.exception("script cache re-file failed")
             return False
+
+    def set_teams(self, key: str, teams: str) -> bool:
+        """Keep which teams a written episode means (`team_resolver.keep`)."""
+        try:
+            cur = self._conn().execute(
+                "UPDATE scripts SET teams = ? WHERE key = ?", (teams or "", key))
+            return bool(cur.rowcount)
+        except Exception:
+            log.exception("could not keep an episode's teams")
+            return False
+
+    def teams(self, key: str) -> str:
+        """The JSON `set_teams` kept, or ""."""
+        try:
+            row = self._conn().execute(
+                "SELECT teams FROM scripts WHERE key = ?", (key,)).fetchone()
+            return (row[0] or "") if row else ""
+        except Exception:
+            log.exception("could not read an episode's teams")
+            return ""
+
+    def team_rows(self, limit: int = 2000) -> list:
+        """`(query, teams, origin, sourced)` of the newest kept episodes that
+        name a team, private searches left out: for the report."""
+        try:
+            return [tuple(r) for r in self._conn().execute(
+                f"SELECT query, teams, origin, {_SOURCED} FROM scripts "
+                "WHERE teams != '' AND expires >= ? AND origin != ? "
+                f"ORDER BY {_SOURCED} DESC LIMIT ?",
+                (time.time(), PRIVATE_ORIGIN, int(limit))).fetchall()]
+        except Exception:
+            log.exception("could not read the episodes that name a team")
+            return []
 
     def audio_objects(self, key: str) -> list:
         """The bucket objects holding this episode's audio, every voice."""

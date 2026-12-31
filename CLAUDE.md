@@ -238,7 +238,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one named an everyday
   phrase (`LEFT_TO_GROW`); shared nicknames name none §1024. [taste-tree]
-  One team list. [team-registry]
+  One team list, read on evidence, not fame. [team-registry]
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
 - **Anything chosen leads** §695; follow §696. [chosen-subjects] [follow-topics]
