@@ -741,3 +741,190 @@ def story(picture: Optional[bytes], title: str, minutes: float,
     except Exception:  # noqa: BLE001 - never worth a 500
         log.exception("story: could not draw")
         return None
+
+
+# --- The sealed invitation (§1008, sealed-invitation-plan.md) -----------------
+#
+# An invite's picture: the envelope front on, "for TJ" in handwriting, the wax
+# seal with the FAM wordmark, and a drawn "Open". Measured in the plan's own
+# units, an envelope 280 wide and 190 tall, scaled together. The landing page
+# draws the same object from the same numbers.
+
+#: The invitation's two shapes. Which one Messages shows larger is being tried
+#: on real phones; the square is what a link names until that is answered.
+INVITE_SHAPES = {"square": (1200, 1200), "tall": (1200, 1500)}
+ENVELOPE = (280, 190)
+ENVELOPE_RADIUS = 8
+#: Paper, lightest first: the flap, the bottom fold, the left, the right.
+PAPERS = ((248, 240, 223), (245, 235, 213), (238, 225, 196), (233, 219, 188))
+#: The wax, lit from the upper left, and the darker ring inside its edge. Dark
+#: wine, so the wordmark's copper reads on it (the owner's pick, 12.30).
+WAX_LIT, WAX_DEEP, WAX_RING = (146, 48, 66), (84, 20, 36), (62, 12, 24)
+SEAL = 72
+#: The flap's tip, which the seal sits on.
+SEAL_AT = (140, 114)
+#: The wordmark's share of the seal's width.
+SEAL_LOGO = 0.64
+#: Handwriting ink: dark brown, never black.
+WRITING = (59, 42, 32)
+WRITING_FACE = "Caveat-SemiBold.ttf"
+
+
+def _drawable(font, text: str) -> bool:
+    """Whether `font` holds every letter of `text`: a missing one is drawn as
+    the font's empty box, which on an envelope is worse than no name."""
+    try:
+        missing = font.getmask("\U0010fffd")
+        blank = (missing.size, bytes(missing))
+        for c in set(text):
+            if c.isspace():
+                continue
+            mask = font.getmask(c)
+            if (mask.size, bytes(mask)) == blank:
+                return False
+        return True
+    except Exception:  # noqa: BLE001 - said as a nameless envelope
+        return False
+
+
+def _radial(size: int, lit, deep):
+    """A disc's ground, lit from the upper left: `lit` there, `deep` away."""
+    from PIL import Image
+
+    small = 96
+    im = Image.new("RGB", (small, small))
+    px = im.load()
+    for y in range(small):
+        for x in range(small):
+            t = min(1.0, ((x / small - 0.35) ** 2 + (y / small - 0.30) ** 2) ** 0.5 / 0.78)
+            px[x, y] = tuple(round(a + (b - a) * t) for a, b in zip(lit, deep))
+    return im.resize((size, size), Image.BICUBIC)
+
+
+def _seal(im, cx: float, cy: float, side: int) -> None:
+    """The wax seal, `side` pixels across, with the wordmark whole on it."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    k = 3
+    n = side * k
+    disc = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(disc).ellipse((0, 0, n - 1, n - 1), fill=255)
+    disc = disc.resize((side, side), Image.LANCZOS)
+    left, top = round(cx - side / 2), round(cy - side / 2)
+    shadow = Image.new("L", im.size, 0)
+    shadow.paste(disc.point(lambda v: v * 120 // 255), (left, top + side // 16))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(side / 18))
+    im.paste(Image.new("RGB", im.size, (60, 16, 10)), (0, 0), shadow)
+    im.paste(_radial(side, WAX_LIT, WAX_DEEP), (left, top), disc)
+    edge = max(2, round(side * 0.055))
+    ring = Image.new("L", (n, n), 0)
+    d = ImageDraw.Draw(ring)
+    d.ellipse((0, 0, n - 1, n - 1), fill=150)
+    d.ellipse((edge * k, edge * k, n - 1 - edge * k, n - 1 - edge * k), fill=0)
+    ring = ring.resize((side, side), Image.LANCZOS)
+    im.paste(Image.new("RGB", (side, side), WAX_RING), (left, top), ring)
+    cap = side * SEAL_LOGO / wordmark_width(1.0)
+    _wordmark(im, cx - side * SEAL_LOGO / 2, cy - cap / 2, cap)
+
+
+def _envelope(im, left: int, top: int, width: int, name: str) -> None:
+    """The sealed envelope, `width` pixels wide, addressed to `name`."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    u = width / ENVELOPE[0]
+    height = round(ENVELOPE[1] * u)
+    k = 2
+    w, h = width * k, height * k
+    art = Image.new("RGB", (w, h), PAPERS[3])
+    d = ImageDraw.Draw(art)
+    d.polygon([(0, 0), (w / 2, h * 0.56), (0, h)], fill=PAPERS[2])
+    d.polygon([(w, 0), (w / 2, h * 0.56), (w, h)], fill=PAPERS[3])
+    d.polygon([(0, h), (w / 2, h * 0.5), (w, h)], fill=PAPERS[1])
+    # The flap lies over the folds, so its edge throws a soft line on them.
+    flap = [(0, 0), (w, 0), (w / 2, h * 0.6)]
+    shade = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(shade).polygon([(x, y + 3 * u * k) for x, y in flap], fill=90)
+    shade = shade.filter(ImageFilter.GaussianBlur(3 * u * k))
+    art.paste(Image.new("RGB", (w, h), (120, 92, 60)), (0, 0), shade)
+    ImageDraw.Draw(art).polygon(flap, fill=PAPERS[0])
+    # Everything is cut to the envelope's rounded edge, the flap with it.
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1),
+                                           radius=ENVELOPE_RADIUS * u * k, fill=255)
+    art = art.resize((width, height), Image.LANCZOS)
+    mask = mask.resize((width, height), Image.LANCZOS)
+    shadow = Image.new("L", im.size, 0)
+    shadow.paste(mask.point(lambda v: v * 150 // 255), (left, top + round(9 * u)))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(12 * u))
+    im.paste(Image.new("RGB", im.size, (8, 6, 10)), (0, 0), shadow)
+    im.paste(art, (left, top), mask)
+
+    d = ImageDraw.Draw(im)
+    # Below the seal, as large as the room there and the envelope's width
+    # allow; a name the handwriting cannot spell leaves "for you".
+    size = round(35 * u)
+    words = f"for {name}" if name else "for you"
+    if name and not _drawable(_font(WRITING_FACE, size), words):
+        words = "for you"
+    while size > 18 * u and d.textlength(words, font=_font(WRITING_FACE, size)) > 236 * u:
+        size -= 2
+    d.text((left + width / 2, top + 168 * u), words,
+           font=_font(WRITING_FACE, size), fill=WRITING, anchor="mm")
+    _seal(im, left + SEAL_AT[0] * u, top + SEAL_AT[1] * u, round(SEAL * u))
+
+
+#: The card inside the envelope: how wide a name may run on it, in units, and
+#: the sizes it is tried at (sealed-invitation-plan.md 5.5).
+CARD_NAME_ROOM, CARD_NAME_SIZES = 212, range(44, 23, -2)
+
+
+def card_name_size(name: str) -> int:
+    """The largest size, in units, "{name}," fits on the page's card at, or 0
+    when it does not fit at the smallest. A name the brand's face has no
+    letters for is set by the phone's own, counted a full square a letter."""
+    try:
+        for size in CARD_NAME_SIZES:
+            font = _font("BricolageGrotesque-Bold.ttf", size)
+            wide = (font.getlength(f"{name},") if _drawable(font, name)
+                    else size * (len(name) + 0.4))
+            if wide <= CARD_NAME_ROOM:
+                return size
+        return 0
+    except Exception:  # noqa: BLE001 - the nameless card is still a card
+        log.exception("link preview: could not measure an invited name")
+        return 0
+
+
+def _invitation(name: str, shape: str):
+    from PIL import Image, ImageDraw, ImageFilter
+
+    w, h = INVITE_SHAPES[shape]
+    im = Image.new("RGB", (w, h), INK)
+    glow = ImageDraw.Draw(im)
+    glow.ellipse((w * 0.02, h * 0.02, w * 0.98, h * 0.84), fill=(92, 54, 46))
+    im = im.filter(ImageFilter.GaussianBlur(150))
+    width = 1080
+    tall = round(width * ENVELOPE[1] / ENVELOPE[0])
+    pill_w, pill_h, gap = 420, 124, 84
+    top = (h - tall - gap - pill_h) // 2
+    _envelope(im, (w - width) // 2, top, width, name)
+    y = top + tall + gap
+    pill = Image.new("L", (pill_w * 4, pill_h * 4), 0)
+    ImageDraw.Draw(pill).rounded_rectangle((0, 0, pill_w * 4 - 1, pill_h * 4 - 1),
+                                           radius=pill_h * 2, fill=255)
+    pill = pill.resize((pill_w, pill_h), Image.LANCZOS)
+    im.paste(Image.new("RGB", (pill_w, pill_h), COPPER), ((w - pill_w) // 2, y), pill)
+    d = ImageDraw.Draw(im)
+    d.text((w / 2, y + pill_h / 2), "Open", font=_font("Geist-SemiBold.ttf", 58),
+           fill=INK, anchor="mm")
+    return im
+
+
+def invitation(name: str = "", shape: str = "square") -> Optional[bytes]:
+    """The picture an invite link previews with: a sealed envelope "for
+    {name}", or "for you" with none. `None` only if Pillow itself fails."""
+    try:
+        return _jpeg(_invitation(name, shape if shape in INVITE_SHAPES else "square"))
+    except Exception:  # noqa: BLE001 - a link without a picture still works
+        log.exception("link preview: could not draw an invitation")
+        return None

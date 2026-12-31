@@ -234,6 +234,7 @@ FAM_ENVIRONMENT = (
     # a suite in which the app answers every guest 403, and one with a Viral
     # Loops token must not run a suite that registers people with the vendor.
     "WAITLIST", "WAITLIST_UNLOCKS", "WAITLIST_REFERRALS_PER_HOUR",
+    "INVITES_PER_HOUR", "APP_STORE_INVITE_URL",
     "VIRAL_LOOPS_API_TOKEN",
     "VIRAL_LOOPS_CAMPAIGN_ID",
     "FAM_ENV_FILE", "HOST", "MAX_OUTPUT_TOKENS", "MAX_WEB_SEARCHES",

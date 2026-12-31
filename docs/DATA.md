@@ -123,7 +123,7 @@ the stores the code declares).
 | **scripts.db** (`CACHE_PATH`) | `cache.py` | `scripts`, `episode_audio`, `audio_deletes` | **No, shared** (`author` is provenance) | 7 days per row (a sent, saved or vibed episode is held, §612; expiry runs hourly, §763); with R2 the audio is in the bucket only (§293), else capped at 512 MB on a disk, 128 MB in Postgres (`cache.audio_ceiling_mb`, `AUDIO_CACHE_MAX_MB` unset). Nando's node (`category_node`) travels to the bucket: each audio object carries `x-amz-meta-category-node` and `x-amz-meta-episode` when he filed it (§404), and `category_tag.retag` moves row, objects and archive together; `tag_sync` checks nightly that they agree (§405) | `author` cleared on erase (§208) · **Wiped** |
 | **myfam.db** (`MYFAM_DB`) | `topics.py`, `learned_rank.py` | `events`, `learned_rank`, `heard_days`, `heard_listens`, `listen_clock`, `listen_time`, `rail_heard` | Yes | Forever (impressions 14 days, `IMPRESSION_KEEP_DAYS`, written at most once an hour per tile, §764) | Erased · **Wiped** (events and the model) |
 | **preferences.db** (`PREFS_DB`) | `preferences.py` | `preferences` | Yes | 1 row per listener | Erased · kept |
-| **accounts.db** (`ACCOUNTS_DB`) | `accounts.py`, `waitlist.py` | `accounts`, `sessions`, `identities`, `password_resets`, `ambassadors`, `demos` (§847), `waitlist_settings`, `waitlist_outbox` | Yes | Sessions 90 days; a table demo's account erased when it ends or after `DEMO_IDLE_HOURS` = 2 h idle | Erased · **never wiped** |
+| **accounts.db** (`ACCOUNTS_DB`) | `accounts.py`, `waitlist.py`, `invites.py` | `accounts`, `sessions`, `identities`, `password_resets`, `ambassadors`, `demos` (§847), `waitlist_settings`, `waitlist_outbox`, `invite_visits`, `named_invites` (§1008) | Yes | Sessions 90 days; a table demo's account erased when it ends or after `DEMO_IDLE_HOURS` = 2 h idle | Erased · **never wiped** |
 | **social.db** (`SOCIAL_DB`) | `social.py` | `people`, `follows`, `echoes`, `vibe_likes`, `notes`, `story_views`, `close_friends`, `ratings`, `comments`, `comment_likes`, `announced`, `joined_notices` | Yes | Forever | Erased · kept |
 | **messages.db** (`MESSAGES_DB`) | `messages.py` | `messages`, `reads`, `clears`, `groups`, `group_members` | Yes | Forever | Erased (sent messages) · kept |
 | **saved.db** (`SAVED_DB`) | `saved.py` | `folders`, `items`, `vibe_files`, `progress`, `history`, `dismissed` | Yes | History 14 days | Erased · kept |
@@ -236,6 +236,10 @@ live in page memory (§4).
   date of birth (13 and over; under 13, confirmed, deletes the account), the
   place (the profile's, in preferences) and the gender - never shown to
   anyone; erased with the account.
+- `named_invites` (§1008): one row per invite made for a friend by first name:
+  a random `token`, `inviter`, the cleaned `first_name`, `mode`, a time for
+  each step (made, share sheet opened, sent, opened, forwarded, joined) and
+  `joined_user`. Deleting the sender's account blanks the name and the sender.
 - `sessions`: the **hash** of each session token, `expires` (90 days,
   `accounts.SESSION_TTL`). `identities`: Google/Apple subject per account.
   `password_resets`: the hash of each emailed reset code (§244).
@@ -706,6 +710,7 @@ is never accepted from the client (`listener-id-server`).
 | Pace per listener | 1 generation per 3 s, burst 3; 60 reads per window | `RATE_LIMIT_SECONDS`, `RATE_LIMIT_BURST`, `READ_LIMIT_PER_WINDOW` |
 | Tier quotas | free: 1 search or Go Deeper a week (`FREE_ASKS_PER_WEEK`, §656), tiles free, half of any mix; every paid plan unlimited. **Off in production for now** (`ENFORCE_QUOTAS=0` in `render.yaml`, §519), off by default in code. Admins are `unlimited`. | `entitlements._build_tiers`, `ENFORCE_QUOTAS` |
 | Waitlist referrals | ≤ 20 credited per code per hour | `WAITLIST_REFERRALS_PER_HOUR` |
+| Invites by name | ≤ 30 made per member per hour | `INVITES_PER_HOUR` |
 | Admin SQL | Read-only SELECT, 500 rows, 4 s; off on Postgres (`POSTGRES.md`) | `admin_tracker.MAX_ROWS`, `QUERY_SECONDS` |
 | Account visibility | A listener id is only ever taken from the server-minted session, never from a parameter | `app._listener` |
 

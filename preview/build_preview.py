@@ -1912,6 +1912,11 @@ __PREVIEW_PICTURE__
     // The two doors (§735): the invite door shows a sample inviter for any
     // code, and nothing here is followed widely enough to be "popular".
     if (path === "/api/invite") return json({ code: "PREVIEW1", link: location.href.split("?")[0] + "?invite=PREVIEW1" });
+    // An invite by name (§1008): the link is this page's; the envelope and
+    // the landing page are the server's own and are not in a preview.
+    if (path === "/api/invite/named") return json({ token: "PREVIEW1", first_name: JSON.parse((init && init.body) || "{}").first_name || "TJ",
+      link: location.href.split("?")[0] + "?invite=PREVIEW1" });
+    if (path.indexOf("/api/invite/named/") === 0) return json({ ok: true });
     if (path.indexOf("/api/invite/") === 0) {
       return json({ name: "Sarah Lin", handle: "sarah", avatar: "", code: path.slice(12),
                     topics: ["Wine country", "Personal Finance", "San Diego Padres"] });
