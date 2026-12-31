@@ -778,7 +778,13 @@ stage does too. It acts only on look-alikes - a team that shares a nickname
 with one of the episode's - never on an opponent. A script's first mention of
 a team says the city or school: asked of the writer, made so in code
 (`Namer`, which adds a name and removes nothing). The picture follows the
-episode's one category (rule:one-category), so that is what is corrected. **An
+episode's one category (rule:one-category), so that is what is corrected. **The
+finished script is read once more before it is kept** (§1030, `team_gate.py`,
+the owner 12.31.26: "Then start with phase 4"): one that names a look-alike
+and never its own team, says words only the other level has, or settles an
+open name its material never settles is rewritten once ahead of the tap, and
+still wrong is not kept, a tap's included. A composed tile is held to the
+teams its own headlines name before it is shown. **An
 open name is searched as the listener said it**: searching for the famous
 team would find it, and its headlines would then settle the name.
 

@@ -852,6 +852,9 @@ def note(key: str, sourced, query: str, minutes: int, origin: str,
         checked = list(getattr(notes, "score_check", None) or ())
         if checked:
             measures["score_check"] = checked
+        # A script the team check had rewritten (§1030).
+        if getattr(notes, "team_gate", None):
+            measures["team_gate"] = dict(notes.team_gate)
         store().record({
             "key": key, "sourced": sourced, "at": time.time(),
             "query": " ".join(str(query or "").split())[:300],
