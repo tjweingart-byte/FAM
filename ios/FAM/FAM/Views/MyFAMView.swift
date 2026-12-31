@@ -76,6 +76,7 @@ struct MyFAMView: View {
                         // stays, inert, for the first 300 ms of the next
                         // (§642, §646).
                         CategoryPanel(list: mixes.categoryState.node ?? "")
+                            .allowsHitTesting(!mixes.exploreJustIn)
                       }
                       .padding(.bottom, 24)
                       .transition(.tabSwap(forward: mixes.playfamTab == .categories))

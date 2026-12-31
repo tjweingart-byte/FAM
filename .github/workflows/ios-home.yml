@@ -3,8 +3,9 @@ name: iOS dailyFAM
 # dailyFAM on an iPhone simulator, photographed and driven (§1048): the
 # grid, its chips, a category into Explore and back, the search bar and its
 # mic. The app as it ships, against a zero-spend server on the same machine.
-# It runs when its own files change, or by hand; the Swift is compiled on
-# every change by "iOS build".
+# It runs when its own files or the grid change, or by hand (a Mac for some
+# 15 minutes is too much for every change to a page beside it); the Swift is
+# compiled on every change by "iOS build".
 on:
   push:
     branches: ["claude/**"]
@@ -13,9 +14,6 @@ on:
       - "ios/FAM/Demo/HomeUITests.swift"
       - "ios/FAM/home.yml"
       - "ios/FAM/FAM/Views/HomeGrid.swift"
-      - "ios/FAM/FAM/Views/DailyView.swift"
-      - "ios/FAM/FAM/Views/MyFAMView.swift"
-      - "ios/FAM/FAM/Views/Stories.swift"
       - ".github/workflows/ios-home.yml"
   workflow_dispatch:
 

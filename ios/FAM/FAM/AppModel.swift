@@ -1683,7 +1683,7 @@ final class AppModel: ObservableObject {
     private func refreshHomePlaylists() async {
         guard feedDrawn, !isOffline else { return }
         // The grid's categories too (`loadMyFamFeed`): one that failed comes back.
-        async let cats: Bool = mixes.warmCategories()
+        async let cats: Void = mixes.freshenCategories()
         _ = await (mixes.warmPlaylists(), cats)
     }
 

@@ -62043,3 +62043,27 @@ the owner's 11.24 note), and since §1047 it stood above a page whose own search
 
 Tests: `tests/test_build12_ios.py`, `tests/test_packet_1001.py`, `tests/test_screen_reorg_998.py`,
 `tools/smoke_preview.py`.
+
+## 1051. The landing page, audited whole (2026-12-31)
+
+The owner: "run a full audit of the changes in this branch with an external agent then open a PR into
+main". One outside agent read the whole branch against `Main`. No data leak, server fault, old-client
+break or merge damage. What it found, and what was done:
+
+- **In a computer's window the grid was one long column.** Over 520 wide the app is drawn as a phone
+  312 across, where the two-column floor (`72px + 5.75em`) asks for more than half the row, so eight
+  tiles stood 424 tall and the stories were off the page. Every check here had run at 430. It keeps
+  two there now, by the rule 320 already had, and the smoke run looks at 1440.
+- **A double tap on a category, or the friends' tile, could start an episode**: Explore's rows land under
+  the finger and play on a tap. The search bar's guard of 450 ms (§1047) covers Explore's panel now,
+  on both (`justIn`, `exploreArrived`).
+- **Every visit to DailyFAM read the whole category tree**, 73 KB with 681 nodes, for a few tiles. It
+  asks again only when what it holds is five minutes old. Explore still asks on every arrival, and a
+  follow reads its own answer back.
+- **The simulator's walk ran for every change to three shared screens**, a Mac for some 15 minutes each.
+  It runs for its own files and the grid, or by hand.
+
+**Left as it is:** with playlists loaded, categories failed and nothing kept, the friends' tile is alone
+in the last row. `.myfam-head-actions` has no user, and had none before this work.
+
+Tests: `tests/test_dailyfam_grid_ios_1048.py`, `tools/smoke_preview.py`.

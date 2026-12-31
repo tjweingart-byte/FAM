@@ -94,8 +94,8 @@ def test_the_dot_goes_when_the_playlists_are_seen():
 
 def test_every_read_of_the_page_asks_for_both_halves_of_the_grid():
     again = _body(MODEL, "private func refreshHomePlaylists() async {")
-    assert "mixes.warmPlaylists()" in again and "mixes.warmCategories()" in again
-    feed = WEB.split("loadHomeMixes();\n    loadMyCategories();", 1)
+    assert "mixes.warmPlaylists()" in again and "mixes.freshenCategories()" in again
+    feed = WEB.split("loadHomeMixes();\n    if(!catData || Date.now() - catDataAt > CATEGORIES_FRESH_MS) loadMyCategories();", 1)
     assert len(feed) == 2
 
 
@@ -114,3 +114,26 @@ def test_the_simulator_walk_reads_which_list_opened():
     for seen in ("Showing NFL", "Showing What your friends are listening to", "Open Sport in Explore, following"):
         assert f'app.buttons["{seen}"]' in walk, seen
     assert '.accessibilityLabel("Showing \\(now)")' in _swift("Views/CategoryViews.swift")
+
+
+def test_the_second_of_a_double_tap_never_plays_a_card_in_explore():
+    """§1051: Explore's rows land under the finger that opened it, and a row
+    plays on a tap. The search bar had the same guard already (§1047)."""
+    mixes, my = _swift("Mixes.swift"), _swift("Views/MyFAMView.swift")
+    arrive = mixes.split("func exploreArrived() {", 1)[1].split("\n    }\n", 1)[0]
+    assert "exploreJustIn = true" in arrive and "450_000_000" in arrive and "exploreJustIn = false" in arrive
+    assert "mixes.exploreArrived()" in _swift("Views/HomeGrid.swift")
+    panel = my.split("CategoryPanel(", 1)[1][:200]
+    assert ".allowsHitTesting(!mixes.exploreJustIn)" in panel
+    assert "#screen-playfam.just-in #catPanel{ pointer-events:none; }" in WEB
+    assert WEB.split("function openHomeCategory(", 1)[1].index('justIn("screen-playfam")') < 80
+
+
+def test_dailyfam_does_not_read_the_whole_tree_on_every_visit():
+    """§1051: the answer is some 70 KB and the tiles use a few rows of it."""
+    fresh = _swift("Mixes.swift").split("func freshenCategories() async {", 1)[1].split("\n    }\n", 1)[0]
+    assert "5 * 60" in fresh and "loadCategories()" in fresh
+    assert "CATEGORIES_FRESH_MS = 5 * 60 * 1000" in WEB
+    # Signed out, the next account's first page asks.
+    reset = _swift("Mixes.swift").split("func reset() {", 1)[1].split("\n    }\n", 1)[0]
+    assert "categoriesAt = nil" in reset

@@ -479,7 +479,7 @@ extension AppModel {
         exploreFromDaily = true
         mixes.playfamTab = .categories
         mixes.categoryState = id.isEmpty ? CategoryState() : CategoryState(root: id, node: id)
-        mixes.exploreOpened += 1
+        mixes.exploreArrived()
         mixPath = []
         tabRequest = .myfam
     }

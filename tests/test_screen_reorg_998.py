@@ -278,7 +278,8 @@ def test_the_search_bar_on_dailyfam_is_a_door():
     assert INDEX.index('id="homeMixes"') < INDEX.index('id="homeSearch"') < INDEX.index('id="myfamFeed"')
     opens = _fn("openHomeSearch")
     # In the tap itself: a phone raises no keyboard for a later focus.
-    assert opens.index('setTab("home")') < opens.index(".focus(") < opens.index("setTimeout")
+    assert opens.index('setTab("home")') < opens.index(".focus(")
+    assert "setTimeout" not in opens and 'justIn("screen-home")' in opens
     # The mic goes the way the wake word does.
     heard = _fn("openHomeVoice")
     assert heard.index("Motion.still()") < heard.index('setTab("home")') < heard.index('openVoiceSearch("")')

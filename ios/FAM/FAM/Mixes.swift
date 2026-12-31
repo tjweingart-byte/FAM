@@ -50,6 +50,20 @@ final class MixesModel: ObservableObject {
     /// Bumped by every category opened from dailyFAM (§1046): Explore starts
     /// at its top, the list already picked too.
     @Published var exploreOpened = 0
+    /// For 450 ms after one is (`justIn`): Explore's cards land under the
+    /// same finger and play on a tap, and the second of a double tap is not
+    /// for them.
+    @Published private(set) var exploreJustIn = false
+
+    func exploreArrived() {
+        exploreOpened += 1
+        exploreJustIn = true
+        let arrival = exploreOpened
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            if exploreOpened == arrival { exploreJustIn = false }
+        }
+    }
     /// Bumped by every arrival on the tab (`load`): Explore asks for its
     /// list again, so it is never yesterday's (§691).
     @Published private(set) var exploreAsk = 0
@@ -121,6 +135,7 @@ final class MixesModel: ObservableObject {
         bankTags = [:]
         me = nil
         categories = nil
+        categoriesAt = nil
         categoriesFailed = false
         // Screened for whoever asked it (blocks, reports): theirs alone,
         // on the device as in memory (§782; the shelf's `clear()` empties
@@ -323,6 +338,16 @@ final class MixesModel: ObservableObject {
         await loadCategories()
     }
 
+    /// When they last came from the server, for dailyFAM's own ask
+    /// (`CATEGORIES_FRESH_MS`): the answer carries the whole tree, some
+    /// 70 KB, for a few tiles. Explore asks on every arrival, as before.
+    private var categoriesAt: Date?
+
+    func freshenCategories() async {
+        if let at = categoriesAt, Date().timeIntervalSince(at) < 5 * 60 { return }
+        _ = await loadCategories()
+    }
+
     /// Explore's Most Played (§740), its first list; true when it was
     /// answered for the listener who asked.
     func warmMostPlayed() async -> Bool {
@@ -423,6 +448,7 @@ final class MixesModel: ObservableObject {
             return false
         }
         categories = read.0
+        categoriesAt = Date()
         shelf?.rememberRow(read.1, as: OfflineShelf.categoriesFile, atMost: Self.exploreKeepMax, asked: asked)
         return true
     }

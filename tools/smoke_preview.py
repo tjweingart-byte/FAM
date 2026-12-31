@@ -444,6 +444,16 @@ def main() -> int:
                 const n = getComputedStyle(g).gridTemplateColumns.split(' ').length;
                 g.style.fontSize = ''; return n; }"""
             assert [page.evaluate(across, s) for s in (1, 1.7)] == [2, 1], "the columns do not follow the text's size"
+            # In a computer's window the app is a phone 312 wide: still two
+            # (§1051, one long column pushed the stories off the page).
+            size = page.viewport_size
+            page.set_viewport_size({"width": 1440, "height": 900})
+            wide = page.evaluate("""() => { const g = document.querySelector('#homeMixes .hg-grid');
+                return { cols: getComputedStyle(g).gridTemplateColumns.split(' ').length,
+                    over: g.scrollWidth - g.clientWidth,
+                    cut: Array.from(g.querySelectorAll('.hg-name')).slice(1).filter(n => n.scrollHeight > n.clientHeight + 1).length }; }""")
+            page.set_viewport_size(size)
+            assert wide == {"cols": 2, "over": 0, "cut": 0}, wide
             # Only what differs is drawn again: the same tiles, and the
             # keyboard's place on one of them, through a change beside it.
             kept = page.evaluate("""() => { const at = () => Array.from(document.querySelectorAll('#homeMixes .hg-tile'));
@@ -596,9 +606,13 @@ def main() -> int:
                 got = page.evaluate(where)
                 assert got["on"] == "screen-myfam" and got["tab"] == "myfam" and got["top"] == top, (again, got, top)
                 assert "sports*" in cats(), cats()
-            # What friends are listening to, one of the eight (§1048).
-            page.click("#homeMixes .hg-tile.friends")
-            page.wait_for_timeout(500)
+            # What friends are listening to, one of the eight (§1048). Its
+            # list lands under the finger and a row plays on a tap: the
+            # second of a double tap reaches none (§1051).
+            panel = "getComputedStyle(document.getElementById('catPanel')).pointerEvents"
+            assert page.evaluate("document.querySelector('#homeMixes .hg-tile.friends').click(), " + panel) == "none"
+            page.wait_for_timeout(600)
+            assert page.evaluate(panel) == "auto", "Explore's rows stay dead"
             got = page.evaluate(where)
             assert got["pick"] == "friends" and got["shown"].startswith("What your friends") and got["back"], got
             page.click("#playfamBack")
@@ -678,7 +692,16 @@ def main() -> int:
             page.keyboard.press("ArrowLeft")
             assert not dot(), "turning to Playlists by the keys leaves the dot"
             # Refused: the tile goes back too.
-            page.evaluate("openMyFamTab(); openHomeCategory('sports')")
+            # The tree is some 70 KB: dailyFAM asks again only when what it
+            # holds is old (§1051).
+            asked = "__out.filter(x => x.u === '/api/categories').length"
+            page.evaluate("__out = []; openMyFamTab()")
+            page.wait_for_timeout(100)
+            assert page.evaluate(asked) == 0, "dailyFAM read the whole tree again"
+            page.evaluate("catDataAt -= CATEGORIES_FRESH_MS + 1; openPlayFAM(); __out = []; openMyFamTab()")
+            page.wait_for_timeout(100)
+            assert page.evaluate(asked) == 1, "categories never read again on dailyFAM"
+            page.evaluate("__out = []; openHomeCategory('sports')")
             page.wait_for_timeout(100)
             page.evaluate("__take('/api/explore/ranked').say({ episodes: [], saved: true })")
             page.wait_for_timeout(700)

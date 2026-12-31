@@ -4693,8 +4693,9 @@
      split (`large-text`). */
   .hg-grid{ display:grid; gap:8px; margin-top:8px; font-size:12px;
     grid-template-columns:repeat(auto-fill, minmax(min(100%, max(9.5em, 72px + 5.75em, 50% - 4px)), 1fr)); }
-  /* 320 wide keeps two: one would be a screen of tiles. */
-  @media (max-width:340px){ .hg-grid{ grid-template-columns:repeat(auto-fill, minmax(min(100%, max(9.5em, 50% - 4px)), 1fr)); } }
+  /* 320 wide keeps two: one would be a screen of tiles. So does the phone
+     drawn in a wider window, which is 312 across. */
+  @media (max-width:340px), (min-width:521px){ .hg-grid{ grid-template-columns:repeat(auto-fill, minmax(min(100%, max(9.5em, 50% - 4px)), 1fr)); } }
   .hg-tile{ display:flex; align-items:center; gap:9px; min-width:0; min-height:46px; padding:0; border:0;
     overflow:hidden; border-radius:8px; background:var(--surface); color:var(--text); text-align:left;
     cursor:pointer; }
@@ -4721,7 +4722,8 @@
   .hg-ask svg, .hg-mic svg{ flex:none; }
   .hg-mic{ flex:none; width:50px; padding:0 4px 0 0; justify-content:center; }
   .hg-mic[hidden]{ display:none; }
-  #screen-home.just-in .trend-searches, #screen-home.just-in .fam-controls{ pointer-events:none; }
+  #screen-home.just-in .trend-searches, #screen-home.just-in .fam-controls,
+  #screen-playfam.just-in #catPanel{ pointer-events:none; }
   /* A category (§1046): its drawing on its heading's colour, its name over
      TOP 10, and a star in the corner when it is followed. */
   .hg-tile.cat{ position:relative; }
@@ -18037,14 +18039,18 @@
   function openHomeSearch(){
     setTab("home");
     document.getElementById("searchInput").focus({ preventScroll: true });
-    // The trending searches and the bubbles land where the bar was, and one
-    // plays on a tap: the second of a double tap is not for them.
-    var page = document.getElementById("screen-home");
-    page.classList.add("just-in");
-    clearTimeout(homeSearchIn);
-    homeSearchIn = setTimeout(function(){ page.classList.remove("just-in"); }, 450);
+    // The trending searches and the bubbles land where the bar was.
+    justIn("screen-home");
   }
-  var homeSearchIn = 0;
+  // A page opened by a tap on dailyFAM, whose own rows play on a tap and land
+  // under the same finger: the second of a double tap is not for them.
+  var justInTimers = {};
+  function justIn(id){
+    var page = document.getElementById(id);
+    page.classList.add("just-in");
+    clearTimeout(justInTimers[id]);
+    justInTimers[id] = setTimeout(function(){ page.classList.remove("just-in"); }, 450);
+  }
   // As "hey FAM" does (`wakeUp`): searchFAM is put under the voice sheet,
   // which is what its X goes back to. With words or a file already in the
   // box searchFAM itself offers no mic (§643), as the spoken question would
@@ -19208,6 +19214,7 @@
   // draws, never the whole tree.
   function takeCategories(d){
     catData = d;
+    catDataAt = Date.now();
     homeCatsState = "ready";
     var slim = function(c){ return { id: c.id, label: c.label, icon: c.icon, facet: c.facet || c.id }; };
     rememberLateRow("famLastCategories",
@@ -19220,6 +19227,7 @@
   // back to where the page was. "" is Most Played, Explore's own first list.
   function openHomeCategory(id){
     navigate("playfam");
+    justIn("screen-playfam");
     updateTabs("playfam");
     // The one already picked too: Explore keeps its pick, on either page.
     if(id === catPage.root) showPlayfamTab("categories"); else pickCategory(id);
@@ -19527,6 +19535,10 @@
   // written. Following a category is kept for an account; anybody may browse.
   var EXPLORE_FRIENDS = "friends";
   var catData = null;
+  // dailyFAM asks again only past this: the answer carries the whole tree,
+  // some 70 KB, for a few tiles. Explore asks on every arrival, as before.
+  var CATEGORIES_FRESH_MS = 5 * 60 * 1000;
+  var catDataAt = 0;
   var catReq = 0;
   var catPage = { root: "", node: "", episodes: [], empty: "" };
   // Only the latest answer is kept: a slow one from before a follow must
@@ -25614,7 +25626,7 @@
     // at the wrong one marks ready tiles unready and sorts the rails wrong.
     loadMyFamCircle();
     loadHomeMixes();
-    loadMyCategories();
+    if(!catData || Date.now() - catDataAt > CATEGORIES_FRESH_MS) loadMyCategories();
     fetch(withInterests("/api/myfam?minutes=" + myfamLengthMinutes
                         + "&rails=" + HOME_RAILS.join(",")))
       .catch(function(e){ e.network = true; throw e; })
