@@ -134,7 +134,32 @@ def main() -> int:
 
                 # --- while the waitlist runs ------------------------------
                 base = servers[0][2]
-                _sender, path = invite(base, ["/api/waitlist/join", {"email": "brady@fam.test"}])
+                sender, path = invite(base, ["/api/waitlist/join", {"email": "brady@fam.test"}])
+                sender.goto(base + path, wait_until="domcontentloaded")
+                sender.wait_for_timeout(300)
+                check("the sender sees the card their friend will",
+                      sender.is_visible(".invite-card"))
+                sender.wait_for_selector("#panelWaiting", state="visible", timeout=4000)
+                check("and then where they stand themselves", not sender.is_visible("#email"))
+                # The box on the sender's page: closed while the invite is
+                # being made, nothing is shared.
+                sender.route("**/api/invite/named", lambda route: (
+                    time.sleep(0.4), route.continue_()))
+                sender.add_init_script("window.__shared = [];"
+                                       " navigator.share = d => { window.__shared.push(d); return Promise.resolve(); };")
+                sender.goto(base + "/waitlist", wait_until="domcontentloaded")
+                sender.wait_for_timeout(500)
+                for close, shared in ((True, 0), (False, 1)):
+                    sender.evaluate("invite()")
+                    sender.fill("#whoName", "TJ")
+                    sender.click("#whoBtn")
+                    if close:
+                        sender.evaluate("closeWho()")
+                    sender.wait_for_timeout(1200)
+                    said = sender.evaluate("window.__shared")
+                    check("closing the box shares nothing" if close
+                          else "the share sheet carries the link alone",
+                          len(said) == shared and all(list(d) == ["url"] for d in said), str(said))
                 page = phone(base)
                 steps: list[str] = []
                 page.on("request", lambda r: steps.append(json.loads(r.post_data)["step"])

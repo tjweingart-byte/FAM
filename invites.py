@@ -181,9 +181,11 @@ class InviteVisits:
             "SELECT token FROM invite_visits WHERE visit = ?", (visit,)).fetchone()
         return (row[0] or "") if row else ""
 
-    def claimed(self, visit: str, user_id: str, at: float = 0.0) -> bool:
+    def claimed(self, visit: str, user_id: str, at: float = 0.0,
+                joined: bool = True) -> bool:
         """Stamp the claim once, with the account it made or signed in.
-        Returns whether a row was stamped."""
+        Only a new account (`joined`) uses a named invite. Returns whether a
+        row was stamped."""
         visit = clean_visit(visit)
         if not visit or not user_id:
             return False
@@ -193,7 +195,8 @@ class InviteVisits:
             (user_id, at or time.time(), visit))
         if not getattr(cur, "rowcount", 0):
             return False
-        self.named.joined(self._token_of(visit), user_id, at)
+        if joined:
+            self.named.joined(self._token_of(visit), user_id, at)
         return True
 
     def install_tapped(self, visit: str, at: float = 0.0) -> bool:

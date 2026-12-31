@@ -233,6 +233,32 @@ def test_the_sender_looking_at_their_own_invite_is_not_an_open(world):
     assert world.INVITES.named.get(made["token"])["opened_at"] == 0
 
 
+def test_the_card_is_shown_to_a_member_until_somebody_joins_by_it(world):
+    """Its sender, or a member it was sent to, is not walked past the card:
+    the page goes straight to "You're in" only once an invite is used."""
+    _uid, code = _inviter(world)
+    c = _signed_in()
+    made = _make(c)
+    seen = _data(c.get(made["link"]).text)
+    assert seen["state"] and seen["unopened"] is True
+    assert _data(c.get(f"/invite/{code}").text)["unopened"] is False
+    world.INVITES.named.joined(made["token"], "somebody")
+    assert _data(c.get(made["link"]).text)["unopened"] is False
+
+
+def test_signing_in_to_an_account_uses_nobodys_invite(world):
+    """Only a new account is a join. Somebody who already had one and signs
+    in from the page leaves the invite addressed and the count true."""
+    uid, code = _inviter(world)
+    made = _make(_signed_in())
+    visit = world.INVITES.opened(code, uid, token=made["token"])
+    world._invite_claimed(visit, "a-member", joined=False)
+    assert world.INVITES.get(visit)["user_id"] == "a-member"
+    assert world.INVITES.named.get(made["token"])["joined_at"] == 0
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "_invite_claimed(req.invite_visit, listener.user_id, joined=is_new)" in source
+
+
 def test_somebody_elses_token_is_not_credited_to_an_inviter(world):
     _uid, code = _inviter(world)
     stray = world.INVITES.named.create("somebody", "Al", "waitlist")

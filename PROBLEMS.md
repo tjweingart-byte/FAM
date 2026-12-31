@@ -60126,6 +60126,17 @@ open the same page without a friend's name.
 them as `error`, so every failed claim said "That didn't work" whatever was wrong. It
 now says what the server said.
 
+**Found re-reading the branch before the merge,** and fixed:
+
+- The sender opening their own invite, or a member it was sent to, went straight past
+  the card. The card now shows to anybody until somebody has joined by it.
+- Signing in from the page to an account that already existed counted as "joined" and
+  took the friend's name off the card. Only a new account uses an invite.
+- On the waitlist page, closing "Who's it for?" while the invite was being made still
+  opened the share sheet. A closed box shares nothing.
+- The privacy page said the name is used to tell the sender when the friend joins,
+  which is not built until phase 4. It says "to credit you".
+
 **Checked:** `tests/test_named_invites_1008.py` and `tools/smoke_invite.py`, a real
 browser against two zero-spend servers, one in each mode (in `dev.sh check` and CI).
 

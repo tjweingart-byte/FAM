@@ -321,7 +321,9 @@
     $("title").focus({ preventScroll: true });
   }
   function begin() {
-    if (state) { goPast(); return; }                // already in line, or in
+    // Already in line, or in: straight to where they stand, unless this is
+    // an invitation nobody has used, whose card is shown to anybody first.
+    if (state && (!data.unopened || kept("moved."))) { goPast(); return; }
     if (device.device === "desktop" && data.qr) { step("finished"); render(); return; }
     if (kept("moved.") || document.hidden) { manual(); return; }
     $("ctaLabel").textContent = dest ? "Opening the App Store…" : "Saving your spot…";

@@ -2325,9 +2325,9 @@
   };
   // An invite made for one person (§1008): the first name goes on a sealed
   // envelope, and the share sheet carries the link and nothing else.
-  var NAMED = null;
+  var NAMED = null, whoAsk = 0;
   window.invite = function(){
-    NAMED = null;
+    NAMED = null; whoAsk++;
     $("whoName").value = ""; $("whoName").classList.remove("hidden");
     $("whoTitle").textContent = "Who's it for?";
     $("whoBtn").textContent = "Invite a friend"; $("whoBtn").disabled = false;
@@ -2335,7 +2335,7 @@
     $("whoPop").classList.remove("hidden");
     $("whoName").focus();
   };
-  window.closeWho = function(){ $("whoPop").classList.add("hidden"); };
+  window.closeWho = function(){ whoAsk++; $("whoPop").classList.add("hidden"); };
   function namedStep(invite, step){
     api("/api/invite/named/" + encodeURIComponent(invite.token) + "/step", { step: step }).catch(function(){});
   }
@@ -2363,7 +2363,13 @@
     var name = $("whoName").value.trim();
     if(!name){ $("whoName").focus(); return; }
     $("whoBtn").disabled = true; $("whoSay").textContent = "";
-    api("/api/invite/named", { first_name: name }).then(function(r){ NAMED = r; shareNamed(); })
+    // Closed, or opened again for somebody else, while it was being made:
+    // nothing is shared.
+    var ask = ++whoAsk;
+    api("/api/invite/named", { first_name: name }).then(function(r){
+        if(ask !== whoAsk) return;
+        NAMED = r; shareNamed();
+      })
       .catch(function(err){ $("whoSay").textContent = err.message; })
       .then(function(){ $("whoBtn").disabled = false; });
   });

@@ -3953,7 +3953,7 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
         # the gate off lost its inviter (phase 0 audit, 12.16).
         _invite_after_signup(listener.user_id, req.referral_code or "")
         listener = ACCOUNTS.listener_of(listener.user_id)
-    _invite_claimed(req.invite_visit, listener.user_id)
+    _invite_claimed(req.invite_visit, listener.user_id, joined=is_new)
 
     old = _session_token(request)
     token, _user_id = ACCOUNTS.new_session(listener.user_id)
@@ -4230,14 +4230,16 @@ def _inviter_for(code: str, me: str = "") -> str:
     return inviter
 
 
-def _invite_claimed(visit: str, user_id: str) -> None:
+def _invite_claimed(visit: str, user_id: str, joined: bool = True) -> None:
     """Stamp an invite page's visit as claimed (`invite_claimed`, phase 1).
+    `joined` is False for somebody signing in to an account they already
+    had, which uses nobody's invitation up (§1008).
     Never raises: the account already exists, and a count is not worth
     turning a successful claim into an error."""
     if not visit:
         return
     try:
-        INVITES.claimed(visit, user_id)
+        INVITES.claimed(visit, user_id, joined=joined)
     except Exception:  # noqa: BLE001
         log.exception("could not stamp invite visit %r as claimed", visit)
 
@@ -4325,9 +4327,10 @@ def _invite_card(name: str, sender: str, label: str, href: str,
         '<span class="n whole">Your spot is saved.</span>')
     foot = f'<span class="f">Saved for you by {sender}</span>' if sender else ""
     line = (f'<p class="line"><b>{sender}</b> sent this to you</p>' if sender else "")
+    button = "cta desk" if desktop else "cta"
     return (f'<h1 class="invite-card" aria-label="{said}"><span aria-hidden="true">'
             f'<span class="k">FAM · EARLY ACCESS</span>{first}{foot}</span></h1>'
-            f'{line}<a class="cta{' desk' if desktop else ''}" id="cta" href="{html.escape(href)}">'
+            f'{line}<a class="{button}" id="cta" href="{html.escape(href)}">'
             f'<i class="fill" aria-hidden="true"></i>'
             f'<span id="ctaLabel">{html.escape(label)}</span></a>')
 
@@ -4374,6 +4377,10 @@ def _render_invite(request: Request, code: str, inviter: str,
                      "avatar": person.get("avatar") or ""} if inviter else None),
         "device": device,
         "destination": dest,
+        # An invitation nobody has used yet: the card is shown even to a
+        # reader who already has an account - its sender looking at it, or a
+        # member it was sent to - and then where they stand.
+        "unopened": bool(token and not invite["joined_at"]),
         "app_store": settings.app_store_url,
         "waitlist": bool(settings.waitlist),
         "apple": _apple_web(),
