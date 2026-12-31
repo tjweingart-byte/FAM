@@ -60723,3 +60723,44 @@ three were read, the audio kept, and the same script voiced ahead.
 voiced ahead had been stopped by it.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1025. iOS build 32, open: the invitation's part is ready (2026-12-31)
+
+**Asked.** The owner: "Prepare this part of the build, but more is changing now that
+will also be included in the build so more will come." So build 32 is not cut: this is
+what is on `Main` since build 31 (`df94f92`) to `8103e35` (#597), read against the Swift.
+
+| Change | On the iPhone |
+|---|---|
+| §1005, §1007, §1009, §1011, §1012: the writing; §1006 the ad agent | Nothing: the server's and /admin's |
+| §1008, §1010, §1014, §1015, §1020: Mistral reads to everybody | Nothing to build. The changed notice and Terms version ask everybody again through the cards the app has |
+| §1013 the ten voices | Nothing to build: Settings' and search's lists draw the server's |
+| §1008, §1016-§1019: the sealed invitation | Built with it. No difference from the web found beyond the ones in `PARITY.md` |
+
+**Out of date, now fixed.** The App Review notes said "our own voice model"; they
+name Mistral, and Parallel and Perplexity, which the app's notice already did. The
+App Privacy table and the manifest's comment now cover a friend's first name typed
+for an invitation: "User Content: Other", already declared, so App Store Connect's
+answers do not change. The listing has a line on invitations. The voice row of the
+review risks says what to watch now that no pod stands behind Mistral.
+
+**The contract, tried and not kept.** A cut from this Swift adds `/api/invite/named`
+and `/api/invite/named/`; nothing is removed. The number and the contract wait for the
+rest: cutting twice would make anything dropped in between look like a promise to
+build 31. `tests/test_build32_ios.py` fails if the number goes up alone.
+
+**Build 31 on phones** (`rule:old-clients`): `invitation` is a field it ignores, and its
+invite button still shares the member's own link.
+
+**On its way, not in this audit** (branches that touch the iPhone today):
+`claude/eager-thompson-w7zzd7` (no Create playlist on dailyFAM),
+`claude/practical-fermi-67kzzf` (college logos, today's date, one wait for every sport),
+`claude/confident-fermat-2m7g55` (no time in UTC, a tile is its headline).
+
+**Left as it is.** Settings' line under "Send my questions to AI" names Claude, Parallel
+and Perplexity and not Mistral, on both apps; the notice the switch opens names all four.
+
+**Not verified:** nothing ran on a phone. The steps that finish the build are in
+`ios/FAM/README.md`.
+
+Tests: `tests/test_build32_ios.py`.

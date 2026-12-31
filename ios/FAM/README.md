@@ -28,6 +28,26 @@ on every change, and by the owner for each upload.
 `tests/test_ios_app_contract.py` checks in CI that every request routes,
 every decoded field is sent, and the waitlist still lets the samples through.
 
+## Build 32, open
+
+Not cut. What is on `Main` to `8103e35` is read against the Swift (PROBLEMS.md
+§1025); other changes are still on their way. **To finish it:**
+
+1. Read what `Main` has taken since `8103e35` against the Swift, as §1025 did:
+   `git diff 8103e35 origin/Main -- static/index.html app.py ios`.
+2. `CURRENT_PROJECT_VERSION` 32 in `project.yml`, then the contract:
+
+   ```bash
+   python tools/cut_release.py --platform ios --version 1.0.0 --build 32 --source ios/FAM/FAM --force
+   ```
+
+   `tests/test_build32_ios.py` fails if the number goes up without it. Then the
+   registry's `notes`, this file's build number, `APP_STORE.md`, `IOS_APP.md`.
+3. Deploy the server **before** the build goes to TestFlight: the invitation
+   calls routes an older server does not have.
+4. Archive and upload (the owner), then the phone checks in
+   `sealed-invitation-plan.md` 12.12.
+
 ## Build it
 
 ```bash

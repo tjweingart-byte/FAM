@@ -185,8 +185,9 @@ the content stays in the inbox. It needs mail delivery (`SMTP_HOST`,
 Since November 2025 an app must **say in the app** where personal data goes
 to a third-party AI and **get an explicit yes before it goes**. What is sent
 to Anthropic is the listener's own words - a typed or spoken search, a Go
-Deeper question, an attachment - with their local date and time. Built
-(`consent.py`):
+Deeper question, an attachment - with their local date and time. Mistral, which
+reads the finished episode aloud, is named in the same notice (§1010, §1014).
+Built (`consent.py`):
 
 * **The notice** - title, body naming Anthropic, what still works without it,
   and the two buttons - is the server's (`GET /api/consent`), so the web and
@@ -235,7 +236,7 @@ built; the rest are the owner's or the iOS app's.
 | 3 | The app must ship a privacy manifest (`PrivacyInfo.xcprivacy`): saved settings (`UserDefaults`), file dates and similar "required reason" APIs, plus any SDK's own (Google Sign-In ships one) | 5.1.1 | **Built** (`ios/FAM/FAM/PrivacyInfo.xcprivacy`); its collected types must match Part C's table |
 | 4 | EU trader status, or no EU storefronts | DSA | Owner, Part A step 6 |
 | 5 | The data providers' plans must allow a commercial app. `PROVIDER_ROLLOUT.md` says BALLDONTLIE's and Finnhub's free plans are non-commercial; check GNews, API-Sports and Tiingo the same way. App Store Connect asks whether you have the rights to third-party content | 5.2.2 | Owner: move to commercial plans or get it in writing |
-| 6 | **The voice must be up for the whole review.** With the voice down an episode is the honest placeholder tone, which a reviewer rejects as incomplete. Hear an episode in the production voice first (`IOS_APP.md` stage 0), then watch the pod from submission to approval | 2.1 | Owner |
+| 6 | **The voice must be up for the whole review.** With the voice down an episode is the honest placeholder tone, which a reviewer rejects as incomplete. Hear an episode in the production voice first (`IOS_APP.md` stage 0), then watch /admin/voices from submission to approval: Mistral reads everything and nothing stands behind it (§1015), so past its daily ceiling, or if it fails, an episode stops and says so | 2.1 | Owner |
 | 7 | **The waitlist.** While `WAITLIST=1`, a new sign-up from a public listing waits; reviewers sometimes sign up fresh instead of using the demo account, and "betas belong in TestFlight". The waiting screen now plays the sign-up samples (§302), so a waiting person still hears FAM; the iOS app's waiting screen must do the same from `/api/welcome`. Safest is still to run the waitlist period on external TestFlight (Part E) and submit to the App Store when it is off | 2.1, 2.2 | Samples **built** (web, and the iPhone's waiting screen from `/api/welcome`, §538); TestFlight-or-App-Store is the owner's decision |
 | 8 | Build with the SDK Apple currently requires (Xcode 26 / iOS 26 SDK since April 2026, as read in October 2026 and not re-checked 2026-12-13 - check "Upcoming requirements" the week you submit); review runs on an **IPv6-only** network, so the app reaches the server by hostname, never an IP literal | 2.1 | iOS app |
 
@@ -303,7 +304,8 @@ The common reasons a first submission stalls, as they apply to FAM:
 
 App Store Connect does not follow this file: after build 31 its description and
 any screenshot of dailyFAM or myFAM must be replaced by hand, since the screens
-they show have moved (§998-§1001).
+they show have moved (§998-§1001). The invitation's line under WITH FRIENDS and
+the review notes' voice are for build 32 (§1025).
 
 * **Name** (30 characters): `FAM by APALI` (as App Store Connect has it).
   Alternate: `FAM: Audio Stories`.
@@ -336,7 +338,8 @@ they show have moved (§998-§1001).
   > your friends are listening to, and every category.
   >
   > WITH FRIENDS - Follow friends, send episodes in messages and group chats,
-  > and share a vibe: a line from an episode, posted to your story.
+  > and share a vibe: a line from an episode, posted to your story. Invite
+  > somebody new with an envelope addressed to them.
   >
   > YOUR FAM - Save episodes for later, finish the ones you left part way, and
   > choose light or dark.
@@ -378,7 +381,7 @@ types in the table below, checked 2026-12-13).
 | User Content: Photos or videos | profile, cover and group photos, attached images | App functionality |
 | User Content: Emails or text messages | messages and group chats | App functionality |
 | User Content: Customer support | feedback reports | App functionality |
-| User Content: Other | vibes and their lines, replies and likes on vibes, survey answers, attached documents and links | App functionality, analytics |
+| User Content: Other | vibes and their lines, replies and likes on vibes, survey answers, attached documents and links, and a friend's first name typed for an invitation (§1008, iPhone from build 32) | App functionality, analytics |
 | Search history | `events.text` for `search`, spoken searches as text | App functionality, product personalization |
 | Identifiers: User ID | the server-minted listener id | App functionality |
 | Usage data: Product interaction | plays, finishes, skips, picks, shares, saves, vibes, follows | Product personalization, analytics |
@@ -447,8 +450,8 @@ step 6).
 ### Review notes (template, updated for build 4)
 
 > FAM writes a short audio story in answer to a question. Episodes are
-> written with AI (Anthropic's Claude) from current sources and read by our
-> own voice model; the sources are shown on the player.
+> written with AI (Anthropic's Claude) from current sources and read aloud by
+> an AI voice (Mistral's text to speech); the sources are shown on the player.
 >
 > Demo account: `<email>` / `<password>`. It is a full member, so it skips the
 > pre-launch waitlist that new sign-ups see. A second account, `<email2>`, is
@@ -460,7 +463,9 @@ step 6).
 > and start immediately.
 >
 > Before the first search the app asks permission to send the question to
-> Anthropic to write the episode; nothing is sent without that yes.
+> Anthropic, which writes the episode. The same notice names Parallel and
+> Perplexity, which find the sources, and Mistral, which reads the finished
+> episode aloud. Nothing the person asks is sent without that yes.
 >
 > User content: messages, profiles, vibes and replies can be reported from
 > their ⋯ menu, and anyone can be blocked from their profile or a chat

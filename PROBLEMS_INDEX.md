@@ -1011,3 +1011,4 @@ and `limit` = Lines.
 | 60606 | 43 | 1018. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
 | 60649 | 43 | 1019. The sealed invitation, phase 5: the test list run, and the three measures (2026-12-31) |
 | 60692 | 35 | 1020. Mistral refuses some lines, and the episode goes on without them (2026-12-31) |
+| 60727 | 41 | 1025. iOS build 32, open: the invitation's part is ready (2026-12-31) |
