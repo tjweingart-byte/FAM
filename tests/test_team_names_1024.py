@@ -1,4 +1,4 @@
-"""§1023: a nickname several teams share never stands for one of them, and a
+"""§1024: a nickname several teams share never stands for one of them, and a
 school's name is read before anything inside it.
 
 "Cal QB Plans Transfer Portal Entry" (the California Golden Bears) wore the
@@ -153,6 +153,17 @@ def test_a_nickname_picked_out_of_a_schools_name_is_not_the_pro_team():
     assert three(nfl, "Bears", "") == [{2}] * 3
     # The school's own row is found by its own nickname.
     assert three(college, "Golden Bears", "Cal Golden Bears game") == [{7}] * 3
+
+
+def test_the_watcher_does_not_tie_a_schools_story_to_the_pro_team():
+    import episode_logos
+
+    names = episode_logos.names_team
+    assert not names("Arizona Cardinals", "Louisville Cardinals hire new coach")
+    assert not names("Chicago Bears", "California Golden Bears lose QB to the portal")
+    assert names("Arizona Cardinals", "Cardinals hire new coach")
+    assert names("Chicago Bears", "Bears sign Baylor Bears receiver")
+    assert names("Golden State Warriors", "Warriors land Davis")
 
 
 def test_the_mark_a_school_leaves_joins_no_two_words():

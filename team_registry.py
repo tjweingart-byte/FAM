@@ -1,4 +1,4 @@
-"""Every team FAM knows, once: what a team *is* (PROBLEMS.md §1024).
+"""Every team FAM knows, once: what a team *is* (PROBLEMS.md §1025).
 
 Phase 1 of the team identity plan (docs/team-identity-audit.md). A nickname
 is never an identity: "Bears" is Chicago, Cal, Baylor and more. A team is a
@@ -101,6 +101,16 @@ ALSO_CALLED = {
 ALSO_CALLED_IN = {
     ("indycar", "Team Penske"): ("Team Penske Indycar",),
     ("nascar", "Team Penske"): ("Team Penske NASCAR",),
+}
+
+#: What the press shortens a major-league team to: short -> full name.
+SAID_SHORT = {
+    "76ers": "philadelphia sixers", "cavs": "cleveland cavaliers",
+    "mavs": "dallas mavericks", "dubs": "golden state warriors",
+    "gsw": "golden state warriors", "niners": "san francisco 49ers",
+    "bucs": "tampa bay buccaneers", "pats": "new england patriots",
+    "jags": "jacksonville jaguars", "habs": "montreal canadiens",
+    "yanks": "new york yankees",
 }
 
 #: Short forms headlines use for a school that no table holds, because each
@@ -320,6 +330,8 @@ def _seed_teams() -> dict:
                ("mlb", category_seed.MLB_TEAMS), ("nhl", category_seed.NHL_TEAMS))
     shorts: dict = {}
     for short, full in category_seed.team_short_names().items():
+        shorts.setdefault(full, []).append(short)
+    for short, full in SAID_SHORT.items():
         shorts.setdefault(full, []).append(short)
     for full, node in category_seed.all_teams().items():
         league = next((lg for lg, roster in rosters if node and node in roster), "") or next(

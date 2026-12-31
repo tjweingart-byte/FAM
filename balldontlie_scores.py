@@ -1620,7 +1620,7 @@ def teams_named(teams: list, context: str, entity: str,
     rostered team - or it is the whole entity. Two at most.
 
     **Never a nickname inside a school's name, nor one two schools of
-    this league share** (§1023): "Louisville Cardinals" in an NFL draft question
+    this league share** (§1024): "Louisville Cardinals" in an NFL draft question
     is not Arizona, and "Tigers" in college football is LSU no more than
     Clemson. `one=False` asks only whether any team at all is named."""
     import college_conferences as cc

@@ -124,7 +124,7 @@ def derived(tree) -> dict:
         short = two if two in TWO_WORD_NICKNAMES else words[-1]
         add(short, team, True)
         if short in college:
-            # §1023: "tigers" in a sports question is Detroit's no more than
+            # §1024: "tigers" in a sports question is Detroit's no more than
             # LSU's. Two readings are a tie, filed under what they share -
             # and "Eagles" in a mix of the NFL is still Philadelphia, since a
             # tie is kept to the subject's branch (`categorizer.prior_for`).
@@ -310,7 +310,7 @@ def match(text: str, facet: str = "", tree=None) -> tuple:
         import stories
         import topics
 
-        # Without the schools named (§1023): "Texas Tech Red Raiders" is not
+        # Without the schools named (§1024): "Texas Tech Red Raiders" is not
         # the Raiders. The mark left where each stood joins no two words.
         words = _norm(college_conferences.without_schools(categories.fold(text)))
         if not words:
@@ -347,7 +347,7 @@ def match(text: str, facet: str = "", tree=None) -> tuple:
         nodes = best[1]
         if len(nodes) > 1:
             # The league said beside it settles a shared nickname ("NFL:
-            # Lions at Packers"); no league, and it stays a tie (§1023).
+            # Lions at Packers"); no league, and it stays a tie (§1024).
             held = tree or topics.category_tree()
             here = tuple(n for n in nodes if any(
                 f" {a} " in padded for a in held.ancestors(n) if a in PRO_LEAGUES))

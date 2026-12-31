@@ -642,7 +642,7 @@ def mascots() -> dict:
 
 
 # --------------------------------------------------------------------------
-# A school named inside a text (§1023)
+# A school named inside a text (§1024)
 # --------------------------------------------------------------------------
 def words_in(text: str) -> tuple:
     """A text's words as the spans below count them: lower case, accents
@@ -741,7 +741,7 @@ def without_schools(text: str) -> str:
 
 def only_a_schools(nickname: str, text: str) -> bool:
     """Whether every place `text` says `nickname` is inside a school's name:
-    the "Cardinals" of "Louisville Cardinals NFL draft" (§1023). False when
+    the "Cardinals" of "Louisville Cardinals NFL draft" (§1024). False when
     the text does not say it at all."""
     nick = f" {' '.join(words_in(nickname))} "
     return (nick.strip() != "" and nick in f" {' '.join(words_in(text))} "

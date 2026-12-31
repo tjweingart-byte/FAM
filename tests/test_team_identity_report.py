@@ -20,7 +20,7 @@ spec.loader.exec_module(R)
 
 @pytest.fixture
 def tree(monkeypatch):
-    """The deployed tree's shape before §1023: a Bears node that "bears" is a
+    """The deployed tree's shape before §1024: a Bears node that "bears" is a
     name for, and no school read first - the fault this tool counts."""
     monkeypatch.setattr(C, "_shared_nicknames", lambda: frozenset())
     monkeypatch.setattr(C, "_school_spans", lambda words: [])

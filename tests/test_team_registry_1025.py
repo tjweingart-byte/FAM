@@ -1,4 +1,4 @@
-"""§1024: every team once, by id, and every name more than one team has."""
+"""§1025: every team once, by id, and every name more than one team has."""
 import subprocess
 import sys
 
@@ -199,5 +199,8 @@ def test_the_logos_read_their_teams_from_here(reg):
         for league in team.leagues:
             if league in episode_logos.LEAGUES:
                 assert (league, episode_logos._key(team.display_name)) in ours, team.team_id
+    assert episode_logos.SAID_SHORT is tr.SAID_SHORT
+    for short, full in tr.SAID_SHORT.items():
+        assert full in {reg.get(t).display_name.lower() for t in reg.candidates(short)}, short
     # A nickname alone is never a logo's name.
     assert "bears" not in ours[("nfl", "chicago bears")][1]

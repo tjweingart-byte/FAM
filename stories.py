@@ -991,6 +991,11 @@ COMPOSER_SYSTEM = (
     "it. \"What a chaotic press conference signals about the fight\" finds "
     "any fight; \"what Tyson Fury and Anthony Joshua's press conference "
     "signals about their fight\" finds this one.\n\n"
+    "Name only who the measurement names. Your memory of who plays for, "
+    "works at, leads or owns what is out of date, and these stories are "
+    "often about exactly that changing. If the headlines do not say who sold "
+    "a player or whom a chief executive works for, write the tile without "
+    "it: a missing detail costs nothing, a wrong one costs trust.\n\n"
     "And say what kind of thing each story is: the most specific category "
     "that is true of it. A heavyweight boxing match is boxing, not sport; a "
     "story about vitamin C is nutrition, not technology; a club's sponsor "
@@ -1556,6 +1561,23 @@ _DOMAIN_NOTE = {
 }
 
 
+def _teams_added(signal: Signal, category: str, text: str) -> list:
+    """The teams a composed line names that its signal does not (§1022,
+    `episode_logos.unsupported_teams`). [] outside sport; never raises."""
+    try:
+        import episode_logos
+
+        shown = " . ".join([signal.subject, signal.observation,
+                            *(getattr(signal, "anchors", ()) or ())])
+        kind = ("team" if signal.domain == SPORTS
+                or "sports" in tuple(signal.tags or ()) else "")
+        leagues = episode_logos.leagues_about(category, kind, shown)
+        return episode_logos.unsupported_teams(text, shown, leagues)
+    except Exception:  # noqa: BLE001 - a check that broke never costs a tile
+        log.exception("stories: could not check a tile's teams")
+        return []
+
+
 async def compose(signals: list, now: Optional[float] = None) -> list:
     """Turn signals into stories. One model call for the batch; never raises.
 
@@ -1642,6 +1664,19 @@ async def compose(signals: list, now: Optional[float] = None) -> list:
             log.warning("stories: composed tile asserts an outcome, templating "
                         "instead: %r / %r / %r", title, angle, query)
             continue
+        # A team nothing it was shown names (§1022): in the angle the
+        # signal's own line stands instead, in the title or the question the
+        # whole tile is templated.
+        added = _teams_added(signals[index], category, f"{title} . {query}")
+        if added:
+            log.warning("stories: composed tile names %s, which its headlines "
+                        "do not; templating instead: %r / %r", added, title, query)
+            continue
+        added = _teams_added(signals[index], category, angle)
+        if added:
+            log.warning("stories: composed angle names %s, which its headlines "
+                        "do not; dropped: %r", added, angle)
+            angle = template(signals[index], now).angle
         written[index] = (title, angle, query, category)
 
     out = []
