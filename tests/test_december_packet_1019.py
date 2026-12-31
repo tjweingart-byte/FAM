@@ -158,3 +158,27 @@ def test_a_playlist_with_no_topics_says_no_date():
     daily = (IOS / "Views" / "DailyView.swift").read_text(encoding="utf-8")
     assert "if !mix.items.isEmpty {\n                    TimelineView(.everyMinute)" in daily
     assert "\"EEEE MMMM'\\u{00A0}'d\"" in daily
+
+
+# ---- 3. one wait for every sport, from the score page ----
+
+def test_a_games_wait_is_its_two_teams_in_the_titles_order():
+    wait = _fn("loaderGameHTML")
+    assert wait.index("side(c.home") < wait.index("side(c.away")
+    assert 'return c.home + " vs " + c.away;' in _fn("loaderGameTitle")
+    assert "teamShort(name, abbr)" in wait and 'onerror="this.remove()"' in wait
+    daily = _fn("paintLoadingVariant")
+    assert "if(!game && !thumb && t.prompt){" in daily, "the painting replaces the logos again"
+
+
+def test_only_the_matchup_page_opens_it():
+    assert INDEX.count("', true)\">'") == 1
+    assert "', true)\">'" in _fn("drawMatchup")
+    assert "loaderGame: game && t.card" in _fn("startBankTopic")
+    cards = (IOS / "Views" / "LiveCards.swift").read_text(encoding="utf-8")
+    assert "MatchupView(tile: ask.tile, play: { model.play($0, fromMatchup: true) })" in cards
+    model = (IOS / "AppModel.swift").read_text(encoding="utf-8")
+    assert "if waiting.picture == nil && !waiting.game {" in model
+    game = model.split("func gameDial(", 1)[1].split("\n    }\n", 1)[0]
+    assert game.index("card.home, card.homeAbbr") < game.index("card.away, card.awayAbbr")
+    assert game.index("card.homeLogo") < game.index("card.awayLogo")

@@ -2943,6 +2943,11 @@
   .fam-dev-mark g{ stroke:var(--text-faint); opacity:.55; }
   .fam-dev-logos{ gap:18%; }
   .fam-dev-logos .sc-badge{ transform:scale(2.1); }
+  /* A game from its matchup page (§1019): its side's short name wherever
+     there is no logo, at a size a word can be read at. */
+  .fam-dev-logos .sc-badge.is-short{ transform:none; width:auto; min-width:22px; height:auto;
+    background:none; font-size:18px; color:var(--text); }
+  .fam-dev-logos .sc-badge.is-short.logo-on{ transform:scale(2.1); width:22px; height:22px; font-size:0; }
   /* Two speeds (picture-develop: B, §641): a ready tile - written and
      voiced ahead, so its audio is a few hundred ms away - is sharp in
      420 ms, before the loader can leave, so the last frame of it is the
@@ -12569,6 +12574,21 @@
     }
     return loaderMarkHTML();
   }
+  // **A game heard from its matchup page** (§1019, the owner's December
+  // packet: "This is how it should be displayed for all sports when you
+  // click on 'hear story' from the score page"): its two logos and nothing
+  // over them, whatever the sport, in the order the title says the sides. A
+  // side with no logo, or one that fails, is its short name.
+  function loaderGameTitle(c){ return c.home + " vs " + c.away; }
+  function loaderGameHTML(c){
+    var side = function(name, abbr, logo){
+      return '<span class="sc-badge is-short' + (logo ? ' has-logo' : '') + '">' + escapeHtml(teamShort(name, abbr))
+        + (logo ? '<img src="' + escapeHtml(logo) + '" alt="" decoding="async"'
+          + ' onload="this.parentNode.classList.add(\'logo-on\')" onerror="this.remove()">' : '') + '</span>';
+    };
+    return '<div class="fam-dev-logos">' + side(c.home, c.home_abbr, c.home_logo)
+      + side(c.away, c.away_abbr, c.away_logo) + '</div>';
+  }
   // A picture that would not load leaves the mark, never a grey frame.
   function loaderPhotoFailed(img){
     var box = img.parentNode;
@@ -12584,6 +12604,10 @@
     var glide = null;
     if(kind === "daily"){
       var tile = myFamTopics[t.loaderTopic] || {};
+      // From a game's matchup page: one screen for every sport (§1019) -
+      // no rail, friends or painting, which only some games have.
+      var game = t.loaderGame;
+      if(game){ title = loaderGameTitle(game); tile = { cached: tile.cached }; }
       var railKey = "";
       Object.keys(railTiles).forEach(function(k){
         if(!railKey && tile.id && (railTiles[k] || []).some(function(x){ return x && x.id === tile.id; })) railKey = k;
@@ -12600,13 +12624,13 @@
       html = '<div class="fam-ld-kick">DailyFAM' + (heading ? ' \u00b7 <b>' + escapeHtml(String(heading).replace(/\n/g, " ")) + '</b>' : '') + '</div>'
         // A ready tile develops fast and its friends are already there (§641).
         + '<div class="fam-dev ' + (faces.length ? 'friends' : 'develop') + (tile.cached ? ' ready' : '') + '" aria-hidden="true">'
-        + '<div class="fam-dev-pic">' + (thumb ? loaderPhotoHTML(thumb) : loaderStandInHTML(tile)) + '</div>'
+        + '<div class="fam-dev-pic">' + (game ? loaderGameHTML(game) : thumb ? loaderPhotoHTML(thumb) : loaderStandInHTML(tile)) + '</div>'
         + (faces.length ? '<div class="fam-dev-faces">' + faces.map(friendFaceHtml).join("") + '</div>' : '')
         + '</div>'
         + (faces.length ? '<div class="fam-dev-names">' + friendsListenedLine(faces, tile.friends_listened) + '</div>' : '');
       // No picture on the tile (a story opened from a notification, a game
       // card): the player's own, asked for once; the screen develops onto it.
-      if(!thumb && t.prompt){
+      if(!game && !thumb && t.prompt){
         var asked = t;
         fetch("/api/episode/card?q=" + encodeURIComponent(t.prompt) + "&title=" + encodeURIComponent(title)
               + "&minutes=" + encodeURIComponent(episodeMinutes(t.exploreMinutes || 0, playSurface(t))))
@@ -24065,7 +24089,7 @@
         + '<div><i>Total</i><b>' + escapeHtml(odds.total || "\u2014") + '</b></div></div>'
         + '<p class="mu-src">Polymarket\u2019s prices before the game \u2014 a forecast, not a result</p>';
     }
-    html += '<button type="button" class="mu-play" onclick="startBankTopic(\'' + escapeHtml(String(t.id).replace(/'/g, "")) + '\')">'
+    html += '<button type="button" class="mu-play" onclick="startBankTopic(\'' + escapeHtml(String(t.id).replace(/'/g, "")) + '\', true)">'
       + '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>'
       + escapeHtml(matchupPlayLabel(c)) + '</button>';
     var sections = (d && d.sections) || [];
@@ -25395,7 +25419,9 @@
       });
   }
 
-  function startBankTopic(topicId){
+  // `game`: pressed on the game's matchup page, whose wait is its two
+  // teams (§1019).
+  function startBankTopic(topicId, game){
     var t = myFamTopics[topicId];
     if(!t) return;
     // A guest's sample tile plays only an episode that is already made
@@ -25423,7 +25449,8 @@
       // Its team logos, drawn at once rather than after the card (§822).
       logos: t.logos || [],
       // Its loading screen: the picture developing, or friends gathering (§592).
-      loader: "daily", loaderTopic: topicId
+      loader: "daily", loaderTopic: topicId,
+      loaderGame: game && t.card && t.card.home && t.card.away ? t.card : null
     };
     generate(key);
   }

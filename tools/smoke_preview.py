@@ -4983,6 +4983,38 @@ def main() -> int:
                 f"marked played: {seen!r}")
             page.evaluate("window.__altWatch.disconnect(); endMixQueue(); stopSpeech(); clearGenOverlay()")
 
+        def every_sports_wait_is_its_two_teams():
+            """Heard from its matchup page, a game waits on its two teams in
+            the title's order whatever the sport, even when it has a picture
+            and friends; a side with no logo is its short name; the X leaves
+            nothing playing (§1019)."""
+            ensure_account()
+            page.evaluate("stopSpeech(); clearGenOverlay(); openMyFamTab()")
+            page.wait_for_timeout(300)
+            for league in ("NFL", "CFB", "NCAAB", "NCAAW", "NBA", "WNBA", "MLB", "NHL", "Premier League"):
+                page.evaluate("""league => {
+                    var pic = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/%3E";
+                    myFamTopics.smokegame = { id: "smokegame", title: "Bears and Heels clash", query: "smoke game " + league,
+                        league: league, thumb: pic, friendKeys: ["@smokemaya"], friends_listened: 1, tags: ["sports"],
+                        card: { state: "scheduled", home: "North Carolina Tar Heels", away: "California Golden Bears",
+                                home_abbr: "UNC", away_abbr: "CAL", home_logo: pic, away_logo: "" } };
+                    openMatchup("smokegame"); }""", league)
+                seen = page.evaluate("""() => {
+                    document.querySelector("#muBody .mu-play").click();
+                    var el = document.getElementById("famLoading"), q = s => el.querySelector(s);
+                    return { kick: q(".fam-ld-kick").textContent, title: q(".fam-ld-title").textContent,
+                        status: q(".fam-ld-status").textContent,
+                        sides: Array.from(el.querySelectorAll(".fam-dev-logos .sc-badge")).map(x => x.textContent),
+                        photo: !!q("img.fam-dev-photo"), faces: !!q(".fam-dev-faces"), up: el.classList.contains("active") }; }""")
+                assert seen == {"kick": "DailyFAM", "title": "North Carolina Tar Heels vs California Golden Bears",
+                                "status": "Getting your episode ready", "sides": ["UNC", "CAL"],
+                                "photo": False, "faces": False, "up": True}, (league, seen)
+                page.evaluate("cancelGeneration()")
+                left = page.evaluate("""() => [document.querySelector(".screen.active").id,
+                    document.getElementById("famLoading").classList.contains("active"), currentPlayingTopicKey]""")
+                assert left == ["screen-matchup", False, None], (league, left)
+            page.evaluate("delete myFamTopics.smokegame; openMyFamTab()")
+
         def one_tap_is_one_request():
             """One episode, one /api/audio - however many times it is tapped.
 
@@ -5784,6 +5816,7 @@ def main() -> int:
         check("myFAM's header stays put while the rails scroll", myfam_header_stays_put)
         check("The loading screen can be cancelled", the_loading_screen_can_be_cancelled)
         check("DailyFAM's picture develops or gathers friends; a mix glides", the_browse_waits_have_their_own_screens)
+        check("Every sport's wait from the score page is its two teams", every_sports_wait_is_its_two_teams)
         check("Messages show faces and typing", messages_show_faces_and_typing)
         check("A file can be attached to a search", attachments)
         check("Searching shows the loading screen", loading_screen_on_a_search)

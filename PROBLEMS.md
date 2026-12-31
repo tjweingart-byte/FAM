@@ -60673,3 +60673,20 @@ all playlists is another component and does not change.
 **Not done:** the date after "TODAY'S EDITION:" on FAM of the Day's cover. Those words are
 nowhere in the code: they are painted into the uploaded cover, which this session could not
 see, so there is no position to put the date at. Its date is under its name like the rest.
+
+**3. One loading screen from the score page, for every sport.** The one the owner pointed at
+was already there, as the stand-in for a game with no picture; other games had a photo or a
+painting over it. The matchup page's button now always opens it: two logos on the card,
+"North Carolina Tar Heels vs California Golden Bears" (home first, as in the picture sent),
+"Getting your episode ready". The logos follow the title's order; before, they were away
+first under a title that was home first. A side with no logo, or one that fails to load, is
+its short name. The X returns to the matchup page with nothing playing. Every other way
+into an episode keeps its wait. Every league on the score page is two sides against each
+other, so nothing else needed a design.
+
+**Seen** in Chromium on the running app at 390 and 320 px, with real logos: a college
+football, a college basketball and an NFL game, and one side with no logo. **Not verified:**
+all three on an iPhone (the Swift is compiled by the iOS workflow only), and production's
+approvals.
+
+Tests: `tests/test_december_packet_1019.py`; two checks in `tools/smoke_preview.py`.

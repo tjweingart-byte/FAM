@@ -151,6 +151,8 @@ follow. While the waitlist runs, joining stays the website's (`waitlist-gate`).
 > waitlist screen (`waitlist-gate`).
 
 <!-- rule:matchup-page -->
+> **Current (PROBLEMS.md §1019, the owner's December packet: "This is how it should be displayed for all sports when you click on 'hear story' from the score page"):** its play button has one wait for every sport: the two logos on the card, "Home vs Away" in full and in that order, "Getting your episode ready"; no picture, painting, rail name or friends. A side with no logo is its short name.
+
 **A game card opens its matchup page (§865, the owner 12.11.26, picking
 option 9 of the deck of ten: "This should have the teams records, the odds
 and the betting line of the game, and it should have player stats
