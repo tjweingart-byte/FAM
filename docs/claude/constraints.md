@@ -1746,7 +1746,15 @@
   `EDITION_BATCH_WAIT_SECONDS` is cancelled and the rest are written live from
   the brief and evidence already paid for (`stream_prepared`), never prepared
   twice. The brief stays a live call (its 8 s timeout decides the research),
-  and nothing a listener is waiting on is ever batched. `metering` records the
+  and nothing a listener is waiting on is ever batched.
+  > **Current (PROBLEMS.md §1040, the owner: "Build with the limit"):** the
+  > mixes' edition, Trending and Start here batch their briefs too
+  > (`EDITION_BATCH_BRIEFS=1`, `claude_batch.Lane`): the same requests, one
+  > cap of 15 minutes for the whole edition, cancelling included, then live.
+  > The first call of each kind goes live to warm the prompt cache, without
+  > which half price saves almost nothing. A search, a tap, a prefetch warm
+  > and a push story ask theirs live.
+  `metering` records the
   discount beside the tokens (`Usage.batch_discount`).
   > **Current:** the editions may also have a writer of their own
   > (PROBLEMS.md §269): `EDITION_WRITER_MODEL` / `EDITION_WRITER_EFFORT`
@@ -3090,6 +3098,19 @@ preview is tappable.
   due; at most `EMAILS_PER_DAY` a day, the rest waiting for the window. The
   pop-up still shows every alert at once: the email is paced, the alert is
   never silenced (keith.md never 6).
+
+<!-- rule:cost-guards -->
+- **What an episode costs is watched for a rise, and every Claude call is
+  priced in one table** *(PROBLEMS.md §1039, the owner 12.31: "want to
+  implement ways to prevent them from drifting up further")*.
+  `cost_watch.trend` warns when Claude per episode over 7 whole days is
+  `IT_COST_RISE` times the 7 before and dollars a day rose a tenth too, and names what
+  grew; fewer episodes alone is volume, never a rise. Nothing is capped or
+  held for it (decided item 21). A call to Claude added to the code needs a
+  row in Appendix A of `docs/EPISODE_COST_PLAN.md`, or CI fails. A saving
+  leaves every request an episode is written from as it was, or it is heard
+  by the owner first; `EDITION_RESULT_FIRST` is the first kind.
+  `PREFETCH_RESULT_BRIEFS` trades a listener's wait, so it is the owner's.
 
 <!-- rule:server-says-build -->
 - **A running server says which code it is running.** *(PROBLEMS.md §77.)*

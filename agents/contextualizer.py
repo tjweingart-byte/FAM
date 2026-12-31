@@ -518,6 +518,12 @@ def _moment(query: str, minutes: int, context: str, now: str, covered: tuple,
     return text.rstrip().removesuffix("Work out:").rstrip()
 
 
+def ei_lane(notes, ahead: bool):
+    import episode_intelligence as ei
+
+    return ei._lane(notes, "ahead" if ahead else "search", ei.brief_ceiling(ahead))
+
+
 async def search_half(query: str, minutes: int, context: str, now: str, covered: tuple,
                       ahead: bool, notes, candidates: tuple, fallback,
                       reading: str = "", heard: str = "") -> tuple:
@@ -566,7 +572,10 @@ async def search_half(query: str, minutes: int, context: str, now: str, covered:
                     exc)
         _count("call_fell_back_to_brief")
         return await fallback()
-    result = await models.ask(request, notes=notes)     # never raises
+    # With the edition's other brief calls, at half price (§1040).
+    lane = ei_lane(notes, ahead)
+    result = await models.ask(request, notes=notes,     # never raises
+                              **({"lane": lane} if lane is not None else {}))
     try:
         netenyahu.report("contextualizer", result.status, result.reason)
         _count(f"call_{result.status}")
