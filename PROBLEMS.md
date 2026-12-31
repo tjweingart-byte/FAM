@@ -61415,9 +61415,31 @@ word is a wait. "The close pays off the angle" is `STORY_FRAME` (§1011), not bu
 **Not built, waiting on the owner:** a leading player's absence in the body (injuries stay last,
 `rule:sports-injuries-last`), and cutting a search by whole beats.
 
-**Not verified:** no episode has been written this way, so nothing says it reads or sounds better.
-The comparison is `tools/length_eval.py --arms beats`: ten questions, both ways from one retrieval,
-with tokens and seconds to the first sentence. Fixture 1 is the lines the plan quotes; the whole
-Bengals script is not here.
+**Compared** (run 53038057105, the owner: "Run the comparison"): ten questions, each written both ways
+from one retrieval. $0.146 of model calls, web searches not counted. **No clear gain; it stays off.**
+
+| | Now | In beats |
+|---|---|---|
+| Body sentences that follow from nothing | 38 of 73 | 30 of 75 |
+| Broke none of the four | 6 of 10 | 7 of 10 |
+| Words, median | 172 | 205 |
+| Seconds to the first sentence, median | 18.8 | 21.4 |
+| Rewrites asked for / kept | 7 / 7 | 7 / 5 |
+
+Read by one reader (Claude), not heard: beats better on three (Eagles, the world story, Formula 1), worse
+on five (the Fed, Apollo 13, oil, eggs, Celtics), one mixed (Nvidia), one not comparable (the two
+picked different space stories). **All three searches got worse**: a search is given the rules and
+plans nothing. What went wrong:
+
+- The room went on saying things again (the Friday game three times, Iran twice) and on a fact list.
+- A rewrite cut the first sentence of Nvidia's body, and "That lets it track where they end up"
+  was left pointing at the cancelled orders. Nothing checks what a cut leaves behind, with the
+  switch on or off (`script_edits.best`).
+- Apollo 13 lost its best detail and says the ship came home "without a major burn", which is wrong.
+- Oil's rewrite spent all 6,000 tokens and came back with nothing.
+
+**Not verified:** nothing was listened to; ten pairs cannot show a small gain; the facts were not
+checked against their sources, which the log does not hold. Fixture 1 is the lines the plan
+quotes; the whole Bengals script is not here.
 
 Tests: `tests/test_beat_rules_1036.py`.
