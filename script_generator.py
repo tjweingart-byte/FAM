@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import collections
+import contextlib
 import copy
 import dataclasses
 import logging
@@ -1432,6 +1433,9 @@ class ScriptNotes:
     #: Whoever asked writes nothing when the answer is a result, so the brief
     #: may stop after the call that says so (§1037). Ahead of the tap only.
     stop_on_result: bool = False
+    #: The edition's `claude_batch.Lane`, when its briefs are bought at half
+    #: price (§1038). None everywhere a listener or prefetch asks.
+    brief_lane: object = None
     #: True for an episode one of the two editions writes (Trending,
     #: DailyFAM): its writer is `EDITION_WRITER_MODEL` when that is set
     #: (`writer_for`, §269).
@@ -5231,9 +5235,12 @@ class ScriptGenerator:
         # listener waits and `prepare` will finish it.
         if (defer_framing or getattr(notes, "framing_later", False)) and not ahead:
             extra["defer_framing"] = True
+        lane = getattr(notes, "brief_lane", None) if ahead else None
         try:
-            brief = await episode_intelligence.understand(
-                plan.query, plan.minutes, plan.context, notes, **extra)
+            async with (lane.away() if lane is not None
+                        else contextlib.nullcontext()):
+                brief = await episode_intelligence.understand(
+                    plan.query, plan.minutes, plan.context, notes, **extra)
         except BaseException:
             # A listener who left, or a brief that raised: the tie call goes
             # with it, never left running unread.

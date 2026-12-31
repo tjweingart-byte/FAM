@@ -1942,6 +1942,12 @@ def _count(kind: str, path: str) -> None:
     _BY_PATH.setdefault(path, collections.Counter())[kind] += 1
 
 
+def _lane(notes, path: str, timeout):
+    """The edition's half-price lane for this brief (§1038), or None."""
+    return (getattr(notes, "brief_lane", None)
+            if path == "ahead" and not timeout else None)
+
+
 async def _ask(client, part: str, query: str, minutes: int, context: str,
                now: str, covered: tuple, timeout: float, notes,
                path: str = "", reading: str = "", heard: str = "") -> tuple:
@@ -1959,21 +1965,29 @@ async def _ask(client, part: str, query: str, minutes: int, context: str,
     shape = (FORMATS["route"] if part == "understand" and settings.ei_frame_apart
              else FORMATS[part])
     began = time.monotonic()
+    params = {
+        "model": settings.ei_model,
+        "max_tokens": settings.ei_max_tokens,
+        "system": ei_system(),
+        "output_config": {
+            "effort": settings.ei_effort,
+            "format": shape,
+        },
+        "messages": [{"role": "user", "content": content}],
+    }
+    # An edition's brief, bought at half price with the others' (§1038): the
+    # same request. Asked live when asked again, and where a limit is set.
+    lane = _lane(notes, path, timeout)
 
     async def make():
-        response = await client.messages.create(
-            model=settings.ei_model,
-            max_tokens=settings.ei_max_tokens,
-            system=ei_system(),
-            output_config={
-                "effort": settings.ei_effort,
-                "format": shape,
-            },
-            messages=[{"role": "user", "content": content}],
-        )
+        send = lambda: client.messages.create(**params)  # noqa: E731
+        response, batched = (await lane.ask(params, send)
+                             if lane is not None and not tried
+                             else (await send(), False))
         # Counted where it answers, not where it is taken (§607): a hedged
         # call's loser answers too, is billed, and lands in the same notes.
-        metering.fold_call(notes, settings.ei_model, getattr(response, "usage", None))
+        metering.fold_call(notes, settings.ei_model, getattr(response, "usage", None),
+                           batched)
         return response
 
     # A second, identical call when a listener is waiting and the first is
@@ -2014,8 +2028,10 @@ async def _ask(client, part: str, query: str, minutes: int, context: str,
     if tried:
         _RETRIES.setdefault(part, collections.Counter())["answered_after"] += 1
 
-    # From when the call that answered was sent: a pause is not its speed.
-    _note_usage(part, time.monotonic() - sent, getattr(response, "usage", None))
+    # From when the call that answered was sent: a pause is not its speed,
+    # and neither is a batch's wait.
+    _note_usage(part, 0.0 if lane is not None else time.monotonic() - sent,
+                getattr(response, "usage", None))
 
     # `output_config.format` guarantees valid JSON in the first text block -
     # but a refusal stops before any of that, and a refusal parsed as a brief
@@ -2119,6 +2135,9 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
     now = now or listener_clock.now_line()
     path = "ahead" if ahead else "search"
     timeout = brief_ceiling(ahead)
+    # Where its seconds are filed: a batched brief's are the batch's wait, and
+    # would hide how fast the live ones are (§1038).
+    clock = "batched" if _lane(notes, path, timeout) is not None else path
     parts = ("understand", "search") if settings.ei_split else ("whole",)
     framed_apart = len(parts) == 2 and bool(settings.ei_frame_apart)
     started = time.monotonic()
@@ -2169,29 +2188,29 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
 
         first = None
         if stop_on_result and ahead and len(parts) == 2:
-            first = await _timed("understand", path, ask("understand"), notes)
+            first = await _timed("understand", clock, ask("understand"), notes)
             if first[0] == "ok" and result_is_the_answer(
                     first[1].get("intent"), first[1].get("live_domain"),
                     first[1].get("outcome_dependent")):
-                return _stopped(query, first[1], path, started)
+                return _stopped(query, first[1], path, started, clock)
 
         async def told():
             return first
 
         main = asyncio.gather(*(
             told() if part == "understand" and first is not None
-            else _timed(part, path, ask(part), notes) for part in parts))
+            else _timed(part, clock, ask(part), notes) for part in parts))
         if framed_apart:
             # The framing, started with the rest and never holding the
             # search (§603).
-            frame_task = asyncio.ensure_future(_timed("frame", path, _ask(
+            frame_task = asyncio.ensure_future(_timed("frame", clock, _ask(
                 client, "frame", query, minutes, context, now,
                 tuple(covered or ()), timeout, notes, path, reading=reading,
                             heard=heard)))
         outline_task = None
         if len(parts) == 2 and settings.ei_outline:
             outline_task = asyncio.ensure_future(_timed(
-                "outline", path,
+                "outline", clock,
                 _ask(client, "outline", query, minutes, context, now,
                      tuple(covered or ()), timeout, notes, path, reading=reading,
                             heard=heard)))
@@ -2218,7 +2237,7 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
                 frame_task.cancel()
                 raise
             frame_task = _Answered(answer)
-    _SECONDS.setdefault(path, collections.deque(maxlen=SECONDS_KEPT)).append(
+    _SECONDS.setdefault(clock, collections.deque(maxlen=SECONDS_KEPT)).append(
         round(time.monotonic() - started, 3))
     for part, (kind, _data, _why) in zip(parts, answers):
         _PART_OUTCOMES.setdefault(part, collections.Counter())[kind] += 1
@@ -2237,7 +2256,7 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
         if search_kind == "ok":
             words = _search_fields(search, query)
 
-    pipeline_errors.step("brief", path, head_kind, _SECONDS[path][-1])
+    pipeline_errors.step("brief", clock, head_kind, _SECONDS[clock][-1])
     if head_kind != "ok":
         _count(head_kind, path)
         # On /admin's pipeline errors (§269): a degraded brief is the first
@@ -2298,7 +2317,7 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
              brief.intent, brief.structure, brief.recency_days,
              "pending" if brief.outcome_dependent else "n/a",
              brief.why_now or "-", brief.why_now_confidence, brief.retrieval,
-             brief.broader, path, _SECONDS[path][-1])
+             brief.broader, clock, _SECONDS[clock][-1])
     return brief
 
 
@@ -2310,12 +2329,13 @@ def result_is_the_answer(intent, live_domain, said) -> bool:
             or bool(live_domain and live_domain != "weather"))
 
 
-def _stopped(query: str, head: dict, path: str, started: float) -> Brief:
+def _stopped(query: str, head: dict, path: str, started: float,
+             clock: str) -> Brief:
     """The brief of a question that will not be written ahead (§1037)."""
     seconds = round(time.monotonic() - started, 3)
-    _SECONDS.setdefault(path, collections.deque(maxlen=SECONDS_KEPT)).append(seconds)
+    _SECONDS.setdefault(clock, collections.deque(maxlen=SECONDS_KEPT)).append(seconds)
     _PART_OUTCOMES.setdefault("understand", collections.Counter())["ok"] += 1
-    pipeline_errors.step("brief", path, "stopped", seconds)
+    pipeline_errors.step("brief", clock, "stopped", seconds)
     _count("stopped", path)
     log.info("EI %r -> the answer is a result; stopped after the first call "
              "[%s, %.2fs]", query, path, seconds)

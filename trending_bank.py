@@ -909,7 +909,7 @@ def gnews_trending_limit(now: Optional[float] = None) -> int:
 # Writing the episodes
 # --------------------------------------------------------------------------
 async def _start(story, generator, cache, minutes: int, rewrite: bool = False,
-                 origin: str = "trending"):
+                 origin: str = "trending", lane=None):
     """Everything before the writer: `(plan, key, notes)`, or a result dict."""
     import episode_length
     import prefetch
@@ -936,6 +936,7 @@ async def _start(story, generator, cache, minutes: int, rewrite: bool = False,
     notes.edition = True
     # A result is never written here, so it is asked about first (§1037).
     notes.stop_on_result = settings.edition_result_first
+    notes.brief_lane = lane
     plan = await generator.understand(plan, notes)
     # A name that means two things the story did not settle (§426).
     import script_generator
@@ -1095,6 +1096,31 @@ def _batches(generator) -> bool:
                 and hasattr(generator, "stream_prepared"))
 
 
+async def _briefed(stories: list, generator, cache, minutes: int, rewrite: bool,
+                   origin: str, alive) -> dict:
+    """Story id -> what `_start` gave (or raised), the briefs bought at half
+    price together (§1038). Empty where they are asked live, one by one."""
+    import claude_batch
+
+    turn = asyncio.Semaphore(1)
+    lane = claude_batch.brief_lane(generator.client, alive=alive, gate=turn)
+    if lane is None or len(stories) < 2:
+        return {}
+
+    async def one(story):
+        async with turn:
+            return await _start(story, generator, cache, minutes, rewrite, origin,
+                                lane=lane)
+
+    try:
+        got = await asyncio.gather(*(one(story) for story in stories),
+                                   return_exceptions=True)
+    finally:
+        lane.close()
+    log.info("%s: briefs at half price: %s", origin, lane.report())
+    return {story.id: started for story, started in zip(stories, got)}
+
+
 async def write_batched(stories: list, generator, cache, minutes: int,
                         expires_at: float, alive=None,
                         origin: str = "trending", rewrite: bool = False,
@@ -1119,12 +1145,19 @@ async def write_batched(stories: list, generator, cache, minutes: int,
 
     results: dict = {}
     waiting: dict = {}
+    # Their briefs first, all at once and at half price (§1038): everything
+    # else is still done one story at a time.
+    briefed = await _briefed(stories, generator, cache, minutes, rewrite, origin, alive)
     for story in stories:
         if alive is not None:
             alive()
         notes = None
         try:
-            started = await _start(story, generator, cache, minutes, rewrite, origin)
+            started = briefed.get(story.id)
+            if started is None:
+                started = await _start(story, generator, cache, minutes, rewrite, origin)
+            elif isinstance(started, BaseException):
+                raise started
             if isinstance(started, dict):
                 results[story.id] = started
                 continue

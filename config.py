@@ -1449,6 +1449,14 @@ class Settings:
         "EDITION_BATCH_WAIT_SECONDS", 3600.0)
     edition_batch_poll_seconds: float = _env_float(
         "EDITION_BATCH_POLL_SECONDS", 30.0)
+    # The mixes' edition, Trending and "Start here" buy their briefs at half
+    # price too (§1038), the same requests in a batch. The wait is one cap for
+    # the whole edition, cancelling included; past it the rest are asked live.
+    edition_batch_briefs: bool = field(
+        default_factory=lambda: (os.environ.get("EDITION_BATCH_BRIEFS", "").strip()
+                                 or "1") not in ("0", "false", "False"))
+    edition_brief_wait_seconds: float = _env_float(
+        "EDITION_BRIEF_WAIT_SECONDS", 900.0)
     # Prefetch's script warms batched too (§654, the owner: "the writer for
     # episodes written ahead should be batched"): a cycle prepares each warm
     # as before, then sends its writers as one batch at half price, read by

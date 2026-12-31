@@ -61439,3 +61439,37 @@ CI now fails when a call to Claude has no row in Appendix A of `docs/EPISODE_COS
 **Not verified.** The savings are estimates: about $0.03 to 0.07 a day for the editions and $0.13 to
 0.18 for prefetch, of about $1.39. That Start here's seven unwritten questions stop for this reason is
 inferred from their wording. Nothing here has run in production.
+
+## 1038. The editions' briefs at half price (2026-12-31)
+
+**The owner**, told that listeners would hear no difference and that an edition could be later:
+"Build with the limit", the limit being 15 minutes. The length planner and Shakespeare stay.
+
+**Built.** The mixes' edition, Trending and Start here buy their briefs through the Message Batches
+API, as their writers already were (§179, §654). `claude_batch.Lane` gathers the calls: a brief is
+four of them in up to two rounds, made deep inside each episode's preparation, C3P0's through the
+agents' one door with every check first. The requests are byte for byte the ones asked live, held by
+a test. Searches, taps, prefetch and push stories are never batched here.
+
+- **One cap for the edition**, `EDITION_BRIEF_WAIT_SECONDS` (900), cancelling included and shared by
+  both of Trending's rounds. Past it, or when a batch fails, the rest are asked live.
+- **The first call of each kind goes live.** The instructions are read from Claude's prompt cache at a
+  twentieth of what writing them costs, a batch gets cache hits only as best effort, and changing the
+  answer's shape invalidates the cache. Without a warm cache half price saves almost nothing.
+- A brief that is out gives its place in the edition back (`Lane.away`), so all the briefs are in one
+  batch and the searches after them still run six at a time, Trending's one. The dollar ceilings hold
+  `BATCH_BRIEF_RESERVE_USD` for each brief that is out.
+- Timings of batched briefs are filed under "ahead, half price", apart from the live ones.
+
+`EDITION_BATCH_BRIEFS=0` asks every brief live. Set it on `fam-worker` too, where Trending runs.
+
+**What it saves is less than the owner was told**: ~$0.05 a day was half of the brief's price and
+left the cache out. It is at most ~$0.04 a day, and ~$0.01 with no hits.
+
+**Tests.** `tests/test_brief_batch_1038.py`. They caught a missing import that would have failed every
+brief in the app.
+
+**Not verified.** No batch has been sent: there is no key here. How long one takes, and the hit rate,
+are known after the first edition: `daily_edition.current.report.briefs` in `/api/health`
+(`answered`, `read_cached`). `metering` prices a one-hour cache write at the five-minute rate, so a cold
+batch is under-counted on /admin; read the hit rate, not only the dollars.

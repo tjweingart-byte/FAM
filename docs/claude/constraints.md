@@ -1746,7 +1746,15 @@
   `EDITION_BATCH_WAIT_SECONDS` is cancelled and the rest are written live from
   the brief and evidence already paid for (`stream_prepared`), never prepared
   twice. The brief stays a live call (its 8 s timeout decides the research),
-  and nothing a listener is waiting on is ever batched. `metering` records the
+  and nothing a listener is waiting on is ever batched.
+  > **Current (PROBLEMS.md §1038, the owner: "Build with the limit"):** the
+  > mixes' edition, Trending and Start here batch their briefs too
+  > (`EDITION_BATCH_BRIEFS=1`, `claude_batch.Lane`): the same requests, one
+  > cap of 15 minutes for the whole edition, cancelling included, then live.
+  > The first call of each kind goes live to warm the prompt cache, without
+  > which half price saves almost nothing. A search, a tap, a prefetch warm
+  > and a push story ask theirs live.
+  `metering` records the
   discount beside the tokens (`Usage.batch_discount`).
   > **Current:** the editions may also have a writer of their own
   > (PROBLEMS.md §269): `EDITION_WRITER_MODEL` / `EDITION_WRITER_EFFORT`

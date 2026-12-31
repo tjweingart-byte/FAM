@@ -2048,7 +2048,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   }
 
   // ------------------------------------------------- pipeline timing (§270)
-  var STEP_PATHS = { search: "listener waiting", ahead: "ahead", listener: "listener" };
+  var STEP_PATHS = { search: "listener waiting", ahead: "ahead", batched: "ahead, half price", listener: "listener" };
   function drawSteps(r) {
     var steps = (r && r.steps) || [];
     if (!steps.length) {

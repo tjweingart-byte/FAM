@@ -3266,6 +3266,8 @@ def _health_report(request: Request) -> dict:
                                     else "config.py default"),
             "edition_batch": settings.edition_batch,
             "edition_batch_wait_seconds": settings.edition_batch_wait_seconds,
+            "edition_batch_briefs": settings.edition_batch_briefs,
+            "edition_brief_wait_seconds": settings.edition_brief_wait_seconds,
             "edition_batch_source": ("EDITION_BATCH env var"
                                      if os.environ.get("EDITION_BATCH", "").strip()
                                      else "config.py default"),
