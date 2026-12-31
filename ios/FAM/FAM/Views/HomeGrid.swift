@@ -15,7 +15,7 @@ enum HomeShows: CaseIterable {
 
 // MARK: - The shortcut grid
 
-/// **dailyFAM's shortcut grid** (`#homeMixes`, §1043, §1044, §1046): chips
+/// **dailyFAM's shortcut grid** (`#homeMixes`, §1045, §1046, §1048): chips
 /// with today's date at their right, then small tiles two by two. **All** is
 /// the four playlists most played in 30 days (filled from the newest made),
 /// then what your friends are listening to and three categories, four beside
@@ -196,7 +196,7 @@ struct HomeGrid: View {
         .accessibilityLabel("Open playlist \(mix.name)")
     }
 
-    /// **What your friends are listening to** (§1046, `homeFriendsTileHTML`),
+    /// **What your friends are listening to** (§1048, `homeFriendsTileHTML`),
     /// on the gold of a friend's ring in the faces above. With nobody added,
     /// the page it opens says so and finds them.
     private var friends: some View {
@@ -222,7 +222,7 @@ struct HomeGrid: View {
             HomeTile {
                 (CategoryPanel.tones[item.facet] ?? FAMColor.surface2)
                     .overlay {
-                        // None from a server, or a kept answer, before §1044.
+                        // None from a server, or a kept answer, before §1046.
                         if !item.icon.isEmpty {
                             SubjectIcon(name: item.icon, size: 21)
                                 .foregroundStyle(Color(hex: 0xF4EFE4).opacity(0.9))
@@ -422,7 +422,7 @@ struct HomeTileLayout: Layout {
 
 // MARK: - The door to searchFAM
 
-/// **The search bar** (`#homeSearch`, §1045, `search-bar`): searchFAM's bar at
+/// **The search bar** (`#homeSearch`, §1047, `search-bar`): searchFAM's bar at
 /// rest, holding no words. A tap opens searchFAM with the caret in its box;
 /// the mic opens it listening, and is not drawn where speech cannot be read
 /// (`no-dead-controls`).
@@ -469,7 +469,7 @@ struct HomeSearchBar: View {
 // MARK: - Where they lead
 
 extension AppModel {
-    /// **A tile's category, open in Explore** (§1044, `openHomeCategory`; the
+    /// **A tile's category, open in Explore** (§1046, `openHomeCategory`; the
     /// owner: "If they tap on a category here it should direct them to that
     /// page"). « and the swipe from the edge go back to dailyFAM where it
     /// was. "" is Most Played, Explore's own first list. The tab's dot stays:
@@ -490,7 +490,7 @@ extension AppModel {
         tabRequest = .daily
     }
 
-    /// The search bar tapped (§1045, `openHomeSearch`).
+    /// The search bar tapped (§1047, `openHomeSearch`).
     func openHomeSearch() {
         searchArrival = .caret
         tabRequest = .search

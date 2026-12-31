@@ -36,7 +36,7 @@ struct ExplorePicker: View {
     @Binding var state: CategoryState
     @State private var open = false
 
-    /// dailyFAM's tile says the same (§1046).
+    /// dailyFAM's tile says the same (§1048).
     static let friendsLabel = "What your friends are listening to"
 
     private func label(_ id: String) -> String {

@@ -78,7 +78,7 @@ struct SearchView: View {
     /// width, so none of their words is cut (`large-text`).
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// The box's words at rest; dailyFAM's bar says the same (§1045).
+    /// The box's words at rest; dailyFAM's bar says the same (§1047).
     static let placeholder = "FAMiliarize me about\u{2026}"
     /// `DEFAULT_LENGTH_MINUTES`.
     static let defaultMinutes = 1.5
@@ -182,7 +182,7 @@ struct SearchView: View {
         }
     }
 
-    /// Opened by dailyFAM's bar (§1045): the caret in the box and the
+    /// Opened by dailyFAM's bar (§1047): the caret in the box and the
     /// keyboard up. Asked for once this is the page on show, and again if it
     /// did not take: a field still being shown refuses the caret. By its mic:
     /// listening - or the box, with words or a file already in it, when this

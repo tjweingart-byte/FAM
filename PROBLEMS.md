@@ -61594,7 +61594,7 @@ are known after the first edition: `daily_edition.current.report.briefs` in `/ap
 (`answered`, `read_cached`). `metering` prices a one-hour cache write at the five-minute rate, so a cold
 batch is under-counted on /admin; read the hit rate, not only the dollars.
 
-## 1042. DailyFAM's spacing, and smaller faces: the landing page's Phase 1 (2026-12-31)
+## 1044. DailyFAM's spacing, and smaller faces: the landing page's Phase 1 (2026-12-31)
 
 The owner's plan for DailyFAM's first screen (`docs/dailyfam-landing-plan.md`), after comparing it
 with Spotify's home: "We have a lot of wasted space". Phase 0 read the code and changed nothing;
@@ -61639,9 +61639,9 @@ phone, and the page with real pictures and playlists.
 
 Tests: `tests/test_implementations_833.py`, `tools/smoke_preview.py`.
 
-## 1043. DailyFAM's shortcut grid, playlists only: the landing page's Phase 2 (2026-12-31)
+## 1045. DailyFAM's shortcut grid, playlists only: the landing page's Phase 2 (2026-12-31)
 
-The owner: "double check phase one with an outside agent then start phase 2". The check is in §1042.
+The owner: "double check phase one with an outside agent then start phase 2". The check is in §1044.
 Phase 2 of `docs/dailyfam-landing-plan.md`, on the web only: the 2 x 2 of large playlist tiles is now
 a grid of small ones, under chips.
 
@@ -61655,7 +61655,7 @@ a grid of small ones, under chips.
 | None, a guest, waiting, could not load | "Create your first playlist" across both columns; four waiting tiles; the message and retry |
 
 Measured in Chromium at 402 x 874, four playlists, a game and a stock, a two-line heading: the first
-Made for you card starts at **479**, where it was 700 after §1042 and 752 before it. The whole card
+Made for you card starts at **479**, where it was 700 after §1044 and 752 before it. The whole card
 and Trending's heading are now above the tab bar (806). Categories (Phase 3) and the search bar
 (Phase 4) will use most of that room.
 
@@ -61685,9 +61685,9 @@ screen; "See all playlists" on white is 4.02:1, the link colour it always had.
 Tests: `tests/test_december_packet_1026.py`, `tests/test_screen_reorg_998.py`,
 `tests/test_motion_round_three_641.py`, `tools/smoke_preview.py`.
 
-## 1044. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31)
+## 1046. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31)
 
-The owner: "double check phase two with an outside agent then start phase 3". The check is in §1043.
+The owner: "double check phase two with an outside agent then start phase 3". The check is in §1045.
 Phase 3 of `docs/dailyfam-landing-plan.md`, on the web only.
 
 | Part | Now |
@@ -61745,7 +61745,7 @@ main ones only.
 Tests: `tests/test_explore_pages_1000.py`, `tests/test_your_categories_229.py`,
 `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
 
-## 1045. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31)
+## 1047. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31)
 
 The owner: "double check phase three with an outside agent then start phase 4". Phase 4 of
 `docs/dailyfam-landing-plan.md`, on the web only: a bar between the grid and the strip.
@@ -61786,11 +61786,11 @@ Left for the owner: the bar is announced as "Search FAM", as the plan asks, not 
 
 Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
 
-## 1046. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31)
+## 1048. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31)
 
 The owner: "double check phase four with an outside agent then start phase 5"; then, looking at it,
 "That is good, make the heading font smaller and the tiles all shrunk down a little",
-and "add a what your friends are listening to as one of the top 8 things that redirects them to the explore page that has that". The checks are in §1044 and §1045.
+and "add a what your friends are listening to as one of the top 8 things that redirects them to the explore page that has that". The checks are in §1046 and §1047.
 
 **A little smaller, on both.** "The heading" was read as the rails' (Made for you, Trending), and "the
 tiles all" as the grid's and the rails'. This is the one thing in the plan's rule 5 ("Made for you and
@@ -61842,17 +61842,17 @@ put right:
 
 Tests: `tests/test_screen_reorg_998.py`, `tests/test_implementations_833.py`,
 `tests/test_december_packet_1026.py`, `tests/test_build31_ios.py`, `tests/test_build32_ios.py`,
-`tests/test_dailyfam_grid_ios_1046.py`, `tools/smoke_preview.py`, `ios/FAM/Demo/HomeUITests.swift`.
+`tests/test_dailyfam_grid_ios_1048.py`, `tools/smoke_preview.py`, `ios/FAM/Demo/HomeUITests.swift`.
 
-## 1047. The landing page, closed out: the plan's Phase 6 (2026-12-31)
+## 1049. The landing page, closed out: the plan's Phase 6 (2026-12-31)
 
-The owner: "double check phase five with an outside agent then start phase 6". The review is in §1046.
+The owner: "double check phase five with an outside agent then start phase 6". The review is in §1048.
 
 - **No style, script or Swift was left behind.** Every class, id and function the old "Your playlists"
   used is used still or gone; `tools/check_css.py` is clean.
 - **Main merged in**, with the travelling face (§1037) and the gold ring (§1036). Both work with the
   52 faces: the browser checks for each pass on the merged page. These entries were §1036 to §1040 on
-  the branch, and are §1042 to §1046 since Main took those numbers.
+  the branch, and are §1044 to §1048 since Main took those numbers.
 - **What did not move**, set beside the page from before the plan, element by element: Made for you's and
   Trending's stories, their order and Play all; a rail's sizes off DailyFAM; 23 other screens. myFAM
   differs by its « alone.
@@ -61868,4 +61868,4 @@ letters would lose its last word.
 **Left for the owner:** the header's own search circle, which finds friends, above a page with a search
 bar on it. The plan's default is to leave it.
 
-Tests: `tests/test_dailyfam_grid_ios_1046.py`.
+Tests: `tests/test_dailyfam_grid_ios_1048.py`.

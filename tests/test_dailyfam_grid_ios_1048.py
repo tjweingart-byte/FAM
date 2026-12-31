@@ -1,5 +1,5 @@
-"""dailyFAM's landing page on the iPhone, value for value the web's (§1046,
-§1047). Nothing here runs Swift, so each value and call an outside review
+"""dailyFAM's landing page on the iPhone, value for value the web's (§1048,
+§1049). Nothing here runs Swift, so each value and call an outside review
 could change without a test noticing is read from the source."""
 import re
 from pathlib import Path

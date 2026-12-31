@@ -16153,7 +16153,7 @@ def _category_known(node: str) -> bool:
 
 
 def _category_icon(node: str) -> str:
-    """The drawing a category wears on dailyFAM's grid (§1044): its own, else
+    """The drawing a category wears on dailyFAM's grid (§1046): its own, else
     its nearest heading's, as the picker chooses one (`subject_icons`)."""
     import subject_icons
     try:
@@ -16656,7 +16656,7 @@ async def list_categories(request: Request) -> dict:
     every node with its path, for the picker's search ("NFL" is three levels
     down). `mine` is what this listener follows, each with how many episodes
     were made in it today. Both name the drawing (`icon`) their tile wears on
-    dailyFAM (§1044). Following is kept for an account (`saved`), like
+    dailyFAM (§1046). Following is kept for an account (`saved`), like
     a mix; anybody may browse."""
     _read_limit(request)
     listener = getattr(request.state, "listener", None)

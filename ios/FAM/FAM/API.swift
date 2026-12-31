@@ -3484,7 +3484,7 @@ struct CategoriesPage: Decodable {
 struct CategoryFacet: Decodable, Identifiable, Hashable {
     let id: String
     let label: String
-    /// Its drawing's name (`SubjectIcons`, §1044); nil from an older server.
+    /// Its drawing's name (`SubjectIcons`, §1046); nil from an older server.
     let icon: String?
 }
 
@@ -3492,7 +3492,7 @@ struct CategoryNode: Decodable, Identifiable, Hashable {
     let id: String
     let label: String
     let facet: String?
-    /// Its drawing's name, on a followed one only (§1044).
+    /// Its drawing's name, on a followed one only (§1046).
     let icon: String?
 }
 

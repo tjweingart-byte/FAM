@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dailyFAM on an iPhone simulator, photographed (§1046,
+"""dailyFAM on an iPhone simulator, photographed (§1048,
 docs/dailyfam-landing-plan.md phase 5): the app as it ships against a
 zero-spend server on this machine holding one listener with four playlists,
 followed categories and friends. `HomeUITests.swift` does the tapping.

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// DailyFAM (`screen-myfam` in code, `names-swapped`), ported from the web's
 /// screen top to bottom: the centred wordmark; the friends' stories row;
-/// the shortcut grid and the search bar (`HomeGrid`, §1043-§1046); then Made for you and Trending, the followed
+/// the shortcut grid and the search bar (`HomeGrid`, §1045-§1048); then Made for you and Trending, the followed
 /// topics' rows with them, in the server's order, each headed as the web heads it, its cards carrying the web's save
 /// bookmark, ⋯ menu, ready badge, friends pill, live line and hook -
 /// eight a rail, scrolled sideways, with nothing behind them (§803).
@@ -376,7 +376,7 @@ struct RailRow: View {
             .lineSpacing(17 * 0.05)
             .fixedSize(horizontal: false, vertical: true)
             // 20 above a heading, whatever it follows; 10 to its cards
-            // (§1042, `#screen-myfam .feed-title`).
+            // (§1044, `#screen-myfam .feed-title`).
             .padding(.top, 20)
             .padding(.bottom, 10)
             .accessibilityAddTraits(.isHeader)
@@ -413,7 +413,7 @@ struct RailRow: View {
             // New tiles arrive one after another (§292); tiles
             // already drawn on this phone do not arrive again.
             ForEach(Array(rail.topics.enumerated()), id: \.element.id) { i, tile in
-                // 160 wide (§1046, the owner: "the tiles all shrunk down a
+                // 160 wide (§1048, the owner: "the tiles all shrunk down a
                 // little"; 176 since §831); every card as tall as the
                 // rail's tallest (§899).
                 TileCard(tile: tile, railKey: rail.key, faces: model.friendFaces, width: 160)

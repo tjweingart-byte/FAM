@@ -1,6 +1,6 @@
 name: iOS dailyFAM
 
-# dailyFAM on an iPhone simulator, photographed and driven (§1046): the
+# dailyFAM on an iPhone simulator, photographed and driven (§1048): the
 # grid, its chips, a category into Explore and back, the search bar and its
 # mic. The app as it ships, against a zero-spend server on the same machine.
 # It runs when its own files change, or by hand; the Swift is compiled on

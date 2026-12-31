@@ -1,5 +1,5 @@
 # dailyFAM photographed on a simulator against a server on the same machine
-# (`Demo/film_home.py`, §1046), as `loop.yml` films the invitation: the app
+# (`Demo/film_home.py`, §1048), as `loop.yml` films the invitation: the app
 # as it ships, taking a plain http address only in the workflow's own
 # checkout (`.github/workflows/ios-home.yml`). Never uploaded.
 include: project.yml

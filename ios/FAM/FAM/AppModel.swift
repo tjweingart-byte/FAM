@@ -86,11 +86,11 @@ final class AppModel: ObservableObject {
     /// The playlist open was opened from dailyFAM's tiles, so Back goes
     /// there (§1001).
     var mixFromDaily = false
-    /// Explore was opened by a category on dailyFAM (§1044): « in myFAM's
+    /// Explore was opened by a category on dailyFAM (§1046): « in myFAM's
     /// header, and the swipe from the edge, go back there. Off as soon as
     /// another tab shows, or myFAM's own is pressed.
     @Published var exploreFromDaily = false
-    /// searchFAM was opened by dailyFAM's bar (§1045), or by the mic on it:
+    /// searchFAM was opened by dailyFAM's bar (§1047), or by the mic on it:
     /// what it does as it shows (`SearchView.takeAsked`).
     var searchArrival: SearchArrival?
     enum SearchArrival { case caret, voice }
