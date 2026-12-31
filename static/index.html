@@ -12759,7 +12759,7 @@
     // again with the chosen reading.
     if(err && err.readings && err.readings.length > 1 && lastGenerate
        && TOPICS[lastGenerate.key]){
-      askReading(lastGenerate.key, lastGenerate.albumContext, err.readings);
+      askReading(lastGenerate.key, lastGenerate.albumContext, err.readings, err.chosen);
       return;
     }
     // The server holds this client to the listener's answer (consent.py): a
@@ -12799,7 +12799,7 @@
   // here. Choosing one plays the same episode with `reading`; Cancel leaves
   // it unplayed.
   var readingThen = null;
-  function askReading(key, albumContext, readings){
+  function askReading(key, albumContext, readings, chosen){
     var t = TOPICS[key];
     if(stack[stack.length - 1] === "player" && stack.length > 1) goBack();
     readingThen = function(choice){
@@ -12814,6 +12814,9 @@
       if(playSurface(t) === "search") pendingFromSearch = true;
       generate(key, albumContext);
     };
+    // Exactly one of them is a team they follow: that one, unasked (§1032).
+    // The question then says whose, so the choice is never hidden.
+    if(chosen){ answerReading(chosen); return; }
     var asked = t.prompt || t.title || "";
     document.getElementById("readingQuestion").textContent = asked ? "You asked \u201c" + asked + "\u201d" : "";
     var box = document.getElementById("readingChoices");
@@ -37296,6 +37299,8 @@
       leaveEdit(m.length > 0 || pushAsk === "granted");
     }
     function leaveEdit(saved){
+      var asked = unclearTopics().map(function(u){ return u.topic; });
+      if(asked.length){ PREF_CHOICES.topics_unclear = []; savePreferences({ teams_asked: asked }); }
       $("obTray").hidden = true;
       at = -1;
       flow = "fresh";
@@ -37797,10 +37802,29 @@
     function sec(title, link){
       return '<div class="ob-sec"><span>' + escapeHtml(title) + '</span>' + (link || "") + '</div>';
     }
+    // A follow that is a name several teams have ("Giants"), asked about
+    // once and here only, in Settings' Topics you follow (§1032): each team
+    // with its league. Picking one takes the bare name's place; leaving it
+    // keeps following the words as before.
+    function unclearTopics(){
+      return flow === "edit" && PREF_CHOICES && PREF_CHOICES.saved ? (PREF_CHOICES.topics_unclear || []) : [];
+    }
+    function unclearHTML(){
+      return unclearTopics().map(function(u){
+        return sec("Which " + u.topic + " do you follow?")
+          + u.teams.map(function(t){ return rowHTML(t.name, t.league, "sports"); }).join("");
+      }).join("");
+    }
+    function settleUnclear(label){
+      var want = String(label).toLowerCase();
+      unclearTopics().forEach(function(u){
+        if(picked(u.topic) && u.teams.some(function(t){ return t.name.toLowerCase() === want; })) unpick(u.topic);
+      });
+    }
     function listHTML(){
       if(searchTerm) return searchHTML();
       if(tab !== "foryou") return worldHTML(tab);
-      var out = "";
+      var out = unclearHTML();
       if(flow === "invite" && invite && invite.topics.length){
         out += sec("From " + invite.first, '<button type="button" onclick="Onboarding.keepAll()">Keep all</button>')
           + invite.topics.map(function(t){ var p = placeOf(t); return rowHTML(t, p.kicker || "Topic", p.world, "invite"); }).join("");
@@ -38221,7 +38245,7 @@
     }
     function toggle(row){
       var label = row.dataset.label, on = !picked(label);
-      if(on) pick(label, row.dataset.kicker, row.dataset.world, row.querySelector(".ob-ico"));
+      if(on){ settleUnclear(label); pick(label, row.dataset.kicker, row.dataset.world, row.querySelector(".ob-ico")); }
       else unpick(label);
       // The same subject wherever it is drawn on the page.
       document.querySelectorAll('#obList .ob-row').forEach(function(r){

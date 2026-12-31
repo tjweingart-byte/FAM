@@ -5441,15 +5441,25 @@ def game_queries(card: dict, league: str = "") -> tuple:
 
 
 def _side_followed(label: str, own: set, league: str = "",
-                   schools: frozenset = frozenset()) -> bool:
+                   schools: frozenset = frozenset(),
+                   ids: frozenset = frozenset()) -> bool:
     """Whether a fixture's side is one of the listener's teams (§739): its
     whole name, as `followed_teams` keeps it; a club by any of its names
     (`followable_teams.same_team`); a college side whose school they chose
-    by name ("Gonzaga", §746)."""
+    by name ("Gonzaga", §746).
+
+    `ids` (§1032), the `team_id`s they follow, decides first: somebody who
+    follows Alabama football is not shown Alabama's basketball."""
     import followable_teams as ft
 
     if not label:
         return False
+    if ids:
+        import team_follows
+
+        said = team_follows.side(label, league, ids)
+        if said is not None:
+            return said
     if ft.key_of(label) in own or _name_key(label) in own:
         return True
     if league in ft.SOCCER and any(ft.same_team(label, o, league) for o in own):
@@ -5487,6 +5497,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     (`balldontlie_scores.WEEK`) after its day cards. A game to come carries
     `card["starts_at"]` (epoch seconds), so a client can say its day."""
     import followable_teams as ft
+    import team_follows
 
     now = time.time() if now is None else now
     own = {ft.key_of(n) for n in followed_teams(interests)}
@@ -5494,6 +5505,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     # said what its teams are called (§746): "Gonzaga".
     schools = frozenset(ft.key_of(s.name) for s in chosen_subjects(interests)
                         if ft.key_of(s.name) not in own)
+    ids = team_follows.ids(interests)
     # A followed league (§769): every game on its card is theirs. College
     # leagues by their major games only (`_league_game`).
     leagues = frozenset(followed_leagues(interests))
@@ -5535,8 +5547,8 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                     home = balldontlie_scores.team_said(home_t)
                     away = balldontlie_scores.team_said(away_t)
                     if not (key in every
-                            or _side_followed(home, own, key, schools)
-                            or _side_followed(away, own, key, schools)
+                            or _side_followed(home, own, key, schools, ids)
+                            or _side_followed(away, own, key, schools, ids)
                             or (key in leagues
                                 and _league_game(key, home, away))):
                         continue
@@ -5561,6 +5573,9 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                 card = balldontlie_scores.score_card(line, f"{home} vs {away}")
                 if not card:
                     continue
+                # Which teams they are, for whoever reads the card (§1032).
+                card.update(home_id=team_follows.side_id(home, key),
+                            away_id=team_follows.side_id(away, key))
                 if card["state"] == "live" and now - read_at > SCORE_CARD_MAX_AGE:
                     card.update(home_score=None, away_score=None, detail="", clock="")
                 if card["state"] == "scheduled" and at is not None:
@@ -5990,15 +6005,18 @@ def _finals_last(sports: list, interests: Iterable[str], own_teams: set) -> list
     final goes to the back like anybody's. Their own teams' finals keep
     their place up front, after what is live."""
     import followable_teams as ft
+    import team_follows
 
     schools = frozenset(ft.key_of(s.name) for s in chosen_subjects(interests)
                         if ft.key_of(s.name) not in own_teams)
+
+    ids = team_follows.ids(interests)
 
     def theirs(d: dict) -> bool:
         card = d.get("card") or {}
         league = LEAGUE_KEYS.get(d.get("league") or "", "")
         return any(_side_followed(str(card.get(s) or "").strip(), own_teams,
-                                  league, schools) for s in ("home", "away"))
+                                  league, schools, ids) for s in ("home", "away"))
 
     late = [d for d in sports
             if (d.get("card") or {}).get("state") == "final" and not theirs(d)]
@@ -6047,6 +6065,9 @@ def next_games(games: list, now: float) -> list:
 def _rails_out(sports: list, teams: set, own_teams: set, interests: Iterable[str],
                now: float, held: list, quotes: Optional[dict]) -> dict:
     """`score_rails`' second half: each game's stars, then the Markets rail."""
+    import team_follows
+
+    ids = team_follows.ids(interests)
     for d in sports:
         names = _followable_teams(d.get("card") or {}, teams)
         d["follow"] = names
@@ -6056,7 +6077,7 @@ def _rails_out(sports: list, teams: set, own_teams: set, interests: Iterable[str
         card = d.get("card") or {}
         sides = [str(card.get(s) or "").strip() for s in ("away", "home")]
         d["following"] = [n for n in sides
-                          if _side_followed(n, own_teams, league_key)]
+                          if _side_followed(n, own_teams, league_key, ids=ids)]
 
     # Markets: theirs, the biggest move first.
     own = followed_quotes(interests, now, held)

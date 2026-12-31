@@ -1602,9 +1602,12 @@ class ReadingNeeded(Exception):
     wrong thing. `/api/audio` answers it with the readings; an edition or a
     prefetch leaves the episode unwritten until somebody taps it."""
 
-    def __init__(self, readings, likeliest: str = ""):
+    def __init__(self, readings, likeliest: str = "", teams=()):
         self.readings = tuple(readings)
         self.likeliest = likeliest
+        #: The request's teams where the name is a team's (§1032), so the app
+        #: can put the ones this listener follows first.
+        self.teams = tuple(teams or ())
         super().__init__("Which one do you mean? " + " or ".join(self.readings))
 
 
@@ -1787,6 +1790,29 @@ def _settle_reading(plan: "EpisodePlan", notes) -> "EpisodePlan":
     brief.reading = likeliest
     notes.reading_assumed = likeliest
     return dataclasses.replace(plan, brief=brief)
+
+
+def _ask_which_team(plan: "EpisodePlan", notes) -> None:
+    """Stop to ask when a typed question names a team that nothing in it
+    settles ("Bears win", §1032): the same `ReadingNeeded` as any other name
+    that means two things, found in code. Only for a client that can ask and
+    a question somebody typed; everything else is searched as it was said and
+    settled by its articles (§1028)."""
+    if not plan.ask_team or plan.reading or notes is None:
+        return
+    import team_follows
+    import team_identity
+
+    found = getattr(notes, "teams", None) or ()
+    readings = team_follows.readings(plan.query, found)
+    if not readings:
+        return
+    team_identity.SINCE_BOOT["asked"] += 1
+    key = getattr(notes, "caption_key", "")
+    if key:
+        live_captions.publish_readings(key, readings, "")
+    log.info("teams: which one is asked for %r: %s", plan.query, " / ".join(readings))
+    raise ReadingNeeded(readings, teams=found)
 
 
 def _mark(notes: "ScriptNotes | None", name: str) -> None:
@@ -2120,6 +2146,10 @@ class EpisodePlan:
     #: searched (`ReadingNeeded`). An older client never sends it and gets
     #: the likeliest reading instead ([old-clients]). Never in the key.
     ask_reading: bool = False
+    #: And the question is one somebody typed - a search or a Go Deeper -
+    #: so a team name it leaves open is asked about too (§1032). A tile's
+    #: words are FAM's own and are never put back to the listener.
+    ask_team: bool = False
     #: Content-driven length (rule:content-driven-length): "" or "legacy" -
     #: the plan is exactly what it was - for searchFAM, Go Deeper and every
     #: caller that does not set it; "content_driven" for a browse episode
@@ -5318,6 +5348,7 @@ class ScriptGenerator:
             plan = _settle_reading(plan, notes)
             # Which teams the request means (§1028): in code, no wait.
             team_resolver.at_request(plan, notes)
+            _ask_which_team(plan, notes)
             # And the brief says those teams, by names only they have, before
             # anything is searched or asked for from it (§1029).
             plan = team_identity.in_brief(plan, notes)

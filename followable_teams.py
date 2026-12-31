@@ -128,7 +128,7 @@ EVERYDAY = frozenset({
 })
 #: Schools whose name alone is an everyday subject: "Army", "Liberty" and
 #: "Temple" followed alone mean the army, liberty, a temple - never the team.
-_EVERYDAY_SCHOOLS = frozenset({"army", "navy", "american", "liberty", "rice",
+_EVERYDAY_SCHOOLS = frozenset({"drake", "washington state", "army", "navy", "american", "liberty", "rice",
                                "temple", "southern", "pacific", "queens",
                                "charleston", "howard", "ohio"})
 #: Places a school is named for that are also a state or a city people
@@ -493,8 +493,34 @@ def dress_follow_tree(tree: dict) -> dict:
                 if key in COLLEGE:
                     more = _with_conferences(more, under, key)
             subs.append({**sub, "more": more})
-        worlds.append({**world, "subtopics": subs})
+        worlds.append({**world, "subtopics": _one_name_each(subs)})
     return {**tree, "worlds": worlds}
+
+
+def _one_name_each(subs: list) -> list:
+    """A team listed once (§1032): a subject the tree grew under another of
+    its names ("Cal Golden Bears") is left out where its own is listed
+    ("California Golden Bears"), so the tree and the registry are not two
+    lists of teams. Followed as it was typed, it is still that team."""
+    try:
+        import team_registry
+        import team_resolver
+
+        reg = team_registry.current()
+        listed = {key_of(m.get("label", "")) for sub in subs for m in sub["more"]}
+
+        def twice(entry: dict) -> bool:
+            said = team_registry.norm(entry.get("label", ""))
+            held = reg.candidates(said)
+            return (len(reg.clubs(held)) == 1
+                    and key_of(reg.teams[held[0]].display_name) in listed
+                    and key_of(reg.teams[held[0]].display_name) != key_of(said)
+                    and team_resolver._full_name(reg.teams[held[0]], said))  # noqa: SLF001
+
+        return [{**sub, "more": [m for m in sub["more"] if not twice(m)]} for sub in subs]
+    except Exception:  # noqa: BLE001 - a list is never worth a page
+        log.exception("could not check the picker's teams against the registry")
+        return subs
 
 
 def _with_conferences(more: list, under: str, league: str) -> list:

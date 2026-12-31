@@ -786,7 +786,16 @@ open name its material never settles is rewritten once ahead of the tap, and
 still wrong is not kept, a tap's included. A composed tile is held to the
 teams its own headlines name before it is shown. **An
 open name is searched as the listener said it**: searching for the famous
-team would find it, and its headlines would then settle the name.
+team would find it, and its headlines would then settle the name. **A typed
+question is asked about first** (§1032, `team_follows.py`, the owner 12.31.26:
+"then move to phase 5"): "Which one do you mean?", in code, only where two
+teams FAM offers anybody have the name ("Lakers" is Mercyhurst's too and is
+not asked). Exactly one of them followed is taken unasked, through the
+episode's `reading` - never silently in the shared script. **A follow is
+stored as its words and read as a `team_id`** (`team_follows.ids`), never kept
+twice; the scores row goes by the id. A follow that is only a shared nickname
+keeps working and is asked about once, in Settings' Topics you follow and
+nowhere else (§886: no follow popups).
 
 <!-- rule:taste-tree -->
 > **Current (PROBLEMS.md §1024, the owner 12.31.26, over "Cal QB Plans Transfer Portal Entry" wearing the Chicago Bears: "Yes, build Phase 0.5"):** **a nickname several teams share is never another name for one of them either, whoever loaded it.** §895 exempted the owner's reviewed tree, which held 66 ("bears" for `chicago bears`); that exemption is gone for aliases. They stay on disk, are not read (`CategoryStore.unread_aliases`), and setting one is refused with the reason. **A school's side is read before anything inside its name** (`college_conferences.school_spans`): "California Golden Bears" is neither the Chicago Bears nor the state - it is the school's own node, else `college sports`. The same two rules hold in the vocabulary, the clash table and the scoreboard's `teams_named`. In a sports question a nickname alone that a college shares is a tie (sports), unless its league is named or the mix's subject is that league. "Quarterback" decides nothing between the NFL and a college. The owner's reviewed *nodes* are still exempt.

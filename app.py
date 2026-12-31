@@ -57,6 +57,7 @@ import content_filter
 import embeddings
 import learned_rank
 import taste_vectors
+import team_follows
 from demo_script import DemoGenerator
 import credentials
 import client_versions
@@ -13474,6 +13475,8 @@ class PreferenceRequest(BaseModel):
     #: `preferences.clean_topics`, because an oversized body should be refused
     #: before a database round trip rather than after one.
     topics: Optional[list[str]] = Field(None, max_length=prefs_mod.MAX_TOPICS)
+    #: The unclear follows this listener has been asked about (§1032).
+    teams_asked: Optional[list[str]] = Field(None, max_length=prefs_mod.MAX_TOPICS)
     #: Which interests to draw on their profile, at most four. An empty list
     #: is a real answer and means "choose for me" - see
     #: `preferences.clean_profile_interests` - so this is `None` when the
@@ -13823,6 +13826,12 @@ def read_preferences(request: Request):
              "typed": topic not in topics_mod.CATALOGUE_BY_ID}
             for topic in stored.topics
         ],
+        # Follows that are a nickname several teams have ("Giants"), each
+        # with the teams it may be, until it has been asked about (§1032).
+        "topics_unclear": (team_follows.unclear(stored.topics, stored.teams_asked)
+                           if authed else []),
+        # Which of them are teams, by `team_id`.
+        "topics_teams": team_follows.by_topic(stored.topics) if authed else [],
         "account": authed,
         "saved": authed,
         "account_required": ACCOUNT_REQUIRED,
@@ -13847,7 +13856,8 @@ async def write_preferences(req: PreferenceRequest, request: Request):
                            searches_public=req.searches_public,
                            private_search=req.private_search,
                            tour_done=req.tour_done,
-                           private_mode=req.private_mode)
+                           private_mode=req.private_mode,
+                           teams_asked=req.teams_asked)
     except prefs_mod.PreferenceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     # Saved topics are also *picks*, and the log is what the ranker reads.
@@ -14066,7 +14076,9 @@ async def follow_topic(req: FollowRequest, request: Request) -> dict:
                                            req.symbol.upper(), req.topic, 1, time.time())
         except Exception:  # noqa: BLE001 - the follow stands; the watcher finds it
             log.exception("could not keep %s's listing", req.symbol)
-    return {"topics": list(prefs.topics), "following": bool(added) or
+    return {"topics": list(prefs.topics),
+            "team_ids": sorted(team_follows.ids((req.topic,))),
+            "following": bool(added) or
             req.topic.strip().lower() in {t.lower() for t in prefs.topics}}
 
 
@@ -14443,8 +14455,22 @@ async def teams_search(
             "conferences": list(college_conferences.ORDER.get(key, ())) if college else [],
             "top25": _ranked_teams(key, followed | folded) if college else []})
     rows = [r for r in rows if r.pop("shown")]
-    rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))
-    return {"teams": rows[:LIVE_SEARCH_ROWS] if words else rows,
+    if words:
+        # Twelve rows are drawn, and "Eagles" is more teams than that: the
+        # professional sides, then the major conferences, then the rest, so
+        # Philadelphia is never the one cut off (§1032).
+        import power_conferences
+
+        rows.sort(key=lambda r: (
+            bool(set(r["groups"]) & set(_COLLEGE_CHIPS)) + (
+                bool(set(r["groups"]) & set(_COLLEGE_CHIPS))
+                and not power_conferences.conference_of(r["name"])), r["name"]))
+        rows = rows[:LIVE_SEARCH_ROWS]
+    else:
+        rows.sort(key=lambda r: (not r["following"], r["name"]))
+    for row in rows:
+        row["team_ids"] = sorted(team_follows.ids((row["name"],)))
+    return {"teams": rows,
             "leagues": leagues,
             "signed_in": _has_account(request)}
 
@@ -19723,7 +19749,9 @@ async def audio(
     plan = _validated_plan(q, minutes, context, search, cached_only,
                            _attachments_for(user, attach), reading=reading)
     if ask_reading:
-        plan = dataclasses.replace(plan, ask_reading=True)
+        plan = dataclasses.replace(
+            plan, ask_reading=True,
+            ask_team=(where not in BROWSE_SURFACES and not topic_id and not plan.attachments))
     # A Go Deeper is written knowing what the episode it follows said, so
     # it goes past it rather than rewording it. Never for a replay.
     if plan.context and not (cached_only or episode):
@@ -19946,9 +19974,14 @@ async def audio(
                       surface=_surface(cached_only, topic_id, context),
                       minutes=plan.minutes, audio_seconds=0.0, cache_hit=False)
         _refund(reserved, user)
+        # A team they follow answers it (§1032): first on the card, and
+        # `chosen` when it is the only one, which a client that reads it
+        # takes without asking.
+        readings, chosen = team_follows.with_followed(
+            exc.readings, plan.query, exc.teams, _interests_for(request, ""))
         return JSONResponse(status_code=300, content={
-            "detail": str(exc), "readings": list(exc.readings),
-            "likeliest": exc.likeliest})
+            "detail": str(exc), "readings": list(readings),
+            "likeliest": exc.likeliest, "chosen": chosen})
     except NotCached as exc:
         # Expected, not a fault: the entry expired between listing and tapping.
         # The interface drops the card and moves on.

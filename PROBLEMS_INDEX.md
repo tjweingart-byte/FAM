@@ -1021,3 +1021,4 @@ and `limit` = Lines.
 | 61009 | 57 | 1028. Which team a name means is decided once, on evidence (2026-12-31) |
 | 61066 | 57 | 1029. Every stage says the team the request means (2026-12-31) |
 | 61123 | 50 | 1030. A script about the wrong team is not kept (2026-12-31) |
+| 61173 | 47 | 1032. Following a team, and which one a search means (2026-12-31) |

@@ -444,6 +444,9 @@ class Preferences:
     #: they vibe still reaches the people who follow them, because a vibe is
     #: the act of showing somebody an episode. Off unless they turn it on.
     private_mode: bool = False
+    #: Follows that are a shared nickname and were asked about (§1032):
+    #: each is asked once, whatever the answer.
+    teams_asked: tuple[str, ...] = ()
 
     @property
     def public_interests(self) -> tuple[str, ...]:
@@ -561,6 +564,12 @@ class PreferenceStore:
                              " tour_done INTEGER NOT NULL DEFAULT 0")
             except sqlite3.OperationalError:
                 pass  # already there
+            # §1032: nothing asked yet, for every older row.
+            try:
+                conn.execute("ALTER TABLE preferences ADD COLUMN"
+                             " teams_asked TEXT NOT NULL DEFAULT ''")
+            except sqlite3.OperationalError:
+                pass  # already there
             # §638: off for every older row - nobody is made private for them.
             try:
                 conn.execute("ALTER TABLE preferences ADD COLUMN"
@@ -619,7 +628,7 @@ class PreferenceStore:
                 "SELECT interests, language, weekly_recap, recap_week,"
                 " intro_done, hidden_interests, topics, profile_interests,"
                 " city, region, country, searches_public, categories,"
-                " private_search, tour_done, private_mode"
+                " private_search, tour_done, private_mode, teams_asked"
                 " FROM preferences WHERE user_id = ?",
                 (user_id,),
             ).fetchone()
@@ -646,6 +655,7 @@ class PreferenceStore:
             private_search=bool(row[13]),
             tour_done=bool(row[14]),
             private_mode=bool(row[15]),
+            teams_asked=tuple(t for t in (row[16] or "").split("\n") if t),
         )
 
     def all_categories(self, limit: int = 50000) -> dict:
@@ -736,6 +746,7 @@ class PreferenceStore:
         private_search: Optional[bool] = None,
         tour_done: Optional[bool] = None,
         private_mode: Optional[bool] = None,
+        teams_asked: Optional[Iterable[str]] = None,
         at: float = 0.0,
     ) -> Preferences:
         """Write only the fields given. Raises PreferenceError on a bad value.
@@ -786,14 +797,18 @@ class PreferenceStore:
                        else current.tour_done),
             private_mode=(bool(private_mode) if private_mode is not None
                           else current.private_mode),
+            # Added to, never replaced: what was asked stays asked.
+            teams_asked=(clean_topics((*current.teams_asked, *teams_asked))
+                         if teams_asked is not None else current.teams_asked),
         )
         self._conn().execute(
             """INSERT INTO preferences
                    (user_id, interests, language, weekly_recap, recap_week,
                     intro_done, updated, hidden_interests, topics,
                     profile_interests, city, region, country, searches_public,
-                    categories, private_search, tour_done, private_mode)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    categories, private_search, tour_done, private_mode,
+                    teams_asked)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(user_id) DO UPDATE SET
                    interests        = excluded.interests,
                    hidden_interests = excluded.hidden_interests,
@@ -811,6 +826,7 @@ class PreferenceStore:
                    private_search = excluded.private_search,
                    tour_done    = excluded.tour_done,
                    private_mode = excluded.private_mode,
+                   teams_asked  = excluded.teams_asked,
                    updated      = excluded.updated""",
             (user_id, ",".join(merged.interests), merged.language,
              int(merged.weekly_recap), merged.recap_week, int(merged.intro_done),
@@ -820,7 +836,8 @@ class PreferenceStore:
              merged.location.city, merged.location.region,
              merged.location.country, int(merged.searches_public),
              "\n".join(merged.categories), int(merged.private_search),
-             int(merged.tour_done), int(merged.private_mode)),
+             int(merged.tour_done), int(merged.private_mode),
+             "\n".join(merged.teams_asked)),
         )
         return merged
 
