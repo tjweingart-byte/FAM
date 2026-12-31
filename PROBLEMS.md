@@ -61821,6 +61821,45 @@ friends' list and the edge swipe back, the bar (the keyboard comes up) and the m
 **Not verified:** a real phone; real speech; real lists behind the tiles; the strip on the simulator,
 whose server has no scores or prices.
 
+**Reviewed by a second agent**, which found the sizes, order, words and states the web's, and these, all
+put right:
+- **A main category followed in Explore kept its plain tile** until the whole list had been read again:
+  the server's `all` does not hold the main ones, and they are what Explore's list offers.
+- « stayed after a playlist link, or the card for a playlist just made, had moved on to Playlists.
+- The tab's dot stayed on after a playlist opened from Explore closed onto the playlists.
+- Categories that failed on a first launch were not asked for again with the page.
+- The swipe back from the edge worked over what scrolls, not beside the wordmark. A two-line heading was
+  5 pt too tall.
+- **The tests did not guard the port**: eleven deliberate breaks passed all 147 it ran. A new file now
+  catches the twelve tried here. The simulator's walk could not tell one Explore list from another; it
+  now reads which one opened, and follows a category.
+
 Tests: `tests/test_screen_reorg_998.py`, `tests/test_implementations_833.py`,
 `tests/test_december_packet_1026.py`, `tests/test_build31_ios.py`, `tests/test_build32_ios.py`,
-`tools/smoke_preview.py`, `ios/FAM/Demo/HomeUITests.swift`.
+`tests/test_dailyfam_grid_ios_1046.py`, `tools/smoke_preview.py`, `ios/FAM/Demo/HomeUITests.swift`.
+
+## 1047. The landing page, closed out: the plan's Phase 6 (2026-12-31)
+
+The owner: "double check phase five with an outside agent then start phase 6". The review is in §1046.
+
+- **No style, script or Swift was left behind.** Every class, id and function the old "Your playlists"
+  used is used still or gone; `tools/check_css.py` is clean.
+- **Main merged in**, with the travelling face (§1037) and the gold ring (§1036). Both work with the
+  52 faces: the browser checks for each pass on the merged page. These entries were §1036 to §1040 on
+  the branch, and are §1042 to §1046 since Main took those numbers.
+- **What did not move**, set beside the page from before the plan, element by element: Made for you's and
+  Trending's stories, their order and Play all; a rail's sizes off DailyFAM; 23 other screens. myFAM
+  differs by its « alone.
+- **The plan's list of 18 checks** was walked. The browser checks hold 1 to 12, 16 and 17; 13 and 14 are
+  the comparison above; 15 was read at 1.7 times the text on the web, and on the simulator's large size.
+  Offline was driven too: the kept playlists and the main categories stand under the offline line, a
+  category opened there says it could not load, and « comes back.
+
+**Not verified:** a real phone, real speech, a real evening's data. A card's title has 16 fewer points
+across than its 38-letter cap was measured for (§899); about 80 real titles fit, and one made of wide
+letters would lose its last word.
+
+**Left for the owner:** the header's own search circle, which finds friends, above a page with a search
+bar on it. The plan's default is to leave it.
+
+Tests: `tests/test_dailyfam_grid_ios_1046.py`.

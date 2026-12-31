@@ -1682,7 +1682,9 @@ final class AppModel: ObservableObject {
 
     private func refreshHomePlaylists() async {
         guard feedDrawn, !isOffline else { return }
-        _ = await mixes.warmPlaylists()
+        // The grid's categories too (`loadMyFamFeed`): one that failed comes back.
+        async let cats: Bool = mixes.warmCategories()
+        _ = await (mixes.warmPlaylists(), cats)
     }
 
     /// The rails dailyFAM draws (§998, `HOME_RAILS`): Made for you and
@@ -2832,6 +2834,7 @@ extension AppModel {
         tabRequest = .myfam
         mixes.playfamTab = .mixes
         mixFromDaily = false
+        exploreFromDaily = false
         mixPath = [.publicMix(id)]
         showPlayer = false
     }

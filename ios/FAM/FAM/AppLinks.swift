@@ -213,6 +213,7 @@ extension AppModel {
             let found = try await api.publicMix(id)
             if found.mine {
                 tabRequest = .myfam
+                exploreFromDaily = false
                 await mixes.load()
                 if mixes.mix(found.id) != nil { openMix(found.id) }
             } else {
@@ -229,6 +230,7 @@ extension AppModel {
         do {
             let mix = try await api.joinMix(token: token)
             mixes.keep(mix)
+            exploreFromDaily = false
             openMix(mix.id)
             if mix.role == "member" { nowPlaying.say("You\u{2019}re in \u{2014} add the topics you want to hear") }
         } catch {

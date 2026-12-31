@@ -372,7 +372,8 @@ struct RailRow: View {
         Text(model.heading(for: rail))
             .font(FAMFont.heading(17))
             .foregroundStyle(FAMColor.text)
-            .lineSpacing(4.25)
+            // The web's 1.25, over the face's own 1.2.
+            .lineSpacing(17 * 0.05)
             .fixedSize(horizontal: false, vertical: true)
             // 20 above a heading, whatever it follows; 10 to its cards
             // (§1042, `#screen-myfam .feed-title`).

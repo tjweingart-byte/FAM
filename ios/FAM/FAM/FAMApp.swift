@@ -693,6 +693,7 @@ struct MainTabs: View {
                         model.mixDone = nil
                         show(.myfam)
                         model.mixFromDaily = false
+                        model.exploreFromDaily = false
                         model.mixPath = []
                         // `closeMixDone(true)` → `openPlayFAM()` (§691).
                         model.mixes.arrived()

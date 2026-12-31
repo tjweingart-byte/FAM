@@ -2,9 +2,9 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.6, 2026-12-31
+**Version:** 1.7, 2026-12-31
 **Owner:** Brady
-**Status:** Direction and preview approved by Brady, 2026-12-31. Phases 1 to 5 built, on the web and the iPhone, 2026-12-31; Phase 6 not started.
+**Status:** Direction and preview approved by Brady, 2026-12-31. All six phases built, on the web and the iPhone, 2026-12-31. Not yet on `Main`.
 **Mockup:** `dailyfam-landing-preview.png`, approved by Brady ("Looks perfect"); upload it with this file (two phones: the first screen, then scrolled). Sample names, scores and headlines; the fourth playlist, "Sunday reset", is a placeholder.
 
 ---
@@ -172,7 +172,7 @@ One grid, two columns, 8 gap.
 - The picture is a 52 square in the category's main-category colour (`CATEGORY_TONES`). Use the category icon the app already has if there is one. Do not add new artwork. The icons and colours in the mockup are placeholders.
 - A followed category that is not a main category (an older follow such as "NFL") is shown too, with its own label.
 
-**How many, in the All view.** Up to four playlists, then four categories. If the playlist count is odd, show five categories so the grid has no hole. Eight tiles at most with four playlists.
+**How many, in the All view.** Up to four playlists, then four categories. If the playlist count is odd, show five categories so the grid has no hole. Eight tiles at most with four playlists. *(Decision 12 since: What your friends are listening to comes first after the playlists, then three categories, or four.)*
 
 **At least three categories, always.** If the listener follows fewer categories than the grid needs, fill with main categories (`catData.facets`) in the server's order, skipping ones already shown. Fill-ins have no star. A guest gets the first four main categories.
 
@@ -497,6 +497,7 @@ Three of the seven cards show DailyFAM: the welcome (no target), "Today's storie
 - 1.4, 2026-12-31: Phase 2 checked by a second reader and four small things put right (one column before a name splits; a tile redrawn only when it differs). Phase 3 built on the web, with 13.4's items 1 and 4 to 8. Choices the plan left open: a chip's sides are 11, not 13, so the longest date stays beside three chips at 402; `clearMixDot` (5.4) is called when the Playlists page is opened from Explore, not on arriving there, because the dot says a playlist is new and Explore does not show it; Categories asks again if it could not load.
 - 1.5, 2026-12-31: Phase 4 built on the web, to 5.5 as written. The mockup has still not been uploaded, so the first screen was checked against sections 2, 4 and 6 and not against the picture. The mic hides where speech cannot be read (13.4, item 10).
 - 1.6, 2026-12-31: Phases 3 and 4 checked by second readers and their findings put right (PROBLEMS.md §1044, §1045). Phase 5 built: all four phases on the iPhone. Brady's two changes on seeing it are decisions 11 and 12. Choices the plan left open: the mic on the bar opens the box instead when searchFAM already holds words or a file; the friends' tile comes first after the playlists and is not under Categories.
+- 1.7, 2026-12-31: Phase 5 checked by a second reader and its findings put right (PROBLEMS.md §1046). Phase 6 done (§1047): `Main` merged in, the log entries renumbered §1042 to §1046, the test list in section 10 walked, no dead styles found. Section 12's one open question stands.
 
 ---
 

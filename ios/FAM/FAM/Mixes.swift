@@ -299,7 +299,12 @@ final class MixesModel: ObservableObject {
         // A follow or unfollow not yet read back shows as it was asked.
         var mine: [CategoryNode] = page.saved ? page.mine.filter { follows($0.id) } : []
         for id in followShown.keys.sorted() where follows(id) && !mine.contains(where: { $0.id == id }) {
-            if let node = page.all.first(where: { $0.id == id }) { mine.append(node) }
+            if let node = page.all.first(where: { $0.id == id }) {
+                mine.append(node)
+            } else if let main = page.facets.first(where: { $0.id == id }) {
+                // The main ones are not in `all`, and are what Explore's list offers.
+                mine.append(CategoryNode(id: main.id, label: main.label, facet: main.id, icon: main.icon))
+            }
         }
         let followed: [HomeCategory] = mine.map { node in
             // One followed this second has no drawing of its own yet: its heading's.

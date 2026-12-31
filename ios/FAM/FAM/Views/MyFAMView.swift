@@ -141,6 +141,7 @@ struct MyFAMView: View {
             }
             .background(FAMColor.background)
             .toolbar(.hidden, for: .navigationBar)
+            .simultaneousGesture(edgeBack)
             // iOS's own swipe back, with the bar hidden (§682).
             .background(EdgeSwipeBack().frame(width: 0, height: 0))
             // Back on the screen from a mix is looking at it (`openPlayFAM`
@@ -152,7 +153,7 @@ struct MyFAMView: View {
                 if model.mixFromDaily {
                     model.mixFromDaily = false
                     model.tabRequest = .daily
-                } else if !model.exploreFromDaily {
+                } else if !(model.exploreFromDaily && mixes.playfamTab == .categories) {
                     mixes.clearMixDot()
                 }
             }
@@ -186,11 +187,6 @@ struct MyFAMView: View {
                 let dx = value.translation.width, dy = value.translation.height
                 guard pageTurned != value.startLocation, !searching, abs(dx) > 56, abs(dx) > abs(dy) * 1.5 else { return }
                 let x = value.startLocation.x
-                if x <= 28 && dx > 0 && model.exploreFromDaily {
-                    pageTurned = value.startLocation
-                    model.backToDaily()
-                    return
-                }
                 guard x > 28, x < UIScreen.main.bounds.width - 28 else { return }
                 if mixes.playfamTab == .mixes && railsBox.frame.contains(value.startLocation) { return }
                 pageTurned = value.startLocation
@@ -198,6 +194,17 @@ struct MyFAMView: View {
                 if to != mixes.playfamTab { showTab(to) }
             }
             .onEnded { _ in pageTurned = nil }
+    }
+
+    /// From the screen's left edge, at any height, on Explore opened from
+    /// dailyFAM: what « does. Once: going back takes « away.
+    private var edgeBack: some Gesture {
+        DragGesture(minimumDistance: 18, coordinateSpace: .global)
+            .onChanged { value in
+                let dx = value.translation.width, dy = value.translation.height
+                guard model.exploreFromDaily, value.startLocation.x <= 28, dx > 56, dx > abs(dy) * 1.5 else { return }
+                model.backToDaily()
+            }
     }
 
     // MARK: - Your playlists
