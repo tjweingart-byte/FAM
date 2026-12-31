@@ -60146,7 +60146,7 @@ whether Safari lets the share sheet open after the link is made (if it refuses, 
 "Share" button is offered). In live mode the inviter is not yet carried through an
 install; that is phase 4. The iPhone app still shares the old link until phase 3.
 
-## 1009. A lede that promises, a close that pays it off: built, off, compared once (2026-12-30)
+## 1009. A lede that promises, a close that pays it off: built, off, compared twice (2026-12-30)
 
 The owner's episode structure plan (`docs/EPISODE_STRUCTURE_PLAN.md`); what its
 discovery phase found is `docs/EPISODE_STRUCTURE_FINDINGS.md`. About half of
