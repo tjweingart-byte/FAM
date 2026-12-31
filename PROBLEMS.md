@@ -60442,6 +60442,12 @@ A rewrite and how it ended is now a step on /admin and in the failure rate
 (`rewrite`: ok, not_better, out_of_room, failed), whichever way it is made; until
 now a thrown-away one was counted nowhere.
 
+**Two bugs found reviewing the branch, both fixed.** A lede edit could give its
+score to the next sentence's edit, and when that one mended no fault it was left
+out, so "17-13" was never said: `best` now reads the finished lede. And an answer
+that cut the whole close scored every choice the same, so the good edits listed
+before it were thrown away too. A test each; both fail on the old code.
+
 **On by default (2026-12-31).** The owner, shown both runs: "Turn it on". It
 reaches listeners with the next deploy of `Main`; `/admin`'s `rewrite` step says
 how many fail.

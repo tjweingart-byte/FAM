@@ -329,11 +329,17 @@ def best(script, edits: dict, kind: str) -> tuple:
     sentence nobody needed to change stays as it was."""
     import episode_contract
 
+    told = _told(" ".join(script.lede)) if _keeps_its_figures(script) else set()
+
     def faults(some: dict) -> int:
         new = applied(script, some)
-        if not new.lede or not new.close:
-            return 10_000                       # an opening or a close edited away
-        return len(episode_contract.check(new, kind))
+        count = len(episode_contract.check(new, kind))
+        # An opening or a close edited away, or a lede whose score moved to an
+        # edit that was then left out. Never worth it, and still counted, so
+        # taking a good edit away never looks as good as taking the bad one.
+        if not new.lede or not new.close or told - _told(" ".join(new.lede)):
+            return 10_000 + count
+        return count
 
     kept, left = dict(edits), faults(edits)
     again = True

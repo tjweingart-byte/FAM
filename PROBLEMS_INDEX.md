@@ -1002,4 +1002,4 @@ and `limit` = Lines.
 | 60149 | 67 | 1009. Mistral can read an admin's own episodes, switched off (2026-12-31) |
 | 60216 | 62 | 1010. Mistral can read to everybody, switched off (2026-12-31) |
 | 60278 | 81 | 1011. A lede that promises, a close that pays it off: built, off, compared twice (2026-12-30) |
-| 60359 | 95 | 1012. A rewrite that sends back only what it changes: on, measured twice (2026-12-31) |
+| 60359 | 101 | 1012. A rewrite that sends back only what it changes: on, measured twice (2026-12-31) |

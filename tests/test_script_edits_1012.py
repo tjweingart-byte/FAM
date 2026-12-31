@@ -302,3 +302,41 @@ def test_it_is_shown_the_live_state(monkeypatch):
     monkeypatch.setattr(supervisor_facts, "beside", lambda plan: "LIVE: third quarter")
     *_, asked, _s, _said = _settled("NUT 2: CUT", monkeypatch=monkeypatch)
     assert "LIVE: third quarter" in asked["messages"][0]["content"]
+
+
+def _lede_script():
+    import episode_contract
+
+    return episode_contract.Script(
+        lede=["The Eagles lost 17-13 to the Texans on Christmas Eve in a mostly empty stadium.",
+              "Houston scored late in the fourth quarter to win it."],
+        nut_graf=["It is the fourth loss in a row for the team, and the season is over."],
+        body=[["The defense held for most of the night.", "It was cold."]],
+        close=["They play Miami on Friday."])
+
+
+def test_a_score_is_never_lost_with_the_edit_that_carried_it():
+    """LEDE 1 gave the score to LEDE 2, and LEDE 2, which mended nothing, was
+    left out: the episode never said who won by what (the branch's review)."""
+    import ear_rules
+
+    script = _lede_script()
+    offered = X.parse("LEDE 1: The Eagles lost on Christmas Eve.\n"
+                      "LEDE 2: The Houston Texans won 17-13.")
+    with ear_rules.using(True):
+        good, _ = X.allowed(offered, script, "")
+        kept, _ = X.best(script, good, "dailyfam")
+    assert "17-13" in " ".join(X.applied(script, kept).lede)
+    assert ("LEDE", 1) in kept, "both of the pair, not neither"
+
+
+def test_a_close_edited_away_costs_no_good_edit():
+    import ear_rules
+
+    script = _lede_script()
+    offered = X.parse("NUT 1: It is the fourth loss in a row for the team. "
+                      "The season is over.\nCLOSE 1: CUT")
+    with ear_rules.using(True):
+        good, _ = X.allowed(offered, script, "")
+        kept, _ = X.best(script, good, "dailyfam")
+    assert list(kept) == [("NUT", 1)]
