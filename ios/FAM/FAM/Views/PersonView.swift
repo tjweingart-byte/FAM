@@ -36,10 +36,22 @@ struct PersonView: View {
     @State private var photoZoomed = false
     @State private var photoPressed = false
     @State private var photoFrame: CGRect = .zero
+    /// Opened from a face (§1037): false until its picture is on its way
+    /// here, and until it has landed on this one.
+    @State private var risen: Bool
+    @State private var landed: Bool
+    /// Where the picture is in the window, for it to fly to and from.
+    @State private var home = FaceSpot()
     /// A mix of theirs already in your myFAM, asked about before it goes.
 
     /// `.yf-person .yf-hero`'s wash, the top bar's colour at the top.
     private static let wash = FAMColor.wash
+
+    init(open: PersonOpen) {
+        self.open = open
+        _risen = State(initialValue: open.flight == 0)
+        _landed = State(initialValue: open.flight == 0)
+    }
 
     private var handle: String { page?.handle ?? open.handle }
     private var name: String {
@@ -76,21 +88,25 @@ struct PersonView: View {
                         // The numbers row and the interests line keep their
                         // place from the first frame and fill in (round
                         // three, §645 `person-fill` A).
-                        if let page {
-                            stats(page, proxy: proxy).transition(.opacity)
-                        } else {
-                            reservedStats
+                        Group {
+                            if let page {
+                                stats(page, proxy: proxy).transition(.opacity)
+                            } else {
+                                reservedStats
+                            }
                         }
-                        actions.padding(.top, 14)
-                        mutuals
-                        interests
-                        tabs.id("tabs")
-                        grid
-                        theirFriends.id("friends")
+                        .modifier(FaceRise(step: 1, risen: risen))
+                        actions.padding(.top, 14).modifier(FaceRise(step: 2, risen: risen))
+                        mutuals.modifier(FaceRise(step: 2, risen: risen))
+                        interests.modifier(FaceRise(step: 3, risen: risen))
+                        tabs.modifier(FaceRise(step: 4, risen: risen)).id("tabs")
+                        grid.modifier(FaceRise(step: 4, risen: risen))
+                        theirFriends.modifier(FaceRise(step: 4, risen: risen)).id("friends")
                         SocialNote(text: page?.`private` == true
                                    ? "Private account. Only what they vibe is shared, with the people who follow them."
                                    : "Only what they chose to share. What someone listens to stays private.")
                             .padding(.top, 2)
+                            .modifier(FaceRise(step: 4, risen: risen))
                     }
                     .padding(.horizontal, 18)
                     .padding(.bottom, 24)
@@ -197,7 +213,7 @@ struct PersonView: View {
 
     private var topBar: some View {
         HStack(spacing: 6) {
-            SocialBackButton { social.back() }
+            SocialBackButton { goBack() }
             Spacer()
             if !userID.isEmpty || !handle.isEmpty {
                 Button { menu = true } label: {
@@ -213,14 +229,50 @@ struct PersonView: View {
         .background(Self.wash.ignoresSafeArea(edges: .top))
     }
 
+    /// Back: their picture flies home to the face it came from, or - when
+    /// it came from none - the screen goes as any other does.
+    private func goBack() {
+        if open.flight != 0,
+           FaceFlight.shared.home(open.flight, from: home.frame, name: name, handle: handle,
+                                  picture: model.api.picture(avatar), close: { social.back(still: true) }) { return }
+        social.back()
+    }
+
     // MARK: - Hero
 
     private var hero: some View {
         VStack(spacing: 0) {
             photo
+                .opacity(landed ? 1 : 0)
+                .background(GeometryReader { geo in
+                    let frame = geo.frame(in: .global)
+                    Color.clear
+                        .onAppear {
+                            home.frame = frame
+                            arrive()
+                        }
+                        .onChange(of: frame) { _, now in home.frame = now }
+                })
                 .modifier(FaceZoom(enabled: !avatar.isEmpty, zoomed: $photoZoomed,
                                    pressed: $photoPressed, frame: $photoFrame,
                                    space: "personScreen"))
+            words.modifier(FaceRise(step: 0, risen: risen))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+    }
+
+    /// The picture that was tapped is on its way: it needs to know where to,
+    /// and the parts under it rise as it comes.
+    private func arrive() {
+        guard !landed else { return }
+        let spot = home
+        FaceFlight.shared.arrive(open.flight, home: { spot.frame }, begin: { risen = true }, landed: { landed = true })
+    }
+
+    /// Their name, place and how you stand, under the picture.
+    private var words: some View {
+        VStack(spacing: 0) {
             HStack(spacing: 6) {
                 Text(name)
                     .font(FAMFont.heading(24, .semibold))
@@ -247,8 +299,6 @@ struct PersonView: View {
             // A failed `/api/person` leaves the page standing and says
             // nothing (`loadPersonProfile`).
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
     }
 
     /// "Austin, TX, USA · @beth" - the place only when they gave one.

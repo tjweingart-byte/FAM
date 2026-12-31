@@ -61410,3 +61410,46 @@ the recorded ring was an unread message is read from the recording (the badge, a
 fits a profile with no recent vibe), not from production's data.
 
 Tests: `tests/test_story_ring_1036.py`.
+
+## 1037. A face travels to its profile (2026-12-31)
+
+"Build option A": the first of the five ways drawn for the owner (§1036's deck). Tap a face and that
+same picture lifts off its row, glides and grows into its place at the top of their profile; Back
+sends it home. In both apps.
+
+| | Out | Back |
+|---|---|---|
+| The picture | 360 ms, 60 to 92 points, 10% off the page and over a shadow at its middle | 270 ms, into its slot |
+| The page | fades in behind over 220 ms, live from its first frame | fades out over 165 ms, already closed |
+| Its parts | rise 14 points one after another, all in by 430 ms | go with the page |
+
+**How it stays inside `motion`:** the profile is opened, or closed, at once with no movement of its
+own, and what moves is a copy that takes no touches. Turned back half way it goes on from where it
+is. With reduced motion there is none of it.
+
+- **Web** (`Motion.faceFrom`, `faceHome`, `faceRise`): anywhere on a page one face is inside what was
+  pressed. `showScreen` takes a third argument that fills the screen before it moves, because a
+  flight has to know where it lands.
+- **iPhone** (`FaceFlight.swift`): drawn in a window over the app, so it is the same over a cover
+  (from dailyFAM) and on a stack (from Messages). Every `Face` in a button says where it is through
+  `PressSlot`, so every row that opens a profile has it with no code of its own.
+- **Initials on the way are gone, movement or not.** On the iPhone `AsyncImage` asked for the picture
+  again on the profile; faces are now kept in memory once loaded (`FacePictures`). On the web a
+  profile opened by handle alone drew "@handle" and initials until the server answered; it is drawn
+  with what the row was showing.
+
+**What uses the ordinary slide:** a face in a sheet (a group's members, a playlist's people, the
+friends who listened) or a story, because what was pressed has gone by the time the profile opens; a
+face scrolled out of sight on the way back; and a drag from the left edge, which goes back under the
+finger as before. A face with a ring still opens its story first.
+
+**Two things that went wrong while building it:** Back fell through to the ordinary slide because the
+leaving page was already hidden when its picture was measured, and the copy landed up and to the left
+because `.motion-face` was already a class of the small faces', scaled from a corner.
+
+**Not verified:** the iPhone's half has been compiled at most (`ios.yml`), never watched moving: no
+simulator here. The owner's phone very likely has Reduce Motion on (§1036), and with it on this does
+not show. §1036's own iPhone build did not run: GitHub had no Mac free for it in half an hour.
+
+Tests: `tests/test_face_travels_1037.py`, and "A face travels to its profile and home" in
+`tools/smoke_preview.py`.

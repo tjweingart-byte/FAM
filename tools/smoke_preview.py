@@ -5597,6 +5597,60 @@ def main() -> int:
                 face + " .yf-ring",
                 "e => e.classList.contains('seen')"), "a watched ring did not go grey"
 
+        def a_face_travels_to_its_profile():
+            """§1037, the owner's option A: a face with no story lifts off
+            its row and lands on their profile, already live under it; Back
+            sends it home. With reduced motion neither moves."""
+            ensure_account()
+            page.evaluate("openMyFamTab()")
+            page.wait_for_selector("#screen-myfam.active", timeout=10000)
+            page.wait_for_timeout(700)
+            travel = """async () => {
+                var c = document.createElement("canvas"); c.width = c.height = 8;
+                c.getContext("2d").fillRect(0, 0, 8, 8);
+                var kept = yfCircle, pic = c.toDataURL();
+                yfCircle = [{ user_id: "u_smoke_face", name: "Fay Travel", handle: "faytravel",
+                              avatar: pic, stories: [] }];
+                paintMyFamCircle();
+                var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+                var face = document.querySelector('#myfamCircle .yf-friend[data-i="0"]');
+                await face.querySelector("img").decode();
+                var here = function(){ return document.querySelector(".screen.active").id; };
+                var flying = function(){ return document.querySelectorAll(".face-flight").length; };
+                var mid = function(el){ var b = el.getBoundingClientRect();
+                    return [b.x + b.width / 2, b.y + b.height / 2, b.width]; };
+                var slot = mid(face.querySelector(".av")), out = { slot: slot };
+                face.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+                face.click();
+                out.opened = here(); out.up = flying();
+                out.start = out.up ? mid(document.querySelector(".face-flight .yf-photo")) : null;
+                out.picture = !!document.querySelector("#personBody .yf-photo img");
+                out.name = document.getElementById("personBody").textContent.indexOf("Fay Travel") >= 0;
+                await wait(700);
+                out.left = document.querySelectorAll(".face-flight, .face-flying").length;
+                goBack();
+                out.back = here(); out.home = flying();
+                await wait(600);
+                out.after = document.querySelectorAll(".face-flight, .face-flying, .leaving").length;
+                out.shown = getComputedStyle(face.querySelector(".av")).visibility;
+                yfCircle = kept; paintMyFamCircle();
+                return out;
+            }"""
+            got = page.evaluate(travel)
+            assert got["opened"] == "screen-person" and got["back"] == "screen-myfam", f"held by its movement: {got}"
+            assert got["up"] == 1 and got["home"] == 1, f"the face did not travel: {got}"
+            assert all(abs(a - b) < 6 for a, b in zip(got["start"], got["slot"])), f"it did not leave from the face: {got}"
+            assert got["picture"] and got["name"], f"initials on the way: {got}"
+            assert got["left"] == 0 and got["after"] == 0 and got["shown"] == "visible", f"something was left behind: {got}"
+            page.emulate_media(reduced_motion="reduce")
+            try:
+                got = page.evaluate(travel)
+            finally:
+                page.emulate_media(reduced_motion="no-preference")
+            assert got["opened"] == "screen-person" and got["back"] == "screen-myfam", got
+            assert got["up"] == 0 and got["home"] == 0, f"it moved with reduced motion on: {got}"
+            assert got["picture"] and got["name"], got
+
         def offline_fades_what_is_not_on_the_device():
             """27/09 packet: offline, a card whose episode is on this device
             keeps full brightness and the rest are faded."""
@@ -5889,6 +5943,7 @@ def main() -> int:
               a_myfam_card_is_saved_and_never_waved_off)
         check("An explicit episode carries the E", an_explicit_episode_carries_the_e)
         check("A friend's vibes play as stories", a_friends_vibes_play_as_stories)
+        check("A face travels to its profile and home", a_face_travels_to_its_profile)
         check("Offline fades what is not on the device",
               offline_fades_what_is_not_on_the_device)
         check("Episodes can be filed in folders on both shelves",
