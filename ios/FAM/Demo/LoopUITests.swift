@@ -53,15 +53,19 @@ final class LoopUITests: XCTestCase {
         XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: XCTUnwrap(env["BASE"]) + "/privacy")))
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60))
         sleep(6)
-        // Safari's own first-run tips.
-        for name in ["Continue", "Close"] where safari.buttons[name].exists { safari.buttons[name].firstMatch.tap() }
+        putAwayTips(safari)
         sleep(1)
         XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: XCTUnwrap(env["LINK"]))))
         let email = safari.webViews.textFields.firstMatch
         found(email, within: 30, in: safari)
         sleep(1)
-        email.tap()
-        for name in ["Continue", "Close"] where safari.buttons[name].exists { safari.buttons[name].firstMatch.tap() }
+        // A tip over the page takes the tap meant for what is under it.
+        for _ in 0..<5 where !safari.keyboards.firstMatch.exists {
+            putAwayTips(safari)
+            email.tap()
+            _ = safari.keyboards.firstMatch.waitForExistence(timeout: 3)
+        }
+        putAwayTips(safari)
         email.typeText("tj@fam.test\n")
         let place = safari.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS 'in line'")).firstMatch
         found(place, within: 15, in: safari)
@@ -101,6 +105,14 @@ final class LoopUITests: XCTestCase {
 
     private func scroll(to thing: XCUIElement) {
         for _ in 0..<8 where !(thing.exists && thing.isHittable) { app.swipeUp(velocity: .slow) }
+    }
+
+    /// Safari's own first-run tips.
+    private func putAwayTips(_ safari: XCUIApplication) {
+        for name in ["Continue", "Close"] {
+            let button = safari.buttons[name].firstMatch
+            if button.exists && button.isHittable { button.tap() }
+        }
     }
 
     /// iOS offers to save the password it saw typed.
