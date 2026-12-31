@@ -1,4 +1,4 @@
-"""§1019: a story is a team's because something current says so.
+"""§1021: a story is a team's because something current says so.
 
 The owner's card, 2026-12-29: "Anthony Davis traded to Warriors" over "Why the
 Lakers traded Anthony Davis to Warriors", with the Lakers' logo and picture.
@@ -205,6 +205,21 @@ def test_a_coach_needs_an_article_that_names_the_team(on):
     assert "summary: Cal football dismissed" in watch.judge_prompt([c])
 
 
+def test_a_coach_listed_on_an_old_team_is_not_somebody_elses(nba, monkeypatch):
+    """BALLDONTLIE's list goes back to 1946 and does not say who still plays:
+    a coach who played is on it, with a team they left."""
+    listed, _ = nba
+    listed["pat example"] = "Dallas Mavericks"
+    model(monkeypatch, verdicts=[said_yes(title="Pat Example is fined", direction="",
+                                          query="why was Pat Example fined")],
+          spec=dict(DAVIS_LISTED, people=["Pat Example"]))
+    headlines(["Pat Example fined by the league", "Pat Example fined for ref comments",
+               "Lakers coach Pat Example fined by the league"])
+    assert run()["made"] == 1
+    [event] = watch.events_for("Los Angeles Lakers")
+    assert event.matched == "article"
+
+
 def test_unproven_stories_never_stand_in_front_of_a_real_one(nba, monkeypatch):
     listed, _ = nba
     people = ["Aaron Alpha", "Bruno Beta", "Carl Gamma"]
@@ -266,11 +281,12 @@ def test_a_former_team_is_not_what_the_story_is_about(nba, monkeypatch):
     ("What the Dubs gave up", "Warriors land Davis", []),
     ("What the Dubs gave up", "Wizards trade Davis", ["dubs"]),
     ("What the Wizards want", "Washington moves on from Davis", []),
+    ("Houston beats Memphis", "Rockets beat Grizzlies", []),
     # Two teams share the city, so the city names neither.
     ("What the Lakers want", "Doncic on Los Angeles", ["lakers"]),
 ])
 def test_which_teams_the_evidence_names(nba, text, given, bad):
-    assert logos.unsupported_teams(text, given, {"nba"}) == bad
+    assert logos.unsupported_teams(text, given, {"nba", "ncaab"}) == bad
 
 
 def test_a_schools_nickname_is_not_another_leagues_team(nba):

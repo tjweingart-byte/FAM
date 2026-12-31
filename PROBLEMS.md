@@ -24085,7 +24085,7 @@ View more, and the mix row's play button (`playPersonMix`) - a friend's mix
 opens, and its own page plays it as a queue. The CSS only those rows used
 went with them.
 
-Tests: `tests/test_friend_profile_345.py`; `test_implementations_1019` and
+Tests: `tests/test_friend_profile_345.py`; `test_implementations_1021` and
 `_134` follow the rows' removal; the smoke run checks the hero, the three
 numbers and the grid on a friend's page, and the (+) on a mix tile.
 
@@ -60646,7 +60646,7 @@ a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simula
 Store Connect. **Not built:** the push. No iPhone build can receive one yet, and the
 owner chose the app first (12.30).
 
-## 1019. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31)
+## 1021. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31)
 
 A tile of 12.29 read "Anthony Davis traded to Warriors", and under it "Why the Lakers
 traded Anthony Davis to Warriors", with the Lakers' logo and picture. Washington traded
@@ -60665,8 +60665,8 @@ that tile has not been read.
 1. A listed person finds a story and proves nothing. Something current has to tie it to
    the subject (`_prove`): headlines from two outlets naming the subject; else BALLDONTLIE
    having the player on that team; else a headline or an article's own description naming
-   it. A player listed on another team is not theirs, whatever one "former Lakers star"
-   headline says. The descriptions GNews and the web search already sent were thrown away;
+   it. A player listed on another team that the coverage names is not theirs, whatever one
+   "former Lakers star" headline says. The descriptions GNews and the web search already sent were thrown away;
    they are kept, and the judge reads them.
 2. A tile names only the teams its headlines name (`episode_logos.unsupported_teams`, in
    code). A direction that names another is dropped, a question that does is asked in the
@@ -60685,19 +60685,26 @@ most 20 names a pass, each once a day, on the flat plan.
 by, so "Shams: Warriors acquire Anthony Davis" did not count as naming the Warriors. The
 tie reads teams the way the logos do, which knows it with a capital.
 
+**Found on review.** The first version let any other team on the player list settle it.
+BALLDONTLIE's list runs from 1946 and marks nobody as retired, so a coach who once played
+would have been somebody else's, and their firing lost. The other team now has to be in the
+coverage. And "Houston" in a tile was refused when the headlines said "Rockets".
+
 **What it costs.** A true story whose coverage never names the team, about somebody the
 player list does not hold (a coach, an executive), is not told. Every one is counted
 (`untied` in the pass's report), so the size of that is there to read.
 
 **Not verified:** no live model and no live BALLDONTLIE answered here; the judge is a
 stand-in that says yes to everything, which is the worst case for the code. What a real
-judge does with `former` is unmeasured. Only teams are checked: an invented company,
+judge does with `former` is unmeasured. For a followed
+person whose headlines name no team at all, there is no league to check a tile against, and
+nothing is. Only teams are checked: an invented company,
 person or role in a tile is still possible, and so is a wrong team inside a script. Those
 are the plan's fact sheet.
 
 The preview was not republished: nothing drawn changed, and the live page holds lines
 neither `Main` nor this branch builds, which publishing from here would have undone.
 
-Tests: `tests/test_team_matching_1019.py`, on the outlets' own headlines
+Tests: `tests/test_team_matching_1021.py`, on the outlets' own headlines
 (`tests/fixtures/davis_trade_2026_12_29.json`). Each part was taken out in turn and a test
 failed each time.

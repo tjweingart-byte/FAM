@@ -67,7 +67,7 @@ What they return is headlines, in the shape the copy's are, so one filter
 (`_about`), one clustering and one judge read all three. A headline is never
 evidence: the episode is still researched on the tap.
 
-What ties a story to a subject (§1019)
+What ties a story to a subject (§1021)
 --------------------------------------
 A Lakers follower was told "Why the Lakers traded Anthony Davis to Warriors":
 the spec's people are a model's memory, he was on the Lakers' list, and his
@@ -76,7 +76,8 @@ story; something current has to tie it to the subject (`_prove`): headlines
 from enough outlets naming the subject itself, else the league's own player
 list (`_on_roster`), else - a coach, an executive, anybody the list does not
 hold - a headline or an article's description naming the subject. A player
-the list places on another team is not theirs. A list is rebuilt after
+the list places on another team the coverage names is not theirs. A list is
+rebuilt after
 `SPEC_LIFE_SECONDS`. And the tile may name no team its headlines do not
 (`_only_what_was_said`). Each event keeps the headlines it was judged on and
 what tied it (`Event.headlines`, `matched`).
@@ -133,7 +134,7 @@ JUDGE_BATCH = 10
 #: New specs enriched by a model in one pass; the rest wait for the next.
 SPECS_PER_PASS = 10
 #: How long a model's list of a subject's people stands before it is asked
-#: for again (§1019). It used to stand for ever.
+#: for again (§1021). It used to stand for ever.
 SPEC_LIFE_SECONDS = 30 * 86400.0
 #: Player-list lookups in one pass, how long an answer is believed, and how
 #: long a failure is.
@@ -309,7 +310,7 @@ class Event:
     urls: tuple = ()
     verdict: str = "yes"
     #: The headlines the judge read, and what tied the story to the subject:
-    #: "name", "roster: <player>" or "article" (§1019). Empty on a row
+    #: "name", "roster: <player>" or "article" (§1021). Empty on a row
     #: written before both were kept.
     headlines: tuple = ()
     matched: str = ""
@@ -390,7 +391,7 @@ class WatchStore:
                 checked_at REAL NOT NULL DEFAULT 0)""")
             db.execute("""CREATE TABLE IF NOT EXISTS watch_state (
                 name TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')""")
-        # §1019. Each on its own connection, after the tables are committed:
+        # §1021. Each on its own connection, after the tables are committed:
         # on Postgres a failed statement spoils the transaction it is in.
         for column in ("headlines TEXT NOT NULL DEFAULT '[]'",
                        "matched TEXT NOT NULL DEFAULT ''"):
@@ -804,7 +805,7 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
         return [], []
     seen_at = {r[1]: float(r[2]) for r in rows}
     said = {r[1]: r[0] for r in rows}
-    # What an article says of itself, where a service sent it (§1019).
+    # What an article says of itself, where a service sent it (§1021).
     about = {r[1]: r[4] for r in asked or () if len(r) > 4 and r[4]}
     # Every headline here says the subject's name, and two shared words and
     # a name are all `news_clusters` asks of one story - so an album and an
@@ -830,7 +831,7 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
         known = next((e for e in past
                       if news_clusters.same_story(words, e.words)), None)
         # Named by the subject's own name, by as many outlets as a story
-        # needs - never by one that calls a player its "former" star (§1019).
+        # needs - never by one that calls a player its "former" star (§1021).
         naming = {news_clusters.host(u) for u in group["urls"]
                   if _names_it(spec, said[u])}
         matched = "name" if len(naming) >= need else ""
@@ -863,7 +864,7 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
 
 
 # --------------------------------------------------------------------------
-# 2a. What ties a story to the subject (§1019)
+# 2a. What ties a story to the subject (§1021)
 # --------------------------------------------------------------------------
 #: `{(league, person): (asked at, the team the league lists them on, or ""
 #: for nobody, or None for a request that failed)}`. In memory: a restart
@@ -871,22 +872,25 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
 _ROSTER: dict = {}
 
 
-async def _on_roster(spec: Spec, person: str, room: list, now: float) -> Optional[bool]:
-    """Whether the league's own player list has `person` on this team. None
-    when it cannot say: not a team of a league BALLDONTLIE lists, nobody of
-    that name (a coach), two of them, no key, no answer. Asked only about
-    somebody a headline just named, once a day (`rule:sweep-on-demand`)."""
+async def _on_roster(spec: Spec, person: str, room: list, now: float) -> tuple:
+    """`(theirs, the other team)` from the league's own player list: `(True,
+    "")` on this team, `(False, its name)` on another, `(None, "")` when it
+    cannot say - not a team of a league BALLDONTLIE lists, nobody of that
+    name, two of them, no key, no answer. The list goes back to 1946 and
+    does not say who still plays, so another team may be a coach's old one:
+    the caller weighs it. Asked only about somebody a headline just named,
+    once a day (`rule:sweep-on-demand`)."""
     try:
         import balldontlie
         import episode_logos
 
         if not balldontlie.PlayerReports().diagnose()[0]:
-            return None
+            return None, ""
         ours: set = set()
         for name in (spec.label, spec.key):
             for found in episode_logos.named_teams(name):
                 ours |= {t for t in found if t[0] in balldontlie.LEAGUES}
-        elsewhere = False
+        elsewhere = ""
         for league in sorted({lg for lg, _k in ours}):
             held = _ROSTER.get((league, person))
             life = ROSTER_RETRY_SECONDS if held and held[1] is None else ROSTER_SECONDS
@@ -908,28 +912,37 @@ async def _on_roster(spec: Spec, person: str, room: list, now: float) -> Optiona
             if not listed:
                 continue        # a team FAM does not know by that name
             if listed & ours:
-                return True
-            elsewhere = True
-        return False if elsewhere else None
+                return True, ""
+            elsewhere = held[1]
+        return (False, elsewhere) if elsewhere else (None, "")
     except Exception:  # noqa: BLE001 - the articles decide
         log.exception("watch: could not ask who a player is with")
-        return None
+        return None, ""
 
 
 async def _prove(found: list, room: list, now: float) -> list:
     """The candidates something current ties to their subject, at most
-    `PER_SUBJECT`, each with what did (`Candidate.matched`)."""
+    `PER_SUBJECT`, each with what did (`Candidate.matched`).
+
+    A listing on another team outranks one mention of this one only when the
+    coverage names that other team too: "Former Lakers star" of a player the
+    Wizards just traded. A coach listed on the team they once played for is
+    this team's, by the article that says so."""
+    import episode_logos
+
     out = []
     for c in found:
         if not c.matched:
             said = [(p, await _on_roster(c.spec, p, room, now)) for p in c.people]
-            on = next((p for p, yes in said if yes), "")
+            on = next((p for p, (yes, _team) in said if yes), "")
+            coverage = (*c.headlines, *c.summaries)
             if on:
                 c.matched = f"roster: {on}"
-            elif any(yes is False for _p, yes in said):
+            elif any(team and episode_logos.names_team(team, " . ".join(coverage))
+                     for _p, (_yes, team) in said):
                 log.info("watch: %r is not %s news: the league lists them "
                          "elsewhere", c.headlines[:1], c.spec.label)
-            elif any(_names_it(c.spec, t) for t in (*c.headlines, *c.summaries)):
+            elif any(_names_it(c.spec, t) for t in coverage):
                 c.matched = "article"
         if c.matched and len(out) < PER_SUBJECT:
             out.append(c)
@@ -937,7 +950,7 @@ async def _prove(found: list, room: list, now: float) -> list:
 
 
 def _unproven(events: list, specs: dict) -> list:
-    """Told stories from before §1019 whose title does not name their
+    """Told stories from before §1021 whose title does not name their
     subject: nothing says what tied them, so they are dropped and, while
     still reported, looked at again under the rule above."""
     return [e for e in events if e.verdict == "yes" and not e.matched
@@ -1399,7 +1412,7 @@ async def judge(candidates: list, now: Optional[float] = None) -> Optional[list]
                 log.warning("watch: no tile, %s: %r", wrong, title)
         if yes:
             # Its own name, and only the people the headlines name: the rest
-            # of the list is a model's memory (§1019).
+            # of the list is a model's memory (§1021).
             query = stories.pin_query(query, c.spec.names[:1] + c.people[:2])
         out.append(Event(
             id=c.id, key=c.spec.key, label=c.spec.label,
@@ -1512,7 +1525,7 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
         room = [ROSTER_PER_PASS]
 
         async def prove() -> None:
-            """Only what something current ties to its subject (§1019). What
+            """Only what something current ties to its subject (§1021). What
             is left out is counted: it is where a true story would be lost."""
             untied = 0
             for key in list(found_for):

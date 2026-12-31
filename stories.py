@@ -1562,7 +1562,7 @@ _DOMAIN_NOTE = {
 
 
 def _teams_added(signal: Signal, category: str, text: str) -> list:
-    """The teams a composed line names that its signal does not (§1019,
+    """The teams a composed line names that its signal does not (§1021,
     `episode_logos.unsupported_teams`). [] outside sport; never raises."""
     try:
         import episode_logos
@@ -1664,7 +1664,7 @@ async def compose(signals: list, now: Optional[float] = None) -> list:
             log.warning("stories: composed tile asserts an outcome, templating "
                         "instead: %r / %r / %r", title, angle, query)
             continue
-        # A team nothing it was shown names (§1019): in the angle the
+        # A team nothing it was shown names (§1021): in the angle the
         # signal's own line stands instead, in the title or the question the
         # whole tile is templated.
         added = _teams_added(signals[index], category, f"{title} . {query}")
