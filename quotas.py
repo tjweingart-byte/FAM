@@ -242,7 +242,7 @@ def _refusal(resource: str, tier_name: str, limit: "entitlements.Limit",
     thing = service or entitlements.RESOURCE_LABELS.get(resource, "episodes")
     per = "today" if limit.window == "day" else "this week"
     # The window is counted in UTC; the sentence is on the reader's clock and
-    # never says UTC (§1024, rule:refusal-wording).
+    # never says UTC (§1027, rule:refusal-wording).
     back = listener_clock.clock(when)
     if limit.window == "week":
         back += listener_clock.say(when, " on %A %-d %B")

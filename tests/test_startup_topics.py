@@ -108,7 +108,7 @@ def test_no_startup_tile_asserts_a_fact_about_the_world():
 def test_hooks_fit_the_card_they_are_drawn_on():
     """A clamp is the one failure that hides itself.
 
-    Installed iPhone apps still draw the line (§1024 took it off the tile),
+    Installed iPhone apps still draw the line (§1027 took it off the tile),
     so an over-long hook is cut there and
     nothing says so. Asserted on the strings rather than measured in a
     browser, because PROBLEMS.md §115 is what happens when a layout assertion
@@ -352,7 +352,7 @@ def _page() -> str:
 
 def test_a_browse_card_is_a_headline_with_no_description():
     """The owner, 12.31.26, over a game's tile: "Don't include the
-    descriptions anymore. I think just have the headline." (§1024). The
+    descriptions anymore. I think just have the headline." (§1027). The
     rail, its full view and the sign-up sample draw a title through one
     look, and nothing about the feed ("Playing across FAM now") comes back
     in the description's place."""

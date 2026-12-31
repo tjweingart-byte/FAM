@@ -310,7 +310,7 @@ def findings(now: Optional[float] = None) -> list:
             detail={**f, "episodes": r["episodes"], "days": r["days"],
                     "since": r["since"]},
             # Whole UTC days (§495), so 7 to 8 of them, from the start of the
-            # first: said on the edition's clock (§1024).
+            # first: said on the edition's clock (§1027).
             problem=f"${f['usd']:,.2f} over {r['episodes']:,} episodes written since "
                     f"{since_at} ({r['span_days']:.1f} days), against "
                     f"{f['plan_cents']:g}¢ ({setting}).",

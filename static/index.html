@@ -3981,7 +3981,7 @@
      The picture is never grown to fill. */
   /* **A row is one height** (§899), without measuring: every card is as
      tall as the tallest beside it. Its words are a title of one or two
-     lines and at most a game's line (§1024), so what a short one leaves is
+     lines and at most a game's line (§1027), so what a short one leaves is
      a line of the card's own ink. */
   .feed-rail:has(.seed-card), .sec-grid{ align-items:stretch; }
   .feed-rail .seed-card, .sec-grid .seed-card{ position:relative; display:flex;
@@ -5915,7 +5915,7 @@
               <div class="ws-kicker">Most played today</div>
               <!-- The rail's own card (10.1 packet): its picture, the whole
                    title, drawn by the same helpers myFAM's rails use
-                   (`seedThumbOpen`); no description (§1024). -->
+                   (`seedThumbOpen`); no description (§1027). -->
               <div class="seed-card ws-card" id="wsCard" role="button" tabindex="0"
                    onclick="playWelcomeSample()"
                    onpointerdown="holdWelcomeClock(true)" onpointerup="holdWelcomeClock(false)"
@@ -12869,7 +12869,7 @@
 
     var reset = document.getElementById("limitReset");
     // The server's sentence is on this device's clock too (`X-FAM-TZ`,
-    // §1024); it counts windows in UTC and never says so.
+    // §1027); it counts windows in UTC and never says so.
     reset.textContent = q.resets_at
       ? "Resets " + resetWhen(q.resets_at) + " in your time" : "";
     document.getElementById("limitOverlay").classList.add("active");
@@ -22853,7 +22853,7 @@
     var line = escapeHtml(topic.live_line);
     var at = Number(topic.live_as_of || 0);
     // Only a score has an age: a game to come is read once a day, and
-    // "Starts 7:00 PM · 19 h ago" says it began (§1024).
+    // "Starts 7:00 PM · 19 h ago" says it began (§1027).
     if(at && topic.live_status !== "scheduled"){
       var mins = Math.round((Date.now() / 1000 - at) / 60);
       if(mins >= 20) line += " \u00b7 " + (mins < 90 ? mins + " min ago"
@@ -24486,7 +24486,7 @@
           + seedTitleHTML(t.card_title || t.title)
           + seedLiveHtml(t)
           + seedBecauseHTML(t)
-          // No description (§1024, the owner 12.31: "Don't include the
+          // No description (§1027, the owner 12.31: "Don't include the
           // descriptions anymore. I think just have the headline").
           + '</div></div>';
       }).join("")
@@ -24802,7 +24802,7 @@
         + seedTopicHTML(tag)
         + seedTitleHTML(t.card_title || t.title)
         + seedLiveHtml(t)
-        // No description, like the rail's own cards (§1024).
+        // No description, like the rail's own cards (§1027).
         + '</div></div>';
     }
     // **Trending, by the continent it is trending on** (§135; continents

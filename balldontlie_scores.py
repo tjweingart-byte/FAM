@@ -612,7 +612,7 @@ def start_at(starts_utc: str, now: float) -> Optional[float]:
 
 def shown_line(line: str, now: Optional[float] = None,
                at: Optional[float] = None) -> str:
-    """A held `live_line` as a listener reads it (§1024, the owner 12.31: "I
+    """A held `live_line` as a listener reads it (§1027, the owner 12.31: "I
     never want to see anything displayed in UTC"): "Starts 8:00 PM" on the
     clock in force, the weekday before it when that is not today there. `at`
     is the game's own start where the caller holds it. Any other line comes
@@ -1653,20 +1653,35 @@ def _has_team(row: dict, ids: list, catalogue: Optional[dict] = None) -> bool:
 
 
 def teams_named(teams: list, context: str, entity: str,
-                nicknames: bool = False) -> list:
+                nicknames: bool = False, one: bool = True) -> list:
     """The teams the wording names: a full name anywhere; a short name
     ("Chiefs") only when the league is already placed - by its own name or a
-    rostered team - or it is the whole entity. Two at most."""
+    rostered team - or it is the whole entity. Two at most.
+
+    **Never a nickname inside a school's name, nor one two schools of
+    this league share** (§1024): "Louisville Cardinals" in an NFL draft question
+    is not Arizona, and "Tigers" in college football is LSU no more than
+    Clemson. `one=False` asks only whether any team at all is named."""
+    import college_conferences as cc
+
     found = []
     folded = balldontlie._fold(context)  # noqa: SLF001
+    outside, schools, shared = folded, set(), set()
+    if one:
+        outside = balldontlie._fold(cc.without_schools(context))  # noqa: SLF001
+        schools = {s for _a, _b, s in cc.school_spans(cc.words_in(context)) if s}
+        shared = balldontlie.shared_short_names(teams)
     for team in teams:
         full = str(team.get("full_name") or team.get("display_name") or "").strip()
         short = str(team.get("name") or team.get("short_name") or "").strip()
-        if full and balldontlie._fold(full) in folded:  # noqa: SLF001
+        nick = balldontlie._fold(short)  # noqa: SLF001
+        if full and (balldontlie._fold(full) in folded  # noqa: SLF001
+                     or (schools and cc.school_of(full) in schools)):
             found.append(team)
-        elif short and (balldontlie._fold(short) == balldontlie._fold(entity)  # noqa: SLF001
-                        or (nicknames and len(short) > 3
-                            and balldontlie._fold(short) in folded)):  # noqa: SLF001
+        elif short and nick not in shared and (
+                (nick == balldontlie._fold(entity)  # noqa: SLF001
+                 and not balldontlie._a_schools_name(full, short, context))  # noqa: SLF001
+                or (nicknames and len(short) > 3 and nick in outside)):
             found.append(team)
     unique = list({t.get("id"): t for t in found}.values())
     return unique[:2]
@@ -2324,7 +2339,7 @@ def make_signals():
                 return None
             home, away = sides(row, catalogue)
             home, away = team_said(home), team_said(away)
-            # On the edition's clock, never UTC (§1024): the composer writes
+            # On the edition's clock, never UTC (§1027): the composer writes
             # a title and an angle for everybody from these words.
             stamp = listener_clock.house(now.timestamp())
             start = start_of(row)

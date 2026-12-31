@@ -284,7 +284,7 @@ class Signal:
     #: vocabulary (`scheduled`/`in_progress`/`final`).
     live_status: str = ""
     #: A game's own start, epoch seconds (0 unknown): the line says only
-    #: "HH:MM", and the sweep reads tomorrow's games too (§1024).
+    #: "HH:MM", and the sweep reads tomorrow's games too (§1027).
     starts_at: float = 0.0
     #: The names the story's headlines share - its people, organisations and
     #: places, as the press spells them (`trending_bank.anchors_of`). What
@@ -483,7 +483,7 @@ class Story:
     live_line: str = ""
     live_status: str = ""
     live_as_of: float = 0.0
-    #: `Signal.starts_at`: which day `live_line`'s start is on (§1024).
+    #: `Signal.starts_at`: which day `live_line`'s start is on (§1027).
     starts_at: float = 0.0
     #: When `live_status` last changed - first set, or moved on - as this
     #: server saw it (§545). `live_as_of` moves on every sweep, so it cannot
@@ -1601,7 +1601,7 @@ async def compose(signals: list, now: Optional[float] = None) -> list:
     if not settings.stories_compose:
         return [template(s, now) for s in signals]
 
-    # The edition's clock, not the server's UTC (§1024): the composer writes
+    # The edition's clock, not the server's UTC (§1027): the composer writes
     # "tonight" from this line.
     with listener_clock.server():
         when = listener_clock.now_line()

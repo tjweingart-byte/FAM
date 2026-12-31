@@ -698,7 +698,7 @@ struct TileCard: View {
             // Else what it sits next to, else the filler's honest
             // words (§713).
             if !becauseText.isEmpty { because.padding(.top, 5) }
-            // No description (§1024, the owner 12.31: "Don't include the
+            // No description (§1027, the owner 12.31: "Don't include the
             // descriptions anymore. I think just have the headline").
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -862,7 +862,7 @@ struct TileCard: View {
         let live = tile.liveStatus == "in_progress" && fresh
         var text = tile.liveLine
         // Only a score has an age: a game to come is read once a day, and
-        // "Starts 7:00 PM · 19 h ago" says it began (§1024).
+        // "Starts 7:00 PM · 19 h ago" says it began (§1027).
         if tile.liveAsOf > 0 && tile.liveStatus != "scheduled" {
             let mins = Int((age / 60).rounded())
             if mins >= 20 {

@@ -63,7 +63,7 @@ def test_the_writers_are_asked_in_characters():
 def test_the_page_holds_a_title_to_two_lines():
     title = re.search(r"(?m)^\s*\.feed-rail \.seed-card-title, \.sec-grid \.seed-card-title\{ display:-webkit-box;([^}]*)\}", INDEX)
     assert title and "-webkit-line-clamp:2" in title.group(1)
-    # One height without measuring (§1024): the row stretches every card to
+    # One height without measuring (§1027): the row stretches every card to
     # its tallest, now that a title and a game's line are all a card holds.
     assert re.search(r"\.feed-rail:has\(\.seed-card\), \.sec-grid\{ align-items:stretch; \}", INDEX)
     assert "fitSeed" not in INDEX

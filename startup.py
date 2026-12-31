@@ -204,7 +204,7 @@ def local_spec(place: str) -> StartupSpec | None:
 
 #: The longest a hook may be, in characters.
 #:
-#: Since §1024 only an installed iPhone app still draws this line, two
+#: Since §1027 only an installed iPhone app still draws this line, two
 #: clamped lines of 10px text on a rail card, and a hook over this length is silently cut mid-word - which is
 #: the one failure a clamp can hide. Enforced by a test rather than hoped for,
 #: because the alternative is a browser measurement and PROBLEMS.md §115 is
@@ -227,7 +227,7 @@ MAX_CARD_TITLE_WORDS = 8
 #: `MAX_CARD_LINE`, or `MAX_CARD_LINE_LONG` under a title short enough to be
 #: one line whatever the letters (`TITLE_ONE_LINE_CHARS`). Each sits under
 #: the shortest measured fit, so wide letters still fit. Since
-#: §1024 a tile is its title alone; the line's caps are for installed apps.
+#: §1027 a tile is its title alone; the line's caps are for installed apps.
 MAX_CARD_TITLE_CHARS = 38
 TITLE_ONE_LINE_CHARS = 18
 MAX_CARD_LINE = 52

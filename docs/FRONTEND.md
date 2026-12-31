@@ -888,7 +888,7 @@ normal opening sentence meets it on the first chunk.
     and never plays it. Pick up where you left off is gone from here: an
     unfinished episode carries on from Recently listened (`pick-up-rail`).
 - **A card is the episode's picture, its subject and its title, no
-  description** (§1024, `card-hook-startup`); a game adds its line.
+  description** (§1027, `card-hook-startup`); a game adds its line.
   - A `ready` mark shows when the episode is already written.
   - Long titles step the font size down (`seedTitleHTML`) instead of
     clamping (§203).

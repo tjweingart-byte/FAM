@@ -277,7 +277,7 @@ def test_a_cards_reason_is_its_own_line():
     body = _func(card, "private var words: some View", 2400)
     # Since §713 the line is the reason; since §811 "Because you follow X" (related) or the filler's words.
     assert "if !becauseText.isEmpty { because.padding(.top, 5) }" in body
-    # And no description under it (§1024).
+    # And no description under it (§1027).
     assert "hook" not in body
     # Since 12.8 (the owner) a followed topic's own tile says nothing; since
     # §886 nor does the subject next door ("remove the 'because you follow'

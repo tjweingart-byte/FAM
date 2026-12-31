@@ -109,7 +109,7 @@ def say(when: datetime, fmt: str = "%A %d %B %Y at %H:%M %Z") -> str:
 def clock(when: datetime, fmt: str = "%-I:%M %p") -> str:
     """A time as a screen shows it, on the clock in force: "8:00 PM" when the
     listener's device named its zone, "8:00 PM EST" when none did and the
-    edition's zone stands in. Never UTC (§1024, the owner 12.31)."""
+    edition's zone stands in. Never UTC (§1027, the owner 12.31)."""
     return say(when, fmt if _ZONE.get() else fmt + " %Z")
 
 

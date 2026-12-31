@@ -595,7 +595,7 @@ class Topic:
     live_status: str = ""
     live_as_of: float = 0.0
     #: `Story.starts_at`: a game's own start (0 unknown), so its line names
-    #: the right day (§1024). Not serialised.
+    #: the right day (§1027). Not serialised.
     starts_at: float = 0.0
     #: The last sweep that saw this story still being reported
     #: (`Story.last_seen`). Read by `trending_for` only: coverage continuing
@@ -1522,7 +1522,7 @@ def _names_a_sport_now(text: str, balldontlie_scores) -> bool:
             return True
     for held in list(balldontlie_scores.TEAMS.values()):
         if held and balldontlie_scores.teams_named(
-                list(held[1].values()), text, "", nicknames=True):
+                list(held[1].values()), text, "", nicknames=True, one=False):
             return True
     return False
 
@@ -6308,7 +6308,7 @@ def _league_of(tile) -> str:
 
 def _shown_line(line: str, now: Optional[float] = None,
                 at: Optional[float] = None) -> str:
-    """A game's line on the listener's clock, never UTC (§1024)."""
+    """A game's line on the listener's clock, never UTC (§1027)."""
     if not line:
         return ""
     import balldontlie_scores
