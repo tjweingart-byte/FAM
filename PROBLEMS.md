@@ -60724,7 +60724,22 @@ voiced ahead had been stopped by it.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
 
-## 1021. The December packet: college logos, today's date, one wait for every sport (2026-12-31)
+## 1021. No Create playlist on dailyFAM (2026-12-31)
+
+The owner, with the tile circled: "Remove 'create playlist' from the daily fam page". It
+was the dashed tile after one to three playlists (§998). It is off both clients, and the
+playlists are drawn alone; an odd one leaves its other half of the row empty. The iPhone
+drew a second row for the tile when there were two playlists; that row is gone too.
+
+**Kept:** "Create your first playlist", which only somebody with no playlist (or a guest)
+sees. Without it "Your playlists" would be a heading over nothing. Making another is
+in myFAM, one tap away behind See all playlists.
+
+**Not verified:** the iPhone change was read, not built; it reaches phones with the next build.
+
+Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+
+## 1026. The December packet: college logos, today's date, one wait for every sport (2026-12-31)
 
 Three items from the owner's annotated screenshots.
 
@@ -60764,4 +60779,4 @@ football, a college basketball and an NFL game, and one side with no logo. **Not
 all three on an iPhone (the Swift is compiled by the iOS workflow only), and production's
 approvals.
 
-Tests: `tests/test_december_packet_1021.py`; two checks in `tools/smoke_preview.py`.
+Tests: `tests/test_december_packet_1026.py`; two checks in `tools/smoke_preview.py`.

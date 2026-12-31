@@ -1232,8 +1232,8 @@ struct FriendsListened: View {
 /// four playlists, two by two, under the faces, in the order the server
 /// gives (`Mix.top`: most played in 30 days, then the newest made). A tile
 /// opens the playlist's page and never starts it; the rest are behind See
-/// all playlists. With fewer than four, one Create playlist tile follows
-/// them; with none, one full-width card.
+/// all playlists. Fewer than four are drawn alone, with no Create playlist
+/// beside them (§1021); with none, one full-width card.
 struct HomePlaylists: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var mixes: MixesModel
@@ -1244,7 +1244,7 @@ struct HomePlaylists: View {
             // Beside the heading while it keeps its room, under it when
             // larger text needs the row (`large-text`).
             RailHeadLayout(minHeading: em * 10.4) {
-                // Today's date to the right of the heading (§1021,
+                // Today's date to the right of the heading (§1026,
                 // `.hm-date`): on one line, else broken after the weekday,
                 // else under it at large text. Read each minute, and at once
                 // on coming back, so it turns at this phone's midnight.
@@ -1295,7 +1295,7 @@ struct HomePlaylists: View {
         if !top.isEmpty {
             VStack(spacing: 11) {
                 row(top, from: 0)
-                if top.count > 1 { row(top, from: 2) }
+                if top.count > 2 { row(top, from: 2) }
             }
         } else if mixes.state == .loading {
             VStack(spacing: 11) {
@@ -1316,15 +1316,13 @@ struct HomePlaylists: View {
         }
     }
 
-    /// Two across; the slot after the last playlist is Create playlist, and
-    /// one after that is left empty, never a placeholder.
+    /// Two across; a slot after the last playlist is left empty, never a
+    /// placeholder.
     private func row(_ top: [Mix], from start: Int) -> some View {
         HStack(alignment: .top, spacing: 11) {
             ForEach(start..<(start + 2), id: \.self) { i in
                 if i < top.count {
                     tile(top[i])
-                } else if i == top.count {
-                    create("Create playlist")
                 } else {
                     Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                 }

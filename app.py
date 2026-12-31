@@ -14840,7 +14840,7 @@ def _categorise_written_tile(tile: dict, words: str) -> None:
     tile["thumb_borrowed"] = bool(found and found.get("fallback"))
     tile["thumb_facet"] = (found["facet"] if found
                            else stories_mod.facet_for(node))
-    # A college game keeps the logos of its two sides (§1021): the written
+    # A college game keeps the logos of its two sides (§1026): the written
     # title says "Panthers and Dukes", which names no school.
     if "logos" in tile and topics_mod.college_game(tile.get("live_line") or "", said):
         return

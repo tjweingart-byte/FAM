@@ -2943,7 +2943,7 @@
   .fam-dev-mark g{ stroke:var(--text-faint); opacity:.55; }
   .fam-dev-logos{ gap:18%; }
   .fam-dev-logos .sc-badge{ transform:scale(2.1); }
-  /* A game from its matchup page (§1021): its side's short name wherever
+  /* A game from its matchup page (§1026): its side's short name wherever
      there is no logo, at a size a word can be read at. */
   .fam-dev-logos .sc-badge.is-short{ transform:none; width:auto; min-width:22px; height:auto;
     background:none; font-size:18px; color:var(--text); }
@@ -4678,7 +4678,7 @@
     column-gap:8px; margin:8px 0 6px; }
   .hm-head h3{ flex:0 1 auto; min-width:0; margin:0; font-family:'Bricolage Grotesque', sans-serif;
     font-weight:400; font-size:20px; line-height:1.25; color:var(--text); }
-  /* Today's date, beside the heading (§1021). Where one line does not fit it
+  /* Today's date, beside the heading (§1026). Where one line does not fit it
      breaks before the month, never inside "September 30"; then See all
      playlists goes under it. */
   .hm-date{ flex:1 1 0; min-width:min-content; font-family:'Geist', sans-serif; font-size:11px;
@@ -12574,7 +12574,7 @@
     }
     return loaderMarkHTML();
   }
-  // **A game heard from its matchup page** (§1021, the owner's December
+  // **A game heard from its matchup page** (§1026, the owner's December
   // packet: "This is how it should be displayed for all sports when you
   // click on 'hear story' from the score page"): its two logos and nothing
   // over them, whatever the sport, in the order the title says the sides. A
@@ -12604,7 +12604,7 @@
     var glide = null;
     if(kind === "daily"){
       var tile = myFamTopics[t.loaderTopic] || {};
-      // From a game's matchup page: one screen for every sport (§1021) -
+      // From a game's matchup page: one screen for every sport (§1026) -
       // no rail, friends or painting, which only some games have.
       var game = t.loaderGame;
       if(game){ title = loaderGameTitle(game); tile = { cached: tile.cached }; }
@@ -18846,6 +18846,7 @@
   // See all playlists. The server picks and orders them (`top`, 1 to 4: most
   // played in 30 days, then the newest made), so the phone and the web show
   // the same four. A tile opens the playlist's page; it never starts it.
+  // Fewer than four are drawn alone: no Create playlist beside them (§1021).
   // "wait" until the first answer, "ready", "failed", or "guest".
   var homeMixesState = "wait";
   var homeMixesReq = 0;
@@ -18866,7 +18867,7 @@
       + (pic ? '; background-image:url(' + pic + ')' : '') + '">' + (pic ? '' : folderSVG()) + '</span>'
       + '<span class="hm-name">' + escapeHtml(m.name) + '</span></button>';
   }
-  // **Today, beside "Your playlists"** (§1021, the owner: "Tuesday December
+  // **Today, beside "Your playlists"** (§1026, the owner: "Tuesday December
   // 29", "just to the right of 'playlists'"). This device's own day; the
   // month and the day never part.
   function todayWords(now){
@@ -18887,9 +18888,7 @@
     if(!el) return;
     var list = AUTH.authenticated ? homeMixTiles() : [], body;
     if(list.length){
-      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("")
-        + (list.length < 4 ? '<button type="button" class="hm-tile make" onclick="makeHomeMix()">'
-            + yfIcon("plus", 18) + 'Create playlist</button>' : '') + '</div>';
+      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("") + '</div>';
     } else if(AUTH.authenticated && homeMixesState === "wait"){
       body = '<div class="hm-grid" aria-hidden="true">'
         + '<div class="hm-tile wait"></div><div class="hm-tile wait"></div>'
@@ -25418,7 +25417,7 @@
   }
 
   // `game`: pressed on the game's matchup page, whose wait is its two
-  // teams (§1021).
+  // teams (§1026).
   function startBankTopic(topicId, game){
     var t = myFamTopics[topicId];
     if(!t) return;

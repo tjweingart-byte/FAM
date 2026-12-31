@@ -1729,7 +1729,7 @@ struct AskBeforePlaying: ViewModifier {
                         .presentationDragIndicator(.visible)
                         .presentationCornerRadius(24)
                 } else if let ask = asking {
-                    // Its wait is its two teams, whatever the sport (§1021).
+                    // Its wait is its two teams, whatever the sport (§1026).
                     MatchupView(tile: ask.tile, play: { model.play($0, fromMatchup: true) })
                         .environmentObject(model)
                         .presentationDetents([.large])

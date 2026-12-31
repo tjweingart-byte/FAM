@@ -1546,7 +1546,7 @@ def subjects(text: str, category: str = "", game: Optional[dict] = None) -> list
     for word in _capitalised(text) & set(_everyday()):
         # Already said by a team's whole name: "Pittsburgh Panthers" is not
         # Carolina's, nor "Louisville Cardinals" a team we cannot place
-        # (§1021).
+        # (§1026).
         if any(k.endswith(f" {word}") and f" {k} " in whole for k in covered):
             continue
         options = {t for t in _everyday()[word] if t[1] not in covered}

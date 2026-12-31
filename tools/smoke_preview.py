@@ -477,7 +477,7 @@ def main() -> int:
                          wide: document.documentElement.scrollWidth > innerWidth }; }""")
             assert box["square"] and not box["small"] and box["lines"] == 2, box
             assert box["all"] >= 44 and not box["wide"], box
-            # Today's date (§1021) just right of the heading, on no tile; the
+            # Today's date (§1026) just right of the heading, on no tile; the
             # longest day of the year is never cut, nor the page widened.
             said = page.evaluate("""() => { var d = new Date();
                 var all = document.querySelectorAll('#homeMixes .hm-date'), x = all[0];
@@ -494,7 +494,7 @@ def main() -> int:
             page.evaluate("document.getElementById('homeMixes')._drawn = ''; paintHomeMixes()")
             page.evaluate("mixes = mixes.filter(m => m.top === 1 || m.top === 2); paintHomeMixes()")
             words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
-            assert len(words) == 3 and words[2] == "Create playlist", words
+            assert len(words) == 2 and "Mix 2" in words[1], words
             page.evaluate("mixes = []; paintHomeMixes()")
             words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
             assert words == ["Create your first playlist"], words
@@ -507,7 +507,7 @@ def main() -> int:
             page.evaluate("AUTH.authenticated = false; homeMixesState = 'guest'; paintHomeMixes()")
             page.click("#homeMixes .hm-tile.make")
             page.wait_for_timeout(200)
-            assert page.query_selector("#guestGateOverlay.active"), "a guest's Create playlist opens nothing"
+            assert page.query_selector("#guestGateOverlay.active"), "a guest's Create your first playlist opens nothing"
             page.evaluate("closeGuestGate()")
             page.evaluate("""() => { AUTH.authenticated = window.__hm.auth; mixes = window.__hm.mixes;
                 homeMixesState = window.__hm.state; paintHomeMixes(); }""")
@@ -4988,7 +4988,7 @@ def main() -> int:
             """Heard from its matchup page, a game waits on its two teams in
             the title's order whatever the sport, even when it has a picture
             and friends; a side with no logo is its short name; the X leaves
-            nothing playing (§1021)."""
+            nothing playing (§1026)."""
             ensure_account()
             page.evaluate("stopSpeech(); clearGenOverlay(); openMyFamTab()")
             page.wait_for_timeout(300)

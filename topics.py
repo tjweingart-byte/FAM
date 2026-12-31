@@ -681,7 +681,7 @@ class Topic:
         from the same words the picture read and the tile's own category.
         A game card's two sides replace them when its screen is spread.
         **A college game's come from the scoreboard's two sides, never the
-        title** (§1021, `college_logos`): a school has no nickname that
+        title** (§1026, `college_logos`): a school has no nickname that
         names it alone, so "Panthers and Dukes clash" named nobody."""
         try:
             import episode_logos
@@ -5334,7 +5334,7 @@ def college_game(line: str, words: Iterable[str]) -> str:
 
 
 def college_logos(tile) -> list:
-    """A college game tile's two logos (§1021), away first, from the two
+    """A college game tile's two logos (§1026), away first, from the two
     sides BALLDONTLIE names: both approved or none
     (`episode_logos.for_episode`). A held basketball game does not say men's
     or women's, and a school's mark is the same in both, so the women's file

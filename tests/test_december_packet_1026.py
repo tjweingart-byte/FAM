@@ -1,4 +1,4 @@
-"""The December packet (PROBLEMS.md §1021): college logos on game tiles,
+"""The December packet (PROBLEMS.md §1026): college logos on game tiles,
 today's date on the playlist tiles, one wait for every sport."""
 from __future__ import annotations
 
