@@ -1,7 +1,7 @@
 # Factual grounding, phase 0: where "Lakers" came from
 
 > The "Proposed first change: team matching" below was built the same day:
-> PROBLEMS.md §1021.
+> PROBLEMS.md §1022.
 
 2026-12-31. Read-only trace of the card "Anthony Davis traded to Warriors" /
 "Why the Lakers traded Anthony Davis to Warriors" (Lakers and Warriors logos,

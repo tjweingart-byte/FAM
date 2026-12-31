@@ -60724,7 +60724,22 @@ voiced ahead had been stopped by it.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
 
-## 1021. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31)
+## 1021. No Create playlist on dailyFAM (2026-12-31)
+
+The owner, with the tile circled: "Remove 'create playlist' from the daily fam page". It
+was the dashed tile after one to three playlists (§998). It is off both clients, and the
+playlists are drawn alone; an odd one leaves its other half of the row empty. The iPhone
+drew a second row for the tile when there were two playlists; that row is gone too.
+
+**Kept:** "Create your first playlist", which only somebody with no playlist (or a guest)
+sees. Without it "Your playlists" would be a heading over nothing. Making another is
+in myFAM, one tap away behind See all playlists.
+
+**Not verified:** the iPhone change was read, not built; it reaches phones with the next build.
+
+Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+
+## 1022. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31)
 
 A tile of 12.29 read "Anthony Davis traded to Warriors", and under it "Why the Lakers
 traded Anthony Davis to Warriors", with the Lakers' logo and picture. Washington traded
@@ -60783,6 +60798,6 @@ are the plan's fact sheet.
 The preview was not republished: nothing drawn changed, and the live page holds lines
 neither `Main` nor this branch builds, which publishing from here would have undone.
 
-Tests: `tests/test_team_matching_1021.py`, on the outlets' own headlines
+Tests: `tests/test_team_matching_1022.py`, on the outlets' own headlines
 (`tests/fixtures/davis_trade_2026_12_29.json`). Each part was taken out in turn and a test
 failed each time.

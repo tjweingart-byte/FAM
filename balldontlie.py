@@ -1146,7 +1146,7 @@ async def team_of(league_key: str, name: str,
                   reports: Optional["PlayerReports"] = None) -> str:
     """The team `name` is on in the league's own player list, as it says it,
     or "" when the list holds no one player of that whole name, or places
-    them nowhere (§1021, the watcher). One request; raises what
+    them nowhere (§1022, the watcher). One request; raises what
     `Client.get` raises, so a refusal is never read as "not on a team"."""
     league = LEAGUES[league_key]
     reports = reports or PlayerReports(shared_client())

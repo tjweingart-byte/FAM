@@ -1011,4 +1011,5 @@ and `limit` = Lines.
 | 60606 | 43 | 1018. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
 | 60649 | 43 | 1019. The sealed invitation, phase 5: the test list run, and the three measures (2026-12-31) |
 | 60692 | 35 | 1020. Mistral refuses some lines, and the episode goes on without them (2026-12-31) |
-| 60727 | 63 | 1021. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31) |
+| 60727 | 15 | 1021. No Create playlist on dailyFAM (2026-12-31) |
+| 60742 | 63 | 1022. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31) |

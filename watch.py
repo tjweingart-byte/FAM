@@ -67,7 +67,7 @@ What they return is headlines, in the shape the copy's are, so one filter
 (`_about`), one clustering and one judge read all three. A headline is never
 evidence: the episode is still researched on the tap.
 
-What ties a story to a subject (§1021)
+What ties a story to a subject (§1022)
 --------------------------------------
 A Lakers follower was told "Why the Lakers traded Anthony Davis to Warriors":
 the spec's people are a model's memory, he was on the Lakers' list, and his
@@ -134,7 +134,7 @@ JUDGE_BATCH = 10
 #: New specs enriched by a model in one pass; the rest wait for the next.
 SPECS_PER_PASS = 10
 #: How long a model's list of a subject's people stands before it is asked
-#: for again (§1021). It used to stand for ever.
+#: for again (§1022). It used to stand for ever.
 SPEC_LIFE_SECONDS = 30 * 86400.0
 #: Player-list lookups in one pass, how long an answer is believed, and how
 #: long a failure is.
@@ -310,7 +310,7 @@ class Event:
     urls: tuple = ()
     verdict: str = "yes"
     #: The headlines the judge read, and what tied the story to the subject:
-    #: "name", "roster: <player>" or "article" (§1021). Empty on a row
+    #: "name", "roster: <player>" or "article" (§1022). Empty on a row
     #: written before both were kept.
     headlines: tuple = ()
     matched: str = ""
@@ -391,7 +391,7 @@ class WatchStore:
                 checked_at REAL NOT NULL DEFAULT 0)""")
             db.execute("""CREATE TABLE IF NOT EXISTS watch_state (
                 name TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')""")
-        # §1021. Each on its own connection, after the tables are committed:
+        # §1022. Each on its own connection, after the tables are committed:
         # on Postgres a failed statement spoils the transaction it is in.
         for column in ("headlines TEXT NOT NULL DEFAULT '[]'",
                        "matched TEXT NOT NULL DEFAULT ''"):
@@ -805,7 +805,7 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
         return [], []
     seen_at = {r[1]: float(r[2]) for r in rows}
     said = {r[1]: r[0] for r in rows}
-    # What an article says of itself, where a service sent it (§1021).
+    # What an article says of itself, where a service sent it (§1022).
     about = {r[1]: r[4] for r in asked or () if len(r) > 4 and r[4]}
     # Every headline here says the subject's name, and two shared words and
     # a name are all `news_clusters` asks of one story - so an album and an
@@ -831,7 +831,7 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
         known = next((e for e in past
                       if news_clusters.same_story(words, e.words)), None)
         # Named by the subject's own name, by as many outlets as a story
-        # needs - never by one that calls a player its "former" star (§1021).
+        # needs - never by one that calls a player its "former" star (§1022).
         naming = {news_clusters.host(u) for u in group["urls"]
                   if _names_it(spec, said[u])}
         matched = "name" if len(naming) >= need else ""
@@ -864,7 +864,7 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
 
 
 # --------------------------------------------------------------------------
-# 2a. What ties a story to the subject (§1021)
+# 2a. What ties a story to the subject (§1022)
 # --------------------------------------------------------------------------
 #: `{(league, person): (asked at, the team the league lists them on, or ""
 #: for nobody, or None for a request that failed)}`. In memory: a restart
@@ -950,7 +950,7 @@ async def _prove(found: list, room: list, now: float) -> list:
 
 
 def _unproven(events: list, specs: dict) -> list:
-    """Told stories from before §1021 whose title does not name their
+    """Told stories from before §1022 whose title does not name their
     subject: nothing says what tied them, so they are dropped and, while
     still reported, looked at again under the rule above."""
     return [e for e in events if e.verdict == "yes" and not e.matched
@@ -1412,7 +1412,7 @@ async def judge(candidates: list, now: Optional[float] = None) -> Optional[list]
                 log.warning("watch: no tile, %s: %r", wrong, title)
         if yes:
             # Its own name, and only the people the headlines name: the rest
-            # of the list is a model's memory (§1021).
+            # of the list is a model's memory (§1022).
             query = stories.pin_query(query, c.spec.names[:1] + c.people[:2])
         out.append(Event(
             id=c.id, key=c.spec.key, label=c.spec.label,
@@ -1525,7 +1525,7 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
         room = [ROSTER_PER_PASS]
 
         async def prove() -> None:
-            """Only what something current ties to its subject (§1021). What
+            """Only what something current ties to its subject (§1022). What
             is left out is counted: it is where a true story would be lost."""
             untied = 0
             for key in list(found_for):

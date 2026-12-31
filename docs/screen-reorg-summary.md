@@ -9,7 +9,7 @@ app and the iPhone app. December 2026.
 1. Your friends' stories, as before.
 2. **Your playlists**: the four you played most in the last 30 days. If you
    have played fewer than four, the newest ones you made fill in. With fewer
-   than four playlists, a "Create playlist" tile sits beside them.
+   than four playlists, only those are shown.
 3. **See all playlists** opens the full set in myFAM.
 4. Your teams and stocks, as before.
 5. Made for you and Trending, as before.

@@ -1464,7 +1464,7 @@ def _said_teams(text: str) -> list:
 
 # ------------------------------------- a tile may name only what it was given --
 #
-# §1021. "Why the Lakers traded Anthony Davis to Warriors" was written from
+# §1022. "Why the Lakers traded Anthony Davis to Warriors" was written from
 # headlines that named no seller: the model supplied the team it remembered.
 # `unsupported_teams` is the check that needs no model.
 
@@ -1548,7 +1548,7 @@ def _place_of(key: str) -> str:
 def unsupported_teams(text: str, evidence: str, leagues: Iterable[str],
                       allowed: str = "") -> list:
     """The teams `text` names that `evidence` does not, as the words they
-    were said in (§1021). Code, no model, and it leans towards silence: a
+    were said in (§1022). Code, no model, and it leans towards silence: a
     team counts as named by any of its names, by the same word, by its place
     when that place has one team in the league ("Golden State"), or by being
     `allowed` (a subject something other than the headlines tied in)."""

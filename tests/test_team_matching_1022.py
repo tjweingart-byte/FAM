@@ -1,4 +1,4 @@
-"""§1021: a story is a team's because something current says so.
+"""§1022: a story is a team's because something current says so.
 
 The owner's card, 2026-12-29: "Anthony Davis traded to Warriors" over "Why the
 Lakers traded Anthony Davis to Warriors", with the Lakers' logo and picture.
