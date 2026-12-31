@@ -139,6 +139,9 @@
     --dur-spinner-after:300ms; --dur-spinner-min:500ms;
     --dur-digit:320ms; --dur-mark:600ms;
     --dur-story-grow:300ms; --dur-story-shrink:240ms; --dur-ring:200ms;
+    /* A face travels to its profile and home again (§1037). */
+    --dur-face:360ms; --dur-face-back:270ms; --dur-face-page:220ms; --dur-face-page-back:165ms;
+    --dur-face-label:90ms; --dur-face-part:220ms; --dur-face-part-at:70ms; --dur-face-stagger:35ms;
     --dur-story-hide:150ms; --dur-story-show:200ms;
     --dur-story-turn:340ms; --dur-story-spring:400ms;
     --dur-reply:220ms;
@@ -2652,6 +2655,14 @@
   /* A picture flying between two places (player open and close, the queue). */
   .motion-ghost{ position:absolute; z-index:60; pointer-events:none;
     background:var(--paper) center / cover no-repeat; }
+  /* A face on its way to its profile, or home from it (§1037): their
+     picture as the profile draws it, over its own shadow. The profile's
+     own is hidden under it until it lands. */
+  .face-flight{ position:absolute; z-index:60; pointer-events:none; will-change:transform; }
+  .face-flight .yf-photo{ position:absolute; inset:0; width:100%; height:100%; font-size:28px; }
+  .face-flight-shade{ position:absolute; inset:0; border-radius:50%; opacity:0;
+    box-shadow:0 14px 30px rgba(0,0,0,.45); }
+  .face-flying .yf-hero .yf-photo-wrap{ visibility:hidden; }
   /* "SAVED", "VIBED", "LIKED": said beside the control that was just lit,
      while its icon swaps (burst: A, §640 - the ring and sparks are gone). */
   .motion-lab{ position:absolute; z-index:61; pointer-events:none; white-space:nowrap;
@@ -8373,6 +8384,10 @@
       digit: msToken("--dur-digit", 320), mark: msToken("--dur-mark", 600),
       storyGrow: msToken("--dur-story-grow", 300), storyShrink: msToken("--dur-story-shrink", 240),
       ring: msToken("--dur-ring", 200),
+      face: msToken("--dur-face", 360), faceBack: msToken("--dur-face-back", 270),
+      facePage: msToken("--dur-face-page", 220), facePageBack: msToken("--dur-face-page-back", 165),
+      faceLabel: msToken("--dur-face-label", 90), facePart: msToken("--dur-face-part", 220),
+      facePartAt: msToken("--dur-face-part-at", 70), faceStagger: msToken("--dur-face-stagger", 35),
       storyHide: msToken("--dur-story-hide", 150), storyShow: msToken("--dur-story-show", 200),
       storyTurn: msToken("--dur-story-turn", 340), storySpring: msToken("--dur-story-spring", 400),
       reply: msToken("--dur-reply", 220),
@@ -8592,6 +8607,106 @@
       return { picture: tapped.picture, box: live ? box(tapped.el) : tapped.box, radius: tapped.radius };
     }
 
+    // ---- a face travels to its profile (§1037, the owner's option A) ----
+    // The picture that was tapped lifts off its row, glides and grows into
+    // its place on the profile, which fades in behind it with its parts
+    // rising one after another; Back sends the same picture home. The
+    // profile is live from its first frame and is never waited for.
+    var FACES = ".av, .fr-av, .friend-face, .mix-face, .src-mark";
+    //: Where each screen's profile was opened from, for the way back.
+    var faceOf = {};
+    //: The flight under way: its copy, its page, and when it started.
+    var faceRun = null;
+    // The one face inside whatever was just pressed: a control with several
+    // (a group's) or none sends nothing.
+    function pressedFace(){
+      if(!pressed.el || !pressed.el.isConnected || Date.now() - pressed.at > 1500 || !pressed.el.closest) return null;
+      var hit = pressed.el.closest('button, [onclick], [role="button"]');
+      if(!hit) return null;
+      var all = hit.matches(FACES) ? [hit] : Array.prototype.slice.call(hit.querySelectorAll(FACES));
+      if(all.length !== 1 || !seen(all[0])) return null;
+      var img = all[0].querySelector("img");
+      return { el: all[0], hit: hit, src: img && img.complete && img.naturalWidth ? img.getAttribute("src") : "" };
+    }
+    // Whether opening `handle` from the screen showing sends its face.
+    function faceFrom(handle){
+      var f = pressedFace(), scr = f && f.el.closest(".screen.active");
+      var from = document.querySelector(".screen.active");
+      if(from) delete faceOf[from.id];
+      if(!scr || scr !== from || f.el.closest(".modal-overlay, .sheet-overlay, .story")) return false;
+      faceOf[scr.id] = { el: f.el, hit: f.hit, handle: handle };
+      return true;
+    }
+    // Where the face is on `screen` now: the same one, else theirs in a row
+    // drawn again since. Nothing when it has gone or is scrolled away, and
+    // the page goes back as any other does.
+    function faceHome(screen){
+      var rec = faceOf[screen.id], who = typeof viewingProfile !== "undefined" && viewingProfile;
+      if(!rec || !who || who.handle !== rec.handle) return null;
+      var el = rec.el;
+      if(!seen(el)){
+        el = Array.prototype.filter.call(screen.querySelectorAll('[data-face="' + rec.handle + '"]'), seen)[0];
+      }
+      if(!el) return null;
+      var b = box(el), f = frameEl().getBoundingClientRect(), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      var low = Array.prototype.reduce.call(fixedParts(screen), function(m, p){
+        return seen(p) ? Math.min(m, box(p).y) : m; }, f.height);
+      return cx > 0 && cx < f.width && cy > 0 && cy < low ? el : null;
+    }
+    // The copy, laid out at the profile's size, on a path that dips 14 px
+    // and lifts 10% off the page at its middle.
+    function flyFace(photo, big, a, b, ms){
+      var g = document.createElement("div");
+      g.className = "face-flight";
+      g.setAttribute("aria-hidden", "true");
+      g.innerHTML = '<div class="face-flight-shade"></div>';
+      g.appendChild(photo.cloneNode(true));
+      Array.prototype.forEach.call(g.querySelectorAll("img"), function(i){ i.decoding = "sync"; });
+      g.style.left = big.x + "px"; g.style.top = big.y + "px";
+      g.style.width = big.w + "px"; g.style.height = big.h + "px";
+      frameEl().appendChild(g);
+      var path = [], lift = [], n = 16;
+      for(var i = 0; i <= n; i++){
+        var p = i / n, up = i === n ? 0 : Math.sin(p * Math.PI);
+        var w = a.w + (b.w - a.w) * p;
+        var x = (a.x + a.w / 2) * (1 - p) + (b.x + b.w / 2) * p - (big.x + big.w / 2);
+        var y = (a.y + a.h / 2) * (1 - p) + (b.y + b.h / 2) * p - (big.y + big.h / 2) + 14 * up;
+        path.push({ transform: "translate(" + x.toFixed(2) + "px, " + y.toFixed(2) + "px) scale("
+                    + (w / big.w * (1 + 0.1 * up)).toFixed(4) + ")" });
+        lift.push({ opacity: up.toFixed(3) });
+      }
+      run(g.firstChild, lift, ms);
+      return { g: g, a: run(g, path, ms) };
+    }
+    // The profile's parts, in the order they rise: name and place, the
+    // numbers, the buttons, their interests, then everything under them.
+    var FACE_ORDER = { hero: 0, stats: 1, acts: 2, mutuals: 2, interests: 3 };
+    function risers(body){
+      var out = [];
+      Array.prototype.forEach.call(body.querySelectorAll("[data-part]"), function(part){
+        var name = part.getAttribute("data-part"), at = name in FACE_ORDER ? FACE_ORDER[name] : 4;
+        if(name !== "hero"){ out.push([part, at]); return; }
+        Array.prototype.forEach.call(part.children, function(c){
+          if(!c.classList.contains("yf-photo-wrap")) out.push([c, at]);
+        });
+      });
+      return out;
+    }
+    // Also for a part the server's answer replaced on the way up: the new
+    // one joins where the old one had got to, never from the start.
+    function faceRise(body){
+      var r = faceRun;
+      if(!r || !r.opening || !body) return;
+      risers(body).forEach(function(x){
+        if(r.risen.indexOf(x[0]) >= 0) return;
+        r.risen.push(x[0]);
+        var a = run(x[0], [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }],
+                    DUR.facePart, { delay: DUR.facePartAt + DUR.faceStagger * x[1] });
+        a.currentTime = Date.now() - r.at;
+        r.anims.push(a);
+      });
+    }
+
     // ---- screens ----
     // One transition at a time: a new one finishes the last at once.
     var finishing = [];
@@ -8649,6 +8764,10 @@
       // player opens under it with no movement of its own, and whatever is
       // moving on the loader - its arrival, its rings - carries on.
       if(how === "player-open" && searchLoader()){ swiped = null; return; }
+      // A face turned back half way goes on from where it is (§1037) - that
+      // face: someone else's, tapped meanwhile, starts from its own place.
+      var whose = typeof viewingProfile !== "undefined" && viewingProfile ? viewingProfile.handle : "";
+      var mid = faceRun && faceRun.handle === whose ? { at: box(faceRun.g), page: +getComputedStyle(faceRun.page).opacity } : null;
       settle();
       var drag = swiped && Date.now() - swiped.at < 300 ? swiped : null;
       swiped = null;
@@ -8661,6 +8780,13 @@
       // copy of the tile's crossing it.
       if(how === "player-open" && dailyLoader()) return;
       var anims = [], ghosts = [], hidden = [], flights = [];
+      var profile = document.getElementById("screen-person"), face = null, photo = null;
+      if(how === "face" || (how === "pop" && from === profile && !drag)){
+        photo = profile.querySelector(".yf-hero .yf-photo");
+        from.classList.add("leaving");      // drawn, so it can be measured
+        face = photo && seen(photo) ? (how === "face" ? faceOf[from.id] && faceOf[from.id].el : faceHome(to)) : null;
+        how = face ? (how === "face" ? "face" : "face-back") : (how === "face" ? "push" : "pop");
+      }
       if(how === "tab"){
         tabUntil = Date.now() + DUR.tab;
         // Tabs (tabs: C): the old tab's content is gone on the first frame;
@@ -8712,6 +8838,26 @@
           anims.push(run(bar, [{ opacity: 0 }, { opacity: 1 }], DUR.fadeOut, { delay: 140 }));
         } else {
           how = "pop";
+        }
+      }
+      if(face){
+        var opening = how === "face", at = box(photo), slot = box(face);
+        // Scrolled past, their picture comes back in over the top edge.
+        var start = mid ? mid.at : opening ? slot
+          : { x: at.x, y: Math.max(at.y, -at.h), w: at.w, h: at.h };
+        var fl = flyFace(photo, at, start, opening ? at : slot, opening ? DUR.face : DUR.faceBack);
+        ghosts.push(fl.g); flights.push(fl.a); anims.push(fl.a);
+        face.style.visibility = "hidden"; hidden.push(face);
+        profile.classList.add("face-flying");
+        faceRun = { g: fl.g, handle: whose, page: profile, at: Date.now(), anims: anims, opening: opening, risen: [] };
+        if(opening){
+          anims.push(run(to, [{ opacity: mid ? mid.page : 0 }, { opacity: 1 }], DUR.facePage));
+          var said = faceOf[from.id].hit.querySelector(".yf-friend-name");
+          if(said) anims.push(run(said, [{ opacity: 1 }, { opacity: 0 }], DUR.faceLabel));
+          faceRise(document.getElementById("personBody"));
+        } else {
+          from.classList.add("on-top");
+          anims.push(run(from, [{ opacity: mid ? mid.page : 1 }, { opacity: 0 }], DUR.facePageBack));
         }
       }
       if(how === "push"){
@@ -8778,6 +8924,7 @@
         from.style.background = "";
         ghosts.forEach(function(g){ g.remove(); });
         hidden.forEach(function(el){ el.style.visibility = ""; });
+        if(face){ profile.classList.remove("face-flying"); faceRun = null; }
         from.classList.remove("leaving", "on-top");
         from.removeAttribute("aria-hidden");
         to.classList.remove("arriving");
@@ -11261,7 +11408,8 @@
       setTimeout(fin, DUR.intoRing + DUR.ringDraw);
     }
 
-    return { on: on, screen: screen, still: still, celebrate: celebrate, watchOverlays: watchOverlays,
+    return { on: on, screen: screen, pressedFace: pressedFace, faceFrom: faceFrom, faceRise: faceRise,
+             still: still, celebrate: celebrate, watchOverlays: watchOverlays,
              arrive: arrive, arriveRails: arriveRails, toQueue: toQueue, roll: roll,
              swapIcon: swapIcon, riseBar: riseBar, dropBar: dropBar, retitle: retitle, picture: picture,
              growStory: growStory, shrinkStory: shrinkStory, turnStory: turnStory,
@@ -11469,7 +11617,9 @@
              joinList: joinList, gather: gather };
   })();
 
-  function showScreen(id, how){
+  // `draw` fills the screen once it is showing and before it moves, for a
+  // movement that has to know where things are on it.
+  function showScreen(id, how, draw){
     // Find the target BEFORE deactivating anything. The other order clears
     // every screen and then throws on a bad id, leaving a blank white app -
     // exactly the silent failure this project refuses to ship.
@@ -11496,6 +11646,7 @@
     // another screen was over it (§691 review).
     if(id === "mixdetail" && typeof refreshMixPlaying === "function") refreshMixPlaying();
     followSurveyInvite(id);
+    if(draw) draw();
     // How it moves (§292) - after the bar is placed, so a player closing
     // into the mini player knows where the mini player is.
     Motion.screen(prev, next, how);
@@ -25932,6 +26083,7 @@
         // a friends list left in a variable is the previous listener's data
         // sitting in the next one's app.
         friendsData = { following: [], followers: [], friends: [], counts: {} };
+        rowPeople = Object.create(null);
         friendsLoaded = false;
         // And the episodes kept on this device for offline listening.
         forgetOfflineCopies();
@@ -27575,6 +27727,7 @@
     var el = document.getElementById("myfamCircle");
     if(!el) return;
     if(!yfCircle.length && !yfMe){ el.innerHTML = ""; el.hidden = true; return; }
+    yfCircle.forEach(dropOldStories); dropOldStories(yfMe);
     el.hidden = false;
     // The same row as is drawn is left alone, and a changed one keeps its
     // sideways scroll (§641: every open snapped it back to the start and
@@ -27651,6 +27804,16 @@
   var storyLeft = STORY_MS, storyStarted = 0, storyHeld = false, storyHoldTimer = null;
 
   function hasStories(person){ return !!(person && person.stories && person.stories.length); }
+  //: How long a story is up, in seconds (`CIRCLE_VIBE_WINDOW`).
+  var STORY_LIFE = 24 * 3600;
+  // The row is drawn from the copy kept on the device, and stays drawn while
+  // the app sits open: a story that has come down since is dropped here, so
+  // its ring goes with it (§1036).
+  function dropOldStories(person){
+    if(!hasStories(person)) return;
+    var from = Date.now() / 1000 - STORY_LIFE;
+    person.stories = person.stories.filter(function(v){ return v.at >= from; });
+  }
   function storySeenMap(){
     try { return JSON.parse(localStorage.getItem("famStoriesSeen") || "{}") || {}; }
     catch(e){ return {}; }
@@ -27668,8 +27831,10 @@
     return (storySeenMap()[person.user_id] || 0) < last;
   }
   function yfRingClass(person){
-    if(hasStories(person)) return storiesUnseen(person) ? " fresh" : " seen";
-    return person.fresh ? " fresh" : "";
+    // A story, or no ring (§1036): never an unread message, which is the
+    // Messages tab's to say. A ring with nothing behind it opened a profile.
+    if(!hasStories(person)) return "";
+    return storiesUnseen(person) ? " fresh" : " seen";
   }
 
   function openStory(i){
@@ -29512,11 +29677,12 @@
   }
   function personRow(person, action, label, note, after){
     var came = person.invitation, opens = came && !invitesOpened[came.token];
+    if(person.handle) rowPeople[person.handle] = person;
     if(came && !note) note = came.line;
     return '<div class="fr-row' + (opens ? ' em-shut" data-came="' + escapeHtml(came.token) : '') + '"' + (person.user_id ? ' data-k="u:' + escapeHtml(person.user_id) + '"' : '')
       + ' onclick="openPersonProfile(\''
       + escapeHtml(person.handle || "") + '\')">'
-      + '<div class="fr-av' + (opens ? ' em-face' : '') + '">' + avatarHTML(person, 40) + '</div>'
+      + '<div class="fr-av' + (opens ? ' em-face' : '') + '" data-face="' + escapeHtml(person.handle || "") + '">' + avatarHTML(person, 40) + '</div>'
       + (opens ? envelopeMini() : '')
       // The E beside a name that swears (§224), the same mark as an episode's.
       + '<div class="fr-body"><div class="fr-name' + (person.explicit ? ' is-explicit' : '') + '">'
@@ -29856,12 +30022,25 @@
     viewingProfile = graph || (known && known.user_id ? {
       user_id: known.user_id, handle: handle, name: known.name || "",
       avatar: known.avatar || "" } : null) || { handle: handle, name: "", user_id: "" };
-    navigate("person");
-    // The last person's answer is not this one's (§646): their shelf said
-    // "Nothing vibed yet" before this person's had been asked.
-    personPublished = null;
-    personLocked = false;
-    renderFriendProfile(viewingProfile);
+    // Drawn from the first frame with the name and picture that were tapped
+    // (§1037): opened by handle alone, it drew initials and "@handle" until
+    // the server had answered.
+    var row = known || rowPeople[handle] || {}, tapped = Motion.pressedFace();
+    var name = viewingProfile.name || row.name || "";
+    var avatar = viewingProfile.avatar || row.avatar || (tapped && tapped.src) || "";
+    if(name !== viewingProfile.name || avatar !== viewingProfile.avatar){
+      viewingProfile = Object.assign({}, viewingProfile, { name: name, avatar: avatar });
+    }
+    var how = Motion.faceFrom(handle) ? "face" : "push";
+    stack.push("person");
+    showScreen("person", how, function(){
+      // The last person's answer is not this one's (§646): their shelf said
+      // "Nothing vibed yet" before this person's had been asked.
+      personPublished = null;
+      personLocked = false;
+      renderFriendProfile(viewingProfile);
+      document.querySelector("#screen-person .scroll").scrollTop = 0;
+    });
     // Their standing comes from the graph, so the graph is asked if this
     // screen was opened before it had ever been loaded.
     if(AUTH.authenticated && !graph && !(friendsData.following || []).length){
@@ -29884,6 +30063,10 @@
     loadPersonProfile(viewingProfile);
   }
 
+  //: The people drawn as rows, by handle: a row opens a profile by handle
+  //: alone, and this is the name and picture it was showing.
+  //: No prototype: "constructor" is a handle anyone may have.
+  var rowPeople = Object.create(null);
   //: What `/api/person` last answered for the profile on screen.
   var personPublished = null;
   var personInterests = [];
@@ -29950,9 +30133,9 @@
     var theirVibes = pub.vibes || [];
     var face = { name: pub.name || person.name, handle: person.handle,
                  avatar: pub.avatar || person.avatar || "" };
-    // The ring is a story: a vibe in the last two days.
-    var newest = theirVibes.length ? (theirVibes[0].at || 0) : 0;
-    var fresh = newest && (Date.now() / 1000 - newest) < 2 * 86400;
+    // The ring is a story that is up now, as the faces row draws it (§1036).
+    // It was a vibe under two days old, and a story is up for one.
+    var fresh = pub.story === true;
 
     document.getElementById("personTop").innerHTML =
       '<button class="yf-back" onclick="goBack()" aria-label="Back">' + yfIcon("back", 20) + '</button>'
@@ -30091,6 +30274,7 @@
     var body = document.getElementById("personBody");
     if(body._who !== (person.handle || person.user_id)){ body.innerHTML = ""; body._who = person.handle || person.user_id; }
     patchParts(body, html, patchPersonPart);
+    Motion.faceRise(body);
     showPersonShelf(personShelf);
   }
   //: A profile picture, a friend's or yours (§956): pressed and held for
@@ -33712,7 +33896,8 @@
   }
   function personAvHTML(person){
     person = person || {};
-    return '<div class="av' + (person.avatar ? " has-img" : "") + '" style="background:'
+    return '<div class="av' + (person.avatar ? " has-img" : "") + '" data-face="' + escapeHtml(person.handle || "")
+      + '" style="background:'
       + personHue(person.handle || person.name) + ';">' + personAvInner(person) + '</div>';
   }
   function paintPersonAv(el, person){

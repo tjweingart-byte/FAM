@@ -1746,7 +1746,15 @@
   `EDITION_BATCH_WAIT_SECONDS` is cancelled and the rest are written live from
   the brief and evidence already paid for (`stream_prepared`), never prepared
   twice. The brief stays a live call (its 8 s timeout decides the research),
-  and nothing a listener is waiting on is ever batched. `metering` records the
+  and nothing a listener is waiting on is ever batched.
+  > **Current (PROBLEMS.md §1040, the owner: "Build with the limit"):** the
+  > mixes' edition, Trending and Start here batch their briefs too
+  > (`EDITION_BATCH_BRIEFS=1`, `claude_batch.Lane`): the same requests, one
+  > cap of 15 minutes for the whole edition, cancelling included, then live.
+  > The first call of each kind goes live to warm the prompt cache, without
+  > which half price saves almost nothing. A search, a tap, a prefetch warm
+  > and a push story ask theirs live.
+  `metering` records the
   discount beside the tokens (`Usage.batch_discount`).
   > **Current:** the editions may also have a writer of their own
   > (PROBLEMS.md §269): `EDITION_WRITER_MODEL` / `EDITION_WRITER_EFFORT`
@@ -2954,6 +2962,18 @@ preview is tappable.
   > a topic followed arcs into the Following row and the count rolls; and
   > Start listening gathers the picks into the button on the same frame
   > the wordmark's hand-off starts.
+  > **Current:** a face travels to its profile (PROBLEMS.md §1037, the
+  > owner's option A of five, 12.31.26), on the same terms. The picture that
+  > was tapped lifts off its row, glides and grows into its place at the top
+  > of the profile (360 ms, 10% off the page at its middle), which is open
+  > and live from the first frame and fades in behind it (220 ms), its parts
+  > rising 14 px one after another. **Back sends the same picture home** (270
+  > ms); turned back half way it goes on from where it is; scrolled past, it
+  > comes in over the top edge. It is their picture all the way, never
+  > initials: the profile is drawn with the name and picture that were
+  > tapped. A face in a sheet or a story, one that has scrolled away, and a
+  > drag from the left edge use the ordinary push and pop. A face with a
+  > ring still opens its story first (`friends-vibes-first`).
 <!-- rule:speed-pitch -->
 > **Current (PROBLEMS.md §993):** the owner finds the voices slow at 1x and chose shorter pauses at 1.12: tom, filip and arthur play at 1.12 beside ellie's 1.22; sinco, the quickest, as voiced. The player still starts at 1x.
 > **Current (PROBLEMS.md §925, §973):** a bank voice may have its own playback speed (`voice_speed` in `episode_length_config.json`, set only once the owner has heard it): the same WSOLA stretch, multiplied into the pace leveller's correction and applied once, clamped to 0.75-1.35. The listener's speed control is unchanged. Since 12.21 ellie plays at 1.22 (heard, "sounds great"); sinco was heard at 0.87, rejected, and stays as voiced - its episodes may run a little short, which the owner accepts.
@@ -3078,6 +3098,19 @@ preview is tappable.
   due; at most `EMAILS_PER_DAY` a day, the rest waiting for the window. The
   pop-up still shows every alert at once: the email is paced, the alert is
   never silenced (keith.md never 6).
+
+<!-- rule:cost-guards -->
+- **What an episode costs is watched for a rise, and every Claude call is
+  priced in one table** *(PROBLEMS.md §1039, the owner 12.31: "want to
+  implement ways to prevent them from drifting up further")*.
+  `cost_watch.trend` warns when Claude per episode over 7 whole days is
+  `IT_COST_RISE` times the 7 before and dollars a day rose a tenth too, and names what
+  grew; fewer episodes alone is volume, never a rise. Nothing is capped or
+  held for it (decided item 21). A call to Claude added to the code needs a
+  row in Appendix A of `docs/EPISODE_COST_PLAN.md`, or CI fails. A saving
+  leaves every request an episode is written from as it was, or it is heard
+  by the owner first; `EDITION_RESULT_FIRST` is the first kind.
+  `PREFETCH_RESULT_BRIEFS` trades a listener's wait, so it is the owner's.
 
 <!-- rule:server-says-build -->
 - **A running server says which code it is running.** *(PROBLEMS.md §77.)*

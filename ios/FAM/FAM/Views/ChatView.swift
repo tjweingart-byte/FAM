@@ -854,6 +854,8 @@ struct ChatScreen: View {
     private var membersSheet: some View {
         GroupMembersSheet(name: displayName, members: who.members,
                           open: { m in
+                              // The sheet they were pressed in has gone.
+                              FaceFlight.shared.forget()
                               social.openPerson(handle: m.handle, name: m.name, avatar: m.avatar)
                           })
             .environmentObject(model)
