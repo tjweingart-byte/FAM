@@ -24085,7 +24085,7 @@ View more, and the mix row's play button (`playPersonMix`) - a friend's mix
 opens, and its own page plays it as a queue. The CSS only those rows used
 went with them.
 
-Tests: `tests/test_friend_profile_345.py`; `test_implementations_1017` and
+Tests: `tests/test_friend_profile_345.py`; `test_implementations_1016` and
 `_134` follow the rows' removal; the smoke run checks the hero, the three
 numbers and the grid on a friend's page, and the (+) on a mix tile.
 
@@ -32218,7 +32218,7 @@ on another facet's branch is another sense of the word. The uncategorised
 case is unchanged - it is a vocabulary problem (an everyday word grown as
 a node), not a ranking one, and is left open: `lead`, like the team names
 in `LEFT_TO_GROW`, should probably not match as a bare word.
-`tests/test_implementations_1016.py::test_a_word_on_another_facet_never_outranks_the_category`.
+`tests/test_implementations_1015.py::test_a_word_on_another_facet_never_outranks_the_category`.
 
 ## 511. "lead" is never a category on its own (2026-11-09)
 
@@ -60482,6 +60482,36 @@ In Chromium against the running app, a list of 14 rows fitted at 375x667 and 390
 last one reachable, Cancel on screen. **Not verified:** on an iPhone, where the sheet was
 read in the code (it scrolls), not run; and how a mood sounds on a story it does not
 suit, since each of the four reads every kind.
+
+Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1014. One day's ceiling for both services, and private searches go to Mistral (2026-12-31)
+
+The owner switched Mistral on for everybody today (§1010) and RunPod's always-on worker
+off. Then: "The limit should be $5 a day for made ahead and $25 total", and, asked what
+happens to them once RunPod is gone, "Private searches and attached files should go to
+it too".
+
+**The ceilings.** Told that $5 a day ahead could be $150 a month, the owner said $1,
+and told that is about 40 episodes, "raise it to $2 a day": about 80, or $60 a month.
+On the day of the switch $1 made 40, in a quarter of an hour. Past it an episode is made when it is tapped. The $25 was counted by `FAM` and `fam-worker` each for itself, so it could have
+been $50. Both already wrote one count (`provider_usage`); it is now read again every 15
+seconds, so one $25 holds for both, and the $2 is inside it. What the other service sent
+is seen within about half a minute, so a day can end some cents over. Voicing ahead also
+stops at the $25, rather than starting an episode that would be refused.
+
+**What is private.** `MISTRAL_PRIVATE` is now on unless set to 0. Listeners were told the
+opposite ("never sent a private search or a file") for a few hours, so the notice and
+/privacy do not just drop those words: they say "private searches and attached files
+included". It is a new version, so everybody is asked again, and no search is sent
+from anyone until they have said yes to it. Terms and /privacy ask again too.
+
+**A 403.** One piece of the first 256 on the live service was answered 403, with a key
+that worked before and after. Nothing said why. /admin's provider row now carries
+Mistral's own words for a failure. What it was is **not known**.
+
+**Not verified:** the shared count with two real services on Postgres; it was tested as a
+second writer to one store.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
 

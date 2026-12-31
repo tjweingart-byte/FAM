@@ -119,12 +119,15 @@ AI_NOTICE = {
 
 
 #: Added to `AI_NOTICE` before its last sentence, from `MISTRAL_NOTICE=1` on
-#: (§1010): Mistral reads the finished words aloud. A draft until the owner
-#: approves it; it is not a model vendor above, because it is sent an
+#: (§1010): Mistral reads the finished words aloud. The owner switched it on
+#: 2026-12-31 (§1014). It is not a model vendor above, because it is sent an
 #: episode's words and never the listener's own.
 MISTRAL_SENTENCE = ("Mistral reads the finished episode aloud, and may keep its words and "
-                    "use them to improve its services{except_private}. ")
-MISTRAL_EXCEPT = ", but is never sent a private search or a file"
+                    "use them to improve its services{private}. ")
+#: What is said of what is private, by `told_of_mistral`. Said either way: people
+#: were told "never" for a while, and leaving that out would not tell them.
+MISTRAL_ON_PRIVATE = {1: ", but is never sent a private search or a file",
+                      2: ", private searches and attached files included"}
 
 
 def told_of_mistral() -> int:
@@ -143,7 +146,7 @@ def ai_notice() -> dict:
     told = told_of_mistral()
     if not told:
         return AI_NOTICE
-    said = MISTRAL_SENTENCE.format(except_private=MISTRAL_EXCEPT if told == 1 else "")
+    said = MISTRAL_SENTENCE.format(private=MISTRAL_ON_PRIVATE[told])
     last = "Your name, email"
     return {**AI_NOTICE, "body": AI_NOTICE["body"].replace(last, said + last, 1)}
 

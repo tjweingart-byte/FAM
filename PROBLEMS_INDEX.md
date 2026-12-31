@@ -1004,6 +1004,7 @@ and `limit` = Lines.
 | 60278 | 81 | 1011. A lede that promises, a close that pays it off: built, off, compared twice (2026-12-30) |
 | 60359 | 101 | 1012. A rewrite that sends back only what it changes: on, measured twice (2026-12-31) |
 | 60460 | 28 | 1013. The app offers the ten Mistral voices the owner chose (2026-12-31) |
-| 60488 | 38 | 1014. The sealed invitation, phase 2: the envelope opens (2026-12-31) |
-| 60526 | 23 | 1015. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31) |
-| 60549 | 43 | 1016. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
+| 60488 | 30 | 1014. One day's ceiling for both services, and private searches go to Mistral (2026-12-31) |
+| 60518 | 38 | 1015. The sealed invitation, phase 2: the envelope opens (2026-12-31) |
+| 60556 | 23 | 1016. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31) |
+| 60579 | 43 | 1017. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
