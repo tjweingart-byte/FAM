@@ -100,7 +100,7 @@ STALE_CLAIM_SECONDS = 20 * 60
 EPISODE_GRACE_SECONDS = 3600
 #: How long the "Start here" write-ahead's batch is waited for (§654): a
 #: third of the grace, so a batch that does not end leaves the live fallback
-#: forty minutes before last slot's episodes expire and the cards lose their
+#: at least twenty-five minutes (its briefs may have waited fifteen, §1038) before last slot's episodes expire and the cards lose their
 #: names. Never longer than `EDITION_BATCH_WAIT_SECONDS`.
 STARTUP_BATCH_WAIT_SECONDS = EPISODE_GRACE_SECONDS / 3
 #: What a build cut short by a shutdown writes, so the next boot retries at once.
@@ -936,7 +936,7 @@ async def _start(story, generator, cache, minutes: int, rewrite: bool = False,
     notes.edition = True
     # A result is never written here, so it is asked about first (§1037).
     notes.stop_on_result = settings.edition_result_first
-    notes.brief_lane = lane
+    notes.brief_lane = lane.seat() if lane is not None else None
     plan = await generator.understand(plan, notes)
     # A name that means two things the story did not settle (§426).
     import script_generator

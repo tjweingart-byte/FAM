@@ -655,8 +655,8 @@ class Settings:
     # is the one that says so; the other three are bought only for a story
     # that will be written, unchanged. `0` sends all four at once, as before.
     edition_result_first: bool = field(
-        default_factory=lambda: os.environ.get("EDITION_RESULT_FIRST", "1")
-        not in ("0", "false", "False", ""))
+        default_factory=lambda: (os.environ.get("EDITION_RESULT_FIRST", "").strip()
+                                 or "1") not in ("0", "false", "False"))
     # How long a searched brief waits for the outline once the other two
     # parts are in; past it the writer plans the piece itself, as before.
     ei_outline_grace_seconds: float = _env_float("EI_OUTLINE_GRACE_SECONDS", 0.5)
@@ -1776,8 +1776,8 @@ class Settings:
     # after the brief's first call and keeps nothing, so that tap waits for
     # its own brief. The owner's choice: money against the wait.
     prefetch_result_briefs: bool = field(
-        default_factory=lambda: os.environ.get("PREFETCH_RESULT_BRIEFS", "1")
-        not in ("0", "false", "False", ""))
+        default_factory=lambda: (os.environ.get("PREFETCH_RESULT_BRIEFS", "").strip()
+                                 or "1") not in ("0", "false", "False"))
     # How many candidates one cycle may warm. Sources are interleaved, so this
     # is shared across them rather than being per source.
     prefetch_per_cycle: int = _env_int("PREFETCH_PER_CYCLE", 6)

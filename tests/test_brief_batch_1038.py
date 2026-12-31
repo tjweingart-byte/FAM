@@ -105,7 +105,7 @@ def briefs(lane, queries, **kw):
         got = []
         for q in queries:
             notes = sg.ScriptNotes()
-            notes.ahead, notes.brief_lane = True, lane
+            notes.ahead, notes.brief_lane = True, lane and lane.seat()
             got.append((notes, ei.understand(q, 2, notes=notes, ahead=True,
                                              now="Thursday 31 December 2026", **kw)))
         answers = await asyncio.gather(*(c for _, c in got))
@@ -200,8 +200,8 @@ def test_a_closed_lane_lets_go_of_whoever_is_waiting(model, quick, monkeypatch):
 
         async def live():
             return "live"
-        assert await lane.ask(params, live) == ("live", False)
-        waiting = asyncio.ensure_future(lane.ask(params, live))
+        assert await lane.seat().ask(params, live) == ("live", False)
+        waiting = asyncio.ensure_future(lane.seat().ask(params, live))
         await asyncio.sleep(0.01)
         assert not waiting.done()
         lane.close()
@@ -214,9 +214,10 @@ def test_a_closed_lane_lets_go_of_whoever_is_waiting(model, quick, monkeypatch):
 def test_a_listener_never_waits_for_a_batch(model, quick):
     batches = Batches(model)
     notes = sg.ScriptNotes()
-    notes.brief_lane = lane_of(batches, quick)
+    lane = lane_of(batches, quick)
+    notes.brief_lane = lane.seat()
     asyncio.run(ei.understand("one thing", 2, notes=notes))
-    assert not batches.sent and notes.brief_lane.report()["live"] == 0
+    assert not batches.sent and lane.report()["live"] == 0
 
 
 @pytest.mark.parametrize("changes", [
@@ -245,7 +246,7 @@ def test_the_agents_door_sends_the_same_request_at_half_price(on, quick):
     live = [client.calls.pop() for _ in asked][::-1]
 
     async def go():
-        return await asyncio.gather(*(models.ask(r, client=client, lane=lane)
+        return await asyncio.gather(*(models.ask(r, client=client, lane=lane.seat())
                                       for r in asked))
     first, second = asyncio.run(go())
     assert first.ok and second.ok and second.value == first.value
@@ -263,7 +264,7 @@ def test_a_refused_agent_request_never_reaches_the_lane(on, quick, monkeypatch):
 
     use(monkeypatch, contextualizer=False)
     lane = lane_of(Batches({}), quick)
-    result = asyncio.run(models.ask(request(), client=FakeClient(), lane=lane))
+    result = asyncio.run(models.ask(request(), client=FakeClient(), lane=lane.seat()))
     assert result.status == models.OFF and lane.report()["live"] == 0
 
 
@@ -377,11 +378,293 @@ def test_a_push_story_never_waits_for_a_batch(model, quick, mixes, monkeypatch):
     assert report["written"] == 3 and "briefs" not in report and not batches.sent
 
 
-def test_the_dollar_ceiling_sees_the_briefs_that_are_out(model, quick, mixes, monkeypatch):
+def edition(batches, count, *, evidence=0.0, **kw):
+    """A mixes edition over `batches`, each episode's research costing `evidence`."""
+    generator = Generator(SimpleNamespace(messages=SimpleNamespace(batches=batches)))
+    prepare = generator.batch_request
+
+    async def batch_request(plan, notes):
+        notes.usage.add_research(1, evidence)
+        return await prepare(plan, notes)
+    generator.batch_request = batch_request
+    return build(generator, count, **kw)
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_the_dollar_ceiling_holds_with_every_brief_out_at_once(
+        model, quick, mixes, monkeypatch, batched):
+    """Found by an outside review: 200 briefs passed a ceiling of 36."""
+    model["understand"] = _reply(EXPLAINS)
+    monkeypatch.setattr(cb, "run", _writers_apart(cb.run, None))
+    report = edition(Batches(model), 60, evidence=0.008, batch_briefs=batched,
+                     max_dollars=0.5)
+    wrote = report["written"]
+    assert 14 <= wrote <= 26 and report["skipped_for_ceiling"] == 60 - wrote, report
+    assert report["stopped"]
+
+
+def test_a_place_an_episode_gives_back_is_used(model, quick, mixes, monkeypatch):
+    model["understand"] = _reply(EXPLAINS)
+    monkeypatch.setattr(cb, "run", _writers_apart(cb.run, None))
+    generator = Generator(SimpleNamespace(messages=SimpleNamespace(batches=Batches(model))))
+    prepare = generator.batch_request
+
+    async def batch_request(plan, notes):
+        if plan.query[-6] in "0123":
+            raise RuntimeError("no evidence")
+        return await prepare(plan, notes)
+    generator.batch_request = batch_request
+    report = build(generator, 10, batch_briefs=True, max_episodes=5)
+    assert report["written"] == 5 and report["failed"] == 4, report
+
+
+# ------------------------------------------------------------------ an outage
+class Down:
+    """A service that answers nobody until `until` on the test's clock."""
+
+    def __init__(self, model, clock, until):
+        import anthropic
+        import httpx
+
+        self.most = self.out = 0
+
+        class Messages:
+            async def create(_self, **kwargs):
+                self.out += 1
+                self.most = max(self.most, self.out)
+                try:
+                    await clock.sleep(1)
+                    if clock.now < until:
+                        raise anthropic.APIConnectionError(
+                            request=httpx.Request("POST", "https://x.invalid"))
+                    return model[_part_of(kwargs)]
+                finally:
+                    self.out -= 1
+
+        class Batch(Batches):
+            async def create(_self, requests):
+                if clock.now < until:
+                    raise RuntimeError("connection")
+                return await super().create(requests)
+        self.messages, self.batches = Messages(), Batch(model)
+
+
+class Virtual:
+    """A clock that moves only when everybody is asleep, to the next to wake."""
+
+    def __init__(self):
+        self.now, self.sleepers = 0.0, []
+
+    def __call__(self):
+        return self.now
+
+    async def sleep(self, seconds):
+        import heapq
+
+        waiting = asyncio.get_running_loop().create_future()
+        heapq.heappush(self.sleepers, (self.now + seconds, id(waiting), waiting))
+        await waiting
+
+    async def run(self, work):
+        import heapq
+
+        task = asyncio.ensure_future(work)
+        while not task.done():
+            for _ in range(60):
+                await asyncio.sleep(0)
+            if self.sleepers and not task.done():
+                at, _, waiting = heapq.heappop(self.sleepers)
+                self.now = max(self.now, at)
+                if not waiting.done():
+                    waiting.set_result(None)
+            else:
+                await asyncio.sleep(0.001)
+        return task.result()
+
+
+def through_an_outage(model, monkeypatch, lane, at_once, count=24, until=280.0):
+    clock = Virtual()
+    down = Down(model, clock, until)
+    monkeypatch.setattr(ei, "build_async_client",
+                        lambda key=None: SimpleNamespace(messages=down.messages))
+    monkeypatch.setattr(ei, "_wait", clock.sleep)
+    monkeypatch.setattr(cb, "LANE_SETTLE_SECONDS", 0.0)
+    monkeypatch.setattr(cb.run, "__kwdefaults__", {
+        **cb.run.__kwdefaults__, "sleep": clock.sleep, "clock": clock})
+
+    async def go():
+        gate = asyncio.Semaphore(at_once)
+        shared = cb.Lane(SimpleNamespace(messages=SimpleNamespace(batches=down.batches)),
+                         wait_seconds=900.0, gate=gate, clock=clock) if lane else None
+
+        async def one(n):
+            async with gate:
+                notes = sg.ScriptNotes()
+                notes.ahead = True
+                notes.brief_lane = shared.seat() if shared else None
+                import contextlib
+                async with (notes.brief_lane.away() if shared
+                            else contextlib.nullcontext()):
+                    return await ei.understand(f"question {n}", 2, notes=notes,
+                                               ahead=True)
+        got = await clock.run(asyncio.gather(*(one(n) for n in range(count))))
+        assert gate._value == at_once, "every place given back"
+        return sum(b.degraded for b in got)
+    return asyncio.run(go()), down.most
+
+
+@pytest.mark.parametrize("at_once", [1, 6])
+def test_a_short_outage_costs_no_more_briefs_than_it_does_live(
+        model, quick, monkeypatch, at_once):
+    """Found by an outside review: every brief failed together, so all of an
+    edition was written from the raw question."""
+    live, most_live = through_an_outage(model, monkeypatch, False, at_once)
+    batched, most = through_an_outage(model, monkeypatch, True, at_once)
+    assert live == at_once and batched <= live
+    assert most <= most_live
+
+
+# ------------------------------------------------------------------ the claim, the cap
+def test_the_claim_is_kept_alive_while_the_episodes_are_researched(
+        model, quick, mixes, monkeypatch):
     model["understand"] = _reply(EXPLAINS)
     monkeypatch.setattr(daily_edition, "concurrency", lambda: 1)
+    monkeypatch.setattr(cb, "run", _writers_apart(cb.run, None))
+    seen = []
+    touch = daily_edition.EditionStore.touch
+    monkeypatch.setattr(daily_edition.EditionStore, "touch",
+                        lambda self, *a: (seen.append("beat"), touch(self, *a)) and None)
+    generator = Generator(SimpleNamespace(messages=SimpleNamespace(batches=Batches(model))))
+    prepare = generator.batch_request
+
+    async def batch_request(plan, notes):
+        seen.append("research")
+        return await prepare(plan, notes)
+    generator.batch_request = batch_request
+    build(generator, 6, batch_briefs=True)
+    assert "research research" not in " ".join(seen)
+
+
+def test_the_batch_itself_keeps_the_claim_alive(model, quick):
+    beats = []
+    batches = Batches(model, never=True)
+    briefs(lane_of(batches, quick, alive=lambda: beats.append(quick.now)),
+           ["one thing", "another"])
+    assert len(beats) > 20
+
+
+def test_a_first_call_that_hangs_holds_nobody_past_a_minute(model, quick, monkeypatch):
+    monkeypatch.setattr(cb, "LANE_PRIME_SECONDS", 0.05)
+    batches = Batches({"understand": _reply(EXPLAINS)})
+    params = {"model": "m", "system": "s", "output_config": {
+        "format": {"schema": {"properties": {"intent": 1}}}}}
+
+    async def go():
+        lane = lane_of(batches, quick)
+
+        async def hangs():
+            await asyncio.Event().wait()
+
+        async def live():
+            return "live"
+        first = asyncio.ensure_future(lane.seat().ask(params, hangs))
+        await asyncio.sleep(0)
+        message, batched = await asyncio.wait_for(lane.seat().ask(params, live), 5)
+        first.cancel()
+        return batched
+    assert asyncio.run(go()) is True
+
+
+def test_a_place_is_never_given_back_twice(quick):
+    async def go():
+        gate = asyncio.Semaphore(1)
+        lane = lane_of(Batches({}), quick, gate=gate)
+
+        async def one():
+            async with gate:
+                async with lane.seat().away():
+                    await asyncio.Event().wait()
+        task = asyncio.ensure_future(one())
+        await asyncio.sleep(0.01)
+        await gate.acquire()        # somebody else has the place
+        for _ in range(3):
+            task.cancel()
+            await asyncio.sleep(0.01)
+        assert not task.done()
+        gate.release()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        return gate._value
+    assert asyncio.run(go()) == 1
+
+
+def test_an_answer_nobody_is_left_to_read_is_still_counted(model, quick, monkeypatch):
+    counted = []
+    monkeypatch.setattr(metering, "fold_call",
+                        lambda notes, m, usage, batched=False: counted.append((notes, batched)))
+    params = {"model": "m", "system": "s", "output_config": {
+        "format": {"schema": {"properties": {"intent": 1}}}}}
+
+    async def go():
+        lane = lane_of(Batches(model), quick)
+
+        async def live():
+            return "live"
+        await lane.seat().ask(params, live)
+        waiting = asyncio.ensure_future(lane.seat().ask(params, live))
+        await asyncio.sleep(0.01)
+        batch = asyncio.ensure_future(lane._send(lane._waiting[:]))
+        lane._waiting.clear()
+        await asyncio.sleep(0)
+        waiting.cancel()
+        await batch
+    asyncio.run(go())
+    assert counted == [(None, True)]
+
+
+# ------------------------------------------------------------------ switched on, tidied up
+def test_the_mixes_build_asks_for_it(monkeypatch):
+    asked = {}
+
+    async def run_slot(*a, **kw):
+        asked.update(kw)
+    monkeypatch.setattr(daily_edition, "run_slot", run_slot)
+    monkeypatch.setattr(daily_edition, "_settings", lambda: dataclasses.replace(
+        config.settings, daily_edition=True))
+    asyncio.run(daily_edition.build(SimpleNamespace(all_mixes=lambda: []),
+                                    object(), object()))
+    assert asked["batch_briefs"] is True
+
+
+@pytest.mark.parametrize("which", ["mixes", "trending"])
+def test_the_lane_is_closed_when_the_edition_is_done(model, quick, mixes, monkeypatch, which):
+    model["understand"] = _reply(EXPLAINS)
+    closed = []
+    close = cb.Lane.close
+    monkeypatch.setattr(cb.Lane, "close", lambda self: (closed.append(1), close(self))[1])
     batches = Batches(model)
     monkeypatch.setattr(cb, "run", _writers_apart(cb.run, batches))
-    report = build(Generator(SimpleNamespace(messages=SimpleNamespace(batches=batches))),
-                   20, batch_briefs=True, max_dollars=0.02)
-    assert report["skipped_for_ceiling"] >= 14, report
+    generator = Generator(SimpleNamespace(messages=SimpleNamespace(batches=batches)))
+    if which == "mixes":
+        build(generator, 2, batch_briefs=True)
+    else:
+        asyncio.run(tb.write_batched([tb._Question(f"why {n}", f"s{n}") for n in range(2)],
+                                     generator, cache_mod.MemoryScriptCache(), 2, 4e9))
+    assert closed == [1]
+
+
+def test_a_trending_story_that_cannot_start_is_said_to_have_failed(model, quick, monkeypatch):
+    model["understand"] = _reply(EXPLAINS)
+    batches = Batches(model)
+    monkeypatch.setattr(cb, "run", _writers_apart(cb.run, batches))
+    generator = Generator(SimpleNamespace(messages=SimpleNamespace(batches=batches)))
+    understand = generator.understand
+
+    async def fails(plan, notes):
+        if plan.query.endswith("1"):
+            raise RuntimeError("broken")
+        return await understand(plan, notes)
+    generator.understand = fails
+    got = asyncio.run(tb.write_batched([tb._Question(f"why {n}", f"s{n}") for n in range(3)],
+                                       generator, cache_mod.MemoryScriptCache(), 2, 4e9))
+    assert [got[f"s{n}"]["status"] for n in range(3)] == ["written", "failed", "written"]

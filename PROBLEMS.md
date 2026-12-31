@@ -61427,7 +61427,7 @@ the brief's hour and not warmed again each cycle.
 
 **Drift.** The plan's alert waits for 1.5x a fixed figure, so after the reset a climb is quiet until
 3.45¢. `cost_watch.trend` compares the last 7 whole days with the 7 before; at `IT_COST_RISE` (1.2)
-with dollars a day up too it opens a warning that names what grew. Cents up and dollars flat is fewer
+with dollars a day up a tenth too it opens a warning that names what grew. Cents up and dollars flat is fewer
 episodes, which has reopened the old alert before, and is not a rise. The urgent alert now names what
 grew too. Neither caps anything (decided item 21).
 
@@ -61456,9 +61456,12 @@ a test. Searches, taps, prefetch and push stories are never batched here.
 - **The first call of each kind goes live.** The instructions are read from Claude's prompt cache at a
   twentieth of what writing them costs, a batch gets cache hits only as best effort, and changing the
   answer's shape invalidates the cache. Without a warm cache half price saves almost nothing.
-- A brief that is out gives its place in the edition back (`Lane.away`), so all the briefs are in one
-  batch and the searches after them still run six at a time, Trending's one. The dollar ceilings hold
-  `BATCH_BRIEF_RESERVE_USD` for each brief that is out.
+- A brief that is out gives its place in the edition back (`Seat.away`), so all the briefs are in one
+  batch and the searches after them still run six at a time, Trending's one. The first call that goes
+  live takes the place again for the rest of the brief.
+- Each brief that is out holds a whole episode's money against the ceilings
+  (`BATCH_PREPARE_RESERVE_USD` and the writer's), and whoever that keeps out is asked again, live, once
+  the real figures are in.
 - Timings of batched briefs are filed under "ahead, half price", apart from the live ones.
 
 `EDITION_BATCH_BRIEFS=0` asks every brief live. Set it on `fam-worker` too, where Trending runs.
@@ -61468,6 +61471,24 @@ left the cache out. It is at most ~$0.04 a day, and ~$0.01 with no hits.
 
 **Tests.** `tests/test_brief_batch_1038.py`. They caught a missing import that would have failed every
 brief in the app.
+
+**An outside review** (the owner: "double check all changes with an outside agent") read the finished
+branch and found five faults, each fixed with a test that fails without it:
+
+| What it found | Before the fix |
+|---|---|
+| Every brief went live together when the service failed, and gave up together | 280 s down: 9 of 10 Trending stories written from a plainer brief, against 1 of 10 live |
+| The ceilings were asked for every subject before any had spent | A $1.00 ceiling let all 200 subjects through, against 36 live |
+| Nothing kept the edition's claim alive while it researched | Matters past about 500 subjects |
+| The 15 minutes began after the first live call, which had no limit | A hung call held everyone |
+| The rise warning opened on fewer episodes and a tenth of a cent | Now needs dollars a day up a tenth, and spend kept on every day it compares |
+
+Also: a blank `EDITION_RESULT_FIRST` or `PREFETCH_RESULT_BRIEFS` is the default, not off; and the parts
+of the feature no test would have missed are now pinned.
+
+**Known and left.** An edition stopped mid-batch (a deploy at 05:00) leaves its batch running at
+Anthropic, billed and not counted, and the next boot buys those briefs again, as the writers' batch
+already did. The rise warning stays quiet when cents rise and episodes fall enough that dollars do not.
 
 **Not verified.** No batch has been sent: there is no key here. How long one takes, and the hit rate,
 are known after the first edition: `daily_edition.current.report.briefs` in `/api/health`

@@ -3092,7 +3092,7 @@ preview is tappable.
   priced in one table** *(PROBLEMS.md §1037, the owner 12.31: "want to
   implement ways to prevent them from drifting up further")*.
   `cost_watch.trend` warns when Claude per episode over 7 whole days is
-  `IT_COST_RISE` times the 7 before and dollars a day rose too, and names what
+  `IT_COST_RISE` times the 7 before and dollars a day rose a tenth too, and names what
   grew; fewer episodes alone is volume, never a rise. Nothing is capped or
   held for it (decided item 21). A call to Claude added to the code needs a
   row in Appendix A of `docs/EPISODE_COST_PLAN.md`, or CI fails. A saving

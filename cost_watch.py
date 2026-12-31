@@ -236,6 +236,9 @@ def by_day(now: Optional[float] = None, days: Optional[float] = None,
 
 #: A slow rise is one week against the week before it, in whole UTC days.
 RISE_DAYS = 7
+#: And the dollars a day have to be up by a tenth: with most of the bill
+#: fixed, a few fewer episodes and a cent of noise is not a rise.
+RISE_DOLLARS = 1.1
 
 
 def trend(now: Optional[float] = None) -> dict:
@@ -243,7 +246,7 @@ def trend(now: Optional[float] = None) -> dict:
     which sources grew (§1037). Never raises.
 
     The plan's alert waits for 1.5x a fixed figure, so a slow climb is quiet
-    for a long time. `rising` needs both the cents and the dollars a day up:
+    for a long time. `rising` needs the cents up and the dollars a day up a tenth:
     cents alone rise when fewer episodes are written, which is volume and not
     drift, and dollars alone rise when more are. Today is left out, being
     unfinished, and so are the nightly jobs, as in the figure itself."""
@@ -281,12 +284,16 @@ def trend(now: Optional[float] = None) -> dict:
             w.pop("sources")
         out.update(week=this, before=before)
         was, is_ = before["cents_per_episode"], this["cents_per_episode"]
-        if was and is_ is not None:
+        # A day that wrote episodes and spent nothing is a day whose spend was
+        # not kept, and would read as a rise.
+        kept = all(d["claude_usd"] > 0 for d in ended if d["episodes"])
+        if was and is_ is not None and kept:
             out["ready"] = True
             out["ratio"] = round(is_ / was, 3)
             out["rising"] = bool(out["rise_at"] > 0
                                  and is_ >= was * out["rise_at"]
-                                 and this["usd_a_day"] > before["usd_a_day"])
+                                 and this["usd_a_day"]
+                                 >= before["usd_a_day"] * RISE_DOLLARS)
     except Exception as exc:  # noqa: BLE001 - a reading never costs the page
         log.warning("could not compare the weeks' cost: %s", exc)
     return out

@@ -569,7 +569,7 @@ Brady: "want to implement ways to prevent them from drifting up further. Please 
 
 | Guard | What it does |
 |---|---|
-| A rise is a warning | Claude per episode over 7 whole days at 1.2x the 7 before, with dollars a day up too, opens a warning on /admin that names the three sources that grew most. Fewer episodes alone is not a rise. `IT_COST_RISE` |
+| A rise is a warning | Claude per episode over 7 whole days at 1.2x the 7 before, with dollars a day up a tenth too, opens a warning on /admin that names the three sources that grew most. Fewer episodes alone is not a rise. `IT_COST_RISE` |
 | The urgent alert says what grew | The same sentence, in the alert that is emailed |
 | No call unnoticed | CI fails when a Claude call is added without a row in Appendix A |
 | The hit rate | Counts a brief taken by a listener, and nobody else. This is the part of Phase 1 item 6 that was wrong rather than missing |
@@ -578,7 +578,7 @@ Brady: "want to implement ways to prevent them from drifting up further. Please 
 
 ### 11.9 The editions' briefs at half price (§1038)
 
-Phase 3 item 1, on Brady's yes ("Build with the limit", 2026-12-31). The mixes' edition, Trending and Start here send the brief's calls in a batch; the requests are the ones sent live, held by a test. One cap of 15 minutes for the whole edition (`EDITION_BRIEF_WAIT_SECONDS=900`), cancelling included; past it the rest are asked live. `EDITION_BATCH_BRIEFS=0` puts it back.
+Phase 3 item 1, on Brady's yes ("Build with the limit", 2026-12-31). The mixes' edition, Trending and Start here send the brief's calls in a batch; the requests are the ones sent live, held by a test. One cap of 15 minutes for the whole edition (`EDITION_BRIEF_WAIT_SECONDS=900`), cancelling included; past it the rest are asked live. `EDITION_BATCH_BRIEFS=0` puts it back. An outside review found five faults before it merged, all fixed (§1038).
 
 **It saves less than the ~$0.05 a day first said: at most ~$0.04, and as little as ~$0.01 if the cache misses.** A brief is ~0.29¢ live with its instructions cached. Half of that is ~0.15¢, but the instructions (~2,300 tokens a call, ~6,000 for C3P0) cost twenty times as much to write to the cache as to read, and Anthropic promises cache hits in a batch only as best effort (30 to 98% typically). So the first call of each kind goes live to warm the cache, and the edition's record says how many of the batched calls read it: `daily_edition.current.report.briefs.read_cached` in `/api/health`. **Below about half, switch it off.**
 

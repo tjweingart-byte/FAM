@@ -101,9 +101,12 @@ CONCURRENCY = 3
 #: each writer before the batch returns (§179): a 2-minute writer at batch
 #: price, rounded up (~$0.016 at list, halved, plus room for a longer script).
 BATCH_WRITER_RESERVE_USD = 0.02
-#: And one brief's, held while it is out in a batch (§1038): every brief of an
-#: edition is out at once, so the dollar ceilings must see them.
-BATCH_BRIEF_RESERVE_USD = 0.004
+#: What an episode costs before its writer, held with the writer's reserve
+#: from the moment its brief goes out in a batch (§1038): every brief of an
+#: edition is out at once, so the ceilings are asked for all of them before
+#: any has spent anything. The brief, the evidence and the planners; on the
+#: high side of the 0.6 to 0.8 cents measured (§1036).
+BATCH_PREPARE_RESERVE_USD = 0.008
 #: What a build cut short by a shutdown writes, so the next boot retries.
 INTERRUPTED = "interrupted: the server stopped during the build"
 #: What an edition says on a server that cannot write (demo mode, no key).
@@ -620,7 +623,7 @@ async def _start(query: str, generator, cache, length: int,
         notes.ahead = True
         # And its writer is the editions' own, when one is set (§269).
         notes.edition = True
-        notes.brief_lane = lane
+        notes.brief_lane = lane.seat() if lane is not None else None
         # What the earlier editions were, so today's is a different one.
         plan = await with_earlier_editions(plan, cache)
         # Episode intelligence first, exactly as a tap would run it: the
@@ -1073,18 +1076,20 @@ async def run_slot(sid: str, slot: datetime, now: float, wanted, generator,
         if batching and batch_briefs and len(subjects_now) > 1:
             import claude_batch
 
-            # A brief is four calls, so asked live they go as many at a time
-            # as they did.
-            lane = claude_batch.brief_lane(generator.client, alive=alive, gate=gate,
-                                           live_at_once=4 * concurrency())
+            lane = claude_batch.brief_lane(generator.client, alive=alive, gate=gate)
 
-        async def one(subject: dict) -> None:
+        async def one(subject: dict, lane=None, later=None) -> None:
+            """`later` is where a subject a ceiling keeps out is put, to be
+            asked again, when what is held for the others is not yet spent."""
             query = subject["query"]
             async with gate:
                 charge()
                 own = ("own_episodes" if ceiling_n and spent["n"] >= ceiling_n
                        else "own_dollars" if ceiling_usd
                        and spent["usd"] >= ceiling_usd else "")
+                if own and later is not None:
+                    later.append(subject)
+                    return
                 if own:
                     report["skipped_for_ceiling"] += 1
                     report["episodes"][query] = {"status": "ceiling"}
@@ -1092,6 +1097,9 @@ async def run_slot(sid: str, slot: datetime, now: float, wanted, generator,
                     return
                 # And the day's shared budget for everything written ahead.
                 ok, why = ahead_budget.allows(writer) if writer else (True, "")
+                if not ok and later is not None:
+                    later.append(subject)
+                    return
                 if not ok:
                     report["skipped_for_ceiling"] += 1
                     report["skipped_for_shared_budget"] += 1
@@ -1105,7 +1113,8 @@ async def run_slot(sid: str, slot: datetime, now: float, wanted, generator,
                 spent["n"] += 1
                 alive()
                 if batching:
-                    held = BATCH_BRIEF_RESERVE_USD if lane is not None else 0.0
+                    held = (BATCH_PREPARE_RESERVE_USD + BATCH_WRITER_RESERVE_USD
+                            if lane is not None else 0.0)
                     spent["usd"] += held
                     try:
                         result = await _prepare_for_batch(
@@ -1132,9 +1141,17 @@ async def run_slot(sid: str, slot: datetime, now: float, wanted, generator,
                 result["mixes"] = subject.get("mixes", 0)
                 report["episodes"][query] = result
 
-        await asyncio.gather(*(one(subject) for subject in subjects_now))
-        if lane is not None:
+        if lane is None:
+            await asyncio.gather(*(one(subject) for subject in subjects_now))
+        else:
+            # Every brief at once, against ceilings that hold a whole episode
+            # for each (§1038). Whoever that kept out is asked again once the
+            # real figures are in, a few at a time and live, as ever.
+            later: list = []
+            await asyncio.gather(*(one(subject, lane, later)
+                                   for subject in subjects_now))
             report["briefs"] = lane.report()
+            await asyncio.gather(*(one(subject) for subject in later))
         charge()
         if pending:
             await _write_batch(pending, generator, cache, length, until,

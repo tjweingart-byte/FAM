@@ -171,6 +171,13 @@ def test_switched_off_a_result_costs_one_call_an_hour_and_keeps_nothing(warmer, 
     assert len(model["calls"]) == 2
 
 
+def test_a_blank_setting_is_the_default(monkeypatch):
+    for name in ("EDITION_RESULT_FIRST", "PREFETCH_RESULT_BRIEFS", "EDITION_BATCH_BRIEFS"):
+        monkeypatch.setenv(name, " ")
+    s = config.Settings()
+    assert s.edition_result_first and s.prefetch_result_briefs and s.edition_batch_briefs
+
+
 def test_the_defaults():
     fresh = config.Settings()
     assert fresh.edition_result_first is True
@@ -209,6 +216,48 @@ def test_a_rise_names_what_grew(weeks):
 def test_fewer_episodes_is_volume_and_not_a_rise(weeks):
     t = weeks((1.0, 60, {"prefetch": 1.0}), (1.0, 30, {"prefetch": 1.0}))
     assert t["ratio"] == pytest.approx(2.0) and not t["rising"]
+
+
+def test_fewer_episodes_and_a_little_noise_is_not_a_rise(weeks):
+    """Found by an outside review: a tenth of a cent more opened it."""
+    t = weeks((1.0, 60, {"prefetch": 1.0}), (1.03, 30, {"prefetch": 1.03}))
+    assert t["ratio"] > 2 and not t["rising"]
+
+
+def test_a_week_whose_spend_was_not_kept_is_no_comparison(monkeypatch):
+    def by_day(now, days=None, rows=None):
+        return {"days": [{"day": CW._day(NOON - back * DAY), "episodes": 50, "sources": {},
+                          "claude_usd": 0.0 if back > 11 else 1.0, "nightly_usd": 0.0}
+                         for back in range(14, -1, -1)]}
+    monkeypatch.setattr(CW, "by_day", by_day)
+    assert CW.trend(NOON)["ready"] is False
+
+
+def test_the_comparison_reads_the_stores_the_page_reads(monkeypatch, tmp_path):
+    """Through the real `by_day` and `report`, nightly work left out."""
+    import episode_quality
+    import provider_usage
+
+    provider_usage.reset(provider_usage.UsageStore(str(tmp_path / "u.db")))
+    CW.LEDGER[0] = metering.MeterStore(str(tmp_path / "m.db"))
+    now = NOON - NOON % DAY + DAY / 2
+    rows = [{"key": f"k{back}-{n}", "at": now - back * DAY, "origin": "dailyfam"}
+            for back in range(1, 15) for n in range(10)]
+    spend = [{"day": CW._day(now - back * DAY), "model": "claude-haiku-5-5",
+              "source": source, "usd": usd * (2 if back <= 7 else 1)}
+             for back in range(1, 15)
+             for source, usd in (("prefetch", 0.5), ("agent:x:nightly", 5.0))]
+    monkeypatch.setattr(CW, "_episode_rows", lambda since: rows)
+    monkeypatch.setattr(provider_usage, "exists", lambda: True)
+    monkeypatch.setattr(provider_usage.UsageStore, "spend_since", lambda self, day: spend)
+    monkeypatch.setattr(episode_quality, "exists", lambda: True)
+    try:
+        t = CW.report(now)["trend"]
+    finally:
+        CW.LEDGER[0] = None
+        provider_usage.reset(None)
+    assert t["rising"] and t["ratio"] == pytest.approx(2.0)
+    assert t["grew"] == [{"source": "prefetch", "usd_a_day": 0.5}]
 
 
 def test_more_episodes_at_the_same_price_is_not_a_rise(weeks):
