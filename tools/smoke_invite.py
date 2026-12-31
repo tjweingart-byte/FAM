@@ -8,7 +8,7 @@ at stays put, and that nothing is cut off on a small phone. Two zero-spend
 servers, one with the waitlist on and one with FAM open and an App Store
 address, and an invite made for "TJ" on each:
 
-* the opening (§1015): every move starts when the plan says, nothing but
+* the opening (§1016): every move starts when the plan says, nothing but
   position, scale, rotation and opacity moves, the seal holds the wordmark, and
   the card comes to rest exactly where the finished page has it;
 * motion switched off: no envelope, a fade, and the same hand-over;
@@ -17,7 +17,7 @@ address, and an invite made for "TJ" on each:
 * open: forwarded once to the App Store, and the plain button on Back;
 * a computer: the card and a code to scan, never forwarded;
 * scripts off: the card, and a button that is a real link;
-* the payoff (§1017): the sender's envelope opens beside the friend who came,
+* the payoff (§1018): the sender's envelope opens beside the friend who came,
   once, on the waitlist's page and in the app; the open card carries a code;
 * 320 to 430 wide, and type at twice its size: nothing cut off, page scrolls.
 
@@ -235,7 +235,7 @@ def main() -> int:
                 check("a used invite is nameless to somebody else",
                       "Your spot is saved." in other.inner_text(".invite-card")
                       and "TJ" not in other.inner_text(".invite-card"))
-                # --- the sender hears about it (§1017) --------------------
+                # --- the sender hears about it (§1018) --------------------
                 sender.goto(base + "/waitlist", wait_until="domcontentloaded")
                 sender.wait_for_selector("#famRow .env-mini", state="attached", timeout=6000)
                 check("the sender is told who came, in Your FAM",
@@ -314,7 +314,7 @@ def main() -> int:
                 check("and it moves on as it would, sooner", 1450 < took < 2500, f"{took:.0f} ms")
 
                 # A browser still starting up shows its first frame late, and
-                # the envelope opened behind a blank page (§1017).
+                # the envelope opened behind a blank page (§1018).
                 late = phone(base)
                 late.add_init_script("""const soon = window.requestAnimationFrame.bind(window); let first = true;
                     window.requestAnimationFrame = f => { if (!first) return soon(f);

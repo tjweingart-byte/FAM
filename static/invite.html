@@ -320,7 +320,7 @@
         if (h) card.style.setProperty("--s", Math.min(1 / 1.2, 166 / 292.8 * w / h).toFixed(4));
       } catch (e) {}
       // Held at its first moment until a frame has really been on the screen
-      // (§1017): a browser still starting up shows nothing for seconds, and
+      // (§1018): a browser still starting up shows nothing for seconds, and
       // the envelope would open behind a blank page. The second animation
       // frame is asked for only once the first has been shown.
       root.className = "js opens held";

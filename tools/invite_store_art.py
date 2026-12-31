@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The App Store screenshot for people an invite sends there (§1017,
+"""The App Store screenshot for people an invite sends there (§1018,
 sealed-invitation-plan.md 7.9): "OPEN YOURS", and the envelope they have just
 opened, its card standing out of it.
 

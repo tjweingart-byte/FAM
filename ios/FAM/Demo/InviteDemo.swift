@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// The recording's own way in (§1016, `.github/workflows/ios-recording.yml`):
+// The recording's own way in (§1017, `.github/workflows/ios-recording.yml`):
 // the app's sources with `InviteSender` opened on a bare page and a server
 // that answers after 300 ms. Never part of the app: `project.yml` builds
 // FAM/ alone, and only `demo.yml` adds this folder.

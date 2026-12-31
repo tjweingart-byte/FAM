@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The whole invitation on two iPhone simulators, filmed (§1017,
+"""The whole invitation on two iPhone simulators, filmed (§1018,
 sealed-invitation-plan.md phase 4): send, receive, join, and the sender told.
 
 One phone is the sender's: the app as it ships, talking to a zero-spend

@@ -1,4 +1,4 @@
-"""Inviting one friend on the iPhone (PROBLEMS.md §1016,
+"""Inviting one friend on the iPhone (PROBLEMS.md §1017,
 sealed-invitation-plan.md phase 3). The Swift is read as text: the iOS build
 on CI compiles it, and `ios-recording.yml` sends an invite on a simulator.
 """
