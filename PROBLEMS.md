@@ -61506,7 +61506,7 @@ saying them.
 
 **Left as they are:** what earlier sections decided to hold - a quarter, a lead or a record with no scoreboard
 (§936, §944) - though some read well ("Software still trails human drivers", "Now Purdy leads by a healthy
-margin", about the MVP race). "Cost them 3-5 places" said with a dash, and "it was 12 to 15 laps", are still
+margin", about the MVP race). "3-5 new parts" said with a dash, and "it was 12 to 15 laps", are still
 taken for scores: a dash is how a record is written, and "it was 3 to 4" is a score.
 
 **Not verified:** no new episode was written with it.
