@@ -770,6 +770,10 @@ mechanics carry it:
   hands the listener their coat.
 
 <!-- rule:endings-do-not-tease -->
+> **Current (PROBLEMS.md §1007):** `STORY_FRAME` (off) gives every writer but the top
+> five one close of two sentences that pays off the lede: a callback is wanted, a
+> recap still is not. "What to watch" only as a dated thing the material states. No
+> open question at the end, on any surface: this rule is unchanged.
 > **Current (PROBLEMS.md §836, the owner):** a browse episode (myFAM, DailyFAM, Trending, Start here, push) opens with one sentence saying what it is about today and closes with two saying what it adds up to - never a retelling of the beats (`rule:content-driven-length`). Search and Go Deeper keep this rule unchanged.
 **Endings do not tease. (Reversed — this used to say the opposite.)** The rule
 was once "endings widen, they do not conclude": leave one named thread standing
@@ -1151,6 +1155,11 @@ not state the conclusion.
 > every writer and every format.
 
 <!-- rule:one-contract -->
+> **Current (PROBLEMS.md §1007):** with `STORY_FRAME` on (**off** until the owner has
+> compared the two) the contract also counts how an episode opens and lands -
+> `frame_rules.CODES` - and a close is held against one earlier sentence at a time,
+> because a callback is made of the story's own words and a recap says one again.
+> A missing turn is counted, never asked to be filled ([depth-not-words]).
 > **Current (PROBLEMS.md §980):** with `WRITE_FOR_EAR` on (the default since §981), the
 > contract also counts the rhythm the voice needs - `ear_rules.CODES`: the
 > average sentence, three long ones running, a short one in every part, one
@@ -1222,6 +1231,8 @@ good one, and those have fixes in different files. Read the EI block first.
 twenty-prompt milestone.
 
 <!-- rule:examples-lever -->
+> **Current (PROBLEMS.md §1007):** with `STORY_FRAME` on (off by default) the writer is
+> shown `examples/frame/`, the ear examples with new openings and closes.
 > **Current (PROBLEMS.md §980):** with `WRITE_FOR_EAR` on, the writer is shown
 > `examples/ear/` instead: the same facts in the voice's rhythm. Off, nothing
 > loads them. Off until the owner prefers the scripts
