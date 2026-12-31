@@ -2,7 +2,7 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.3, 2026-12-31
+**Version:** 1.4, 2026-12-31
 **Owner:** Brady
 **Status:** Phase 0 is done as far as this repository and the public health page allow; section 11 lists what still needs Brady's screenshots. Ahead of the phases, at Brady's request the same day, the savings and guards in 11.8 were built (§1037); they reach production with the next deploy.
 **Written against:** `tjweingart-byte/FAM`, branch `Main`, commit `6859631` (merge of PR #611, 2026-12-31). Line numbers below are from that commit and will drift; function names are the stable reference.
@@ -311,7 +311,7 @@ In order of expected value. Each behind its own switch.
 
 Every experiment follows section 5.2 in full. Run them in order of dollars from Phase 1's table. The order below is this plan's best guess.
 
-**Experiment 1: how many plans does a browse episode need?** (Findings F2, F3.)
+**Experiment 1: how many plans does a browse episode need?** (Findings F2, F3.) **Not to be run: Brady keeps both planners (D4).**
 
 Arms, all on the same frozen packets, same writer, same structured frame:
 
@@ -396,8 +396,8 @@ Notes for the research step:
 | D1 | Reset the two plan figures to today's baseline now (section 4.4), or leave the alerts standing until Phase 2 | Brady | **Decided 2026-12-31: reset now**, to 2.3 and 0.75. To be set on Render, on both services (4.4); not confirmed in force yet |
 | D2 | The new limits' figures (Phase 2, again in Phase 5) | Brady | Open |
 | D3 | Prefetch per source: keep, reduce, brief-only or off, given the hit rates and the wait a cold tap costs (Phase 3) | Brady | Open. The counter is fixed (11.8). The first choice to make is `PREFETCH_RESULT_BRIEFS` |
-| D4 | For each Phase 4 experiment: ship, do not ship | Brady, after listening | Open |
-| D5 | If the length planner goes: keep widened retrieval on thin days by a code check, or drop it | Brady, on Claude Code's research note | Open |
+| D4 | For each Phase 4 experiment: ship, do not ship | Brady, after listening | **Experiment 1 decided 2026-12-31: Shakespeare and the length planner both stay.** The rest open |
+| D5 | If the length planner goes: keep widened retrieval on thin days by a code check, or drop it | Brady, on Claude Code's research note | Closed: the planner stays |
 
 ---
 
@@ -574,7 +574,7 @@ Brady: "want to implement ways to prevent them from drifting up further. Please 
 | No call unnoticed | CI fails when a Claude call is added without a row in Appendix A |
 | The hit rate | Counts a brief taken by a listener, and nobody else. This is the part of Phase 1 item 6 that was wrong rather than missing |
 
-**What is left, by size.** Half price for the brief on the mixes' edition and Trending, by batching it (Phase 3 item 1): ~$0.05 a day, and it makes the 05:00 edition slower. One planner instead of three (Phase 4, Experiment 1): ~$0.12 a day for the length planner and ~$0.08 for Shakespeare, each only after Brady has listened. The planner needs its own switch first, and Shakespeare's trial is already collecting plays.
+**What is left, by size.** Half price for the brief on the mixes' edition and Trending, by batching it (Phase 3 item 1): ~$0.05 a day, and it makes the 05:00 edition slower. One planner instead of three is off the table: Brady keeps the length planner and Shakespeare (D4). While `EDITOR_TRIAL` is on, Shakespeare still sits out about half of the stories he could plan.
 
 ## 12. Change log
 
@@ -582,3 +582,4 @@ Brady: "want to implement ways to prevent them from drifting up further. Please 
 - 1.1, 2026-12-31: Phase 0 done from the code, production's health page and December's run logs. Section 11 written; status, D1 and D3 annotated; a pointer added to section 3. Sections 1 to 10 are otherwise as written.
 - 1.2, 2026-12-31: D1 decided, reset now. Section 4.4 corrected: the values are needed on both Render services.
 - 1.3, 2026-12-31: 11.8 added; Appendix A rewritten as the table CI checks, with the calls 11.6 found missing.
+- 1.4, 2026-12-31: D4's first experiment and D5 closed; Brady keeps Shakespeare and the length planner.
