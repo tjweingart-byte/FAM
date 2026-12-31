@@ -5717,8 +5717,16 @@ class ScriptGenerator:
             record["revised"] = False
             if ask and getattr(self, "client", None) is not None:
                 started = time.monotonic()
+                beside = ""
+                if edits:
+                    # The live state, which the whole-script rewrite is not
+                    # shown: it told a game in progress as a preview (§1009).
+                    from agents import supervisor_facts
+
+                    beside = supervisor_facts.beside(
+                        getattr(notes, "length_source_plan", None) or plan)
                 revised, again = await self._structured_revision(
-                    plan, notes, sentences, stream, ask, edits=edits)
+                    plan, notes, sentences, stream, ask, edits=edits, beside=beside)
                 if again is not None:
                     before, after = len(stream.violations()), len(again.violations())
                     whole = (again.sections["lede"].spoken
@@ -5943,7 +5951,7 @@ class ScriptGenerator:
         edited: dict = {}
         if edits:
             held, edited = script_edits.rewritten(
-                stream, text, material, cut_off=stop == "max_tokens")
+                stream, text, f"{beside}\n{material}", cut_off=stop == "max_tokens")
             text = ("" if held is None else held.as_text() if tags
                     else json.dumps(held.as_json(), ensure_ascii=False))
         structured = source if getattr(source, "structured", False) else \

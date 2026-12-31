@@ -104,7 +104,7 @@ def test_only_what_is_named_can_change():
 def test_a_bad_fix_does_not_cost_a_good_one():
     long = "The coach said " + " ".join(["again"] * 40) + "."
     held, record = X.rewritten(
-        _stream(), f"LEDE 1: The Eagles beat the Giants on Sunday. It was close.\nBODY 3: {long}",
+        _stream(), f"LEDE 1: The Eagles beat the Giants 24-17 on Sunday. It was close.\nBODY 3: {long}",
         "")
     assert list(record["edits"]) == ["LEDE 1"]
     assert "BODY 3: made it no better" in record["left_out"]
@@ -117,7 +117,7 @@ def test_a_change_nobody_asked_for_is_left_out():
 
 
 @pytest.mark.parametrize("line, why", [
-    ("LEDE 1: The Eagles won by 9. It was close.", "a figure nothing holds"),
+    ("NUT 2: Dallas is 9 games back.", "a figure nothing holds"),
     ("BODY 9: Nobody hit him.", "no such sentence"),
     ("LEDE 1: One. Two. Three. Four.", "more than 3 sentences"),
     ("LEDE 1: It was close. <<TITLE: x>>", "not speech"),
@@ -128,8 +128,8 @@ def test_what_may_not_go_in(line, why):
 
 
 def test_a_figure_from_the_material_may():
-    good, _out = X.allowed({("LEDE", 1): "They won by 7. It was close."},
-                           _stream().contract_script(), "The Eagles won by 7 points.")
+    good, _out = X.allowed({("NUT", 2): "Dallas is 7 games back."},
+                           _stream().contract_script(), "Dallas trails by 7.")
     assert good
 
 
@@ -142,6 +142,58 @@ def test_a_lost_close_can_be_written():
     stream = _stream({**DOC, "close": ""})
     held, _record = X.rewritten(stream, "CLOSE 1: They play Dallas next. It's at home.", "")
     assert held.as_json()["close"] == "They play Dallas next. It's at home."
+
+
+# What the first run of the comparison let through, word for word (§1009).
+RUN = {**DOC,
+       "lede": "The Philadelphia Eagles lost 17-13 to the Houston Texans, and fell to 4-11.",
+       "body": ["Far away in Ukraine, Russia launched around 55 missiles and nearly 350 "
+                "drones overnight. The aim is to level the field in the second year of the "
+                "rules. The stock closed Tuesday at $140.11, down about 25% this year. Payton "
+                "Pritchard has 17, and he is 7 of 13 from the field."],
+       "close": "Until that tanking test is done, the rocket is on the ground at the "
+                "United Nations."}
+
+
+@pytest.mark.parametrize("line, why", [
+    ("BODY 1: Far away in Ukraine, Russia launched around 55 missiles and drones overnight.",
+     "a figure went and what it counts stayed"),
+    ("LEDE 1: The Philadelphia Eagles lost to the Houston Texans on Christmas Eve. "
+     "Now they're 4-11.", "the lede lost its figure"),
+    ("CLOSE 1: The rocket is on the ground. Until that tanking test is done.",
+     "not a whole sentence"),
+    ("CLOSE 1: The rocket is on the ground. At the United Nations.", "not a whole sentence"),
+    ("LEDE 1: The Eagles lost 17-13 and fell to 4-11. Without its upper stage or the capsule.",
+     "not a whole sentence"),
+])
+def test_the_bad_lines_of_the_first_run_stay_out(line, why):
+    held, record = X.rewritten(_stream(RUN), line, "")
+    assert held is None and why in record["left_out"][0], record
+
+
+@pytest.mark.parametrize("line", [
+    "LEDE 1: The Philadelphia Eagles lost 17-13 to the Houston Texans. They fell to 4-11.",
+    "BODY 1: Far away in Ukraine, Russia launched around 55 missiles overnight. It also "
+    "sent nearly 350 drones.",
+    "BODY 1: Far away in Ukraine, Russia launched around 55 missiles overnight.",
+    "BODY 3: The stock closed Tuesday down about 25% this year.",
+    "BODY 4: Payton Pritchard has 17, and he is hot from the field.",
+    "CLOSE 1: In 1913 it ended. For 6 days nothing moved. At the hearing, nobody spoke.",
+])
+def test_a_true_and_whole_sentence_is_not_refused(line):
+    good, out = X.allowed(X.parse(line), _stream(RUN).contract_script(), "6 1913")
+    assert good and not out
+
+
+def test_a_score_is_matched_whole_and_a_date_is_not_a_figure():
+    assert X._told("They won 24-17.") == X._told("It was 24 to 17.") == {"24-17"}
+    assert X._told("It rolled out on Monday, December 28.") == set()
+
+
+def test_it_may_leave_a_part_as_it_is():
+    asked = X.ask(_stream())
+    assert "a true, natural sentence comes before the rhythm" in asked
+    assert "Those four got it." in asked
 
 
 # --- through the writer ------------------------------------------------------------
@@ -227,3 +279,13 @@ def test_the_four_ways_are_reported():
         {"question": "broken", "error": "x"}]))
     assert "| kept | 1 of 2 |" in text and "+ LEDE 1: It was close." in text
     assert "not rewritten: clean" in text and "Failed: broken" in text
+
+
+def test_it_is_shown_the_live_state(monkeypatch):
+    """The whole-script rewrite was not: five of five told a game in its third
+    quarter as a preview (§1009)."""
+    from agents import supervisor_facts
+
+    monkeypatch.setattr(supervisor_facts, "beside", lambda plan: "LIVE: third quarter")
+    *_, asked, _s, _said = _settled("NUT 2: CUT", monkeypatch=monkeypatch)
+    assert "LIVE: third quarter" in asked["messages"][0]["content"]

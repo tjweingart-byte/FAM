@@ -60143,13 +60143,30 @@ the Fed say the first closing sentence again ("Oil is still up for 2026."), and
 Nvidia's would close any story ("under pressure from every side right now"). One
 new lede is worse than the old: Apollo 13's crew "came home because their
 spacecraft was never meant to bring them back". The close is now told to go one
-step past its first sentence; **that line was added after the run and has not
-been measured.**
+step past its first sentence; that line was added after this run and is in the next.
 
 **Found on the way: rewrites are paid for and thrown away.** Six of the 13 asked
 for in this run ended on `max_tokens` with no usable script, two of them in today's
 writing. `_revision_room` gives 6,000 tokens for thinking and script together.
 Production has the same limit; not changed here.
+
+**The same ten again, with that line in (run 52884281664, $0.155): no better.**
+The owner: "Run it again".
+
+| | now | new |
+|---|---|---|
+| broke none of the frame's rules | 2 of 10 | 5 of 10 |
+| last line outside 5 to 12 words | 3 | 1 |
+| close never comes back to the lede | 3 | 1 |
+| ear rules broken | 12 | 14 |
+| rewrites asked / kept | 7 / 4 | 7 / 5 |
+
+Six new closes land and four do not, on the same one reader's word. Being told
+not to repeat did not stop it: the Fed's says "raised" three times over, and
+eggs says its first sentence again where today's four words are better ("The hens
+are back."). Nine of ten was a good draw: over both rounds 14 of 20 keep every
+rule and 13 of 20 land. All three searches broke a rule this time; a tap has no
+rewrite. Five more rewrites ended on `max_tokens`, 11 of 27 over both (§1009).
 
 **Not done:** the headline-echo check (the title is written after the script),
 labelled beats, closing types on the quality row, the editor's pass.
@@ -60158,3 +60175,69 @@ labelled beats, closing types on the quality row, the editor's pass.
 beyond the writer's own guards. Ten questions, once.
 
 Tests: `tests/test_frame_rules_1008.py`.
+
+## 1009. A rewrite that sends back only what it changes: built, off, measured once (2026-12-31)
+
+§1008 found rewrites paid for and thrown away: 11 of 27 over its two runs ended on
+`max_tokens`, nearly all before a word was written. A third of a cent each; the
+loss is that the faulty script is the one that is voiced. The owner: "Brainstorm
+solutions for this", then "Test the rewrite fixes" and "build 1 and 2 together".
+
+**Why it ran out.** Thinking and script share 6,000 tokens, and the request could
+not be satisfied: a new short fact in every part, and also cut, add nothing, and
+keep every other sentence word for word.
+
+**Built, behind `REWRITE_EDITS`, off** (`script_edits.py`). The script is shown
+numbered by part; the answer is one line for each sentence changed (`NUT 2: ...`,
+`BODY 5: CUT`); code puts them in. An edit the script is no better for is left
+out without losing the others, and a cut-off answer keeps the lines it finished.
+The short sentence each part needs ("Keep one per part") is made by splitting one
+that is there. The result is read by the same reader, every guard included.
+
+**Seven drafts, each rewritten four ways, twice** (`tools/length_eval.py --arms
+rewrites`, run 52886343594, $0.195 of model calls, web searches not counted):
+
+| 14 rewrites each | as now | only the changes | less thinking | double the room |
+|---|---|---|---|---|
+| kept | 9 | 14 | 14 | 14 |
+| ran out of room | 5 | 0 | 0 | 0 |
+| faults, 4.4 before | 2.5 | 0.1 | 0.9 | 1.3 |
+| left with none | 3 | 12 | 6 | 4 |
+| parts with no short sentence | 24 | 1 | 7 | 12 |
+| tokens out, median | 4,656 | 2,485 | 2,446 | 5,450 |
+| seconds, median | 19 | 11 | 10 | 23 |
+| dollars | 0.041 | 0.024 | 0.026 | 0.043 |
+
+**The table is not the whole of it: read line by line, the edits had faults the
+contract does not count.** Told to "take out" a figure, both tries turned "55
+missiles and nearly 350 drones" into "55 missiles and drones", which is false; both
+took 17-13 out of the Eagles lede; four splits left half a sentence ("Until that
+tanking test is done."); two were filler ("Those four got it."). The other ways
+have their own filler ("Nobody has moved.", "He is 36."), and less thinking cut
+facts nobody named.
+
+Fixed after the run: the request asks for the second figure to have its own
+sentence or to go with what it counts, for whole sentences only, and says that a
+part with nothing to split may be left. Code refuses an edit that drops a figure
+and keeps what it counted, that takes a score or price out of the lede, or that
+ends in half a sentence. The run's own edits put back through it: every one of
+those is refused, and one fair line that was refused too no longer is. Filler,
+and a fragment with no tell ("Year two of the rules."), rest on the wording.
+**The new wording has not been run.**
+
+**Found: today's rewrite is not shown the live state, and turns a live game into
+a preview.** The Celtics draft had them 74-73 up in the third quarter. All five
+whole-script rewrites that were kept said they "visit" Chicago on Wednesday,
+because the request carries the packets and not `plan.live`
+([started-not-finished]). The edits kept the game live both times and are now
+shown the state as well (`supervisor_facts.beside`, as §990's are). **Live
+writing, with the switch off, still has this.**
+
+A rewrite and how it ended is now a step on /admin and in the failure rate
+(`rewrite`: ok, not_better, out_of_room, failed), whichever way it is made; until
+now a thrown-away one was counted nowhere.
+
+**Not verified:** nothing was heard. The guards after the run were tested on its
+lines, not by a new run. Seven drafts, one evening, one reader.
+
+Tests: `tests/test_script_edits_1009.py`.

@@ -108,12 +108,13 @@ def _fault(violation, script) -> str:
                 "shorten one.")
     if code == "ear_figures" and at:
         return (f"{at} has {ear_rules.figures(violation.sentence)} figures; the most "
-                f"is {ear_rules.FIGURES_A_SENTENCE}. Take out the one the story needs "
-                "least.")
+                f"is {ear_rules.FIGURES_A_SENTENCE}. Give the second its own sentence, or "
+                "leave it out together with what it counts.")
     if code == "ear_chunk_figures" and where:
         span = at if len(where) == 1 else f"{where[0]} to {where[-1]}"
         return (f"{span}: more than {ear_rules.FIGURES_A_CHUNK} figures close "
-                "together. Take out the one the story needs least.")
+                "together. Leave out the one the story needs least, together with "
+                "what it counts.")
     if code == "repeat" and at:
         return f"{at} says again what was already said. Cut it."
     return f"{at}: {violation.message}" if at else violation.message
@@ -154,8 +155,13 @@ you can. One change can fix two faults.
 Nothing new has to be found. A short sentence is already in the script, inside a \
 longer one: "The board voted on Tuesday to keep the library open until June, and \
 nobody objected." becomes "The board voted on Tuesday to keep the library open \
-until June. Nobody objected." Never write one that only repeats or comments on \
-what was just said.
+until June. Nobody objected."
+What you write says what the old sentence said, less what you leave out, and \
+nothing more. Every piece is a whole sentence that makes sense alone, never the \
+end of one ("At the United Nations." "Until the test is done."), and never one \
+that only repeats or comments on what was just said ("Those four got it."). When \
+a part has no sentence that splits or shortens well, leave it: a true, natural \
+sentence comes before the rhythm.
 {_room(stream.s.kind)} Where a split would pass that, cut or shorten instead.
 The first fix that works is good enough: this is small work, so do not weigh \
 several."""
@@ -165,6 +171,20 @@ several."""
 
 _LINE = re.compile(r"^[\s\[*\-]*(LEDE|NUT|BODY|CLOSE)\s*:?\s*(\d+)\]?\**\s*[:.]\**\s*(.*)$", re.I)
 _FIGURE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+#: A figure and the word it counts: "350 drones", "733,000 gallons".
+_COUNTED = re.compile(r"(?<![\w$.])(\d[\d,]*(?:\.\d+)?)[ -]"
+                      r"(?!(?:from|with|after|before|over|when|that|this|than|into|"
+                      r"percent|against|during|left|last)\b)([a-z]{4,})")
+#: A clause that needs another ("Until the test is done.", "Without its upper
+#: stage."): with no comma there is none.
+_HALF = re.compile(r"^(?:until|without|because|although|though|while|when|if|since|"
+                   r"which|who|whose)\b[^,?]*$", re.I)
+#: "At the United Nations.": a place or a time and nothing said about it. Five
+#: words at most, none of them doing anything a reader could name by its form.
+_WHERE = re.compile(r"^(?:at|in|on|from|by|with)\s+(?:the|a|an|its|his|her|their)\s+"
+                    r"(?:[\w'-]+\s*){1,3}$", re.I)
+#: The most figures a lede may hold before losing one is a fair fix.
+LEDE_FIGURES = 2
 
 
 def parse(text: str, cut_off: bool = False) -> dict:
@@ -192,6 +212,34 @@ def _figures(text: str) -> set:
     return {x.replace(",", "") for x in _FIGURE.findall(str(text or ""))}
 
 
+def _told(text: str) -> set:
+    """The figures a listener is given, a score whole ("17-13", "17 to 13"):
+    a 17 and a 13 said of something else are not it. Dates are not figures."""
+    import figure_guard
+
+    text = figure_guard._without_scaffolding(str(text or ""))
+    text = re.sub(r"(?<=\d)\s*(?:[-–]|\bto\b)\s*(?=\d)", "-", text)
+    return {x.replace(",", "") for x in
+            re.findall(r"\d[\d,]*(?:\.\d+)?(?:-\d[\d,]*(?:\.\d+)?)*", text)}
+
+
+def _half(sentence: str) -> bool:
+    said = sentence.strip().rstrip(".!\"'”’")
+    return bool(_HALF.match(said) or _WHERE.match(said))
+
+
+def _miscounts(old: str, new: str) -> str:
+    """The word whose figure went while it stayed, or "": "55 missiles and
+    nearly 350 drones" became "55 missiles and drones", which is not true
+    (§1009, both tries)."""
+    left = _figures(new)
+    for figure, word in _COUNTED.findall(old):
+        if figure.replace(",", "") not in left and re.search(
+                rf"\b{re.escape(word)}\b", new, re.I):
+            return word
+    return ""
+
+
 def allowed(edits: dict, script, material: str) -> tuple:
     """`(edits, why others were left out)`: an edit is for a sentence that is
     there (or the next one in its part), says something new, is speech, and
@@ -214,11 +262,32 @@ def allowed(edits: dict, script, material: str) -> tuple:
             out.append(f"{name}: not speech")
         elif len(split_sentences(words)) > MOST_SENTENCES:
             out.append(f"{name}: more than {MOST_SENTENCES} sentences")
+        elif any(_half(s) and s not in here.get((tag, n), "")
+                 for s in split_sentences(words)):
+            out.append(f"{name}: not a whole sentence")
+        elif words and _miscounts(here.get((tag, n), ""), words):
+            out.append(f"{name}: a figure went and what it counts stayed")
+        elif (tag == "LEDE" and _keeps_its_figures(script)
+              and _told(here.get((tag, n), "")) - _told(_without(here, edits, (tag, n)) + words)):
+            out.append(f"{name}: the lede lost its figure")
         elif _figures(words) - known:
             out.append(f"{name}: a figure nothing holds")
         else:
             keep[(tag, n)] = words
     return keep, out
+
+
+def _keeps_its_figures(script) -> bool:
+    """A score or a price in the lede is the news: it may move to a sentence of
+    its own and never go, unless the lede holds more than two."""
+    import ear_rules
+
+    return sum(ear_rules.figures(s) for s in script.lede) <= LEDE_FIGURES
+
+
+def _without(here: dict, edits: dict, key: tuple) -> str:
+    """Every other sentence as it would then read."""
+    return " ".join(edits.get(k, s) for k, s in here.items() if k != key) + " "
 
 
 def applied(script, edits: dict):
