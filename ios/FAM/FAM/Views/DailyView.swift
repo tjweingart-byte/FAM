@@ -861,7 +861,9 @@ struct TileCard: View {
         let fresh = tile.liveAsOf == 0 || age < 20 * 60
         let live = tile.liveStatus == "in_progress" && fresh
         var text = tile.liveLine
-        if tile.liveAsOf > 0 {
+        // Only a score has an age: a game to come is read once a day, and
+        // "Starts 7:00 PM · 19 h ago" says it began (§1024).
+        if tile.liveAsOf > 0 && tile.liveStatus != "scheduled" {
             let mins = Int((age / 60).rounded())
             if mins >= 20 {
                 text += mins < 90 ? " \u{00B7} \(mins) min ago"
@@ -1187,8 +1189,8 @@ struct FriendsListened: View {
 /// four playlists, two by two, under the faces, in the order the server
 /// gives (`Mix.top`: most played in 30 days, then the newest made). A tile
 /// opens the playlist's page and never starts it; the rest are behind See
-/// all playlists. With fewer than four, one Create playlist tile follows
-/// them; with none, one full-width card.
+/// all playlists. Fewer than four are drawn alone, with no Create playlist
+/// beside them (§1021); with none, one full-width card.
 struct HomePlaylists: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var mixes: MixesModel
@@ -1227,7 +1229,7 @@ struct HomePlaylists: View {
         if !top.isEmpty {
             VStack(spacing: 11) {
                 row(top, from: 0)
-                if top.count > 1 { row(top, from: 2) }
+                if top.count > 2 { row(top, from: 2) }
             }
         } else if mixes.state == .loading {
             VStack(spacing: 11) {
@@ -1248,15 +1250,13 @@ struct HomePlaylists: View {
         }
     }
 
-    /// Two across; the slot after the last playlist is Create playlist, and
-    /// one after that is left empty, never a placeholder.
+    /// Two across; a slot after the last playlist is left empty, never a
+    /// placeholder.
     private func row(_ top: [Mix], from start: Int) -> some View {
         HStack(alignment: .top, spacing: 11) {
             ForEach(start..<(start + 2), id: \.self) { i in
                 if i < top.count {
                     tile(top[i])
-                } else if i == top.count {
-                    create("Create playlist")
                 } else {
                     Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                 }

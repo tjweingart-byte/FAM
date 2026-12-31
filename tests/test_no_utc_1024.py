@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -58,10 +58,10 @@ def _there(zone):
     return datetime.fromtimestamp(at, ZoneInfo(zone)).strftime("%-I:%M %p")
 
 
-def _tile(line="Starts 01:00 UTC"):
+def _tile(line="Starts 01:00 UTC", starts_at=0.0):
     return T.Topic(id="live-x", title="Mavericks host the Suns", subtitle="s", query="q",
                    tags=("sports",), icon="", live_line=line, live_status="scheduled",
-                   subject="Dallas Mavericks vs Phoenix Suns")
+                   starts_at=starts_at, subject="Dallas Mavericks vs Phoenix Suns")
 
 
 def test_a_tile_leaves_the_server_on_the_listeners_clock_and_its_card_still_reads():
@@ -71,6 +71,48 @@ def test_a_tile_leaves_the_server_on_the_listeners_clock_and_its_card_still_read
     assert re.fullmatch(r"Starts (?:[A-Z][a-z]{2} )?" + _there("America/New_York"), line), line
     # The held line is untouched: it is what the score card is read back from.
     assert T.game_card(tile)["starts_utc"] == "01:00"
+
+
+def test_a_tile_names_the_day_of_the_games_own_start():
+    """The sweep reads tomorrow's games too, and a line holds only "HH:MM":
+    tomorrow's 6 PM is not tonight's."""
+    ny = ZoneInfo("America/New_York")
+    at = (datetime.now(ny) + timedelta(days=1)).replace(
+        hour=18, minute=0, second=0, microsecond=0)
+    line = f"Starts {at.astimezone(timezone.utc):%H:%M} UTC"
+    with listener_clock.using("America/New_York"):
+        assert _tile(line, at.timestamp()).as_dict()["live_line"] == f"Starts {at:%a} 6:00 PM"
+
+
+def test_the_start_travels_from_the_sweep_to_the_tile_and_survives_a_save():
+    import dataclasses
+
+    import stories
+
+    start = datetime(2027, 1, 1, 1, 0, tzinfo=timezone.utc)
+    signal = stories.Signal(
+        subject="Dallas Mavericks vs Phoenix Suns", observation="o", domain=stories.SPORTS,
+        source="BALLDONTLIE", tags=("sports",), live_line="Starts 01:00 UTC",
+        live_status="scheduled", starts_at=start.timestamp())
+    story = stories.template(signal, NOW)
+    assert story.starts_at == start.timestamp()
+    # A sweep that says nothing of the game keeps it; one that moves it, moves it.
+    quiet = stories._seen_again(story, dataclasses.replace(signal, live_line="", starts_at=0.0), NOW + 60)
+    assert quiet.starts_at == start.timestamp()
+    moved = stories._seen_again(story, dataclasses.replace(
+        signal, live_line="Starts 02:00 UTC", starts_at=start.timestamp() + 3600), NOW + 60)
+    assert moved.starts_at == start.timestamp() + 3600
+    assert T.topics_from_stories([story], now=NOW)[0].starts_at == start.timestamp()
+
+
+def test_a_start_time_carries_no_age():
+    """"Starts 7:00 PM · 19 h ago" says the game began: a day's games are read
+    once, just after midnight UTC. Only a score is as old as its reading."""
+    page = (ROOT / "static" / "index.html").read_text()
+    live = page.split("function seedLiveHtml(topic){", 1)[1].split("\n  }\n", 1)[0]
+    assert 'if(at && topic.live_status !== "scheduled"){' in live
+    swift = (ROOT / "ios/FAM/FAM/Views/DailyView.swift").read_text()
+    assert 'if tile.liveAsOf > 0 && tile.liveStatus != "scheduled" {' in swift
 
 
 def test_two_listeners_read_one_tile_on_two_clocks():

@@ -18790,6 +18790,7 @@
   // See all playlists. The server picks and orders them (`top`, 1 to 4: most
   // played in 30 days, then the newest made), so the phone and the web show
   // the same four. A tile opens the playlist's page; it never starts it.
+  // Fewer than four are drawn alone: no Create playlist beside them (§1021).
   // "wait" until the first answer, "ready", "failed", or "guest".
   var homeMixesState = "wait";
   var homeMixesReq = 0;
@@ -18815,9 +18816,7 @@
     if(!el) return;
     var list = AUTH.authenticated ? homeMixTiles() : [], body;
     if(list.length){
-      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("")
-        + (list.length < 4 ? '<button type="button" class="hm-tile make" onclick="makeHomeMix()">'
-            + yfIcon("plus", 18) + 'Create playlist</button>' : '') + '</div>';
+      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("") + '</div>';
     } else if(AUTH.authenticated && homeMixesState === "wait"){
       body = '<div class="hm-grid" aria-hidden="true">'
         + '<div class="hm-tile wait"></div><div class="hm-tile wait"></div>'
@@ -22853,7 +22852,9 @@
     if(!topic || !topic.live_line) return "";
     var line = escapeHtml(topic.live_line);
     var at = Number(topic.live_as_of || 0);
-    if(at){
+    // Only a score has an age: a game to come is read once a day, and
+    // "Starts 7:00 PM · 19 h ago" says it began (§1024).
+    if(at && topic.live_status !== "scheduled"){
       var mins = Math.round((Date.now() / 1000 - at) / 60);
       if(mins >= 20) line += " \u00b7 " + (mins < 90 ? mins + " min ago"
         : Math.round(mins / 60) + " h ago");

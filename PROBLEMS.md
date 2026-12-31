@@ -60689,6 +60689,56 @@ of a 223 line. The run is given those widths; nothing on the page was changed.
 **Not verified:** everything the plan wants a real phone for. **Not possible yet:** the
 comparison itself, which needs two weeks of use after the envelope is live.
 
+## 1020. Mistral refuses some lines, and the episode goes on without them (2026-12-31)
+
+The 403 of §1014 came back on the live service, after two more tries, as soon as RunPod was
+switched off (§1015). /admin's row now said why: "Request blocked by guardrail policy".
+Mistral runs a filter on the text it is asked to read. Its documentation describes one for
+chat, with thresholds an account can set, and says nothing of one for speech.
+
+**Measured** on 43 short lines (three cents). 25 passed: war, murder, suicide rates,
+Hitler, swearing, every voice. Of 18 more chosen to be harder, 8 were refused: slave
+owners whipping children, the Klan burning a cross, the Rwandan genocide and a pamphlet of
+lies about Jews (hate), a brothel (sexual), a girl who cut herself (self-harm), and two
+lines about a chatbot being tricked (jailbreaking). It is about the words of one line, so
+the same line is refused every time.
+
+The owner was offered RunPod back as the voice behind Mistral, or the lines left out:
+"leave out the refused lines for now".
+
+**What happens.** A refused passage is asked for again a sentence at a time, as written,
+and only a sentence refused on its own is not heard. The line stays in the kept script and
+passes in the captions, so a voice that will read it finds it there. It is not counted as
+Mistral failing, so voicing ahead goes on. /admin/voices counts lines left out, and
+Pipeline errors names each with what the filter took it for; not for a private search or a
+file, where only the kind is noted. A refusal is not retried, as other failures are.
+Nothing is reworded to get past it.
+
+**What it costs.** A story about slavery can lose the line that matters most, and an
+opening line can be the one that goes. An episode refused whole says it has no speech.
+
+**Verified** on the real service, with a refused line in a four-line script: the other
+three were read, the audio kept, and the same script voiced ahead.
+**Not verified:** how often this happens to listeners. On the day, 3 of about 50 episodes
+voiced ahead had been stopped by it.
+
+Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1021. No Create playlist on dailyFAM (2026-12-31)
+
+The owner, with the tile circled: "Remove 'create playlist' from the daily fam page". It
+was the dashed tile after one to three playlists (§998). It is off both clients, and the
+playlists are drawn alone; an odd one leaves its other half of the row empty. The iPhone
+drew a second row for the tile when there were two playlists; that row is gone too.
+
+**Kept:** "Create your first playlist", which only somebody with no playlist (or a guest)
+sees. Without it "Your playlists" would be a heading over nothing. Making another is
+in myFAM, one tap away behind See all playlists.
+
+**Not verified:** the iPhone change was read, not built; it reaches phones with the next build.
+
+Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+
 ## 1024. No time in UTC, and a tile is its headline (2026-12-31)
 
 The owner, over a DailyFAM tile ("Mavericks host the Suns / Starts 01:00 UTC / Two NBA
@@ -60711,6 +60761,12 @@ ends at 7 PM Eastern (8 PM in summer).
 Two were not on a screen but could reach one: the story composer was told a game "starts
 01:00 UTC" and that it is now so-and-so o'clock UTC, and writes titles from that; and a kept
 price was "as of 20:15 UTC" in an episode's evidence. Both are on the edition's clock.
+
+**Found on review, before the PR.** The line holds only "HH:MM", and the sweep reads
+tomorrow's games too, so tomorrow's 6 PM game would have read as tonight's: a story now
+carries the game's own start (`starts_at`). And a day's games are read once, just after
+midnight UTC, while the tile printed how old the reading was: "Starts 7:00 PM · 19 h ago".
+Only a score says its age now, on both clients.
 
 **The description.** Gone from the rails, their full view and the sign-up sample, on both
 clients, with the code that measured titles to share four lines (§899). A row is still one

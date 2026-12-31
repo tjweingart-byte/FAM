@@ -594,6 +594,9 @@ class Topic:
     live_line: str = ""
     live_status: str = ""
     live_as_of: float = 0.0
+    #: `Story.starts_at`: a game's own start (0 unknown), so its line names
+    #: the right day (§1024). Not serialised.
+    starts_at: float = 0.0
     #: The last sweep that saw this story still being reported
     #: (`Story.last_seen`). Read by `trending_for` only: coverage continuing
     #: after somebody heard a story is the evidence there is something new
@@ -629,7 +632,7 @@ class Topic:
             "geo": self.geo,
             "geo_scope": self.geo_scope,
             "geo_key": self.geo_key,
-            "live_line": _shown_line(self.live_line),
+            "live_line": _shown_line(self.live_line, at=self.starts_at or None),
             "live_status": self.live_status,
             "live_as_of": round(self.live_as_of, 1),
             **self._thumb(),
@@ -5819,7 +5822,7 @@ def live_now(interests: Iterable[str], ids: Iterable[str] = (),
     lines = []
     for t in held_all:
         if t.id in want and getattr(t, "live_line", ""):
-            lines.append({"id": t.id, "live_line": _shown_line(t.live_line, now),
+            lines.append({"id": t.id, "live_line": _shown_line(t.live_line, now, t.starts_at or None),
                           "live_status": getattr(t, "live_status", "") or "",
                           "live_as_of": round(float(getattr(t, "live_as_of", 0.0) or 0.0), 1)})
     # The strip exactly as `build_feed` draws it (12.8.26): every followed
@@ -9043,6 +9046,7 @@ def topics_from_stories(rows, limit: int = 0, now: Optional[float] = None) -> li
             live_line=getattr(story, "live_line", "") or "",
             live_status=getattr(story, "live_status", "") or "",
             live_as_of=float(getattr(story, "live_as_of", 0.0) or 0.0),
+            starts_at=float(getattr(story, "starts_at", 0.0) or 0.0),
             last_seen=float(getattr(story, "last_seen", 0.0) or 0.0),
             domain=getattr(story, "domain", "") or "",
             minor_league=bool(getattr(story, "minor_league", False)),

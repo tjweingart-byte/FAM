@@ -381,6 +381,7 @@
       rows = [["Spent today", "$" + l.spent_today.toFixed(2) + " of $" + l.ceiling.toFixed(2)],
               ["Made before anyone asks", l.ahead],
               ["If Mistral fails", l.spare ? "FAM's own voice reads the rest" : "The episode stops"],
+              ["Lines Mistral refused, left out since the server started", l.left_out || "None"],
               ["Failed since the server started", l.failed ? l.failed + ". Last: " + l.last_failure : "None"]];
     }
     $("everyoneMore").innerHTML = bad.map(function (b) { return '<p class="note err">' + esc(b) + "</p>"; }).join("") +

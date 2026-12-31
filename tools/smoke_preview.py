@@ -431,7 +431,7 @@ def main() -> int:
             assert box["all"] >= 44 and not box["wide"], box
             page.evaluate("mixes = mixes.filter(m => m.top === 1 || m.top === 2); paintHomeMixes()")
             words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
-            assert len(words) == 3 and words[2] == "Create playlist", words
+            assert len(words) == 2 and "Mix 2" in words[1], words
             page.evaluate("mixes = []; paintHomeMixes()")
             words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
             assert words == ["Create your first playlist"], words
@@ -444,7 +444,7 @@ def main() -> int:
             page.evaluate("AUTH.authenticated = false; homeMixesState = 'guest'; paintHomeMixes()")
             page.click("#homeMixes .hm-tile.make")
             page.wait_for_timeout(200)
-            assert page.query_selector("#guestGateOverlay.active"), "a guest's Create playlist opens nothing"
+            assert page.query_selector("#guestGateOverlay.active"), "a guest's Create your first playlist opens nothing"
             page.evaluate("closeGuestGate()")
             page.evaluate("""() => { AUTH.authenticated = window.__hm.auth; mixes = window.__hm.mixes;
                 homeMixesState = window.__hm.state; paintHomeMixes(); }""")

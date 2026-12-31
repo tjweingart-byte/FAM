@@ -2328,9 +2328,9 @@ def make_signals():
             # a title and an angle for everybody from these words.
             stamp = listener_clock.house(now.timestamp())
             start = start_of(row)
+            starts_at = start.timestamp() if start else 0.0
             with listener_clock.server():
-                starts = shown_line(line, now.timestamp(),
-                                    start.timestamp() if start else None)
+                starts = shown_line(line, now.timestamp(), starts_at or None)
             said = {
                 live_facts.IN_PROGRESS: f"is under way right now: {line} (as of {stamp})",
                 live_facts.SCHEDULED: f"is on today's card and has not started ({starts})",
@@ -2346,6 +2346,7 @@ def make_signals():
                 tags=game_tags(league, home, away),
                 strength=round(self.STRENGTH.get(status, 0.5), 3),
                 as_of=now, outcome_pending=status != live_facts.FINAL,
-                live_line=line, live_status=status, minor_league=False)
+                live_line=line, live_status=status, starts_at=starts_at,
+                minor_league=False)
 
     return Signals

@@ -614,7 +614,8 @@ def build(now: Optional[float] = None) -> bytes:
     widths(led, [14, 12, 14, 14, 14, 14])
     led["A1"].comment = Comment(
         "Source: FAM's spend records (metering.db, thumbnails.db), one row per "
-        f"UTC day, written {listener_clock.house(now, day=True)}.",
+        "day (a day ends at 7 PM Eastern, 8 PM in summer), written "
+        f"{listener_clock.house(now, day=True)}.",
         "FAM")
     led.freeze_panes = "A2"
     LEDGER_COL = {"claude": "C", "search": "D", "gpu": "E", "images": "F"}

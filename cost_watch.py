@@ -228,7 +228,8 @@ def by_day(now: Optional[float] = None, days: Optional[float] = None,
     sources = [k for k, _ in sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))]
     return {"days": [out_days[d] for d in order], "sources": sources,
             "note": "Claude's dollars by spend source and the episodes written, "
-                    "per day (a day ends at 7 PM Eastern, 8 PM in summer); the nightly jobs (agents' and the category "
+                    "per day (a day ends at 7 PM Eastern, 8 PM in summer); "
+                    "the nightly jobs (agents' and the category "
                     "screen's, §900) are counted in their "
                     "source and taken out of the cents, as in the 7-day figure"}
 
@@ -296,7 +297,6 @@ def findings(now: Optional[float] = None) -> list:
 
     out = []
     r = report(now)
-    since_day = time.strftime("%Y-%m-%d", time.gmtime(r["since"]))
     since_at = listener_clock.house(r["since"], day=True)
     for key, label, setting in (("agents", "The agents", "IT_COST_PLAN_AGENTS_CENTS"),
                                 ("claude", "Claude", "IT_COST_PLAN_CLAUDE_CENTS")):
@@ -306,10 +306,11 @@ def findings(now: Optional[float] = None) -> list:
         out.append(INC.finding(
             f"cost:{key}", "cost", INC.URGENT,
             f"{label} cost {f['cents_per_episode']:.2f}¢ an episode since "
-            f"{since_day} - {f['ratio']:.1f}x the plan's {f['plan_cents']:g}¢",
+            f"{since_at} - {f['ratio']:.1f}x the plan's {f['plan_cents']:g}¢",
             detail={**f, "episodes": r["episodes"], "days": r["days"],
                     "since": r["since"]},
-            # Whole UTC days (§495), so 7 to 8 of them: the dates say which.
+            # Whole UTC days (§495), so 7 to 8 of them, from the start of the
+            # first: said on the edition's clock (§1024).
             problem=f"${f['usd']:,.2f} over {r['episodes']:,} episodes written since "
                     f"{since_at} ({r['span_days']:.1f} days), against "
                     f"{f['plan_cents']:g}¢ ({setting}).",
@@ -325,7 +326,7 @@ def findings(now: Optional[float] = None) -> list:
         out.append(INC.finding(
             "cost:agents_below", "cost", INC.URGENT,
             f"The agents cost {f['cents_per_episode']:.2f}¢ an episode since "
-            f"{since_day} - {f['ratio']:.2f}x the plan's {f['plan_cents']:g}¢: "
+            f"{since_at} - {f['ratio']:.2f}x the plan's {f['plan_cents']:g}¢: "
             "are they working?",
             detail={**f, "episodes": r["episodes"], "days": r["days"],
                     "since": r["since"], "well_below_at": r["well_below_at"]},
