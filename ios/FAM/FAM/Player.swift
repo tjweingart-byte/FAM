@@ -1100,7 +1100,7 @@ final class StreamPlayer: NSObject, ObservableObject, URLSessionDataDelegate {
                   (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
                   let image = UIImage(data: data),
                   let square = Self.squared(image) else { return }
-            await MainActor.run {
+            await MainActor.run { [weak self] in
                 guard let self, !Task.isCancelled, self.artworkURL == url else { return }
                 self.artwork = MPMediaItemArtwork(boundsSize: square.size) { _ in square }
                 self.nowPlaying()
