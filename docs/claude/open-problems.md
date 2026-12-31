@@ -26,8 +26,10 @@
 > `MISTRAL_PRIVATE=0` keeps them with FAM's own voice, or refuses them in words
 > once it is gone. Voicing ahead is paid by the word, so it has its own
 > allowance (`MISTRAL_AHEAD_DOLLARS`, $2 of the $25 a day, which FAM and
-> fam-worker share). **On since 31 December 2026** (the owner, in Render). Chatterbox's code stays until
-> the switch has been on and the owner has deleted RunPod.
+> fam-worker share). **On since 31 December 2026** (the owner, in Render). **FAM's own
+> voice is going** (§1015, the owner: "I am going to remove chatterbox now"):
+> `VOICE_BACKEND=none` is no voice of FAM's own, so nothing asks RunPod and
+> Mistral has no spare. Chatterbox's code stays, unused, as the way back.
 >
 > **Current (PROBLEMS.md §1009):** the owner, 31 December 2026: "we want to go
 > with mistral", and then "Swap Fish for Mistral" in what was built switched

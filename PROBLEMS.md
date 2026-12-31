@@ -60515,7 +60515,34 @@ second writer to one store.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
 
-## 1015. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31)
+## 1015. FAM without a voice of its own, so RunPod can be deleted (2026-12-31)
+
+The owner, having heard Mistral on the live app: "It sounds way better, I am going to
+remove chatterbox now."
+
+Deleting the endpoint alone would have left FAM counting on it: a backup that is not
+there, failed calls to RunPod, and a RunPod line in /admin's costs and in /privacy.
+There was no way to say "no voice of FAM's own"; an unknown `VOICE_BACKEND` stops the app
+from starting. `VOICE_BACKEND=none` now says it. RunPod's other settings may still be there
+and are not used. /privacy stops naming RunPod, /admin's costs show Mistral instead, and
+/admin/voices does not call the missing backup a fault. `render-worker.yaml` no longer
+reads RunPod's key and endpoint from `FAM`, so they can be deleted there.
+
+**What is lost.** When Mistral fails, or $25 is spent, an episode stops and says so. A
+403 is now asked again like a 429 or a 5xx, because the one seen live (§1014) came on a key
+that worked before and after. /admin's tools that make FAM's own voice speak say that
+nothing speaks here.
+
+**Kept.** Chatterbox's code, so going back is a setting and a new endpoint, if the
+recording was saved. The order is in `docs/audio/MISTRAL.md`.
+
+**Verified:** the app started with `none` and RunPod's settings naming an endpoint that
+does not exist; health was ok and a private search played, read by Mistral.
+**Not verified:** the real endpoint deleted.
+
+Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1016. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31)
 
 The owner sent a plan for teams that share a name, after "Cal QB Plans Transfer Portal
 Entry" was published over a picture of the Chicago Bears. Its Phase 0 is an audit, then a

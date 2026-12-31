@@ -1005,4 +1005,5 @@ and `limit` = Lines.
 | 60359 | 101 | 1012. A rewrite that sends back only what it changes: on, measured twice (2026-12-31) |
 | 60460 | 28 | 1013. The app offers the ten Mistral voices the owner chose (2026-12-31) |
 | 60488 | 30 | 1014. One day's ceiling for both services, and private searches go to Mistral (2026-12-31) |
-| 60518 | 28 | 1015. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31) |
+| 60518 | 27 | 1015. FAM without a voice of its own, so RunPod can be deleted (2026-12-31) |
+| 60545 | 28 | 1016. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31) |

@@ -313,7 +313,7 @@ PREFETCH_LEVELS = ("brief", "script")
 STREAMING_PIPELINES = ("legacy", "phase6")
 
 #: Which machine fills the one production voice slot. See `voice_backend`.
-VOICE_BACKENDS = ("chatterbox", "remote")
+VOICE_BACKENDS = ("chatterbox", "remote", "none")
 
 #: How the app reaches a remote voice. Both are the same worker image.
 VOICE_TRANSPORTS = ("runpod", "http")
@@ -2035,6 +2035,9 @@ class Settings:
     # HTTP by `remote_voice.py`. Same weights, same reference recording, same
     # generation settings - so this changes where the GPU is and what it costs,
     # not what a listener hears.
+    #
+    # `none` is no voice of FAM's own (§1015): RunPod may be deleted, whatever
+    # its settings still say. Mistral reads, with nothing behind it.
     voice_backend: str = field(
         default_factory=lambda: os.environ.get("VOICE_BACKEND", "chatterbox"))
     # --- The remote voice, when VOICE_BACKEND=remote ----------------------

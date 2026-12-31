@@ -405,6 +405,29 @@ def test_switched_on_without_the_notice_the_policy_is_true_anyway(mistral):
     assert "Mistral" in appmod.legal_page("privacy", "") and consent.told_of_mistral() == 2
 
 
+# --- RunPod gone (§1015) ---------------------------------------------------------------
+
+def test_with_no_voice_of_its_own_fam_asks_runpod_for_nothing(mistral, monkeypatch):
+    """Its settings still there, as they are after the endpoint is deleted."""
+    switch(monkeypatch, voice_backend="none", runpod_endpoint_id="gone", mistral_private=True)
+    for settings in (tts.settings, appmod.settings):
+        monkeypatch.setitem(settings.__dict__, "voice_backend", "none")
+    assert tts.own_engines() == () and mistral_voice.spare() == (None, None)
+    assert tts.production_engines() == (mistral_voice.ListenerVoice,)
+    assert "remote" not in tts.engine_report()
+    listeners = mistral_voice.status()["listeners"]
+    assert listeners["spare"] is False and listeners["spare_wanted"] is False
+    page = appmod.legal_page("privacy", "")
+    assert "RunPod" not in page and page.count("<tr>") == page.count("</tr>") and "Mistral" in page
+    switch(monkeypatch, mistral_listeners=False)
+    assert tts.production_engine() is None and tts.engine_report()["interim"]
+
+
+def test_one_refusal_does_not_stop_a_listener_with_nothing_behind(mistral, alone, cache):
+    mistral.fail = lambda n, body: 403 if n == 2 else 0
+    assert play(cache)[1].audio == "kept"
+
+
 # --- /admin and health ------------------------------------------------------------------
 
 def test_the_page_says_who_reads_and_what_is_wrong(mistral, alone, monkeypatch):
