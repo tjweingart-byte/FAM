@@ -396,7 +396,9 @@ def test_invites_carry_the_referral_link_while_the_waitlist_runs():
     # waitlist runs and the app's invite door once it is off
     # (tests/test_onboarding_735.py pins both).
     assert '"/api/invite"' in load and "d.link" in load
-    assert "inviteLink ||" in _fn("inviteFriends")
+    # A blank "Who's it for?" (§1007) shares this same link.
+    assert "inviteLink ||" in _fn("shareOwnInvite")
+    assert "shareOwnInvite()" in _fn("makeNamedInvite")
     assert "loadInviteLink();" in _fn("openFriends")
     # Signing out forgets it, and this browser's push subscription.
     forget = _fn("forgetOfflineCopies")

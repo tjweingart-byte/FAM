@@ -2428,6 +2428,15 @@ class Settings:
     # same rule `public_base_url` above keeps, for the same reason.
     app_store_url: str = field(
         default_factory=lambda: os.environ.get("APP_STORE_URL", "").strip())
+    # Where an invite sends an iPhone once FAM is open (§1007): the App Store
+    # page made for invites (a custom product page, whose first screenshot is
+    # the opened envelope). Unset, an invite goes to `app_store_url`; with
+    # neither, an invite forwards nobody and claims on its own page.
+    app_store_invite_url: str = field(
+        default_factory=lambda: os.environ.get("APP_STORE_INVITE_URL", "").strip())
+    # How many invites by name one member may make in an hour (0 = no
+    # limit): each is a public page and a picture to draw.
+    invites_per_hour: int = _env_int("INVITES_PER_HOUR", 30)
     # The iPhone beta's public TestFlight link (https://testflight.apple.com
     # /join/...), which the "you're off the waitlist" email carries with the
     # steps to install it (§720, `waitlist_notify.beta_steps`). Unset, the

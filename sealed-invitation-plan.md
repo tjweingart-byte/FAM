@@ -4,7 +4,7 @@ Implementation plan for Claude Code
 
 **Version:** 1.0, 2026-12-30
 **Owner:** Brady
-**Status:** Phase 0 done (section 12). Waiting for Brady before Phase 1.
+**Status:** Phase 1 built (section 12.8). Waiting for Brady: a real-phone recording, which picture shape to keep, and a yes to Phase 2.
 
 ---
 
@@ -439,13 +439,13 @@ Real devices, not simulators, for anything involving message previews or the App
 ## 11. Decisions still needed from Brady
 
 1. ~~Which concept.~~ **Decided: The Sealed Invitation, FAM logo on the seal.**
-2. Sender types a first name, picks from contacts, or both. Plan assumes: types a name, contacts optional.
+2. ~~Sender types a first name, picks from contacts, or both.~~ **Decided 2026-12-30: types a first name.** No contacts.
 3. How the app learns who invited whom after install (7.6). Plan assumes: decide after Phase 0. _Phase 0: claiming on the page covers waitlist mode; a code for live mode. See 12.3._
-4. Wax color, if the logo's colors clash with orange-red wax. _Phase 0: they do. Also which of the two logos. See 12.5._
-5. The real domain for invite links. _Phase 0: `familiarize.net`, which every FAM link already uses._
+4. **Decided 2026-12-30: the gold FAM wordmark on dark wine wax, seal at 72.** Wax color, if the logo's colors clash with orange-red wax. _Phase 0: they do. Also which of the two logos. See 12.5._
+5. **Decided 2026-12-30: `familiarize.net`.** The real domain for invite links. _Phase 0: `familiarize.net`, which every FAM link already uses._
 6. Whether "FAM · EARLY ACCESS" on the card stays after FAM is open to everyone, and what replaces it.
-7. Whether the push in 4.5 should name the friend (it uses the first name the sender typed). _Phase 0: no phone can receive a push yet. See 12.3._
-8. _Added in Phase 0:_ in waitlist mode, claim on the same page instead of forwarding to another one. See 12.3.
+7. **Decided 2026-12-30: the sender hears in the app first; the push follows once the iPhone app has notifications.** Whether the push in 4.5 should name the friend (it uses the first name the sender typed). _Phase 0: no phone can receive a push yet. See 12.3._
+8. **Decided 2026-12-30: yes, the same page.** _Added in Phase 0:_ in waitlist mode, claim on the same page instead of forwarding to another one. See 12.3.
 
 ---
 
@@ -545,6 +545,29 @@ The iPhone app is untouched until Phase 3, which needs a new build uploaded.
 
 Anything on a real phone: how large Messages draws either image shape, whether iOS asks before opening the App Store, and Safari's share sheet timing. Phase 1's "Show Brady" recording needs your phone.
 
+### 12.8 Phase 1, as built
+
+| Done when | Result |
+|---|---|
+| A link for "TJ" within one second | Yes, tested. |
+| Messages shows TJ's name and the seal | The picture and tags are served. **Needs a real iPhone.** |
+| The page shows both names and forwards | Yes, in Chromium. **The App Store hand-over needs a real iPhone.** |
+| Coming back shows the fallback button | Yes, and it never forwards twice in one tab. |
+| A bad token shows the no-name version | Yes. |
+| Every event in 7.8 is recorded | Yes, counted on `/admin/waitlist`. |
+
+To compare the two shapes on a phone, send the same invite twice: once as it is (square) and once with `?shape=tall` on the end.
+
+Differences from the plan, all small:
+
+- A tap while the button is still filling moves on at once and counts as "forwarded".
+- An invite somebody has joined by still shows its name to that person, and is nameless to anybody else.
+- "Animation finished" is stamped when the button has filled, until Phase 2 gives it an animation.
+- On the web, "Who's it for?" can be left blank in the app to share your own link with a group.
+- An invite made while the waitlist runs forwards to the App Store once FAM is open. Its mode says when it was made.
+- Browsers do not say when a share sheet opens, only how it ended, so "share sheet opened" is stamped as it closes.
+- In live mode nothing yet tells FAM who invited whom after install. That is Phase 4 (7.6).
+
 ---
 
 ## 13. Change log
@@ -553,6 +576,7 @@ Anything on a real phone: how large Messages draws either image shape, whether i
 - 2026-12-30, v0.2: narrowed to the "personal object" family, five more options.
 - 2026-12-30, v1.0: The Sealed Invitation chosen, FAM logo on the seal. Rewritten as a build plan with real-speed timings, tested reference markup, platform facts with sources, phases with stop points.
 - 2026-12-30, v1.1: Phase 0 findings written into section 12 by Claude Code, notes added to decisions 3, 4, 5 and 7, decision 8 added. Nothing decided was changed.
+- 2026-12-31, v1.2: Phase 1 built. Decisions 2, 4, 5, 7 and 8 recorded as Brady approved them on 12-30. Section 12.8 added.
 
 ---
 

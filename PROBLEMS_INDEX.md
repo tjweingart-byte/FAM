@@ -997,3 +997,4 @@ and `limit` = Lines.
 | 59861 | 62 | 1004. iOS build 31: the audit of Main since build 30 (2026-12-25) |
 | 59923 | 76 | 1005. A scrap of JSON was spoken: "This de{"angle." (2026-12-30) |
 | 59999 | 64 | 1006. The ad agent, phase 1: which clips an ad could open on (2026-12-30) |
+| 60063 | 40 | 1007. The sealed invitation, phase 1: an invite with a friend's name on it (2026-12-31) |

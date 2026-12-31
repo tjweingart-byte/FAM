@@ -2368,6 +2368,38 @@
   league's mark or its team's approved logo (`interests_shown[].logo`,
   `/api/person`'s `interest_logos`).
 
+<!-- rule:sealed-invite -->
+**An invite made for one person** (PROBLEMS.md §1007; the plan and its
+decisions are `sealed-invitation-plan.md`, the owner 12.30). A member types a
+friend's first name and sends `/i/<token>`.
+
+- **The address is the token and nothing else**: no name, no id, never
+  indexed. The sender's referral code still does the crediting.
+- **The names are written by the server**, on the card and in the preview's
+  picture, because the first painted frame is already the friend's. The
+  sender signs with the first word of their name; with none there is no "by".
+- **A typed name goes on a public page beside FAM's logo**, so it is letters,
+  spaces, hyphens and apostrophes, at most 20, links out, and the one filter
+  FAM has (`slurs-only`). A name the handwriting has no letters for is "for
+  you"; one too long for the card at its smallest is the nameless card.
+- **Never an error page.** An unknown token, a deleted sender, or an invite
+  somebody else has joined by is the nameless card.
+- **The page moves on once per tab.** The button fills for 1.2 s, then goes to
+  the App Store (an iPhone, once FAM is open) or gives way to the claim step
+  on the same page (while the waitlist runs). Back, a reload, or leaving
+  mid-fill finds the plain button. A computer is shown a code to scan and is
+  never sent on. With scripts off the button is a real link.
+- **The share sheet carries the link alone**: words beside it split the
+  picture off it in Messages.
+- **Nothing untrue on the picture**: no badges, countdowns or "expires".
+- **The seal carries the wordmark as it is** (copper, never recoloured) on
+  dark wine wax, 72 units of a 280 envelope: the wax changes, not the logo.
+
+Two exceptions the owner approved with the plan: the page is dark behind the
+card although web pages are light (`typefaces`), and "Open" is drawn on the
+picture although nothing on a picture can be pressed, because the whole
+preview is tappable.
+
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook
   is named a wide one with the title on it** (§621, the owner's pick of two

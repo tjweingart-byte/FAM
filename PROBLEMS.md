@@ -60059,3 +60059,43 @@ book is unsigned - so whether its answers agree with the team's eye is unknown, 
 so are a real call's tokens, cost and time. That needs one real week of clips. Names
 of people in a caption that do not match the creator's handle still reach the Judge:
 a caption's capitals are too often plain words to take them all out.
+
+## 1007. The sealed invitation, phase 1: an invite with a friend's name on it (2026-12-31)
+
+The owner's plan (`sealed-invitation-plan.md`): a friend gets a sealed envelope with
+their name on it in Messages, and it opens onto "TJ, your spot is saved." It is built
+in phases and the owner approves one before the next. Phase 0 read the code; this is
+phase 1, the plumbing with a still page. The rule is `sealed-invite`.
+
+**What it does.** "Invite a friend" on the web asks "Who's it for?" and shares
+`/i/<token>`. The link previews as a drawn envelope, "for TJ", with the wordmark on
+wine wax. The page shows the card with both names, the button fills for 1.2 s, and
+then the App Store opens (once FAM is open) or the card gives way to the email step
+that was already there (while the waitlist runs). `/invite/<code>` links already sent
+open the same page without a friend's name.
+
+**Decided, and why:**
+
+- **The claim stays on the page in waitlist mode.** The signup form is the invite
+  page; forwarding would have loaded a second page to show the same form.
+- **Once per tab, kept in `sessionStorage`.** The plan's reference page relied on the
+  browser's back cache, and FAM's pages are `no-store`: pressing Back replayed it and
+  sent the person to the App Store again.
+- **The button's timer is a timer, not `animationend`**, and hiding the page stops it.
+- **Sizes are measured on the server** (`link_preview.card_name_size`), so a long name
+  is right in the first frame and with scripts off.
+- **The page's data escapes every `<`**, not only `</`: a name holding `<!--` and
+  `<script>` could otherwise have swallowed the rest of the page.
+
+**Found on the way.** The invite page read a refusal's words from `detail`; FAM sends
+them as `error`, so every failed claim said "That didn't work" whatever was wrong. It
+now says what the server said.
+
+**Checked:** `tests/test_named_invites_1007.py` and `tools/smoke_invite.py`, a real
+browser against two zero-spend servers, one in each mode (in `dev.sh check` and CI).
+
+**Not verified:** anything on a real phone. How large Messages draws either shape
+(`?shape=tall` sends the tall one), whether iOS asks before opening the App Store, and
+whether Safari lets the share sheet open after the link is made (if it refuses, a
+"Share" button is offered). In live mode the inviter is not yet carried through an
+install; that is phase 4. The iPhone app still shares the old link until phase 3.
