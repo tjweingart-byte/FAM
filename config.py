@@ -2760,6 +2760,12 @@ class Settings:
     story_frame: bool = field(
         default_factory=lambda: os.environ.get("STORY_FRAME", "0")
         not in ("0", "false", "False", ""))
+    # The one rewrite of an episode written ahead sends back only the
+    # sentences it changes (§1009, `script_edits.py`), instead of the whole
+    # script. **Off until measured** (`tools/length_eval.py --arms rewrites`).
+    rewrite_edits: bool = field(
+        default_factory=lambda: os.environ.get("REWRITE_EDITS", "0")
+        not in ("0", "false", "False", ""))
     # How many sentences the voice gets at a time (§975, Packet 2). Pitch and
     # pace carry from one sentence to the next only inside one call, so every
     # boundary between calls is a seam. `sentence` is how it has always been:

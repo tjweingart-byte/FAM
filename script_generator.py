@@ -5706,13 +5706,19 @@ class ScriptGenerator:
 
         stream = notes.structured_stream
         record = notes.length if isinstance(notes.length, dict) else {}
+        import script_edits
+
         try:
-            ask = structured_script.revise_instruction(stream)
+            # §1009: only the sentences at fault, or the whole script again.
+            edits = script_edits.on() and stream.mode != "prose"
+            ask = (script_edits.ask(stream) if edits
+                   else structured_script.revise_instruction(stream))
             record["violations"] = stream.violations()
             record["revised"] = False
             if ask and getattr(self, "client", None) is not None:
+                started = time.monotonic()
                 revised, again = await self._structured_revision(
-                    plan, notes, sentences, stream, ask)
+                    plan, notes, sentences, stream, ask, edits=edits)
                 if again is not None:
                     before, after = len(stream.violations()), len(again.violations())
                     whole = (again.sections["lede"].spoken
@@ -5725,6 +5731,14 @@ class ScriptGenerator:
                         notes.structured_stream = again
                     else:
                         record["revision_rejected"] = after
+                # A paid rewrite that was thrown away was counted nowhere.
+                stop = (record.get("revision") or {}).get("stop")
+                pipeline_errors.step(
+                    "rewrite", _writer_path(notes),
+                    "ok" if record["revised"] else
+                    "out_of_room" if stop == "max_tokens" else
+                    "failed" if stop is None else "not_better",
+                    time.monotonic() - started)
             import episode_length as L
 
             final = L.count_words(" ".join(str(x) for x in sentences))
@@ -5874,14 +5888,17 @@ class ScriptGenerator:
                                    stream, ask: str, *,
                                    lead: str = "It broke these limits:", beside: str = "",
                                    room: dict | None = None, timeout: float = 60,
-                                   kept_as: str = "revision") -> tuple:
+                                   kept_as: str = "revision", edits: bool = False) -> tuple:
         """The one revision: the object as written, every limit it broke with
         its numbers, and the material. `(sentences, stream)` read by a fresh
         structured reader - so every guard runs again - or `([], None)`.
         `beside` is what the writer had next to the packets, for a rewrite
         asked about facts (§990); `room` what it may spend; `kept_as` where
-        its record goes on `notes.length`."""
+        its record goes on `notes.length`. With `edits` the answer is only the
+        sentences it changes, put in by code (§1009, `script_edits`)."""
         import json
+
+        import script_edits
 
         model, _effort = writer_for(notes)
         source = getattr(notes, "length_source_plan", None) or plan
@@ -5889,17 +5906,20 @@ class ScriptGenerator:
         if sentences and "powered by Tiingo" in str(sentences[-1]):
             credit = str(sentences[-1])
         tags = getattr(stream, "format", "json") == "tags"
+        material = (source.evidence_digest or source.evidence
+                    or getattr(notes, "written_from", "") or "")[:24000]
         content = (
-            ("You wrote this FAM episode in tagged sections:\n<script>\n"
+            ("You wrote this FAM episode, numbered here by part:\n<script>\n"
+             + script_edits.numbered(stream.contract_script()) if edits else
+             "You wrote this FAM episode in tagged sections:\n<script>\n"
              + stream.as_text() if tags else
              "You wrote this FAM episode as a JSON object:\n<script>\n"
              + json.dumps(stream.as_json(), ensure_ascii=False, indent=1))
             + "\n</script>\n\nThe material it was written from:\n<material>\n"
             + (beside + "\n\n" if beside else "")
-            + (source.evidence_digest or source.evidence
-               or getattr(notes, "written_from", "") or "")[:24000]
+            + material
             + f"\n</material>\n\n{lead}\n" + ask
-            + ("\n\nReply with the revised tagged sections alone, the same six "
+            + ("" if edits else "\n\nReply with the revised tagged sections alone, the same six "
                "sections in the same order, nothing escaped: no notes, no markers, "
                "nothing after </close>. Never add anything that is not in the "
                "material." if tags else
@@ -5919,6 +5939,13 @@ class ScriptGenerator:
         text = "".join(
             getattr(b, "text", "") or "" for b in (getattr(message, "content", None) or [])
             if getattr(b, "type", "") == "text")
+        stop = str(getattr(message, "stop_reason", "") or "")
+        edited: dict = {}
+        if edits:
+            held, edited = script_edits.rewritten(
+                stream, text, material, cut_off=stop == "max_tokens")
+            text = ("" if held is None else held.as_text() if tags
+                    else json.dumps(held.as_json(), ensure_ascii=False))
         structured = source if getattr(source, "structured", False) else \
             dataclasses.replace(source, structured=True,
                                 length_kind=getattr(plan, "length_kind", ""))
@@ -5930,7 +5957,10 @@ class ScriptGenerator:
         if notes is not None and isinstance(notes.length, dict):
             # Why a rewrite was refused could not be told from its record (§980).
             notes.length[kept_as] = {
-                "stop": str(getattr(message, "stop_reason", "") or ""),
+                "stop": stop,
+                "out": int(getattr(getattr(message, "usage", None),
+                                   "output_tokens", 0) or 0),
+                **({"edits": edited} if edits else {}),
                 "words": count_words(" ".join(str(x) for x in out)),
                 "left": (reader.structured.violations()
                          if reader.structured is not None else ["no script came back"])}
