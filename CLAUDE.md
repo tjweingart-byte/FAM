@@ -493,7 +493,7 @@ Operations and honesty
   credentials and metering are never wiped. [wipe-derived]
 - **Failures must be visible** (/admin); announcing is not enough if the
   thing keeps a record; a feedback report names its APIs, never keys. [failures-visible]
-- Keith emails only what lasts. [keith-email] New Claude call: cost row [cost-guards]
+- Keith emails only what lasts. [keith-email] New Claude call: row [cost-guards]
 - `/api/health` reports `build` and `search_mode_source`; anything settable in
   two places belongs there. [server-says-build]
 - **Verify, do not inspect** - readiness checks do the real action. [verify-not-inspect]
