@@ -5030,7 +5030,7 @@ extension FAMAPI {
     /// says it was sent. Nothing waits on them.
     func stampInvite(_ token: String, _ step: String) async {
         let safe = token.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? token
-        _ = try? await send("POST", "api/v1/invite/named/" + safe + "/step", body: ["step": step],
+        _ = try? await send("POST", "api/v1/invite/named/\(safe)/step", body: ["step": step],
                             as: InviteStepAnswer.self)
     }
 
