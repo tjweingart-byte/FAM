@@ -61344,3 +61344,29 @@ sees changes: a newer picture or a closed player still drops the old one.
 
 The compile of Main (`ios.yml`) had it as the only warning in our code. This was written without a
 compiler; the same workflow on the pull request says whether it is gone.
+
+## 1035. What an episode costs, Phase 0 (2026-12-31)
+
+The owner sent a plan for Claude's cost per episode, now `docs/EPISODE_COST_PLAN.md`. Its Phase 0 is
+read-only: confirm the findings, measure what can be measured, stop. The findings are the plan's
+section 11. Nothing was changed or spent.
+
+**Measured on production's health page:** an episode written ahead costs 1.2 to 1.55¢ with its web
+search, so the 1¢ plan was never reachable. The brief alone is 0.32 to 0.37¢ and is the largest step,
+because it is also bought for questions that are then not written: 5 of 10 Trending stories and 13 of
+16 prefetch passes stopped after it, the answer being a result.
+
+**A counter that is wrong, not fixed here.** Prefetch's brief hit rate counts prefetch.
+`ScriptGenerator.understand` asks `prefetch.warm_brief` on every path, and that function calls every
+find a tap. At `PREFETCH_LEVEL=script` a question whose answer is a result is warmed again each cycle,
+finds its own brief, and is counted warmed and taken. Production read 5 of 15; 16 passes less 11
+briefs bought is 5, and no tap was written in that hour. With a stand-in for the model: one brief,
+three cycles, no listener, "67%". The daily brief count holds the same repeats. The fix is Phase 1's.
+
+**Wrong in the plan:** `EDITOR_TRIAL` is already on, so half of Shakespeare's cost is already gone;
+`LENGTH_MODE=legacy` is not a "no planner" switch, since it also turns off the structured writer, its
+cap and its rewrite; and the rewrite (§1012), about 0.1 to 0.2¢ an episode, was missing.
+
+**Not verified.** The admin page, Render's settings and the invoice were not readable here, so dollars
+by day, model and agent, and the trial's result, are open. The length planner's cost is derived from
+50 paired runs, never metered alone. Daily dollars by step assume about 60 episodes and 120 briefs.
