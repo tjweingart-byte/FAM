@@ -8,7 +8,7 @@ at stays put, and that nothing is cut off on a small phone. Two zero-spend
 servers, one with the waitlist on and one with FAM open and an App Store
 address, and an invite made for "TJ" on each:
 
-* the opening (§1009): every move starts when the plan says, nothing but
+* the opening (§1010): every move starts when the plan says, nothing but
   position, scale, rotation and opacity moves, the seal holds the wordmark, and
   the card comes to rest exactly where the finished page has it;
 * motion switched off: no envelope, a fade, and the same hand-over;

@@ -1,10 +1,11 @@
 name: iOS recording
 
-# Sending an invite, driven and filmed on an iPhone simulator (§1010): the
+# Sending an invite, driven and filmed on an iPhone simulator (§1011): the
 # app's own `InviteSender` on a bare page (ios/FAM/Demo), with a server that
 # answers after 300 ms. It shows what the Swift draws, which no other check
 # here can. A simulator is not a phone: it has no haptics and its frame rate
-# is the runner's, not an iPhone's.
+# is the runner's, not an iPhone's. The second job films the friend's side:
+# the invite page opening in the simulator's Safari (§1010).
 on:
   push:
     branches: ["claude/**"]
@@ -13,6 +14,7 @@ on:
       - "ios/FAM/demo.yml"
       - "ios/FAM/FAM/SealedEnvelope.swift"
       - "ios/FAM/FAM/Views/InviteSender.swift"
+      - "static/invite.html"
       - ".github/workflows/ios-recording.yml"
   workflow_dispatch:
 
@@ -89,3 +91,39 @@ jobs:
             [ -f "$f" ] && { echo "BEGIN $f"; base64 -b 4000 -i "$f"; echo "END $f"; }
           done
           true
+
+  page:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the server
+        run: pip install -r requirements.txt
+
+      - name: Open an invite in Safari, filmed
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [d for ds in json.load(sys.stdin)['devices'].values() for d in ds
+                   if d['name'].startswith('iPhone') and 'Max' not in d['name'] and 'Plus' not in d['name']]
+          print(found[-1]['udid'])")
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE"
+          python ios/FAM/Demo/film_page.py "$DEVICE" page.mov
+
+      - name: Keep the film
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: invite-page-recording
+          path: page.mov
+
+      - name: The film, as text
+        if: always()
+        run: |
+          avconvert --source page.mov --output page-small.mov --preset Preset1280x720 --replace || cp page.mov page-small.mov
+          echo "BEGIN page-small.mov"; base64 -b 4000 -i page-small.mov; echo "END page-small.mov"

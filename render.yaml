@@ -381,6 +381,12 @@ services:
       # scrubs it.
       - key: SPORTSDB_API_KEY
         sync: false
+      # Mistral's key (§1009), for an admin trying its voice on their own
+      # plays; MISTRAL_VOICE=1 switches that on. Never on staging, which scrubs it.
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: MISTRAL_VOICE
+        sync: false
       # Weather and place names outside what NWS covers (§194): Open-Meteo's
       # API Standard plan, $29/month to 1M calls. NWS needs no key. Never on
       # staging, which scrubs it.

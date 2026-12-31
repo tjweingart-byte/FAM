@@ -158,6 +158,7 @@ from tts import (
     warm_up,
 )
 import pronunciation
+import mistral_voice
 import voice_bank
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -3197,6 +3198,8 @@ def _health_report(request: Request) -> dict:
         # much to prefetch, and a prefetcher nobody checks is a standing bill.
         "prefetch": prefetch.report(),
         "voice_ahead": voice_ahead_mod.report(),
+        # §1009: whether an admin may try Mistral's voice. Never a listener.
+        "mistral_voice": mistral_voice.status(),
         "prefetch_sources": prefetch_sources.report(),
         # Which streaming architecture this process is actually running, and
         # whether that was chosen or inherited. A deployment that has been
@@ -4391,7 +4394,7 @@ def _render_invite(request: Request, code: str, inviter: str,
     # Whether the envelope opens: on a phone, for somebody whose card is
     # shown at all (`unopened`, below). A computer gets the finished card and
     # a code to scan. The page's first script reads it before anything is
-    # drawn, and holds what this tab has already seen (§1009).
+    # drawn, and holds what this tab has already seen (§1010).
     opens = device["device"] != "desktop" and (unopened or not standing["state"])
     data = {
         "code": code if inviter else "",
@@ -8126,6 +8129,52 @@ async def admin_pick_voice_trial(req: VoiceTrialPickRequest, request: Request) -
     return await _voice_trials(voice_trials.overview)
 
 
+class HostedVoiceRequest(BaseModel):
+    #: One of `mistral_voice.VOICES`, or "" for FAM's own voice.
+    voice: str = Field("", max_length=40)
+
+
+def _hosted_voice_report(user: str) -> dict:
+    on, why = mistral_voice.ready()
+    return {
+        "ready": on, "why": why, "account": bool(user),
+        "voices": [{"id": slug, "name": v["name"], "about": v["about"]}
+                   for slug, v in mistral_voice.VOICES.items()],
+        "chosen": voice_bank.bank().hosted_choice(user) if user else "",
+        "spent_today": round(mistral_voice.spent_today(), 4) if on else 0.0,
+        "daily_dollars": settings.mistral_daily_dollars,
+        "plays": mistral_voice.recent(user)}
+
+
+@app.get("/api/admin/voice/hosted")
+async def admin_hosted_voice(request: Request) -> dict:
+    """Which voice reads this admin's own episodes (§1009)."""
+    _require_admin(request)
+    admin = _admin_listener(request)
+    return await asyncio.to_thread(_hosted_voice_report, admin.user_id if admin else "")
+
+
+@app.post("/api/admin/voice/hosted")
+async def admin_choose_hosted_voice(req: HostedVoiceRequest, request: Request) -> dict:
+    """Read my episodes in this voice from now on. Mistral is asked for one short
+    line first, so a wrong key is said here rather than in an episode."""
+    _require_admin(request)
+    admin = _admin_listener(request)
+    if admin is None:
+        raise HTTPException(status_code=400, detail="Sign in with your admin account: the "
+                            "choice is kept on the account you listen with.")
+    if req.voice:
+        on, why = mistral_voice.ready()
+        if not on or req.voice not in mistral_voice.VOICES:
+            raise HTTPException(status_code=400, detail=why or "That voice is not here.")
+        try:
+            await mistral_voice.say("Hello, this is a test.", req.voice)
+        except mistral_voice.MistralError as exc:
+            raise HTTPException(status_code=502, detail=f"{exc}. Nothing was changed."[:300]) from exc
+    await asyncio.to_thread(voice_bank.bank().choose_hosted, admin.user_id, req.voice)
+    return await asyncio.to_thread(_hosted_voice_report, admin.user_id)
+
+
 class VoicePauseTrialRequest(BaseModel):
     voice: str = Field("", max_length=60)
     section_gap: float = Field(0.35, ge=0.0, le=2.0)
@@ -11100,6 +11149,20 @@ def _episode_voice(user: str, where: str, plan, asked: str,
     if not slug or voice_bank.is_default(slug):
         return None
     return f"{engine}:{slug}"
+
+
+async def _hosted_voice(request: Request, user: str, pipeline, asked: str):
+    """Mistral's engine for this play (§1009), or None: only for the app session
+    of an account that is an admin, and only when they chose it."""
+    try:
+        if not (user and mistral_voice.ready()[0]
+                and _allowed_admin(getattr(request.state, "listener", None))):
+            return None
+        slug = await asyncio.to_thread(voice_bank.bank().hosted_choice, user)
+        return mistral_voice.engine_for(slug, pipeline.engine, pipeline.voice, user, asked)
+    except Exception:  # noqa: BLE001 - FAM's own voice still reads it
+        log.exception("could not choose a hosted voice")
+        return None
 
 
 def _drawn_slug(key: str, draw: bool = True) -> str:
@@ -19560,6 +19623,17 @@ async def audio(
         pipeline.origin = cache_mod.PRIVATE_ORIGIN
         pipeline.author = ""
 
+    # §1009: an admin who asked for Mistral's voice on /admin/voices is read to
+    # by it. Asked of the session at every play, never of the request, so
+    # nobody else can reach it. Not a private search, whose words go to
+    # nobody new, nor somebody's own file, nor a play that must cost nothing.
+    if not (private or plan.attachments or review or _is_demo(request)):
+        hosted = await _hosted_voice(request, user, pipeline, plan.query)
+        if hosted is not None:
+            pipeline.engine, pipeline.voice = hosted, f"mistral:{hosted.slug}"
+    # Whose voice reads it: a hosted one wakes no GPU of ours.
+    hosted = getattr(pipeline.engine, "hosted", False)
+
     # **A guest's tap on the sample pages costs nothing** (at the owner's
     # direction). myFAM and the DailyFAM example playlist are the evergreen
     # bank for a guest, and one of those tiles plays only when its script is
@@ -19617,7 +19691,9 @@ async def audio(
     # Not for an episode whose audio is already kept (§132): it will be read
     # out of the database, and a GPU booted for it is a bill for nothing.
     stored = getattr(pipeline, "has_stored_audio", None)
-    if stored is None or not await stored(plan):
+    if hosted:
+        pass
+    elif stored is None or not await stored(plan):
         _wake_remote_voice(force=True)
     elif fmt == "pcm" and not link_failed:
         # A replay sent through this server as PCM (§294): every byte of

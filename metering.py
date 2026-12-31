@@ -210,6 +210,9 @@ class Usage:
     #: counted here - `live_facts._ask` counts at the fetch, not at the ask.
     live_calls: int = 0
     live_cost: float = 0.0
+    #: What a hosted voice billed for this episode (§1009). Its own line: with
+    #: one, no GPU of ours read it.
+    voice_cost: float = 0.0
     audio_seconds: float = 0.0
     cache_hit: bool = False
     #: Dollars the Message Batches API took off this episode's Claude calls
@@ -290,6 +293,10 @@ class Usage:
         self.live_cost += float(cost or 0.0)
         if cost:
             _count_billed("live data", calls, cost)
+
+    def add_voice(self, cost: float) -> None:
+        """A hosted voice's bill. The day's spend is counted where it is sent."""
+        self.voice_cost += float(cost or 0.0)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -432,6 +439,7 @@ class Cost:
     web_search: float = 0.0
     live: float = 0.0
     gpu_marginal: float = 0.0
+    voice: float = 0.0
     #: Taken off the Claude lines above by the Message Batches API (§179). A
     #: positive number, subtracted in `total` and `claude`.
     batch_discount: float = 0.0
@@ -445,7 +453,8 @@ class Cost:
 
     @property
     def total(self) -> float:
-        return round(self.claude + self.web_search + self.live + self.gpu_marginal, 6)
+        return round(self.claude + self.web_search + self.live + self.gpu_marginal
+                     + self.voice, 6)
 
     def as_dict(self) -> dict:
         out = {k: round(v, 6) for k, v in asdict(self).items() if k != "priced"}
@@ -483,7 +492,9 @@ def price_of(usage: Usage) -> Cost:
     cost.web_search = float(usage.web_search_cost or 0.0)
     # Billed, like the searches: the provider's own figure, recorded when it was spent.
     cost.live = float(usage.live_cost or 0.0)
-    cost.gpu_marginal = gpu_cost(usage.audio_seconds)
+    cost.voice = float(usage.voice_cost or 0.0)
+    # A hosted voice made this audio, not our card (§1009).
+    cost.gpu_marginal = 0.0 if cost.voice else gpu_cost(usage.audio_seconds)
     return cost
 
 
@@ -599,6 +610,8 @@ class MeterStore:
                  "ALTER TABLE usage ADD COLUMN live_cost REAL NOT NULL DEFAULT 0"),
                 ("live_usd",
                  "ALTER TABLE usage ADD COLUMN live_usd REAL NOT NULL DEFAULT 0"),
+                ("voice_usd",
+                 "ALTER TABLE usage ADD COLUMN voice_usd REAL NOT NULL DEFAULT 0"),
             ):
                 if column not in existing:
                     try:
@@ -685,7 +698,7 @@ class MeterStore:
             round(usage.audio_seconds, 3), 1 if usage.cache_hit else 0,
             cost.total, round(claude_usd, 6), round(cost.web_search, 6),
             round(cost.live, 6), round(cost.gpu_marginal, 8),
-            1 if cost.priced else 0,
+            1 if cost.priced else 0, round(cost.voice, 6),
         )
         try:
             with self._conn() as conn:
@@ -695,8 +708,8 @@ class MeterStore:
                            cache_write_tokens, web_searches, web_search_cost,
                            live_calls, live_cost, audio_seconds,
                            cache_hit, cost_usd, claude_usd, web_search_usd, live_usd,
-                           gpu_usd, priced)
-                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", row)
+                           gpu_usd, priced, voice_usd)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", row)
         except sqlite3.Error:
             # Loud, because an unrecorded episode is an unbillable one and a
             # gap in the ledger is invisible by construction - but not fatal,
@@ -887,6 +900,7 @@ class MeterStore:
             "claude_usd": round(sum(r["claude_usd"] for r in rows), 6),
             "web_search_usd": round(sum(r["web_search_usd"] for r in rows), 6),
             "gpu_marginal_usd": round(sum(r["gpu_usd"] for r in rows), 8),
+            "hosted_voice_usd": round(sum(r["voice_usd"] for r in rows), 6),
         }
         unpriced = sum(1 for r in rows if not r["priced"])
 

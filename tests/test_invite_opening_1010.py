@@ -1,4 +1,4 @@
-"""The sealed invitation opens (PROBLEMS.md §1009, sealed-invitation-plan.md
+"""The sealed invitation opens (PROBLEMS.md §1010, sealed-invitation-plan.md
 phase 2): who the envelope opens for, what the server puts on it, and the
 page's one storyboard. The motion itself is `tools/smoke_invite.py`.
 """

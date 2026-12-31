@@ -30,7 +30,7 @@ struct FriendsView: View {
     @State private var unflipping: Set<String> = []
     /// Your profile link, in the phone's share sheet.
     @State private var sharing: [Any]?
-    /// "Who's it for?" (§1010).
+    /// "Who's it for?" (§1011).
     @State private var inviting = false
     /// The tab asked for (`friendsTab`); `shownTab` is the one drawn.
     @State private var tab: FriendsTab = .friends

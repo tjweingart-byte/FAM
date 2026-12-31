@@ -2384,7 +2384,7 @@ friend's first name and sends `/i/<token>`.
   you"; one too long for the card at its smallest is the nameless card.
 - **Never an error page.** An unknown token, a deleted sender, or an invite
   somebody else has joined by is the nameless card.
-- **The envelope opens by itself, once** (§1009): 3.3 seconds from the first
+- **The envelope opens by itself, once** (§1010): 3.3 seconds from the first
   frame to moving on, which is the plan's ceiling; to shorten it, shorten the
   button's fill first, and never add a step. One storyboard of times at the
   top of `static/invite.html`, which the script reads. It ends exactly on the
@@ -2401,6 +2401,11 @@ friend's first name and sends `/i/<token>`.
   never sent on. With scripts off the button is a real link.
 - **The share sheet carries the link alone**: words beside it split the
   picture off it in Messages.
+- **On the iPhone the envelope seals before the share sheet** (§1011): 1.1
+  seconds, the plan's figure and the owner's exception to `motion`. The link
+  is asked for the moment the name is confirmed, and the sealed envelope
+  leaves only once it is in, so a slow server is seen waiting rather than
+  hidden. A refusal goes back to the question with the name still typed.
 - **Nothing untrue on the picture**: no badges, countdowns or "expires".
 - **The seal carries the wordmark as it is** (copper, never recoloured) on
   dark wine wax, 72 units of a 280 envelope: the wax changes, not the logo.

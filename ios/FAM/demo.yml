@@ -1,5 +1,5 @@
 # The app's sources with Demo/'s way in instead of FAMApp's, for the
-# simulator recording (`.github/workflows/ios-recording.yml`, §1010), which
+# simulator recording (`.github/workflows/ios-recording.yml`, §1011), which
 # takes FAMApp's `@main` off in its own checkout first. Never uploaded.
 include: project.yml
 name: FAMDemo

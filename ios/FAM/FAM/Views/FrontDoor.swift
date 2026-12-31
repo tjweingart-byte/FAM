@@ -568,7 +568,7 @@ struct WaitlistStatusPage: View {
     @State private var confirmDelete = false
     @State private var confirmSignOut = false
     @State private var share: [Any]?
-    /// "Who's it for?" (§1010).
+    /// "Who's it for?" (§1011).
     @State private var inviting = false
     /// "Have a FAM Ambassador code?" (§649): the code, its refusal, and
     /// whether it is being sent.
