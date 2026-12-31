@@ -18,8 +18,10 @@ final class LoopUITests: XCTestCase {
         let button = app.buttons["Log In"].exists ? app.buttons["Log In"] : app.buttons["Log in"]
         if button.exists && button.isHittable { button.tap() }
         let mine = app.staticTexts["Move up the list"]
-        for _ in 0..<20 where !mine.exists {
+        let uninvited = app.buttons["Join the waitlist without one"]
+        for _ in 0..<30 where !mine.exists {
             putAwayPasswords()
+            if uninvited.exists && uninvited.isHittable { uninvited.tap() }
             sleep(1)
         }
         found(mine, within: 5)
