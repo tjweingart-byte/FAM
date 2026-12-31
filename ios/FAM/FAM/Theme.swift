@@ -202,6 +202,8 @@ struct AmbassadorTag: View {
 struct FAMLetters: View {
     var capHeight: CGFloat = 18
     var color: Color = FAMColor.copper
+    /// How wide the word is for its height, the gaps beside the A with it.
+    static let widthToCap: CGFloat = (12.9 + 14.9) / 16.9 + 1 + 0.13 + 0.22
 
     var body: some View {
         let line = capHeight * 2.9 / 16.9

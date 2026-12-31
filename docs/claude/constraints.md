@@ -2386,6 +2386,16 @@ friend's first name and sends `/i/<token>`.
   you"; one too long for the card at its smallest is the nameless card.
 - **Never an error page.** An unknown token, a deleted sender, or an invite
   somebody else has joined by is the nameless card.
+- **The envelope opens by itself, once** (§1016): 3.3 seconds from the first
+  frame to moving on, which is the plan's ceiling; to shorten it, shorten the
+  button's fill first, and never add a step. One storyboard of times at the
+  top of `static/invite.html`, which the script reads. It ends exactly on the
+  finished card, so taking the `opens` class away at any moment is that card:
+  coming back, leaving part way, a computer and scripts off all show it.
+  With motion switched off the card fades in and the button fills as before.
+- **Only position, scale, rotation and opacity move, with no library, and the
+  page waits for no font**: the address is a small picture of the preview's
+  own handwriting, carried in the page.
 - **The page moves on once per tab.** The button fills for 1.2 s, then goes to
   the App Store (an iPhone, once FAM is open) or gives way to the claim step
   on the same page (while the waitlist runs). Back, a reload, or leaving
@@ -2393,6 +2403,24 @@ friend's first name and sends `/i/<token>`.
   never sent on. With scripts off the button is a real link.
 - **The share sheet carries the link alone**: words beside it split the
   picture off it in Messages.
+- **On the iPhone the envelope seals before the share sheet** (§1017): 1.1
+  seconds, the plan's figure and the owner's exception to `motion`. The link
+  is asked for the moment the name is confirmed, and the sealed envelope
+  leaves only once it is in, so a slow server is seen waiting rather than
+  hidden. A refusal goes back to the question with the name still typed.
+- **The sender hears who came, once** (§1018): "TJ opened your invitation and
+  joined the list." (or "FAM"), never "accepted your friend request", and the
+  small envelope opens beside them in Your FAM when it is scrolled to. The
+  server sends it until the page says `seen`. A friend with no name yet shows
+  the one the sender typed, to that sender alone. In the app only until the
+  iPhone app can receive a push (the owner 12.30).
+- **A card that leads to the App Store carries a code**, six letters, typed at
+  "I Have an Invite": the store hands nothing to the app. Any invite link
+  pasted there works too. No code while the waitlist runs, where they claim on
+  the page.
+- **The envelope opens in front of somebody** (§1018): the page holds it at its
+  first moment until the browser has shown a frame. A Safari still starting up
+  showed a blank page while it played.
 - **Nothing untrue on the picture**: no badges, countdowns or "expires".
 - **The seal carries the wordmark as it is** (copper, never recoloured) on
   dark wine wax, 72 units of a 280 envelope: the wax changes, not the logo.

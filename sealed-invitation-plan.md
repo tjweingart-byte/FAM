@@ -2,9 +2,9 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.2, 2026-12-31
+**Version:** 1.5, 2026-12-31
 **Owner:** Brady
-**Status:** Phase 1 built (section 12.8). Waiting for Brady: a real-phone recording, which picture shape to keep, and a yes to Phase 2.
+**Status:** Phases 3 and 4 built (sections 12.10 and 12.11). Waiting for Brady: a look at both on real iPhones, which needs iOS build 32, and a yes to Phase 5.
 
 ---
 
@@ -440,7 +440,7 @@ Real devices, not simulators, for anything involving message previews or the App
 
 1. ~~Which concept.~~ **Decided: The Sealed Invitation, FAM logo on the seal.**
 2. ~~Sender types a first name, picks from contacts, or both.~~ **Decided 2026-12-30: types a first name.** No contacts.
-3. How the app learns who invited whom after install (7.6). Plan assumes: decide after Phase 0. _Phase 0: claiming on the page covers waitlist mode; a code for live mode. See 12.3._
+3. How the app learns who invited whom after install (7.6). Plan assumes: decide after Phase 0. _Phase 0: claiming on the page covers waitlist mode; a code for live mode. See 12.3._ **Decided 2026-12-30: that.**
 4. **Decided 2026-12-30: the gold FAM wordmark on dark wine wax, seal at 72.** Wax color, if the logo's colors clash with orange-red wax. _Phase 0: they do. Also which of the two logos. See 12.5._
 5. **Decided 2026-12-30: `familiarize.net`.** The real domain for invite links. _Phase 0: `familiarize.net`, which every FAM link already uses._
 6. Whether "FAM · EARLY ACCESS" on the card stays after FAM is open to everyone, and what replaces it.
@@ -568,6 +568,62 @@ Differences from the plan, all small:
 - Browsers do not say when a share sheet opens, only how it ended, so "share sheet opened" is stamped as it closes.
 - In live mode nothing yet tells FAM who invited whom after install. That is Phase 4 (7.6).
 
+### 12.9 Phase 2, as built
+
+| Done when | Result |
+|---|---|
+| Each row of 6.1 within 50 ms of its time | Yes in Chromium with the processor slowed 4 times: all within 15 ms, 60 frames a second, worst frame about 20 ms. Slowed 6 times, or on a slow connection, the start is 40 to 130 ms after the background paints, with every piece still in step. **A real phone has not been tried.** |
+| Smooth on the oldest iPhone and the mid-range Android | **Needs the phones.** Safari has not been tried at all: only Chromium runs here. |
+| Reduced motion, return visits, long names | Yes, checked in a browser. |
+| The seal shows the exact logo, never empty | Yes: the wordmark's own drawing, inside the page. |
+
+Differences from the plan, all small:
+
+- **The card rises 164 units, not 142,** so its foot is clear of the envelope before it comes in front. At 142 its corners jumped through the paper.
+- **The card straightens as it comes forward.** The envelope rests at 3 degrees; words are read level, and it is the same card people see when they come back.
+- **The flap has two sides** instead of changing colour and layer halfway, which kept older phones from animating it smoothly.
+- **The address is a small picture** of the same handwriting as the message preview, so no font is waited for.
+- **The seal is 72 units** (decision 4), not the 54 of table 5.1.
+- **No floating card** after it lands. The plan allows it; nothing people are reading should move.
+- **A computer shows the finished card**, as 7.4 says; it does not play the opening.
+- **Larger phone text** makes the card taller than its envelope, so it is packed smaller and grows as it comes out.
+- "Animation finished" is now stamped when the card has landed and the button starts to fill.
+
+### 12.10 Phase 3, as built
+
+| Done when | Result |
+|---|---|
+| The sealing plays in about 1.1 seconds | Yes, by its own times: sealed at 0.8 s, gone at 1.1 s. |
+| The share sheet opens with the link alone | Yes, filmed on a simulator. |
+| The invite and image are ready by then | Yes. Both are made while the envelope is closing; on a slow connection the sealed envelope waits for them. |
+
+Differences from the plan, all small:
+
+- **The name can be left blank.** Then it shares the member's own link, as before, with no envelope.
+- **The Friends page's button still reads "Invite new users +"**, its settled wording; the sheet's own button reads "Invite a friend".
+- **A Cancel button** appears if the link is slow to come.
+- **Every place that invites one friend uses it:** the Friends page, the friends row, and the waitlist page's Your FAM.
+
+Not tried: a real phone, the light tap when the seal lands, and Messages.
+
+### 12.11 Phase 4, as built
+
+| What the phase asks for | Result |
+|---|---|
+| 7.6, live mode | A six-letter code on the card, typed at the app's "I Have an Invite". A pasted link works there too. |
+| 7.6, waitlist mode | They claim on the invite page itself, so there is nothing to type. |
+| 7.7, the sender hears | In the app and on the waitlist page: "TJ opened your invitation and joined the list." (or "FAM"), and the small envelope opens beside TJ in Your FAM, once. |
+| 7.9, artwork | `tools/invite_store_art.py` makes it at Apple's two iPhone sizes. The address is the setting `APP_STORE_INVITE_URL`. |
+
+Differences from the plan:
+
+- **No push notification yet.** Decision 7: no iPhone build can receive one.
+- **The envelope waits until it is on the screen**, because Your FAM is below the fold on the waitlist page. The sentence is also said at the top.
+- **The landing page's opening now starts with the first frame anybody sees.** The film showed Safari, still starting up, blank for seconds while the envelope opened unseen (Phase 2's page, fixed here).
+- **The words say "joined the list" while the waitlist runs**, because "joined FAM" would not be true yet.
+
+For Brady, in App Store Connect: make the custom product page, with this artwork first and real screenshots of the app after it (Apple asks that screenshots show the app in use), then put its address in `APP_STORE_INVITE_URL`.
+
 ---
 
 ## 13. Change log
@@ -577,6 +633,9 @@ Differences from the plan, all small:
 - 2026-12-30, v1.0: The Sealed Invitation chosen, FAM logo on the seal. Rewritten as a build plan with real-speed timings, tested reference markup, platform facts with sources, phases with stop points.
 - 2026-12-30, v1.1: Phase 0 findings written into section 12 by Claude Code, notes added to decisions 3, 4, 5 and 7, decision 8 added. Nothing decided was changed.
 - 2026-12-31, v1.2: Phase 1 built. Decisions 2, 4, 5, 7 and 8 recorded as Brady approved them on 12-30. Section 12.8 added.
+- 2026-12-31, v1.3: Phase 2 built. Section 12.9 added.
+- 2026-12-31, v1.4: Phase 3 built. Section 12.10 added.
+- 2026-12-31, v1.5: Phase 4 built. Section 12.11 added, decision 3 recorded.
 
 ---
 

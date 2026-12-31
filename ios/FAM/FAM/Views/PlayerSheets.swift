@@ -1313,11 +1313,16 @@ struct ShareSubject: Identifiable {
 
 struct ActivityView: UIViewControllerRepresentable {
     let items: [Any]
+    /// Whether it was sent, where the caller asks (an invite, §1017).
+    var finished: ((Bool) -> Void)? = nil
     let done: () -> Void
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        vc.completionWithItemsHandler = { _, _, _, _ in done() }
+        vc.completionWithItemsHandler = { _, sent, _, _ in
+            finished?(sent)
+            done()
+        }
         return vc
     }
 
