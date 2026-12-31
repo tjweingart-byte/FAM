@@ -1030,4 +1030,6 @@ and `limit` = Lines.
 | 61414 | 60 | 1037. A face travels to its profile (2026-12-31) |
 | 61474 | 32 | 1038. What an episode costs, Phase 0 (2026-12-31) |
 | 61506 | 35 | 1039. What an episode costs, kept from drifting up (2026-12-31) |
-| 61541 | 56 | 1040. The editions' briefs at half price (2026-12-31) |
+| 61541 | 58 | 1040. The editions' briefs at half price (2026-12-31) |
+| 61599 | 107 | 1041. The body of an episode, in beats (2026-12-31) |
+| 61706 | 53 | 1042. The score check held good sentences (2026-12-31) |

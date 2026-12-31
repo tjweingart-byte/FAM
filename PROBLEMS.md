@@ -61593,3 +61593,165 @@ hung call always did. The rise warning stays quiet when cents rise and episodes 
 are known after the first edition: `daily_edition.current.report.briefs` in `/api/health`
 (`answered`, `read_cached`). `metering` prices a one-hour cache write at the five-minute rate, so a cold
 batch is under-counted on /admin; read the hit rate, not only the dollars.
+
+---
+
+## 1041. The body of an episode, in beats (2026-12-31)
+
+The owner sent "FAM: Body Storytelling Plan" (`docs/BODY_STORYTELLING_PLAN.md`): the middle of
+every episode is a list of facts whose sentences do not follow from each other. Its Phase 0 is
+`docs/BODY_STORYTELLING_FINDINGS.md`. Asked whether body sentences may run longer than the 12.23
+rhythm allows so that they can link, the owner: "Loosen the body only".
+
+Built behind `BODY_BEATS`, **off**. Off, 192 prompts, notes and checks hash the same as before.
+
+| On | |
+|---|---|
+| The writer's instructions | "Each stands alone" is gone: a paragraph may lean on what came before it, never on what comes after. One angle; each sentence follows from the last; the plan's sentence rules, each with its reason |
+| The points it lists | Become two or three beats: a claim, its facts and "which means". They stay after the nut graf, so a tap waits for nothing new |
+| The order | The plan's, for `sports_preview`, `sports_recap`, `breaking`, `business` and `explainer`. The signed outlines are untouched, and the shapes the plan does not cover get none |
+| The rhythm | No short sentence asked of the body, long ones may run there, and an episode may average 17 words a sentence (14). 24 words at most, one figure a sentence, and a short sentence in the lede, nut graf and close all stand |
+| The checks | Asked of the rewrite: `beat_unlinked`, `beat_count`, `beat_close_figure`, `beat_phrase`. Counted only, because they guess: `beat_switches`, `beat_same_shape`, `beat_surname`. Limits and phrases are in `beat_rules.json` |
+| The rewrite | The same one call. An edit that adds a "because" or a "so" the script did not have is refused |
+| The examples | The three structured ones have their middle told in beats (`examples/beats/`) |
+
+A topic's top five is left out of all of it.
+
+**A fault fixed whatever the switch says.** The last gate before the voice took the tag off
+`<angle>The lander had to ...` and would have said the words. No one is known to have heard it: the
+tagged format is off. Blocks of planning are now taken out as the text arrives, from a plain writer
+too, and a sentence that still holds a tag is refused.
+
+**What the checks find** in 100 scripts from five December runs (both sides of each comparison, so
+not all in today's writing): 20 have a run of sentences that do not follow, 3 give a figure of the
+lede again in the close. Read one by one, most of the 20 are lists; a few are two words for one
+thing ("a rescue fund", "put money"), which it cannot see, and the five-minute house example has one of those.
+`beat_switches` fires on 67 of 100, so it says little. The plan's quoted Bengals lines fail and its
+rewrite passes the four; today's rhythm still asks that rewrite for a short sentence in its lede,
+nut graf and close.
+
+**Where it differs from the plan.** One figure a sentence, not two (already the rule). A paragraph may
+hold five sentences, not three. The rewrite reaches only episodes written ahead: at a tap the words
+are already being said. Search and Go Deeper plan nothing aloud, because a plan before the first
+word is a wait. "The close pays off the angle" is `STORY_FRAME` (§1011), not built twice.
+
+**Not built, waiting on the owner:** a leading player's absence in the body (injuries stay last,
+`rule:sports-injuries-last`), and cutting a search by whole beats.
+
+**Compared** (run 53038057105, the owner: "Run the comparison"): ten questions, each written both ways
+from one retrieval. $0.146 of model calls, web searches not counted. **No clear gain; it stays off.**
+
+| | Now | In beats |
+|---|---|---|
+| Body sentences that follow from nothing | 38 of 73 | 30 of 75 |
+| Broke none of the four | 6 of 10 | 7 of 10 |
+| Words, median | 172 | 205 |
+| Seconds to the first sentence, median | 18.8 | 21.4 |
+| Rewrites asked for / kept | 7 / 7 | 7 / 5 |
+
+Read by one reader (Claude), not heard: beats better on three (Eagles, the world story, Formula 1), worse
+on five (the Fed, Apollo 13, oil, eggs, Celtics), one mixed (Nvidia), one not comparable (the two
+picked different space stories). **All three searches got worse**: a search is given the rules and
+plans nothing. What went wrong:
+
+- The room went on saying things again (the Friday game three times, Iran twice) and on a fact list.
+- A rewrite cut the first sentence of Nvidia's body, and "That lets it track where they end up"
+  was left pointing at the cancelled orders. Nothing checks what a cut leaves behind, with the
+  switch on or off (`script_edits.best`).
+- Apollo 13 lost its best detail and says the ship came home "without a major burn", which is wrong.
+- Oil's rewrite spent all 6,000 tokens and came back with nothing.
+
+**Fixed, then compared again** (run 53040913058, the owner: "Fix and rerun"). Fixed first: a beat is at
+most three sentences and an episode about 170 words; `beat_again` for a short sentence said twice;
+search and Go Deeper are told what they were before; and `script_edits.strands` keeps a sentence
+the next one points at, **with the switch on or off**. The seven written ahead, $0.105 of model
+calls, web searches not counted. **Again no clear gain; it stays off.**
+
+| | Now | In beats |
+|---|---|---|
+| Body sentences that follow from nothing | 22 of 51 | 16 of 36 |
+| Broke none of the five | 3 of 7 | 6 of 7 |
+| Words, median | 176 | 175 |
+
+Read by one reader (Claude), not heard: beats better on three (Eagles, Nvidia, Celtics), worse on three
+(the world story, Formula 1, oil), one not comparable (space, two stories again). The length is
+fixed and the stranded cut held (Nvidia, BODY 3). What did not move:
+
+- The share of body sentences that follow from nothing is the same, 43% and 44%.
+- **`beat_again` reported none and reading found repeats in five of the seven beats scripts**: "risen
+  nearly 50% since then" twice running, Iran ready for war twice, Pritchard's 27 twice. Reworded or
+  longer sentences share under the 0.75 it asks for. So "broke none" is worth little here.
+- Oil's repeat was reported to the rewrite by the older check, and its answer left it in.
+
+**Found (fixed in §1042): `ScoreGuard` takes counts for scores**, in today's writing too. It removed "roughly
+three to five laps" (3-5) and "a department of 12 to 15 full-time racing stewards" (12-15) from
+Formula 1, which left "They will work for F1 first" with nobody for "they", and took "The Celtics
+have not lost since Nov. 29" for a claim that they lost.
+
+**Not verified:** nothing was listened to; seventeen pairs cannot show a small gain; the facts were not
+checked against their sources, which the log does not hold. Fixture 1 is the lines the plan
+quotes; the whole Bengals script is not here.
+
+**An outside review** of the branch found four more faults, fixed: a planning tag nobody closed emptied the
+whole episode, though nothing asks for one with the switch off (`PlanningTags` now gives back all but the plan,
+and a JSON answer's fields have a filter of their own); a list of names in capitals took seconds to read
+(`_LISTED`); a slip in `beat_rules.json` could stop the app starting (`_limits`); a sentence put back by
+`strands` could itself point at a cut. With the switch off it compared 2,296 prompts, notes and checks with
+`Main`'s and found no difference.
+
+Tests: `tests/test_beat_rules_1041.py`.
+
+---
+
+## 1042. The score check held good sentences (2026-12-31)
+
+**Found** reading §1041's second comparison: Formula 1 promised shorter races and never said how much
+shorter, and said "They will work for F1 first" with nobody for "they". `ScoreGuard` had removed both
+sentences. The owner: "Fix the score checker".
+
+**How often.** Every sentence it removed in the 61 writing runs still on GitHub, 270 different ones, put
+through the check again as it stands. Most are what it is for: a score, a quarter or a lead nothing vouches
+for. Four kinds seen in the last runs are plain misreadings, and only those changed:
+
+| Read as | What was said |
+|---|---|
+| a 12-15 score | "a department of 12 to 15 full-time racing stewards", "20 to 30 employees", "three to five laps" |
+| the winner losing | "The Celtics have not lost since Nov. 29", "Boston has not lost since" |
+| a level game | "Zach Ertz is tied with Harold Carmichael at 589 catches" |
+| a cut that leaves a sentence | "the Bulls never led after the second quarter began", spoken as "never led began" |
+
+**Fixed** in `score_guard.py`:
+
+- `_counts_things`: a range is known by its shape, not by another noun in `_NOT_A_SCORE_AFTER`, which had
+  missed the next one each time (§933, §857). It rises, is joined by "to", is followed by the plural it counts,
+  and has a word before it that asks for a quantity ("roughly", "a department of", "cutting"); where it opens
+  its clause, the plural must have a verb of its own ("20 to 30 jobs have gone", never "17 to 20 sinks
+  Michigan"). A word
+  about a contest anywhere in the sentence, a major-league team, or a unit games are scored in ("goals",
+  "runs") and it is a score. A range in a report no longer vouches for one either.
+- `_only_denied`: "The Celtics have not lost since Nov. 29" is no loss, when that is the whole sentence: a side's
+  name, the present perfect and a time, matched from end to end.
+- `_shares_a_record`: tied at catches, sacks, titles and the like, never about "the game" or a team.
+- A period that began or ended is not cut out of its sentence: the sentence goes, as for any other.
+
+**The first version let scores through.** It was looser: any rising "to" pair before a word ending in -s, unless
+a listed word said otherwise. An outside review (the owner: "Double check all changes made in this branch with
+an outside agent") got past it with "a 98 to 101 gap separates them" ("separates" read as what was counted),
+"lost at home, 100 to 115 amid boos", "2 to 3 goals", and "had not lost all month, until tonight". It was on
+this branch only and never deployed. The lists cannot be complete, which is why a word asking for a quantity is
+now needed as well: what no list knows stays a score. The same reviewer's second pass got past that with
+"17 to 20 sinks Michigan", "a count of 2 to 3 sinks Ajax" and "have not lost since last night"; the words that
+may stand before a count are now named one by one, and "since" takes a date. Its third found "The Bulls beat a
+Celtics team that has not lost since Nov. 29": the exemption is now the whole sentence or nothing.
+
+**Measured, against `Main`'s own check.** Of the 270, the 8 misread as above now stand and the other 262 are
+decided as before. The review's sentences, its grid of 23,650 and its 46,080 ordinary scores on five boards:
+none newly let through, none newly held. 12,000 more built from verbs and endings in no list: none.
+
+**Left as they are:** what earlier sections decided to hold - a quarter, a lead or a record with no scoreboard
+(§936, §944) - though some read well ("Software still trails human drivers"). "3-5 new parts" with a dash,
+"it was 12 to 15 laps" and "the Bulls will cut 12 to 15 jobs" are still taken for scores.
+
+**Not verified:** no new episode was written with it.
+
+Tests: `tests/test_score_guard_1042.py`.

@@ -2794,6 +2794,15 @@ class Settings:
     story_frame: bool = field(
         default_factory=lambda: os.environ.get("STORY_FRAME", "0")
         not in ("0", "false", "False", ""))
+    # The body in beats (§1041, `beat_rules.py`): one angle, two or three
+    # beats, each sentence following from the one before, and the rhythm of
+    # §980 loosened in the body alone (the owner, 2026-12-31). Laid over
+    # `WRITE_FOR_EAR`, and nothing without it. **Off until the owner has
+    # compared the two** (`tools/length_eval.py --arms beats`). 0: the
+    # prompts, limits and checks byte for byte.
+    body_beats: bool = field(
+        default_factory=lambda: os.environ.get("BODY_BEATS", "0")
+        not in ("0", "false", "False", ""))
     # The one rewrite of an episode written ahead sends back only the
     # sentences it changes (§1012, `script_edits.py`), instead of the whole
     # script. **On since 2026-12-31**, the owner's word on two measured runs
