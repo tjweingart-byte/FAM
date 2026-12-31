@@ -432,6 +432,7 @@ struct MainTabs: View {
             // list afresh; looking at the tab clears its dot
             // (`openPlayFAM`).
             model.mixFromDaily = false
+            model.exploreFromDaily = false
             model.mixPath = []
             model.mixes.arrived()
             Task { await model.mixes.load() }
@@ -585,6 +586,7 @@ struct MainTabs: View {
             built.insert(now)
             // The tab under the player (`stack[0]`): a Go Deeper's surface.
             model.shownTab = now
+            if now != .myfam && model.exploreFromDaily { model.exploreFromDaily = false }
             social.onMessagesTab = now == .messages
             // YourFAM showing is one of the web's two moments to raise a
             // new follower (`checkNewFollowers`); its first showing does it
@@ -691,6 +693,7 @@ struct MainTabs: View {
                         model.mixDone = nil
                         show(.myfam)
                         model.mixFromDaily = false
+                        model.exploreFromDaily = false
                         model.mixPath = []
                         // `closeMixDone(true)` → `openPlayFAM()` (§691).
                         model.mixes.arrived()

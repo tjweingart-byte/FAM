@@ -12,6 +12,9 @@ on:
     branches: ["claude/**"]
     paths:
       - "ios/FAM/Demo/**"
+      # dailyFAM's own walk is `ios-home.yml`.
+      - "!ios/FAM/Demo/HomeUITests.swift"
+      - "!ios/FAM/Demo/film_home.py"
       - "ios/FAM/demo.yml"
       - "ios/FAM/loop.yml"
       - "ios/FAM/FAM/SealedEnvelope.swift"

@@ -877,16 +877,26 @@ normal opening sentence meets it on the first chunk.
   floor (`topics.RAIL_MINIMUM`); the other rails never invent a tile
   (`bank-for-guests`).
 - **Above the rails:**
-  - **Search friends**, top right (§692, `openFriendSearch`).
   - The friends' faces row (`/api/circle`), vibes first
     (`friends-vibes-first`), fetched alongside the feed and never waited on.
   - The free-month card (`#freeMonthCard`, `free-month`).
   - **Your teams and stocks**: the followed games and prices as cards
     (`teamStripHTML`), refreshed from memory with `/api/live/now`.
-  - **Your playlists** (`#homeMixes`, §998, `home-playlists`): the four most
-    played in 30 days, filled from the newest made. A tile opens its playlist
-    and never plays it. Pick up where you left off is gone from here: an
-    unfinished episode carries on from Recently listened (`pick-up-rail`).
+  - **The shortcut grid** (`#homeMixes`, §998, §1045, §1046, `home-playlists`,
+    `your-categories`): chips (All, Playlists, Categories) with today's date at
+    their right, then small tiles. All is the four playlists most played in 30
+    days, filled from the newest made, then What your friends are listening to
+    (§1048), then three categories (four beside an odd number of playlists):
+    the followed with a star, then the main ones.
+    Playlists is up to eight and See all playlists; Categories up to eight and
+    Explore. A playlist's tile opens it and never plays it; a category's opens
+    Explore on it (`openHomeCategory`), over this page, with a « back.
+    (iPhone: `HomeGrid.swift`, §1048.) Pick up where you left off is
+    gone from here: an unfinished episode carries on from Recently listened
+    (`pick-up-rail`).
+  - **The search bar** (`#homeSearch`, §1047, `search-bar`): a door to
+    searchFAM that holds no text (`openHomeSearch`, and `openHomeVoice` for
+    its mic), on both clients.
 - **A card is the episode's picture, its subject and its title, no
   description** (§1027, `card-hook-startup`); a game adds its line.
   - A `ready` mark shows when the episode is already written.

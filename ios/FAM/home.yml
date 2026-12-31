@@ -1,0 +1,36 @@
+# dailyFAM photographed on a simulator against a server on the same machine
+# (`Demo/film_home.py`, §1048), as `loop.yml` films the invitation: the app
+# as it ships, taking a plain http address only in the workflow's own
+# checkout (`.github/workflows/ios-home.yml`). Never uploaded.
+include: project.yml
+name: FAMDemo
+targets:
+  FAM:
+    settings:
+      base:
+        FAM_API_BASE: http://127.0.0.1:8765
+    info:
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+  HomeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Demo/HomeUITests.swift
+    dependencies:
+      - target: FAM
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.familiarize.fam.uitests
+        GENERATE_INFOPLIST_FILE: true
+schemes:
+  Home:
+    build:
+      targets:
+        FAM: all
+        HomeUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - HomeUITests

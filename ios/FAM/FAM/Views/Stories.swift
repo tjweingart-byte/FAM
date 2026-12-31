@@ -24,6 +24,10 @@ struct FacesRow: View {
     @State private var frames = FaceFrames()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("storiesSeen") private var seenJSON = "{}"
+    /// A name's room, which grows with the text (`large-text`).
+    @ScaledMetric(relativeTo: .body) private var nameRoom: CGFloat = 64
+    /// A face's place in the row: 52, wider only where its name needs it.
+    private var place: CGFloat { max(52, nameRoom - 12) }
 
     var body: some View {
         if let circle = model.circle?.current(), !(circle.circle.isEmpty && circle.me == nil) {
@@ -37,7 +41,7 @@ struct FacesRow: View {
                         let state: Ring = ring(for: person.userId, person.stories)
                         let label = firstName(person.name, handle: person.handle)
                         let face = faceItem(name: person.name, handle: person.handle, avatar: person.avatar,
-                                            label: label, ring: state, plus: false)
+                                            label: label, ring: state)
                             .background(FaceFrameReader(box: frames, id: person.userId))
                         if person.stories.isEmpty && person.handle.isEmpty && social.mayNotMessage(person.userId) {
                             face.accessibilityElement(children: .combine)
@@ -57,20 +61,24 @@ struct FacesRow: View {
                         VStack(spacing: 6) {
                             WebIcon(path: Icons.plus, size: 17)
                                 .foregroundStyle(FAMColor.textMuted)
-                                .frame(width: 72, height: 72)
+                                .frame(width: 52, height: 52)
                                 .overlay(Circle().inset(by: 0.75)
                                     .stroke(FAMColor.textFaint, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-                            Text("Invite").font(FAMFont.body(11)).foregroundStyle(FAMColor.textMuted)
+                            faceName("Invite", FAMColor.textMuted)
                         }
-                        .frame(width: 72)
+                        .frame(width: place)
                     }
                     .buttonStyle(.press)
                     .accessibilityLabel("Invite a friend")
                 }
-                .padding(.horizontal, 2)
-                .padding(.top, 6)
+                // 6 of the page's margin on the left, so the first name
+                // may run past its face without the row cutting it.
+                .padding(.leading, 8)
+                .padding(.trailing, 2)
+                .padding(.top, 8)
                 .padding(.bottom, 4)
             }
+            .padding(.leading, -6)
             // `#myfamCircle`: the tour's friends' step.
             .tourTarget(.circle)
             .fullScreenCover(item: $viewing) { reel in
@@ -99,7 +107,7 @@ struct FacesRow: View {
     private func myFace(_ me: CircleMe) -> some View {
         let mine = me.stories ?? []
         let face = faceItem(name: me.name ?? "", handle: me.handle ?? "", avatar: me.avatar ?? "",
-                            label: "Your story", ring: mine.isEmpty ? .none : ring(for: "me", mine), plus: false)
+                            label: "Your story", ring: mine.isEmpty ? .none : ring(for: "me", mine))
             .background(FaceFrameReader(box: frames, id: "me"))
         return Button {
             if mine.isEmpty {
@@ -115,17 +123,20 @@ struct FacesRow: View {
             .buttonStyle(.press)
             .accessibilityLabel(mine.isEmpty ? "Add to your story" : "Your story")
             .overlay(alignment: .topLeading) {
-                // `.yf-add`: 24 pt, the text colour, a 3 pt border of the page.
+                // `.yf-add`: 18 pt, the text colour, a 2.5 pt border of the
+                // page; its tap area is 32, grown away from the face so the
+                // face keeps its own tap (§1044).
                 Button { compose() } label: {
                     ZStack {
-                        Circle().fill(FAMColor.background).frame(width: 30, height: 30)
-                        Circle().fill(FAMColor.text).frame(width: 24, height: 24)
-                        WebIcon(path: Icons.plus, size: 13).foregroundStyle(FAMColor.background)
+                        Circle().fill(FAMColor.background).frame(width: 23, height: 23)
+                        Circle().fill(FAMColor.text).frame(width: 18, height: 18)
+                        WebIcon(path: Icons.plus, size: 11).foregroundStyle(FAMColor.background)
                     }
+                    .padding(EdgeInsets(top: 1.5, leading: 1.5, bottom: 7.5, trailing: 7.5))
                     .contentShape(Circle())
                 }
                 .buttonStyle(.press)
-                .offset(x: 42, y: 42)
+                .offset(x: (place - 52) / 2 + 29.5, y: 29.5)
                 .accessibilityLabel("Add to your story")
             }
     }
@@ -148,11 +159,11 @@ struct FacesRow: View {
 
     private enum Ring { case none, fresh, seen }
 
-    /// 72 pt: a picture of 60 inside the ring - the gold gradient behind a
-    /// 3 pt white gap while unseen, a 1.5 pt grey ring and a 4.5 pt gap once
-    /// seen, nothing round one with no story; initials 20 pt bold.
-    private func faceItem(name: String, handle: String, avatar: String, label: String, ring: Ring,
-                          plus: Bool) -> some View {
+    /// 52 pt (§1044, 72 before): a picture of 40 inside the ring - the gold
+    /// gradient behind a 3 pt white gap while unseen, a 1.5 pt grey ring and
+    /// a 4.5 pt gap once seen, nothing round one with no story; initials
+    /// 15 pt bold.
+    private func faceItem(name: String, handle: String, avatar: String, label: String, ring: Ring) -> some View {
         VStack(spacing: 6) {
             ZStack {
                 switch ring {
@@ -163,34 +174,30 @@ struct FacesRow: View {
                         .init(color: Color(hex: 0xE0B563), location: 0.62),
                         .init(color: Color(hex: 0xF3D58E), location: 1),
                     ], startPoint: .bottomLeading, endPoint: .topTrailing))
-                    Circle().fill(FAMColor.background).frame(width: 66, height: 66)
+                    Circle().fill(FAMColor.background).frame(width: 46, height: 46)
                 case .seen:
                     Circle().fill(FAMColor.textFaint)
-                    Circle().fill(FAMColor.background).frame(width: 69, height: 69)
+                    Circle().fill(FAMColor.background).frame(width: 49, height: 49)
                 case .none:
                     Color.clear
                 }
-                Face(name: name, handle: handle, avatar: avatar, size: 60, initialsSize: 20)
+                Face(name: name, handle: handle, avatar: avatar, size: 40, initialsSize: 15)
             }
-            .frame(width: 72, height: 72)
-            .overlay(alignment: .bottomTrailing) {
-                if plus {
-                    // `.yf-add`: 24 pt, the text colour, a 3 pt white border.
-                    ZStack {
-                        Circle().fill(FAMColor.background).frame(width: 30, height: 30)
-                        Circle().fill(FAMColor.text).frame(width: 24, height: 24)
-                        WebIcon(path: Icons.plus, size: 13).foregroundStyle(FAMColor.background)
-                    }
-                    .accessibilityHidden(true)
-                }
-            }
-            Text(label)
-                .font(FAMFont.body(11))
-                .foregroundStyle(FAMColor.text)
-                .lineLimit(1)
-                .frame(maxWidth: 72)
+            .frame(width: 52, height: 52)
+            faceName(label, FAMColor.text)
         }
-        .frame(width: 72)
+        .frame(width: place)
+    }
+
+    /// A name may run 6 past its face on each side, inside the 14 between
+    /// two of them (`max-width:max(64px, 5.8em)`).
+    private func faceName(_ words: String, _ color: Color) -> some View {
+        Text(words)
+            .font(FAMFont.body(11))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .frame(maxWidth: max(64, nameRoom))
+            .padding(.horizontal, -6)
     }
 
     /// `firstName`: the first word of the name, else of the handle.
@@ -1281,13 +1288,13 @@ struct StoryViewer: View {
     /// Whether it grows from a face: one was given, and motion is on.
     private var grows: Bool { origin != .zero && !reduceMotion }
 
-    /// The circle the story shows through: the face's 72 pt circle at
+    /// The circle the story shows through: the face's 52 pt circle at
     /// first, then one past every corner of the screen (`circleIn`).
     @ViewBuilder
     private func storyMask(_ geo: GeometryProxy) -> some View {
         if grows {
             let frame = geo.frame(in: .global)
-            let side = min(origin.width, 72)
+            let side = min(origin.width, 52)
             let cx = origin.midX - frame.minX
             let cy = origin.minY + side / 2 - frame.minY
             let far = (frame.width * frame.width + frame.height * frame.height).squareRoot()

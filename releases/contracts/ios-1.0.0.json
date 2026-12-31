@@ -1,5 +1,5 @@
 {
-  "commit": "e7cc36f637ac6820cd31b455f9ece540d7d3c46e",
+  "commit": "662a7caaf9e0287ad4bd3cec8f70227b5027c07f",
   "cut": "2026-12-31",
   "platform": "ios",
   "routes": [
@@ -193,6 +193,7 @@
               "label": "string"
             }
           ],
+          "icon": "string",
           "id": "string",
           "label": "string"
         }

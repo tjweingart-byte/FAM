@@ -212,13 +212,13 @@ def test_a_place_in_another_episode_is_not_a_place_in_this_one(tmp_path):
 
 def test_the_page_is_faces_then_playlists_then_the_rails():
     screen = INDEX.split('id="screen-myfam"', 1)[1].split("</section>", 1)[0]
-    at = [screen.index(f'id="{i}"') for i in ("dailyFriendSearchBtn", "myfamCircle", "homeMixes", "myfamFeed")]
+    at = [screen.index(f'id="{i}"') for i in ("myfamCircle", "homeMixes", "myfamFeed")]
     assert at == sorted(at)
     assert 'var HOME_RAILS = ["from_history", "world_trending"];' in INDEX
     assert "HOME_RAILS.indexOf(sec.key) !== -1" in _fn("renderMyFamFeed")
     daily = _swift("DailyView.swift")
     body = daily.split("LazyVStack(alignment: .leading, spacing: 0)", 1)[1][:2000]
-    at = [body.index(x) for x in ("FacesRow()", "HomePlaylists()", "feed\n")]
+    at = [body.index(x) for x in ("FacesRow()", "HomeGrid(shows: $homeShows)", "HomeSearchBar()", "feed\n")]
     assert at == sorted(at)
     assert 'static let home = ["from_history", "world_trending"]' in _swift("API.swift")
     assert _swift("AppModel.swift").count("Self.homeRails(") == 3
@@ -238,14 +238,15 @@ def test_a_tile_opens_its_playlist_and_never_plays_it():
     tile = _fn("homeMixTileHTML")
     assert "openMix(" in tile and "play" not in tile.lower().replace("playlist", "")
     assert "coverOf(m)" in tile and "escapeHtml(m.name)" in tile
-    home = _swift("DailyView.swift").split("struct HomePlaylists", 1)[1].split("// MARK: - View more", 1)[0]
+    home = _swift("HomeGrid.swift")
     assert "model.openHomeMix(mix.id)" in home and "playMix" not in home
-    assert ".lineLimit(2)" in home
+    assert "var lines = 2" in home and "playlists(shows == .mixes ? 8 : 4)" in home
 
 
 def test_every_word_says_playlist():
-    drawn = _fn("paintHomeMixes") + _fn("homeMixTileHTML") + _fn("makeHomeMix")
-    home = _swift("DailyView.swift").split("struct HomePlaylists", 1)[1].split("// MARK: - View more", 1)[0]
+    drawn = _fn("paintHomeMixes") + _fn("homePlaylistTiles") + _fn("homeMixTileHTML") + _fn("makeHomeMix")
+    home = _swift("HomeGrid.swift")
+    # The web's heading went with §1045; its words are the grid's own label.
     for words in ("Your playlists", "See all playlists", "Create your first playlist"):
         assert words in drawn and words in home, words
     for text in re.findall(r">([^<>']*[a-z][^<>']*)<", drawn) + re.findall(r'(?:Text|create)\("([^"]+)"\)', home):
@@ -256,9 +257,33 @@ def test_every_word_says_playlist():
 def test_no_create_playlist_beside_the_playlists():
     """§1021: the owner took the tile off dailyFAM. Only somebody with no
     playlist at all is offered one there."""
-    home = _swift("DailyView.swift").split("struct HomePlaylists", 1)[1].split("// MARK: - View more", 1)[0]
+    home = _swift("HomeGrid.swift")
     assert "Create playlist" not in _fn("paintHomeMixes") and "Create playlist" not in home
-    assert "if top.count > 2 { row(top, from: 2) }" in home
+    assert "if !top.isEmpty {" in home and home.count("model.newPlaylist()") == 1
+
+
+def test_the_chip_is_never_kept_and_never_passed_on():
+    """§1045: All on every open, and for whoever signs in next."""
+    assert 'var homeGridShows = "all";' in INDEX
+    reset = INDEX.split("// Nor their list in Explore, or which one they had picked", 1)[0][-260:]
+    assert 'homeGridShows = "all";' in reset
+    assert "homeGridShows" not in "".join(re.findall(r"localStorage[^\n]*", INDEX))
+
+
+def test_the_search_bar_on_dailyfam_is_a_door():
+    """§1047: search works in one place, so nothing is typed here, and the
+    words are searchFAM's own rather than a copy that could drift."""
+    bar = INDEX.split('id="homeSearch"', 1)[1].split('id="myfamFeed"', 1)[0]
+    assert "<input" not in bar and "<textarea" not in bar and "FAMiliarize" not in bar
+    assert INDEX.index('id="homeMixes"') < INDEX.index('id="homeSearch"') < INDEX.index('id="myfamFeed"')
+    opens = _fn("openHomeSearch")
+    # In the tap itself: a phone raises no keyboard for a later focus.
+    assert opens.index('setTab("home")') < opens.index(".focus(")
+    assert "setTimeout" not in opens and 'justIn("screen-home")' in opens
+    # The mic goes the way the wake word does.
+    heard = _fn("openHomeVoice")
+    assert heard.index("Motion.still()") < heard.index('setTab("home")') < heard.index('openVoiceSearch("")')
+    assert 'getElementById("homeSearchMic").hidden = !speechRecognitionCtor()' in _fn("paintVoiceMic")
 
 
 def test_recently_listened_is_on_yourfam():

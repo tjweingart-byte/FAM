@@ -242,8 +242,21 @@ def parallel(monkeypatch):
     import research
 
     calls = {"main": 0, "outlets": 0, "outlet_delay": 0.0,
-             "outlet_error": None, "outlets_expected": False}
-    answered = threading.Event()
+             "outlet_error": None}
+    asked, answered = [], threading.Event()
+    look = research._story_look
+
+    def story_look(*args, **kwargs):
+        asked.append(1)         # said before the main search is started
+
+        async def looked():
+            try:
+                return await look(*args, **kwargs)
+            finally:
+                answered.set()
+        return looked()
+
+    monkeypatch.setattr(research, "_story_look", story_look)
 
     def search(query, num_results, recency_days=0, include_domains=(),
                objective="", extra_queries=(), hints=None):
@@ -254,16 +267,16 @@ def parallel(monkeypatch):
                 time.sleep(calls["outlet_delay"])
             if calls["outlet_error"]:
                 raise calls["outlet_error"]
-            answered.set()
             return [_result("https://reuters.com/main-1"),
                     _result("https://apnews.com/story-2", "from the outlets")], 0.001
         calls["main"] += 1
         # A real search takes seconds; the outlets' one, started first, is
-        # in by the time this is - waited for, since a busy machine can take
-        # longer than any fixed pause to start its thread (§1043).
-        if calls["outlets_expected"]:
-            answered.wait(10)
-        time.sleep(0.3)
+        # in by the time this is. Waited for, not guessed at: 0.3 s was less
+        # than a pause of CI's machine, and `Main` went red on it (§1043).
+        if calls["outlet_delay"] or not asked:
+            time.sleep(0.3)
+        else:
+            assert answered.wait(30), "the outlets' search never came back"
         return [_result("https://reuters.com/main-1"),
                 _result("https://bbc.co.uk/main-2")], 0.001
 
@@ -277,7 +290,6 @@ def parallel(monkeypatch):
 def test_the_outlets_are_searched_beside_and_merged_without_duplicates(parallel):
     import research
 
-    parallel["outlets_expected"] = True
     packet = asyncio.run(research.retrieve(
         "cable cut off taiwan", story_hosts=("reuters.com", "apnews.com")))
     assert parallel["main"] == 1 and parallel["outlets"] == 1
@@ -341,14 +353,12 @@ def test_a_tap_carries_the_story_into_the_packet(parallel, monkeypatch):
     generator = sg.ScriptGenerator.__new__(sg.ScriptGenerator)
     plan = sg.plan_episode(story.query, 2)
     plan = dataclasses.replace(plan, search=True)
-    parallel["outlets_expected"] = True
     out = asyncio.run(generator.research(plan))
     assert parallel["outlets"] == 1
     assert "from the outlets" in out.evidence
     assert "WHAT FAM MEASURED" in out.evidence
     assert out.evidence.index("SOURCE 1") < out.evidence.index("WHAT FAM MEASURED")
 
-    parallel["outlets_expected"] = False
     plain = asyncio.run(generator.research(dataclasses.replace(
         sg.plan_episode("how do undersea cables work", 2), search=True)))
     assert "WHAT FAM MEASURED" not in plain.evidence

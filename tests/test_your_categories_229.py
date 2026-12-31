@@ -254,7 +254,32 @@ def test_labels_read_as_headings():
 
 
 
+def test_a_category_names_its_drawing(client):
+    """§1046: dailyFAM's tiles draw one, chosen by the server's one table."""
+    import subject_icons
+    me = _signed_up("cats7@fam.test")
+    me.post("/api/categories/mine", json={"categories": ["nfl"]})
+    got = me.get("/api/categories").json()
+    icons = {f["id"]: f["icon"] for f in got["facets"]}
+    assert icons["sports"] == "trophy" and icons["money"] == "chart"
+    assert set(icons.values()) <= set(subject_icons.GLYPHS)
+    assert [c["icon"] for c in got["mine"]] == ["football"]
+
+
 # --- the screens -----------------------------------------------------------
+
+def test_dailyfams_categories_are_nobody_elses():
+    # §1046: cleared at sign-out with the kept copy, and only what a tile
+    # draws is kept - never the whole tree.
+    reset = HTML.split("// Nor the categories they follow, which are tiles there", 1)[1][:200]
+    assert "catData = homeCatsKept = null;" in reset and "catDataReq++;" in reset
+    assert 'removeItem("famLastCategories")' in _fn("forgetOfflineCopies")
+    kept = _fn("takeCategories")
+    assert 'rememberLateRow("famLastCategories"' in kept and "d.all" not in kept
+    # Beside the rails, never before them.
+    feed = _fn("loadMyFamFeed")
+    assert feed.index("loadHomeMixes()") < feed.index("loadMyCategories()")
+
 
 
 def test_categories_are_a_page_of_the_screen_and_no_screen_of_their_own():

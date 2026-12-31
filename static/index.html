@@ -604,6 +604,9 @@
   .myfam-header-fixed{ flex:none; padding:8px 38px 6px; background:var(--bg);
     position:relative; z-index:2; justify-content:flex-end; min-height:48px; }
   .myfam-head-actions{ display:flex; align-items:center; gap:10px; }
+  /* « on myFAM, only when a category on dailyFAM opened it (§1046). */
+  #playfamBack{ position:absolute; left:10px; top:2px; width:44px; height:44px; margin:0; }
+  .yf-back[hidden]{ display:none; }
   /* DailyFAM's header without its bookshelf (moved to search, 10.12 #3)
      keeps the height the circle gave it, so the rails do not jump. */
   #screen-myfam .myfam-header-fixed{ min-height:48px; }
@@ -776,7 +779,8 @@
   .feed-rail{ align-items:stretch; }
   /* myFAM sections. Each runs on a different signal, so each says which. */
   .feed-section{ margin:18px 0 4px; }
-  .feed-section + .feed-section{ margin-top:22px; }.feed-empty{ padding:14px 13px; border:1px dashed var(--border-strong); border-radius:12px;
+  .feed-section + .feed-section{ margin-top:22px; }
+  .feed-empty{ padding:14px 13px; border:1px dashed var(--border-strong); border-radius:12px;
     font-size:10.5px; line-height:1.45; color:var(--text-muted); background:transparent; }
   .feed-skeleton{ height:118px; border-radius:13px; background:var(--surface);
     border:1px solid var(--border); opacity:0.55; flex:0 0 150px; }
@@ -4041,10 +4045,21 @@
      (§696; score cards and prices §720, after Google's: where the game
      stands and a Live mark on top, the two sides with their scores below). */
   .team-strip{ margin:0 0 16px; }
-  /* Room between "Your playlists" (§998) and the strip under it, as Pick up
-     had (12.9.26 packet, §833): the strip's heading sat directly on the
-     cards' bottom edges and read as part of them. */
-  #homeMixes + #myfamFeed > .team-strip:first-child{ margin-top:22px; }
+  /* dailyFAM's own spacing (§1044): 8 inside a group, 10 from a heading to
+     its cards, 16 to 20 between sections. The strip keeps 16 above so its
+     heading does not read as part of the playlists' cards (§833); a rail
+     heading's 20 is the whole gap above it, whatever it follows. What has
+     no heading of its own - the loading row, the line when the rails could
+     not load, a guest's sample note - takes the strip's 16. */
+  #screen-myfam .team-strip{ margin:16px 0 0; }
+  #screen-myfam .feed-section{ margin:0; }
+  /* Its heading and its cards a little smaller (§1048, the owner: "make the
+     heading font smaller and the tiles all shrunk down a little"). */
+  #screen-myfam .feed-title{ margin:20px 0 10px; font-size:17px; }
+  #screen-myfam .feed-rail .seed-card{ flex:0 0 160px; width:160px; }
+  #screen-myfam .feed-playall{ margin-bottom:10px; }
+  #myfamFeed .section-kicker, #myfamFeed > .feed-empty{ margin-top:16px; }
+  #myfamFeed > .sample-note{ margin:16px 0 0; }
   .team-strip-h{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
     text-transform:uppercase; color:var(--text-muted); margin:0 2px 8px; }
   .team-rail{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
@@ -4655,63 +4670,116 @@
   /* The same row at the top of the rails screen (10.2 packet #1). */
   .myfam-circle{ margin:2px 0 16px; }
   .myfam-circle[hidden]{ display:none; }
-  /* "Your playlists" sits close under the faces, as the first rail did
-     (the owner, after the Saturday screenshot). */
+  /* The chips sit close under the faces, as the first rail did (the owner,
+     after the Saturday screenshot): their own 12 is the whole gap. */
   .myfam-circle:not([hidden]){ margin-bottom:0; }
-  /* **Your playlists** (§998): the listener's four, two by two, under the
-     faces. Heights are floors and a name takes two lines (`large-text`). */
-  .hm-head{ display:flex; flex-wrap:wrap; align-items:center;
-    column-gap:8px; margin:8px 0 6px; }
-  .hm-head h3{ flex:0 1 auto; min-width:0; margin:0; font-family:'Bricolage Grotesque', sans-serif;
-    font-weight:400; font-size:20px; line-height:1.25; color:var(--text); }
-  /* Today's date, beside the heading (§1026). Where one line does not fit it
-     breaks before the month, never inside "September 30"; then See all
-     playlists goes under it. */
-  .hm-date{ flex:1 1 0; min-width:min-content; font-family:'Geist', sans-serif; font-size:11px;
-    line-height:1.3; color:var(--text-muted); }
-  .hm-all{ flex:none; margin-left:auto; min-height:44px; padding:0; border:0; background:none; cursor:pointer;
-    font-family:'Geist', sans-serif; font-size:12.5px; font-weight:600; color:var(--copper); }
-  .hm-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:11px; }
-  .hm-tile{ display:flex; flex-direction:column; min-width:0; min-height:44px; padding:0; overflow:hidden;
-    text-align:left; background:var(--surface); border:1px solid var(--border);
-    border-radius:16px; color:var(--text); cursor:pointer; }
-  .hm-tile:active{ background:rgba(var(--fg-rgb),0.06); }
-  .hm-art{ width:100%; aspect-ratio:3 / 2; display:flex; align-items:center;
-    justify-content:center; color:#18151F;
-    background:var(--mix-hue, var(--surface-2)) center / cover no-repeat; }
-  .hm-art svg{ width:28px; height:28px; opacity:0.6; }
-  .hm-name{ margin:9px 11px 11px; font-family:'Bricolage Grotesque', sans-serif;
-    font-weight:600; font-size:14.5px; line-height:1.25; overflow-wrap:anywhere;
+  /* **The shortcut grid** (§1045, docs/dailyfam-landing-plan.md): chips with
+     today's date at their right, then small tiles two by two. Every height is
+     a floor and a name takes two lines (`large-text`). */
+  .hg-chips{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0; }
+  /* A pill 30 tall whose tap area is 44, reaching into the space around it. */
+  .hg-chip{ position:relative; flex:none; min-height:30px; padding:5px 11px; border-radius:999px;
+    border:1px solid var(--border-strong); background:none; color:var(--text); cursor:pointer;
+    font-family:'Geist', sans-serif; font-size:12.5px; font-weight:600; line-height:1.3; }
+  .hg-chip::after{ content:""; position:absolute; inset:-8px -4px; }
+  .hg-chip[aria-pressed="true"]{ background:var(--text); border-color:var(--text); color:var(--bg); }
+  /* Today's date (§1026). Where the row has no room for it it goes under the
+     chips; the month and the day never part. */
+  .hm-date{ flex:0 1 auto; min-width:0; margin-left:auto; font-family:'Geist', sans-serif; font-size:11px;
+    line-height:1.3; text-align:right; color:var(--text-muted); }
+  /* Two columns, and one where half the row cannot hold "Technology" beside
+     its picture and its star (72px and 5.75em), or is under 9.5em: larger text
+     on a phone, or a page zoomed in. A name is never squeezed until its words
+     split (`large-text`). */
+  .hg-grid{ display:grid; gap:8px; margin-top:8px; font-size:12px;
+    grid-template-columns:repeat(auto-fill, minmax(min(100%, max(9.5em, 72px + 5.75em, 50% - 4px)), 1fr)); }
+  /* 320 wide keeps two: one would be a screen of tiles. So does the phone
+     drawn in a wider window, which is 312 across. */
+  @media (max-width:340px), (min-width:521px){ .hg-grid{ grid-template-columns:repeat(auto-fill, minmax(min(100%, max(9.5em, 50% - 4px)), 1fr)); } }
+  .hg-tile{ display:flex; align-items:center; gap:9px; min-width:0; min-height:46px; padding:0; border:0;
+    overflow:hidden; border-radius:8px; background:var(--surface); color:var(--text); text-align:left;
+    cursor:pointer; }
+  .hg-tile:active{ background:rgba(var(--fg-rgb),0.06); }
+  .hg-art{ flex:none; width:46px; min-height:46px; align-self:stretch; display:flex; align-items:center;
+    justify-content:center; color:#18151F; }
+  /* Weighs nothing, so a category's own colour (`.cat-f-*`) stands over it. */
+  :where(.hg-art){ background:var(--mix-hue, var(--surface-2)) center / cover no-repeat; }
+  .hg-art svg{ width:20px; height:20px; opacity:0.6; }
+  .hg-name{ flex:1 1 0; min-width:0; margin:6px 6px 6px 0; font-family:'Bricolage Grotesque', sans-serif;
+    font-weight:600; font-size:12px; line-height:1.2; overflow-wrap:anywhere;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .hm-tile.make{ align-items:center; justify-content:center; gap:8px; padding:16px 10px;
-    text-align:center; background:none; border-style:dashed; border-color:var(--border-strong);
-    font-family:'Geist', sans-serif; font-size:13.5px; font-weight:600; }
-  .hm-tile.make.first{ width:100%; min-height:96px; }
-  .hm-tile.wait{ aspect-ratio:1 / 1; opacity:0.55; cursor:default; }
-  .hm-err{ width:100%; padding:14px 13px; border:1px dashed var(--border-strong); border-radius:12px;
-    background:none; text-align:left; font-family:'Geist', sans-serif; font-size:12px;
-    line-height:1.45; color:var(--text-muted); cursor:pointer; min-height:44px; }
-  .myfam-circle .yf-friends{ margin-top:4px; gap:14px; }
+  .hg-tile.wait{ opacity:0.55; cursor:default; }
+  /* The door to searchFAM (§1047): its bar at rest, holding no words. Two
+     buttons in one pill, the whole of it a tap. */
+  .hg-search{ display:flex; align-items:stretch; margin-top:12px; border-radius:999px; overflow:hidden;
+    background:var(--surface); border:1px solid var(--border-strong); color:var(--text-muted); }
+  .hg-search button{ border:0; background:none; color:inherit; cursor:pointer; min-height:44px;
+    display:flex; align-items:center; }
+  .hg-search button:active{ background:rgba(var(--fg-rgb),0.06); }
+  .hg-search button:focus-visible{ outline-offset:-3px; border-radius:999px; }
+  .hg-ask{ flex:1; min-width:0; gap:10px; padding:6px 6px 6px 16px; text-align:left;
+    font-family:'Geist', sans-serif; font-size:15px; line-height:1.4; }
+  .hg-ask svg, .hg-mic svg{ flex:none; }
+  .hg-mic{ flex:none; width:50px; padding:0 4px 0 0; justify-content:center; }
+  .hg-mic[hidden]{ display:none; }
+  #screen-home.just-in .trend-searches, #screen-home.just-in .fam-controls,
+  #screen-playfam.just-in #catPanel{ pointer-events:none; }
+  /* A category (§1046): its drawing on its heading's colour, its name over
+     TOP 10, and a star in the corner when it is followed. */
+  .hg-tile.cat{ position:relative; }
+  .hg-tile.cat .hg-art{ color:#F4EFE4; }
+  .hg-tile.cat .hg-art svg{ width:21px; height:21px; opacity:0.9; }
+  .hg-words{ flex:1 1 0; min-width:0; margin:4px 6px 4px 0; }
+  .hg-tile.cat .hg-name{ margin:0; }
+  .hg-sub{ display:block; margin-top:2px; font-family:'Geist Mono', monospace; font-size:9px;
+    letter-spacing:0.08em; line-height:1.2; color:var(--text-muted); }
+  /* What your friends are listening to (§1048): on the gold of a friend's
+     ring in the faces above. Its words are the whole tile, so no TOP 10. */
+  .hg-tile.friends .hg-art{ background-color:#7A5A2E; }
+  .hg-tile.friends .hg-name{ -webkit-line-clamp:3; }  /* whole at 320 wide */
+  .hg-tile.followed .hg-words{ margin-right:20px; }
+  .hg-tile .cat-star{ position:absolute; top:6px; right:6px; color:var(--copper); }
+  /* A row of its own across both columns: the first playlist, the way to
+     the rest of them, and what could not load. */
+  .hg-wide{ grid-column:1 / -1; min-height:46px; padding:8px 13px; border-radius:8px; cursor:pointer;
+    font-family:'Geist', sans-serif; font-size:13px; font-weight:600; line-height:1.4; }
+  .hg-wide.make{ display:flex; align-items:center; justify-content:center; gap:8px; text-align:center;
+    border:1px dashed var(--border-strong); background:none; color:var(--text); }
+  .hg-wide.all{ min-height:44px; border:0; background:none; color:var(--copper); text-align:center; }
+  .hg-wide.err{ border:1px dashed var(--border-strong); background:none; text-align:left; font-size:12px;
+    font-weight:400; color:var(--text-muted); }
+  /* 6 of the page's margin on the left, so the first name may run past its
+     face without the row cutting it. */
+  .myfam-circle .yf-friends{ margin:4px 0 0 -6px; padding-left:8px; gap:14px; }
   /* Instagram's row (§297, the Birthday packet): big round pictures, a
      gradient ring round anybody with a story you have not watched, a thin
      grey one once you have, and your own face first with a (+) badge that
      adds to your story. The ring is a gradient behind the picture, and the
      picture's border in the page colour is the gap between them. */
-  .myfam-circle .yf-friend{ width:72px; gap:6px; }
-  .myfam-circle .yf-ring{ width:72px; height:72px; padding:3px; border:none; background:transparent; }
+  /* 52 across, not 72 (§1044): the row was 98 of the first screen before any
+     content began. The (+) comes down with it, and a name may run 6 past its
+     face on each side, inside the 14 between two of them. */
+  /* The name's room grows with larger text, and the face's place with it. */
+  .myfam-circle .yf-friend{ font-size:11px; width:max(52px, 5.8em - 12px); gap:6px; }
+  .myfam-circle .yf-ring{ width:52px; height:52px; padding:3px; border:none; background:transparent; }
   /* FAM's colorway, not Instagram's (the owner, after the packet): the gold
      of the wordmark, warming to bronze the way the brand's dusk does. */
   .myfam-circle .yf-ring.fresh{ background:linear-gradient(45deg,#7A5A2E 0%,#B98A3E 30%,#E0B563 62%,#F3D58E 100%); }
   .myfam-circle .yf-ring.seen{ background:var(--text-faint); padding:1.5px; }
   .myfam-circle .yf-ring .av{ width:100%; height:100%; box-sizing:border-box; border:3px solid var(--bg);
-    font-size:20px; overflow:hidden; }
+    font-size:15px; overflow:hidden; }
   .myfam-circle .yf-ring.seen .av{ border-width:4.5px; }
   .myfam-circle .yf-ring .av .av-img{ width:100%; height:100%; object-fit:cover; display:block; }
-  .myfam-circle .yf-friend-name{ font-size:11px; max-width:72px; }
+  .myfam-circle .yf-friend-name{ font-size:inherit; width:max-content; max-width:max(64px, 5.8em); }
   .myfam-circle .yf-friend.invite .yf-ring{ border:1.5px dashed var(--text-faint); }
   .yf-add{ position:absolute; right:0; bottom:0; width:24px; height:24px; border-radius:50%;
     background:var(--text); color:var(--bg); border:3px solid var(--bg); box-sizing:content-box;
     display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  /* On a 52 face a 24 (+) would cover the picture. Its tap area is 32,
+     grown away from the face so the face keeps its own tap. */
+  .myfam-circle .yf-add{ width:18px; height:18px; right:-2px; bottom:-2px; border-width:2.5px; }
+  .myfam-circle .yf-add svg{ width:11px; height:11px; }
+  .myfam-circle .yf-add::after{ content:""; position:absolute; inset:-4px -10px -10px -4px; border-radius:50%; }
   .yf-photo-wrap{ position:relative; flex:none; }
   .yf-photo-wrap .yf-add{ width:18px; height:18px; right:-4px; bottom:-4px; border-width:2.5px; }
   .yf-friend{ width:52px; flex:none; display:flex; flex-direction:column;
@@ -6708,7 +6776,7 @@
                question on the left, the mic and attach on the bar's right,
                and go once there is something to send. -->
           <div class="fam-input-box" id="searchBar">
-            <textarea id="searchInput" rows="1" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" data-autocorrect placeholder="FAMiliarize me about…" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); runSearch(); }"></textarea>
+            <textarea id="searchInput" rows="1" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" data-autocorrect placeholder="FAMiliarize me about…" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); if(!event.repeat) runSearch(); }"></textarea>
             <div class="bar-btns">
               <!-- Voice search (§151). Hidden until `paintVoiceMic` finds
                    speech recognition in this browser: a mic that cannot
@@ -6779,12 +6847,6 @@
              length stay put while the rails move under them (§127). -->
         <div class="myfam-header myfam-header-fixed">
             <h2 class="wordmark" aria-label="dailyFAM">daily<span class="wm-glyph f" aria-hidden="true"><svg viewBox="4.55 4.55 12.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/></svg></span><span class="wm-a" aria-hidden="true"><svg viewBox="3.55 4.55 16.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg></span><span class="wm-glyph m" aria-hidden="true"><svg viewBox="4.55 4.55 14.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V6l6 9 6-9v14"/></svg></span></h2>
-            <!-- **Search friends**, top right (the owner, 11.24, §692): the
-                 header's own circle, back in the slot the bookshelf left
-                 (10.12 #3). It opens the Friends screen with the caret in
-                 its search - by name or @handle; a guest gets the sign-up
-                 door `openFriends` already is. -->
-            <button class="myfam-head-btn" id="dailyFriendSearchBtn" onclick="openFriendSearch()" aria-label="Search friends" title="Search friends"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
         </div>
         <div class="scroll">
           <!-- The friends row from YourFAM, first thing on the page (10.2
@@ -6804,10 +6866,18 @@
           </div>
           <div class="fm-card" id="freeMonthCard" hidden></div>
           <div class="myfam-circle" id="myfamCircle" hidden></div>
-          <!-- The listener's own four playlists (§998), where "Pick up where
-               you left off" was. An unfinished episode is carried on from
-               yourFAM's Recently listened. -->
+          <!-- The shortcut grid (§1045): the listener's own playlists (§998),
+               where "Pick up where you left off" was. An unfinished episode
+               is carried on from yourFAM's Recently listened. -->
           <div id="homeMixes"></div>
+          <!-- **A door to searchFAM, never a second search box** (§1047): the
+               words stand where searchFAM's do and are read from it, nothing
+               is typed here. The mic hides where speech cannot be read, as
+               searchFAM's does. -->
+          <div class="hg-search" id="homeSearch">
+            <button type="button" class="hg-ask" onclick="openHomeSearch()" aria-label="Search FAM"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span id="homeSearchWords"></span></button>
+            <button type="button" class="hg-mic" id="homeSearchMic" hidden onclick="openHomeVoice()" aria-label="Search by voice"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M9 21h6"/></svg></button>
+          </div>
           <div id="myfamFeed"></div>
           <!-- "Different picks" used to sit here and reload the page for a
                fresh draw. Removed at the owner's direction: every rail now
@@ -6861,6 +6931,7 @@
         <!-- Outside the scroller, like DailyFAM's (§232), so the wordmark and
              the (+) sit exactly where DailyFAM's do and stay put. -->
         <div class="myfam-header myfam-header-fixed">
+          <button type="button" class="yf-back" id="playfamBack" onclick="goBack()" aria-label="Back to dailyFAM" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 6l-6 6 6 6"/><path d="M10 6l-6 6 6 6"/></svg></button>
           <h2 class="wordmark" aria-label="myFAM">my<span class="wm-glyph f" aria-hidden="true"><svg viewBox="4.55 4.55 12.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/></svg></span><span class="wm-a" aria-hidden="true"><svg viewBox="3.55 4.55 16.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg></span><span class="wm-glyph m" aria-hidden="true"><svg viewBox="4.55 4.55 14.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V6l6 9 6-9v14"/></svg></span></h2>
           <!-- Hidden until `/api/mixes` says this listener has an account.
                A mix is one of the things an account is *for*, so offering to
@@ -11586,6 +11657,8 @@
     if(id === "history" && how === "player-close") loadHistory(true);
     // A tile played from here leaves as the page comes back (§835).
     if(id === "myfam") setTimeout(leaveHeardTiles, how === "tab" || !Motion.on() ? 0 : Motion.DUR.flight);
+    // « on myFAM only when dailyFAM is under it (§1046).
+    if(id === "playfam") document.getElementById("playfamBack").hidden = stack[stack.length - 2] !== "myfam";
     // The activation step held through sign-up's steps opens after them.
     releaseActivation(id);
     // And the Terms card, held the same way (§962, D15).
@@ -16849,6 +16922,7 @@
       // §762: the inbox, the playlists and the Listening tab as last seen.
       localStorage.removeItem("famLastInbox");
       localStorage.removeItem("famLastMixes");
+      localStorage.removeItem("famLastCategories");
       ["week", "month", "all"].forEach(function(p){ localStorage.removeItem("famLastStats." + p); });
       localStorage.removeItem("famStoriesSeen");
       localStorage.removeItem("famSignedIn");
@@ -17955,7 +18029,38 @@
   function paintVoiceMic(){
     var b = document.getElementById("voiceMicBtn");
     if(b) b.hidden = !speechRecognitionCtor();
+    // dailyFAM's door to it (§1047): the same mic, the same words.
+    document.getElementById("homeSearchMic").hidden = !speechRecognitionCtor();
+    document.getElementById("homeSearchWords").textContent = document.getElementById("searchInput").placeholder;
     paintSearchBar();
+  }
+  // searchFAM as the centre tab opens it, with the caret in its box. The
+  // focus is part of the tap itself, or a phone will not raise the keyboard.
+  function openHomeSearch(){
+    setTab("home");
+    document.getElementById("searchInput").focus({ preventScroll: true });
+    // The trending searches and the bubbles land where the bar was.
+    justIn("screen-home");
+  }
+  // A page opened by a tap on dailyFAM, whose own rows play on a tap and land
+  // under the same finger: the second of a double tap is not for them.
+  var justInTimers = {};
+  function justIn(id){
+    var page = document.getElementById(id);
+    page.classList.add("just-in");
+    clearTimeout(justInTimers[id]);
+    justInTimers[id] = setTimeout(function(){ page.classList.remove("just-in"); }, 450);
+  }
+  // As "hey FAM" does (`wakeUp`): searchFAM is put under the voice sheet,
+  // which is what its X goes back to. With words or a file already in the
+  // box searchFAM itself offers no mic (§643), as the spoken question would
+  // drop the one and carry the other unsaid: the tap opens the box instead.
+  function openHomeVoice(){
+    if(ATTACHED.length || document.getElementById("searchInput").value.trim()) return openHomeSearch();
+    Motion.still();
+    setTab("home");
+    document.getElementById("voiceMicBtn").focus({ preventScroll: true });
+    openVoiceSearch("");
   }
   // Chrome on Android, in continuous mode, can hand back each new result
   // with everything before it repeated ("who won" then "who won the ryder
@@ -18966,37 +19071,42 @@
     if(JSON.stringify(mixes).length <= MIXES_KEEP_MAX) rememberLateRow("famLastMixes", mixes);
   }
 
-  // ---- dailyFAM's **Your playlists** (§998, the owner's screen
-  // reorganization) ----
+  // ---- dailyFAM's shortcut grid (§1045; the playlists §998) ----
   //
-  // The listener's four, two by two, under the faces; the rest are behind
-  // See all playlists. The server picks and orders them (`top`, 1 to 4: most
-  // played in 30 days, then the newest made), so the phone and the web show
-  // the same four. A tile opens the playlist's page; it never starts it.
-  // Fewer than four are drawn alone: no Create playlist beside them (§1021).
+  // Small tiles under the faces, two by two, and chips that change what they
+  // hold in place. **All** is the listener's four playlists, what their
+  // friends are listening to (§1048), then three categories (four beside an
+  // odd number of playlists, so the grid has no hole); **Playlists** is up to eight, then the way to the rest;
+  // **Categories** is up to eight, then the way into Explore (§1046). The server picks and orders the
+  // four (`top`, 1 to 4: most played in 30 days, then the newest made), so
+  // the phone and the web show the same four. A tile opens the playlist's
+  // page; it never starts it. Fewer than four are drawn alone: no Create
+  // playlist beside them (§1021).
   // "wait" until the first answer, "ready", "failed", or "guest".
   var homeMixesState = "wait";
   var homeMixesReq = 0;
-  function homeMixTiles(){
+  // The chip that is on. Held in the page and never kept: All on every open.
+  var HOME_CHIPS = [["all", "All"], ["mixes", "Playlists"], ["cats", "Categories"]];
+  var homeGridShows = "all";
+  function homeMixTiles(limit){
     var top = mixes.filter(function(m){ return m.top > 0; })
       .sort(function(a, b){ return a.top - b.top; });
     // One made since the last answer has no place yet: the newest first,
     // which is where the server would put it.
     var rest = mixes.filter(function(m){ return !(m.top > 0); })
       .sort(function(a, b){ return (b.created_at || 0) - (a.created_at || 0); });
-    return top.concat(rest).slice(0, 4);
+    return top.concat(rest).slice(0, limit || 4);
   }
   function homeMixTileHTML(m){
     var pic = coverOf(m);
-    return '<button type="button" class="hm-tile" data-mix="' + escapeHtml(String(m.id)) + '"'
-      + ' onclick="openMix(this.dataset.mix)">'
-      + '<span class="hm-art" style="--mix-hue:' + mixHue(m.id)
+    return '<button type="button" class="hg-tile" data-mix="' + escapeHtml(String(m.id)) + '"'
+      + ' aria-label="Open playlist ' + escapeHtml(m.name) + '" onclick="openMix(this.dataset.mix)">'
+      + '<span class="hg-art" style="--mix-hue:' + mixHue(m.id)
       + (pic ? '; background-image:url(' + pic + ')' : '') + '">' + (pic ? '' : folderSVG()) + '</span>'
-      + '<span class="hm-name">' + escapeHtml(m.name) + '</span></button>';
+      + '<span class="hg-name">' + escapeHtml(m.name) + '</span></button>';
   }
-  // **Today, beside "Your playlists"** (§1026, the owner: "Tuesday December
-  // 29", "just to the right of 'playlists'"). This device's own day; the
-  // month and the day never part.
+  // **Today** (§1026, the owner: "Tuesday December 29"), at the right of the
+  // chips (§1045). This device's own day; the month and the day never part.
   function todayWords(now){
     now = now || new Date();
     return now.toLocaleDateString("en-US", { weekday: "long" }) + " "
@@ -19013,27 +19123,141 @@
   function paintHomeMixes(){
     var el = document.getElementById("homeMixes");
     if(!el) return;
-    var list = AUTH.authenticated ? homeMixTiles() : [], body;
-    if(list.length){
-      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("") + '</div>';
-    } else if(AUTH.authenticated && homeMixesState === "wait"){
-      body = '<div class="hm-grid" aria-hidden="true">'
-        + '<div class="hm-tile wait"></div><div class="hm-tile wait"></div>'
-        + '<div class="hm-tile wait"></div><div class="hm-tile wait"></div></div>';
-    } else if(AUTH.authenticated && homeMixesState === "failed"){
-      body = '<button type="button" class="hm-err" onclick="loadHomeMixes()">'
-        + 'Your playlists could not load. They\u2019re safe \u2014 tap to try again.</button>';
-    } else {
-      body = '<button type="button" class="hm-tile make first" onclick="makeHomeMix()">'
-        + yfIcon("plus", 18) + 'Create your first playlist</button>';
+    if(!el.firstChild){
+      el.innerHTML = '<div class="hg-chips" role="group" aria-label="Show">'
+        + HOME_CHIPS.map(function(c){
+            return '<button type="button" class="hg-chip" data-show="' + c[0] + '"'
+              + ' onclick="showHomeGrid(this.dataset.show)">' + c[1] + '</button>'; }).join("")
+        + '<span class="hm-date"></span></div>'
+        + '<div class="hg-grid" role="group"></div>';
     }
-    var html = '<div class="hm-head"><h3>Your playlists</h3><span class="hm-date">' + todayWords() + '</span>'
-      + '<button type="button" class="hm-all" onclick="openPlayFAM()">See all playlists</button></div>'
-      + body;
-    // The same tiles as are drawn: nothing to do, nothing moves.
-    if(el._drawn === html && el.firstChild) return;
-    el._drawn = html;
-    el.innerHTML = html;
+    // The chips and the date are changed where they stand, so a pressed chip
+    // keeps its press and its focus.
+    el.querySelectorAll(".hg-chip").forEach(function(c){
+      c.setAttribute("aria-pressed", c.dataset.show === homeGridShows ? "true" : "false"); });
+    var date = el.querySelector(".hm-date"), today = todayWords();
+    if(date.textContent !== today) date.textContent = today;
+
+    var grid = el.querySelector(".hg-grid"), show = homeGridShows, tiles = [];
+    grid.setAttribute("aria-label", show === "cats" ? "Categories"
+      : show === "mixes" ? "Your playlists" : "Your playlists and categories");
+    if(show !== "cats") tiles = homePlaylistTiles(show === "mixes" ? 8 : 4);
+    if(show === "mixes")
+      tiles.push('<button type="button" class="hg-wide all" onclick="openPlayFAM()">See all playlists</button>');
+    if(show === "all"){
+      // The friends' list first (§1048), then three categories, or four
+      // beside an odd number of playlists.
+      var odd = !!(AUTH.authenticated && homeMixTiles().length % 2);
+      tiles = tiles.concat(homeFriendsTileHTML(), homeCategoryTiles(odd ? 4 : 3));
+    }
+    if(show === "cats"){
+      tiles = homeCategoryTiles(8);
+      tiles.push('<button type="button" class="hg-wide all" onclick="openHomeCategory(\'\')">Explore</button>');
+    }
+    drawHomeTiles(grid, tiles);
+  }
+  function homePlaylistTiles(limit){
+    var list = AUTH.authenticated ? homeMixTiles(limit) : [];
+    if(list.length) return list.map(homeMixTileHTML);
+    if(AUTH.authenticated && homeMixesState === "wait") return homeWaitTiles(4);
+    if(AUTH.authenticated && homeMixesState === "failed")
+      return ['<button type="button" class="hg-wide err" onclick="loadHomeMixes()">'
+        + 'Your playlists could not load. They\u2019re safe \u2014 tap to try again.</button>'];
+    return ['<button type="button" class="hg-wide make" onclick="makeHomeMix()">'
+      + yfIcon("plus", 18) + 'Create your first playlist</button>'];
+  }
+
+  // The categories (§1046): the ones followed in Explore, in the order kept,
+  // each with its star, then the main ones not followed, in the server's
+  // order. What this device last heard stands in until the answer; with
+  // neither, their places wait, so a first open does not grow two rows a
+  // moment later. A failure draws the playlists alone and says nothing.
+  var homeCatsKept = null;
+  var homeCatsState = "wait";
+  function homeCategories(){
+    var from = catData || homeCatsKept;
+    if(!from) return null;
+    var icons = {};
+    from.facets.forEach(function(f){ icons[f.id] = f.icon; });
+    var mine = AUTH.authenticated && from.saved ? from.mine : [];
+    // One followed this second has no drawing of its own yet: its heading's.
+    return mine.map(function(c){
+      return { id: c.id, label: c.label, icon: c.icon || icons[c.facet], facet: c.facet, followed: true };
+    }).concat(from.facets.filter(function(f){
+      return !mine.some(function(c){ return c.id === f.id; });
+    }).map(function(f){ return { id: f.id, label: f.label, icon: f.icon, facet: f.id }; }));
+  }
+  function homeCategoryTiles(limit){
+    var list = homeCategories();
+    if(list) return list.slice(0, limit).map(homeCategoryTileHTML);
+    return homeCatsState === "wait" ? homeWaitTiles(limit) : [];
+  }
+  // **What your friends are listening to** (§1048, the owner: "one of the top
+  // 8 things that redirects them to the explore page that has that"). There
+  // whoever is asking: with nobody added, that page says so and finds them.
+  function homeFriendsTileHTML(){
+    var label = exploreListLabel(EXPLORE_FRIENDS);
+    return '<button type="button" class="hg-tile cat friends" onclick="openHomeCategory(EXPLORE_FRIENDS)"'
+      + ' aria-label="' + label + ', in Explore">'
+      + '<span class="hg-art">' + catIcon("users") + '</span>'
+      + '<span class="hg-words"><span class="hg-name">' + label + '</span></span></button>';
+  }
+  function homeCategoryTileHTML(c){
+    return '<button type="button" class="hg-tile cat' + (c.followed ? ' followed' : '') + '"'
+      + ' data-cat="' + escapeHtml(c.id) + '" onclick="openHomeCategory(this.dataset.cat)"'
+      + ' aria-label="Open ' + escapeHtml(c.label) + ' in Explore' + (c.followed ? ', following' : '') + '">'
+      + '<span class="hg-art ' + categoryTone(c.facet) + '">' + catIcon(c.icon) + '</span>'
+      + '<span class="hg-words"><span class="hg-name">' + escapeHtml(c.label) + '</span>'
+      + '<span class="hg-sub">TOP 10</span></span>' + (c.followed ? CAT_STAR : '') + '</button>';
+  }
+  // The server's answer, and this device's copy of it: only what a tile
+  // draws, never the whole tree.
+  function takeCategories(d){
+    catData = d;
+    catDataAt = Date.now();
+    homeCatsState = "ready";
+    var slim = function(c){ return { id: c.id, label: c.label, icon: c.icon, facet: c.facet || c.id }; };
+    rememberLateRow("famLastCategories",
+      { saved: !!d.saved, facets: d.facets.map(slim), mine: d.mine.map(slim) });
+    paintHomeMixes();
+  }
+  // **A tile's category, open in Explore** (the owner: "If they tap on a
+  // category here it should direct them to that page"). myFAM goes on top of
+  // dailyFAM rather than in its place, so « and the swipe from the edge come
+  // back to where the page was. "" is Most Played, Explore's own first list.
+  function openHomeCategory(id){
+    navigate("playfam");
+    justIn("screen-playfam");
+    updateTabs("playfam");
+    // The one already picked too: Explore keeps its pick, on either page.
+    if(id === catPage.root) showPlayfamTab("categories"); else pickCategory(id);
+    showNewMixButton(!!AUTH.authenticated);
+    // The Playlists page is a tap away and is read as on any arrival.
+    loadMixes();
+  }
+  // Tile by tile, and only the ones that differ: a tile drawn as it is keeps
+  // its picture and the keyboard, whatever changes beside it.
+  function drawHomeTiles(grid, tiles){
+    tiles.forEach(function(html, i){
+      var was = grid.children[i];
+      if(was && was._drawn === html) return;
+      var made = document.createElement("template");
+      made.innerHTML = html;
+      var tile = made.content.firstElementChild;
+      tile._drawn = html;
+      if(was) grid.replaceChild(tile, was); else grid.appendChild(tile);
+    });
+    while(grid.children.length > tiles.length) grid.lastElementChild.remove();
+  }
+  function homeWaitTiles(n){
+    var tiles = [];
+    while(tiles.length < n) tiles.push('<div class="hg-tile wait" aria-hidden="true"></div>');
+    return tiles;
+  }
+  function showHomeGrid(show){
+    homeGridShows = show;
+    if(show === "cats" && homeCatsState === "failed") loadMyCategories();
+    paintHomeMixes();
   }
   function makeHomeMix(){
     if(!AUTH.authenticated){
@@ -19311,6 +19535,10 @@
   // written. Following a category is kept for an account; anybody may browse.
   var EXPLORE_FRIENDS = "friends";
   var catData = null;
+  // dailyFAM asks again only past this: the answer carries the whole tree,
+  // some 70 KB, for a few tiles. Explore asks on every arrival, as before.
+  var CATEGORIES_FRESH_MS = 5 * 60 * 1000;
+  var catDataAt = 0;
   var catReq = 0;
   var catPage = { root: "", node: "", episodes: [], empty: "" };
   // Only the latest answer is kept: a slow one from before a follow must
@@ -19319,20 +19547,29 @@
   function loadMyCategories(){
     if(!document.getElementById("explorePick")) return;
     var req = ++catDataReq;
+    if(!catData){
+      homeCatsKept = homeCatsKept || rememberedLateRow("famLastCategories");
+      homeCatsState = "wait";
+      paintHomeMixes();
+    }
     fetch("/api/categories")
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         if(req !== catDataReq) return;
         var first = !catData;
-        catData = d;
+        takeCategories(d);
         renderExplorePick();
         // Cards drawn before the categories arrived get their facet now.
-        if(first && playfamTab === "categories" && !catPage.loading && catPage.episodes.length)
+        if(first && playfamTab === "categories" && !catPage.loading && !catPage.failed
+           && (catPage.root || catPage.episodes.length))
           drawCategoryPanel();
       })
       .catch(function(){
         // The dropdown holds the two lists that are not categories, and
         // the categories as last answered, if there were any.
+        if(req !== catDataReq || catData) return;
+        homeCatsState = "failed";
+        paintHomeMixes();
       });
   }
   // One colour per facet: the hero's backdrop when it has no picture.
@@ -19340,21 +19577,20 @@
     business: "cat-f-business", tech: "cat-f-tech", science: "cat-f-science",
     health: "cat-f-health", culture: "cat-f-culture", world: "cat-f-world" };
   function categoryTone(facet){ return CATEGORY_TONES[facet] || ""; }
+  // Its name and heading: from the answer, else what this device last heard,
+  // which is what dailyFAM's tiles are drawn from until there is one (§1046).
+  function categoryKnown(id){
+    var from = catData || homeCatsKept;
+    if(!from) return null;
+    return from.facets.concat(from.all || from.mine).filter(function(c){ return c.id === id; })[0] || null;
+  }
   function categoryFacetOf(id){
-    if(!catData) return "";
-    for(var i = 0; i < catData.facets.length; i++){ if(catData.facets[i].id === id) return id; }
-    for(var j = 0; j < catData.all.length; j++){ if(catData.all[j].id === id) return catData.all[j].facet; }
-    return "";
+    var c = categoryKnown(id);
+    return c ? c.facet || c.id : "";
   }
   function categoryLabelOf(id){
-    if(!catData) return id;
-    for(var i = 0; i < catData.facets.length; i++){
-      if(catData.facets[i].id === id) return catData.facets[i].label;
-    }
-    for(var j = 0; j < catData.all.length; j++){
-      if(catData.all[j].id === id) return catData.all[j].label;
-    }
-    return id;
+    var c = categoryKnown(id);
+    return c ? c.label : id;
   }
   // The tick a followed category's button carries, drawn in on the tap.
   var CAT_TICK = '<svg class="motion-tick" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
@@ -19537,6 +19773,10 @@
       if(scroller) scroller.scrollTop = 0;
     };
     var scroller = document.querySelector("#screen-playfam .scroll");
+    // Seeing the playlists is what clears the tab's dot, so arriving on
+    // Explore from a category leaves it on until they are turned to (§1046),
+    // by a tap, a swipe or the keys.
+    if(!cats && was !== playfamTab && document.getElementById("screen-playfam").classList.contains("active")) clearMixDot();
     // Explore is on the right: going to it comes from that side.
     if(tapped) Motion.panels(scroller, cats ? 1 : -1, change); else change();
   }
@@ -19634,6 +19874,10 @@
     if(!catData || catFollowBusy || catPage.loading) return;
     if(!catData.saved){ openAuth("signup"); return; }
     catFollowBusy = true;
+    // An answer asked for before the tap would take it back, and the next
+    // account's list is never touched by this one's.
+    catDataReq++;
+    var epoch = authEpoch;
     var ids = catData.mine.map(function(c){ return c.id; });
     var node = catPage.node;
     var at = ids.indexOf(node);
@@ -19644,6 +19888,7 @@
     var kept = catData.mine.slice();
     var mark = function(following, mine){
       catData.mine = mine;
+      paintHomeMixes();
       document.querySelectorAll("#catPanel .cat-follow").forEach(function(btn){
         Motion.followCategory(btn, following);
       });
@@ -19659,17 +19904,19 @@
         return d;
       });
     }).then(function(){
+      if(epoch !== authEpoch) return null;
       toast(at === -1 ? "Added to your categories" : "Removed from your categories");
       var req = ++catDataReq;
       return fetch("/api/categories").then(function(r){ return r.ok ? r.json() : null; })
         .then(function(d){ return req === catDataReq ? d : null; });
     }).then(function(d){
       // The server's own list, quietly: what it kept is what the row says.
-      if(d) catData = d;
+      if(d && epoch === authEpoch) takeCategories(d);
     }).catch(function(err){
+      if(epoch !== authEpoch) return;
       mark(at !== -1, kept);
       toast(err.message || "Could not save that");
-    }).then(function(){ catFollowBusy = false; });
+    }).then(function(){ if(epoch === authEpoch) catFollowBusy = false; });
   }
 
   // **Explore's Most Played, as last seen, and asked for ahead** (§740, the owner
@@ -19780,6 +20027,7 @@
     }
     catPage.episodes = [];
     catPage.loading = true;
+    catPage.failed = false;
     // No flash (§642): the waiting cards come only once the answer has taken
     // 300 ms, and then stay at least 500 ms; the same list asked for again
     // keeps its cards, and says it is busy. (Another list's are already gone:
@@ -19813,6 +20061,7 @@
         if(req !== catReq) return;
         landed(function(){
           catPage.loading = false;
+          catPage.failed = true;
           el.innerHTML = '<div class="xp-none">Could not load this list right now.'
             + '<button type="button" onclick="loadCategoryEpisodes()">Try again</button></div>';
         });
@@ -25377,6 +25626,7 @@
     // at the wrong one marks ready tiles unready and sorts the rails wrong.
     loadMyFamCircle();
     loadHomeMixes();
+    if(!catData || Date.now() - catDataAt > CATEGORIES_FRESH_MS) loadMyCategories();
     fetch(withInterests("/api/myfam?minutes=" + myfamLengthMinutes
                         + "&rails=" + HOME_RAILS.join(",")))
       .catch(function(e){ e.network = true; throw e; })
@@ -25885,6 +26135,12 @@
         // redrawn when the next feed load succeeds.
         homeMixesReq++;
         homeMixesState = "wait";
+        homeGridShows = "all";
+        // Nor the categories they follow, which are tiles there (§1046).
+        catDataReq++;
+        catData = homeCatsKept = null;
+        catFollowBusy = false;
+        homeCatsState = "wait";
         // Nor their list in Explore, or which one they had picked (§1001).
         catReq++;
         catPage = { root: "", node: "", episodes: [], empty: "" };
@@ -29159,15 +29415,6 @@
   function cssAttr(v){ return String(v).replace(/["\\]/g, "\\$&"); }
 
   // ---------------- Friends ----------------
-  // dailyFAM's top-right circle (the owner, 11.24, §692): the Friends
-  // screen, ready to type in. The caret is asked for inside the tap, which
-  // is the only time a phone's browser will raise the keyboard.
-  function openFriendSearch(){
-    openFriends();
-    if(!AUTH.authenticated) return;
-    var field = document.getElementById("friendSearch");
-    if(field){ try { field.focus({ preventScroll: true }); } catch(e){} }
-  }
   function openFriends(){
     if(!AUTH.authenticated){
       toast("Adding friends needs an account");
@@ -35727,7 +35974,12 @@
           showScreen(back);
           // Came from a joint-mix invite: join it now there is an account.
           if(pendingJoin){ setTimeout(joinPendingMix, 400); return; }
-          if(back === "playfam") loadMixes();
+          if(back === "playfam"){
+            loadMixes();
+            // Explore opened from a category: the page « goes back to was
+            // drawn for a guest (§1046).
+            if(stack.indexOf("myfam") !== -1) loadMyFamFeed();
+          }
           if(back === "myfam") loadMyFamFeed();
           // The Profile tab is a door until there is an account and the whole
           // page once there is, so coming back to it has to redraw it - and
@@ -39997,7 +40249,9 @@
         freshMixes = { ids: d.fresh || [], edition: d.edition || "" };
         // Looking at the tab right now is looking at it.
         var shown = document.getElementById("screen-playfam");
-        if(shown && shown.classList.contains("active")) clearMixDot();
+        // Not on Explore opened from a category: the playlists are not on show.
+        var aside = playfamTab === "categories" && stack[stack.length - 2] === "myfam";
+        if(shown && shown.classList.contains("active") && !aside) clearMixDot();
         else drawMixDot();
       })
       .catch(function(){});

@@ -79,8 +79,7 @@ def test_the_film_never_passes_on_a_lucky_token():
 
 
 def test_what_main_changed_on_the_screens_is_in_the_swift():
-    daily = (IOS / "Views" / "DailyView.swift").read_text()
-    home = daily[daily.index("struct HomePlaylists"):]
+    home = (IOS / "Views" / "HomeGrid.swift").read_text()
     assert "todayWords" in home                                   # §1026
     assert '"Create playlist"' not in home                        # §1021
     assert "fromMatchup: true" in (IOS / "Views" / "LiveCards.swift").read_text()  # §1026

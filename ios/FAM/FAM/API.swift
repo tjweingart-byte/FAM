@@ -3484,12 +3484,25 @@ struct CategoriesPage: Decodable {
 struct CategoryFacet: Decodable, Identifiable, Hashable {
     let id: String
     let label: String
+    /// Its drawing's name (`SubjectIcons`, §1046); nil from an older server.
+    let icon: String?
 }
 
 struct CategoryNode: Decodable, Identifiable, Hashable {
     let id: String
     let label: String
     let facet: String?
+    /// Its drawing's name, on a followed one only (§1046).
+    let icon: String?
+}
+
+/// One of dailyFAM's category tiles.
+struct HomeCategory: Identifiable, Hashable {
+    let id: String
+    let label: String
+    let icon: String
+    let facet: String
+    let followed: Bool
 }
 
 /// `GET /api/explore/ranked` (§999): the ten most heard this week, each
