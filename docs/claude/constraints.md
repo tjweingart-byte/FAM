@@ -2419,6 +2419,10 @@ friend's first name and sends `/i/<token>`.
 - **The envelope opens in front of somebody** (§1018): the page holds it at its
   first moment until the browser has shown a frame. A Safari still starting up
   showed a blank page while it played.
+- **Its three measures are read before and after the envelope opened**
+  (§1019, `InviteVisits.measures`, `/admin/waitlist`): a visit joins only when
+  its claim made an account, a percentage always shows its count, and what FAM
+  cannot see is said on the page.
 - **Nothing untrue on the picture**: no badges, countdowns or "expires".
 - **The seal carries the wordmark as it is** (copper, never recoloured) on
   dark wine wax, 72 units of a 280 envelope: the wax changes, not the logo.

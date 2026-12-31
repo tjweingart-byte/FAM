@@ -142,6 +142,15 @@ class InviteVisits:
                          " ON invite_visits(user_id)")
         #: The invites made for one person, by name (§1008).
         self.named = NamedInvites(accounts)
+        # When this deployment's page began opening its envelope (§1019),
+        # written once: the measures compare the visits before it and after.
+        # In `FirstRun`'s table of such dates, whichever is made first.
+        with self._conn() as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS first_run_meta ("
+                         " name TEXT PRIMARY KEY, value REAL NOT NULL)")
+            conn.execute("INSERT INTO first_run_meta (name, value)"
+                         " VALUES ('opening_since', ?) ON CONFLICT(name) DO NOTHING",
+                         (time.time(),))
 
     def _conn(self):
         return self.accounts._conn()
@@ -269,6 +278,102 @@ class InviteVisits:
                 f"SUM(CASE WHEN {step}_at > 0 THEN 1 ELSE 0 END)" for step in PAGE_STEPS)
             + " FROM invite_visits").fetchone()
         return {step: int(row[i] or 0) for i, step in enumerate(PAGE_STEPS)}
+
+
+    def measures(self, leave_out=(), now: float = 0.0) -> dict:
+        """The sealed invitation's three measures (its plan, section 2;
+        §1019), leaving out the invites these accounts sent (the demos).
+
+        * `pages`: of the visits to an invite page, how many moved on and how
+          many joined - on the page as it was, with the card standing still,
+          and with the envelope opening, a member's own link and an invite by
+          name apart. A visit joins when its claim made an account; signing
+          in to an old one does not. Somebody who joined in the app by an
+          invite's code is counted on that invite's last visit before it; a
+          plain link's visitor who does that leaves nothing to count.
+        * `weeks`: invites by name sent, and by how many people, in each of
+          the last four weeks, newest first. Sent is what the phone reported.
+        * `again`: the senders whose first friend joined, since invites by
+          name began, more than a week ago, and how many of them sent
+          another within the week. `waiting` are still inside theirs.
+        * `browsers`: since the envelope opened, how each phone's browser
+          moved on - by itself, or by a tap on the plain button.
+        """
+        now, week, conn = now or time.time(), 7 * 86400, self._conn()
+        leave_out = set(leave_out)
+        since = float(conn.execute("SELECT value FROM first_run_meta"
+                                   " WHERE name = 'opening_since'").fetchone()[0])
+        keys = ("token", "inviter", "device", "browser", "opened", "forwarded",
+                "fallback", "finished", "claimed", "made")
+        visits = [dict(zip(keys, r)) for r in conn.execute(
+            "SELECT v.token, v.inviter, v.device, v.browser, v.opened_at, v.forwarded_at,"
+            " v.fallback_at, v.finished_at, v.claimed_at, COALESCE(a.created, 0)"
+            " FROM invite_visits v LEFT JOIN accounts a ON a.user_id = v.user_id"
+            " ORDER BY v.opened_at").fetchall()]
+        keys = ("token", "inviter", "created", "shared", "joined")
+        named = [dict(zip(keys, r)) for r in conn.execute(
+            "SELECT token, inviter, created_at, shared_at, joined_at"
+            " FROM named_invites").fetchall()]
+        card = min([v["opened"] for v in visits
+                    if v["forwarded"] or v["fallback"] or v["finished"]]
+                   + [i["created"] for i in named] + [since])
+        visits = [v for v in visits if v["inviter"] not in leave_out]
+        named = [i for i in named if i["inviter"] not in leave_out]
+
+        by_token: dict = {}
+        for v in visits:
+            # An account from before the visit was signed in to, not made.
+            # One since deleted has no date, and did join.
+            v["joined"] = v["claimed"] > 0 and not 0 < v["made"] < v["opened"]
+            if v["token"]:
+                by_token.setdefault(v["token"], []).append(v)
+        for i in named:
+            mine = by_token.get(i["token"], [])
+            if i["joined"] and mine and not any(v["joined"] for v in mine):
+                ([v for v in mine if v["opened"] <= i["joined"]] or mine)[-1]["joined"] = True
+
+        def tally(rows: list) -> dict:
+            return {"opened": len(rows),
+                    "moved": sum(1 for v in rows if v["forwarded"] or v["fallback"]),
+                    "itself": sum(1 for v in rows if v["forwarded"]),
+                    "joined": sum(1 for v in rows if v["joined"])}
+
+        pages = []
+        for page, start, end in (("before", 0.0, card), ("card", card, since),
+                                 ("opening", since, float("inf"))):
+            for by_name in (False, True):
+                rows = [v for v in visits if start <= v["opened"] < end
+                        and bool(v["token"]) == by_name]
+                if rows:
+                    pages.append({"page": page, "by_name": by_name, **tally(rows)})
+        phones: dict = {}
+        for v in visits:
+            if v["opened"] >= since and v["device"] in ("iphone", "ipad", "android"):
+                phones.setdefault((v["device"], v["browser"]), []).append(v)
+
+        weeks = []
+        for back in range(4):
+            sent = [i["inviter"] for i in named
+                    if now - (back + 1) * week < i["shared"] <= now - back * week]
+            weeks.append({"from": now - (back + 1) * week, "sent": len(sent),
+                          # A sender since deleted has no name: one person.
+                          "senders": len(set(sent))})
+        first: dict = {}
+        for who, at in ([(v["inviter"], v["claimed"]) for v in visits if v["joined"] and v["claimed"]]
+                        + [(i["inviter"], i["joined"]) for i in named if i["joined"]]):
+            if who:
+                first[who] = min(at, first.get(who, at))
+        first = {who: at for who, at in first.items() if at >= card}
+        due = {who: at for who, at in first.items() if at + week <= now}
+        return {"card_since": card, "opening_since": since, "read_on": since + 2 * week,
+                "pages": pages, "weeks": weeks,
+                "again": {"of": len(due), "waiting": len(first) - len(due),
+                          "sent": sum(1 for who, at in due.items() if any(
+                              i["inviter"] == who and at < i["shared"] <= at + week
+                              for i in named))},
+                "browsers": sorted(({"device": d, "browser": b, **tally(rows)}
+                                    for (d, b), rows in phones.items()),
+                                   key=lambda r: -r["opened"])}
 
 
 def furthest(row: dict) -> str:

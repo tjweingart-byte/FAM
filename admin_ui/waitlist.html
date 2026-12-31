@@ -102,6 +102,22 @@
       <p class="sub" id="shown" style="margin-top:10px"></p>
     </div>
 
+    <!-- The sealed invitation's three measures (sealed-invitation-plan.md,
+         section 2; §1019). -->
+    <div class="card" id="invitation">
+      <h2 style="font-size:17px;margin:0 0 4px">Invitations</h2>
+      <p class="sub" id="invLine" style="margin-bottom:12px"></p>
+      <div class="stats" id="invStats"></div>
+      <div class="table-wrap" style="margin-top:14px">
+        <table>
+          <thead><tr><th>Page visits</th><th>Opened</th><th>Moved on</th><th>By itself</th><th>Joined</th></tr></thead>
+          <tbody id="invRows"></tbody>
+        </table>
+      </div>
+      <p class="sub" style="margin:10px 0 0">A visit is one opening of the page, so somebody who comes back counts twice.
+        Sent invitations are the ones made by name; FAM can't see a member's own link being shared, or somebody who opened one and joined in the app.</p>
+    </div>
+
     <!-- The invite funnel (beta-invite-onboarding-spec.md, phase 3): how far
          each let-in account and each unclaimed invite visit got, the
          headline measure, and its baseline from before the stamps began. -->
@@ -307,9 +323,33 @@
   function pct(v) { return v == null ? "—" : v + "%"; }
   function hours(v) { return v == null ? "—" : (v < 48 ? v + " h" : (Math.round(v / 2.4) / 10) + " days"); }
   function loadFunnel() {
-    return api("/api/admin/waitlist/funnel").then(function (d) { FUNNEL = d; drawFunnel(); drawReleases(); })
+    return api("/api/admin/waitlist/funnel").then(function (d) { FUNNEL = d; drawInvitation(); drawFunnel(); drawReleases(); })
       .catch(function (e) { $("funnelLine").className = "sub err";
                             $("funnelLine").textContent = "Could not load the funnel: " + e.message; });
+  }
+  var PAGES = { before: "The page before the card", card: "The card, standing still", opening: "The envelope opening" };
+  function of(part, whole) { return whole ? n(part) + " (" + Math.round(100 * part / whole) + "%)" : "—"; }
+  function drawInvitation() {
+    var m = FUNNEL.invitation, w = m.weeks, g = m.again;
+    $("invLine").textContent = "The envelope has opened since " + day(m.opening_since) + ". Compare it with the pages before it from "
+      + day(m.read_on) + ", after two weeks of use.";
+    $("invStats").innerHTML = w.map(function (x, i) {
+      return [i ? "Sent in the week from " + day(x.from) : "Sent in the last 7 days",
+              x.senders ? n(x.sent) + " by " + n(x.senders) + ", " + (Math.round(10 * x.sent / x.senders) / 10) + " each" : "None"];
+    }).concat([["Sent another within a week of their first friend joining"
+                + (g.waiting ? "; " + n(g.waiting) + " still in that week" : ""),
+                g.of ? of(g.sent, g.of) + " of " + n(g.of) : "—"]]).map(function (x) {
+      return '<div class="stat"><div class="n" style="font-size:20px">' + esc(x[1]) + '</div><div class="l">' + esc(x[0]) + '</div></div>';
+    }).join("");
+    var line = function (label, r, unknown) {
+      return "<tr><td>" + esc(label) + "</td><td>" + n(r.opened) + "</td><td>" + (unknown ? "—" : of(r.moved, r.opened))
+        + "</td><td>" + (unknown ? "—" : of(r.itself, r.opened)) + "</td><td>" + of(r.joined, r.opened) + "</td></tr>";
+    };
+    $("invRows").innerHTML = m.pages.map(function (r) {
+      return line(PAGES[r.page] + (r.by_name ? ", by name" : ", a member's own link"), r, r.page === "before");
+    }).concat(m.browsers.map(function (r) {
+      return line("Since it opens: " + r.device + ", " + r.browser, r);
+    })).join("") || '<tr><td colspan="5">No invite page has been opened yet.</td></tr>';
   }
   function drawFunnel() {
     var f = FUNNEL, h = f.headline, b = f.baseline, iv = f.invites, rm = f.reminders;

@@ -24410,6 +24410,8 @@ def _admin_funnel() -> dict:
         # and what became of the invites made by name.
         "invite_page": INVITES.page_counts(),
         "named_invites": INVITES.named.counts(),
+        # The plan's three measures, before the envelope opened and since (§1019).
+        "invitation": INVITES.measures(leave_out=demos),
         "headline": {
             "let_in": len(tracked),
             "app_opened": sum(1 for a in tracked if a["opened_at"]),
