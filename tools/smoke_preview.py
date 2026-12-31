@@ -4991,6 +4991,8 @@ def main() -> int:
             ensure_account()
             page.evaluate("stopSpeech(); clearGenOverlay(); openMyFamTab()")
             page.wait_for_timeout(300)
+            # With no key the status says the sample script is playing instead.
+            page.evaluate("window.__smokeNote = genStatusNote; genStatusNote = ''")
             for league in ("NFL", "CFB", "NCAAB", "NCAAW", "NBA", "WNBA", "MLB", "NHL", "Premier League"):
                 page.evaluate("""league => {
                     var pic = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/%3E";
@@ -5013,7 +5015,7 @@ def main() -> int:
                 left = page.evaluate("""() => [document.querySelector(".screen.active").id,
                     document.getElementById("famLoading").classList.contains("active"), currentPlayingTopicKey]""")
                 assert left == ["screen-matchup", False, None], (league, left)
-            page.evaluate("delete myFamTopics.smokegame; openMyFamTab()")
+            page.evaluate("genStatusNote = window.__smokeNote; delete myFamTopics.smokegame; openMyFamTab()")
 
         def one_tap_is_one_request():
             """One episode, one /api/audio - however many times it is tapped.
