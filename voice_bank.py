@@ -426,6 +426,13 @@ class VoiceBank:
                        voice   TEXT NOT NULL,
                        updated REAL NOT NULL
                    )""")
+            # The hosted voice an admin asked to be read to by (§1009).
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS hosted_choices (
+                       user_id TEXT PRIMARY KEY,
+                       voice   TEXT NOT NULL,
+                       updated REAL NOT NULL
+                   )""")
             # How the voice says hard names (§165, `pronunciation.py`). Here
             # rather than in a store of its own because it is a fact about the
             # voice, and every worker already opens this database.
@@ -623,7 +630,23 @@ class VoiceBank:
             "INSERT OR REPLACE INTO choices (user_id, voice, updated)"
             " VALUES (?, ?, ?)", (user_id, slug_of(voice)[:40], time.time()))
 
+    def hosted_choice(self, user_id: str) -> str:
+        """The hosted voice this admin asked for (§1009), or "". Whether they
+        may still have it is asked at every play, never here."""
+        row = self._conn().execute(
+            "SELECT voice FROM hosted_choices WHERE user_id = ?", (user_id,)).fetchone()
+        return row[0] if row else ""
+
+    def choose_hosted(self, user_id: str, voice: str) -> None:
+        if user_id and voice:
+            self._conn().execute(
+                "INSERT OR REPLACE INTO hosted_choices (user_id, voice, updated)"
+                " VALUES (?, ?, ?)", (user_id, voice[:40], time.time()))
+        else:
+            self._conn().execute("DELETE FROM hosted_choices WHERE user_id = ?", (user_id,))
+
     def forget(self, user_id: str) -> int:
+        self.choose_hosted(user_id, "")
         cur = self._conn().execute("DELETE FROM choices WHERE user_id = ?",
                                    (user_id,))
         return cur.rowcount or 0

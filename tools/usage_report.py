@@ -94,7 +94,8 @@ def render(report: dict, price: float = 0.0, flagged: list | None = None) -> str
     b = report["breakdown"]
     peak = max(b.values()) if b else 0
     for label, key in (("Claude", "claude_usd"), ("Web search", "web_search_usd"),
-                       ("GPU (marginal)", "gpu_marginal_usd")):
+                       ("GPU (marginal)", "gpu_marginal_usd"),
+                       ("Hosted voice", "hosted_voice_usd")):
         share = b[key] / totals["cost_usd"] * 100 if totals["cost_usd"] else 0
         say(f"    {label:<18} {money(b[key]):>12}  {share:5.1f}%  {bar(b[key], peak)}")
     if report["unpriced_episodes"]:

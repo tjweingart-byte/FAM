@@ -128,7 +128,17 @@ def test_both_speaking_paths_respell_before_the_voice():
     invisible to every test that does not listen."""
     for name in ("_speak_chunk", "_speak_one"):
         source = inspect.getsource(getattr(pipeline_mod.PodcastPipeline, name))
-        assert "speakable(respell(" in source, f"{name} does not respell names"
+        assert "speakable(self._respelled(" in source, f"{name} does not respell names"
+
+
+def test_only_a_voice_that_asks_not_to_be_is_left_out_of_respelling(monkeypatch):
+    """§1009: every engine is respelled for unless it says otherwise."""
+    monkeypatch.setattr(pipeline_mod, "respell", lambda text: "respelled")
+    pipe = pipeline_mod.PodcastPipeline.__new__(pipeline_mod.PodcastPipeline)
+    pipe.engine = object()
+    assert pipe._respelled("Goethe") == "respelled"
+    pipe.engine = type("Own", (), {"respells": False})()
+    assert pipe._respelled("Goethe") == "Goethe"
 
 
 # --------------------------------------------------------------------------
