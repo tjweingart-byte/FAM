@@ -54,7 +54,7 @@ def mistral(monkeypatch, tmp_path):
                         lambda **k: real(transport=httpx.MockTransport(stand.answer), **k))
     monkeypatch.setenv("MISTRAL_API_KEY", "test-key")
     monkeypatch.setattr(mistral_voice, "AGAIN_SECONDS", (0.0, 0.0))
-    switch(monkeypatch, mistral_listeners=True)
+    switch(monkeypatch, mistral_listeners=True, mistral_voices="sky,howard")
     provider_usage.reset(provider_usage.UsageStore(str(tmp_path / "usage.db")))
     mistral_voice.reset()
     yield stand
@@ -146,7 +146,20 @@ def test_on_it_is_the_one_voice_and_its_cast_is_the_bank(mistral, monkeypatch):
     # A voice an installed app saved before the change is only an old choice.
     assert not voice_bank.known("remote:arthur-english")
     switch(monkeypatch, mistral_voices=" , ")
-    assert mistral_voice.cast() == ["sky", "howard"]
+    assert mistral_voice.cast() == list(mistral_voice.LISTENERS_HEAR)
+
+
+def test_unset_the_app_offers_the_owners_ten(mistral, monkeypatch):
+    """The owner named them, 31 December 2026 (§1011), in this order."""
+    monkeypatch.delenv("MISTRAL_VOICES", raising=False)
+    switch(monkeypatch, mistral_voices=type(mistral_voice.settings)().mistral_voices)
+    listed = TestClient(appmod.app).get("/api/voices").json()
+    assert [v["label"] for v in listed["voices"]] == [
+        "Howard (British)", "Harriet (British)", "Oliver, Curious (British)",
+        "Oliver, Confident (British)", "Mary (British)", "David (British)",
+        "Jane, Confident (British)", "Margaret (American)", "James (American)",
+        "Paul, Confident (American)"]
+    assert listed["selected"] == listed["default"] == "mistral:howard"
 
 
 def test_staging_cannot_switch_it_on():
@@ -387,5 +400,4 @@ def test_the_worker_says_which_voice_it_speaks_with(monkeypatch, tmp_path):
 
 def test_every_voice_named_is_one_of_mistrals_shape():
     for slug, voice in mistral_voice.VOICES.items():
-        assert slug == voice["name"].lower() and voice["id"] and voice["about"]
-    assert set(mistral_voice.FIRST_VOICES) <= set(mistral_voice.VOICES)
+        assert slug == voice["name"].lower().replace(", ", "-") and voice["id"] and voice["about"]

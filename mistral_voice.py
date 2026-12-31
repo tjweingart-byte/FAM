@@ -55,7 +55,8 @@ MODEL = "voxtral-mini-tts-3-1"
 #: Billed on the characters sent (docs.mistral.ai, the model's page, 2026-12-31).
 DOLLARS_PER_MILLION_CHARACTERS = 13.0
 #: Mistral's own voices for English, as it listed them on 2026-12-31. It may
-#: retire one with 30 days' notice. Which of them listeners get is `MISTRAL_VOICES`.
+#: retire one with 30 days' notice. Three of them have moods, which are voices of
+#: their own to Mistral. An admin can try any; listeners get `LISTENERS_HEAR`.
 VOICES = {
     "sky": {"id": "voice_1786", "name": "Sky", "about": "British woman"},
     "howard": {"id": "voice_3147", "name": "Howard", "about": "British man"},
@@ -71,9 +72,18 @@ VOICES = {
     "james": {"id": "voice_3150", "name": "James", "about": "American man"},
     "rob": {"id": "voice_485", "name": "Rob", "about": "American man"},
     "paul": {"id": "en_paul_neutral", "name": "Paul", "about": "American man"},
+    "oliver-curious": {"id": "gb_oliver_curious", "name": "Oliver, Curious", "about": "British man"},
+    "oliver-confident": {"id": "gb_oliver_confident", "name": "Oliver, Confident",
+                         "about": "British man"},
+    "jane-confident": {"id": "gb_jane_confident", "name": "Jane, Confident",
+                       "about": "British woman"},
+    "paul-confident": {"id": "en_paul_confident", "name": "Paul, Confident",
+                       "about": "American man"},
 }
-#: The two the bake-off read with most (§987, §997), when nothing usable is named.
-FIRST_VOICES = ("sky", "howard")
+#: The owner's ten, in the order they gave them (§1011). The first is the house
+#: voice: the one that reads when nobody picked. `MISTRAL_VOICES` replaces the list.
+LISTENERS_HEAR = ("howard", "harriet", "oliver-curious", "oliver-confident", "mary", "david",
+                  "jane-confident", "margaret", "james", "paul-confident")
 #: What Mistral makes: one rate, which is FAM's own. Nothing is resampled.
 RATE = 24000
 #: 800 characters took it eight seconds, and FAM sends at most about 400.
@@ -127,10 +137,10 @@ def for_listeners() -> bool:
 
 
 def cast() -> list:
-    """The slugs listeners are read to in, the house voice first: those of
-    `MISTRAL_VOICES` that exist, less any Mistral has just said it has retired."""
+    """The slugs listeners are read to in, the house voice first: the owner's
+    list, or `MISTRAL_VOICES`, less any Mistral has just said it has retired."""
     named = [w.strip().lower() for w in (settings.mistral_voices or "").split(",")]
-    chosen = list(dict.fromkeys(w for w in named if w in VOICES)) or list(FIRST_VOICES)
+    chosen = list(dict.fromkeys(w for w in named if w in VOICES)) or list(LISTENERS_HEAR)
     now = time.time()
     held = [w for w in chosen if now - _GONE.get(w, 0.0) >= GONE_SECONDS]
     return held or chosen
@@ -418,7 +428,9 @@ class ListenerVoice(TTSEngine):
     def voices(cls) -> list:
         from tts import Voice
 
-        return [Voice(id=f"mistral:{slug}", label=VOICES[slug]["name"], engine=cls.name,
+        return [Voice(id=f"mistral:{slug}", engine=cls.name,
+                      # "Sky (British)", as FAM's own are "Arthur (English)".
+                      label=f"{VOICES[slug]['name']} ({VOICES[slug]['about'].split()[0]})",
                       detail=VOICES[slug]["about"]) for slug in cast()]
 
     @classmethod
