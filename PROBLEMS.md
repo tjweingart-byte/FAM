@@ -60146,7 +60146,7 @@ whether Safari lets the share sheet open after the link is made (if it refuses, 
 "Share" button is offered). In live mode the inviter is not yet carried through an
 install; that is phase 4. The iPhone app still shares the old link until phase 3.
 
-## 1009. A lede that promises, a close that pays it off: built, off, compared twice (2026-12-30)
+## 1010. A lede that promises, a close that pays it off: built, off, compared twice (2026-12-30)
 
 The owner's episode structure plan (`docs/EPISODE_STRUCTURE_PLAN.md`); what its
 discovery phase found is `docs/EPISODE_STRUCTURE_FINDINGS.md`. About half of
@@ -60217,7 +60217,7 @@ not to repeat did not stop it: the Fed's says "raised" three times over, and
 eggs says its first sentence again where today's four words are better ("The hens
 are back."). Nine of ten was a good draw: over both rounds 14 of 20 keep every
 rule and 13 of 20 land. All three searches broke a rule this time; a tap has no
-rewrite. Five more rewrites ended on `max_tokens`, 11 of 27 over both (§1010).
+rewrite. Five more rewrites ended on `max_tokens`, 11 of 27 over both (§1011).
 
 **Not done:** the headline-echo check (the title is written after the script),
 labelled beats, closing types on the quality row, the editor's pass.
@@ -60225,11 +60225,11 @@ labelled beats, closing types on the quality row, the editor's pass.
 **Not verified:** nothing was heard. No sentence was checked against its sources
 beyond the writer's own guards. Ten questions, once.
 
-Tests: `tests/test_frame_rules_1009.py`.
+Tests: `tests/test_frame_rules_1010.py`.
 
-## 1010. A rewrite that sends back only what it changes: on, measured twice (2026-12-31)
+## 1011. A rewrite that sends back only what it changes: on, measured twice (2026-12-31)
 
-§1009 found rewrites paid for and thrown away: 11 of 27 over its two runs ended on
+§1010 found rewrites paid for and thrown away: 11 of 27 over its two runs ended on
 `max_tokens`, nearly all before a word was written. A third of a cent each; the
 loss is that the faulty script is the one that is voiced. The owner: "Brainstorm
 solutions for this", then "Test the rewrite fixes" and "build 1 and 2 together".
@@ -60320,4 +60320,4 @@ how many fail.
 **Not verified:** nothing was heard. The last change of wording has not been run.
 Fourteen drafts, one evening, one reader who also wrote the code.
 
-Tests: `tests/test_script_edits_1010.py`.
+Tests: `tests/test_script_edits_1011.py`.

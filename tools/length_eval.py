@@ -248,7 +248,7 @@ def _sections_kept():
 
 async def ear_one(gen, kind: str, question: str) -> dict:
     """One episode written twice from one retrieval (§980): `now`, without
-    the writing for the ear, and `ear`, with it. Neither has §1009's frame."""
+    the writing for the ear, and `ear`, with it. Neither has §1010's frame."""
     import ear_rules
     import frame_rules
 
@@ -259,7 +259,7 @@ async def ear_one(gen, kind: str, question: str) -> dict:
 
 
 async def frame_one(gen, kind: str, question: str) -> dict:
-    """The same for how it opens and lands (§1009): `now`, as production
+    """The same for how it opens and lands (§1010): `now`, as production
     writes it, and `frame`, with `STORY_FRAME` on."""
     import ear_rules
     import frame_rules
@@ -270,7 +270,7 @@ async def frame_one(gen, kind: str, question: str) -> dict:
             ("frame", lambda: frame_rules.using(True))))
 
 
-#: The rewrites arm (§1010): what the one rewrite may spend, each way.
+#: The rewrites arm (§1011): what the one rewrite may spend, each way.
 REWRITE_WAYS = (("today", "As now"), ("edits", "Only the changed sentences"),
                 ("low", "Less thinking"), ("wide", "Double the room"))
 REWRITE_REPEATS = 2
@@ -278,7 +278,7 @@ REWRITE_REPEATS = 2
 
 async def rewrites_one(gen, kind: str, question: str, ways=REWRITE_WAYS,
                        repeats: int = REWRITE_REPEATS) -> dict:
-    """One draft, then its one rewrite made each way, `repeats` times (§1010). A draft that broke nothing is reported and not rewritten."""
+    """One draft, then its one rewrite made each way, `repeats` times (§1011). A draft that broke nothing is reported and not rewritten."""
     import copy
 
     import ear_rules
@@ -361,7 +361,7 @@ def rewrites_report(rows: list) -> list:
     """Each way of rewriting beside the others, then what each one changed."""
     done = [r for r in rows if r.get("ways")]
     ways = [(w, t) for w, t in REWRITE_WAYS if any(w in r["ways"] for r in done)]
-    out = ["## The one rewrite, four ways (§1010)", ""]
+    out = ["## The one rewrite, four ways (§1011)", ""]
     for r in rows:
         if "error" in r:
             out.append(f"Failed: {r['question']}: {r['error']}")
@@ -541,12 +541,12 @@ def ear_report(rows: list) -> list:
 
 
 def frame_report(rows: list) -> list:
-    """The frame arm (§1009): what the code can count, then each pair to
+    """The frame arm (§1010): what the code can count, then each pair to
     read. The counts find faults of form; which ending lands is read."""
     import frame_rules
 
     done = [r for r in rows if "frame" in r]
-    out = ["## How an episode opens and lands (§1009)", ""]
+    out = ["## How an episode opens and lands (§1010)", ""]
     if not done:
         return out + [f"Failed: {r['question']}: {r.get('error')}" for r in rows] + [""]
     n = len(done)
@@ -902,8 +902,8 @@ async def main() -> int:
                              "at 1, 1.5 and 3 minutes), names (the hard names), "
                              "or several, comma-separated, or all (§948); or ear, "
                              "ten episodes as now and for the ear (§980); or frame, "
-                             "the same ten as now and with STORY_FRAME (§1009); or "
-                             "rewrites, the one rewrite made four ways (§1010)")
+                             "the same ten as now and with STORY_FRAME (§1010); or "
+                             "rewrites, the one rewrite made four ways (§1011)")
     parser.add_argument("--ways", default="",
                         help="which rewrites the rewrites arm makes: today, edits, "
                              "low, wide, comma-separated (all)")

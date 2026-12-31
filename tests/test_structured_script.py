@@ -265,8 +265,8 @@ def test_a_script_that_broke_a_limit_is_revised_once():
     gen, asked = _generator(json.dumps(_doc()))
     import script_edits
 
-    # The whole script again: `REWRITE_EDITS=0` since §1010, whose own way is
-    # `tests/test_script_edits_1010.py`.
+    # The whole script again: `REWRITE_EDITS=0` since §1011, whose own way is
+    # `tests/test_script_edits_1011.py`.
     with script_edits.using(False):
         out = asyncio.run(gen.settle_length(_structured_plan(), notes, sentences))
     assert len(asked) == 1

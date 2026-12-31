@@ -770,7 +770,7 @@ mechanics carry it:
   hands the listener their coat.
 
 <!-- rule:endings-do-not-tease -->
-> **Current (PROBLEMS.md §1009):** `STORY_FRAME` (off) gives every writer but the top
+> **Current (PROBLEMS.md §1010):** `STORY_FRAME` (off) gives every writer but the top
 > five one close of two sentences that pays off the lede: a callback is wanted, a
 > recap still is not. "What to watch" only as a dated thing the material states. No
 > open question at the end, on any surface: this rule is unchanged.
@@ -1155,13 +1155,13 @@ not state the conclusion.
 > every writer and every format.
 
 <!-- rule:one-contract -->
-> **Current (PROBLEMS.md §1010):** the one revision ahead of the tap sends back
+> **Current (PROBLEMS.md §1011):** the one revision ahead of the tap sends back
 > only the sentences it changes, by number (`REWRITE_EDITS`, on since 2026-12-31;
 > the owner: "Turn it on"), and code puts them in (`script_edits.py`). An edit
 > the script is no better for is left out, and so is one that drops a figure and
 > keeps what it counted, takes the score out of the lede or is half a sentence.
 > `0` asks for the whole script again, which is not shown the live state.
-> **Current (PROBLEMS.md §1009):** with `STORY_FRAME` on (**off** until the owner has
+> **Current (PROBLEMS.md §1010):** with `STORY_FRAME` on (**off** until the owner has
 > compared the two) the contract also counts how an episode opens and lands -
 > `frame_rules.CODES` - and a close is held against one earlier sentence at a time,
 > because a callback is made of the story's own words and a recap says one again.
@@ -1237,7 +1237,7 @@ good one, and those have fixes in different files. Read the EI block first.
 twenty-prompt milestone.
 
 <!-- rule:examples-lever -->
-> **Current (PROBLEMS.md §1009):** with `STORY_FRAME` on (off by default) the writer is
+> **Current (PROBLEMS.md §1010):** with `STORY_FRAME` on (off by default) the writer is
 > shown `examples/frame/`, the ear examples with new openings and closes.
 > **Current (PROBLEMS.md §980):** with `WRITE_FOR_EAR` on, the writer is shown
 > `examples/ear/` instead: the same facts in the voice's rhythm. Off, nothing

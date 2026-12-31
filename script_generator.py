@@ -78,7 +78,7 @@ def load_ear_examples(folder: str = "ear") -> list[tuple[str, str, int]]:
 
 EAR_EXAMPLES = load_ear_examples()
 #: The same again with a lede that promises and a close that pays it off
-#: (§1009): shown in their place when `STORY_FRAME` is on.
+#: (§1010): shown in their place when `STORY_FRAME` is on.
 FRAME_EXAMPLES = load_ear_examples("frame")
 
 
@@ -1109,7 +1109,7 @@ def _rules_for_the_ear() -> str:
 
 
 def _frame_in_the_rules() -> tuple:
-    """How an episode opens and lands (§1009), each under the heading of the
+    """How an episode opens and lands (§1010), each under the heading of the
     house rules it belongs to. Nothing while `STORY_FRAME` is off."""
     import frame_rules
 
@@ -2466,7 +2466,7 @@ def the_close(kind: str = "search") -> str:
     the same to every writer: the search and Go Deeper prompt, the browse
     writer, the top five, the tandem's second call and the continuation. Its
     sentence count is `episode_length.structure(kind).close`'s; with
-    `STORY_FRAME` on it is `frame_rules`' two that pay off the lede (§1009),
+    `STORY_FRAME` on it is `frame_rules`' two that pay off the lede (§1010),
     for every kind but the top five."""
     import frame_rules
 
@@ -2614,7 +2614,7 @@ closing lines. Plain text in every string: no markdown, and \\" for a quote mark
   paragraph. No recap, no summary, no prediction, no question, and no fact or
   figure already said: a close that repeats the lede is a recap."""
     if frame_rules.on():
-        # A promise and its payoff (§1009): the line above is what taught the
+        # A promise and its payoff (§1010): the line above is what taught the
         # writer to stop on a side fact.
         asked_words = frame_rules.LEDE_WORDS
         what = frame_rules.lede_field()
@@ -5709,7 +5709,7 @@ class ScriptGenerator:
         import script_edits
 
         try:
-            # §1010: only the sentences at fault, or the whole script again.
+            # §1011: only the sentences at fault, or the whole script again.
             edits = script_edits.on() and stream.mode != "prose"
             ask = (script_edits.ask(stream) if edits
                    else structured_script.revise_instruction(stream))
@@ -5720,7 +5720,7 @@ class ScriptGenerator:
                 beside = ""
                 if edits:
                     # The live state, which the whole-script rewrite is not
-                    # shown: it told a game in progress as a preview (§1010).
+                    # shown: it told a game in progress as a preview (§1011).
                     from agents import supervisor_facts
 
                     beside = supervisor_facts.beside(
@@ -5903,7 +5903,7 @@ class ScriptGenerator:
         `beside` is what the writer had next to the packets, for a rewrite
         asked about facts (§990); `room` what it may spend; `kept_as` where
         its record goes on `notes.length`. With `edits` the answer is only the
-        sentences it changes, put in by code (§1010, `script_edits`)."""
+        sentences it changes, put in by code (§1011, `script_edits`)."""
         import json
 
         import script_edits
