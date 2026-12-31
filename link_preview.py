@@ -743,7 +743,7 @@ def story(picture: Optional[bytes], title: str, minutes: float,
         return None
 
 
-# --- The sealed invitation (§1007, sealed-invitation-plan.md) -----------------
+# --- The sealed invitation (§1008, sealed-invitation-plan.md) -----------------
 #
 # An invite's picture: the envelope front on, "for TJ" in handwriting, the wax
 # seal with the FAM wordmark, and a drawn "Open". Measured in the plan's own

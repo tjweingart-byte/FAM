@@ -1,4 +1,4 @@
-"""The sealed invitation, phase 1 (PROBLEMS.md §1007, sealed-invitation-plan.md).
+"""The sealed invitation, phase 1 (PROBLEMS.md §1008, sealed-invitation-plan.md).
 
 An invite made for one person by first name: `/i/<token>`, a card with both
 names written by the server, the envelope drawn for a message preview, and a

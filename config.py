@@ -2428,7 +2428,7 @@ class Settings:
     # same rule `public_base_url` above keeps, for the same reason.
     app_store_url: str = field(
         default_factory=lambda: os.environ.get("APP_STORE_URL", "").strip())
-    # Where an invite sends an iPhone once FAM is open (§1007): the App Store
+    # Where an invite sends an iPhone once FAM is open (§1008): the App Store
     # page made for invites (a custom product page, whose first screenshot is
     # the opened envelope). Unset, an invite goes to `app_store_url`; with
     # neither, an invite forwards nobody and claims on its own page.

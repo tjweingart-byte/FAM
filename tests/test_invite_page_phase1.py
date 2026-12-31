@@ -140,7 +140,7 @@ def test_a_guest_gets_the_page_and_its_endpoints_past_the_gate(world):
     data = _data(r.text)
     assert data["code"] == code and data["waitlist"] is True
     assert data["inviter"]["name"] == "Sarah"
-    assert "<title>Sarah sent you an invitation</title>" in r.text  # §1007
+    assert "<title>Sarah sent you an invitation</title>" in r.text  # §1008
     assert data["device"]["device"] == "iphone" and data["qr"] == ""
     assert data["state"] == ""
     # The head is server-rendered for link previews.

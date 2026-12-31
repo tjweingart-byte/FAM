@@ -1484,7 +1484,7 @@ __WRITING_SIM__
     if (path === "/api/auth/password") return json({ ok: true });
     // The two doors (§735): the invite door's sample inviter.
     if (path === "/api/invite") return json({ code: "PREVIEW1", link: location.href.split("?")[0] + "?invite=PREVIEW1" });
-    // An invite by name (§1007): the link is this page's; the envelope and
+    // An invite by name (§1008): the link is this page's; the envelope and
     // the landing page are the server's own and are not in a preview.
     if (path === "/api/invite/named") return json({ token: "PREVIEW1", first_name: (body && body.first_name) || "TJ",
       link: location.href.split("?")[0] + "?invite=PREVIEW1" });

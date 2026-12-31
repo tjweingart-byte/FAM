@@ -1192,7 +1192,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- "Who's it for?" (§1007): a friend's first name, for an invite made for
+<!-- "Who's it for?" (§1008): a friend's first name, for an invite made for
      them. `invite()` opens it. -->
 <div class="req-pop hidden" id="whoPop" role="dialog" aria-modal="true" aria-labelledby="whoTitle"
      onclick="if(event.target===this) closeWho()">
@@ -2323,7 +2323,7 @@
         .catch(function(){});
     } else { window.copyLink(); }
   };
-  // An invite made for one person (§1007): the first name goes on a sealed
+  // An invite made for one person (§1008): the first name goes on a sealed
   // envelope, and the share sheet carries the link and nothing else.
   var NAMED = null;
   window.invite = function(){

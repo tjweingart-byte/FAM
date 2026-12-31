@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The sealed invitation's page, in a real browser (PROBLEMS.md §1007).
+"""The sealed invitation's page, in a real browser (PROBLEMS.md §1008).
 
-`tests/test_named_invites_1007.py` holds what the server writes. What only a
+`tests/test_named_invites_1008.py` holds what the server writes. What only a
 browser shows is the moving-on: that the button fills and hands over once,
 that coming back never sends anybody on again, that a page nobody is looking
 at stays put, and that nothing is cut off on a small phone. Two zero-spend

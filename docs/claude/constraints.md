@@ -2369,7 +2369,7 @@
   `/api/person`'s `interest_logos`).
 
 <!-- rule:sealed-invite -->
-**An invite made for one person** (PROBLEMS.md §1007; the plan and its
+**An invite made for one person** (PROBLEMS.md §1008; the plan and its
 decisions are `sealed-invitation-plan.md`, the owner 12.30). A member types a
 friend's first name and sends `/i/<token>`.
 

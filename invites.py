@@ -38,7 +38,7 @@ STEPS = ("opened", "claimed", "install_tapped")
 #: How long a visit id may be (the page sends it back).
 VISIT_LENGTH = 22
 
-#: What the sealed invitation's page adds to a visit (§1007): the card
+#: What the sealed invitation's page adds to a visit (§1008): the card
 #: finished arriving, the filling button moved the person on (to the App
 #: Store, or to the claim step on the same page while the waitlist runs),
 #: and the plain button was tapped instead. Beside `STEPS`, not in it: they
@@ -128,7 +128,7 @@ class InviteVisits:
                        install_tapped_at REAL NOT NULL DEFAULT 0
                    )"""
             )
-            # The named invite it opened, and the page's own steps (§1007).
+            # The named invite it opened, and the page's own steps (§1008).
             # Added after the table shipped, so a file is widened.
             for column in ("token TEXT NOT NULL DEFAULT ''",
                            *(f"{step}_at REAL NOT NULL DEFAULT 0" for step in PAGE_STEPS)):
@@ -140,7 +140,7 @@ class InviteVisits:
                          " ON invite_visits(code)")
             conn.execute("CREATE INDEX IF NOT EXISTS invite_visits_user"
                          " ON invite_visits(user_id)")
-        #: The invites made for one person, by name (§1007).
+        #: The invites made for one person, by name (§1008).
         self.named = NamedInvites(accounts)
 
     def _conn(self):
@@ -278,7 +278,7 @@ def furthest(row: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
-# The sealed invitation: an invite made for one person (§1007,
+# The sealed invitation: an invite made for one person (§1008,
 # sealed-invitation-plan.md)
 # ---------------------------------------------------------------------------
 

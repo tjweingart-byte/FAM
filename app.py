@@ -4244,7 +4244,7 @@ def _invite_claimed(visit: str, user_id: str) -> None:
 
 #: Where the invite page lives (beta-invite-onboarding-spec.md, phase 1).
 INVITE_PATH = "/invite"
-#: An invite made for one person (§1007): `/i/<token>`.
+#: An invite made for one person (§1008): `/i/<token>`.
 NAMED_INVITE_PATH = "/i"
 _INVITE_TEMPLATE: Optional[str] = None
 
@@ -4457,7 +4457,7 @@ def named_invite_picture(token: str, shape: str, request: Request) -> Response:
 async def invite_page(code: str, request: Request) -> HTMLResponse:
     """A member's own invite link (`_invite_link`), for whoever they send it
     to: the card without a friend's name, then Claim your spot
-    (beta-invite-onboarding-spec.md, phase 1; the card, §1007).
+    (beta-invite-onboarding-spec.md, phase 1; the card, §1008).
 
     Open to everybody - it is the first thing a person who has never heard
     of FAM sees - and served whatever the waitlist says: claiming here puts
@@ -4471,7 +4471,7 @@ async def invite_page(code: str, request: Request) -> HTMLResponse:
 
 @app.get(NAMED_INVITE_PATH + "/{token}", include_in_schema=False)
 async def named_invite_page(token: str, request: Request, shape: str = "") -> HTMLResponse:
-    """An invite made for one person (§1007): the same page with their name
+    """An invite made for one person (§1008): the same page with their name
     on the card. The address is the token and nothing else. A token that
     names nothing, or whose sender is gone, lands on the nameless page.
 
@@ -4507,7 +4507,7 @@ class NamedInviteRequest(BaseModel):
 
 @app.post("/api/invite/named")
 async def invite_named(req: NamedInviteRequest, request: Request) -> dict:
-    """Make an invite for one person (§1007): the link to send, and nothing
+    """Make an invite for one person (§1008): the link to send, and nothing
     in it but a token. Open to a waitlisted member, as their own link is.
     A name with nothing in it that can be shown is refused with a sentence;
     past the hourly limit it says so, and their own link still works."""
@@ -24092,7 +24092,7 @@ def _admin_funnel() -> dict:
     return {
         "since": since,
         "invites": INVITES.counts(),
-        # The sealed invitation (§1007): how people move through the page,
+        # The sealed invitation (§1008): how people move through the page,
         # and what became of the invites made by name.
         "invite_page": INVITES.page_counts(),
         "named_invites": INVITES.named.counts(),
