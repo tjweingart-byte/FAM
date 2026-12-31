@@ -74,7 +74,7 @@ final class HomeUITests: XCTestCase {
         shoot("friends")
         // The swipe from the edge does what « does.
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.11))
-        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.6)))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.11)))
         found(friends, within: 10)
         XCTAssertTrue(friends.isHittable, "the edge swipe did not go back to dailyFAM")
         // By its tab there is no «.
