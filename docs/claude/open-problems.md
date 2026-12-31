@@ -795,7 +795,11 @@ episode's `reading` - never silently in the shared script. **A follow is
 stored as its words and read as a `team_id`** (`team_follows.ids`), never kept
 twice; the scores row goes by the id. A follow that is only a shared nickname
 keeps working and is asked about once, in Settings' Topics you follow and
-nowhere else (§886: no follow popups).
+nowhere else (§886: no follow popups). **Episodes kept before all this are put
+through the same checks by hand** (§1033, `tools/team_backfill.py`, the owner
+12.31.26: "Start Phase 6"): a list first, done only when its SHA-256 is given.
+A look-alike's category moves; a script about a look-alike is retired, and
+still replays for whoever heard it, saved it or was sent it (rule:heard-is-kept).
 
 <!-- rule:taste-tree -->
 > **Current (PROBLEMS.md §1024, the owner 12.31.26, over "Cal QB Plans Transfer Portal Entry" wearing the Chicago Bears: "Yes, build Phase 0.5"):** **a nickname several teams share is never another name for one of them either, whoever loaded it.** §895 exempted the owner's reviewed tree, which held 66 ("bears" for `chicago bears`); that exemption is gone for aliases. They stay on disk, are not read (`CategoryStore.unread_aliases`), and setting one is refused with the reason. **A school's side is read before anything inside its name** (`college_conferences.school_spans`): "California Golden Bears" is neither the Chicago Bears nor the state - it is the school's own node, else `college sports`. The same two rules hold in the vocabulary, the clash table and the scoreboard's `teams_named`. In a sports question a nickname alone that a college shares is a tie (sports), unless its league is named or the mix's subject is that league. "Quarterback" decides nothing between the NFL and a college. The owner's reviewed *nodes* are still exempt.

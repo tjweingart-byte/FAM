@@ -61286,3 +61286,50 @@ written without a compiler. The web was driven in a browser: the Settings questi
 answered by a followed team, and one that shows the card.
 
 Tests: `tests/test_team_follows_1032.py`.
+
+## 1033. The episodes kept before the team checks (2026-12-31)
+
+Phase 6, the last of the team identity plan (§1023), the owner: "Start Phase 6". A new episode is
+held to its team since §1028-§1030. The ones already kept were never asked, and are what a
+listener replays and shares.
+
+`tools/team_backfill.py` reads every kept episode that names a team whose name others share:
+
+| What it finds | What it does |
+|---|---|
+| The script names a look-alike and never its own team, or uses words only the other level has | Takes it out of service (`cache.retire`); the next tap writes it again |
+| Filed under, or wearing, a look-alike | Moves it to its own team's category, else its league's or sport's (`category_tag.retag`: row, audio and archive together) |
+| Nothing wrong, teams never stored | Stores them, so every kept sports episode has its record |
+| Still wearing a look-alike after that, or an older version with the fault | Lists it for a person |
+
+**Two steps, as §428.** The first run prints the list, the counts the plan asked for and the exact
+command that does it, and changes nothing. The second does only the list whose SHA-256 it is given,
+skips any episode written or filed again since, and `--skip 3,7` leaves some out.
+
+```bash
+python tools/team_backfill.py
+```
+
+It runs on production, where the episodes are, and is free: no model, no search. 1,000 kept
+episodes take about two seconds here. A retired one costs an ordinary episode when next tapped.
+
+**How it decides whose it is**: the answer stored with it (§1028), else its question, else its
+title, then its articles' headlines, and last the script. An open name the script settles in full
+("The Chicago Bears won") takes that team: the listener hears Chicago, so Chicago is the picture.
+That is no evidence the script is right, so a question that rules that team out still retires it.
+The category is never evidence of the team, being what is checked.
+
+**Where it differs from the plan:** no picture is made again. Pictures belong to categories here
+(§1023), so moving the episode changes its picture, on a card already shared too.
+
+**What it leaves:** whoever heard, saved, was sent or was linked a retired episode still replays the
+old script (`rule:heard-is-kept`, `rule:sent-is-kept`). Titles are not reworded: history and shares
+hold copies. Private searches are not read. A tile keeps its own category until it ages out.
+
+**Not verified:** no production episodes here, so the real counts are unknown until it is run, and
+nobody has judged how often the list is wrong: read it before applying. A script that names its
+team only by the nickname and mentions a look-alike in full would be listed though it is right.
+Old packets keep their headlines and not their articles' words, so more names stay open than in a
+new episode, and "a guess the material never names" (§1030) is not checked.
+
+Tests: `tests/test_team_backfill_1033.py`, each against both stores.
