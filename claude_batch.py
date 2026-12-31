@@ -21,9 +21,14 @@ edition, and ten batches of one would wait ten times in a row.
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import hashlib
+import json
 import logging
 import time
 from typing import Awaitable, Callable, Optional, Union
+
+import metering
 
 log = logging.getLogger("claude_batch")
 
@@ -170,3 +175,266 @@ async def _call(alive: Alive) -> None:
             await outcome
     except Exception as exc:  # noqa: BLE001 - a heartbeat never stops a batch
         log.warning("claude batch: heartbeat failed (%s)", exc)
+
+
+# ------------------------------------------------------------------ the briefs (§1040)
+#: A batch goes out once no new request has come for this long, or this long
+#: after the first one waiting, whichever is sooner: an edition's briefs all
+#: start together, so the first is what usually sends it.
+LANE_SETTLE_SECONDS = 3.0
+LANE_GATHER_SECONDS = 30.0
+#: The longest anyone waits for the call that warms the cache (about seven
+#: seconds). Past it they go in a batch that may read its instructions cold.
+LANE_PRIME_SECONDS = 60.0
+
+
+class Lane:
+    """One edition's brief calls, gathered into batches at half price.
+
+    A brief is four calls in up to two rounds, made deep inside each
+    episode's preparation, so nothing can hand over a finished list as the
+    writers' batch does. Each episode takes a `Seat` and its calls ask that
+    (`Seat.ask`); the lane sends whatever has gathered.
+
+    * **The wait is capped once, for the whole edition**: `wait_seconds` from
+      the first call asked, cancelling included. Whatever is not answered by
+      then is asked live.
+    * **The first call of each kind goes live**, and the rest wait for it
+      (`LANE_PRIME_SECONDS` at most): it puts the instructions in Claude's
+      prompt cache. A batch that reads them cold pays for them at up to
+      twenty times the cached price, which is most of what half price saves.
+      A kind is the model, the instructions and the answer's shape, because
+      the cache is kept per shape.
+    * **A live call is made from the edition's own place** (`Seat`), so when
+      the batch or the service fails the episodes go back to being asked a
+      few at a time, and a short outage costs a few briefs, not all of them.
+
+    Never raises for the batch; `ask` raises only what the live call raises.
+    """
+
+    def __init__(self, client, *, wait_seconds: float, poll_seconds: float = 30.0,
+                 alive: Alive = None, gate=None, clock=time.monotonic):
+        self._client, self._alive, self._gate = client, alive, gate
+        self._wait, self._poll = float(wait_seconds), float(poll_seconds)
+        self._clock = clock
+        self._deadline = None
+        self._primed: dict = {}
+        self._waiting: list = []
+        self._unanswered: set = set()
+        self._first_waiting = 0.0
+        self._timer = None
+        self._tasks: set = set()
+        self._closed = False
+        self._counts = {"batches": 0, "sent": 0, "answered": 0, "live": 0,
+                        "read_cached": 0}
+
+    def seat(self) -> "Seat":
+        """One episode's place in the edition, for its brief's calls."""
+        return Seat(self)
+
+    async def _gathered(self, params: dict):
+        now = self._clock()
+        if self._closed or self._left() <= 0:
+            return None
+        answer = asyncio.get_running_loop().create_future()
+        self._unanswered.add(answer)
+        answer.add_done_callback(self._unanswered.discard)
+        if not self._waiting:
+            self._first_waiting = now
+        self._waiting.append((params, answer))
+        if self._timer is not None:
+            self._timer.cancel()
+        settle = min(LANE_SETTLE_SECONDS,
+                     max(0.0, self._first_waiting + LANE_GATHER_SECONDS - now))
+        self._timer = asyncio.get_running_loop().call_later(settle, self._send_off)
+        return await answer
+
+    def _left(self) -> float:
+        """How long a batch sent now may run before it is cancelled: what is
+        left of the cap, less what cancelling and the last poll can take."""
+        return (self._deadline - self._clock()
+                - CANCEL_GRACE_SECONDS - 2 * max(1.0, self._poll))
+
+    def _send_off(self) -> None:
+        self._timer = None
+        waiting, self._waiting = self._waiting, []
+        if waiting:
+            task = asyncio.ensure_future(self._send(waiting))
+            self._tasks.add(task)
+            task.add_done_callback(self._tasks.discard)
+
+    async def _send(self, waiting: list) -> None:
+        answers: dict = {}
+        try:
+            # Nobody is waiting for these any more (a brief that failed, an
+            # edition stopped): not bought.
+            asked = {f"b{i}": entry for i, entry in enumerate(waiting)
+                     if not entry[1].done()}
+            if asked and self._left() > 0:
+                self._counts["batches"] += 1
+                self._counts["sent"] += len(asked)
+                # `run` keeps to its own wait; the outer one is for a request
+                # to the service that hangs.
+                answers = await asyncio.wait_for(run(
+                    self._client, {cid: params for cid, (params, _) in asked.items()},
+                    wait_seconds=self._left(), poll_seconds=self._poll,
+                    alive=self._alive), max(1.0, self._deadline - self._clock()))
+        except asyncio.TimeoutError:
+            log.warning("claude batch: no answer inside the edition's wait; "
+                        "%d brief call(s) asked live", len(waiting))
+        except Exception:  # noqa: BLE001 - a saving never costs a brief
+            log.exception("claude batch: the briefs' batch failed; asked live")
+        finally:
+            for i, (params, answer) in enumerate(waiting):
+                message = answers.get(f"b{i}")
+                if message is not None:
+                    self._counts["answered"] += 1
+                    usage = getattr(message, "usage", None)
+                    if int(getattr(usage, "cache_read_input_tokens", 0) or 0) > 0:
+                        self._counts["read_cached"] += 1
+                    if answer.done():
+                        # Billed though its brief was given up on meanwhile.
+                        metering.fold_call(None, str(params.get("model", "")),
+                                           usage, True)
+                if not answer.done():
+                    answer.set_result(message)
+
+    def close(self) -> None:
+        """The edition is over or stopped: whoever still waits goes live."""
+        self._closed = True
+        if self._timer is not None:
+            self._timer.cancel()
+            self._timer = None
+        for task in list(self._tasks):
+            task.cancel()
+        self._waiting = []
+        for answer in list(self._unanswered):
+            if not answer.done():
+                answer.set_result(None)
+
+    def report(self) -> dict:
+        """For the edition's record: `read_cached` of `answered` is whether
+        half price was half price."""
+        return dict(self._counts)
+
+
+class _Priming:
+    """A kind's first call, out. `failed` sends whoever waited to try again."""
+
+    def __init__(self):
+        self.over = asyncio.Event()
+        self.failed = False
+
+
+class Seat:
+    """One episode's place in the edition while its brief is asked.
+
+    `away()` gives the place back, so every brief of an edition can be in one
+    batch while everything else is done as many at a time as before. The
+    first call that has to go live takes the place again and keeps it for the
+    rest of the brief, pauses between tries included, as a live brief always
+    held it; its other calls then go live too.
+    """
+
+    def __init__(self, lane: Lane):
+        self._lane = lane
+        self._held = False
+        self._holding = asyncio.Event()
+        self._lock = asyncio.Lock()
+
+    @contextlib.asynccontextmanager
+    async def away(self):
+        gate = self._lane._gate
+        if gate is None:
+            yield
+            return
+        gate.release()
+        try:
+            yield
+        finally:
+            # Back in its place before anything else, however often it is
+            # cancelled on the way: the edition gives the place up once more
+            # when the episode is done.
+            stopped = None
+            while not self._held:
+                try:
+                    await self._take()
+                except asyncio.CancelledError as exc:
+                    stopped = exc
+            if stopped is not None:
+                raise stopped
+            # A sign of life as each brief comes back, for the edition's claim.
+            await _call(self._lane._alive)
+
+    async def _take(self) -> None:
+        async with self._lock:
+            if not self._held:
+                if self._lane._gate is not None:
+                    await self._lane._gate.acquire()
+                self._held = True
+                self._holding.set()
+
+    async def ask(self, params: dict, live) -> tuple:
+        """`(response, batched)`: from a batch, or `await live()`."""
+        lane = self._lane
+        if lane._deadline is None:
+            lane._deadline = lane._clock() + lane._wait
+        kind = _kind(params)
+        while True:
+            priming = lane._primed.get(kind)
+            if priming is None:
+                priming = lane._primed[kind] = _Priming()
+                try:
+                    return await self._live(live), False
+                except BaseException:
+                    priming.failed = True
+                    lane._primed.pop(kind, None)
+                    raise
+                finally:
+                    priming.over.set()
+            if self._held:
+                break
+            if not priming.over.is_set():
+                await self._either(priming.over, LANE_PRIME_SECONDS)
+            if priming.failed or self._held:
+                continue
+            message = await lane._gathered(params)
+            if message is not None:
+                return message, True
+            break
+        return await self._live(live), False
+
+    async def _either(self, event, seconds: float) -> None:
+        """Until `event`, or this episode goes live, or `seconds` pass."""
+        waits = [asyncio.ensure_future(e.wait()) for e in (event, self._holding)]
+        try:
+            await asyncio.wait(waits, timeout=seconds,
+                               return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for wait in waits:
+                wait.cancel()
+
+    async def _live(self, live):
+        await self._take()
+        self._lane._counts["live"] += 1
+        return await live()
+
+
+def _kind(params: dict) -> str:
+    said = json.dumps([params.get("model"), params.get("system"),
+                       params.get("output_config")], sort_keys=True, default=str)
+    return hashlib.sha256(said.encode()).hexdigest()
+
+
+def brief_lane(client, *, alive: Alive = None, gate=None):
+    """A `Lane` for an edition's briefs, or None where they are asked live:
+    `EDITION_BATCH_BRIEFS=0`, `EDITION_BATCH=0`, or a hand-set ceiling on a
+    brief written ahead, which a batch could not keep to."""
+    from config import settings
+
+    if not (settings.edition_batch and settings.edition_batch_briefs
+            and client is not None) or settings.ei_ahead_timeout_seconds > 0:
+        return None
+    return Lane(client, wait_seconds=settings.edition_brief_wait_seconds,
+                poll_seconds=settings.edition_batch_poll_seconds, alive=alive,
+                gate=gate)

@@ -397,12 +397,18 @@ def flush(timeout: float = 5.0) -> None:
         pass
 
 
-async def ask(request: AgentRequest, *, notes=None, client=None) -> AgentResult:
-    """Send one agent request. Never raises; anything but `ok` is a fallback."""
+async def ask(request: AgentRequest, *, notes=None, client=None,
+              lane=None) -> AgentResult:
+    """Send one agent request. Never raises; anything but `ok` is a fallback.
+
+    `lane` (`claude_batch.Lane`, §1040): an edition's brief calls bought at
+    half price. The request passes every check first and is the same request;
+    the limit is on the live call, never on the batch's wait."""
     started = time.monotonic()
     sent: list = [False]
     try:
-        result = await _ask(request, notes, client, started, sent)
+        result = await _ask(request, notes, client, started, sent,
+                            **({"lane": lane} if lane is not None else {}))
     except asyncio.CancelledError:
         # Cancelled by its caller (a tie call nobody needs any more, a
         # listener who left): still a row, because a request that was sent
@@ -486,20 +492,29 @@ def _ready(request, started: float):
     return spec, adapter, system, schema, kw
 
 
-async def _ask(request, notes, client, started, sent=None) -> AgentResult:
+async def _ask(request, notes, client, started, sent=None, lane=None) -> AgentResult:
     ready = _ready(request, started)
     if isinstance(ready, AgentResult):
         return ready
     spec, adapter, system, schema, kw = ready
     if sent is not None:
         sent[0] = True
+    asked = dict(model=spec.model, system=system,
+                 user=build_user_turn(request.material), schema=schema,
+                 max_tokens=request.max_tokens, effort=request.effort)
+
+    async def live():
+        return await asyncio.wait_for(adapter.send(**asked, client=client),
+                                      timeout=float(request.timeout))
+
+    batched = False
     try:
-        answer = await asyncio.wait_for(
-            adapter.send(model=spec.model, system=system,
-                         user=build_user_turn(request.material), schema=schema,
-                         max_tokens=request.max_tokens, effort=request.effort,
-                         client=client),
-            timeout=float(request.timeout))
+        if lane is not None and callable(getattr(adapter, "params", None)):
+            answer, batched = await lane.ask(adapter.params(**asked), live)
+            if batched:
+                answer = adapter.answer_from(answer)
+        else:
+            answer = await live()
     except asyncio.TimeoutError:
         return _result(request, started, TIMEOUT, f"no answer within {request.timeout:g}s",
                        sent=True, **kw)
@@ -512,7 +527,7 @@ async def _ask(request, notes, client, started, sent=None) -> AgentResult:
         return _result(request, started, FAILED,
                        f"{spec.vendor} call failed: {type(exc).__name__}: {exc}"[:300],
                        sent=True, **kw)
-    return _answered(request, answer, spec, kw, started, notes)
+    return _answered(request, answer, spec, kw, started, notes, batched)
 
 
 def _answered(request, answer, spec, kw, started, notes=None,

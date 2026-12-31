@@ -234,6 +234,79 @@ def by_day(now: Optional[float] = None, days: Optional[float] = None,
                     "source and taken out of the cents, as in the 7-day figure"}
 
 
+#: A slow rise is one week against the week before it, in whole UTC days.
+RISE_DAYS = 7
+#: And the dollars a day have to be up by a tenth: with most of the bill
+#: fixed, a few fewer episodes and a cent of noise is not a rise.
+RISE_DOLLARS = 1.1
+
+
+def trend(now: Optional[float] = None) -> dict:
+    """Claude per episode, the last 7 whole days against the 7 before, and
+    which sources grew (§1039). Never raises.
+
+    The plan's alert waits for 1.5x a fixed figure, so a slow climb is quiet
+    for a long time. `rising` needs the cents up and the dollars a day up a tenth:
+    cents alone rise when fewer episodes are written, which is volume and not
+    drift, and dollars alone rise when more are. Today is left out, being
+    unfinished, and so are the nightly jobs, as in the figure itself."""
+    now = time.time() if now is None else now
+    out = {"rising": False, "ready": False, "ratio": None, "grew": [],
+           "rise_at": float(getattr(_settings(), "it_cost_rise", 1.2) or 0),
+           "week": None, "before": None}
+    try:
+        today = now - now % DAY
+        days = by_day(now, 2 * RISE_DAYS)["days"]
+        ended = [d for d in days if d["day"] < _day(today)][-2 * RISE_DAYS:]
+        if len(ended) < 2 * RISE_DAYS:
+            return out
+
+        def week(rows: list) -> dict:
+            sources: dict = {}
+            for d in rows:
+                for name, usd in d["sources"].items():
+                    if not _is_nightly_source(name):
+                        sources[name] = sources.get(name, 0.0) + usd / RISE_DAYS
+            usd = sum(max(0.0, d["claude_usd"] - d["nightly_usd"]) for d in rows)
+            episodes = sum(d["episodes"] for d in rows)
+            return {"episodes": episodes, "usd_a_day": round(usd / RISE_DAYS, 4),
+                    "cents_per_episode": (round(usd * 100 / episodes, 4)
+                                          if episodes >= MIN_EPISODES else None),
+                    "sources": sources}
+
+        before, this = week(ended[:RISE_DAYS]), week(ended[RISE_DAYS:])
+        grew = sorted(((name, usd - before["sources"].get(name, 0.0))
+                       for name, usd in this["sources"].items()),
+                      key=lambda kv: (-kv[1], kv[0]))
+        out["grew"] = [{"source": name, "usd_a_day": round(more, 4)}
+                       for name, more in grew[:3] if more >= 0.005]
+        for w in (before, this):
+            w.pop("sources")
+        out.update(week=this, before=before)
+        was, is_ = before["cents_per_episode"], this["cents_per_episode"]
+        # A day that wrote episodes and spent nothing is a day whose spend was
+        # not kept, and would read as a rise.
+        kept = all(d["claude_usd"] > 0 for d in ended if d["episodes"])
+        if was and is_ is not None and kept:
+            out["ready"] = True
+            out["ratio"] = round(is_ / was, 3)
+            out["rising"] = bool(out["rise_at"] > 0
+                                 and is_ >= was * out["rise_at"]
+                                 and this["usd_a_day"]
+                                 >= before["usd_a_day"] * RISE_DOLLARS)
+    except Exception as exc:  # noqa: BLE001 - a reading never costs the page
+        log.warning("could not compare the weeks' cost: %s", exc)
+    return out
+
+
+def _grew_words(t: dict) -> str:
+    """What grew against the week before, in a sentence, or ""."""
+    if not t.get("grew"):
+        return ""
+    return ("Grew most against the week before: " + ", ".join(
+        f"{g['source']} +${g['usd_a_day']:.2f} a day" for g in t["grew"]) + ".")
+
+
 def report(now: Optional[float] = None) -> dict:
     """Both figures, the plan, and the nightly jobs. Never raises."""
     now = time.time() if now is None else now
@@ -283,6 +356,7 @@ def report(now: Optional[float] = None) -> dict:
         "nightly_usd_per_month": (round(agents["nightly"] / span * 30, 2)
                                   if agents else None),
         "since": since,
+        "trend": trend(now),
         "by_day": daily,
         "note": "episodes written to the cache; private searches' cost is in "
                 "the total, not the count, so it reads slightly high; the "
@@ -292,7 +366,8 @@ def report(now: Optional[float] = None) -> dict:
 
 
 def findings(now: Optional[float] = None) -> list:
-    """An urgent incident for each figure well above its plan."""
+    """An urgent incident for each figure well above its plan, and a warning
+    for a slow rise below it (§1039)."""
     import incidents as INC
 
     out = []
@@ -313,7 +388,7 @@ def findings(now: Optional[float] = None) -> list:
             # first: said on the edition's clock (§1027).
             problem=f"${f['usd']:,.2f} over {r['episodes']:,} episodes written since "
                     f"{since_at} ({r['span_days']:.1f} days), against "
-                    f"{f['plan_cents']:g}¢ ({setting}).",
+                    f"{f['plan_cents']:g}¢ ({setting}). {_grew_words(r['trend'])}".strip(),
             heard="Nothing: cost is watched, never capped - no agent is held "
                   "or slowed for it (decided item 21).",
             recommended="Look at Claude's spend by source and model on /admin "
@@ -321,6 +396,25 @@ def findings(now: Optional[float] = None) -> list:
             cost_risk="Each figure is this deployment's own count, priced at "
                       "metering.PRICES.",
             needs="Your decision: a lever from the Cost table, or a new plan figure."))
+    t = r["trend"]
+    # The plan's own alert already says it, and names what grew.
+    if t["rising"] and not r["claude"]["well_above"]:
+        this, before = t["week"], t["before"]
+        out.append(INC.finding(
+            "cost:rising", "cost", INC.WARN,
+            f"Claude per episode is rising: {this['cents_per_episode']:.2f}¢ in the "
+            f"last 7 days, {before['cents_per_episode']:.2f}¢ the 7 before",
+            detail=t,
+            problem=f"${this['usd_a_day']:.2f} a day over {this['episodes']:,} episodes, "
+                    f"from ${before['usd_a_day']:.2f} a day over "
+                    f"{before['episodes']:,}. {_grew_words(t)}".strip(),
+            heard="Nothing: cost is watched, never capped (decided item 21).",
+            recommended="Look at what grew in the day table under Cost per "
+                        "episode on /admin, and at what shipped that week.",
+            cost_risk="Each figure is this deployment's own count, priced at "
+                      "metering.PRICES.",
+            needs="A look before it reaches the plan's alert (IT_COST_RISE "
+                  "sets how much is a rise)."))
     f = r["agents"]
     if f.get("well_below"):
         out.append(INC.finding(

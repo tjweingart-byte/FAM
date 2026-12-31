@@ -5,11 +5,11 @@ FAM's settled decisions survive contact with iOS, which ones iOS breaks, and
 what has to be true before a build can go to TestFlight — so that work is
 app-shaped by default rather than retrofitted.
 
-> **Status, as of 2026-12-31 (PROBLEMS.md through §1038).** The app exists:
+> **Status, as of 2026-12-31 (PROBLEMS.md through §1041).** The app exists:
 > `ios/FAM` (XcodeGen spec `ios/FAM/project.yml`), bundle id
 > `net.familiarize.fam`, version 1.0.0, build **33**
 > (`CURRENT_PROJECT_VERSION`; the last full audit of Main is its own,
-> §1038), iOS 17.0 and later, iPhone only, on TestFlight. Stages 1-3 and 5 below
+> §1041), iOS 17.0 and later, iPhone only, on TestFlight. Stages 1-3 and 5 below
 > are built; stage 4 is the app, tracked row by row in `ios/FAM/PARITY.md`;
 > stage 6 (TestFlight) is running. The App Store submission is
 > `APP_STORE.md`. What stays current here is the reasoning and the standing
@@ -201,7 +201,7 @@ paperwork: delete, report, block, filter. *Built on the server and the web*
 (§222, `APP_STORE.md` Part B): the app draws the same menus, the same notice
 and handles `X-FAM-Consent` from the same endpoints.
 
-**Stage 6 — TestFlight.** *Running* (build 32 is the latest uploaded, §1031; build 33 is open, §1038).
+**Stage 6 — TestFlight.** *Running* (build 32 is the latest uploaded, §1031; build 33 is open, §1041).
 Internal testers first (no review), then external
 (reviewed, and the 1.2 items must be in by then). Budget the beta as GPU-hours
 against tester count, because concurrency is bounded by the card, not by the
