@@ -106,6 +106,54 @@ final class HomeUITests: XCTestCase {
                        && app.buttons["Open playlist Sunday reset"].isHittable, "the X left searchFAM")
     }
 
+    /// A face in the row travels to its profile and home (§1037), from the
+    /// smaller faces and over the grid (§1052). The film shows the movement;
+    /// this holds that the profile opens, Back lands on dailyFAM with the
+    /// face still in its row, and it can be done again at once.
+    func testFace() throws {
+        open()
+        let face = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'View Christopher'")).firstMatch
+        found(face, within: 60)
+        sleep(4)
+        let at = face.frame
+        for turn in 1...2 {
+            face.tap()
+            found(app.staticTexts["Christopher Day"], within: 10)
+            sleep(1)
+            shoot("profile-\(turn)")
+            press("Back")
+            found(app.buttons["Search FAM"], within: 10)
+            sleep(1)
+            XCTAssertTrue(face.isHittable, "the face is not back in its row")
+            XCTAssertEqual(face.frame, at, "the face came home to another place")
+        }
+        shoot("home-again")
+    }
+
+    /// Settings asks once which team a bare "Giants" means (§1052).
+    func testWhichGiants() throws {
+        open()
+        press("yourFAM")
+        press("Settings")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Topics you follow'")).firstMatch
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+        tap(row, within: 10)
+        let asked = app.staticTexts["WHICH GIANTS DO YOU FOLLOW?"]
+        found(asked, within: 20)
+        shoot("giants")
+        press(app.buttons.matching(NSPredicate(format: "label CONTAINS 'New York Giants'")).firstMatch.label)
+        sleep(1)
+        shoot("giants-picked")
+        press("Save")
+        for _ in 0..<20 where asked.exists { usleep(500_000) }
+        XCTAssertFalse(asked.exists, "Save did not close the list")
+        sleep(2)
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+        tap(row, within: 10)
+        found(app.staticTexts["POPULAR ON FAM"].exists ? app.staticTexts["POPULAR ON FAM"] : app.staticTexts["START WITH"], within: 20)
+        XCTAssertFalse(asked.exists, "it was asked twice")
+    }
+
     /// The page alone, in another theme or at another text size.
     func testLook() throws {
         open(try XCTUnwrap(env["THEME"]))

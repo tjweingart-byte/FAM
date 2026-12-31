@@ -35,7 +35,7 @@ FRIENDS = [("Ana Ruiz", "anademo"), ("Ben Cole", "bendemo"), ("Christopher Day",
 PLAYLISTS = ["Leg day", "Morning commute", "Markets open", "Sunday reset", "Tech at lunch"]
 
 
-def person(email: str, name: str, handle: str):
+def browser():
     web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
     def ask(path: str, body: dict | None = None) -> dict:
@@ -43,6 +43,17 @@ def person(email: str, name: str, handle: str):
                                       {"Content-Type": "application/json", "Origin": BASE})
         return json.load(web.open(sent, timeout=30))
 
+    return ask
+
+
+def signed_in():
+    ask = browser()
+    ask("/api/auth/login", {"email": EMAIL, "password": PASSWORD})
+    return ask
+
+
+def person(email: str, name: str, handle: str):
+    ask = browser()
     ask("/api/auth/signup", {"email": email, "password": PASSWORD, "accept_terms": True})
     ask("/api/me", {"name": name, "handle": handle})
     # Past the first run: nothing left to ask when the app signs in.
@@ -57,6 +68,9 @@ def seed() -> None:
         made = me("/api/mixes", {"name": name, "topic_ids": []})
         if i < 4:
             me(f"/api/mixes/{made['id']}/open", {"played": True})
+    # A name three teams have, for Settings to ask about (§1052).
+    me("/api/preferences", {"topics": ["Giants"]})
+    assert me("/api/preferences")["topics_unclear"], "the server asks nothing about Giants"
     known = {c["id"] for c in me("/api/categories")["all"]}
     me("/api/categories/mine", {"categories": [c for c in ("nfl", "ai", "money") if c in known or c == "money"]})
     for name, handle in FRIENDS:
@@ -103,9 +117,15 @@ def film(device: str) -> bool:
     for line in camera.stderr:
         if "Recording started" in line:
             break
-    ok = drive(device, "testWalk", OUT=str(shots))
+    face = drive(device, "testFace", OUT=str(shots))
+    ok = drive(device, "testWalk", OUT=str(shots)) and face
     camera.send_signal(signal.SIGINT)
     camera.wait(timeout=60)
+    ok = drive(device, "testWhichGiants", OUT=str(shots)) and ok
+    now = signed_in()("/api/preferences")
+    said = [t["label"] for t in now["topics_chosen"]]
+    print("follows after the question:", said, "still to ask:", now["topics_unclear"], flush=True)
+    ok = said == ["New York Giants"] and not now["topics_unclear"] and ok
     ok = drive(device, "testLook", OUT=str(shots), NAME="dark", THEME="dark") and ok
     subprocess.run([*SIMCTL, "ui", device, "content_size", "accessibility-medium"], check=True)
     return drive(device, "testLook", OUT=str(shots), NAME="large", THEME="light") and ok
