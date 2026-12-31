@@ -131,7 +131,7 @@ def reminder() -> str:
 
 def _landing() -> str:
     """What the close's short sentence is when it is the last line of an
-    episode that pays off its lede (§1010): it has no new fact to carry. ""
+    episode that pays off its lede (§1011): it has no new fact to carry. ""
     while that is off."""
     import frame_rules
 

@@ -1,4 +1,4 @@
-"""How an episode opens and how it lands (PROBLEMS.md §1010,
+"""How an episode opens and how it lands (PROBLEMS.md §1011,
 `docs/EPISODE_STRUCTURE_PLAN.md`).
 
 The lede makes a promise and the close pays it off. The close used to be told

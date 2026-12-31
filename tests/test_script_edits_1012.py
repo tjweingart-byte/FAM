@@ -1,4 +1,4 @@
-"""The one rewrite sends back only the sentences it changes (PROBLEMS.md §1011)."""
+"""The one rewrite sends back only the sentences it changes (PROBLEMS.md §1012)."""
 import asyncio
 import json
 import types
@@ -59,7 +59,7 @@ def test_the_request_names_numbers_and_asks_for_no_new_fact():
     asked = X.ask(_stream())
     assert "LEDE has no sentence of 6 words or fewer. Split" in asked
     assert "BODY 1 has 2 figures" in asked
-    # The two orders that could not both be followed (§1011).
+    # The two orders that could not both be followed (§1012).
     assert "a fact not already said" not in asked and "word for word" not in asked
     assert "Nothing new has to be found" in asked
     # A sample answer with numbers in it was copied, numbers and all: NUT 2 and
@@ -150,7 +150,7 @@ def test_a_lost_close_can_be_written():
     assert held.as_json()["close"] == "They play Dallas next. It's at home."
 
 
-# What the first run of the comparison let through, word for word (§1011).
+# What the first run of the comparison let through, word for word (§1012).
 RUN = {**DOC,
        "lede": "The Philadelphia Eagles lost 17-13 to the Houston Texans, and fell to 4-11.",
        "body": ["Far away in Ukraine, Russia launched around 55 missiles and nearly 350 "
@@ -296,7 +296,7 @@ def test_the_four_ways_are_reported():
 
 def test_it_is_shown_the_live_state(monkeypatch):
     """The whole-script rewrite was not: five of five told a game in its third
-    quarter as a preview (§1011)."""
+    quarter as a preview (§1012)."""
     from agents import supervisor_facts
 
     monkeypatch.setattr(supervisor_facts, "beside", lambda plan: "LIVE: third quarter")
