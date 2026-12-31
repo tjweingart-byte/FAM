@@ -4121,6 +4121,66 @@ async def auth_password_set(req: NewPasswordRequest, request: Request) -> dict:
 # Flow 06 of the owner's Round 2 deck: an invite link opens on the person
 # who sent it, and joining by it makes the two friends.
 
+#: An invite as a link carries it: `/i/<token>`, `/invite/<code>`, or the
+#: `invite` / `referralCode` of the app's door and the waitlist's page.
+_INVITE_IN_LINK = re.compile(
+    r"(?:/i/|/invite/|[?&](?:invite|referralCode)=)([A-Za-z0-9_-]+)")
+
+
+def _invite_used(raw: str) -> tuple[str, Optional[dict]]:
+    """What somebody arrived with - a code typed from the card, a pasted
+    link, or what a link carried - as the inviter's own code (which is what a
+    join credits) and the invite made for them by name, if it was one
+    (§1012). Anything else comes back as it was, for `WAITLIST` to refuse."""
+    raw = str(raw or "").strip()[:300]
+    found = _INVITE_IN_LINK.search(raw)
+    raw = found.group(1) if found else raw
+    named = INVITES.named.get(raw) or INVITES.named.by_code(raw)
+    if not named:
+        return raw, None
+    if not named["inviter"] or not ACCOUNTS.account(named["inviter"]):
+        return "", None
+    return WAITLIST.ensure_code(named["inviter"]), named
+
+
+def _invite_brought(user_id: str, named: Optional[dict], referrer: str) -> None:
+    """The new account joined by a named invite: it is used, so its sender
+    can be told who came."""
+    if named and referrer and referrer == named["inviter"]:
+        INVITES.named.joined(named["token"], user_id)
+
+
+def _with_invitations(user: str, *lists: list) -> list:
+    """These rows of people, saying who came by an invite `user` made for them
+    (§1012). Somebody who joined with their email alone has no name yet, so
+    the one their inviter typed stands in - for the inviter only. Until its
+    envelope has opened in Your FAM (`seen`), the row carries `invitation`:
+    the token to stamp, and the sentence, which says the list while they are
+    still on it."""
+    if not any(lists):
+        return list(lists)
+    brought = INVITES.named.brought(user)
+    if not brought:
+        return list(lists)
+    waiting = WAITLIST.waitlisted_among(brought)
+
+    def row(person: dict) -> dict:
+        invite = brought.get(person.get("user_id"))
+        if not invite:
+            return person
+        person = dict(person)
+        if not person.get("name") and not person.get("handle"):
+            person["name"] = invite["first_name"]
+        if not invite["seen_at"]:
+            where = "the list" if person["user_id"] in waiting else "FAM"
+            person["invitation"] = {
+                "token": invite["token"],
+                "line": f"{invite['first_name']} opened your invitation and joined {where}."}
+        return person
+
+    return [[row(p) for p in people] for people in lists]
+
+
 def _invite_after_signup(user_id: str, code: str) -> None:
     """An invite link's half of a new account that is *not* on the waitlist
     (§735, flow 06): who invited them is set once and the two are made
@@ -4132,9 +4192,11 @@ def _invite_after_signup(user_id: str, code: str) -> None:
     try:
         if WAITLIST.status_of(user_id) == waitlist_mod.WAITLISTED:
             return
+        code, named = _invite_used(code)
         joined = WAITLIST.join(user_id, code,
                                referrals_per_hour=settings.waitlist_referrals_per_hour)
         inviter = joined.get("referrer") or ""
+        _invite_brought(user_id, named, inviter)
         if inviter:
             for a, b in ((user_id, inviter), (inviter, user_id)):
                 try:
@@ -4198,7 +4260,8 @@ async def invite_door(code: str, request: Request) -> dict:
     (rule `private-mode`). A code that names nobody, or somebody blocked,
     suspended or gone, is a 404 and the app opens its ordinary front door."""
     _read_limit(request)
-    inviter = _inviter_for(code, _listener(request))
+    own, named = _invite_used(code)
+    inviter = _inviter_for(own, _listener(request))
     if not inviter:
         raise HTTPException(status_code=404, detail="That invite has expired.")
     person = SOCIAL.person(inviter)
@@ -4217,7 +4280,9 @@ async def invite_door(code: str, request: Request) -> dict:
                 break
     return {"name": person.get("name") or "", "handle": person.get("handle") or "",
             "avatar": person.get("avatar") or "", "topics": topics,
-            "code": waitlist_mod.clean_code(code)}
+            # What the sign-up sends back: a named invite's own, so that the
+            # invite is used and its sender hears who came (§1012).
+            "code": named["token"] if named else waitlist_mod.clean_code(own)}
 
 
 def _inviter_for(code: str, me: str = "") -> str:
@@ -4326,7 +4391,7 @@ def _invite_address(name: str) -> str:
             f'{base64.b64encode(data).decode()}">')
 
 
-def _invite_card(name: str, sender: str) -> str:
+def _invite_card(name: str, sender: str, code: str = "") -> str:
     """The card, written into the page by the server: with motion off or
     scripts off it is simply there, and the opening ends on it. The names
     are the only words on it that a person typed, so they are escaped here."""
@@ -4340,18 +4405,26 @@ def _invite_card(name: str, sender: str) -> str:
              '<span class="t">your spot is saved.</span>') if name else (
         '<span class="n whole">Your spot is saved.</span>')
     foot = f'<span class="f">Saved for you by {sender}</span>' if sender else ""
+    if code:
+        foot += f'<span class="f">Your code: <b class="code">{html.escape(code.upper())}</b></span>'
+        said += f" Your code is {html.escape(' '.join(code.upper()))}."
     return (f'<h1 class="invite-card" id="inviteCard" aria-label="{said}"><span aria-hidden="true">'
             f'<span class="k">FAM · EARLY ACCESS</span>{first}{foot}</span></h1>')
 
 
-def _invite_button(sender: str, label: str, href: str, desktop: bool = False) -> str:
-    """Who sent it, and the button: a link that works with scripts off."""
+def _invite_button(sender: str, label: str, href: str, desktop: bool = False,
+                   code: str = "") -> str:
+    """Who sent it, and the button: a link that works with scripts off. With
+    a code on the card, where in the app it goes: the App Store hands nothing
+    on, so typing it is how FAM knows who invited them (plan 7.6)."""
     line = (f'<p class="line"><b>{html.escape(sender)}</b> sent this to you</p>'
             if sender else "")
     button = "cta desk" if desktop else "cta"
     return (f'{line}<a class="{button}" id="cta" href="{html.escape(href)}">'
             f'<i class="fill" aria-hidden="true"></i>'
-            f'<span id="ctaLabel">{html.escape(label)}</span></a>')
+            f'<span id="ctaLabel">{html.escape(label)}</span></a>'
+            + ('<p class="how">In the app, tap <b>I Have an Invite</b> and type your code.</p>'
+               if code else ""))
 
 
 def _render_invite(request: Request, code: str, inviter: str,
@@ -4440,14 +4513,17 @@ def _render_invite(request: Request, code: str, inviter: str,
     href = dest or ("/waitlist" + (f"?referralCode={code}" if code and inviter else "")
                     if settings.waitlist else APP_PATH + (f"?invite={code}" if code and inviter else ""))
     label = "Open in the App Store" if dest else "Claim your spot"
+    # On its way to the App Store, which passes nothing to the app: the card
+    # carries what they type there (§1012). Everywhere else they claim here.
+    typed = (INVITES.named.code_for(token) if name else data["code"]) if dest else ""
     page = (_invite_template()
             .replace("<!--FAM_INVITE_HEAD-->", head)
             .replace("<!--FAM_INVITE_DATA-->",
                      f"<script>window.FAM_INVITE = {payload};</script>")
             .replace("<!--FAM_INVITE_ADDRESS-->", _invite_address(name))
-            .replace("<!--FAM_INVITE_CARD-->", _invite_card(name, sender))
+            .replace("<!--FAM_INVITE_CARD-->", _invite_card(name, sender, typed))
             .replace("<!--FAM_INVITE_BUTTON-->", _invite_button(
-                sender, label, href, device["device"] == "desktop")))
+                sender, label, href, device["device"] == "desktop", typed)))
     return HTMLResponse(page, status_code=status,
                         headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
@@ -4579,12 +4655,14 @@ class InviteStepRequest(BaseModel):
 
 @app.post("/api/invite/named/{token}/step")
 async def invite_named_step(token: str, req: InviteStepRequest, request: Request) -> dict:
-    """The sender's two events: the share sheet opened (`share_opened`), and
-    the phone said it was sent (`shared`). Only for their own invite."""
+    """The sender's own events: the share sheet opened (`share_opened`), the
+    phone said it was sent (`shared`), and, once somebody has joined by it,
+    its envelope opened in Your FAM (`seen`). Only for their own invite."""
     _read_limit(request)
     account = _require_account(request)
     invite = INVITES.named.get(token)
-    if not invite or invite["inviter"] != account or req.step not in ("share_opened", "shared"):
+    steps = ("share_opened", "shared", *(["seen"] if invite and invite["joined_at"] else []))
+    if not invite or invite["inviter"] != account or req.step not in steps:
         raise HTTPException(status_code=404, detail="No such invite.")
     return {"ok": await asyncio.to_thread(INVITES.named.stamp, token, req.step)}
 
@@ -4800,13 +4878,10 @@ async def waitlist_add_invite(req: WaitlistInviteRequest, request: Request) -> d
     if WAITLIST.inviter_of(user):
         raise HTTPException(status_code=409,
                             detail="Your invite is already on your account.")
-    raw = req.code.strip()
-    found = re.search(r"(?:/invite/|[?&](?:invite|referralCode)=)([A-Za-z0-9_-]+)", raw)
-    code = waitlist_mod.clean_code(found.group(1) if found else raw)
-    inviter = _inviter_for(code, user)
+    inviter = _inviter_for(_invite_used(req.code)[0], user)
     if not inviter:
         raise HTTPException(status_code=404, detail="That invite code didn\u2019t work.")
-    await asyncio.to_thread(_waitlist_after_signup, user, code)
+    await asyncio.to_thread(_waitlist_after_signup, user, req.code)
     if WAITLIST.inviter_of(user) != inviter:
         # Past its hourly cap (`Waitlist.join`): the person stays in line,
         # and is told rather than shown a friend who is not there.
@@ -5324,20 +5399,27 @@ def friends_read(request: Request) -> dict:
     """
     _read_limit(request)
     user = _require_account(request)
+    # Who came by an invite made for them says so, until it has been seen
+    # (§1012).
+    following, followers, friends, fresh, announce = _with_invitations(
+        user, *(_without_apart(user, people) for people in (
+            SOCIAL.following(user), SOCIAL.followers(user), SOCIAL.friends(user),
+            SOCIAL.new_followers(user), SOCIAL.new_followers(user, unannounced=True))))
+    friends.sort(key=lambda p: "invitation" not in p)
     return {
-        "following": _mark_waitlisted(_without_apart(user, SOCIAL.following(user))),
-        "followers": _mark_waitlisted(_without_apart(user, SOCIAL.followers(user))),
-        "friends": _mark_waitlisted(_without_apart(user, SOCIAL.friends(user))),
+        "following": _mark_waitlisted(following),
+        "followers": _mark_waitlisted(followers),
+        "friends": _mark_waitlisted(friends),
         "counts": SOCIAL.follow_counts(user),
         # Who followed since this listener last looked. Read here rather than
         # from an endpoint of its own because the interface asks this question
         # at the same moment it asks the others, and a badge is not worth a
         # second round trip.
-        "new_followers": _without_apart(user, SOCIAL.new_followers(user)),
+        "new_followers": fresh,
         # The subset the popup may still raise: never shown to this listener
         # before (§142). A follower announced once is not announced again on
         # the next open of the app.
-        "announce": _without_apart(user, SOCIAL.new_followers(user, unannounced=True)),
+        "announce": announce,
         # Friend requests (§747): waiting on this listener, newest first,
         # and the ones they sent that are still unanswered.
         "requests": _mark_waitlisted(_without_apart(user, SOCIAL.requests_to(user))),
@@ -6351,7 +6433,8 @@ def notifications(request: Request,
         # a count nobody got to read.
         # Only people never announced before (§142), so a banner raised on
         # one open of the app is not raised again on the next.
-        "follows": _without_apart(user, SOCIAL.new_followers(user, unannounced=True)),
+        "follows": _with_invitations(user, _without_apart(
+            user, SOCIAL.new_followers(user, unannounced=True)))[0],
         "head": head_seen,
         "unread": _unread_total(user),
     }
@@ -22599,8 +22682,10 @@ def _waitlist_after_signup(user_id: str, referral_code: str = "") -> None:
     try:
         if WAITLIST.status_of(user_id) != waitlist_mod.WAITLISTED:
             return
+        referral_code, named = _invite_used(referral_code)
         joined = WAITLIST.join(user_id, referral_code,
                                referrals_per_hour=settings.waitlist_referrals_per_hour)
+        _invite_brought(user_id, named, joined["referrer"])
         if joined.get("capped"):
             log.warning("waitlist: invite code %r passed its hourly cap; %r joined"
                         " without crediting it", referral_code, user_id)
@@ -23270,12 +23355,12 @@ async def waitlist_me(request: Request) -> dict:
     place = WAITLIST.place_of(user)
     cutoff = WAITLIST.cutoff()
     invites = WAITLIST.invites_of(user)
-    friends = SOCIAL.friends(user)
+    friends = _with_invitations(user, SOCIAL.friends(user))[0]
     waiting = WAITLIST.waitlisted_among(p["user_id"] for p in friends)
     # Invitees first (they are what the page is counting), then any other
     # friend - somebody already in the app who followed back is FAM too.
     order = {uid: n for n, uid in enumerate(invites)}
-    friends.sort(key=lambda p: order.get(p["user_id"], len(order)))
+    friends.sort(key=lambda p: ("invitation" not in p, order.get(p["user_id"], len(order))))
     account = ACCOUNTS.account(user) or {}
     profile = _profile_state(user)
     listener = getattr(request.state, "listener", None)
@@ -23309,6 +23394,7 @@ async def waitlist_me(request: Request) -> dict:
         "fam": [{"name": p["name"], "handle": p["handle"], "avatar": p["avatar"],
                  "initials": _initials(p["name"], p["handle"]),
                  "invited": p["user_id"] in order,
+                 "invitation": p.get("invitation"),
                  "waitlisted": p["user_id"] in waiting} for p in friends],
         "profile": profile,
         # "Personalize your experience" (10.2 packet): what the status page's

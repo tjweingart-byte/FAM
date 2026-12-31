@@ -1882,6 +1882,15 @@ struct WaitlistFamPerson: Decodable, Hashable {
     let initials: String?
     let invited: Bool?
     let waitlisted: Bool?
+    var invitation: JoinedInvite? = nil
+}
+
+/// A friend who joined by an invitation made for them by name (§1012): its
+/// token, and what to say ("TJ opened your invitation and joined FAM.").
+/// The server sends it until the app has shown it (`stampInvite`, `seen`).
+struct JoinedInvite: Decodable, Hashable {
+    let token: String
+    let line: String
 }
 
 /// The status page's own details: `has_password` false for an email-only
@@ -3863,6 +3872,9 @@ struct FollowPerson: Decodable, Hashable, Identifiable {
     /// Your contacts on FAM (§665): the name from this listener's own
     /// address book, sent back from the request and kept nowhere.
     let contactName: String?
+    /// They came by an invitation made for them (§1012), until it has been
+    /// shown here.
+    var invitation: JoinedInvite? = nil
 
     var id: String { userId }
 }

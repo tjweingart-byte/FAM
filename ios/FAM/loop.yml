@@ -1,0 +1,36 @@
+# The app as it ships, driven on a simulator against a server on the same
+# machine (`Demo/film_loop.py`, §1012). `.github/workflows/ios-recording.yml`
+# lets `FAMAPI.configuredBase` read a plain http address in its own checkout
+# first; the app itself only ever takes https. Never uploaded.
+include: project.yml
+name: FAMDemo
+targets:
+  FAM:
+    settings:
+      base:
+        FAM_API_BASE: http://127.0.0.1:8765
+    info:
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+  InviteUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Demo/LoopUITests.swift
+    dependencies:
+      - target: FAM
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.familiarize.fam.uitests
+        GENERATE_INFOPLIST_FILE: true
+schemes:
+  InviteLoop:
+    build:
+      targets:
+        FAM: all
+        InviteUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - InviteUITests

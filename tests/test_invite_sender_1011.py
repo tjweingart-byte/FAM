@@ -96,3 +96,9 @@ def test_the_recordings_way_in_is_not_in_the_app():
     project = (IOS / "project.yml").read_text()
     assert "InviteDemo" not in project and "path: Demo" not in project and "path: FAM\n" in project
     assert not list((IOS / "FAM").rglob("*Demo.swift"))
+
+
+def test_the_handwriting_has_room_to_lean_out_of():
+    # Without it the last letter is cut at the text's edge: "TJ" read "Tj"
+    # on the first film.
+    assert r'Text("\u{00A0}" + address.words + "\u{00A0}")' in ENVELOPE

@@ -345,6 +345,32 @@
   .av img{ width:100%; height:100%; object-fit:cover; }
   .fam-person:nth-child(4n+1) .av{ background:#F2D2B6; color:#3A2A22; }
   .fam-person:nth-child(4n+3) .av{ background:#8FAE9A; color:#1E1B27; }
+  /* A friend who came by an invitation made for them (§1012): beside their
+     name in Your FAM the small envelope opens, once, and falls away from
+     their face. The object is the invite page's, in its units (280 by 190,
+     with room above for the card). `tests/test_invite_payoff_1012.py` keeps
+     this the same in static/index.html and static/waitlist.html. */
+  .env-mini{ position:absolute; pointer-events:none; animation:em-go 300ms ease-in both;
+    animation-delay:calc(1700ms + var(--i, 0) * 250ms); }
+  .env-mini g, .env-mini path{ transform-box:view-box; transform-origin:140px 150px; }
+  .env-mini .em-seal{ transform-origin:140px 264px; animation:em-seal 250ms ease-in both;
+    animation-delay:calc(400ms + var(--i, 0) * 250ms); }
+  .env-mini .em-flap{ animation:em-fold 150ms ease-in both; animation-delay:calc(600ms + var(--i, 0) * 250ms); }
+  .env-mini .em-lining{ animation:em-unfold 150ms ease-out both; animation-delay:calc(750ms + var(--i, 0) * 250ms); }
+  .env-mini .em-card{ animation:em-rise 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay:calc(900ms + var(--i, 0) * 250ms); }
+  .em-face{ animation:em-face 250ms ease-out both; animation-delay:calc(1750ms + var(--i, 0) * 250ms); }
+  .em-shut .em-face, .em-shut .env-mini, .em-shut .env-mini *{ animation-play-state:paused; }
+  @keyframes em-seal{ from{ transform:none; opacity:1; } to{ transform:scale(1.75); opacity:0; } }
+  @keyframes em-fold{ from{ transform:none; } to{ transform:scaleY(0); } }
+  @keyframes em-unfold{ from{ transform:scaleY(0); } to{ transform:none; } }
+  @keyframes em-rise{ from{ transform:none; } to{ transform:translateY(-142px); } }
+  @keyframes em-go{ from{ transform:none; opacity:1; } to{ transform:translateY(10px); opacity:0; } }
+  @keyframes em-face{ from{ opacity:0; } to{ opacity:1; } }
+  @media (prefers-reduced-motion: reduce){ .env-mini{ display:none; } .em-face{ animation:none; } }
+  .fam-person{ position:relative; }
+  .fam-person .env-mini{ left:5px; top:-2px; width:60px; height:auto; }
+  .fam-came{ margin:10px 0 0; font-size:15px; color:#D9D2E4; }
   .fam-person .nm{ margin-top:8px; font-size:14px; color:#D9D2E4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .fam-person .wt{ font-size:11px; color:var(--faint); }
   .slot{ width:70px; height:70px; border-radius:50%; border:1.5px dashed #5A5470; background:none;
@@ -1169,6 +1195,7 @@
   </div>
   <div class="fresults hidden" id="friendResults" aria-live="polite"></div>
   <div class="fam-row" id="famRow"></div>
+  <div id="famCame" aria-live="polite"></div>
   <!-- D13 (§961): joined with an email, then Continue with Apple or Google.
        Shown only to an account made that way (`joined_with_provider`). -->
   <section class="card find-card hidden" id="findCard">
@@ -2239,10 +2266,57 @@
     return (w[0] || "·").slice(0, 2).toUpperCase();
   }
 
+  // The small envelope (§1012), the same in static/index.html and
+  // static/waitlist.html.
+  function envelopeMini(){
+    var g = function(x, w, box, paths){
+      return '<svg x="' + x + '" y="256.3" width="' + w + '" height="15.4" viewBox="' + box + '" fill="none" stroke="#E0B563"'
+        + ' stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>'; };
+    return '<svg class="env-mini" viewBox="0 0 280 340" aria-hidden="true">'
+      + '<rect y="150" width="280" height="190" rx="8" fill="#D8C6A2"/>'
+      + '<path class="em-lining" d="M4 150H276L140 36z" fill="#E0D0B0"/>'
+      + '<g class="em-card"><rect x="18" y="162" width="244" height="166" rx="9" fill="#FFFDF7"/>'
+      + '<rect x="70" y="190" width="140" height="12" rx="6" fill="#7D2A3A"/>'
+      + '<rect x="50" y="220" width="180" height="26" rx="8" fill="#18151F"/></g>'
+      + '<path d="M0 150L140 256L0 340z" fill="#EEE1C4"/><path d="M280 150L140 256L280 340z" fill="#E9DBBC"/>'
+      + '<path d="M0 340L140 245L280 340z" fill="#F5EBD5"/>'
+      + '<path class="em-flap" d="M0 150H280L140 264z" fill="#F8F0DF" stroke="#D8C6A2" stroke-width="2"/>'
+      + '<g class="em-seal"><circle cx="140" cy="264" r="36" fill="#541424"/><circle cx="136" cy="260" r="30" fill="#7A2536"/>'
+      + g(116.96, 11.75, "4.55 4.55 12.9 16.9", '<path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/>')
+      + g(130.71, 15.39, "3.55 4.55 16.9 16.9", '<path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/>')
+      + g(149.48, 13.57, "4.55 4.55 14.9 16.9", '<path d="M6 20V6l6 9 6-9v14"/>')
+      + '</g></svg>';
+  }
+  // Each envelope waits, sealed, until it is on the screen, and then opens;
+  // `seen` tells the server, so it is only ever opened once.
+  function openEnvelopes(box, seen){
+    var open = function(el, i){
+      if(!el.classList.contains("em-shut")) return;
+      el.style.setProperty("--i", i);
+      el.classList.remove("em-shut");
+      seen(el.getAttribute("data-came"));
+    };
+    var shut = Array.prototype.slice.call(box.querySelectorAll(".em-shut"));
+    if(!window.IntersectionObserver){ shut.forEach(open); return; }
+    var io = new IntersectionObserver(function(all){
+      var turn = 0;
+      all.forEach(function(e){ if(e.isIntersecting){ io.unobserve(e.target); open(e.target, turn++); } });
+    }, { threshold: 0.9 });
+    shut.forEach(function(el){ io.observe(el); });
+  }
+  // The invitations whose envelope has opened on this page. Until it has,
+  // the news is also said at the top: Your FAM is further down.
+  var cameSeen = {};
   function drawFam(d){
+    var news = d.fam.filter(function(p){ return p.invitation && !cameSeen[p.invitation.token]; });
+    if(news.length) toast(news[0].invitation.line);
+    $("famCame").innerHTML = d.fam.filter(function(p){ return p.invitation; })
+      .map(function(p){ return '<p class="fam-came">' + esc(p.invitation.line) + '</p>'; }).join("");
     var html = d.fam.map(function(p){
+      var opens = news.indexOf(p) >= 0;
       var face = p.avatar ? '<img alt="" src="' + esc(p.avatar) + '">' : esc(p.initials);
-      return '<div class="fam-person"><div class="av">' + face + '</div>'
+      return '<div class="fam-person' + (opens ? ' em-shut" data-came="' + esc(p.invitation.token) : '') + '">'
+        + '<div class="av' + (opens ? ' em-face' : '') + '">' + face + '</div>' + (opens ? envelopeMini() : '')
         + '<div class="nm">' + esc((p.name || p.handle || "").split(/\s+/)[0]) + '</div>'
         + (p.waitlisted ? '' : '<div class="wt">in FAM</div>') + '</div>';
     }).join("");
@@ -2252,6 +2326,7 @@
         + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>';
     }
     $("famRow").innerHTML = html;
+    openEnvelopes($("famRow"), function(token){ cameSeen[token] = true; namedStep({ token: token }, "seen"); });
   }
 
   // The friend search (10.15 packet). Typing waits a moment and asks the

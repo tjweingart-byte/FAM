@@ -575,6 +575,8 @@ struct WaitlistStatusPage: View {
     @State private var ambassadorCode = ""
     @State private var ambassadorProblem = ""
     @State private var ambassadorSending = false
+    /// The arrivals already said at the top (§1012).
+    @State private var told: Set<String> = []
 
     var body: some View {
         ScrollView {
@@ -829,6 +831,12 @@ struct WaitlistStatusPage: View {
         do {
             page = try await model.api.waitlistMe()
             problem = ""
+            // Your FAM is further down, so who came is said at the top too,
+            // once (§1012); their envelope opens when it is scrolled to.
+            if let came = page?.fam?.compactMap(\.invitation).first(where: { !told.contains($0.token) }) {
+                told.insert(came.token)
+                model.nowPlaying.say(came.line)
+            }
         } catch FAMError.signedOut {
             await model.open()
         } catch {
@@ -1181,6 +1189,14 @@ struct WaitlistFamSection: View {
             if searching { searchField.padding(.top, 12) }
             if searching && !searched.isEmpty { results.padding(.top, 10) }
             faces.padding(.top, 14)
+            // Who came by an invitation made for them (§1012).
+            ForEach((page.fam ?? []).compactMap(\.invitation), id: \.token) { came in
+                Text(came.line)
+                    .font(FAMFont.body(12.5))
+                    .foregroundStyle(FAMColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+            }
         }
         .task(id: words) { await search() }
     }
@@ -1259,8 +1275,8 @@ struct WaitlistFamSection: View {
         let empty = max(3, 5 - people.count)
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 14) {
-                ForEach(Array(people.enumerated()), id: \.offset) { _, p in
-                    famFace(p)
+                ForEach(Array(people.enumerated()), id: \.offset) { i, p in
+                    famFace(p, turn: min(i, 5))
                 }
                 ForEach(0..<empty, id: \.self) { _ in
                     Button { invite() } label: {
@@ -1275,14 +1291,19 @@ struct WaitlistFamSection: View {
                 }
             }
         }
+        // The card rises past the row's top as an envelope opens.
+        .scrollClipDisabled()
     }
 
-    private func famFace(_ p: WaitlistFamPerson) -> some View {
+    private func famFace(_ p: WaitlistFamPerson, turn: Int) -> some View {
         let name = p.name ?? ""
         let handle = p.handle ?? ""
         let first = (name.isEmpty ? handle : name).split(separator: " ").first.map(String.init) ?? ""
         return VStack(spacing: 4) {
-            Face(name: name, handle: handle, avatar: p.avatar ?? "", size: 52)
+            InviteArrival(invite: p.invitation, name: name, size: 52, turn: turn,
+                          seen: { token in Task { await model.api.stampInvite(token, "seen") } }) {
+                Face(name: name, handle: handle, avatar: p.avatar ?? "", size: 52)
+            }
             Text(first)
                 .font(FAMFont.body(11.5, .semibold))
                 .foregroundStyle(FAMColor.text)

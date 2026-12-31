@@ -207,7 +207,9 @@ struct FriendsView: View {
                     group("Sent", sent, note: "Waiting for them to accept.")
                 }
             } else {
-                ForEach(g.friends) { p in row(p) }
+                // Whoever came by an invitation leads (the server's order,
+                // §1012), so a row's place among them is its place here.
+                ForEach(Array(g.friends.enumerated()), id: \.element.id) { i, p in row(p, turn: i) }
                 if !incoming.isEmpty {
                     Button { tab = .requests } label: {
                         Text("\(incoming.count) friend request\(incoming.count == 1 ? "" : "s") \u{203A}")
@@ -351,12 +353,15 @@ struct FriendsView: View {
 
     // MARK: A row (`.fr-row`)
 
-    private func row(_ p: FollowPerson) -> some View {
+    private func row(_ p: FollowPerson, turn: Int = 0) -> some View {
         HStack(spacing: 12) {
             Button { social.openPerson(handle: p.handle ?? "", userID: p.userId, name: p.name ?? "",
                                        avatar: p.avatar ?? "") } label: {
                 HStack(spacing: 12) {
-                    Face(name: p.name ?? "", handle: p.handle ?? "", avatar: p.avatar ?? "", size: 40, initialsSize: 14)
+                    InviteArrival(invite: p.invitation, name: p.name ?? "", size: 40, turn: min(turn, 5),
+                                  seen: { token in Task { await model.api.stampInvite(token, "seen") } }) {
+                        Face(name: p.name ?? "", handle: p.handle ?? "", avatar: p.avatar ?? "", size: 40, initialsSize: 14)
+                    }
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 5) {
                             // `personRow`: the name, else "Someone".
@@ -368,6 +373,10 @@ struct FriendsView: View {
                         }
                         if let h = p.handle, !h.isEmpty {
                             Text("@" + h).font(FAMFont.mono(9.5)).foregroundStyle(FAMColor.textMuted)
+                        }
+                        if let line = p.invitation?.line {
+                            Text(line).font(FAMFont.body(11)).foregroundStyle(FAMColor.textMuted)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         if p.waitlisted == true {
                             Text("Still on the waitlist").monoLabel(10, color: FAMColor.copper)

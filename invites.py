@@ -290,10 +290,16 @@ def furthest(row: dict) -> str:
 NAME_LENGTH = 20
 #: What happens to a named invite, in order. `share_opened` and `shared` are
 #: the sender's (the share sheet came up; the phone said it went); the rest
-#: come from the page and the join.
-NAMED_STEPS = ("share_opened", "shared", "opened", "forwarded", "joined")
+#: come from the page and the join, and `seen` is the sender's again: the
+#: envelope opened beside their friend's name in Your FAM, once (§1012).
+NAMED_STEPS = ("share_opened", "shared", "opened", "forwarded", "joined", "seen")
 #: How long a token is: 16 random bytes, which nobody guesses.
 TOKEN_LENGTH = 22
+#: The invite as somebody types it into the app after installing it (§1012):
+#: the App Store hands nothing on, so the card carries this. Shorter than a
+#: member's own code (`waitlist.CODE_LENGTH`), so neither is ever the other.
+SHORT_CODE_LENGTH = 6
+_SHORT_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 
 _TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,32}$")
 #: A link typed where a name goes, taken out whole: a scheme, `www.`, or a
@@ -353,7 +359,7 @@ class NamedInvites:
     """
 
     COLUMNS = ("token", "inviter", "first_name", "mode", "created_at",
-               *(f"{step}_at" for step in NAMED_STEPS), "joined_user")
+               *(f"{step}_at" for step in NAMED_STEPS), "joined_user", "code")
 
     def __init__(self, accounts) -> None:
         self.accounts = accounts
@@ -373,6 +379,15 @@ class NamedInvites:
                        joined_user     TEXT NOT NULL DEFAULT ''
                    )"""
             )
+            # §1012: added after the table shipped, so a file is widened.
+            for column in ("seen_at REAL NOT NULL DEFAULT 0",
+                           "code TEXT NOT NULL DEFAULT ''"):
+                try:
+                    conn.execute(f"ALTER TABLE named_invites ADD COLUMN {column}")
+                except sqlite3.OperationalError:
+                    pass  # already there
+            conn.execute("CREATE INDEX IF NOT EXISTS named_invites_code"
+                         " ON named_invites(code)")
             conn.execute("CREATE INDEX IF NOT EXISTS named_invites_inviter"
                          " ON named_invites(inviter, created_at)")
 
@@ -405,6 +420,39 @@ class NamedInvites:
             f"SELECT {', '.join(self.COLUMNS)} FROM named_invites WHERE token = ?",
             (token,)).fetchone()
         return dict(zip(self.COLUMNS, row)) if row else None
+
+    def code_for(self, token: str) -> str:
+        """The invite's short code, made the first time a page shows it."""
+        invite = self.get(token)
+        if not invite or invite["code"]:
+            return (invite or {}).get("code", "")
+        for _ in range(8):
+            code = "".join(secrets.choice(_SHORT_ALPHABET) for _ in range(SHORT_CODE_LENGTH))
+            if self.by_code(code) is None:
+                self._conn().execute("UPDATE named_invites SET code = ?"
+                                     " WHERE token = ? AND code = ''", (code, invite["token"]))
+                break
+        return (self.get(token) or {}).get("code", "")
+
+    def by_code(self, code: str) -> Optional[dict]:
+        """The invite a typed short code names, whatever its case, or None."""
+        code = str(code or "").strip().lower()
+        if len(code) != SHORT_CODE_LENGTH or any(c not in _SHORT_ALPHABET for c in code):
+            return None
+        row = self._conn().execute(
+            f"SELECT {', '.join(self.COLUMNS)} FROM named_invites WHERE code = ?",
+            (code,)).fetchone()
+        return dict(zip(self.COLUMNS, row)) if row else None
+
+    def brought(self, inviter: str) -> dict:
+        """The accounts that joined by this member's invites, each with the
+        invite it used."""
+        if not inviter:
+            return {}
+        rows = self._conn().execute(
+            f"SELECT {', '.join(self.COLUMNS)} FROM named_invites"
+            " WHERE inviter = ? AND joined_user != ''", (inviter,)).fetchall()
+        return {row["joined_user"]: row for row in (dict(zip(self.COLUMNS, r)) for r in rows)}
 
     def stamp(self, token: str, step: str, at: float = 0.0) -> bool:
         """Set one step's time, once. False for no such invite or a second

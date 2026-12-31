@@ -106,6 +106,8 @@
   .invite-card .n.whole{ white-space:normal; margin-bottom:6px; }
   .invite-card .t{ margin-top:6px; font-size:25px; font-weight:700; line-height:1.2; }
   .invite-card .f{ margin-top:12px; font-size:16px; line-height:1.3; color:#5B4C42; overflow-wrap:anywhere; }
+  .invite-card .code{ font-family:'Geist Mono', ui-monospace, monospace; letter-spacing:0.08em; color:var(--ink); white-space:nowrap; }
+  .how{ margin:18px 0 0; max-width:330px; text-align:center; font-size:17px; color:#CFC8BC; }
   .line{ margin:26px 0 0; text-align:center; overflow-wrap:anywhere; }
   .cta{
     position:relative; display:flex; align-items:center; justify-content:center; width:100%; max-width:330px;
@@ -182,7 +184,7 @@
   .opens .invite-card{ transform-origin:50% 0;
     animation:card var(--d-card) var(--t-card) both, over 1ms step-end var(--t-over) both; }
   .opens .line{ animation:rise var(--d-line) var(--out) var(--t-line) both; }
-  .opens .cta{ animation:rise var(--d-cta) var(--out) var(--t-cta) both; }
+  .opens .cta, .opens .how{ animation:rise var(--d-cta) var(--out) var(--t-cta) both; }
   .opens .cta .fill{ animation:fill var(--d-fill) ease-in-out var(--t-fill) both; }
 
   @keyframes env-in{
@@ -228,7 +230,7 @@
     :root{ --t-fill:400ms; }
     .opens .part, .opens .mark{ display:none; }
     .opens .env{ animation:none; }
-    .opens .invite-card, .opens .line, .opens .cta{ animation:appear 300ms ease-out both; }
+    .opens .invite-card, .opens .line, .opens .cta, .opens .how{ animation:appear 300ms ease-out both; }
     .opens .cta .fill{ animation-timing-function:linear; }
   }
 

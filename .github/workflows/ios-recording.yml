@@ -4,16 +4,18 @@ name: iOS recording
 # app's own `InviteSender` on a bare page (ios/FAM/Demo), with a server that
 # answers after 300 ms. It shows what the Swift draws, which no other check
 # here can. A simulator is not a phone: it has no haptics and its frame rate
-# is the runner's, not an iPhone's. The second job films the friend's side:
-# the invite page opening in the simulator's Safari (§1010).
+# is the runner's, not an iPhone's. The second job films the whole
+# invitation on two simulators (§1012): the app itself, and Safari.
 on:
   push:
     branches: ["claude/**"]
     paths:
       - "ios/FAM/Demo/**"
       - "ios/FAM/demo.yml"
+      - "ios/FAM/loop.yml"
       - "ios/FAM/FAM/SealedEnvelope.swift"
       - "ios/FAM/FAM/Views/InviteSender.swift"
+      - "ios/FAM/FAM/Views/InviteArrival.swift"
       - "static/invite.html"
       - ".github/workflows/ios-recording.yml"
   workflow_dispatch:
@@ -92,9 +94,9 @@ jobs:
           done
           true
 
-  page:
+  loop:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -104,26 +106,49 @@ jobs:
       - name: Install the server
         run: pip install -r requirements.txt
 
-      - name: Open an invite in Safari, filmed
+      - name: Generate the project
+        working-directory: ios/FAM
         run: |
-          DEVICE=$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
-          found = [d for ds in json.load(sys.stdin)['devices'].values() for d in ds
-                   if d['name'].startswith('iPhone') and 'Max' not in d['name'] and 'Plus' not in d['name']]
-          print(found[-1]['udid'])")
-          xcrun simctl boot "$DEVICE"
-          xcrun simctl bootstatus "$DEVICE"
-          python ios/FAM/Demo/film_page.py "$DEVICE" page.mov
+          brew install xcodegen
+          # The app takes only an https address; this server is on this machine.
+          sed -i '' 's|raw.hasPrefix("https://")|raw.hasPrefix("http")|' FAM/API.swift
+          grep -q 'raw.hasPrefix("http")' FAM/API.swift
+          xcodegen generate --spec loop.yml
 
-      - name: Keep the film
+      - name: Build for the simulators
+        working-directory: ios/FAM
+        run: |
+          set -o pipefail
+          xcrun simctl list devices available -j | python3 -c "
+          import json, re, sys
+          found = [d for ds in json.load(sys.stdin)['devices'].values() for d in ds]
+          for name in (r'iPhone \d+', r'iPhone \d+ Pro'):
+              print([d['udid'] for d in found if re.fullmatch(name, d['name'])][-1])" > phones
+          cat phones
+          xcodebuild build-for-testing -project FAMDemo.xcodeproj -scheme InviteLoop \
+            -destination "id=$(head -1 phones)" -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM="" \
+            2>&1 | tee build.log | grep -E "error:|warning: .*(Sealed|InviteS|InviteA)|BUILD" || true
+          grep -q "TEST BUILD SUCCEEDED" build.log
+
+      - name: Send, receive, join, told - filmed
+        working-directory: ios/FAM
+        run: python Demo/film_loop.py $(cat phones)
+
+      - name: Keep the films
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: invite-page-recording
-          path: page.mov
+          name: invite-loop-recording
+          path: ios/FAM/*.mov
 
-      - name: The film, as text
+      - name: The films, as text
         if: always()
+        working-directory: ios/FAM
         run: |
-          avconvert --source page.mov --output page-small.mov --preset Preset1280x720 --replace || cp page.mov page-small.mov
-          echo "BEGIN page-small.mov"; base64 -b 4000 -i page-small.mov; echo "END page-small.mov"
+          for f in send join told; do
+            [ -f $f.mov ] || continue
+            avconvert --source $f.mov --output $f-small.mov --preset Preset1280x720 --replace || cp $f.mov $f-small.mov
+            echo "BEGIN $f-small.mov"; base64 -b 4000 -i $f-small.mov; echo "END $f-small.mov"
+          done
+          true

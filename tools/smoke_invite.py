@@ -17,6 +17,8 @@ address, and an invite made for "TJ" on each:
 * open: forwarded once to the App Store, and the plain button on Back;
 * a computer: the card and a code to scan, never forwarded;
 * scripts off: the card, and a button that is a real link;
+* the payoff (§1012): the sender's envelope opens beside the friend who came,
+  once, on the waitlist's page and in the app; the open card carries a code;
 * 320 to 430 wide, and type at twice its size: nothing cut off, page scrolls.
 
     python tools/smoke_invite.py [folder for screenshots]
@@ -138,6 +140,15 @@ def main() -> int:
                     page.on("pageerror", lambda e: errors.append(str(e)))
                     return page
 
+                def still_at(page, t):
+                    """Every move of the small envelope held at `t`: the
+                    envelope's, its seal's and the face's opacity."""
+                    return page.evaluate("""t => {
+                        document.getAnimations().filter(a => /^em-/.test(a.animationName))
+                            .forEach(a => { if (t !== null) { a.pause(); a.currentTime = t; } });
+                        return ['.env-mini', '.em-seal', '.em-face'].map(s =>
+                            Math.round(getComputedStyle(document.querySelector(s)).opacity)); }""", t)
+
                 def shot(page, name):
                     if shots:
                         shots.mkdir(parents=True, exist_ok=True)
@@ -224,6 +235,29 @@ def main() -> int:
                 check("a used invite is nameless to somebody else",
                       "Your spot is saved." in other.inner_text(".invite-card")
                       and "TJ" not in other.inner_text(".invite-card"))
+                # --- the sender hears about it (§1012) --------------------
+                sender.goto(base + "/waitlist", wait_until="domcontentloaded")
+                sender.wait_for_selector("#famRow .env-mini", state="attached", timeout=6000)
+                check("the sender is told who came, in Your FAM",
+                      sender.inner_text("#famCame") == "TJ opened your invitation and joined the list."
+                      and sender.inner_text("#famRow .nm") == "TJ", sender.inner_text("#famCame"))
+                sender.wait_for_timeout(700)
+                check("it waits, sealed, while it is further down than the screen",
+                      sender.query_selector(".em-shut") and still_at(sender, None) == [1, 1, 0])
+                sender.evaluate("document.getElementById('famRow').scrollIntoView({block: 'center'})")
+                sender.wait_for_selector(".fam-person[data-came]:not(.em-shut)", timeout=3000)
+                for t in (700, 1300):
+                    still_at(sender, t)
+                    shot(sender, f"payoff-waitlist-{t}")
+                check("and it opens and is gone, the face behind it",
+                      still_at(sender, 2100) == [0, 0, 1])
+                shot(sender, "payoff-waitlist-2100")
+                sender.wait_for_timeout(300)
+                sender.reload(wait_until="domcontentloaded")
+                sender.wait_for_selector("#famRow .av", timeout=6000)
+                check("once: the next visit has the friend and no envelope",
+                      not sender.query_selector(".env-mini") and sender.inner_text("#famCame") == ""
+                      and sender.inner_text("#famRow .nm") == "TJ")
                 bad = phone(base)
                 bad.goto(base + "/i/nosuchinvite12345678", wait_until="domcontentloaded")
                 check("a bad link is the nameless card, not an error",
@@ -356,6 +390,46 @@ def main() -> int:
                 page.goto(base + path, wait_until="domcontentloaded")
                 page.wait_for_timeout(3700)
                 check("back again, it does not forward again", left == [STORE], str(left))
+
+                # The code on the card, typed in the app, is the same invite.
+                code = page.inner_text(".invite-card .code")
+                check("the card carries a code to type, and the page says where",
+                      len(code) == 6 and code == code.upper()
+                      and "I Have an Invite" in page.inner_text(".how"), code)
+                friend = phone(base)
+                friend.goto(base + "/privacy")
+                status, who = friend.evaluate("async c => { const r = await fetch('/api/invite/' + c);"
+                                              " return [r.status, await r.json()]; }", code)
+                check("typed in the app it names who sent it", status == 200 and who["name"] == "Brady Fam", str(who))
+                status, _made = friend.evaluate(POST, ["/api/auth/signup", {
+                    "email": "tj@fam.test", "password": "correct horse battery",
+                    "accept_terms": True, "referral_code": who["code"]}])
+                _sender.evaluate(POST, ["/api/preferences", {"intro_done": True, "tour_done": True}])
+                _sender.goto(base + "/app", wait_until="domcontentloaded")
+                _sender.wait_for_function("typeof loadFriends === 'function' && AUTH.authenticated", timeout=10000)
+                _sender.add_style_tag(content="#splashScreen, #activationOverlay{display:none !important}")
+                _sender.evaluate("() => loadFriends().then(() => 1)")
+                told = "TJ opened your invitation and joined FAM."
+                said = _sender.evaluate("(friendsData.announce[0].invitation || {}).line")
+                _sender.evaluate("""() => { closeFollowerPopup(); showFollowerPopup(friendsData.announce[0]); }""")
+                check("the app says who came, not that a request was accepted",
+                      status == 200 and said == told and _sender.text_content("#nfName") == told, str(said))
+                shot(_sender, "payoff-popup")
+                _sender.evaluate("() => { closeFollowerPopup(); openFriends(); }")
+                _sender.wait_for_selector("#friendsBody .env-mini", state="attached", timeout=6000)
+                check("and the envelope opens beside them on the Friends page",
+                      _sender.text_content("#friendsBody .fr-from") == told)
+                _sender.wait_for_timeout(500)
+                for t in (0, 700, 1300, 2100):
+                    still_at(_sender, t)
+                    shot(_sender, f"payoff-friends-{t}")
+                _sender.evaluate("renderFriends()")
+                check("which a redraw does not start again",
+                      _sender.evaluate("document.querySelectorAll('#friendsBody .env-mini').length") <= 1)
+                _sender.evaluate("() => loadFriends()")
+                _sender.wait_for_timeout(600)
+                check("and which the server will not send twice",
+                      not _sender.evaluate("friendsData.friends[0].invitation"))
 
                 check("nothing on the pages throws", not errors, "; ".join(errors[:3]))
                 browser.close()

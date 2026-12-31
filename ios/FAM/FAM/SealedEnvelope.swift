@@ -126,7 +126,10 @@ struct SealedEnvelope: View, Animatable {
             Fold(points: [(1, 0), (0.5, 0.56), (1, 1)]).fill(Paper.right)
             Fold(points: [(0, 1), (0.5, 0.5), (1, 1)]).fill(Paper.bottom)
             let address = InviteWords.address(name)
-            Text(address.words)
+            // Handwriting leans out of its own box, and iOS cuts it off at the
+            // box's edge ("TJ" came out as "Tj"): a hard space each side is
+            // room for it.
+            Text("\u{00A0}" + address.words + "\u{00A0}")
                 .font(.custom(InviteWords.writing, fixedSize: u(address.size)))
                 .foregroundStyle(Paper.writing)
                 .fixedSize()
