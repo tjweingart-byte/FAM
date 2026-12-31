@@ -113,6 +113,7 @@ def main(sender: str, friend: str) -> int:
             ok = drive(friend, "testJoin", "join.mov", LINK=f"{BASE}/i/{made[0]['token']}", BASE=BASE)
             subprocess.run([*SIMCTL, "shutdown", friend])
             if not ok:
+                server_said(server, log)
                 return 1
             boot(sender)
             ok = drive(sender, "testTold", "told.mov")

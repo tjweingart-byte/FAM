@@ -60579,6 +60579,8 @@ also said at the top. The app's invite sheet did not know a `/i/` link. And the 
 the friend's phone showed Safari blank for seconds and then the finished card: the page's
 storyboard began when the page had arrived, not when anybody could see it. It is now held
 at its first moment until a frame has been on the screen (`held`), the button's clock too.
+The same film's claim answered "Load failed": an iPhone fails a post sent on a connection
+the server has just closed. It is sent once more, then said in plain words (`claim`).
 
 **Checked:** `tests/test_invite_payoff_1016.py`; `tools/smoke_invite.py`, both servers in
 a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simulators.

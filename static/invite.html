@@ -441,10 +441,10 @@
     el.className = bad ? "say bad" : "say";
   }
 
-  function post(url, body) {
+  function post(url, body, stays) {
     return fetch(url, {
       // `keepalive`: a step is reported as the page is being left.
-      method: "POST", credentials: "same-origin", keepalive: true,
+      method: "POST", credentials: "same-origin", keepalive: !stays,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body || {})
     }).then(function (res) {
@@ -455,6 +455,19 @@
           throw err;
         }
         return json;
+      });
+    });
+  }
+
+  // Their claim. An iPhone fails a post sent on a connection the server has
+  // just closed, with "Load failed" and nothing sent: it is sent once more,
+  // and a second failure is said in words a person can act on.
+  function claim(url, body) {
+    var once = function () { return post(url, body, true); };
+    return once().catch(function (err) {
+      if (err.status) throw err;
+      return once().catch(function (again) {
+        throw again.status ? again : new Error("That didn't go through. Check your connection and try again.");
       });
     });
   }
@@ -694,7 +707,7 @@
     }
     $("claimBtn").disabled = true;
     say($("claimSay"), "Claiming your spot…");
-    post(url, body).then(afterClaim).catch(function (err) {
+    claim(url, body).then(afterClaim).catch(function (err) {
       $("claimBtn").disabled = false;
       say($("claimSay"), err.message, true);
     });

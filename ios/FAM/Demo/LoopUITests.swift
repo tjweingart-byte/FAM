@@ -46,16 +46,18 @@ final class LoopUITests: XCTestCase {
     }
 
     /// The friend's phone: the link opened in Safari, the envelope, the
-    /// email, their place in line.
+    /// email, their place in line. A card for nobody is opened first: a
+    /// simulator's Safari draws its first page seconds late.
     func testJoin() throws {
         let env = ProcessInfo.processInfo.environment
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: XCTUnwrap(env["BASE"]) + "/privacy")))
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: XCTUnwrap(env["BASE"]) + "/i/nobody")))
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60))
-        sleep(6)
+        sleep(12)
         putAwayTips(safari)
-        sleep(1)
+        sleep(2)
         XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: XCTUnwrap(env["LINK"]))))
+        sleep(8)
         let email = safari.webViews.textFields.firstMatch
         found(email, within: 30, in: safari)
         sleep(1)

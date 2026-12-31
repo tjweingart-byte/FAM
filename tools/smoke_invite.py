@@ -329,6 +329,18 @@ def main() -> int:
                 check("and then it plays whole, the button with it",
                       late.is_visible("#cta") and not late.is_visible("#email"))
                 late.wait_for_selector("#email", state="visible", timeout=2500)
+                # Safari drops a post on a connection the server has closed.
+                tries = []
+                late.route("**/api/waitlist/join", lambda route: (
+                    tries.append(1), route.abort() if len(tries) < 3 else route.continue_()))
+                late.fill("#email", "slowfriend@fam.test")
+                late.click("#claimBtn")
+                late.wait_for_function("document.getElementById('claimSay').textContent.includes('go through')")
+                check("a claim that never arrives is sent once more, then said plainly", len(tries) == 2,
+                      str(tries))
+                late.click("#claimBtn")
+                late.wait_for_selector("#waitTitle", state="visible", timeout=4000)
+                check("and the next tap claims it", "in line" in late.inner_text("#waitTitle"))
 
                 # --- a page nobody is looking at --------------------------
                 away = phone(base)
