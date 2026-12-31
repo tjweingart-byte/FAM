@@ -594,6 +594,9 @@ class Topic:
     live_line: str = ""
     live_status: str = ""
     live_as_of: float = 0.0
+    #: `Story.starts_at`: a game's own start (0 unknown), so its line names
+    #: the right day (§1027). Not serialised.
+    starts_at: float = 0.0
     #: The last sweep that saw this story still being reported
     #: (`Story.last_seen`). Read by `trending_for` only: coverage continuing
     #: after somebody heard a story is the evidence there is something new
@@ -629,7 +632,7 @@ class Topic:
             "geo": self.geo,
             "geo_scope": self.geo_scope,
             "geo_key": self.geo_key,
-            "live_line": self.live_line,
+            "live_line": _shown_line(self.live_line, at=self.starts_at or None),
             "live_status": self.live_status,
             "live_as_of": round(self.live_as_of, 1),
             **self._thumb(),
@@ -679,10 +682,15 @@ class Topic:
     def _logos(self, words: str) -> list:
         """The team logos this tile wears (§821, `episode_logos.for_episode`):
         from the same words the picture read and the tile's own category.
-        A game card's two sides replace them when its screen is spread."""
+        A game card's two sides replace them when its screen is spread.
+        **A college game's come from the scoreboard's two sides, never the
+        title** (§1026, `college_logos`): a school has no nickname that
+        names it alone, so "Panthers and Dukes clash" named nobody."""
         try:
             import episode_logos
 
+            if college_game(self.live_line, (*self.tags, self.category)):
+                return episode_logos.for_response(college_logos(self))
             return episode_logos.for_response(
                 episode_logos.for_episode(words, self.category or ""))
         except Exception:  # noqa: BLE001 - a logo is never worth a tile
@@ -1519,7 +1527,7 @@ def _names_a_sport_now(text: str, balldontlie_scores) -> bool:
             return True
     for held in list(balldontlie_scores.TEAMS.values()):
         if held and balldontlie_scores.teams_named(
-                list(held[1].values()), text, "", nicknames=True):
+                list(held[1].values()), text, "", nicknames=True, one=False):
             return True
     return False
 
@@ -5315,6 +5323,40 @@ def game_card(tile) -> dict:
     return balldontlie_scores.score_card(line, sides)
 
 
+def college_game(line: str, words: Iterable[str]) -> str:
+    """The college league of a tile that is a game: its `line` is one
+    BALLDONTLIE wrote, as held or as shown ("Starts 8:15 PM",
+    `_shown_line`), and its tags or category (`words`) say a college
+    league. "" for anything else - a pro game, a college story that is no
+    game."""
+    import balldontlie_scores
+
+    if not line or not (line.startswith("Starts ") or balldontlie_scores.score_card(line)):
+        return ""
+    league = _league_said(words)
+    return league if league in COLLEGE_LEAGUES else ""
+
+
+def college_logos(tile) -> list:
+    """A college game tile's two logos (§1026), away first, from the two
+    sides BALLDONTLIE names: both approved or none
+    (`episode_logos.for_episode`). A held basketball game does not say men's
+    or women's, and a school's mark is the same in both, so the women's file
+    stands in where the men's is not approved."""
+    import episode_logos
+
+    league = college_game(tile.live_line, (*tile.tags, tile.category))
+    card = game_card(tile)
+    if not league or not card.get("home") or not card.get("away"):
+        return []
+    for lg in (league, "ncaaw") if league == "ncaab" else (league,):
+        found = episode_logos.for_episode("", game={
+            "league": lg, "home": card["home"], "away": card["away"]})
+        if found:
+            return found
+    return []
+
+
 def score_cards(games: list, now: Optional[float] = None) -> list:
     """`team_scores`' tiles as the strip draws them (§720): each tile's
     dict with a `card` read back off its `live_line`
@@ -5527,7 +5569,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                 order = {"live": 0, "final": 1}.get(card["state"], 2)
                 found.append((order, at or now, {
                     "id": f"{GAME_TILE_PREFIX}{key}-{gid}" if gid is not None else "",
-                    "title": f"{home} vs {away}", "live_line": line,
+                    "title": f"{home} vs {away}", "live_line": _shown_line(line, now, at),
                     "live_as_of": round(read_at, 1),
                     "query": game_query(card, label),
                     "tags": ["sports"], "domain": stories.SPORTS,
@@ -5819,7 +5861,7 @@ def live_now(interests: Iterable[str], ids: Iterable[str] = (),
     lines = []
     for t in held_all:
         if t.id in want and getattr(t, "live_line", ""):
-            lines.append({"id": t.id, "live_line": t.live_line,
+            lines.append({"id": t.id, "live_line": _shown_line(t.live_line, now, t.starts_at or None),
                           "live_status": getattr(t, "live_status", "") or "",
                           "live_as_of": round(float(getattr(t, "live_as_of", 0.0) or 0.0), 1)})
     # The strip exactly as `build_feed` draws it (12.8.26): every followed
@@ -6247,7 +6289,7 @@ def _later_today(held: list, now: float, shown: set, teams: set,
                 gid = row.get("id")
                 by_league[key].append((at, kept[1] if kept else {
                     "id": f"{GAME_TILE_PREFIX}{key}-{gid}" if gid is not None else "",
-                    "title": title, "live_line": line,
+                    "title": title, "live_line": _shown_line(line, now, at),
                     "query": game_query(card, league_label(key)),
                     "tags": ["sports"], "domain": stories.SPORTS,
                     "card": card}, key))
@@ -6292,7 +6334,12 @@ _LEAGUE_WORDS = (("ncaaf", ("college football", "ncaaf")),
 def _league_of(tile) -> str:
     """Which of `LATER_LEAGUES` a held game is in, "" when its tile does
     not say."""
-    words = list(getattr(tile, "tags", ()) or ()) + [getattr(tile, "category", "") or ""]
+    return _league_said(list(getattr(tile, "tags", ()) or ())
+                        + [getattr(tile, "category", "") or ""])
+
+
+def _league_said(words: Iterable[str]) -> str:
+    """The league a tile's tags and category name, "" for none."""
     said = " | ".join(str(w).lower() for w in words if w)
     # Whole words: "wnba" is not the NBA, and the Indian Premier League is
     # cricket.
@@ -6303,17 +6350,23 @@ def _league_of(tile) -> str:
     return ""
 
 
+def _shown_line(line: str, now: Optional[float] = None,
+                at: Optional[float] = None) -> str:
+    """A game's line on the listener's clock, never UTC (§1027)."""
+    if not line:
+        return ""
+    import balldontlie_scores
+
+    return balldontlie_scores.shown_line(line, now, at)
+
+
 def _start_at(starts_utc: str, now: float) -> Optional[float]:
     """A card's "HH:MM" UTC as a time: today's, or tomorrow's when today's
     has passed by more than a few hours (an evening game in the Americas
     starts after UTC midnight)."""
-    found = re.fullmatch(r"(\d{2}):(\d{2})", str(starts_utc or ""))
-    if not found:
-        return None
-    day = datetime.fromtimestamp(now, tz=timezone.utc).replace(
-        hour=int(found.group(1)), minute=int(found.group(2)), second=0, microsecond=0)
-    at = day.timestamp()
-    return at + 86400 if at < now - 6 * 3600 else at
+    import balldontlie_scores
+
+    return balldontlie_scores.start_at(starts_utc, now)
 
 
 def lead_with_interests(picks: list, own: list, familiar, damp: dict,
@@ -9037,6 +9090,7 @@ def topics_from_stories(rows, limit: int = 0, now: Optional[float] = None) -> li
             live_line=getattr(story, "live_line", "") or "",
             live_status=getattr(story, "live_status", "") or "",
             live_as_of=float(getattr(story, "live_as_of", 0.0) or 0.0),
+            starts_at=float(getattr(story, "starts_at", 0.0) or 0.0),
             last_seen=float(getattr(story, "last_seen", 0.0) or 0.0),
             domain=getattr(story, "domain", "") or "",
             minor_league=bool(getattr(story, "minor_league", False)),

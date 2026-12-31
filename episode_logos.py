@@ -48,6 +48,7 @@ from typing import Iterable, Optional
 
 import db as store_db
 import image_store
+import team_registry
 from config import settings
 from paths import data_path
 
@@ -130,63 +131,22 @@ def _key(name: str) -> str:
     return " ".join(w for w in followable_teams.key_of(name).split() if w != "and")
 
 
-#: Other names of our teams as TheSportsDB spells them, where no rule
-#: reaches: a nickname written as a number, a city a team has left. Our
-#: name -> theirs. Anything else the matcher misses waits on /admin.
-ALSO_CALLED = {
-    "Philadelphia Sixers": ("Philadelphia 76ers",),
-    "Oakland Athletics": ("Athletics", "Sacramento Athletics"),
-    "Alaves": ("Deportivo Alaves",),
-    # MLS and motorsport (2026-12-16), as TheSportsDB's lists name them.
-    "LAFC": ("Los Angeles FC",),
-    "New York Red Bulls": ("Red Bull New York",),
-    "D.C. United": ("DC United",),
-    "Ferrari": ("Scuderia Ferrari HP",),
-    "McLaren": ("McLaren Formula 1 Team",),
-    "Mercedes": ("Mercedes-AMG PETRONAS Formula One Team",),
-    "Red Bull Racing": ("Oracle Red Bull Racing",),
-    "Aston Martin": ("Aston Martin Aramco Formula One Team",),
-    "Haas": ("MoneyGram Haas F1 Team",),
-    "Alpine": ("BWT Alpine Formula One Team",),
-    "Audi": ("Audi Revolut F1 Team",),
-    "Racing Bulls": ("Visa Cash App Racing Bulls Formula One Team",),
-    "Cadillac": ("Cadillac Formula 1 Team",),
-    "Williams": ("Williams Racing",),
-    "A.J. Foyt Racing": ("A. J. Foyt Enterprises",),
-    "Arrow McLaren": ("Arrow McLaren SP",),
-    "Chip Ganassi Racing": ("Chip Ganassi Indycar Racing",),
-    "Spire Motorsports": ("Spire Sports",),
-    "Trackhouse Racing": ("Trackhouse Racing Team",),
-}
-
-#: Our name -> theirs where one name means a different entry per league:
-#: "Team Penske" is "Team Penske Indycar" in one list and "Team Penske
-#: NASCAR" in the other.
-ALSO_CALLED_IN = {
-    ("indycar", "Team Penske"): ("Team Penske Indycar",),
-    ("nascar", "Team Penske"): ("Team Penske NASCAR",),
-}
+#: Other names of our teams as TheSportsDB spells them; anything else the
+#: matcher misses waits on /admin. Kept with the teams (§1025).
+ALSO_CALLED = team_registry.ALSO_CALLED
+ALSO_CALLED_IN = team_registry.ALSO_CALLED_IN
 
 
 def our_teams() -> dict:
     """`{(league, team key): (name as said, frozenset of name keys)}`: every
     team FAM can follow, with every name it is known by. Memory only.
 
-    - the four major leagues from the tree's seed (`category_seed`), by full
-      name, plus the teams `LEFT_TO_GROW` keeps out of the tree;
-    - the power-conference schools in all three college leagues, by each of
-      their names with and without the nickname (`power_conferences`), and
-      every other Division I school in the leagues it plays, the same way
-      (`college_conferences`);
-    - the WNBA and the soccer clubs from `followable_teams.SEEDED`, with
-      each club's other names (`CLUB_NAMES`);
-    - whatever else the provider's catalogue holds in memory
-      (`followable_teams.known`), by its one name.
+    A reading of `team_registry` (§1025), which holds every team once: each
+    team under each league it plays in, by the names that mean it there -
+    never a nickname alone. Then whatever else the provider's catalogue
+    holds in memory (`followable_teams.known`), by its one name.
     """
-    import category_seed
-    import college_conferences
     import followable_teams
-    import power_conferences
 
     out: dict = {}
 
@@ -199,42 +159,9 @@ def our_teams() -> dict:
         said, had = out.get((league, key), (name, frozenset()))
         out[(league, key)] = (said, had | {key} | {_key(n) for n in names if n})
 
-    rosters = (("nfl", category_seed.NFL_TEAMS), ("nba", category_seed.NBA_TEAMS),
-               ("mlb", category_seed.MLB_TEAMS), ("nhl", category_seed.NHL_TEAMS))
-    for name, node in category_seed.all_teams().items():
-        league = next((lg for lg, roster in rosters if node and node in roster), "")
-        if not league:
-            league = next((lg.lower() for lg, names in
-                           category_seed.LEFT_LEAGUE.items() if name in names), "")
-        said = " ".join(w if w[:1].isdigit() else w.capitalize()
-                        for w in name.split())
-        add(league, said, ALSO_CALLED.get(said, ()))
-    for _conference, schools in power_conferences.CONFERENCES.items():
-        for aliases, nickname in schools:
-            full = power_conferences.display(f"{aliases[0]} {nickname}")
-            names = [a for a in aliases] + [f"{a} {nickname}" for a in aliases]
-            for league in followable_teams.COLLEGE:
-                add(league, full, names)
-    # Every other Division I school (§905), by each of its names, with and
-    # without the nickname: one name alone left "UConn", "App State" and
-    # "Saint Mary's" unmatched, and never on /admin/episode-logos to approve.
-    for school in college_conferences.all_schools():
-        if power_conferences.conference_of(school):
-            continue
-        nickname = college_conferences.nickname(school)
-        names = college_conferences.names_of(school)
-        full = college_conferences.full_name(school)
-        for league in college_conferences.leagues_of_school(school):
-            add(league, full, [*names, *(f"{n} {nickname}" for n in names)])
-    clubs: dict = {}
-    for other, club in followable_teams.CLUB_NAMES.items():
-        clubs.setdefault(club, []).append(other)
-    for league, names in followable_teams.SEEDED.items():
-        for name in names:
-            add(league, name, (*clubs.get(name, ()), *ALSO_CALLED.get(name, ())))
-    for league in PICKER_ONLY:
-        for name in followable_teams.PICKER_SEEDED.get(league, ()):
-            add(league, name, (*ALSO_CALLED.get(name, ()), *ALSO_CALLED_IN.get((league, name), ())))
+    for team in team_registry.seed().teams.values():
+        for league in team.leagues:
+            add(league, team.display_name, team.names)
     try:
         for key, (name, _league) in followable_teams.known().items():
             for league in followable_teams.leagues_of(key) or {_league}:
@@ -1427,10 +1354,16 @@ def _everyday() -> dict:
 
 def _capitalised(text: str) -> set:
     """The words written with a capital in `text`, lower-cased: "the Heat"
-    is a team, "heat up" is not."""
+    is a team, "heat up" is not. Without a word said only inside a school's
+    name: "Louisville Cardinals hire a coach" is not Arizona's news (§1024)."""
     import re
 
-    return {w.lower() for w in re.findall(r"\b[A-Z][a-zA-Z]+", text or "")}
+    import college_conferences
+
+    words = {w.lower() for w in re.findall(r"\b[A-Z][a-zA-Z]+", text or "")}
+    if not college_conferences.school_spans(college_conferences.words_in(text)):
+        return words
+    return {w for w in words if not college_conferences.only_a_schools(w, text)}
 
 
 def named_teams(text: str) -> list:
@@ -1442,6 +1375,11 @@ def named_teams(text: str) -> list:
 
 def _mentions(text: str) -> list:
     """`[(word position, {(league, key)})]` for `named_teams`."""
+    return [(at, found) for at, _said, found in _said_teams(text)]
+
+
+def _said_teams(text: str) -> list:
+    """`[(word position, the words it was said in, {(league, key)})]`."""
     names, _nodes = _index()
     words = _key(text).split()
     out, i = [], 0
@@ -1449,11 +1387,126 @@ def _mentions(text: str) -> list:
         for n in range(min(_LONGEST, len(words) - i), 0, -1):
             found = names.get(" ".join(words[i:i + n]))
             if found:
-                out.append((i, set(found)))
+                out.append((i, " ".join(words[i:i + n]), set(found)))
                 i += n
                 break
         else:
             i += 1
+    return out
+
+
+# ------------------------------------- a tile may name only what it was given --
+#
+# §1022. "Why the Lakers traded Anthony Davis to Warriors" was written from
+# headlines that named no seller: the model supplied the team it remembered.
+# `unsupported_teams` is the check that needs no model.
+
+#: What the press shortens a team to, where the team's own name does not say
+#: it. Read by `unsupported_teams` alone; a logo is still never drawn from one.
+#: Kept with the teams (§1025).
+SAID_SHORT = team_registry.SAID_SHORT
+
+
+def leagues_about(subject: str, kind: str = "", evidence: str = "") -> set:
+    """The leagues whose teams a tile about `subject` could name: its node's
+    in the tree, else those of the team it is, else - for a person or a team
+    the tree does not hold - those of the teams its headlines name. Empty
+    for anything that is not sport, where "Michigan" is a state."""
+    node = _key(subject)
+    chain = _chain(node) if node else set()
+    if "sports" in chain:
+        placed = {n for nodes in LEAGUE_NODES.values() for n in nodes}
+        if chain & (placed | set(SPORT_NODE.values())):
+            return {lg for lg in LEAGUE_NODES if _fits(lg, chain)}
+        kind = kind or "team"       # sport, and no more is known
+    if kind == "place":
+        return set()
+    own = {lg for found in named_teams(subject) for lg, _k in found}
+    if own:
+        return own & set(LEAGUE_NODES)
+    if kind not in ("team", "person"):
+        return set()
+    return {lg for _said, found in _teams_said(evidence, set(LEAGUE_NODES))
+            for lg, _k in found}
+
+
+def _teams_said(text: str, leagues: set) -> list:
+    """`[(words, {(league, key)})]`: every team of `leagues` the text names,
+    by any name, by what the press shortens it to, and by an everyday
+    nickname written with a capital ("Warriors")."""
+    out = []
+    for _at, said, found in _said_teams(text):
+        found = {t for t in found if t[0] in leagues}
+        if found:
+            out.append((said, found))
+    have = {k for _said, found in out for _lg, k in found}
+    for word in set(_key(text).split()) & set(SAID_SHORT):
+        full = SAID_SHORT[word]
+        found = {t for t in _index()[0].get(full, ()) if t[0] in leagues}
+        if found and full not in have:
+            out.append((word, found))
+    for word in sorted(_capitalised(text) & set(_everyday())):
+        found = {t for t in _everyday()[word] if t[0] in leagues}
+        if found and not {k for _lg, k in found} & have:
+            out.append((word, found))
+    return out
+
+
+def names_team(label: str, text: str) -> bool:
+    """Whether `text` names the team `label` is, by any of its names or an
+    everyday nickname written with a capital: "Warriors", which a list of
+    names worth searching for leaves out. False when `label` is no team."""
+    ours = {t for found in named_teams(label) for t in found}
+    if not ours:
+        return False
+    return any(found & ours for _said, found in
+               _teams_said(text, {lg for lg, _k in ours}))
+
+
+def _place_of(key: str) -> str:
+    """A pro team's place: its key less its nickname."""
+    import category_seed
+
+    words = key.split()
+    two = key.endswith(category_seed._TWO_WORD_NICKNAMES)  # noqa: SLF001
+    return " ".join(words[:-2] if two else words[:-1])
+
+
+def unsupported_teams(text: str, evidence: str, leagues: Iterable[str],
+                      allowed: str = "") -> list:
+    """The teams `text` names that `evidence` does not, as the words they
+    were said in (§1022). Code, no model, and it leans towards silence: a
+    team counts as named by any of its names, by the same word, by its place
+    when that place has one team in the league ("Golden State"), or by being
+    `allowed` (a subject something other than the headlines tied in)."""
+    leagues = set(leagues or ()) & set(LEAGUE_NODES)
+    if not leagues or not (text or "").strip():
+        return []
+    given = f"{evidence} . {allowed}"
+    padded = f" {_key(given)} "
+    keys = {k for _said, found in _teams_said(given, leagues) for _lg, k in found}
+    key_words = {w for k in keys for w in k.split()}
+    places = {_place_of(k) for k in keys} - {""}
+    everyday = _everyday()
+    known: dict = {}
+    for teams in list(_index()[0].values()) + list(everyday.values()):
+        for lg, k in teams:
+            known.setdefault(lg, set()).add(k)
+    out = []
+    for said, found in _teams_said(text, leagues):
+        if f" {said} " in padded or {k for _lg, k in found} & keys:
+            continue
+        if said in places:
+            continue        # "Houston", of a story that named the Rockets
+        if said in everyday and said in key_words:
+            continue        # "Tigers", of a story that named LSU's
+        for lg, k in found:
+            place = _place_of(k)
+            if (lg not in COLLEGE and place and f" {place} " in padded
+                    and sum(_place_of(o) == place for o in known.get(lg, ())) == 1):
+                break
+        else:
+            out.append(said)
     return out
 
 
@@ -1542,7 +1595,13 @@ def subjects(text: str, category: str = "", game: Optional[dict] = None) -> list
     # "Lakers and Chiefs both win" must not wear the Lakers alone.
     covered = {k for _at, options in teams for _lg, k in options}
     words = _key(text).split()
+    whole = f" {' '.join(words)} "
     for word in _capitalised(text) & set(_everyday()):
+        # Already said by a team's whole name: "Pittsburgh Panthers" is not
+        # Carolina's, nor "Louisville Cardinals" a team we cannot place
+        # (§1026).
+        if any(k.endswith(f" {word}") and f" {k} " in whole for k in covered):
+            continue
         options = {t for t in _everyday()[word] if t[1] not in covered}
         if not options:
             continue

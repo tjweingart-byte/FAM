@@ -2779,6 +2779,10 @@ class PodcastPipeline:
             self.cache.put(key, stats.script, ttl, plan.query, stats.thread,
                            plan.minutes, bucket, sources, self.author,
                            stats.title, **extra)
+            # The teams it means, with why (§1028).
+            import team_resolver
+
+            team_resolver.keep(self.cache, key, notes)
             # Stored without a way down: one small call fills it in, after
             # the store, never holding the stream's end (§807).
             import go_deeper

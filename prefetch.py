@@ -899,6 +899,10 @@ class Prefetcher:
             self.cache.put(key, sentences, ttl,
                            candidate.query, notes.thread, candidate.minutes,
                            self._bucket(plan), **stamp)
+            # The teams it means, with why (§1028).
+            import team_resolver
+
+            team_resolver.keep(self.cache, key, notes)
             import go_deeper
 
             # Written ahead, so its fill is spent from the same ceiling, and

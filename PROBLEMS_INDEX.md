@@ -1011,4 +1011,12 @@ and `limit` = Lines.
 | 60606 | 43 | 1018. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
 | 60649 | 43 | 1019. The sealed invitation, phase 5: the test list run, and the three measures (2026-12-31) |
 | 60692 | 35 | 1020. Mistral refuses some lines, and the episode goes on without them (2026-12-31) |
-| 60727 | 41 | 1025. iOS build 32, open: the invitation's part is ready (2026-12-31) |
+| 60727 | 15 | 1021. No Create playlist on dailyFAM (2026-12-31) |
+| 60742 | 63 | 1022. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31) |
+| 60805 | 28 | 1023. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31) |
+| 60833 | 57 | 1024. A shared nickname is nobody's other name, and a school is read first (2026-12-31) |
+| 60890 | 35 | 1025. Every team once, by id: the registry (2026-12-31) |
+| 60925 | 42 | 1027. No time in UTC, and a tile is its headline (2026-12-31) |
+| 60967 | 42 | 1026. The December packet: college logos, today's date, one wait for every sport (2026-12-31) |
+| 61009 | 57 | 1028. Which team a name means is decided once, on evidence (2026-12-31) |
+| 61066 | 57 | 1029. Every stage says the team the request means (2026-12-31) |

@@ -268,7 +268,7 @@ def test_the_card_is_kept_with_whose_it_is_and_cleared_on_sign_out():
 
 # --- 5. "Because you follow X" ---------------------------------------------------
 
-def test_a_cards_reason_is_its_own_line_and_the_hook_is_untouched():
+def test_a_cards_reason_is_its_own_line():
     api = _swift("API.swift")
     assert "let why: String" in _struct(api, "Tile")
     card = _struct(_swift("Views/DailyView.swift"), "TileCard")
@@ -277,17 +277,14 @@ def test_a_cards_reason_is_its_own_line_and_the_hook_is_untouched():
     body = _func(card, "private var words: some View", 2400)
     # Since §713 the line is the reason; since §811 "Because you follow X" (related) or the filler's words.
     assert "if !becauseText.isEmpty { because.padding(.top, 5) }" in body
-    # The hook right under it (§831: "right under the title").
-    assert body.index("because.padding") < body.index("hook.lineLimit(hookLines).padding(.top, 2)")
+    # And no description under it (§1027).
+    assert "hook" not in body
     # Since 12.8 (the owner) a followed topic's own tile says nothing; since
     # §886 nor does the subject next door ("remove the 'because you follow'
     # line").
     assert 'if !tile.why.isEmpty || !tile.related.isEmpty { return "" }' in card
     assert 'if(topic.why || topic.related) return "";' in HTML
     assert "Because you follow" not in card and "Because you follow '" not in HTML
-    # The hook reads what it always read.
-    hook = _func(card, "private var hook: some View", 900)
-    assert "tile.why" not in hook and "Text(tile.hook)" in hook
 
 
 # --- 6. "Your teams" -------------------------------------------------------------

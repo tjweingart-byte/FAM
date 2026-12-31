@@ -2,8 +2,8 @@
 
 ## How this file works
 
-The **core**: every rule in a line or two, loaded every session.
-Reasoning, history and wording live in `docs/claude/*.md` (§168);
+The **core**: every rule in a line or two.
+Reasoning and history live in `docs/claude/*.md` (§168);
 superseded wording has a `> **Current:**` note. Lines end in an ID;
 `grep -n 'rule:ID' docs/claude/*.md` finds the full text.
 
@@ -13,7 +13,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   new `<!-- rule:ID -->` marker, one line here citing `[ID]`.
   `tests/test_claude_md.py` checks IDs and budget.
 - **History:** `PROBLEMS_INDEX.md` lists each PROBLEMS.md section and line
-  (`tools/problems_index.py`; tested). Read by offset.
+  (`tools/problems_index.py`). Read by offset.
 - "CLAUDE.md" cited elsewhere means this core plus `docs/claude/`.
 
 | Topic file | Holds |
@@ -227,17 +227,18 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Made for you ranks on chosen topics alone** (§705): no listening,
   place, crowd, learned order; none: Start here; a past open's
   unplayed drop §894. [mfy-chosen-only]
-- **The watcher** (`watch.py`, §706, §712-6): followed subjects' headlines from
-  the GDELT copy, GNews, web search (daily ceilings); one judge call;
-  no = nothing; events lead Made for you, play in mixes; quiet says so
-  while alive. [watcher]
+- **The watcher** (`watch.py`, §706, §1022): followed subjects' headlines from
+  GDELT, GNews, web search; a remembered name proves nothing;
+  tiles name only teams headlines do; events
+  lead Made for you, play in mixes; quiet says so. [watcher]
 - **Made for you stays in chosen topics** (§713): the subject one step up
   (`chosen_kin`), ≤2, last; no other sport §886, level §895; no
   "Because you follow"; no new rails, ever (§734); no "Follow X?" anywhere. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one named an everyday
-  phrase (`LEFT_TO_GROW`); no shared nickname alone §895. [taste-tree]
+  phrase (`LEFT_TO_GROW`); shared nicknames name none §1024. [taste-tree]
+  One team list: evidence decides once, not fame. [team-registry]
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
 - **Anything chosen leads** §695; follow §696. [chosen-subjects] [follow-topics]
@@ -344,7 +345,7 @@ Research and truth
   sweep only `balldontlie_scores.SWEPT`, every 15 min while one of their
   games is on, whoever is looking, else a card read a day; others
   on demand; Tiingo 2h, charts 15 min §911; a refused endpoint waits a day. [sweep-on-demand]
-- **The listener's clock, never the server's**: `listener_clock` from
+- **The listener's clock, never the server's**, no UTC shown (§1027): `listener_clock` from
   the device's `X-FAM-TZ` (Settings can pin one), never a location; prefetch
   and editions use the edition's zone; the zone is not in `key_for`. [listener-clock]
 - **Local news**: a town's question goes town outlets (RSS, collected
@@ -411,8 +412,7 @@ Browse surfaces
   for everyone; a signal is never a result (except a game's `live_line`, drawn
   beside the title); nothing on the page-load path awaits; **an eviction that
   forgets is a creation** - keep lifecycle clocks outside membership. [tile-title-angle]
-- A card's one line is the episode's hook, drawn by one function, budgeted in
-  Python (`MAX_HOOK`); `STARTUP_TOPICS` is one time-anchored question per facet
+- A tile is its headline, no description (§1027); `STARTUP_TOPICS` is one time-anchored question per facet
   under **Start here**, written ahead at every Trending slot so a card names
   its subject (`STARTUP_WRITE_AHEAD`, §174); `cold` is derived; startup plays never feed
   `popular_facets`; tiles claim no results or digits. [card-hook-startup]

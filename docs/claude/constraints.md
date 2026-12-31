@@ -554,6 +554,7 @@
   returns its evidence anyway, with the gap *named* to the writer so it is said
   plainly rather than filled from memory in the same confident voice.
 <!-- rule:listener-clock -->
+> **Current (PROBLEMS.md §1027, the owner 12.31.26: "I never want to see anything displayed in UTC"):** no time is shown in UTC, to a listener or on /admin. A game's held line stays "Starts 01:00 UTC", because one line is kept for everybody and `score_card` reads it back; `balldontlie_scores.shown_line` puts it on the clock in force where it leaves the server, so an installed app needs no update. With no zone named, the edition's stands in and says so ("8:00 PM EST"). A limit's sentence is on the reader's clock too; /admin and Keith's notes use the edition's zone (`listener_clock.house`). What is *counted* by the UTC day still is, and is described as ending at 7 PM Eastern.
 - **An episode is written on the listener's clock, never the server's** *(the
   owner's 10.1 packet, PROBLEMS.md §186).* The server runs in UTC, and the
   writer's "It is currently", EI's `now`, the packet's "today/yesterday" and a
@@ -1221,6 +1222,7 @@
   rule episode intelligence lives by.
 
 <!-- rule:card-hook-startup -->
+> **Current (PROBLEMS.md §1027, the owner 12.31.26: "Don't include the descriptions anymore. I think just have the headline"):** a tile carries **no description**: the subject, the title and, on a game, its line. DailyFAM's rails, their full view and the sign-up sample alike, web and iPhone; `seedHook`, `fitSeedWords` and iOS's `Tile.hook` are gone, and nothing replaces the line. This supersedes §899's four shared lines, §831's visible sentence and §116's hook below. A row is still one height (§899): every card is as tall as the tallest beside it, which two lines of title keep close. `angle`, `subtitle` and `card_angle` are still written, budgeted and sent - an installed iPhone app draws them until it updates - and Explore's and a playlist's rows keep their line.
 > **Current (PROBLEMS.md §899, the owner 12.14: "go with option A, and build the levels of option E as well, character caps"):** every DailyFAM tile on a rail is one height. Its words are four lines, shared: the title at most two (clamped), the line the rest - three under a one-line title, two under a two-line one, one fewer for a score or filler line. Caps are in characters, because characters decide lines: a title `MAX_CARD_TITLE_CHARS` (38), a line `MAX_CARD_LINE` (52), or `MAX_CARD_LINE_LONG` (80) under a title of `TITLE_ONE_LINE_CHARS` (18) or fewer (`startup.card_line_limit`), each under the fit measured with the app's fonts. The writer, composer and watcher are asked in characters too. The page measures the drawn title and holds the line to the lines left (`fitSeedWords`); iOS uses the server's count. This supersedes §831's "whole angle for a cut line": the line is drawn as cut, and the clamp's "…" is only the net for words written before the caps.
 > **Current (PROBLEMS.md §831, the owner 12.9: "the whole descriptive sentence should be visible ... capitalize the first letter"):** on DailyFAM's rail and its full view the hook is not clamped and its first letter is a capital; a `card_angle` that `short_hook` could only end with an ellipsis is not drawn - the whole `angle` is. `MAX_HOOK` still shortens the server's `card_angle`.
 > **Current (PROBLEMS.md §747, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
@@ -1366,6 +1368,8 @@
   *columns* stay, read by nothing, on the same reasoning as the language field
   - they are what a scheduled digest would read on the day there is one.
 <!-- rule:trending-category-pin -->
+> **Current (PROBLEMS.md §1022):** a composed tile is also held to **the teams its signal names** (`stories._teams_added`, `episode_logos.unsupported_teams`): an angle naming another is replaced by the signal's own line, a title or a question that does is templated. Sport only, in code, and it leans towards silence: a team counts as named by any of its names, its nickname with a capital, what the press shortens it to, or its place when one team in the league has it.
+
 - **A composed story names its category and its anchors.** *(PROBLEMS.md
   §188, `stories.resolve_category`, `stories.pin_query`,
   `trending_bank.anchors_of`.)* The composer chooses the most specific
@@ -2291,6 +2295,7 @@
   > words-only `card` stays for a client installed before them.
 
 <!-- rule:logos -->
+> **Current (PROBLEMS.md §1026, the owner's December packet: college games "should have the logos like the pro games do"):** a college game's tile takes its two sides from the game (its live line and subject, `topics.college_logos`), not from its words, because a school's nickname alone names no school. Both logos or neither; a pro game is read from its words as before.
 > **Current (PROBLEMS.md §845, the owner 12.10: "Make sure nothing is left out"):** matching in (2) has two more steps, both exact. A college side no name reaches is tried by its **school** - its name less a one- or two-word mascot, in the same league (`episode_logos.match`, `how="school"`: the catalogue's "Abilene Christian Wildcats" is TheSportsDB's "Abilene Christian"); it never reaches a row another team is named outright, and two sides reaching one school wait for a person unless one dropped fewer words. A pro team or club its league's list no longer holds (relegated, moved) is **searched by name** (`pick_searched`: same sport, a current first team, one of its names or the club's), at most `SEARCHES_PER_RUN` a run and a miss not again for `SEARCH_AGAIN_DAYS`; a college side only when seeded. Everything still waits for approval.
 > **Current (PROBLEMS.md §831, the owner 12.9):** on DailyFAM's rail and its full view the subject is no longer a chip on the picture - it is a gold mono line under it, above the title (`seedTopicHTML`) - so a tile's corner holds the team logos alone, still bottom left; friends' faces bottom right.
 - **A team's logo is its real file, laid over the painting, never painted**

@@ -24085,7 +24085,7 @@ View more, and the mix row's play button (`playPersonMix`) - a friend's mix
 opens, and its own page plays it as a queue. The CSS only those rows used
 went with them.
 
-Tests: `tests/test_friend_profile_345.py`; `test_implementations_1016` and
+Tests: `tests/test_friend_profile_345.py`; `test_implementations_1021` and
 `_134` follow the rows' removal; the smoke run checks the hero, the three
 numbers and the grid on a friend's page, and the (+) on a mix tile.
 
@@ -60724,43 +60724,398 @@ voiced ahead had been stopped by it.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
 
-## 1025. iOS build 32, open: the invitation's part is ready (2026-12-31)
+## 1021. No Create playlist on dailyFAM (2026-12-31)
 
-**Asked.** The owner: "Prepare this part of the build, but more is changing now that
-will also be included in the build so more will come." So build 32 is not cut: this is
-what is on `Main` since build 31 (`df94f92`) to `8103e35` (#597), read against the Swift.
+The owner, with the tile circled: "Remove 'create playlist' from the daily fam page". It
+was the dashed tile after one to three playlists (§998). It is off both clients, and the
+playlists are drawn alone; an odd one leaves its other half of the row empty. The iPhone
+drew a second row for the tile when there were two playlists; that row is gone too.
 
-| Change | On the iPhone |
-|---|---|
-| §1005, §1007, §1009, §1011, §1012: the writing; §1006 the ad agent | Nothing: the server's and /admin's |
-| §1008, §1010, §1014, §1015, §1020: Mistral reads to everybody | Nothing to build. The changed notice and Terms version ask everybody again through the cards the app has |
-| §1013 the ten voices | Nothing to build: Settings' and search's lists draw the server's |
-| §1008, §1016-§1019: the sealed invitation | Built with it. No difference from the web found beyond the ones in `PARITY.md` |
+**Kept:** "Create your first playlist", which only somebody with no playlist (or a guest)
+sees. Without it "Your playlists" would be a heading over nothing. Making another is
+in myFAM, one tap away behind See all playlists.
 
-**Out of date, now fixed.** The App Review notes said "our own voice model"; they
-name Mistral, and Parallel and Perplexity, which the app's notice already did. The
-App Privacy table and the manifest's comment now cover a friend's first name typed
-for an invitation: "User Content: Other", already declared, so App Store Connect's
-answers do not change. The listing has a line on invitations. The voice row of the
-review risks says what to watch now that no pod stands behind Mistral.
+**Not verified:** the iPhone change was read, not built; it reaches phones with the next build.
 
-**The contract, tried and not kept.** A cut from this Swift adds `/api/invite/named`
-and `/api/invite/named/`; nothing is removed. The number and the contract wait for the
-rest: cutting twice would make anything dropped in between look like a promise to
-build 31. `tests/test_build32_ios.py` fails if the number goes up alone.
+Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
 
-**Build 31 on phones** (`rule:old-clients`): `invitation` is a field it ignores, and its
-invite button still shares the member's own link.
+## 1022. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31)
 
-**On its way, not in this audit** (branches that touch the iPhone today):
-`claude/eager-thompson-w7zzd7` (no Create playlist on dailyFAM),
-`claude/practical-fermi-67kzzf` (college logos, today's date, one wait for every sport),
-`claude/confident-fermat-2m7g55` (no time in UTC, a tile is its headline).
+A tile of 12.29 read "Anthony Davis traded to Warriors", and under it "Why the Lakers
+traded Anthony Davis to Warriors", with the Lakers' logo and picture. Washington traded
+him. The owner's plan is "FAM: factual grounding plan"; the trace is
+`docs/grounding-phase0-report.md`; the owner then: "Build team matching fix".
 
-**Left as it is.** Settings' line under "Send my questions to AI" names Claude, Parallel
-and Perplexity and not Mistral, on both apps; the notice the switch opens names all four.
+**The cause.** The watcher (§706) asks a small model once for the people each followed
+subject turns on, and kept the answer for ever. Davis was on the Lakers' list. His name
+in a headline was enough to make the trade Lakers news, the judge was then told the
+subject was the Lakers, and it supplied the seller nobody had named. The category, logo
+and picture followed the subject. The mechanism is reproduced; production's own row for
+that tile has not been read.
 
-**Not verified:** nothing ran on a phone. The steps that finish the build are in
-`ios/FAM/README.md`.
+**What changed** (`watch.py`, `episode_logos.py`, `balldontlie.py`, `stories.py`):
 
-Tests: `tests/test_build32_ios.py`.
+1. A listed person finds a story and proves nothing. Something current has to tie it to
+   the subject (`_prove`): headlines from two outlets naming the subject; else BALLDONTLIE
+   having the player on that team; else a headline or an article's own description naming
+   it. A player listed on another team that the coverage names is not theirs, whatever one
+   "former Lakers star" headline says. The descriptions GNews and the web search already sent were thrown away;
+   they are kept, and the judge reads them.
+2. A tile names only the teams its headlines name (`episode_logos.unsupported_teams`, in
+   code). A direction that names another is dropped, a question that does is asked in the
+   leading headline's words, a title that does makes no tile. The Trending composer's
+   tiles are held to the same.
+3. So the logos and picture are right without a change of their own: a story that is not
+   theirs makes no tile, and one that is wears the teams it names.
+4. An event keeps the headlines it was judged on and what tied it. The list is made again
+   every 30 days. The model is told the date and that its memory is out of date, and a
+   subject there only as the past ("former") is a no.
+
+No new model call, except the list again once a month a subject. BALLDONTLIE is asked at
+most 20 names a pass, each once a day, on the flat plan.
+
+**Found on the way.** "Warriors" is on the list of everyday words a team is never searched
+by, so "Shams: Warriors acquire Anthony Davis" did not count as naming the Warriors. The
+tie reads teams the way the logos do, which knows it with a capital.
+
+**Found on review.** The first version let any other team on the player list settle it.
+BALLDONTLIE's list runs from 1946 and marks nobody as retired, so a coach who once played
+would have been somebody else's, and their firing lost. The other team now has to be in the
+coverage. And "Houston" in a tile was refused when the headlines said "Rockets".
+
+**What it costs.** A true story whose coverage never names the team, about somebody the
+player list does not hold (a coach, an executive), is not told. Every one is counted
+(`untied` in the pass's report), so the size of that is there to read.
+
+**Not verified:** no live model and no live BALLDONTLIE answered here; the judge is a
+stand-in that says yes to everything, which is the worst case for the code. What a real
+judge does with `former` is unmeasured. For a followed
+person whose headlines name no team at all, there is no league to check a tile against, and
+nothing is. Only teams are checked: an invented company,
+person or role in a tile is still possible, and so is a wrong team inside a script. Those
+are the plan's fact sheet.
+
+The preview was not republished: nothing drawn changed, and the live page holds lines
+neither `Main` nor this branch builds, which publishing from here would have undone.
+
+Tests: `tests/test_team_matching_1022.py`, on the outlets' own headlines
+(`tests/fixtures/davis_trade_2026_12_29.json`). Each part was taken out in turn and a test
+failed each time.
+
+## 1023. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31)
+
+The owner sent a plan for teams that share a name, after "Cal QB Plans Transfer Portal
+Entry" was published over a picture of the Chicago Bears. Its Phase 0 is an audit, then a
+stop for review: `docs/team-identity-audit.md`.
+
+**The cause.** The reviewed tree (§827) loaded `bears -> chicago bears` from its
+`aliases.csv`, with 66 more nicknames that `category_seed.shared_nicknames` says must never
+stand for one team. §895 took such names off the seed's `ALIASES` and refuses them as grown
+nodes, but exempts the owner's, and an owner's alias was never checked. "California Golden
+Bears" therefore matches `chicago bears`, whose picture wins whenever the episode is filed
+broadly (`college sports`), elsewhere in sport (`sports business`) or nowhere.
+
+**Also found.** `category_collisions` has no college reading for any of its 20 names;
+`balldontlie_scores.teams_named` finds the Chicago Bears in "Golden Bears" once a question
+says "NFL"; a rightly filed Cal story still carries the tags `chicago bears` and `nfl`.
+
+**Measured** on the owner's tree rebuilt here (732 nodes, as production reports): 85 of 265
+football schools and 119 of 365 basketball schools reach a pro team's picture when filed
+under nothing, none when filed exactly right. Without the shared aliases: 10 and 15.
+
+**Added:** `tools/team_identity_report.py`, which counts the real episodes. Read-only, free.
+
+**Not verified:** how the incident itself was filed, and the report's numbers on
+production: its database is not reachable from here.
+
+Tests: `tests/test_team_identity_report.py`.
+
+## 1024. A shared nickname is nobody's other name, and a school is read first (2026-12-31)
+
+The owner, on §1023's proposal: "Yes, build Phase 0.5".
+
+**1. The nicknames.** 66 of the owner's aliases made a shared nickname stand for one team.
+They stay on disk and are not read (`categories._one_teams_nickname`); `categories_report.py
+--alone` lists them, and setting one in /admin is refused with the reason. "magic" for hobbies
+and games is not a team's and stays. The reviewed node `athletics` had the same fault without
+being an alias ("Alabama Athletics names a director" was the A's), so it now needs a cue
+(`category_context.json`).
+
+**2. The school first.** `college_conferences.school_spans` finds a school's side in a text:
+with its nickname, with the last word of it ("Cal Bears"), or a two-word nickname alone when
+it ends in a pro team's ("Red Raiders"). Nothing inside one is matched on its own, unless it
+is also said elsewhere. The side reads as its own node, else `college sports`. A bare school
+name is never one: Miami and California are places first.
+
+**3. The clash table.** Eight names a college plays under have a college reading, and a school
+named in full decides. "Quarterback" and four more words of the game count for both sides, so
+"Bears quarterback" is a tie; "Bears quarterback out for Chicago" is the NFL.
+
+**4. The scoreboard.** `teams_named` looks for a nickname only outside a school's name, and a
+nickname two schools of a league share names neither: "college football Tigers" used to return
+two of them, and `pick_teams` could make a game of the two. Schools only, because the
+provider's NBA list holds teams long gone (the Waterloo Hawks).
+
+**A fourth copy, not in the audit.** `category_vocabulary` derived "tigers" -> Detroit in any
+sports question. It is a tie with college sports now. The first version dropped the nickname
+instead, and a test caught what that lost: "Eagles (NFL)" in a daily mix is Philadelphia. The
+second lost the Lakers to Mercyhurst; a tie needs the nickname on the shared list too.
+
+**The review before the pull request found one more.** "Montana grizzlies lose endangered
+species protection" and "Golden eagles return to Ireland" became college sports. A text about
+animals or a storm now names no school (`_NATURE`), and a two-word nickname with no school
+decides only beside a word about sport. It also found the scoreboard's other door: a brief that
+named the entity "Cardinals" for "Louisville Cardinals NFL draft" was given Arizona's facts.
+A nickname that is only the end of a school's name is no longer a professional team there, nor
+in the watcher's new check (§1022), which tied "Louisville Cardinals hire new coach" to Arizona.
+
+| Read as a pro team, unfiled | Before | After |
+|---|---|---|
+| Football schools, of 265 | 85 | 0 |
+| Basketball schools, of 365 | 119 | 0 |
+
+Made-up headlines on the owner's tree rebuilt here. Tagged as a pro team's story: the same
+numbers. Every pro team in that tree is still found by its full name. Matching a text costs
+about 4 microseconds more (7 to 10).
+
+**What it costs.** "Lions game tonight" with nothing else to go on files under sports, not
+Detroit. Pictures are chosen when drawn, so episodes already published change with the deploy;
+a category already stored with an episode does not.
+
+**Not verified:** the deployed service, and how many real episodes were wrong. A script
+already written from the wrong team's facts would not be corrected by this.
+
+Tests: `tests/test_team_names_1024.py`.
+
+## 1025. Every team once, by id: the registry (2026-12-31)
+
+Phase 1 of the team identity plan (§1023). Nothing a listener sees or hears changes: this is
+the list the later phases read. `team_registry.py` holds 1,288 teams under 1,923 names, each
+with a `team_id` ("ncaaf-california", "nfl-chicago-bears") that says its league.
+
+**A merge, not an eleventh list.** §1023 counted ten places that hold teams. The registry is
+read from the tables those are built on (`category_seed`, `college_conferences`,
+`followable_teams`), and `episode_logos.our_teams`, the nearest thing to it before, is now a
+reading of the registry: its 1,258 rows and every name on them came out identical.
+
+**The shared names are found by the code.** 141 names mean more than one club: "Bears" is ten,
+"Bulldogs" fifteen. `docs/team-names-shared.md` is generated and a test compares it with the
+code. All 21 of the plan's appendix are on it. A school's three sides are three teams and one
+club, so "Gonzaga" is not listed as confusing.
+
+**An id is for good.** `team_ids.json` holds every id given; a test fails if one goes, and
+`tools/team_registry_report.py --write` refuses to drop one.
+
+**Where it differs from the plan, and why:**
+
+| The plan | Built | Why |
+|---|---|---|
+| Seed from BALLDONTLIE | Seeded from the tables, the feed's ids joined on the server | It answers with no key, and the same everywhere; a feed team with no match is logged, never guessed |
+| Team colours | Left out | They were for an image prompt, and FAM paints no picture per episode (§1023); no source of ours holds them |
+| `institution` | The school's name as `college_conferences` keys it | No table holds "University of California, Berkeley" and nothing reads it |
+| "Cal" said aloud first | The short name only where it is no other club's and no place's | "Michigan" and "Miami" say the nickname the first time |
+
+**Not verified:** the join against the real feed. There is no BALLDONTLIE key here and its host
+is not allowed, so only made-up rows in the feed's shape were matched. Before Phase 2 reads a
+feed id, run `python tools/team_registry_report.py --feed` where the key is; it prints what
+each league matched and missed.
+
+Tests: `tests/test_team_registry_1025.py`.
+
+## 1027. No time in UTC, and a tile is its headline (2026-12-31)
+
+The owner, over a DailyFAM tile ("Mavericks host the Suns / Starts 01:00 UTC / Two NBA
+franchises meet wit..."): "I never want to see anything displayed in UTC. Don't include
+the descriptions anymore. I think just have the headline."
+
+**The time.** `live_line` is one string held for everybody, written "Starts 01:00 UTC" and
+read back by `score_card`. The score strip had converted it since §720; the tile printed it
+as held. `balldontlie_scores.shown_line` now puts it on the listener's clock (`X-FAM-TZ`)
+where it leaves the server - `Topic.as_dict`, the followed and later games, `/api/live/now`
+- with the weekday when it is not today there. Done on the server so the iPhone apps already
+installed are right without an update.
+
+Every other place a person could read UTC, found by searching for it: a limit's sentence
+("You get more at 00:00 UTC"), Keith's incidents and fixes, an agent's hold, the provider
+counts, the cost alerts, the financials workbook, three notes on /admin/tracker. The last
+three describe days that are *counted* by the UTC day, which has not changed; they say a day
+ends at 7 PM Eastern (8 PM in summer).
+
+Two were not on a screen but could reach one: the story composer was told a game "starts
+01:00 UTC" and that it is now so-and-so o'clock UTC, and writes titles from that; and a kept
+price was "as of 20:15 UTC" in an episode's evidence. Both are on the edition's clock.
+
+**Found on review, before the PR.** The line holds only "HH:MM", and the sweep reads
+tomorrow's games too, so tomorrow's 6 PM game would have read as tonight's: a story now
+carries the game's own start (`starts_at`). And a day's games are read once, just after
+midnight UTC, while the tile printed how old the reading was: "Starts 7:00 PM · 19 h ago".
+Only a score says its age now, on both clients.
+
+**The description.** Gone from the rails, their full view and the sign-up sample, on both
+clients, with the code that measured titles to share four lines (§899). A row is still one
+height: the cards stretch to the tallest. This reverses §831 and §899's second half, both
+the owner's; the newer word wins. Explore's cards and a playlist's rows still have a line
+under the title: they were not in the picture, and the owner was told.
+
+**Not verified.** The iPhone build here (no Xcode; the iOS workflow compiles it), and how
+the shorter tile looks on a phone. An installed iPhone app draws the description until it
+updates: with the words withheld it would print "Playing across FAM now" instead.
+
+Tests: `tests/test_no_utc_1027.py`, and the tile's in `tests/test_startup_topics.py`,
+`tests/test_dailyfam_tile_831.py`, `tests/test_dailyfam_tile_899.py`.
+
+## 1026. The December packet: college logos, today's date, one wait for every sport (2026-12-31)
+
+Three items from the owner's annotated screenshots.
+
+**1. College games wear both logos on a story card.** The files were there: FAM already
+keeps college logos from TheSportsDB beside the pro ones (§818, §819). The matching was
+not. A tile's logos were read from its words, and a story says "Panthers and Dukes", which
+names an NFL team but no school: most college games wore nothing, and "Pittsburgh Panthers"
+could be Carolina's. A college game's sides now come from the game itself (its live line
+and subject, `topics.college_logos`), away first as the pro cards draw them. It is both
+logos or neither. A basketball tile does not say men's or women's, so the women's file is
+used where the men's pair is not approved. A written tile keeps its game's logos. Pro games are read exactly as before.
+
+**Measured** with a real refresh from TheSportsDB into a scratch store: football 265 of 265
+teams, NFL 32 of 32, men's basketball 357 of 365. A logo shows only once a person has
+approved it on /admin/episode-logos, for college as for pro.
+
+**2. Today's date, beside "Your playlists".** "Tuesday December 29", from the device's own
+clock and time zone (`todayWords`, `HomePlaylists.todayWords`), drawn again at midnight and
+on coming back to the app. It was first built on every tile, under the name. The owner, asked
+about FAM of the Day's cover (its "TODAY'S EDITION:" is painted into the picture, so nothing can
+be set after it): "It should show it just to the right of 'playlists'". So it is said once, in
+the heading, and the tiles are as they were. Where one line does not fit it breaks after the
+weekday, never inside "September 30"; on a 320 px screen See all playlists goes under it.
+
+**3. One loading screen from the score page, for every sport.** The one the owner pointed at
+was already there, as the stand-in for a game with no picture; other games had a photo or a
+painting over it. The matchup page's button now always opens it: two logos on the card,
+"North Carolina Tar Heels vs California Golden Bears" (home first, as in the picture sent),
+"Getting your episode ready". The logos follow the title's order; before, they were away
+first under a title that was home first. A side with no logo, or one that fails to load, is
+its short name. The X returns to the matchup page with nothing playing. Every other way
+into an episode keeps its wait. Every league on the score page is two sides against each
+other, so nothing else needed a design.
+
+**Seen** in Chromium on the running app at 390 and 320 px, with real logos: a college
+football, a college basketball and an NFL game, and one side with no logo. **Not verified:**
+all three on an iPhone (the Swift is compiled by the iOS workflow only), and production's
+approvals.
+
+Tests: `tests/test_december_packet_1026.py`; two checks in `tools/smoke_preview.py`.
+
+## 1028. Which team a name means is decided once, on evidence (2026-12-31)
+
+Phase 2 of the team identity plan (§1023), the owner: "merged, start Phase 2". Nothing a
+listener sees or hears changes yet. Every new episode now works out which teams it means and
+keeps the answer, with its reasons, beside the script; Phase 3 is what makes the picture, the
+search and the script use it.
+
+**How it decides** (`team_resolver.py`). A name starts as every team it may mean (§1025) and
+each fact in the story takes some away: a level only one side has ("transfer portal", "injured
+reserve"), a league or a sport, "women", the section of the page, the other side of a game,
+the same club named elsewhere in the line, and what the tap was already filed under. One left
+is the answer. More than one is `ambiguous`, with who is left. The incident's own headline is
+`ncaaf-california` because it says "transfer portal" and "QB".
+
+**Twice.** On the request, before research; then, for a name still open, on the headlines the
+episode will be written from: two must name the same club and none another. "Bears win" is open
+on its words and Chicago's once two headlines say so.
+
+**A guess is not evidence.** The brief writes "Chicago Bears" for "Bears" because Chicago is
+the famous one, which is how the incident happened. What it says is kept as `leaning`, so the
+report can show how often it was wrong, and decides nothing.
+
+**Measured:** all 141 names several clubs share, one made-up story for each team each name may
+mean (1,013): every one the right team. The same names with nothing beside them: none decided.
+The plan's own edge cases come out as its appendix says, with one reading of it: "UConn Huskies
+win national title" and "Cal upsets Stanford" name the school and stay open on the side,
+because the words do not say it; a `/college-football/` page or "women" settles it.
+About a millisecond a line, no call and no wait.
+
+**One team is not proof either.** Run over 79 made-up headlines, the first version was sure of three
+wrong teams: "Saints fire coach" was also the Portland Fire, "Lightning strikes Orlando golf
+course" the Magic, "Twins born on New Year's Day win hearts" the Minnesota Twins. Each name has
+only one team, so there was nothing to choose and "win" was enough. A place, a one-word club or
+an ordinary word now needs its own sport, its opponent or its filing beside it, and stays open
+for the headlines without. "Fire" alone is never a team.
+
+**Found while building it.** "Trade" was read as any sport and is professional only. "Tackle"
+is football only as a position ("starting tackle"). "Bald eagles" was a team until `bald` was
+added to that name's cues. And the clash check asked the category tree whether a reading is a
+sport, so the same headline read differently on an empty tree; it now goes by the reading.
+
+**Where it differs from the plan, and why:**
+
+| The plan | Built | Why |
+|---|---|---|
+| A cheap model breaks ties from a closed list | Left out; the headlines are read instead | No key here to measure it, and a model asked to choose between Bears is the fault this fixes. The report says whether enough is left open to want one |
+| The only place a name becomes a team | The only place that *chooses*; the scoreboard, watcher and logos still read names their own way | Swapping them changes what is heard, and is Phase 3 |
+| Player and coach names | Not read | No roster of ours covers colleges, and a remembered roster is out of date (§1022) |
+| The feed's id first | Built and tested, called by nothing yet | A sports tile does not carry the feed's team ids to the writer; that is Phase 3 too |
+
+**Not verified:** real episodes. There is no key here, so how many are left open is unknown:
+`python tools/team_resolution_report.py` on the server once a day of episodes has been written.
+An episode kept from before has no answer (Phase 6). The headline rules were written from
+examples, not from a sample of real ones.
+
+Tests: `tests/test_team_resolver_1028.py`.
+
+## 1029. Every stage says the team the request means (2026-12-31)
+
+Phase 3 of the team identity plan (§1023), the owner: "open the PR into Main then start the next
+phase". §1028 decides which team; `team_identity.py` is what each later stage asks, so none of
+them decides again.
+
+| Stage | Before | Now |
+|---|---|---|
+| Search | The brief's words: "Chicago Bears quarterback transfer portal" for Cal | "California Golden Bears quarterback transfer portal", with the sport when a school's is not said |
+| Articles | Any that came back | One about another team of the name is left out, unless its title or passages name ours |
+| Writer | The articles | Told which team it is, which it is not, and how to say it first; told when a name is open |
+| Script | "The Bears" could come first | The first mention is made whole in code: "The California Golden Bears lost..." |
+| Title | "Bears QB Plans Exit" | "Cal QB Plans Exit" |
+| Picture | `chicago bears`, if the episode was filed there | Held to the episode's teams where it is filed, so tile, player, ranking and tags follow |
+
+**Only look-alikes are touched**: teams sharing a nickname with one of the episode's. An opponent,
+a rival or "Cal's quarterback, drafted by the Chicago Bears" keeps every name.
+
+**An open name is searched as it was said.** §1028 lets the headlines settle a name the request
+left open. But the brief writes "Chicago Bears" for "Bears" and searched for that, so the
+headlines agreed with the guess: fame by another route. The search now carries the listener's
+word. The category goes to the sport, never to one of the teams it might be.
+
+**And settled by the articles' own words.** Making this live showed how often a common headline
+is open: "Lakers beat Warriors" is, because Mercyhurst and Hawaii use those names, and the
+episode would have lost its Lakers picture. An exception for famous names would have been fame
+again. Its articles say "the Los Angeles Lakers", so a bare headline is now read with its own
+article; two must agree, as before. The encyclopedia entry and the archive's recall do not count:
+both are looked up by the brief's name for the subject, so they return the guess. The
+encyclopedia did count until a test caught it, because it is credited as an article. A filing an
+open name had moved to its sport goes back once the articles say whose it is.
+
+**Found while building it.** A category named "california" is the state's, and was taken for the
+team's own. The writer's example for saying a name whole was Cal's in every episode, Chicago's
+too; each team now has its own. And the first version did nothing at all: an error on every
+call was logged and swallowed, as these functions must on an episode. The tests now fail on any
+logged error.
+
+**Where it differs from the plan, and why:**
+
+| The plan | Built | Why |
+|---|---|---|
+| A picture brief per episode with `must_not_show` | The category is held to the team | FAM paints per category, never per episode (§1023); there is no picture prompt to give it to |
+| Picture caches keyed on `team_id` | Nothing to key | No such cache |
+| No function takes a team as free text, enforced by a lint | The scoreboard, watcher and logos still read words, now the corrected ones | Changing their inputs is a change to live scores of its own |
+
+**Left as it was, on purpose:** for a name still open the scoreboard is asked for the brief's
+guess, as before. "Did the Bears win" on a Sunday is nearly always Chicago, and a listener with
+no score at all is worse served. It is the one place fame still speaks, and the owner's call.
+
+**Not verified:** a real episode. No Anthropic or search key is here, so how the writer takes the
+new instruction, and how many articles the screen drops, are unmeasured. The log lines start
+"teams:"; `team_identity.SINCE_BOOT` counts them. An article about the right team whose title
+names only a look-alike, with no passage naming ours, would be dropped wrongly.
+
+Tests: `tests/test_team_identity_1029.py`.

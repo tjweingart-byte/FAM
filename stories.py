@@ -96,6 +96,7 @@ from datetime import datetime, timezone
 from typing import Iterable, Optional
 
 import credentials
+import listener_clock
 from anthropic_client import build_async_client
 from config import settings
 
@@ -282,6 +283,9 @@ class Signal:
     #: The provider's status for `live_line`, in `live_facts`' closed
     #: vocabulary (`scheduled`/`in_progress`/`final`).
     live_status: str = ""
+    #: A game's own start, epoch seconds (0 unknown): the line says only
+    #: "HH:MM", and the sweep reads tomorrow's games too (§1027).
+    starts_at: float = 0.0
     #: The names the story's headlines share - its people, organisations and
     #: places, as the press spells them (`trending_bank.anchors_of`). What
     #: pins the episode to *this* event: the composer is told to name them in
@@ -479,6 +483,8 @@ class Story:
     live_line: str = ""
     live_status: str = ""
     live_as_of: float = 0.0
+    #: `Signal.starts_at`: which day `live_line`'s start is on (§1027).
+    starts_at: float = 0.0
     #: When `live_status` last changed - first set, or moved on - as this
     #: server saw it (§545). `live_as_of` moves on every sweep, so it cannot
     #: say "the result came in after you last listened"; this can.
@@ -991,6 +997,11 @@ COMPOSER_SYSTEM = (
     "it. \"What a chaotic press conference signals about the fight\" finds "
     "any fight; \"what Tyson Fury and Anthony Joshua's press conference "
     "signals about their fight\" finds this one.\n\n"
+    "Name only who the measurement names. Your memory of who plays for, "
+    "works at, leads or owns what is out of date, and these stories are "
+    "often about exactly that changing. If the headlines do not say who sold "
+    "a player or whom a chief executive works for, write the tile without "
+    "it: a missing detail costs nothing, a wrong one costs trust.\n\n"
     "And say what kind of thing each story is: the most specific category "
     "that is true of it. A heavyweight boxing match is boxing, not sport; a "
     "story about vitamin C is nutrition, not technology; a club's sponsor "
@@ -1133,6 +1144,7 @@ def _story_from(signal: Signal, title: str, angle: str, query: str,
         live_line=signal.live_line,
         live_status=signal.live_status,
         live_as_of=now if signal.live_line else 0.0,
+        starts_at=float(signal.starts_at or 0.0),
         status_at=now if signal.live_status else 0.0,
         minor_league=bool(getattr(signal, "minor_league", False)),
         observation=signal.observation,
@@ -1556,6 +1568,23 @@ _DOMAIN_NOTE = {
 }
 
 
+def _teams_added(signal: Signal, category: str, text: str) -> list:
+    """The teams a composed line names that its signal does not (§1022,
+    `episode_logos.unsupported_teams`). [] outside sport; never raises."""
+    try:
+        import episode_logos
+
+        shown = " . ".join([signal.subject, signal.observation,
+                            *(getattr(signal, "anchors", ()) or ())])
+        kind = ("team" if signal.domain == SPORTS
+                or "sports" in tuple(signal.tags or ()) else "")
+        leagues = episode_logos.leagues_about(category, kind, shown)
+        return episode_logos.unsupported_teams(text, shown, leagues)
+    except Exception:  # noqa: BLE001 - a check that broke never costs a tile
+        log.exception("stories: could not check a tile's teams")
+        return []
+
+
 async def compose(signals: list, now: Optional[float] = None) -> list:
     """Turn signals into stories. One model call for the batch; never raises.
 
@@ -1572,8 +1601,10 @@ async def compose(signals: list, now: Optional[float] = None) -> list:
     if not settings.stories_compose:
         return [template(s, now) for s in signals]
 
-    when = datetime.now(timezone.utc).astimezone().strftime(
-        "%A %d %B %Y at %H:%M %Z").replace(" 0", " ")
+    # The edition's clock, not the server's UTC (§1027): the composer writes
+    # "tonight" from this line.
+    with listener_clock.server():
+        when = listener_clock.now_line()
     try:
         client = build_async_client(credentials.active("ANTHROPIC_API_KEY"))
         response = await asyncio.wait_for(
@@ -1642,6 +1673,19 @@ async def compose(signals: list, now: Optional[float] = None) -> list:
             log.warning("stories: composed tile asserts an outcome, templating "
                         "instead: %r / %r / %r", title, angle, query)
             continue
+        # A team nothing it was shown names (§1022): in the angle the
+        # signal's own line stands instead, in the title or the question the
+        # whole tile is templated.
+        added = _teams_added(signals[index], category, f"{title} . {query}")
+        if added:
+            log.warning("stories: composed tile names %s, which its headlines "
+                        "do not; templating instead: %r / %r", added, title, query)
+            continue
+        added = _teams_added(signals[index], category, angle)
+        if added:
+            log.warning("stories: composed angle names %s, which its headlines "
+                        "do not; dropped: %r", added, angle)
+            angle = template(signals[index], now).angle
         written[index] = (title, angle, query, category)
 
     out = []
@@ -1927,6 +1971,8 @@ def _seen_again(previous: Story, signal, now: float,
         live_line=live_line,
         live_status=live_status,
         live_as_of=now if signal.live_line else previous.live_as_of,
+        starts_at=float((signal.starts_at if signal.live_line
+                         else previous.starts_at) or 0.0),
         # A story held from before `status_at` existed takes its last known
         # time, not this sweep's, so a result that came in last night is not
         # reported as new to somebody who listened this morning.

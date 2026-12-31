@@ -495,7 +495,7 @@ def test_the_iphone_decodes_what_the_page_sends(monkeypatch):
 def test_a_game_card_on_the_iphone_opens_its_page():
     live = _read("ios/FAM/FAM/Views/LiveCards.swift")
     ask = live[live.index("struct AskBeforePlaying: ViewModifier {"):]
-    assert "MatchupView(tile: ask.tile, play: play)" in ask
+    assert "MatchupView(tile: ask.tile, play: { model.play($0, fromMatchup: true) })" in ask
     assert "!card.home.isEmpty && !card.away.isEmpty" in ask
     assert 'Button("Hear an episode about \\(ask.subject)")' in ask, "a price keeps its popup"
     view = _read("ios/FAM/FAM/Views/MatchupView.swift")

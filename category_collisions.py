@@ -45,8 +45,18 @@ _SPORTS = ("game", "games", "score", "scores", "trade", "trades", "roster", "coa
 _HOCKEY = _SPORTS + ("puck", "goalie", "goaltender", "nhl", "hockey", "power play",
                      "stanley cup", "rink")
 _BASKETBALL = _SPORTS + ("nba", "basketball", "point guard", "rebounds", "dunk", "three-pointer")
-_FOOTBALL = _SPORTS + ("nfl", "quarterback", "touchdown", "super bowl", "kickoff",
-                       "linebacker", "receiver")
+#: Words of the game itself, played on Saturdays as well as Sundays (§1024):
+#: beside a nickname a college shares they decide nothing by themselves.
+_GRIDIRON = ("quarterback", "touchdown", "kickoff", "linebacker", "receiver")
+_FOOTBALL = _SPORTS + ("nfl", "super bowl") + _GRIDIRON
+#: What says a side is a college's (§1024). Not "sec" (the regulator, and a
+#: second) nor a school that is a place first ("California", "Miami"): a
+#: school named with its nickname is read before this table is
+#: (`college_conferences.school_spans`).
+_COLLEGE = ("college", "university", "ncaa", "transfer portal", "march madness",
+            "recruit", "recruits", "recruiting", "freshman", "sophomore", "redshirt",
+            "final four", "bowl game", "big ten", "big 12", "acc", "sun belt",
+            "heisman", "college football", "college basketball")
 _BASEBALL = _SPORTS + ("mlb", "baseball", "pitcher", "home run", "inning", "innings",
                        "world series", "manager", "bullpen")
 _SOCCER = _SPORTS + ("striker", "midfielder", "transfer", "premier league", "match",
@@ -81,10 +91,12 @@ COLLISIONS: dict[str, tuple[Reading, ...]] = {
     "hurricane": (
         Reading("extreme weather", _STORM),
         Reading("nhl", _HOCKEY),
+        Reading("college sports", _COLLEGE + ("tulsa",)),
     ),
     "hurricanes": (
         Reading("extreme weather", _STORM),
         Reading("nhl", _HOCKEY),
+        Reading("college sports", _COLLEGE + _GRIDIRON),
     ),
     "thunder": (
         Reading("extreme weather", ("storm", "storms", "lightning", "thunderstorm", "rain",
@@ -111,11 +123,13 @@ COLLISIONS: dict[str, tuple[Reading, ...]] = {
     "panthers": (
         Reading("carolina panthers", _FOOTBALL + ("carolina",)),
         Reading("nhl", _HOCKEY + ("florida",)),
+        Reading("college sports", _COLLEGE + _GRIDIRON + ("pitt", "georgia state", "northern iowa")),
         Reading("", ("endangered", "wildlife", "species", "habitat", "big cat", "zoo")),
     ),
     "cardinals": (
         Reading("arizona cardinals", _FOOTBALL + ("arizona",)),
         Reading("mlb", _BASEBALL + ("st. louis", "st louis")),
+        Reading("college sports", _COLLEGE + _GRIDIRON + ("louisville", "ball state")),
         Reading("", ("pope", "conclave", "vatican", "church", "catholic", "bird", "birds",
                      "feeder")),
     ),
@@ -133,8 +147,10 @@ COLLISIONS: dict[str, tuple[Reading, ...]] = {
     ),
     "eagles": (
         Reading("philadelphia eagles", _FOOTBALL + ("philadelphia", "philly")),
+        Reading("college sports", _COLLEGE + _GRIDIRON + ("boston college", "eastern michigan",
+                                                          "georgia southern")),
         Reading("", ("bird", "birds", "nest", "migration", "wildlife", "bald eagle",
-                     "species", "wingspan")),
+                     "species", "wingspan", "bald", "golden eagle", "nesting")),
     ),
     "united": (
         Reading("airlines", ("airline", "airlines", "flight", "flights", "route", "routes",
@@ -168,10 +184,12 @@ COLLISIONS: dict[str, tuple[Reading, ...]] = {
     ),
     "bulls": (
         Reading("nba", _BASKETBALL + ("chicago",)),
+        Reading("college sports", _COLLEGE + _GRIDIRON + ("south florida", "usf")),
         Reading("stock market", ("market", "stocks", "investors", "rally", "bear")),
     ),
     "bears": (
         Reading("nfl", _FOOTBALL + ("chicago",)),
+        Reading("college sports", _COLLEGE + _GRIDIRON + ("cal", "baylor")),
         Reading("stock market", ("market", "stocks", "investors", "selloff", "bull")),
         Reading("", ("grizzly", "wildlife", "hibernation", "attack", "cubs")),
     ),
@@ -181,6 +199,7 @@ COLLISIONS: dict[str, tuple[Reading, ...]] = {
     ),
     "jaguars": (
         Reading("jacksonville jaguars", _FOOTBALL + ("jacksonville",)),
+        Reading("college sports", _COLLEGE + _GRIDIRON + ("south alabama",)),
         Reading("automotive industry", ("car", "cars", "jaguar land rover", "electric",
                                         "carmaker", "models")),
     ),

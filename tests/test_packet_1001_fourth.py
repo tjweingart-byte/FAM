@@ -69,7 +69,7 @@ def test_welcome_samples_carry_the_whole_tile(client, monkeypatch):
 
 def test_the_welcome_card_is_drawn_by_the_rails_own_helpers():
     draw = _fn("drawWelcomeSample")
-    for helper in ("seedThumbOpen(ep)", 'seedHook("most_played", ep)',
+    for helper in ("seedThumbOpen(ep)",
                    'seedTagText("most_played", ep)', "seed-card-title"):
         assert helper in draw, helper
     # The whole title: the rail's two-line clamp is lifted on this card.

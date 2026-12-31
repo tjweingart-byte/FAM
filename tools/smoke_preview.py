@@ -330,51 +330,35 @@ def main() -> int:
             assert page.eval_on_selector_all(".feed-more", "e => e.length") == 0, \
                 "a rail still ends in View more"
 
-        def live_story_tiles_show_their_angle():
-            """A live tile says what it is about, and now so does a bank one.
+        def a_tile_is_a_headline_with_no_description():
+            """The owner, 12.31.26: "Don't include the descriptions anymore.
+            I think just have the headline" (§1027). Read off the drawn
+            cards: every one has its title, and no tile's angle or subtitle
+            is anywhere on the rails. And no clock on the page is UTC's.
 
-            The angle is the whole of what the story pool buys a listener -
-            "two cables in the Red Sea were reported damaged this week" rather
-            than "because of what you have played" - and it is one `if` in
-            `seedHook` away from never being drawn.
-
-            The second half of that sentence used to be the bank's behaviour
-            and is now nobody's: a card's second line is the *episode's* hook
-            on every tile, from the story's angle or the bank's own, and
-            `no_card_describes_the_feed_instead_of_the_episode` below is what
-            holds the rail reasons out of it.
-
-            **The two preview builds are honestly in different states here**,
-            and the check reads which rather than assuming one. The fixture
-            build ships templated story tiles - what a deployment with no API
-            key serves, so this tests the floor of the feature and not its best
-            case. The live build runs on a database in the browser with no
-            server behind it, so there is no pool at all and there are no
-            angles to draw; the assertion there is that the page says so,
-            because an empty rail with no explanation is the failure this rule
-            exists to catch. Neither branch is a skip.
+            A build with no story pool behind it still has to say so: an
+            empty rail with no explanation is the failure this rule exists
+            to catch.
             """
             page.evaluate("openMyFamTab()")
             page.wait_for_selector(".feed-rail .seed-card", timeout=10000,
                                    state="attached")
-            drawn = page.evaluate(
-                """() => Array.prototype.map.call(
-                     document.querySelectorAll("#myfamFeed .seed-card"),
-                     function(card){
-                       var why = card.querySelector(".seed-why");
-                       return (why ? why.textContent.trim() : "");
-                     })""")
-            assert drawn, "no card said anything about itself"
-            expected = page.evaluate(
-                """() => Object.keys(myFamTopics)
-                          // Drawn with a capital first letter (§831).
-                          .map(function(k){ return capFirst(myFamTopics[k].angle || ""); })
-                          .filter(function(a){ return a; })""")
-            if expected:
-                missing = [a for a in expected if a not in drawn]
-                assert not missing, (
-                    "a live story's angle never reached its card - seedHook "
-                    f"stopped reading it: {missing[:2]}")
+            cards = page.eval_on_selector_all(
+                "#myfamFeed .seed-card",
+                """e => e.map(c => ({
+                     title: (c.querySelector(".seed-card-title") || {}).textContent || "",
+                     words: c.querySelector(".seed-card-body").textContent}))""")
+            assert cards and all(c["title"].strip() for c in cards), cards[:3]
+            said = page.evaluate(
+                """() => Object.keys(myFamTopics).reduce(function(out, k){
+                     var t = myFamTopics[k];
+                     return out.concat([t.card_angle, t.angle, t.subtitle]);
+                   }, []).filter(function(a){ return a && a.length > 20; })""")
+            for c in cards:
+                assert "UTC" not in c["words"], c
+                drawn = [a for a in said if a.lower() in c["words"].lower()]
+                assert not drawn, f"a tile still draws its description: {drawn[:2]}"
+            if page.evaluate("() => Object.keys(myFamTopics).some(k => myFamTopics[k].angle)"):
                 return
             # No pool on this build. Then the rail that is *only* the pool has
             # to be empty and has to say why - never "nothing is trending".
@@ -388,38 +372,6 @@ def main() -> int:
                            or "nothing is happening" in e.lower()
                            for e in empties), (
                 f"an empty rail made a claim about the world: {empties}")
-
-        def no_card_describes_the_feed_instead_of_the_episode():
-            """The line under a tile's title is about the episode.
-
-            It used to be about the *rail* - "Because of what you have
-            played", "Playing across FAM now" - which answers "why is this
-            card here" when the listener is asking "is this worth three
-            minutes". Read off the rendered cards rather than off `seedHook`,
-            because §111's lesson is that a control can be on screen and
-            have quietly stopped doing anything.
-            """
-            page.evaluate("openMyFamTab()")
-            page.wait_for_selector(".feed-rail .seed-card", timeout=10000,
-                                   state="attached")
-            lines = page.eval_on_selector_all(
-                "#myfamFeed .seed-card .seed-why",
-                "e => e.map(x => x.textContent.trim())")
-            assert lines, "no card had a second line at all"
-            assert all(lines), f"a card's second line was blank: {lines}"
-            for reason in ("Because of what you have played",
-                           "Playing across FAM now"):
-                assert reason not in lines, (
-                    f"a card still describes the feed: {reason!r}")
-            # And each line is the tile's own hook, not a constant.
-            hooks = page.evaluate(
-                """() => Object.keys(myFamTopics).map(function(k){
-                     var t = myFamTopics[k];
-                     return t.angle || t.subtitle || "";
-                   }).filter(function(h){ return h; })""")
-            assert hooks, "no tile carried a hook to draw"
-            drawn = [h for h in hooks if h in lines]
-            assert drawn, f"no tile's own hook reached a card: {hooks[:2]}"
 
         def a_cold_start_rail_does_not_claim_to_be_personal():
             """"Made for you" is a claim, and a stranger has not earned it.
@@ -477,9 +429,24 @@ def main() -> int:
                          wide: document.documentElement.scrollWidth > innerWidth }; }""")
             assert box["square"] and not box["small"] and box["lines"] == 2, box
             assert box["all"] >= 44 and not box["wide"], box
+            # Today's date (§1026) just right of the heading, on no tile; the
+            # longest day of the year is never cut, nor the page widened.
+            said = page.evaluate("""() => { var d = new Date();
+                var all = document.querySelectorAll('#homeMixes .hm-date'), x = all[0];
+                var words = x.textContent.replace(/\u00a0/g, ' ');
+                var want = ['weekday', 'month', 'day'].map(k => d.toLocaleDateString('en-US',
+                    { [k]: k === 'day' ? 'numeric' : 'long' })).join(' ');
+                x.textContent = todayWords(new Date(2026, 8, 30, 12));
+                var h = document.querySelector('#homeMixes h3').getBoundingClientRect(), r = x.getBoundingClientRect();
+                return { count: all.length, same: words === want, words: words, cut: x.scrollWidth > x.clientWidth,
+                         beside: r.left >= h.right && r.left - h.right <= 12 && r.top < h.bottom && r.bottom > h.top,
+                         wide: document.documentElement.scrollWidth > innerWidth }; }""")
+            assert said["count"] == 1 and said["same"] and said["beside"], said
+            assert not said["cut"] and not said["wide"], said
+            page.evaluate("document.getElementById('homeMixes')._drawn = ''; paintHomeMixes()")
             page.evaluate("mixes = mixes.filter(m => m.top === 1 || m.top === 2); paintHomeMixes()")
             words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
-            assert len(words) == 3 and words[2] == "Create playlist", words
+            assert len(words) == 2 and "Mix 2" in words[1], words
             page.evaluate("mixes = []; paintHomeMixes()")
             words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
             assert words == ["Create your first playlist"], words
@@ -492,7 +459,7 @@ def main() -> int:
             page.evaluate("AUTH.authenticated = false; homeMixesState = 'guest'; paintHomeMixes()")
             page.click("#homeMixes .hm-tile.make")
             page.wait_for_timeout(200)
-            assert page.query_selector("#guestGateOverlay.active"), "a guest's Create playlist opens nothing"
+            assert page.query_selector("#guestGateOverlay.active"), "a guest's Create your first playlist opens nothing"
             page.evaluate("closeGuestGate()")
             page.evaluate("""() => { AUTH.authenticated = window.__hm.auth; mixes = window.__hm.mixes;
                 homeMixesState = window.__hm.state; paintHomeMixes(); }""")
@@ -4969,6 +4936,40 @@ def main() -> int:
                 f"marked played: {seen!r}")
             page.evaluate("window.__altWatch.disconnect(); endMixQueue(); stopSpeech(); clearGenOverlay()")
 
+        def every_sports_wait_is_its_two_teams():
+            """Heard from its matchup page, a game waits on its two teams in
+            the title's order whatever the sport, even when it has a picture
+            and friends; a side with no logo is its short name; the X leaves
+            nothing playing (§1026)."""
+            ensure_account()
+            page.evaluate("stopSpeech(); clearGenOverlay(); openMyFamTab()")
+            page.wait_for_timeout(300)
+            # With no key the status says the sample script is playing instead.
+            page.evaluate("window.__smokeNote = genStatusNote; genStatusNote = ''")
+            for league in ("NFL", "CFB", "NCAAB", "NCAAW", "NBA", "WNBA", "MLB", "NHL", "Premier League"):
+                page.evaluate("""league => {
+                    var pic = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/%3E";
+                    myFamTopics.smokegame = { id: "smokegame", title: "Bears and Heels clash", query: "smoke game " + league,
+                        league: league, thumb: pic, friendKeys: ["@smokemaya"], friends_listened: 1, tags: ["sports"],
+                        card: { state: "scheduled", home: "North Carolina Tar Heels", away: "California Golden Bears",
+                                home_abbr: "UNC", away_abbr: "CAL", home_logo: pic, away_logo: "" } };
+                    openMatchup("smokegame"); }""", league)
+                seen = page.evaluate("""() => {
+                    document.querySelector("#muBody .mu-play").click();
+                    var el = document.getElementById("famLoading"), q = s => el.querySelector(s);
+                    return { kick: q(".fam-ld-kick").textContent, title: q(".fam-ld-title").textContent,
+                        status: q(".fam-ld-status").textContent,
+                        sides: Array.from(el.querySelectorAll(".fam-dev-logos .sc-badge")).map(x => x.textContent),
+                        photo: !!q("img.fam-dev-photo"), faces: !!q(".fam-dev-faces"), up: el.classList.contains("active") }; }""")
+                assert seen == {"kick": "DailyFAM", "title": "North Carolina Tar Heels vs California Golden Bears",
+                                "status": "Getting your episode ready", "sides": ["UNC", "CAL"],
+                                "photo": False, "faces": False, "up": True}, (league, seen)
+                page.evaluate("cancelGeneration()")
+                left = page.evaluate("""() => [document.querySelector(".screen.active").id,
+                    document.getElementById("famLoading").classList.contains("active"), currentPlayingTopicKey]""")
+                assert left == ["screen-matchup", False, None], (league, left)
+            page.evaluate("genStatusNote = window.__smokeNote; delete myFamTopics.smokegame; openMyFamTab()")
+
         def one_tap_is_one_request():
             """One episode, one /api/audio - however many times it is tapped.
 
@@ -5127,7 +5128,7 @@ def main() -> int:
                 resets_at: (Date.now() / 1000) + 3600,
                 service: "searches",
                 title: "You've reached your daily limit for searches",
-                message: "That is all 5 of your searches for today. You get more at 00:00 UTC. A bigger plan lifts the limit."
+                message: "That is all 5 of your searches for today. You get more at 7:00 PM. A bigger plan lifts the limit."
             })""")
             page.wait_for_timeout(200)
             assert page.evaluate(
@@ -5140,9 +5141,7 @@ def main() -> int:
             body = page.text_content("#limitBody") or ""
             assert "5" in body and "more at" in body, (
                 f"the limit screen does not say the number or when it comes back: {body!r}")
-            # The server counts windows in UTC and its sentence says so, so the
-            # localised line has to say whose clock it is or the card shows one
-            # fact as two times.
+            # The line under it says whose clock it is.
             when = page.text_content("#limitReset") or ""
             assert "in your time" in when, (
                 f"the reset line does not say whose clock it is: {when!r}")
@@ -5759,9 +5758,8 @@ def main() -> int:
         check("No weekly recap pops up", no_weekly_recap_pops_up)
         check("dailyFAM has a Search friends button", dailyfam_has_a_search_friends_button)
         check("myFAM renders a rail per signal", myfam)
-        check("a live story tile shows its angle", live_story_tiles_show_their_angle)
-        check("a card describes the episode, not the feed",
-              no_card_describes_the_feed_instead_of_the_episode)
+        check("a tile is a headline with no description",
+              a_tile_is_a_headline_with_no_description)
         check("a cold start's rail does not claim to be personal",
               a_cold_start_rail_does_not_claim_to_be_personal)
         check("Your playlists lead dailyFAM, in every state", your_playlists_lead_dailyfam)
@@ -5770,6 +5768,7 @@ def main() -> int:
         check("myFAM's header stays put while the rails scroll", myfam_header_stays_put)
         check("The loading screen can be cancelled", the_loading_screen_can_be_cancelled)
         check("DailyFAM's picture develops or gathers friends; a mix glides", the_browse_waits_have_their_own_screens)
+        check("Every sport's wait from the score page is its two teams", every_sports_wait_is_its_two_teams)
         check("Messages show faces and typing", messages_show_faces_and_typing)
         check("A file can be attached to a search", attachments)
         check("Searching shows the loading screen", loading_screen_on_a_search)

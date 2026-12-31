@@ -408,8 +408,8 @@ struct RailRow: View {
             // already drawn on this phone do not arrive again.
             ForEach(Array(rail.topics.enumerated()), id: \.element.id) { i, tile in
                 // 176 wide (§831, the owner 12.9: "they can be a little
-                // wider so the thumbnail looks bigger"); each card as tall as
-                // its own words, never stretched to its tallest neighbour.
+                // wider so the thumbnail looks bigger"); every card as tall
+                // as the rail's tallest (§899).
                 TileCard(tile: tile, railKey: rail.key, faces: model.friendFaces, width: 176)
                     // Not interested folds it away (round three); a played
                     // tile recedes as its picture flies to yourFAM (§835).
@@ -518,7 +518,7 @@ struct RailHeadLayout: Layout {
 /// none, the web's drawing) at its own 4:3, fading lightly into the card,
 /// with the save bookmark and ⋯ top right, team logos bottom left and the
 /// friends pill bottom right; then the subject as a gold mono line, the
-/// whole title (stepped down when long), the live line and the whole hook. `faces` is the face book of the page
+/// whole title (stepped down when long) and the live line. `faces` is the face book of the page
 /// the card came from - the rails' or this View more's (`friend_faces`).
 struct TileCard: View {
     @EnvironmentObject private var model: AppModel
@@ -609,7 +609,7 @@ struct TileCard: View {
         }
     }
 
-    /// The card as drawn: the picture, the title, the line, the hook.
+    /// The card as drawn: the picture, the subject, the title, a game's line.
     private func card(faded: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             thumb
@@ -626,14 +626,7 @@ struct TileCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, 3)
                 }
-                // Four lines of words, shared (§899, `fitSeedWords`): a
-                // hidden two lines of title and two of line set the height
-                // at any text size, and the words lie over it, so every
-                // tile on a rail is one height.
-                wordsFrame
-                    .hidden()
-                    .overlay(alignment: .topLeading) { words }
-                    .clipped()
+                words
             }
             .padding(.horizontal, 10)
             .padding(.top, 7)
@@ -641,7 +634,10 @@ struct TileCard: View {
             .opacity(faded ? 0.5 : 1)
         }
         .frame(width: width, alignment: .leading)
-        .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
+        // As tall as the tallest card beside it (§899: every tile on a rail
+        // is one height): the rail's row and the grid's both offer that
+        // height, and the card's own ink fills what a short title leaves.
+        .frame(maxWidth: width == nil ? .infinity : nil, maxHeight: .infinity, alignment: .topLeading)
         .background(Self.cardInk)
         .clipShape(RoundedRectangle(cornerRadius: 13))
         .contentShape(Rectangle())
@@ -698,35 +694,14 @@ struct TileCard: View {
                 .multilineTextAlignment(.leading)
             if !tile.liveLine.isEmpty { liveLine.padding(.top, 5) }
             // Why it is here, when the answer is "you follow it" (§696,
-            // `seedBecauseHTML`): a line of its own; the hook stays the
-            // episode's.
+            // `seedBecauseHTML`): a line of its own.
             // Else what it sits next to, else the filler's honest
             // words (§713).
             if !becauseText.isEmpty { because.padding(.top, 5) }
-            // Right under the title (the owner: "and right under the title").
-            hook.lineLimit(hookLines).padding(.top, 2)
+            // No description (§1027, the owner 12.31: "Don't include the
+            // descriptions anymore. I think just have the headline").
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Two lines of title and two of line, never drawn: the words' height.
-    private var wordsFrame: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("A\nA").font(FAMFont.heading(12, .semibold)).lineSpacing(12 * 0.08)
-            Text("A\nA").font(FAMFont.body(10)).lineSpacing(2).padding(.top, 2)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// The line's share of the four (§899): three under a title short enough
-    /// to be one line whatever its letters (`startup.TITLE_ONE_LINE_CHARS`),
-    /// two under a longer one, one fewer for a score or a filler line. The
-    /// web measures the title as drawn; here the server's count decides.
-    private var hookLines: Int {
-        var lines = tile.cardHeading.count <= 18 ? 3 : 2
-        if !tile.liveLine.isEmpty { lines -= 1 }
-        if !becauseText.isEmpty { lines -= 1 }
-        return max(1, lines)
     }
 
     private var titleSize: CGFloat {
@@ -886,7 +861,9 @@ struct TileCard: View {
         let fresh = tile.liveAsOf == 0 || age < 20 * 60
         let live = tile.liveStatus == "in_progress" && fresh
         var text = tile.liveLine
-        if tile.liveAsOf > 0 {
+        // Only a score has an age: a game to come is read once a day, and
+        // "Starts 7:00 PM · 19 h ago" says it began (§1027).
+        if tile.liveAsOf > 0 && tile.liveStatus != "scheduled" {
             let mins = Int((age / 60).rounded())
             if mins >= 20 {
                 text += mins < 90 ? " \u{00B7} \(mins) min ago"
@@ -920,26 +897,6 @@ struct TileCard: View {
             .monoLabel(8.5, color: filler ? Self.cardText.opacity(0.62) : Self.cardGold, tracking: 0.68)
             .lineSpacing(1)
             .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    /// The hook: the angle, else the subtitle, else the rail's own reason
-    /// (`seedHook`).
-    private var hook: some View {
-        let text: Text
-        if !tile.hook.isEmpty {
-            text = Text(tile.hook)
-        } else {
-            switch railKey {
-            case "from_history": text = Text("Because of what you have played")
-            default: text = Text("Playing across FAM now")
-            }
-        }
-        // Held to its share of the tile's four lines by `words` (§899).
-        return text
-            .font(FAMFont.body(10))
-            .foregroundStyle(Self.cardText.opacity(0.86))
-            .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -1232,8 +1189,8 @@ struct FriendsListened: View {
 /// four playlists, two by two, under the faces, in the order the server
 /// gives (`Mix.top`: most played in 30 days, then the newest made). A tile
 /// opens the playlist's page and never starts it; the rest are behind See
-/// all playlists. With fewer than four, one Create playlist tile follows
-/// them; with none, one full-width card.
+/// all playlists. Fewer than four are drawn alone, with no Create playlist
+/// beside them (§1021); with none, one full-width card.
 struct HomePlaylists: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var mixes: MixesModel
@@ -1243,13 +1200,20 @@ struct HomePlaylists: View {
         VStack(alignment: .leading, spacing: 0) {
             // Beside the heading while it keeps its room, under it when
             // larger text needs the row (`large-text`).
-            RailHeadLayout(minHeading: em * 8) {
-                Text("Your playlists")
-                    .font(FAMFont.heading(20))
-                    .foregroundStyle(FAMColor.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 9)
-                    .accessibilityAddTraits(.isHeader)
+            RailHeadLayout(minHeading: em * 10.4) {
+                // Today's date to the right of the heading (§1026,
+                // `.hm-date`): on one line, else broken after the weekday,
+                // else under it at large text. Read each minute, and at once
+                // on coming back, so it turns at this phone's midnight.
+                TimelineView(.everyMinute) { now in
+                    let today = Self.todayWords(now.date)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { heading; date(today) }
+                        HStack(spacing: 8) { heading; date(today.replacingOccurrences(of: " ", with: "\n")) }
+                        VStack(alignment: .leading, spacing: 0) { heading; date(today) }
+                    }
+                }
+                .padding(.vertical, 9)
                 Button { model.openPlaylists() } label: {
                     Text("See all playlists")
                         .font(FAMFont.body(12.5, .semibold))
@@ -1267,12 +1231,28 @@ struct HomePlaylists: View {
         .padding(.bottom, model.teams.isEmpty && model.quotes.isEmpty ? 0 : 12)
     }
 
+    private var heading: some View {
+        Text("Your playlists")
+            .font(FAMFont.heading(20))
+            .foregroundStyle(FAMColor.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func date(_ words: String) -> some View {
+        Text(words)
+            .font(FAMFont.body(11))
+            .foregroundStyle(FAMColor.textMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(words.replacingOccurrences(of: "\n", with: " "))
+    }
+
     @ViewBuilder private var content: some View {
         let top: [Mix] = mixes.homeTop
         if !top.isEmpty {
             VStack(spacing: 11) {
                 row(top, from: 0)
-                if top.count > 1 { row(top, from: 2) }
+                if top.count > 2 { row(top, from: 2) }
             }
         } else if mixes.state == .loading {
             VStack(spacing: 11) {
@@ -1293,15 +1273,13 @@ struct HomePlaylists: View {
         }
     }
 
-    /// Two across; the slot after the last playlist is Create playlist, and
-    /// one after that is left empty, never a placeholder.
+    /// Two across; a slot after the last playlist is left empty, never a
+    /// placeholder.
     private func row(_ top: [Mix], from start: Int) -> some View {
         HStack(alignment: .top, spacing: 11) {
             ForEach(start..<(start + 2), id: \.self) { i in
                 if i < top.count {
                     tile(top[i])
-                } else if i == top.count {
-                    create("Create playlist")
                 } else {
                     Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                 }
@@ -1335,6 +1313,15 @@ struct HomePlaylists: View {
         .buttonStyle(.press)
         .accessibilityLabel(mix.name)
         .accessibilityHint("Opens the playlist")
+    }
+
+    /// "Tuesday December 29" on this phone's clock (`todayWords`): no comma,
+    /// year or ordinal; the month and the day never part.
+    static func todayWords(_ date: Date) -> String {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "EEEE MMMM'\u{00A0}'d"
+        return format.string(from: date)
     }
 
     /// `.hm-tile.make`: dashed, as myFAM's "New playlist" is.

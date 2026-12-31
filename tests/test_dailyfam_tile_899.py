@@ -60,23 +60,23 @@ def test_the_writers_are_asked_in_characters():
     assert "52 characters at most" in (ROOT / "watch.py").read_text()
 
 
-def test_the_page_holds_four_lines_of_words():
+def test_the_page_holds_a_title_to_two_lines():
     title = re.search(r"(?m)^\s*\.feed-rail \.seed-card-title, \.sec-grid \.seed-card-title\{ display:-webkit-box;([^}]*)\}", INDEX)
     assert title and "-webkit-line-clamp:2" in title.group(1)
-    fit = INDEX.split("function fitSeedCard(card){", 1)[1].split("\n  }\n", 1)[0]
-    assert "SEED_WORD_LINES" in fit and "webkitLineClamp" in fit
-    # Exactly the height left, so a share that is not whole lines changes
-    # no tile's height; a score or filler line takes its share.
-    assert "why.style.height" in fit and ".seed-live, .seed-because" in fit
-    assert "var SEED_WORD_LINES = 4" in INDEX
-    # Fitted when on screen, and again when the fonts or the window change.
-    assert "IntersectionObserver" in INDEX.split("var SEED_WORD_LINES = 4", 1)[1][:4000]
+    # One height without measuring (§1027): the row stretches every card to
+    # its tallest, now that a title and a game's line are all a card holds.
+    assert re.search(r"\.feed-rail:has\(\.seed-card\), \.sec-grid\{ align-items:stretch; \}", INDEX)
+    assert "fitSeed" not in INDEX
 
 
-def test_the_iphone_tile_holds_the_same_four_lines():
+def test_the_iphone_tile_is_one_height_too():
     swift = (ROOT / "ios" / "FAM" / "FAM" / "Views" / "DailyView.swift").read_text()
-    assert ".overlay(alignment: .topLeading) { words }" in swift and ".clipped()" in swift
-    assert "tile.cardHeading.count <= 18 ? 3 : 2" in swift
-    assert ".lineLimit(2)" in swift and "hook.lineLimit(hookLines)" in swift
+    card = swift.split("private func card(faded: Bool)", 1)[1].split("private var thumbControls", 1)[0]
+    assert "maxHeight: .infinity, alignment: .topLeading)" in card
+    # Stretched before the ink goes on, so the ink fills the card.
+    assert card.index("maxHeight: .infinity") < card.index(".background(Self.cardInk)")
+    rail = swift.split("private var railCards", 1)[1][:2200]
+    assert ".fixedSize(horizontal: false, vertical: true)" in rail
+    assert ".lineLimit(2)" in swift
     api = (ROOT / "ios" / "FAM" / "FAM" / "API.swift").read_text()
     assert 'line.hasSuffix("\\u{2026}")' not in api

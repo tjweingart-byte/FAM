@@ -2179,7 +2179,9 @@ final class AppModel: ObservableObject {
     /// and pictures, and a tap says where to go instead of waking the voice.
     static let demoOnlySearch = "Search for anything to hear an episode made for you"
 
-    func play(_ tile: Tile, railKey: String = "", faces: [FriendFace] = []) {
+    /// `fromMatchup`: pressed on a game's matchup page, whose wait is its
+    /// two teams (§1026, the web's `loaderGame`).
+    func play(_ tile: Tile, railKey: String = "", faces: [FriendFace] = [], fromMatchup: Bool = false) {
         if isDemo && tile.playable != true {
             nowPlaying.say(AppModel.demoOnlySearch)
             return
@@ -2195,12 +2197,12 @@ final class AppModel: ObservableObject {
                          picture: api.picture(tile.thumb))
         // Its team logos, drawn at once rather than after the card (§822).
         ep.logos = tile.logos
-        let waiting = dial(for: tile, railKey: railKey)
+        let waiting = (fromMatchup ? gameDial(for: tile) : nil) ?? dial(for: tile, railKey: railKey)
         startPlaying(ep, dial: waiting)
         // No picture on the tile (a game card): the player's own, asked for
         // once, and the wait develops onto it (§886, the web's
         // `/api/episode/card` in `paintLoadingVariant`).
-        if waiting.picture == nil {
+        if waiting.picture == nil && !waiting.game {
             let api = self.api, loading = self.loading, key = ep.key, title = ep.title
             Task { @MainActor in
                 guard let card = try? await api.card(key, title: title, episode: ""),
@@ -2289,6 +2291,21 @@ final class AppModel: ObservableObject {
             out.teams = [card.away, card.home]
             out.teamLogos = [api.picture(card.awayLogo), api.picture(card.homeLogo)]
         }
+        return out
+    }
+
+    /// **A game heard from its matchup page** (§1026, `loaderGameHTML`): one
+    /// wait for every sport - its two logos and "Home vs Away", the sides in
+    /// the same order, and no rail, friends or painting, which only some
+    /// games have. nil for a tile that names no two sides.
+    func gameDial(for tile: Tile) -> LoadingModel.Dial? {
+        guard let card = tile.card, !card.home.isEmpty, !card.away.isEmpty else { return nil }
+        var out = LoadingModel.Dial(heading: "", picture: nil, title: card.home + " vs " + card.away,
+                                    ready: tile.cached)
+        out.game = true
+        out.teams = [LiveCardText.teamShort(card.home, card.homeAbbr),
+                     LiveCardText.teamShort(card.away, card.awayAbbr)]
+        out.teamLogos = [api.picture(card.homeLogo), api.picture(card.awayLogo)]
         return out
     }
 

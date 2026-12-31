@@ -42,6 +42,8 @@ from anthropic_client import build_async_client
 from cache import is_shareable, research_reason
 import live_captions
 import structured_script
+import team_identity
+import team_resolver
 from config import as_minutes, settings
 
 import research as research_mod
@@ -1342,6 +1344,14 @@ class ScriptNotes:
     #: Whether Nando's own call was already made ahead of the tap, where the
     #: brief was built (§501), answered or not: never made twice.
     category_ahead_asked: bool = False
+    #: The teams this episode means (`team_resolver.Resolution`, §1028):
+    #: read from the request, then from its headlines for what was open, and
+    #: kept beside the script. `team_identity` is what every later
+    #: stage asks it through (§1029).
+    teams: list = dataclasses.field(default_factory=list)
+    #: Where Nando filed it before a name still open moved it to its sport
+    #: (§1029), for `team_identity.file_again` once the articles say whose.
+    filed_before_teams: str = ""
     #: The reading taken for an older client that cannot ask (§426): C3P0's
     #: likeliest, "" otherwise. Such an episode is kept but never current,
     #: so a client that can ask is never served the guess under the plain key.
@@ -2091,6 +2101,9 @@ class EpisodePlan:
     #: the prompt is byte for byte what it was. Never in the cache key: how
     #: an episode is prepared, like `evidence_digest`.
     editor_outline: str = ""
+    #: Which team is which, in the writer's words (`team_identity.block`,
+    #: §1029). "" where no name in the episode could be mistaken.
+    teams: str = ""
     #: The reading the listener chose when a name means two things (decided
     #: item 15, §426): "Manchester United" for "how did United do". It is
     #: also written into `query` ("how did United do (Manchester United)",
@@ -3144,7 +3157,7 @@ It is currently {now_line()}. Prefer the newest information the sources date. \
 Anything that moves - a price, a score, a count - is said with its own time, \
 as a fact about the world: "it closed Friday at ninety-five", never "the latest \
 price we have".
-{attached}{local}{live}{evidence}{temporal}{brief_block}{follow_up}{example_hint(plan)}
+{attached}{local}{live}{evidence}{plan.teams}{temporal}{brief_block}{follow_up}{example_hint(plan)}
 {length_block}
 
 Answer them. They asked because they wanted to know something, and by the end
@@ -3651,6 +3664,8 @@ class _ScriptReader:
         # it was given (§269).
         self.figures = figure_guard.FigureGuard(plan)
         self.shared = _names_are_shared(plan)
+        # The first time a team is named, by a name only it has (§1029).
+        self.teams = team_identity.Namer(notes)
         # A structured script's JSON, turned into the text read below, with
         # its sentence limits and word cap held (§882). None: plain text.
         self.structured = structured_script.new_stream(plan)
@@ -3852,7 +3867,7 @@ class _ScriptReader:
             if not match:
                 break
             raw = speech[: match.end()]
-            sentence = self.scores.reword(clean_for_speech(raw))
+            sentence = self.scores.reword(self.teams.say(clean_for_speech(raw)))
             speech = speech[match.end() :]
             # A blank line after it: the next sentence said opens a section
             # (§931). Read before the guards, so a dropped sentence passes
@@ -3871,6 +3886,7 @@ class _ScriptReader:
                     sentence = SectionStart(sentence)
                 self.section_next = False
                 self.said_any = True
+                self.teams.said(sentence)
                 if self._hold(sentence):
                     self.section_next = breaks_after
                     continue
@@ -4004,7 +4020,7 @@ class _ScriptReader:
                 tail = ""
             else:
                 tail = tail.rstrip() + "."
-        tail = self.scores.reword(tail)
+        tail = self.scores.reword(self.teams.say(tail))
         tail = self.scores.mend(tail) if tail else tail
         if tail and self.figures.allow(tail) \
                 and self.retell.allow(tail) and self._may_say(tail) \
@@ -4076,9 +4092,12 @@ class _ScriptReader:
                     content_filter.scrub(str(getattr(
                         getattr(self.plan, "brief", None), "title", "") or "")),
                     _request, _spoken))
+            # It says whose it is without the picture (§1029).
+            self.notes.title = team_identity.title(self.notes.title, self.notes, _spoken)
             self.notes.summary = episode_title.line(
                 extract_summary(self.buffer), self.notes.title, _request)
-            self.notes.category = extract_category(self.buffer)
+            self.notes.category = team_identity.category(
+                extract_category(self.buffer), self.notes, f"{_request} {self.notes.title}")
             self._note_drops()
             # What the quality record judges it against (§309).
             self.notes.written_from = (getattr(self.plan, "evidence_digest", "")
@@ -4716,6 +4735,12 @@ class ScriptGenerator:
         GDELT, the local ladder and the archive's facts are screened for
         opinion and blog posts, keeping the asked-for person's own views
         (`opinion_requested`). Without him, exactly `_research`."""
+        # An article about another team of the same name stays out (§1029).
+        with team_identity.screening(notes):
+            return await self._research_screened(plan, notes)
+
+    async def _research_screened(self, plan: EpisodePlan,
+                                 notes: ScriptNotes | None = None) -> EpisodePlan:
         if not _agent_runs(notes, "supervisor"):
             return await self._research(plan, notes)
         from agents import supervisor
@@ -5281,6 +5306,11 @@ class ScriptGenerator:
             # A name that means two things and nobody chose (decided item 15,
             # §426): asked before any plugin, Sonic included, is called.
             plan = _settle_reading(plan, notes)
+            # Which teams the request means (§1028): in code, no wait.
+            team_resolver.at_request(plan, notes)
+            # And the brief says those teams, by names only they have, before
+            # anything is searched or asked for from it (§1029).
+            plan = team_identity.in_brief(plan, notes)
             # Public figures only (decided item 16, §431): is the person
             # this is about known to the reference look? Before any search.
             await _public_look(plan, notes)
@@ -5352,6 +5382,10 @@ class ScriptGenerator:
                     if pick:
                         placed = categorizer.place(plan.brief, plan.query, field, prior,
                                                    pick, unsure=unsure)
+                filed = team_identity.category(placed.node, notes, plan.query)
+                if filed != placed.node and (placed.how or "").split("~")[0] != "provider":
+                    notes.filed_before_teams = placed.node
+                    placed = dataclasses.replace(placed, node=filed)
                 notes.category_placement = placed
                 notes.category_prior_seen = prior
                 if placed.node and notes.caption_key:
@@ -5556,6 +5590,9 @@ class ScriptGenerator:
                 carried["live"] = live_kept
                 notes.archive = carried
             _publish_sources(notes)
+            # A team the request left open, against the headlines (§1028).
+            team_resolver.after_research(notes, plan.evidence)
+            team_identity.file_again(notes, plan.query)
         # Which live provider this episode was routed to and what it said
         # (§264), one row for /admin. In memory; written off this path.
         live_routing.record(plan.query, plan.brief,
@@ -5569,6 +5606,8 @@ class ScriptGenerator:
             _mark(notes, "framing_ready")
         if notes is not None:
             notes.pending_brief = None
+            # Which team is which, for whoever writes (§1029).
+            plan = dataclasses.replace(plan, teams=team_identity.block(notes))
         # Shakespeare's plan (§437), once both packets are in.
         plan = await _with_editor(plan, notes)
         # The length a browse episode needs (rule:content-driven-length),
@@ -5611,7 +5650,8 @@ class ScriptGenerator:
                 brief = dataclasses.replace(
                     brief, recency_days=max(research_mod.retry_window(days) * 2, 14))
             backend = settings.research_backend
-            packet = await self._retrieve(wider, brief, backend, plan.minutes)
+            with team_identity.screening(notes):
+                packet = await self._retrieve(wider, brief, backend, plan.minutes)
             if notes is not None and packet is not None:
                 if packet.backend in research_mod.WEB_BACKENDS:
                     notes.usage.add_research(packet.searches, packet.cost)
