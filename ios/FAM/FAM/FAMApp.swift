@@ -585,6 +585,7 @@ struct MainTabs: View {
             built.insert(now)
             // The tab under the player (`stack[0]`): a Go Deeper's surface.
             model.shownTab = now
+            if now != .myfam && model.exploreFromDaily { model.exploreFromDaily = false }
             social.onMessagesTab = now == .messages
             // YourFAM showing is one of the web's two moments to raise a
             // new follower (`checkNewFollowers`); its first showing does it

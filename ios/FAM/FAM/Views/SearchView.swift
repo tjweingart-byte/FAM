@@ -65,6 +65,8 @@ struct SearchView: View {
     @State private var filePicking = false
     /// `searchSending`: a send waiting on the speller.
     @State private var sending = false
+    /// Opened by dailyFAM's bar this instant (`takeAsked`).
+    @State private var justIn = false
     /// The last word-by-word fix, which one backspace puts back (`acLast`).
     @State private var lastFix: WordFix?
     /// A change this view made itself, so it is not read as typing.
@@ -76,6 +78,8 @@ struct SearchView: View {
     /// width, so none of their words is cut (`large-text`).
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// The box's words at rest; dailyFAM's bar says the same (§1039).
+    static let placeholder = "FAMiliarize me about\u{2026}"
     /// `DEFAULT_LENGTH_MINUTES`.
     static let defaultMinutes = 1.5
     static let lengths: [Double] = [1, 1.5, 2, 3, 4, 5]
@@ -123,6 +127,7 @@ struct SearchView: View {
         .task {
             wireVoice()
             takePrefill(model.searchPrefill)
+            takeAsked()
             await loadTrending(force: true)
             if model.voices == nil { await model.loadSearchSettings() }
         }
@@ -142,7 +147,10 @@ struct SearchView: View {
             }
         }
         .onChange(of: tab) { _, now in
-            if now == .search { Task { await loadTrending(force: false) } }
+            if now == .search {
+                takeAsked()
+                Task { await loadTrending(force: false) }
+            }
         }
         // The Length bubble and the player's Length menu are one choice
         // (`selectedLengthMinutes`).
@@ -171,6 +179,34 @@ struct SearchView: View {
         }
         .onChange(of: model.searchRestore) { _, asked in
             takeRestore(asked)
+        }
+    }
+
+    /// Opened by dailyFAM's bar (§1039): the caret in the box and the
+    /// keyboard up. Asked for once this is the page on show, and again if it
+    /// did not take: a field still being shown refuses the caret. By its mic:
+    /// listening - or the box, with words or a file already in it, when this
+    /// page has no mic either (§643).
+    private func takeAsked() {
+        guard tab == .search, let asked = model.searchAsked else { return }
+        model.searchAsked = nil
+        if asked == .voice && !goShown {
+            openVoice()
+            return
+        }
+        // The trending searches land where the bar was, and one plays on a
+        // tap: the second of a double tap is not for them.
+        justIn = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            justIn = false
+        }
+        Task { @MainActor in
+            for wait: UInt64 in [0, 120, 300] {
+                try? await Task.sleep(nanoseconds: wait * 1_000_000)
+                guard tab == .search, !voice.isOpen, !typing else { return }
+                typing = true
+            }
         }
     }
 
@@ -232,9 +268,11 @@ struct SearchView: View {
             }
             bubbles
                 .padding(.top, 12)
+                .allowsHitTesting(!justIn)
             if trendingShown {
                 trendingList
                     .padding(.top, 16)
+                    .allowsHitTesting(!justIn)
             }
         }
         .padding(.horizontal, 18)
@@ -291,7 +329,7 @@ struct SearchView: View {
 
     private var field: some View {
         TextField("", text: $words,
-                  prompt: Text("FAMiliarize me about\u{2026}").foregroundColor(FAMColor.textMuted.opacity(0.8)),
+                  prompt: Text(Self.placeholder).foregroundColor(FAMColor.textMuted.opacity(0.8)),
                   axis: .vertical)
             .font(FAMFont.body(15))
             .foregroundStyle(FAMColor.text)

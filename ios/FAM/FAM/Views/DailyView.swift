@@ -2,7 +2,7 @@ import SwiftUI
 
 /// DailyFAM (`screen-myfam` in code, `names-swapped`), ported from the web's
 /// screen top to bottom: the centred wordmark; the friends' stories row;
-/// Your playlists (§998); then Made for you and Trending, the followed
+/// the shortcut grid and the search bar (`HomeGrid`, §1037-§1040); then Made for you and Trending, the followed
 /// topics' rows with them, in the server's order, each headed as the web heads it, its cards carrying the web's save
 /// bookmark, ⋯ menu, ready badge, friends pill, live line and hook -
 /// eight a rail, scrolled sideways, with nothing behind them (§803).
@@ -13,6 +13,8 @@ struct DailyView: View {
     /// Whether the page is at its top: a tap there refetches, a tap
     /// further down only scrolls back up (`openMyFamTab`).
     @State private var atTop = true
+    /// What the shortcut grid holds. Never kept: All on every open.
+    @State private var homeShows: HomeShows = .all
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -68,7 +70,8 @@ struct DailyView: View {
                                 // .myfam-circle`).
                                 FacesRow()
                                     .opacity(model.isOffline ? 0.45 : 1)
-                                HomePlaylists()
+                                HomeGrid(shows: $homeShows)
+                                HomeSearchBar()
                                 feed
                             }
                             // `#myfamFeed` for the tour: the rails stay lazy,
@@ -119,7 +122,7 @@ struct DailyView: View {
     /// in place of the rails, even ones already drawn (`loadMyFamFeed`).
     @ViewBuilder private var feed: some View {
         if !model.railsProblem.isEmpty {
-            EmptyNote(text: model.railsProblem).padding(.top, 20)
+            EmptyNote(text: model.railsProblem).padding(.top, 16)
                 .tourFeedPart()
         } else if model.rails.isEmpty {
             Skeleton()
@@ -166,7 +169,7 @@ private struct DailyTopKey: PreferenceKey {
 private struct Skeleton: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("Loading").monoLabel(9.5).padding(.top, 18)
+            Text("Loading").monoLabel(9.5).padding(.top, 16)
             HStack(spacing: 11) {
                 ForEach(0..<3, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 13)
@@ -333,8 +336,8 @@ struct RailRow: View {
     /// Which rail down the page this is, for the arrival's reading order.
     var order = 0
     /// `.feed-head .feed-title{ flex:1 1 12em }`: the heading keeps at
-    /// least 12 em of its row - em of its own 20, so larger text needs more.
-    @ScaledMetric(relativeTo: .title) private var em: CGFloat = 20
+    /// least 12 em of its row - em of its own 17, so larger text needs more.
+    @ScaledMetric(relativeTo: .title) private var em: CGFloat = 17
 
     /// A rail with no episodes says why instead, and has no Play all.
     private var empty: Bool {
@@ -367,12 +370,14 @@ struct RailRow: View {
 
     private var title: some View {
         Text(model.heading(for: rail))
-            .font(FAMFont.heading(20))
+            .font(FAMFont.heading(17))
             .foregroundStyle(FAMColor.text)
-            .lineSpacing(5)
+            .lineSpacing(4.25)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 26)
-            .padding(.bottom, 12)
+            // 20 above a heading, whatever it follows; 10 to its cards
+            // (§1036, `#screen-myfam .feed-title`).
+            .padding(.top, 20)
+            .padding(.bottom, 10)
             .accessibilityAddTraits(.isHeader)
             // Headings arrive only on the page's first draw (`arriveRails`).
             .arriving("heading:" + rail.key, index: -1, rail: order, book: model.arrivals)
@@ -390,7 +395,7 @@ struct RailRow: View {
                 RailPlayAll(label: playAllLabel) {
                     model.playRailAll(rail.key)
                 }
-                .padding(.bottom, 14)
+                .padding(.bottom, 10)
             }
         }
     }
@@ -407,10 +412,10 @@ struct RailRow: View {
             // New tiles arrive one after another (§292); tiles
             // already drawn on this phone do not arrive again.
             ForEach(Array(rail.topics.enumerated()), id: \.element.id) { i, tile in
-                // 176 wide (§831, the owner 12.9: "they can be a little
-                // wider so the thumbnail looks bigger"); every card as tall
-                // as the rail's tallest (§899).
-                TileCard(tile: tile, railKey: rail.key, faces: model.friendFaces, width: 176)
+                // 160 wide (§1040, the owner: "the tiles all shrunk down a
+                // little"; 176 since §831); every card as tall as the
+                // rail's tallest (§899).
+                TileCard(tile: tile, railKey: rail.key, faces: model.friendFaces, width: 160)
                     // Not interested folds it away (round three); a played
                     // tile recedes as its picture flies to yourFAM (§835).
                     .transition(model.leavingHeard.contains(tile.id) ? .heardAway : .foldAway)
@@ -423,7 +428,8 @@ struct RailRow: View {
         .scrollTargetLayout()
         .fixedSize(horizontal: false, vertical: true)
         .padding(.trailing, 14)
-        .padding(.vertical, 2)
+        .padding(.top, 2)
+        .padding(.bottom, 4)
     }
 
 }
@@ -525,7 +531,7 @@ struct TileCard: View {
     let tile: Tile
     let railKey: String
     var faces: [FriendFace] = []
-    var width: CGFloat? = 176
+    var width: CGFloat? = 160
 
     @State private var menu = false
     @State private var menuShare: ShareSubject?
@@ -1180,211 +1186,6 @@ struct FriendsListened: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - Your playlists
-
-/// `#homeMixes` (§998, the owner's screen reorganization): the listener's
-/// four playlists, two by two, under the faces, in the order the server
-/// gives (`Mix.top`: most played in 30 days, then the newest made). A tile
-/// opens the playlist's page and never starts it; the rest are behind See
-/// all playlists. Fewer than four are drawn alone, with no Create playlist
-/// beside them (§1021); with none, one full-width card.
-struct HomePlaylists: View {
-    @EnvironmentObject private var model: AppModel
-    @EnvironmentObject private var mixes: MixesModel
-    @ScaledMetric(relativeTo: .title) private var em: CGFloat = 20
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Beside the heading while it keeps its room, under it when
-            // larger text needs the row (`large-text`).
-            RailHeadLayout(minHeading: em * 10.4) {
-                // Today's date to the right of the heading (§1026,
-                // `.hm-date`): on one line, else broken after the weekday,
-                // else under it at large text. Read each minute, and at once
-                // on coming back, so it turns at this phone's midnight.
-                TimelineView(.everyMinute) { now in
-                    let today = Self.todayWords(now.date)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) { heading; date(today) }
-                        HStack(spacing: 8) { heading; date(today.replacingOccurrences(of: " ", with: "\n")) }
-                        VStack(alignment: .leading, spacing: 0) { heading; date(today) }
-                    }
-                }
-                .padding(.vertical, 9)
-                Button { model.openPlaylists() } label: {
-                    Text("See all playlists")
-                        .font(FAMFont.body(12.5, .semibold))
-                        .foregroundStyle(FAMColor.copper)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.press)
-            }
-            .padding(.top, 8)
-            .padding(.bottom, 6)
-            content
-        }
-        // Room before "Your teams and stocks" under it (§833).
-        .padding(.bottom, model.teams.isEmpty && model.quotes.isEmpty ? 0 : 12)
-    }
-
-    private var heading: some View {
-        Text("Your playlists")
-            .font(FAMFont.heading(20))
-            .foregroundStyle(FAMColor.text)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func date(_ words: String) -> some View {
-        Text(words)
-            .font(FAMFont.body(11))
-            .foregroundStyle(FAMColor.textMuted)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(words.replacingOccurrences(of: "\n", with: " "))
-    }
-
-    @ViewBuilder private var content: some View {
-        let top: [Mix] = mixes.homeTop
-        if !top.isEmpty {
-            VStack(spacing: 11) {
-                row(top, from: 0)
-                if top.count > 2 { row(top, from: 2) }
-            }
-        } else if mixes.state == .loading {
-            VStack(spacing: 11) {
-                waiting
-                waiting
-            }
-            .accessibilityHidden(true)
-        } else if mixes.state == .failed {
-            Button { Task { await mixes.load() } } label: {
-                EmptyNote(text: "Your playlists could not load. They\u{2019}re safe \u{2014} tap to try again.")
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.press)
-        } else {
-            create("Create your first playlist")
-                .frame(minHeight: 96)
-        }
-    }
-
-    /// Two across; a slot after the last playlist is left empty, never a
-    /// placeholder.
-    private func row(_ top: [Mix], from start: Int) -> some View {
-        HStack(alignment: .top, spacing: 11) {
-            ForEach(start..<(start + 2), id: \.self) { i in
-                if i < top.count {
-                    tile(top[i])
-                } else {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                }
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func tile(_ mix: Mix) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 16)
-        return Button { model.openHomeMix(mix.id) } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HomeMixArt(mix: mix)
-                Text(mix.name)
-                    .font(FAMFont.heading(14.5, .semibold))
-                    .foregroundStyle(FAMColor.text)
-                    .lineLimit(2)
-                    .truncationMode(.tail)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 11)
-                    .padding(.top, 9)
-                    .padding(.bottom, 11)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(FAMColor.surface)
-            .clipShape(shape)
-            .overlay(shape.stroke(FAMColor.border))
-            .contentShape(shape)
-        }
-        .buttonStyle(.press)
-        .accessibilityLabel(mix.name)
-        .accessibilityHint("Opens the playlist")
-    }
-
-    /// "Tuesday December 29" on this phone's clock (`todayWords`): no comma,
-    /// year or ordinal; the month and the day never part.
-    static func todayWords(_ date: Date) -> String {
-        let format = DateFormatter()
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.dateFormat = "EEEE MMMM'\u{00A0}'d"
-        return format.string(from: date)
-    }
-
-    /// `.hm-tile.make`: dashed, as myFAM's "New playlist" is.
-    private func create(_ words: String) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 16)
-        return Button { model.newPlaylist() } label: {
-            VStack(spacing: 8) {
-                WebIcon(path: Icons.plus, size: 18, line: 2.2)
-                Text(words)
-                    .font(FAMFont.body(13.5, .semibold))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .foregroundStyle(FAMColor.text)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity, minHeight: 96, maxHeight: .infinity)
-            .overlay(shape.stroke(FAMColor.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-            .contentShape(shape)
-        }
-        .buttonStyle(.press)
-    }
-
-    /// The rails' own loading look (`Skeleton`), in the tiles' places.
-    private var waiting: some View {
-        HStack(spacing: 11) {
-            ForEach(0..<2, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(FAMColor.surface)
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(FAMColor.border))
-                    .aspectRatio(1, contentMode: .fit)
-                    .opacity(0.55)
-            }
-        }
-    }
-}
-
-/// A playlist's picture across the top of its tile, 3 by 2: its cover, else
-/// today's lead picture, else its colour under the folder (`coverOf`).
-private struct HomeMixArt: View {
-    @EnvironmentObject private var model: AppModel
-    let mix: Mix
-
-    var body: some View {
-        let cover: String = mix.shownCover
-        MixDeckHue.color(mix.id)
-            .aspectRatio(1.5, contentMode: .fit)
-            .overlay {
-                if let image = MixCover.image(cover) {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else if cover.hasPrefix("/"), let url = model.api.picture(cover) {
-                    AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { folder }
-                } else {
-                    folder
-                }
-            }
-            .clipped()
-            .accessibilityHidden(true)
-    }
-
-    private var folder: some View {
-        WebIcon(path: Icons.folder, size: 28, line: 1.9)
-            .foregroundStyle(Color(hex: 0x18151F).opacity(0.6))
     }
 }
 

@@ -85,7 +85,16 @@ final class AppModel: ObservableObject {
     @Published var mixPath: [MixRoute] = []
     /// The playlist open was opened from dailyFAM's tiles, so Back goes
     /// there (§1001).
-    var mixFromDaily = false
+    /// Said by every way into myFAM, so each also ends the « below.
+    var mixFromDaily = false { didSet { if exploreFromDaily { exploreFromDaily = false } } }
+    /// Explore was opened by a category on dailyFAM (§1038): « in myFAM's
+    /// header, and the swipe from the edge, go back there. Off as soon as
+    /// another tab shows.
+    @Published var exploreFromDaily = false
+    /// searchFAM was opened by dailyFAM's bar (§1039), or by the mic on it:
+    /// what it does as it shows (`SearchView.takeAsked`).
+    var searchAsked: SearchAsked?
+    enum SearchAsked { case caret, voice }
     // In the class, not its extension (§754): Swift keeps no stored
     // property in an extension, and Main's iOS build failed on it there.
     /// The public mix a shared `/m/` link opened (§747): its page ends in
@@ -675,6 +684,8 @@ final class AppModel: ObservableObject {
         // `#screen-playfam.active`): its tab, with no mix pushed over it.
         mixes.screenShowing = { [weak self] in
             guard let self else { return false }
+            // Not Explore opened from a category: the playlists are not on show.
+            if self.exploreFromDaily && self.mixes.playfamTab == .categories { return false }
             return self.shownTab == .myfam && self.mixPath.isEmpty
         }
         // An episode ending under the VIBE! editor holds what comes next (§550).

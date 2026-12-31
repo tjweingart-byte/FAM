@@ -41,9 +41,15 @@ final class MixesModel: ObservableObject {
     @Published private(set) var me: ProfileSummary?
     /// The categories Explore's dropdown lists, and what you follow (§500).
     @Published private(set) var categories: CategoriesPage?
+    /// They could not be read and none are kept: dailyFAM draws its
+    /// playlists alone (§1038, `homeCatsState`).
+    @Published private(set) var categoriesFailed = false
     /// Which of Explore's lists is on show: Most Played on every launch,
     /// then whatever was picked, for as long as the app is open (§1000).
     @Published var categoryState = CategoryState()
+    /// Bumped by every category opened from dailyFAM (§1038): Explore starts
+    /// at its top, the list already picked too.
+    @Published var exploreOpened = 0
     /// Bumped by every arrival on the tab (`load`): Explore asks for its
     /// list again, so it is never yesterday's (§691).
     @Published private(set) var exploreAsk = 0
@@ -115,6 +121,7 @@ final class MixesModel: ObservableObject {
         bankTags = [:]
         me = nil
         categories = nil
+        categoriesFailed = false
         // Screened for whoever asked it (blocks, reports): theirs alone,
         // on the device as in memory (§782; the shelf's `clear()` empties
         // the rest).
@@ -276,12 +283,34 @@ final class MixesModel: ObservableObject {
         }
     }
 
-    /// dailyFAM's four (§998, `homeMixTiles`): the server's order, then any
-    /// it has not placed yet - one just made - the newest first.
-    var homeTop: [Mix] {
+    /// dailyFAM's playlists (§998, `homeMixTiles`): the server's order, then
+    /// any it has not placed - past the four, or just made - the newest first.
+    func homeTop(_ limit: Int) -> [Mix] {
         let placed = mixes.filter { ($0.top ?? 0) > 0 }.sorted { ($0.top ?? 0) < ($1.top ?? 0) }
         let rest = mixes.filter { ($0.top ?? 0) == 0 }.sorted { $0.createdAt > $1.createdAt }
-        return Array((placed + rest).prefix(4))
+        return Array((placed + rest).prefix(limit))
+    }
+
+    /// dailyFAM's categories (§1038, `homeCategories`): the ones followed, in
+    /// the order kept, each with its star, then the main ones not followed,
+    /// in the server's order. Nil until there is an answer or a kept one.
+    var homeCategories: [HomeCategory]? {
+        guard let page = categories else { return nil }
+        // A follow or unfollow not yet read back shows as it was asked.
+        var mine: [CategoryNode] = page.saved ? page.mine.filter { follows($0.id) } : []
+        for id in followShown.keys.sorted() where follows(id) && !mine.contains(where: { $0.id == id }) {
+            if let node = page.all.first(where: { $0.id == id }) { mine.append(node) }
+        }
+        let followed: [HomeCategory] = mine.map { node in
+            // One followed this second has no drawing of its own yet: its heading's.
+            let facet: String = self.facet(of: node.id).isEmpty ? (node.facet ?? "") : self.facet(of: node.id)
+            let icon: String = node.icon ?? page.facets.first { $0.id == facet }?.icon ?? ""
+            return HomeCategory(id: node.id, label: node.label, icon: icon, facet: facet, followed: true)
+        }
+        let rest: [HomeCategory] = page.facets
+            .filter { facet in !mine.contains { $0.id == facet.id } }
+            .map { HomeCategory(id: $0.id, label: $0.label, icon: $0.icon ?? "", facet: $0.id, followed: false) }
+        return followed + rest
     }
 
     /// The categories; true when it was answered.
@@ -381,9 +410,13 @@ final class MixesModel: ObservableObject {
            let kept = try? FAMAPI.decoder.decode(CategoriesPage.self, from: data) {
             categories = kept
         }
+        if categoriesFailed { categoriesFailed = false }
         let asker = resets
         let asked = shelf?.account ?? 0
-        guard let read = try? await api.categoriesKeeping(), asker == resets else { return false }
+        guard let read = try? await api.categoriesKeeping(), asker == resets else {
+            if asker == resets && categories == nil && !Task.isCancelled { categoriesFailed = true }
+            return false
+        }
         categories = read.0
         shelf?.rememberRow(read.1, as: OfflineShelf.categoriesFile, atMost: Self.exploreKeepMax, asked: asked)
         return true

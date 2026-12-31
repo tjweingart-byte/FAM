@@ -458,7 +458,7 @@ Accounts, tiers, sharing
   feature (`entitlements.FEATURES`; moving one is a line plus its test); episodes
   and Explore replays counted separately; a cache hit still counts as an episode. [tier-spend]
 - **Save for later is a pointer and a toggle**; download is gone; folders are
-  the listener's own. [save-pointer]
+  the listener's own, never made for them. [save-pointer]
 - **A shared link lands on one episode** (`/s/<id>`): other controls are
   `data-door`s; the key equals the sharer's; head rendered server-side; opens
   counted by the page; its join note always goes to `/waitlist` -

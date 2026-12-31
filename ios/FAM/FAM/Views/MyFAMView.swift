@@ -38,6 +38,22 @@ struct MyFAMView: View {
             VStack(spacing: 0) {
                 Wordmark(lead: "my", size: 28)
                     .frame(maxWidth: .infinity, minHeight: 48)
+                    // Only when a category on dailyFAM opened Explore
+                    // (§1038, `#playfamBack`).
+                    .overlay(alignment: .leading) {
+                        if model.exploreFromDaily {
+                            Button { model.backToDaily() } label: {
+                                WebIcon(path: Icons.back, size: 20, line: 2.6)
+                                    .foregroundStyle(FAMColor.text)
+                                    .opacity(0.85)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.press)
+                            .padding(.leading, 10)
+                            .accessibilityLabel("Back to dailyFAM")
+                        }
+                    }
                     .padding(.top, 4)
                 // Playlists | Explore (§550; §1000, the screen reorganization),
                 // outside the scroller with the wordmark. "Create new mix",
@@ -118,6 +134,9 @@ struct MyFAMView: View {
                 .onChange(of: mixes.playfamTab) { _, _ in
                     proxy.scrollTo("top")
                 }
+                .onChange(of: mixes.exploreOpened) { _, _ in
+                    proxy.scrollTo("top")
+                }
                 }
             }
             .background(FAMColor.background)
@@ -133,7 +152,7 @@ struct MyFAMView: View {
                 if model.mixFromDaily {
                     model.mixFromDaily = false
                     model.tabRequest = .daily
-                } else {
+                } else if !model.exploreFromDaily {
                     mixes.clearMixDot()
                 }
             }
@@ -151,18 +170,27 @@ struct MyFAMView: View {
     /// Which page is on (`showPlayfamTab`). Explore keeps the list picked.
     private func showTab(_ which: PlayfamTab) {
         mixes.playfamTab = which
+        // Seeing the playlists clears the tab's dot; arriving on Explore
+        // from a category left it on (§1038).
+        if which == .mixes { mixes.clearMixDot() }
     }
 
     /// **A swipe turns the page** (§1000): left for Explore, right for
     /// Playlists, once, as soon as the finger has clearly gone sideways.
     /// One that starts on the scores or the prices moves that row, and one
-    /// from the screen's edge is iOS's own Back.
+    /// from the screen's edge is iOS's own Back - or, on Explore opened from
+    /// dailyFAM, the way back there.
     private var pageSwipe: some Gesture {
         DragGesture(minimumDistance: 18, coordinateSpace: .global)
             .onChanged { value in
                 let dx = value.translation.width, dy = value.translation.height
                 guard pageTurned != value.startLocation, !searching, abs(dx) > 56, abs(dx) > abs(dy) * 1.5 else { return }
                 let x = value.startLocation.x
+                if x <= 28 && dx > 0 && model.exploreFromDaily {
+                    pageTurned = value.startLocation
+                    model.backToDaily()
+                    return
+                }
                 guard x > 28, x < UIScreen.main.bounds.width - 28 else { return }
                 if mixes.playfamTab == .mixes && railsBox.frame.contains(value.startLocation) { return }
                 pageTurned = value.startLocation
