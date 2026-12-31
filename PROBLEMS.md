@@ -61062,3 +61062,51 @@ An episode kept from before has no answer (Phase 6). The headline rules were wri
 examples, not from a sample of real ones.
 
 Tests: `tests/test_team_resolver_1028.py`.
+
+## 1029. Every stage says the team the request means (2026-12-31)
+
+Phase 3 of the team identity plan (§1023), the owner: "open the PR into Main then start the next
+phase". §1028 decides which team; `team_identity.py` is what each later stage asks, so none of
+them decides again.
+
+| Stage | Before | Now |
+|---|---|---|
+| Search | The brief's words: "Chicago Bears quarterback transfer portal" for Cal | "California Golden Bears quarterback transfer portal", with the sport when a school's is not said |
+| Articles | Any that came back | One about another team of the name is left out, unless its title or passages name ours |
+| Writer | The articles | Told which team it is, which it is not, and how to say it first; told when a name is open |
+| Script | "The Bears" could come first | The first mention is made whole in code: "The California Golden Bears lost..." |
+| Title | "Bears QB Plans Exit" | "Cal QB Plans Exit" |
+| Picture | `chicago bears`, if the episode was filed there | Held to the episode's teams where it is filed, so tile, player, ranking and tags follow |
+
+**Only look-alikes are touched**: teams sharing a nickname with one of the episode's. An opponent,
+a rival or "Cal's quarterback, drafted by the Chicago Bears" keeps every name.
+
+**An open name is searched as it was said.** §1028 lets the headlines settle a name the request
+left open. But the brief writes "Chicago Bears" for "Bears" and searched for that, so the
+headlines agreed with the guess: fame by another route. The search now carries the listener's
+word. The category goes to the sport, never to one of the teams it might be.
+
+**Found while building it.** A category named "california" is the state's, and was taken for the
+team's own. The writer's example for saying a name whole was Cal's in every episode, Chicago's
+too; each team now has its own. And the first version did nothing at all: an error on every
+call was logged and swallowed, as these functions must on an episode. The tests now fail on any
+logged error.
+
+**Where it differs from the plan, and why:**
+
+| The plan | Built | Why |
+|---|---|---|
+| A picture brief per episode with `must_not_show` | The category is held to the team | FAM paints per category, never per episode (§1023); there is no picture prompt to give it to |
+| Picture caches keyed on `team_id` | Nothing to key | No such cache |
+| No function takes a team as free text, enforced by a lint | The scoreboard, watcher and logos still read words, now the corrected ones | Changing their inputs is a change to live scores of its own |
+
+**Left as it was, on purpose:** for a name still open the scoreboard is asked for the brief's
+guess, as before. "Did the Bears win" on a Sunday is nearly always Chicago, and a listener with
+no score at all is worse served. It is the one place fame still speaks, and the owner's call.
+
+**Not verified:** a real episode. No Anthropic or search key is here, so how the writer takes the
+new instruction, and how many articles the screen drops, are unmeasured. The log lines start
+"teams:"; `team_identity.SINCE_BOOT` counts them. An article about the right team whose title
+names only a look-alike, with no passage naming ours, would be dropped wrongly.
+
+Tests: `tests/test_team_identity_1029.py`.

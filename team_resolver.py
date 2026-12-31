@@ -585,7 +585,7 @@ def at_request(plan, notes) -> None:
         found = resolve_teams(text, plan.context or "", node, sport=(
             getattr(plan.brief, "live_domain", "") == "sports"))
         said = " ".join(str(getattr(plan.brief, name, "") or "")
-                        for name in ("live_entity", "subject")) if plan.brief else ""
+                        for name in ("live_entity", "subject", "search_query")) if plan.brief else ""
         notes.teams = [_leaning(r, said) for r in found]
     except Exception:  # noqa: BLE001 - never worth an episode
         log.exception("could not resolve the teams in a request")
