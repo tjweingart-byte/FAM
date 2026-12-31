@@ -229,7 +229,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   unplayed drop §894. [mfy-chosen-only]
 - **The watcher** (`watch.py`, §706, §1021): followed subjects' headlines from
   GDELT, GNews, web search; a remembered name proves nothing;
-  tiles name only teams headlines do; judged; events
+  tiles name only teams headlines do; events
   lead Made for you, play in mixes; quiet says so. [watcher]
 - **Made for you stays in chosen topics** (§713): the subject one step up
   (`chosen_kin`), ≤2, last; no other sport §886, level §895; no
