@@ -402,7 +402,7 @@ def main() -> int:
                 assert "Made for you" in heading, heading
 
         def your_playlists_lead_dailyfam():
-            """The shortcut grid at the top of dailyFAM (§998, §1037), its
+            """The shortcut grid at the top of dailyFAM (§998, §1043), its
             chips and every state it has: loading, some, none, failed, a
             guest. A tile opens its playlist and plays nothing."""
             page.evaluate("openMyFamTab()")
@@ -442,7 +442,7 @@ def main() -> int:
             assert box["square"] and box["gap"] == [8, 8] and not box["low"] and box["lines"] == 2, box
             assert box["chip"] and box["under"] == 8 and not box["wide"], box
             assert box["pic"] and box["said"] == "Open playlist Mix 2", box
-            # Larger text: one column before a name's words split (§1037).
+            # Larger text: one column before a name's words split (§1043).
             across = """scale => { const g = document.querySelector('#homeMixes .hg-grid');
                 g.style.fontSize = 13 * scale + 'px';
                 const n = getComputedStyle(g).gridTemplateColumns.split(' ').length;
@@ -512,7 +512,7 @@ def main() -> int:
             page.wait_for_timeout(400)
 
         def categories_open_explore_from_dailyfam():
-            """The categories in the grid (§1038): which, how many, every
+            """The categories in the grid (§1044): which, how many, every
             state; a tap opens Explore on that one, « and the drag from the
             left edge come back to where the page was; the tab still opens on
             Playlists."""
@@ -600,7 +600,7 @@ def main() -> int:
                 got = page.evaluate(where)
                 assert got["on"] == "screen-myfam" and got["tab"] == "myfam" and got["top"] == top, (again, got, top)
                 assert "sports*" in cats(), cats()
-            # What friends are listening to, one of the eight (§1040).
+            # What friends are listening to, one of the eight (§1046).
             page.click("#homeMixes .hg-tile.friends")
             page.wait_for_timeout(500)
             got = page.evaluate(where)
@@ -624,7 +624,7 @@ def main() -> int:
             page.wait_for_timeout(400)
 
         def the_categories_survive_a_bad_answer():
-            """The grid's categories through the real request (§1038): held
+            """The grid's categories through the real request (§1044): held
             places while it is out, the kept copy drawn and named, nothing on
             a failure and asked again by the chip; a refused follow taken
             back; a follow out at sign-out touches nobody else's; the tab's
@@ -712,7 +712,7 @@ def main() -> int:
             page.wait_for_timeout(400)
 
         def dailyfam_has_a_door_to_search():
-            """The search bar on dailyFAM (§1039): it stands between the grid
+            """The search bar on dailyFAM (§1045): it stands between the grid
             and the rest, says searchFAM's own words, holds none, opens
             searchFAM with the caret in its box; its mic opens it listening,
             and is not there where speech cannot be read."""
@@ -772,7 +772,7 @@ def main() -> int:
                 paintVoiceMic(); }""")
 
         def dailyfam_keeps_its_spacing():
-            """The landing page's gaps, measured (§1036): 16 over the strip
+            """The landing page's gaps, measured (§1042): 16 over the strip
             and over what has no heading, 20 over a rail's heading, 10 from
             it to the rail, faces 52, and no name cut on its left."""
             page.evaluate("openMyFamTab()")

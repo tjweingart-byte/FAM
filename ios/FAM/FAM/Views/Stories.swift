@@ -121,7 +121,7 @@ struct FacesRow: View {
             .overlay(alignment: .topLeading) {
                 // `.yf-add`: 18 pt, the text colour, a 2.5 pt border of the
                 // page; its tap area is 32, grown away from the face so the
-                // face keeps its own tap (§1036).
+                // face keeps its own tap (§1042).
                 Button { compose() } label: {
                     ZStack {
                         Circle().fill(FAMColor.background).frame(width: 23, height: 23)
@@ -155,7 +155,7 @@ struct FacesRow: View {
 
     private enum Ring { case none, fresh, seen }
 
-    /// 52 pt (§1036, 72 before): a picture of 40 inside the ring - the gold
+    /// 52 pt (§1042, 72 before): a picture of 40 inside the ring - the gold
     /// gradient behind a 3 pt white gap while unseen, a 1.5 pt grey ring and
     /// a 4.5 pt gap once seen, nothing round one with no story; initials
     /// 15 pt bold.

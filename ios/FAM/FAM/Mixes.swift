@@ -42,12 +42,12 @@ final class MixesModel: ObservableObject {
     /// The categories Explore's dropdown lists, and what you follow (§500).
     @Published private(set) var categories: CategoriesPage?
     /// They could not be read and none are kept: dailyFAM draws its
-    /// playlists alone (§1038, `homeCatsState`).
+    /// playlists alone (§1044, `homeCatsState`).
     @Published private(set) var categoriesFailed = false
     /// Which of Explore's lists is on show: Most Played on every launch,
     /// then whatever was picked, for as long as the app is open (§1000).
     @Published var categoryState = CategoryState()
-    /// Bumped by every category opened from dailyFAM (§1038): Explore starts
+    /// Bumped by every category opened from dailyFAM (§1044): Explore starts
     /// at its top, the list already picked too.
     @Published var exploreOpened = 0
     /// Bumped by every arrival on the tab (`load`): Explore asks for its
@@ -291,7 +291,7 @@ final class MixesModel: ObservableObject {
         return Array((placed + rest).prefix(limit))
     }
 
-    /// dailyFAM's categories (§1038, `homeCategories`): the ones followed, in
+    /// dailyFAM's categories (§1044, `homeCategories`): the ones followed, in
     /// the order kept, each with its star, then the main ones not followed,
     /// in the server's order. Nil until there is an answer or a kept one.
     var homeCategories: [HomeCategory]? {

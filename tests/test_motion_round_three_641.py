@@ -87,7 +87,7 @@ def test_the_rows_above_the_rails_are_drawn_as_last_seen():
 def test_identical_redraws_leave_the_page_alone():
     assert "if(html !== feedHtmlDrawn" in _fn("renderMyFamFeed")
     assert "el._drawn === html" in _fn("paintMyFamCircle")
-    # Tile by tile since §1037; the smoke run watches the tiles stay put.
+    # Tile by tile since §1043; the smoke run watches the tiles stay put.
     assert "drawHomeTiles(" in _fn("paintHomeMixes") and "innerHTML = html" not in _fn("paintHomeMixes")
     assert "was._drawn === html) return" in _fn("drawHomeTiles")
 

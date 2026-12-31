@@ -158,8 +158,8 @@ def test_it_is_drawn_again_when_the_day_turns():
 
 
 def test_the_date_is_beside_the_heading_and_on_no_tile():
-    """On the web it is at the right of the chips (§1037), the heading it sat
-    beside being gone; the iPhone's grid is the same (§1040)."""
+    """On the web it is at the right of the chips (§1043), the heading it sat
+    beside being gone; the iPhone's grid is the same (§1046)."""
     paint = _fn("paintHomeMixes")
     assert paint.index('class="hg-chip"') < paint.index('class="hm-date"') < paint.index('class="hg-grid"')
     assert 'el.querySelector(".hm-date"), today = todayWords()' in paint

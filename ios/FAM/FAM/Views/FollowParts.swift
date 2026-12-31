@@ -316,7 +316,7 @@ struct TeamStrip: View {
                 // To the screen's edge, as a rail's cards run.
                 .padding(.trailing, -18)
             }
-            // The heading below brings its own 20 (§1036).
+            // The heading below brings its own 20 (§1042).
             .padding(.top, 16)
             .modifier(AskBeforePlaying(asking: $asking) { model.play($0) })
         }

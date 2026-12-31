@@ -32,7 +32,7 @@ def _struct(source: str, name: str) -> str:
 
 
 def test_nothing_opens_explore_but_its_own_page():
-    """Into Explore: the page's tab, the swipe to it, and since §1038 a
+    """Into Explore: the page's tab, the swipe to it, and since §1044 a
     category on dailyFAM - which stays the only door outside the screen."""
     opens = re.findall(r"""showPlayfamTab\((?:'|")categories(?:'|")""", HTML)
     screen = HTML.split('id="screen-playfam"', 1)[1].split("</section>", 1)[0]
@@ -45,9 +45,9 @@ def test_nothing_opens_explore_but_its_own_page():
     assert 'navigate("playfam")' in door and "setTab(" not in door
     assert 'if(id === catPage.root) showPlayfamTab("categories"); else pickCategory(id);' in door
     assert "openPlayFAM" not in door
-    # It, a category's tile, the friends' tile (§1040), the Explore row.
+    # It, a category's tile, the friends' tile (§1046), the Explore row.
     assert len(re.findall(r"openHomeCategory\(", HTML)) == 4
-    # The iPhone's one door is the same three (§1040).
+    # The iPhone's one door is the same three (§1046).
     grid = _swift("Views/HomeGrid.swift")
     assert grid.count("model.openHomeCategory(") == 3
     assert "exploreFromDaily = true" in grid.split("func openHomeCategory", 1)[1]

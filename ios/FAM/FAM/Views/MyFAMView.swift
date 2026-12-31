@@ -39,7 +39,7 @@ struct MyFAMView: View {
                 Wordmark(lead: "my", size: 28)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     // Only when a category on dailyFAM opened Explore
-                    // (§1038, `#playfamBack`).
+                    // (§1044, `#playfamBack`).
                     .overlay(alignment: .leading) {
                         if model.exploreFromDaily {
                             Button { model.backToDaily() } label: {
@@ -171,7 +171,7 @@ struct MyFAMView: View {
     private func showTab(_ which: PlayfamTab) {
         mixes.playfamTab = which
         // Seeing the playlists clears the tab's dot; arriving on Explore
-        // from a category left it on (§1038).
+        // from a category left it on (§1044).
         if which == .mixes { mixes.clearMixDot() }
     }
 

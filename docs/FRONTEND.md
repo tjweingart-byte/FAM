@@ -883,19 +883,19 @@ normal opening sentence meets it on the first chunk.
   - The free-month card (`#freeMonthCard`, `free-month`).
   - **Your teams and stocks**: the followed games and prices as cards
     (`teamStripHTML`), refreshed from memory with `/api/live/now`.
-  - **The shortcut grid** (`#homeMixes`, §998, §1037, §1038, `home-playlists`,
+  - **The shortcut grid** (`#homeMixes`, §998, §1043, §1044, `home-playlists`,
     `your-categories`): chips (All, Playlists, Categories) with today's date at
     their right, then small tiles. All is the four playlists most played in 30
     days, filled from the newest made, then What your friends are listening to
-    (§1040), then three categories (four beside an odd number of playlists):
+    (§1046), then three categories (four beside an odd number of playlists):
     the followed with a star, then the main ones.
     Playlists is up to eight and See all playlists; Categories up to eight and
     Explore. A playlist's tile opens it and never plays it; a category's opens
     Explore on it (`openHomeCategory`), over this page, with a « back.
-    (iPhone: `HomeGrid.swift`, §1040.) Pick up where you left off is
+    (iPhone: `HomeGrid.swift`, §1046.) Pick up where you left off is
     gone from here: an unfinished episode carries on from Recently listened
     (`pick-up-rail`).
-  - **The search bar** (`#homeSearch`, §1039, `search-bar`): a door to
+  - **The search bar** (`#homeSearch`, §1045, `search-bar`): a door to
     searchFAM that holds no text (`openHomeSearch`, and `openHomeVoice` for
     its mic), on both clients.
 - **A card is the episode's picture, its subject and its title, no

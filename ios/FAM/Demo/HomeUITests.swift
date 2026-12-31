@@ -1,6 +1,6 @@
 import XCTest
 
-/// dailyFAM as a listener meets it (§1040): the shortcut grid, its chips,
+/// dailyFAM as a listener meets it (§1046): the shortcut grid, its chips,
 /// a category into Explore and back, the search bar and its mic. Each stop
 /// is photographed, and where the page's parts stand is printed as FRAME
 /// lines, to be set beside the web's.

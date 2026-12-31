@@ -246,7 +246,7 @@ def test_a_tile_opens_its_playlist_and_never_plays_it():
 def test_every_word_says_playlist():
     drawn = _fn("paintHomeMixes") + _fn("homePlaylistTiles") + _fn("homeMixTileHTML") + _fn("makeHomeMix")
     home = _swift("HomeGrid.swift")
-    # The web's heading went with §1037; its words are the grid's own label.
+    # The web's heading went with §1043; its words are the grid's own label.
     for words in ("Your playlists", "See all playlists", "Create your first playlist"):
         assert words in drawn and words in home, words
     for text in re.findall(r">([^<>']*[a-z][^<>']*)<", drawn) + re.findall(r'(?:Text|create)\("([^"]+)"\)', home):
@@ -263,7 +263,7 @@ def test_no_create_playlist_beside_the_playlists():
 
 
 def test_the_chip_is_never_kept_and_never_passed_on():
-    """§1037: All on every open, and for whoever signs in next."""
+    """§1043: All on every open, and for whoever signs in next."""
     assert 'var homeGridShows = "all";' in INDEX
     reset = INDEX.split("// Nor their list in Explore, or which one they had picked", 1)[0][-260:]
     assert 'homeGridShows = "all";' in reset
@@ -271,7 +271,7 @@ def test_the_chip_is_never_kept_and_never_passed_on():
 
 
 def test_the_search_bar_on_dailyfam_is_a_door():
-    """§1039: search works in one place, so nothing is typed here, and the
+    """§1045: search works in one place, so nothing is typed here, and the
     words are searchFAM's own rather than a copy that could drift."""
     bar = INDEX.split('id="homeSearch"', 1)[1].split('id="myfamFeed"', 1)[0]
     assert "<input" not in bar and "<textarea" not in bar and "FAMiliarize" not in bar

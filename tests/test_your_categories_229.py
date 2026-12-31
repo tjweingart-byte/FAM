@@ -255,7 +255,7 @@ def test_labels_read_as_headings():
 
 
 def test_a_category_names_its_drawing(client):
-    """§1038: dailyFAM's tiles draw one, chosen by the server's one table."""
+    """§1044: dailyFAM's tiles draw one, chosen by the server's one table."""
     import subject_icons
     me = _signed_up("cats7@fam.test")
     me.post("/api/categories/mine", json={"categories": ["nfl"]})
@@ -269,7 +269,7 @@ def test_a_category_names_its_drawing(client):
 # --- the screens -----------------------------------------------------------
 
 def test_dailyfams_categories_are_nobody_elses():
-    # §1038: cleared at sign-out with the kept copy, and only what a tile
+    # §1044: cleared at sign-out with the kept copy, and only what a tile
     # draws is kept - never the whole tree.
     reset = HTML.split("// Nor the categories they follow, which are tiles there", 1)[1][:200]
     assert "catData = homeCatsKept = null;" in reset and "catDataReq++;" in reset

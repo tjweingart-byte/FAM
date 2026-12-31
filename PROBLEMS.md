@@ -61373,7 +61373,7 @@ column stays: it holds what was spent, and the Google Sheet reads it by position
 Tests: `tests/test_usage_monitors_483.py`, `tests/test_gpu_busy_783.py`,
 `tests/test_admin_keith_494.py` (in a browser).
 
-## 1036. DailyFAM's spacing, and smaller faces: the landing page's Phase 1 (2026-12-31)
+## 1042. DailyFAM's spacing, and smaller faces: the landing page's Phase 1 (2026-12-31)
 
 The owner's plan for DailyFAM's first screen (`docs/dailyfam-landing-plan.md`), after comparing it
 with Spotify's home: "We have a lot of wasted space". Phase 0 read the code and changed nothing;
@@ -61418,9 +61418,9 @@ phone, and the page with real pictures and playlists.
 
 Tests: `tests/test_implementations_833.py`, `tools/smoke_preview.py`.
 
-## 1037. DailyFAM's shortcut grid, playlists only: the landing page's Phase 2 (2026-12-31)
+## 1043. DailyFAM's shortcut grid, playlists only: the landing page's Phase 2 (2026-12-31)
 
-The owner: "double check phase one with an outside agent then start phase 2". The check is in §1036.
+The owner: "double check phase one with an outside agent then start phase 2". The check is in §1042.
 Phase 2 of `docs/dailyfam-landing-plan.md`, on the web only: the 2 x 2 of large playlist tiles is now
 a grid of small ones, under chips.
 
@@ -61434,7 +61434,7 @@ a grid of small ones, under chips.
 | None, a guest, waiting, could not load | "Create your first playlist" across both columns; four waiting tiles; the message and retry |
 
 Measured in Chromium at 402 x 874, four playlists, a game and a stock, a two-line heading: the first
-Made for you card starts at **479**, where it was 700 after §1036 and 752 before it. The whole card
+Made for you card starts at **479**, where it was 700 after §1042 and 752 before it. The whole card
 and Trending's heading are now above the tab bar (806). Categories (Phase 3) and the search bar
 (Phase 4) will use most of that room.
 
@@ -61464,9 +61464,9 @@ screen; "See all playlists" on white is 4.02:1, the link colour it always had.
 Tests: `tests/test_december_packet_1026.py`, `tests/test_screen_reorg_998.py`,
 `tests/test_motion_round_three_641.py`, `tools/smoke_preview.py`.
 
-## 1038. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31)
+## 1044. Categories on DailyFAM, and a second way into Explore: the landing page's Phase 3 (2026-12-31)
 
-The owner: "double check phase two with an outside agent then start phase 3". The check is in §1037.
+The owner: "double check phase two with an outside agent then start phase 3". The check is in §1043.
 Phase 3 of `docs/dailyfam-landing-plan.md`, on the web only.
 
 | Part | Now |
@@ -61524,7 +61524,7 @@ main ones only.
 Tests: `tests/test_explore_pages_1000.py`, `tests/test_your_categories_229.py`,
 `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
 
-## 1039. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31)
+## 1045. A door to search on DailyFAM: the landing page's Phase 4 (2026-12-31)
 
 The owner: "double check phase three with an outside agent then start phase 4". Phase 4 of
 `docs/dailyfam-landing-plan.md`, on the web only: a bar between the grid and the strip.
@@ -61565,11 +61565,11 @@ Left for the owner: the bar is announced as "Search FAM", as the plan asks, not 
 
 Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
 
-## 1040. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31)
+## 1046. DailyFAM's landing page on the iPhone, and a little smaller: the plan's Phase 5 (2026-12-31)
 
 The owner: "double check phase four with an outside agent then start phase 5"; then, looking at it,
 "That is good, make the heading font smaller and the tiles all shrunk down a little",
-and "add a what your friends are listening to as one of the top 8 things that redirects them to the explore page that has that". The checks are in §1038 and §1039.
+and "add a what your friends are listening to as one of the top 8 things that redirects them to the explore page that has that". The checks are in §1044 and §1045.
 
 **A little smaller, on both.** "The heading" was read as the rails' (Made for you, Trending), and "the
 tiles all" as the grid's and the rails'. This is the one thing in the plan's rule 5 ("Made for you and
