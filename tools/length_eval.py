@@ -47,6 +47,7 @@ import argparse
 import asyncio
 import contextlib
 import dataclasses
+import functools
 import json
 import re
 import statistics
@@ -275,11 +276,10 @@ REWRITE_WAYS = (("today", "As now"), ("edits", "Only the changed sentences"),
 REWRITE_REPEATS = 2
 
 
-async def rewrites_one(gen, kind: str, question: str) -> dict:
-    """One draft, then its one rewrite made each way, `REWRITE_REPEATS` times
-    (§1009). A draft that broke nothing is reported and not rewritten."""
+async def rewrites_one(gen, kind: str, question: str, ways=REWRITE_WAYS,
+                       repeats: int = REWRITE_REPEATS) -> dict:
+    """One draft, then its one rewrite made each way, `repeats` times (§1009). A draft that broke nothing is reported and not rewritten."""
     import copy
-    import functools
 
     import ear_rules
     import episode_contract
@@ -339,9 +339,9 @@ async def rewrites_one(gen, kind: str, question: str) -> dict:
                     "seconds": round(time.monotonic() - began, 1),
                     "dollars": round(float(prefetch._dollars(notes) or 0.0), 5)}
 
-        for _ in range(REWRITE_REPEATS):
-            for (way, _title), got in zip(REWRITE_WAYS, await asyncio.gather(
-                    *(rewrite(w) for w, _t in REWRITE_WAYS))):
+        for _ in range(repeats):
+            for (way, _title), got in zip(ways, await asyncio.gather(
+                    *(rewrite(w) for w, _t in ways))):
                 row["ways"].setdefault(way, []).append(got)
     return row
 
@@ -360,6 +360,7 @@ def _bare(line: str) -> str:
 def rewrites_report(rows: list) -> list:
     """Each way of rewriting beside the others, then what each one changed."""
     done = [r for r in rows if r.get("ways")]
+    ways = [(w, t) for w, t in REWRITE_WAYS if any(w in r["ways"] for r in done)]
     out = ["## The one rewrite, four ways (§1009)", ""]
     for r in rows:
         if "error" in r:
@@ -368,12 +369,12 @@ def rewrites_report(rows: list) -> list:
             out.append(f"Broke nothing, so not rewritten: {r['question']}")
     if not done:
         return out + [""]
-    out += ["", "| | " + " | ".join(t for _w, t in REWRITE_WAYS) + " |",
-            "|---|" + "---|" * len(REWRITE_WAYS)]
-    every = {w: [(r, x) for r in done for x in r["ways"][w]] for w, _t in REWRITE_WAYS}
+    out += ["", "| | " + " | ".join(t for _w, t in ways) + " |",
+            "|---|" + "---|" * len(ways)]
+    every = {w: [(r, x) for r in done for x in r["ways"][w]] for w, _t in ways}
 
     def line(label, value):
-        out.append(f"| {label} | " + " | ".join(str(value(every[w])) for w, _t in REWRITE_WAYS)
+        out.append(f"| {label} | " + " | ".join(str(value(every[w])) for w, _t in ways)
                    + " |")
 
     def stop(x):
@@ -410,7 +411,7 @@ def rewrites_report(rows: list) -> list:
     for r in done:
         out += [f"### {r['question']} ({r['kind']})", "", *r["draft"], "",
                 "Faults:", *(f"- {f}" for f in r["faults"]), ""]
-        for way, title in REWRITE_WAYS:
+        for way, title in ways:
             for n, x in enumerate(r["ways"][way], 1):
                 out.append(f"**{title}, try {n}**: {'kept' if x['kept'] else 'refused'}, "
                            f"{len(x['left'])} faults left, stop {stop(x)}, {tokens(x)} tokens")
@@ -903,7 +904,16 @@ async def main() -> int:
                              "ten episodes as now and for the ear (§980); or frame, "
                              "the same ten as now and with STORY_FRAME (§1008); or "
                              "rewrites, the one rewrite made four ways (§1009)")
+    parser.add_argument("--ways", default="",
+                        help="which rewrites the rewrites arm makes: today, edits, "
+                             "low, wide, comma-separated (all)")
+    parser.add_argument("--repeats", type=int, default=REWRITE_REPEATS,
+                        help="how many times each rewrite is made")
     args = parser.parse_args()
+    asked_ways = {w.strip() for w in args.ways.split(",") if w.strip()}
+    if not asked_ways <= {w for w, _t in REWRITE_WAYS}:
+        parser.error(f"unknown way in {args.ways!r}")
+    ways = tuple(w for w in REWRITE_WAYS if not asked_ways or w[0] in asked_ways)
     arms = {"browse", "search", "names"} if args.arms == "all" else \
         {a.strip() for a in args.arms.split(",") if a.strip()}
     if not arms <= {"browse", "search", "names", "ear", "frame", "rewrites"}:
@@ -947,7 +957,8 @@ async def main() -> int:
                                  "error": f"{type(exc).__name__}: {exc}"})
     ears, frames, rewrites = [], [], []
     for arm, write, kept in (("ear", ear_one, ears), ("frame", frame_one, frames),
-                             ("rewrites", rewrites_one, rewrites)):
+                             ("rewrites", functools.partial(
+                                 rewrites_one, ways=ways, repeats=args.repeats), rewrites)):
         if arm not in arms:
             continue
         # Only an episode written ahead of the tap is rewritten.

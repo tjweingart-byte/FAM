@@ -278,6 +278,11 @@ def test_the_four_ways_are_reported():
         {"question": "clean", "faults": [], "ways": {}},
         {"question": "broken", "error": "x"}]))
     assert "| kept | 1 of 2 |" in text and "+ LEDE 1: It was close." in text
+    only = "\n".join(E.rewrites_report([
+        {"question": "q", "kind": "myfam", "draft": ["LEDE 1: It was so close."],
+         "faults": ["f"], "prepare_dollars": 0.0, "draft_dollars": 0.0,
+         "ways": {"edits": [way] * 3}}]))
+    assert "| kept | 3 of 3 |" in only and "Double the room" not in only
     assert "not rewritten: clean" in text and "Failed: broken" in text
 
 
