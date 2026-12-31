@@ -122,7 +122,7 @@ def test_off_by_default_and_the_voice_is_the_one_it_was(monkeypatch):
     assert (fresh.mistral_listeners, fresh.mistral_notice) == (False,) * 2
     # The owner, 31 December 2026 (§1014).
     assert fresh.mistral_private is True
-    assert (fresh.mistral_ahead_dollars, fresh.mistral_listener_dollars) == (5, 25)
+    assert (fresh.mistral_ahead_dollars, fresh.mistral_listener_dollars) == (1, 25)
     monkeypatch.setenv("MISTRAL_API_KEY", "x")
     assert not mistral_voice.for_listeners()
     assert tts.production_engines() == tts.own_engines()

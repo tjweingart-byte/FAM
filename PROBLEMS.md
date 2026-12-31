@@ -60492,11 +60492,11 @@ off. Then: "The limit should be $5 a day for made ahead and $25 total", and, ask
 happens to them once RunPod is gone, "Private searches and attached files should go to
 it too".
 
-**The ceilings.** Voicing ahead's allowance was $1 and is $5, about 190 episodes. The $1
-was gone within a quarter of an hour of the switch: 40 episodes, made again in the new
-voice. The $25 was counted by `FAM` and `fam-worker` each for itself, so it could have
+**The ceilings.** Told that $5 a day ahead could be $150 a month, the owner put it back:
+"lower made ahead to $1 a day". $1 is about 40 episodes: on the day of the switch it
+made 40, in a quarter of an hour. Past it an episode is made when it is tapped. The $25 was counted by `FAM` and `fam-worker` each for itself, so it could have
 been $50. Both already wrote one count (`provider_usage`); it is now read again every 15
-seconds, so one $25 holds for both, and the $5 is inside it. What the other service sent
+seconds, so one $25 holds for both, and the $1 is inside it. What the other service sent
 is seen within about half a minute, so a day can end some cents over. Voicing ahead also
 stops at the $25, rather than starting an episode that would be refused.
 

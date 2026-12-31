@@ -25,7 +25,7 @@
 > from what they are sent, and the notice says these are included);
 > `MISTRAL_PRIVATE=0` keeps them with FAM's own voice, or refuses them in words
 > once it is gone. Voicing ahead is paid by the word, so it has its own
-> allowance (`MISTRAL_AHEAD_DOLLARS`, $5 of the $25 a day, which FAM and
+> allowance (`MISTRAL_AHEAD_DOLLARS`, $1 of the $25 a day, which FAM and
 > fam-worker share). **On since 31 December 2026** (the owner, in Render). Chatterbox's code stays until
 > the switch has been on and the owner has deleted RunPod.
 >

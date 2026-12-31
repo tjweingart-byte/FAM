@@ -2879,7 +2879,7 @@ class Settings:
         default_factory=lambda: _env_float("MISTRAL_LISTENER_DOLLARS", 25.0))
     # Episodes voiced before anyone asks: about 3 cents each, heard or not.
     mistral_ahead_dollars: float = field(
-        default_factory=lambda: _env_float("MISTRAL_AHEAD_DOLLARS", 5.0))
+        default_factory=lambda: _env_float("MISTRAL_AHEAD_DOLLARS", 1.0))
     # Pieces in flight at once. Its first tier serves 24,000 characters a minute.
     mistral_concurrency: int = field(
         default_factory=lambda: _env_int("MISTRAL_CONCURRENCY", 8))
