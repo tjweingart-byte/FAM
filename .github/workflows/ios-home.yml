@@ -15,6 +15,7 @@ on:
       - "ios/FAM/FAM/Views/HomeGrid.swift"
       - "ios/FAM/FAM/Views/DailyView.swift"
       - "ios/FAM/FAM/Views/MyFAMView.swift"
+      - "ios/FAM/FAM/Views/Stories.swift"
       - ".github/workflows/ios-home.yml"
   workflow_dispatch:
 
