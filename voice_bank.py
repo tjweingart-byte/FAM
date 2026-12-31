@@ -426,7 +426,7 @@ class VoiceBank:
                        voice   TEXT NOT NULL,
                        updated REAL NOT NULL
                    )""")
-            # The hosted voice an admin asked to be read to by (§1008).
+            # The hosted voice an admin asked to be read to by (§1009).
             conn.execute(
                 """CREATE TABLE IF NOT EXISTS hosted_choices (
                        user_id TEXT PRIMARY KEY,
@@ -631,7 +631,7 @@ class VoiceBank:
             " VALUES (?, ?, ?)", (user_id, slug_of(voice)[:40], time.time()))
 
     def hosted_choice(self, user_id: str) -> str:
-        """The hosted voice this admin asked for (§1008), or "". Whether they
+        """The hosted voice this admin asked for (§1009), or "". Whether they
         may still have it is asked at every play, never here."""
         row = self._conn().execute(
             "SELECT voice FROM hosted_choices WHERE user_id = ?", (user_id,)).fetchone()

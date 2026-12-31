@@ -44,7 +44,7 @@ def test_every_provider_the_owner_named_is_reported_in_order():
         # §480: spent on and not reported until Keith's first fixes. §581:
         # Reddit beside X, /admin/groups' community searches.
         "Reddit", "X", "Claude (Anthropic)", "Google image model",
-        # §1008: a hosted voice, for admins trying it.
+        # §1009: a hosted voice, for admins trying it.
         "Mistral (voice trial)", "Cloudflare R2"]
     for row in rows:
         assert row["limit"] and row["next"]

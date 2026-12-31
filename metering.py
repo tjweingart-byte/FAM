@@ -210,7 +210,7 @@ class Usage:
     #: counted here - `live_facts._ask` counts at the fetch, not at the ask.
     live_calls: int = 0
     live_cost: float = 0.0
-    #: What a hosted voice billed for this episode (§1008). Its own line: with
+    #: What a hosted voice billed for this episode (§1009). Its own line: with
     #: one, no GPU of ours read it.
     voice_cost: float = 0.0
     audio_seconds: float = 0.0
@@ -493,7 +493,7 @@ def price_of(usage: Usage) -> Cost:
     # Billed, like the searches: the provider's own figure, recorded when it was spent.
     cost.live = float(usage.live_cost or 0.0)
     cost.voice = float(usage.voice_cost or 0.0)
-    # A hosted voice made this audio, not our card (§1008).
+    # A hosted voice made this audio, not our card (§1009).
     cost.gpu_marginal = 0.0 if cost.voice else gpu_cost(usage.audio_seconds)
     return cost
 

@@ -165,7 +165,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 ## Open problems (`open-problems.md`)
 
 - **Voice**: Chatterbox is the only voice: it speaks, or a
-  placeholder **tone** plays and all say so. Mistral: admins, off §1008. The owner hears it (§635, §678); a recorded
+  placeholder **tone** plays and all say so. Mistral: admins, off §1009. The owner hears it (§635, §678); a recorded
   listening test is still owed (`verify_voice.py`). Hard names are
   respelled: EI's brief, the writer's `<<SAY:>>` lines,
   Wikipedia (§289, over both) and seeded famous names (Iran, §663) feed a lexicon (rules: `pronunciation` skill); an
@@ -464,6 +464,8 @@ Accounts, tiers, sharing
   counted by the page; its join note always goes to `/waitlist` -
   other doors need `APP_STORE_URL`; no `user_id`; host from the request;
   picture own or cover, Facebook wide, post photo, clip. [share-link] [link-picture] [post-photo] [post-clip]
+- **Invite by name**: `/i/<token>`, names on a card; moves on once.
+  [sealed-invite]
 - **Playlist link** (`/m/`), admin-shared: live if member, else plays. [playlist-link]
 - FAM never posts; link per group. [no-social-posting] [community-outreach] [post-kit]
 - **Ad agent** (`/admin/ads`): an hour, a token ceiling; a person's exclusions before any score. [ad-agent]
@@ -554,7 +556,7 @@ Every change ends the same way, without being asked [ship-loop]:
 - **The algorithm documents itself**: `tools/algorithm_docs.py` writes the
   PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; tested;
   `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
-- `./demo.sh` shows the product; `tools/seed_demo.py` fills history. [demo-sh]
+- `./demo.sh` shows the product. [demo-sh]
 - Feature branches->`staging` -> batched PR into
   `Main` (`fam`, deployed by hand §762); both from `render.yaml`, share nothing. [staging-flow]
 
@@ -565,8 +567,7 @@ Every change ends the same way, without being asked [ship-loop]:
 - Setup: `pip install -r requirements.txt playwright`. [setup-deps]
 - Run `./dev.sh check` first; it ends `all checks passed` twice, smoke
   count from `grep -c '^        check(' tools/smoke_preview.py`. [baseline-check-counts]
-- The share landing page has its own smoke run (`tools/smoke_landing.py`); CI
-  runs all three; a check added to `dev.sh` must be added to
+- Smoke runs: `tools/smoke_*.py`; a check added to `dev.sh` must be added to
   `.github/workflows/ci.yml` by hand. [landing-smoke]
 - CI is Python 3.12, here 3.13: reproduce in 3.12. [ci-python]
 - **Check CI on `Main` first** (`mcp__github__actions_list` on `ci.yml`). [ci-green-first]

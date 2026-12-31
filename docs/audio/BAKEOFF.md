@@ -253,7 +253,7 @@ first word's wait (D4), terms, privacy, load, previews, and a fallback.
 - FAM's normaliser reads the aircraft "737-800" as "seven hundred thirty-seven
   to eight hundred". Found while building this; not fixed.
 
-## On real episodes (PROBLEMS.md §1008)
+## On real episodes (PROBLEMS.md §1009)
 
 The owner chose Mistral on 31 December 2026, over the Fish recommended above. The
 recordings are chosen stories; to hear Mistral on whatever FAM writes, set

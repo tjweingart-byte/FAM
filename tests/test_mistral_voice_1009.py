@@ -1,4 +1,4 @@
-"""Mistral reading an admin's own plays (PROBLEMS.md §1008): off by default,
+"""Mistral reading an admin's own plays (PROBLEMS.md §1009): off by default,
 admins only, nothing kept, a ceiling, and FAM's own voice when it fails.
 No key and no network: Mistral is a stand-in here."""
 from __future__ import annotations

@@ -10,7 +10,7 @@
 ## Open problems, in the order they hurt
 
 <!-- rule:op-voice -->
-> **Current (PROBLEMS.md §1008):** the owner, 31 December 2026: "we want to go
+> **Current (PROBLEMS.md §1009):** the owner, 31 December 2026: "we want to go
 > with mistral", and then "Swap Fish for Mistral" in what was built switched
 > off. `mistral_voice.py`, and nothing else in the app, may ask Mistral: off
 > unless `MISTRAL_VOICE=1`, and then only for the plays of an admin who chose it

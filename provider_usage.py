@@ -78,7 +78,7 @@ LABELS = {
     "anthropic": "Claude (Anthropic)",
     # §480: the tile pictures' image model (`thumbnails._google_post`).
     "gemini": "Google image model",
-    # §1008: a hosted voice, for admins trying it (`mistral_voice`).
+    # §1009: a hosted voice, for admins trying it (`mistral_voice`).
     "mistral": "Mistral (voice trial)",
     # §480: the audio and picture bucket (`audio_store.R2AudioStore`), by
     # Cloudflare's operation class.
@@ -135,7 +135,7 @@ def _plans() -> dict:
         "thesportsdb": (
             "premium: 100 requests/min; FAM asks ~12 lists a week plus new badges",
             "no higher plan needed"),
-        # §1008: admins only, and only with MISTRAL_VOICE=1.
+        # §1009: admins only, and only with MISTRAL_VOICE=1.
         "mistral": (
             f"pay-as-you-go, $13 per million characters; FAM stops at "
             f"${settings.mistral_daily_dollars:g} a day; 24,000 characters a minute",

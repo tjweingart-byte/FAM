@@ -813,7 +813,7 @@ class PodcastPipeline:
         (no GPU), a ready `script` voiced on the GPU while they waited, or
         `written` and voiced. Never for voicing ahead, which nobody tapped."""
         if self.ahead or getattr(getattr(self, "engine", None), "hosted", False):
-            return  # nobody tapped, or no GPU of ours voiced it (§1008)
+            return  # nobody tapped, or no GPU of ours voiced it (§1009)
         import gpu_busy
 
         gpu_busy.tap(self.origin or "tap", how)
@@ -1285,14 +1285,14 @@ class PodcastPipeline:
         finally:
             voice_schedule.CURRENT.reset(token)
             stats.voice_wait += turn.waited
-            # A voice paid for by the word (§1008), in this episode's row.
+            # A voice paid for by the word (§1009), in this episode's row.
             owed = getattr(self.engine, "take_cost", None)
             if owed is not None:
                 stats.usage.add_voice(owed())
 
     def _respelled(self, text: str) -> str:
         """Hard names as Chatterbox needs them written. A voice that says them
-        itself (`respells = False`, §1008) is given the real spelling."""
+        itself (`respells = False`, §1009) is given the real spelling."""
         return respell(text) if getattr(self.engine, "respells", True) else text
 
     def _episode_seed(self, stats: "GenerationStats") -> int | None:

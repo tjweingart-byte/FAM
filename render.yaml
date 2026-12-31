@@ -381,7 +381,7 @@ services:
       # scrubs it.
       - key: SPORTSDB_API_KEY
         sync: false
-      # Mistral's key (§1008), for an admin trying its voice on their own
+      # Mistral's key (§1009), for an admin trying its voice on their own
       # plays; MISTRAL_VOICE=1 switches that on. Never on staging, which scrubs it.
       - key: MISTRAL_API_KEY
         sync: false

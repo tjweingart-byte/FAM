@@ -132,7 +132,7 @@ def test_both_speaking_paths_respell_before_the_voice():
 
 
 def test_only_a_voice_that_asks_not_to_be_is_left_out_of_respelling(monkeypatch):
-    """§1008: every engine is respelled for unless it says otherwise."""
+    """§1009: every engine is respelled for unless it says otherwise."""
     monkeypatch.setattr(pipeline_mod, "respell", lambda text: "respelled")
     pipe = pipeline_mod.PodcastPipeline.__new__(pipeline_mod.PodcastPipeline)
     pipe.engine = object()

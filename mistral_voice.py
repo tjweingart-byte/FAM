@@ -1,4 +1,4 @@
-"""Mistral reading FAM's episodes, for admins who ask for it (§1008).
+"""Mistral reading FAM's episodes, for admins who ask for it (§1009).
 
 **Off unless `MISTRAL_VOICE=1`, and then only for an admin's own plays.** An admin
 picks one of `VOICES` on /admin/voices; from then on the episodes they play,
