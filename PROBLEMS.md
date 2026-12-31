@@ -60683,9 +60683,8 @@ allow by its letter; the finished card never flashes before it. The page is also
 Safari's engine on GitHub (`safari-engine` in `ios-recording.yml`), since every browser run
 here is Chromium. Its first run passed all but the names, which ran past their line: web
 fonts are blocked there and Ubuntu's own sans-serif is a fifth wider than an iPhone's
-Helvetica. In Helvetica's widths the longest of 130 common names ("Jacqueline") passes the
-line by 6 units of the card's 16 to spare, until FAM's own font arrives. The run is given those
-widths; nothing on the page was changed.
+Helvetica. In Helvetica's widths the widest of 130 common names ("Jacqueline") is 218 units
+of a 223 line. The run is given those widths; nothing on the page was changed.
 
 **Not verified:** everything the plan wants a real phone for. **Not possible yet:** the
 comparison itself, which needs two weeks of use after the envelope is live.
