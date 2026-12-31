@@ -2058,16 +2058,6 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// and from an older server.
     var logos: [EpisodeLogo] = []
 
-    /// The card's one line under the title: its short line, else the angle,
-    /// else the subtitle (`seedHook` on the web), drawn as the server cut it
-    /// to fit the lines its title leaves (§899), with a capital first letter
-    /// (§831, the owner 12.9: "capitalize the first letter of those
-    /// sentences").
-    var hook: String {
-        let line = !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle
-        guard let first = line.first else { return line }
-        return first.uppercased() + line.dropFirst()
-    }
     /// The title a card draws: its short one, else the whole one.
     var cardHeading: String { cardTitle.isEmpty ? title : cardTitle }
 

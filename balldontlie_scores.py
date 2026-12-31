@@ -573,7 +573,9 @@ def flow_facts(league: League, row: dict, status: str,
 def live_line(league: League, row: dict, teams: Optional[dict] = None) -> tuple:
     """`(status, line)` for a tile, in the tiles' one format: "Live ·
     Chiefs 21–14 Bills · 5:21 - 3rd Quarter", "Final · ...", "Starts 20:15 UTC".
-    Unknown gives no line."""
+    Unknown gives no line. The start is held in UTC because one line is kept
+    for everybody and read back (`score_card`); nobody is ever shown it that
+    way - `shown_line` puts it on their clock on the way out."""
     shape = SHAPES[league.key]
     status = believable(status_of(row), row, shape)
     home_t, away_t = sides(row, teams)
@@ -592,6 +594,43 @@ def live_line(league: League, row: dict, teams: Optional[dict] = None) -> tuple:
     return status, "Live · " + score + (f" · {where}" if where else "")
 
 
+_STARTS = re.compile(r"Starts (\d{2}:\d{2}) UTC")
+
+
+def start_at(starts_utc: str, now: float) -> Optional[float]:
+    """A held "HH:MM" UTC as a time: today's, or tomorrow's when today's
+    has passed by more than a few hours (an evening game in the Americas
+    starts after UTC midnight)."""
+    found = re.fullmatch(r"(\d{2}):(\d{2})", str(starts_utc or ""))
+    if not found:
+        return None
+    day = datetime.fromtimestamp(now, tz=timezone.utc).replace(
+        hour=int(found.group(1)), minute=int(found.group(2)), second=0, microsecond=0)
+    at = day.timestamp()
+    return at + 86400 if at < now - 6 * 3600 else at
+
+
+def shown_line(line: str, now: Optional[float] = None,
+               at: Optional[float] = None) -> str:
+    """A held `live_line` as a listener reads it (§1027, the owner 12.31: "I
+    never want to see anything displayed in UTC"): "Starts 8:00 PM" on the
+    clock in force, the weekday before it when that is not today there. `at`
+    is the game's own start where the caller holds it. Any other line comes
+    back as it is."""
+    import listener_clock
+
+    start = _STARTS.fullmatch(str(line or "").strip())
+    if not start:
+        return line
+    now = time.time() if now is None else now
+    at = start_at(start.group(1), now) if at is None else at
+    when = datetime.fromtimestamp(at, tz=timezone.utc)
+    zone = listener_clock.zone()
+    today = when.astimezone(zone).date() == datetime.fromtimestamp(now, tz=zone).date()
+    return "Starts " + ("" if today else listener_clock.say(when, "%a") + " ") \
+        + listener_clock.clock(when)
+
+
 def score_card(line: str, title: str = "") -> dict:
     """A score strip's card, read back off `live_line` - the one format that
     function writes (§720, the owner 11.29: "Can we display live scores?",
@@ -605,7 +644,7 @@ def score_card(line: str, title: str = "") -> dict:
     names = (home.strip(), away.strip()) if sep else ("", "")
     card = {"home": names[0], "away": names[1], "home_score": None,
             "away_score": None, "detail": "", "clock": "", "starts_utc": ""}
-    start = re.fullmatch(r"Starts (\d{2}:\d{2}) UTC", line)
+    start = _STARTS.fullmatch(line)
     if start or line == "Today":
         return dict(card, state="scheduled", starts_utc=start.group(1) if start else "")
     head, _, rest = line.partition(" \u00b7 ")
@@ -1614,20 +1653,35 @@ def _has_team(row: dict, ids: list, catalogue: Optional[dict] = None) -> bool:
 
 
 def teams_named(teams: list, context: str, entity: str,
-                nicknames: bool = False) -> list:
+                nicknames: bool = False, one: bool = True) -> list:
     """The teams the wording names: a full name anywhere; a short name
     ("Chiefs") only when the league is already placed - by its own name or a
-    rostered team - or it is the whole entity. Two at most."""
+    rostered team - or it is the whole entity. Two at most.
+
+    **Never a nickname inside a school's name, nor one two schools of
+    this league share** (§1024): "Louisville Cardinals" in an NFL draft question
+    is not Arizona, and "Tigers" in college football is LSU no more than
+    Clemson. `one=False` asks only whether any team at all is named."""
+    import college_conferences as cc
+
     found = []
     folded = balldontlie._fold(context)  # noqa: SLF001
+    outside, schools, shared = folded, set(), set()
+    if one:
+        outside = balldontlie._fold(cc.without_schools(context))  # noqa: SLF001
+        schools = {s for _a, _b, s in cc.school_spans(cc.words_in(context)) if s}
+        shared = balldontlie.shared_short_names(teams)
     for team in teams:
         full = str(team.get("full_name") or team.get("display_name") or "").strip()
         short = str(team.get("name") or team.get("short_name") or "").strip()
-        if full and balldontlie._fold(full) in folded:  # noqa: SLF001
+        nick = balldontlie._fold(short)  # noqa: SLF001
+        if full and (balldontlie._fold(full) in folded  # noqa: SLF001
+                     or (schools and cc.school_of(full) in schools)):
             found.append(team)
-        elif short and (balldontlie._fold(short) == balldontlie._fold(entity)  # noqa: SLF001
-                        or (nicknames and len(short) > 3
-                            and balldontlie._fold(short) in folded)):  # noqa: SLF001
+        elif short and nick not in shared and (
+                (nick == balldontlie._fold(entity)  # noqa: SLF001
+                 and not balldontlie._a_schools_name(full, short, context))  # noqa: SLF001
+                or (nicknames and len(short) > 3 and nick in outside)):
             found.append(team)
     unique = list({t.get("id"): t for t in found}.values())
     return unique[:2]
@@ -2278,15 +2332,23 @@ def make_signals():
             return out[:limit]
 
         def _signal(self, league, row, catalogue, now):
+            import listener_clock
+
             status, line = live_line(league, row, catalogue)
             if status == live_facts.UNKNOWN or not line:
                 return None
             home, away = sides(row, catalogue)
             home, away = team_said(home), team_said(away)
-            stamp = now.strftime("%H:%M UTC")
+            # On the edition's clock, never UTC (§1027): the composer writes
+            # a title and an angle for everybody from these words.
+            stamp = listener_clock.house(now.timestamp())
+            start = start_of(row)
+            starts_at = start.timestamp() if start else 0.0
+            with listener_clock.server():
+                starts = shown_line(line, now.timestamp(), starts_at or None)
             said = {
                 live_facts.IN_PROGRESS: f"is under way right now: {line} (as of {stamp})",
-                live_facts.SCHEDULED: f"is on today's card and has not started ({line})",
+                live_facts.SCHEDULED: f"is on today's card and has not started ({starts})",
                 live_facts.FINAL: f"has finished: {line}",
             }[status]
             return stories.Signal(
@@ -2299,6 +2361,7 @@ def make_signals():
                 tags=game_tags(league, home, away),
                 strength=round(self.STRENGTH.get(status, 0.5), 3),
                 as_of=now, outcome_pending=status != live_facts.FINAL,
-                live_line=line, live_status=status, minor_league=False)
+                live_line=line, live_status=status, starts_at=starts_at,
+                minor_league=False)
 
     return Signals

@@ -2479,16 +2479,6 @@
      so the category is always shown whole ("Culture", never "CUL..."). A
      label too long for the card wraps rather than being cut. */
   .seed-thumb.has-friends .seed-friends{ bottom:30px; }
-  /* Two lines, clamped, so a rail's cards are one height whatever their
-     hooks are. `startup.MAX_HOOK` is the other half of this: a clamp is the
-     one failure that hides itself, so the budget is asserted on the strings
-     in a test rather than measured in a browser - PROBLEMS.md §115 is what
-     happens when a layout assertion depends on which fonts the machine
-     running it happens to have. */
-  .seed-why{ font-size:10px; line-height:1.4; color:var(--text-muted); margin-top:6px;
-    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
-    overflow:hidden; }
-  .seed-why b{ color:var(--copper); font-weight:700; }
   /* A game's score, read off the scoreboard on every sweep (PROBLEMS.md
      §135). Its own line and never part of the title: a title is written once,
      a score moves, and a score frozen into a sentence is §88 on a timer. One
@@ -3390,7 +3380,6 @@
      four even, and this card is alone. */
   .ws-card .seed-card-title{ font-size:15px; display:block; -webkit-line-clamp:unset;
     overflow:visible; }
-  .ws-card .seed-why{ font-size:12px; }
   /* `tools/check_css.py` reads raw text between a `<` and a `>`, and since
      §823 a `< 2` comparison in the welcome clock reaches this class; the
      guard is true anyway - a hidden play button is not drawn. */
@@ -3992,14 +3981,14 @@
      be in the format of the screenshot, not in the top left or covering the
      thumbnail at all"). DailyFAM's rail and its full view only: a dark card,
      the picture at a set 4:3 on top fading lightly into it, then the subject
-     as a gold mono line, the title and the hook. Save and the three dots
+     as a gold mono line and the title. Save and the three dots
      stay top right; friends' faces bottom right; team logos bottom left.
-     No empty space anywhere: a card is as tall as its picture and its
-     words, and no taller - the rail no longer stretches it to its tallest
-     neighbour (that put a band of nothing under, or inside, a card with a
-     short title), and the picture is never grown to fill. */
-  .feed-rail:has(.seed-card){ align-items:flex-start; }
-  .sec-grid{ align-items:start; }
+     The picture is never grown to fill. */
+  /* **A row is one height** (§899), without measuring: every card is as
+     tall as the tallest beside it. Its words are a title of one or two
+     lines and at most a game's line (§1027), so what a short one leaves is
+     a line of the card's own ink. */
+  .feed-rail:has(.seed-card), .sec-grid{ align-items:stretch; }
   .feed-rail .seed-card, .sec-grid .seed-card{ position:relative; display:flex;
     flex-direction:column; background:#1E1A24; border-color:transparent; }
   .feed-rail .seed-card .seed-thumb, .sec-grid .seed-card .seed-thumb{ position:relative;
@@ -4020,23 +4009,10 @@
   .feed-rail .seed-card-title, .sec-grid .seed-card-title{ font-size:12px; margin-bottom:2px; }
   .feed-rail .seed-card-title.long, .sec-grid .seed-card-title.long{ font-size:11px; }
   .feed-rail .seed-card-title.longer, .sec-grid .seed-card-title.longer{ font-size:10.5px; }
-  /* The whole sentence, right under the title: no two-line clamp here.
-     The words are short by construction (the writer's summary is six to ten
-     words, `seedHook` never draws one cut with an ellipsis), and the card
-     ends at them. */
-  .feed-rail .seed-why, .sec-grid .seed-why{ display:block; -webkit-line-clamp:unset;
-    overflow:visible; margin-top:2px; font-size:10px; line-height:1.38; }
-  /* **Four lines of words, shared** (§899, the owner 12.14: "go with option
-     A, and build the levels of option E as well, character caps"). The
-     server caps a title at 38 characters and its line at 52, or 80 under a
-     one-line title (`startup.card_line_limit`); `fitSeedWords` measures the
-     title as drawn and gives the line the lines it leaves, and the words
-     hold that height, so every tile on a rail is one height. The clamps
-     are only a net for a title written before the caps. */
+  /* The server caps a title at 38 characters (`startup.short_title`), under
+     two lines; the clamp is only a net for one written before the cap. */
   .feed-rail .seed-card-title, .sec-grid .seed-card-title{ display:-webkit-box;
     -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
-  .feed-rail .seed-why.fit, .sec-grid .seed-why.fit{ display:-webkit-box;
-    -webkit-box-orient:vertical; overflow:hidden; }
   .seed-topic{ font-family:'Geist Mono', monospace; font-size:8.5px; letter-spacing:0.1em;
     text-transform:uppercase; color:#E0B563; line-height:1.35; margin-bottom:3px;
     overflow-wrap:anywhere; }
@@ -4044,7 +4020,6 @@
      in both, so its gold lines keep the dark theme's. */
   .feed-rail .seed-because, .sec-grid .seed-because{ color:#E0B563; }
   .feed-rail .seed-card-title, .sec-grid .seed-card-title{ color:#F6F1E7; }
-  .feed-rail .seed-why, .sec-grid .seed-why{ color:rgba(246,241,231,0.86); }
   .feed-rail .seed-live, .sec-grid .seed-live{ color:rgba(246,241,231,0.8); }
   .feed-rail .seed-because.filler, .sec-grid .seed-because.filler{ color:rgba(246,241,231,0.62); }
   /* No subject chip on the picture any more, so a friend's faces go back
@@ -5949,8 +5924,8 @@
             <div class="welcome-samples" id="welcomeSamples" hidden>
               <div class="ws-kicker">Most played today</div>
               <!-- The rail's own card (10.1 packet): its picture, the whole
-                   title and the one-line hook, drawn by the same helpers
-                   myFAM's rails use (`seedThumbOpen`, `seedHook`). -->
+                   title, drawn by the same helpers myFAM's rails use
+                   (`seedThumbOpen`); no description (§1027). -->
               <div class="seed-card ws-card" id="wsCard" role="button" tabindex="0"
                    onclick="playWelcomeSample()"
                    onpointerdown="holdWelcomeClock(true)" onpointerup="holdWelcomeClock(false)"
@@ -12922,10 +12897,8 @@
     }
 
     var reset = document.getElementById("limitReset");
-    // "in your time" is doing real work. The server's sentence says the reset
-    // in UTC - it counts windows in UTC on purpose, and an API answer cannot
-    // know the reader's clock - so without the label the card shows one fact
-    // as two different times and reads as a contradiction.
+    // The server's sentence is on this device's clock too (`X-FAM-TZ`,
+    // §1027); it counts windows in UTC and never says so.
     reset.textContent = q.resets_at
       ? "Resets " + resetWhen(q.resets_at) + " in your time" : "";
     document.getElementById("limitOverlay").classList.add("active");
@@ -22886,34 +22859,8 @@
     return "Made for you,\n" + day + " " + part;
   }
 
-  // **What this episode is, in one sentence with a hook in it.**
-  //
-  // This line used to say why the *card* was there - "because of what you
-  // have played", "playing across FAM now" - and that was answering the
-  // wrong question. Somebody scrolling a rail is deciding whether an episode
-  // is worth three minutes, and the reason a ranker put it in front of them
-  // is no help with that: it describes the feed, not the thing they would be
-  // listening to. So the one line a browse card has now belongs to the
-  // episode.
-  //
-  // Both sources are written to pull rather than to summarise, and the
-  // difference between them is *when* they are true:
-  //
-  //   `angle`     the story composer's claim about today, written this
-  //               refresh window for a live tile - "what the strike is
-  //               really about". Always preferred: it is specific, and it is
-  //               about now.
-  //   `subtitle`  the bank's hand-written, evergreen hook. Every tile has
-  //               one, so this is what makes the line reliable.
-  //
-  // The rail's reason is kept only for a tile carrying neither, which no
-  // inventory produces today - `topics.Topic` requires a subtitle and
-  // `topics_from_stories` fills both. It is a fallback against a future
-  // inventory rather than a state anything reaches, and it stays sectioned
-  // per rail so that if one ever does arrive the card says something true
-  // instead of an empty line.
   // Why a card is here, when the answer is "you follow it" (§696): a line
-  // of its own above the hook, which stays the episode's.
+  // of its own under the title.
   // And when it is not (§713): a story filed beside a topic they follow
   // says which, and a tile that only filled the row says that - nothing
   // under "Made for you" passes as chosen for them when it was not.
@@ -22928,106 +22875,6 @@
     if(topic.filler) return '<div class="seed-because filler">' + escapeHtml(topic.filler) + '</div>';
     return "";
   }
-
-  // A sentence starts with a capital (§831, the owner 12.9: "capitalize the
-  // first letter of those sentences") - the composer's angles and the
-  // bank's hooks were written as fragments, lower case.
-  function capFirst(text){
-    text = String(text || "");
-    return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
-  }
-
-  function seedHook(sectionKey, topic){
-    // The card's own short line (§747), else the whole one. Until §899 a
-    // line the server could only cut with an ellipsis gave way to the whole
-    // angle (§831); since §899 the card's line is drawn as the server cut it, within the
-    // lines its title leaves: the whole angle no longer stands in for a cut
-    // one, as the tile is one height (the owner chose character caps, with
-    // the clamp as the net for a line written before them).
-    if(topic && (topic.card_angle || topic.angle)){
-      return escapeHtml(capFirst(topic.card_angle || topic.angle));
-    }
-    if(topic && topic.subtitle) return escapeHtml(capFirst(topic.subtitle));
-    if(sectionKey === "from_history") return "Because of what you have played";
-    return "Playing across FAM now";
-  }
-
-  // **A tile's words are four lines, shared** (§899): two of title at most
-  // (clamped), the line the rest. Measured as drawn, so a title that wraps
-  // where the server's count guessed it would not still leaves the tile its
-  // height. A card is fitted once it is on screen (a hidden rail measures
-  // nothing), and again when the fonts arrive or the window changes.
-  var SEED_WORD_LINES = 4, seedFitSeen = null, seedFitWaiting = [];
-  function fitSeedCard(card){
-    var body = card.querySelector(".seed-card-body"), title = body && body.querySelector(".seed-card-title"),
-        why = body && body.querySelector(".seed-why");
-    if(!title || !why || !card.offsetParent) return false;
-    var tLH = parseFloat(getComputedStyle(title).lineHeight) || 15,
-        hLH = parseFloat(getComputedStyle(why).lineHeight) || 14;
-    why.classList.remove("fit");
-    why.style.webkitLineClamp = "";
-    why.style.height = "";
-    var tLines = Math.max(1, Math.min(2, Math.round(title.getBoundingClientRect().height / tLH)));
-    var extras = 0;
-    body.querySelectorAll(".seed-live, .seed-because").forEach(function(el){
-      var st = getComputedStyle(el);
-      extras += el.getBoundingClientRect().height + (parseFloat(st.marginTop) || 0) + (parseFloat(st.marginBottom) || 0);
-    });
-    // What is left of the four lines once the title (and a game's score or a
-    // filler line) has taken its share; never less than one line.
-    var left = 2 * tLH + (SEED_WORD_LINES - 2) * hLH - tLines * tLH - extras;
-    // A whole number of lines, in a box exactly the height left, so a share
-    // that is not whole (a score line is not a line of this size) never
-    // makes one tile two pixels taller than the next.
-    var lines = Math.max(1, Math.floor((left + 2) / hLH));
-    why.classList.add("fit");
-    why.style.webkitLineClamp = String(lines);
-    why.style.height = Math.max(hLH, left) + "px";
-    card.setAttribute("data-fit", "1");
-    return true;
-  }
-  function fitSeedWords(all){
-    // A card a redraw took away is let go, so the watcher holds no old rails.
-    seedFitWaiting = seedFitWaiting.filter(function(card){
-      if(card.isConnected) return true;
-      if(seedFitSeen) seedFitSeen.unobserve(card);
-      return false;
-    });
-    var cards = document.querySelectorAll(".feed-rail .seed-card, .sec-grid .seed-card");
-    cards.forEach(function(card){
-      if(!all && card.getAttribute("data-fit")) return;
-      if(fitSeedCard(card) || !seedFitSeen || seedFitWaiting.indexOf(card) !== -1) return;
-      seedFitSeen.observe(card);
-      seedFitWaiting.push(card);
-    });
-  }
-  (function(){
-    var queued = false;
-    function soon(all){
-      if(queued) return;
-      queued = true;
-      requestAnimationFrame(function(){ queued = false; fitSeedWords(all); });
-    }
-    if("IntersectionObserver" in window){
-      seedFitSeen = new IntersectionObserver(function(entries){
-        entries.forEach(function(e){
-          if(e.isIntersecting && fitSeedCard(e.target)) seedFitSeen.unobserve(e.target);
-        });
-      });
-    }
-    // A fitted card whose words change under it (a game's score line
-    // rolls) is fitted again.
-    new MutationObserver(function(muts){
-      muts.forEach(function(m){
-        var card = m.target && m.target.closest && m.target.closest(".seed-card[data-fit]");
-        if(card) card.removeAttribute("data-fit");
-      });
-      soon(false);
-    })
-      .observe(document.documentElement, { childList: true, subtree: true });
-    window.addEventListener("resize", function(){ soon(true); });
-    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ soon(true); });
-  })();
 
   // **What sits on a card's picture: its subject, on every rail.** Trending
   // cards used to say where they were trending ("Worldwide", "Canada",
@@ -23050,7 +22897,9 @@
     if(!topic || !topic.live_line) return "";
     var line = escapeHtml(topic.live_line);
     var at = Number(topic.live_as_of || 0);
-    if(at){
+    // Only a score has an age: a game to come is read once a day, and
+    // "Starts 7:00 PM · 19 h ago" says it began (§1027).
+    if(at && topic.live_status !== "scheduled"){
       var mins = Math.round((Date.now() / 1000 - at) / 60);
       if(mins >= 20) line += " \u00b7 " + (mins < 90 ? mins + " min ago"
         : Math.round(mins / 60) + " h ago");
@@ -24682,7 +24531,8 @@
           + seedTitleHTML(t.card_title || t.title)
           + seedLiveHtml(t)
           + seedBecauseHTML(t)
-          + '<div class="seed-why">' + seedHook(sec.key, t) + '</div>'
+          // No description (§1027, the owner 12.31: "Don't include the
+          // descriptions anymore. I think just have the headline").
           + '</div></div>';
       }).join("")
         // **No "View more"** (§803, the owner 12.7: "Take away the see more
@@ -24997,11 +24847,7 @@
         + seedTopicHTML(tag)
         + seedTitleHTML(t.card_title || t.title)
         + seedLiveHtml(t)
-        // Through `seedHook`, like the rail's own cards. This screen already
-        // showed the subtitle and the rail did not, which is how one card
-        // ended up with two different second lines depending on which surface
-        // was drawing it.
-        + '<div class="seed-why">' + seedHook(d.key, t) + '</div>'
+        // No description, like the rail's own cards (§1027).
         + '</div></div>';
     }
     // **Trending, by the continent it is trending on** (§135; continents
@@ -35158,7 +35004,6 @@
       + '</div>'
       + '<div class="seed-card-body">'
       + '<div class="seed-card-title" id="wsTitle">' + escapeHtml(title) + '</div>'
-      + '<div class="seed-why">' + seedHook("most_played", ep) + '</div>'
       + '</div>';
     card.setAttribute("aria-label", (playing ? "Pause " : "Play ") + title);
     document.getElementById("wsDots").innerHTML = welcomeSamples.length > 1

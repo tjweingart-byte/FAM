@@ -95,9 +95,13 @@ def test_a_college_story_that_is_no_game_is_read_from_its_words_as_before():
     assert _worn(_tile("", "")) == []
 
 
-def test_a_written_tile_keeps_its_games_logos():
+@pytest.mark.parametrize("line", [LINE, "Starts 20:15 UTC"])
+def test_a_written_tile_keeps_its_games_logos(line):
+    # Before the game too: a tile leaves with its start on the listener's
+    # clock ("Starts 3:15 PM", §1027), which is not the line that was held.
     _approve("ncaaf", "pittsburgh panthers", "james madison dukes")
-    tile = _tile().as_dict()
+    tile = _tile(line).as_dict()
+    assert "UTC" not in tile["live_line"]
     appmod._categorise_written_tile(tile, "college football")
     assert [(l["team"], l["league"]) for l in tile["logos"]] == BOTH
 

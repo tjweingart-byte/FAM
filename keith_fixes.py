@@ -40,6 +40,7 @@ import time
 from typing import Optional
 
 import incidents as INC
+import listener_clock
 
 log = logging.getLogger("keith_fixes")
 
@@ -210,7 +211,7 @@ def _settle_reruns(store, now: float) -> list:
 
 def _tell_the_plan(store, cause: str, fix: str, outcome: str, how: str,
                    now: float) -> None:
-    at = time.strftime("%H:%M UTC", time.gmtime(now))
+    at = listener_clock.house(now)
     if outcome == "failed":
         text = (f"Keith tried {fix} at {at}: {how}. It did not work, and he "
                 "does not try it twice - this is yours.")

@@ -45,6 +45,7 @@ from contextlib import closing
 from typing import Optional
 
 import db as store_db
+import listener_clock
 from paths import data_path
 
 log = logging.getLogger("incidents")
@@ -684,7 +685,7 @@ def watch(now: Optional[float] = None) -> dict:
                     continue
                 f["detail"]["after_your_fix"] = (
                     "still happening after you said it was fixed, at "
-                    + time.strftime("%H:%M UTC", time.gmtime(claim)))
+                    + listener_clock.house(claim))
                 target.claim_fixed(f["cause"], None)
             what = target.seen(f, now)
             if what == "seen":
@@ -703,7 +704,7 @@ def watch(now: Optional[float] = None) -> dict:
                 if last_at > claim:
                     target.note(row["cause"], "after_your_fix",
                                 "still happening after you said it was fixed, at "
-                                + time.strftime("%H:%M UTC", time.gmtime(claim)),
+                                + listener_clock.house(claim),
                                 last_seen=last_at)
                     target.claim_fixed(row["cause"], None)
                 elif now - claim >= CLAIM_QUIET_SECONDS:
@@ -760,7 +761,7 @@ def owner_fixed(cause: str, now: Optional[float] = None) -> dict:
         if again is not None:
             again["detail"]["after_your_fix"] = (
                 "still found when Keith re-checked after you said it was fixed, at "
-                + time.strftime("%H:%M UTC", time.gmtime(now)))
+                + listener_clock.house(now))
             store().seen(again, now)
             return {"state": "still_open",
                     "message": "Keith re-checked: it is still there. " + again["title"]}

@@ -108,7 +108,8 @@ def test_no_startup_tile_asserts_a_fact_about_the_world():
 def test_hooks_fit_the_card_they_are_drawn_on():
     """A clamp is the one failure that hides itself.
 
-    `.seed-why` is two clamped lines, so an over-long hook is cut mid-word and
+    Installed iPhone apps still draw the line (§1027 took it off the tile),
+    so an over-long hook is cut there and
     nothing says so. Asserted on the strings rather than measured in a
     browser, because PROBLEMS.md §115 is what happens when a layout assertion
     depends on which fonts the machine running it happens to have.
@@ -349,51 +350,20 @@ def _page() -> str:
     return open(os.path.join(here, "static", "index.html")).read()
 
 
-def test_a_browse_card_describes_the_episode_not_the_rail():
-    """The line under a tile's title answers "is this worth three minutes".
-
-    It used to answer "why is this card here" - "Because of what you have
-    played", "Playing across FAM now" - which is a fact about the feed and no
-    help at all to somebody choosing. The order is `angle`, then `subtitle`:
-    a live tile's claim about today beats a standing hook, and every tile has
-    a hook, which is what makes the line reliable.
-    """
+def test_a_browse_card_is_a_headline_with_no_description():
+    """The owner, 12.31.26, over a game's tile: "Don't include the
+    descriptions anymore. I think just have the headline." (§1027). The
+    rail, its full view and the sign-up sample draw a title through one
+    look, and nothing about the feed ("Playing across FAM now") comes back
+    in the description's place."""
     page = _page()
-    body = page[page.index("function seedHook"):]
-    body = body[:body.index("\n  }")]
-    angle = body.index("topic.angle")
-    sub = body.index("topic.subtitle")
-    assert angle < sub, "a claim about today must beat a standing hook"
-    for rail_reason in ("Because of what you have played",
-                        "Playing across FAM now"):
-        assert body.index(rail_reason) > sub, \
-            f"{rail_reason!r} is reachable before the episode's own hook"
-
-
-def test_the_rail_and_the_section_screen_draw_one_line():
-    """Two spellings of the card's second line is how one of them rots.
-
-    The section screen showed `subtitle` while the rail showed the rail's
-    reason, which is how one tile ended up with two different second lines
-    depending on which surface was drawing it.
-    """
-    page = _page()
-    # Three call sites since §186: the sign-up screen's sample card draws its
-    # line through the same function as the rail and the section screen.
-    assert page.count("seedHook(") == 4, "one definition, three call sites"
-    assert "seedWhy" not in page, "the old name is still reachable"
-
-
-def test_the_hook_line_is_clamped():
-    """Cards in a rail are one height whatever their hooks are.
-
-    Paired with `MAX_HOOK` above: the clamp keeps the layout and the length
-    budget keeps the clamp from hiding a cut word.
-    """
-    page = _page()
-    block = page[page.index(".seed-why{"):]
-    block = block[:block.index("}")]
-    assert "-webkit-line-clamp:2" in block
+    assert "seedHook" not in page and "seed-why" not in page
+    assert "Playing across FAM now" not in page
+    assert page.count("seedTitleHTML(t.card_title || t.title)") == 2
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("DailyView.swift", "FrontDoor.swift"):
+        view = open(os.path.join(here, "ios", "FAM", "FAM", "Views", name)).read()
+        assert "tile.hook" not in view and "Playing across FAM now" not in view
 
 
 def test_the_prior_cannot_confirm_its_own_guess(store):
