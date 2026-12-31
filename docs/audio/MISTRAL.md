@@ -34,7 +34,7 @@ there is no backup: when Mistral fails, an episode stops and says so.
 | Setting | Unset | |
 |---|---|---|
 | `MISTRAL_LISTENER_DOLLARS` | 25 | A day's reading, `FAM`'s and `fam-worker`'s together. Past it, FAM's own voice reads. |
-| `MISTRAL_AHEAD_DOLLARS` | 1 | Of that, a day's episodes voiced before anyone asks, heard or not: about 40. 0 voices none. |
+| `MISTRAL_AHEAD_DOLLARS` | 2 | Of that, a day's episodes voiced before anyone asks, heard or not: about 80. 0 voices none. |
 | `MISTRAL_PRIVATE` | 1 | 0 keeps private searches and attached files from Mistral. |
 | `MISTRAL_CONCURRENCY` | 8 | Pieces asked for at once. |
 
