@@ -51,6 +51,8 @@ import time
 from typing import Optional
 from urllib.parse import urlsplit
 
+import listener_clock
+
 log = logging.getLogger("agent_checks")
 
 #: The grace a removal is held for (every-agent.md always 8; consuela.md).
@@ -117,7 +119,7 @@ def held_agents(now: float) -> list:
         if role not in roster.ROSTER or not roster.status(role)["on"]:
             continue
         name = roster.ROSTER[role].name
-        since = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(float(at or now)))
+        since = listener_clock.house(at or now, day=True)
         out.append(INC.finding(
             f"held:{role}", "agents", INC.URGENT,
             f"{name} has been held since {since}",

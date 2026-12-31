@@ -96,6 +96,7 @@ from datetime import datetime, timezone
 from typing import Iterable, Optional
 
 import credentials
+import listener_clock
 from anthropic_client import build_async_client
 from config import settings
 
@@ -282,6 +283,9 @@ class Signal:
     #: The provider's status for `live_line`, in `live_facts`' closed
     #: vocabulary (`scheduled`/`in_progress`/`final`).
     live_status: str = ""
+    #: A game's own start, epoch seconds (0 unknown): the line says only
+    #: "HH:MM", and the sweep reads tomorrow's games too (§1027).
+    starts_at: float = 0.0
     #: The names the story's headlines share - its people, organisations and
     #: places, as the press spells them (`trending_bank.anchors_of`). What
     #: pins the episode to *this* event: the composer is told to name them in
@@ -479,6 +483,8 @@ class Story:
     live_line: str = ""
     live_status: str = ""
     live_as_of: float = 0.0
+    #: `Signal.starts_at`: which day `live_line`'s start is on (§1027).
+    starts_at: float = 0.0
     #: When `live_status` last changed - first set, or moved on - as this
     #: server saw it (§545). `live_as_of` moves on every sweep, so it cannot
     #: say "the result came in after you last listened"; this can.
@@ -1138,6 +1144,7 @@ def _story_from(signal: Signal, title: str, angle: str, query: str,
         live_line=signal.live_line,
         live_status=signal.live_status,
         live_as_of=now if signal.live_line else 0.0,
+        starts_at=float(signal.starts_at or 0.0),
         status_at=now if signal.live_status else 0.0,
         minor_league=bool(getattr(signal, "minor_league", False)),
         observation=signal.observation,
@@ -1594,8 +1601,10 @@ async def compose(signals: list, now: Optional[float] = None) -> list:
     if not settings.stories_compose:
         return [template(s, now) for s in signals]
 
-    when = datetime.now(timezone.utc).astimezone().strftime(
-        "%A %d %B %Y at %H:%M %Z").replace(" 0", " ")
+    # The edition's clock, not the server's UTC (§1027): the composer writes
+    # "tonight" from this line.
+    with listener_clock.server():
+        when = listener_clock.now_line()
     try:
         client = build_async_client(credentials.active("ANTHROPIC_API_KEY"))
         response = await asyncio.wait_for(
@@ -1962,6 +1971,8 @@ def _seen_again(previous: Story, signal, now: float,
         live_line=live_line,
         live_status=live_status,
         live_as_of=now if signal.live_line else previous.live_as_of,
+        starts_at=float((signal.starts_at if signal.live_line
+                         else previous.starts_at) or 0.0),
         # A story held from before `status_at` existed takes its last known
         # time, not this sweep's, so a result that came in last night is not
         # reported as new to somebody who listened this morning.

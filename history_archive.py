@@ -83,6 +83,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 import db as store_db
+import listener_clock
 from config import settings
 from paths import data_path
 
@@ -1806,14 +1807,15 @@ def swept_price(symbol: str, label: str, price: float, change, as_of: datetime,
         way = "up" if float(change) >= 0 else "down"
         moved = f", {way} {abs(float(change)):.1f} percent on the day"
     state = (" with the US market closed" if is_open is False else "")
+    with listener_clock.server():
+        said = listener_clock.say(as_of, "%H:%M %Z on %Y-%m-%d")
     return {"id": url_id(f"sweep:markets:{symbol}:{day}"),
             "domain": "markets", "kind": "price", "status": "",
             "source": source, "entity": f"{label} ({symbol})",
             "subject": label, "category": "stock market",
             "as_of": as_of.isoformat(),
             "lines": [f"{label} ({symbol}) last traded at {float(price):.2f}"
-                      f"{moved}, as of {as_of.astimezone(timezone.utc):%H:%M} "
-                      f"UTC on {day}{state}."]}
+                      f"{moved}, as of {said}{state}."]}
 
 
 #: A live record's domain, as the series' metric.

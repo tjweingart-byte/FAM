@@ -1016,3 +1016,4 @@ and `limit` = Lines.
 | 60805 | 28 | 1023. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31) |
 | 60833 | 57 | 1024. A shared nickname is nobody's other name, and a school is read first (2026-12-31) |
 | 60890 | 35 | 1025. Every team once, by id: the registry (2026-12-31) |
+| 60925 | 42 | 1027. No time in UTC, and a tile is its headline (2026-12-31) |
