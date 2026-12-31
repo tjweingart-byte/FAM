@@ -407,7 +407,8 @@ async def ask(request: AgentRequest, *, notes=None, client=None,
     started = time.monotonic()
     sent: list = [False]
     try:
-        result = await _ask(request, notes, client, started, sent, lane)
+        result = await _ask(request, notes, client, started, sent,
+                            **({"lane": lane} if lane is not None else {}))
     except asyncio.CancelledError:
         # Cancelled by its caller (a tie call nobody needs any more, a
         # listener who left): still a row, because a request that was sent
