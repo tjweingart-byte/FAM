@@ -27407,7 +27407,7 @@
   var STORY_LIFE = 24 * 3600;
   // The row is drawn from the copy kept on the device, and stays drawn while
   // the app sits open: a story that has come down since is dropped here, so
-  // its ring goes with it (§1035).
+  // its ring goes with it (§1036).
   function dropOldStories(person){
     if(!hasStories(person)) return;
     var from = Date.now() / 1000 - STORY_LIFE;
@@ -27430,7 +27430,7 @@
     return (storySeenMap()[person.user_id] || 0) < last;
   }
   function yfRingClass(person){
-    // A story, or no ring (§1035): never an unread message, which is the
+    // A story, or no ring (§1036): never an unread message, which is the
     // Messages tab's to say. A ring with nothing behind it opened a profile.
     if(!hasStories(person)) return "";
     return storiesUnseen(person) ? " fresh" : " seen";
@@ -29714,7 +29714,7 @@
     var theirVibes = pub.vibes || [];
     var face = { name: pub.name || person.name, handle: person.handle,
                  avatar: pub.avatar || person.avatar || "" };
-    // The ring is a story that is up now, as the faces row draws it (§1035).
+    // The ring is a story that is up now, as the faces row draws it (§1036).
     // It was a vibe under two days old, and a story is up for one.
     var fresh = pub.story === true;
 

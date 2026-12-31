@@ -5,8 +5,7 @@ providers, Claude, Gemini, MongoDB Atlas, Render, RunPod and Cloudflare - and
 warn the owner before a subscription needs to change (at 80% of a limit, and
 urgently at 95% or when a limit will run out before it resets), with the next
 plan and its price." `provider_usage` counts what FAM sends; these read what
-each service itself says it was used for - including what FAM cannot see,
-like a GPU worker's seconds.
+each service itself says it was used for - including what FAM cannot see.
 
 **Reads only, nothing spent.** Every monitor asks a service's own read API
 with a key FAM already holds or a read-only one, and never changes a setting,
@@ -27,8 +26,9 @@ are kept in `provider_usage.db` (`monitor_readings`, 90 days).
 **Never raises.** A service that does not answer, or answers in a shape not
 understood, is a reading with `ok: false` and why - never a figure of 0.
 
-Built: RunPod (2a, §483), Atlas (2b, §484), Cloudflare R2 (2c, §485),
-Render (2d, §486), and Claude from FAM's own spend count (§487).
+Built: Atlas (2b, §484), Cloudflare R2 (2c, §485), Render (2d, §486), and
+Claude from FAM's own spend count (§487). RunPod's (2a, §483) was taken out
+with RunPod (§1015, §1035).
 """
 from __future__ import annotations
 
@@ -114,83 +114,6 @@ def reading(service: str, figures: list, *, ok: bool = True, why: str = "",
     return {"service": service, "at": time.time() if at is None else at,
             "ok": ok, "why": why, "level": level if ok else OK,
             "figures": figures, "detail": detail or {}}
-
-
-# --------------------------------------------------------------------- RunPod
-def _runpod_key() -> str:
-    import voice_control
-
-    return voice_control._runpod_key()
-
-
-async def read_runpod(now: Optional[datetime.datetime] = None,
-                      client=None) -> dict:
-    """RunPod's own spend, from its billing history (`GET /v2/billing`).
-
-    The voice runs serverless on prepaid credit that tops itself up, so the
-    figure that matters is the money (the owner, 2026-11-06): today,
-    yesterday, this UTC month and its projection, with the serverless part
-    beside the total. Measured against `IT_BUDGETS`' `runpod` when set.
-    """
-    now = now or datetime.datetime.now(datetime.timezone.utc)
-    key = _runpod_key()
-    if not key:
-        return reading("runpod", [], ok=False,
-                       why="not configured: no RUNPOD_API_KEY", at=now.timestamp())
-    url = f"{settings.runpod_api_url.rstrip('/')}/billing"
-    # The whole UTC month, and yesterday when today is the 1st.
-    days = max(2, now.day + 1)
-    try:
-        import httpx
-
-        own = client is None
-        client = client or httpx.AsyncClient(timeout=TIMEOUT_SECONDS)
-        try:
-            response = await client.get(
-                url, params={"bucketSize": "day", "lastN": days},
-                headers={"Authorization": f"Bearer {key}"})
-        finally:
-            if own:
-                await client.aclose()
-    except Exception as exc:  # noqa: BLE001 - a monitor never raises
-        return reading("runpod", [], ok=False, at=now.timestamp(),
-                       why=f"no answer: {type(exc).__name__}")
-    if response.status_code >= 400:
-        # Never the body: an error page can carry a request's headers.
-        return reading("runpod", [], ok=False, at=now.timestamp(),
-                       why=f"HTTP {response.status_code} from RunPod's billing")
-    try:
-        records = response.json()["records"]
-        rows = [(str(r["startTime"])[:10], float(r.get("totalAmount") or 0.0),
-                 float(r.get("serverlessGpuAmount") or 0.0)
-                 + float(r.get("serverlessCpuAmount") or 0.0)
-                 + float(r.get("serverlessDiskAmount") or 0.0)
-                 + float(r.get("serverlessFeeAmount") or 0.0))
-                for r in records]
-    except (KeyError, TypeError, ValueError) as exc:
-        return reading("runpod", [], ok=False, at=now.timestamp(),
-                       why=f"an answer not understood: {type(exc).__name__}")
-    today = now.strftime("%Y-%m-%d")
-    yesterday = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
-    month = now.strftime("%Y-%m")
-    total = {day: amount for day, amount, _ in rows}
-    month_total = round(sum(a for d, a, _ in rows if d.startswith(month)), 4)
-    month_serverless = round(sum(s for d, _, s in rows if d.startswith(month)), 4)
-    budget = budgets().get("runpod")
-    figures = [
-        figure("spend this month", month_total, "USD", "month",
-               limit=budget, limit_source="IT_BUDGETS" if budget else "",
-               now=now),
-        # No row for a day is RunPod not having billed it yet - unknown, not
-        # $0 (the review).
-        figure("spend today", round(total[today], 4) if today in total else None,
-               "USD", "day"),
-        figure("spend yesterday", round(total[yesterday], 4)
-               if yesterday in total else None, "USD", "day"),
-        figure("serverless this month", month_serverless, "USD", "month"),
-    ]
-    return reading("runpod", figures, at=now.timestamp(),
-                   detail={"billing": "prepaid credit, topped up automatically"})
 
 
 # ---------------------------------------------------------------------- Atlas
@@ -727,8 +650,8 @@ async def read_anthropic(now: Optional[datetime.datetime] = None,
 
 
 #: Every monitor built, by service.
-MONITORS = {"runpod": read_runpod, "atlas": read_atlas, "r2": read_r2,
-            "render": read_render, "anthropic": read_anthropic}
+MONITORS = {"atlas": read_atlas, "r2": read_r2, "render": read_render,
+            "anthropic": read_anthropic}
 
 
 # ------------------------------------------------------------------- running

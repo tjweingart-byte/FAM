@@ -1719,7 +1719,7 @@ struct CirclePage: Decodable {
     static let storyLife: Double = 24 * 3600
 
     /// The row without the stories that have come down since it was asked
-    /// for (`dropOldStories`, §1035): it is drawn from the copy this phone
+    /// for (`dropOldStories`, §1036): it is drawn from the copy this phone
     /// kept, and stays drawn while the app is open.
     func current(at now: Double = Date().timeIntervalSince1970) -> CirclePage {
         var page = self
@@ -1739,7 +1739,7 @@ struct CirclePerson: Decodable, Identifiable {
     let name: String
     let handle: String
     let avatar: String
-    /// Their stories up now: the only thing that rings a face (§1035).
+    /// Their stories up now: the only thing that rings a face (§1036).
     var stories: [Story]
     var id: String { userId }
 }
@@ -3940,7 +3940,7 @@ struct PersonPage: Decodable {
     let mixes: [PersonMix]?
     let vibes: [PersonVibe]?
     let vibeCount: Int?
-    /// A story of theirs is up now: the ring (§1035).
+    /// A story of theirs is up now: the ring (§1036).
     let story: Bool?
     let interests: [String]?
     let interestLabels: [String]?

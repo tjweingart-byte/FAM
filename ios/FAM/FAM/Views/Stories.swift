@@ -33,7 +33,7 @@ struct FacesRow: View {
                         myFace(me)
                     }
                     ForEach(Array(circle.circle.enumerated()), id: \.element.id) { index, person in
-                        // A story, or no ring (§1035): never an unread message.
+                        // A story, or no ring (§1036): never an unread message.
                         let state: Ring = ring(for: person.userId, person.stories)
                         let label = firstName(person.name, handle: person.handle)
                         let face = faceItem(name: person.name, handle: person.handle, avatar: person.avatar,

@@ -65,7 +65,7 @@ def test_the_circle_is_friends_first_and_lit_only_by_what_is_stored(client):
 
 @pytest.mark.usefixtures("everyone_friends")
 def test_an_unread_message_rings_nobody(client):
-    """§1035: the ring is a story and nothing else. It used to be lit by an
+    """§1036: the ring is a story and nothing else. It used to be lit by an
     unread message too, so a tap on a ringed face opened a profile."""
     me = signed_in(client, "ian@b.com", "Ian", "ian")
     tj = TestClient(appmod.app)

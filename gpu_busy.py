@@ -305,12 +305,22 @@ def _rows(since: str) -> list:
             (since,))]
 
 
+def _own_voice() -> bool:
+    """Whether FAM has a voice of its own, so a card whose hours are worth
+    drawing. Not with `VOICE_BACKEND=none` (§1015): /admin then shows only
+    how each tap was voiced (§1035)."""
+    import config
+
+    return config.settings.voice_backend != "none"
+
+
 def report(now: Optional[float] = None, days: int = REPORT_DAYS) -> dict:
     """The last `days` UTC days, newest first, for /admin; and what they say
     about the always-on workers. Never raises."""
     now = time.time() if now is None else now
     out: dict = {"days": [], "advice": "", "active_workers": None,
                  "flex_workers": None, "workers_from": None,
+                 "own_voice": _own_voice(),
                  "slow_start_seconds": SLOW_START_SECONDS}
     try:
         import remote_voice

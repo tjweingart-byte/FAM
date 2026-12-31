@@ -398,7 +398,7 @@ class UsageStore:
                               unpriced           INTEGER NOT NULL DEFAULT 0,
                               PRIMARY KEY (day, source, model))""")
             # §483: each usage monitor's reading of a service's own figures
-            # (RunPod's spend, Atlas's storage...), one row per reading, kept
+            # (Atlas's storage, Render's memory...), one row per reading, kept
             # `READINGS_DAYS`. `payload` is the reading as JSON.
             db.execute("""CREATE TABLE IF NOT EXISTS monitor_readings (
                               at      REAL NOT NULL,

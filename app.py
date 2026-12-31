@@ -5619,7 +5619,7 @@ async def person_profile(request: Request,
                             SOCIAL.echoes_by(target, limit=12, viewer=me))],
         "vibe_count": len(SOCIAL.echoes_by(target, limit=200, viewer=me)),
         # Whether a story of theirs is up now, for the ring round their
-        # picture: the faces row's own test (§1035). Both apps read it off
+        # picture: the faces row's own test (§1036). Both apps read it off
         # the newest vibe, for two days, though a story is up for one.
         "story": bool(not locked and SOCIAL.stories_among(
             [target], time.time() - CIRCLE_VIBE_WINDOW, viewer=me, notes=True)),
@@ -18407,7 +18407,7 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
     """The story-style avatar row on YourFAM: friends (follows too until §747).
 
     Every flag is read off the stories themselves, so a ring or a badge on
-    somebody's face is a story a tap can open (§1035). Nothing here is a play
+    somebody's face is a story a tap can open (§1036). Nothing here is a play
     or a completion: what a friend has listened to is theirs, and only what
     they chose to show may light up their picture. An unread message is the
     Messages tab's to say.
@@ -18453,7 +18453,7 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
             "avatar": person.get("avatar") or "",
             "friend": uid in friends,
             "vibed": any(v.get("kind") != "note" for v in up),
-            # The gold ring, and only ever a story (§1035). It was lit by an
+            # The gold ring, and only ever a story (§1036). It was lit by an
             # unread message too, so a face wore a ring that opened nothing;
             # every installed app draws it from this field.
             "fresh": bool(up),

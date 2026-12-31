@@ -260,7 +260,7 @@ struct PersonView: View {
     }
 
     /// A story of theirs is up now, as the faces row has it: the ring. It
-    /// was a vibe under 48 hours old, and a story is up for 24 (§1035).
+    /// was a vibe under 48 hours old, and a story is up for 24 (§1036).
     private var ringed: Bool { page?.story == true }
 
     @ViewBuilder private var photo: some View {

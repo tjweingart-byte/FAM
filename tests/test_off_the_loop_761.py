@@ -305,7 +305,7 @@ def test_the_faces_row_reads_no_messages():
     import app as appmod
 
     row = inspect.getsource(appmod._circle_row)
-    # A message is not a story, so the row has no reason to ask (§1035).
+    # A message is not a story, so the row has no reason to ask (§1036).
     assert "MESSAGES." not in row
     assert row.count("SOCIAL.friends(user)") == 1
 

@@ -1,4 +1,4 @@
-"""PROBLEMS.md §1035: a gold ring is a story that is up now, and nothing else.
+"""PROBLEMS.md §1036: a gold ring is a story that is up now, and nothing else.
 
 The owner, 12.31.26, with a recording: "there is a bug that pops up every once
 in a while that shows that someone has something on their story when they
