@@ -45,6 +45,9 @@ def person(email: str, name: str, handle: str):
 
     ask("/api/auth/signup", {"email": email, "password": PASSWORD, "accept_terms": True})
     ask("/api/me", {"name": name, "handle": handle})
+    # Past the first run: nothing left to ask when the app signs in.
+    ask("/api/activation", {"birth_date": "1990-01-01", "city": "Exton, PA"})
+    ask("/api/preferences", {"intro_done": True, "tour_done": True})
     return ask
 
 
