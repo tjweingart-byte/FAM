@@ -60059,3 +60059,67 @@ book is unsigned - so whether its answers agree with the team's eye is unknown, 
 so are a real call's tokens, cost and time. That needs one real week of clips. Names
 of people in a caption that do not match the creator's handle still reach the Judge:
 a caption's capitals are too often plain words to take them all out.
+
+## 1008. A lede that promises, a close that pays it off: built, off, compared once (2026-12-30)
+
+The owner's episode structure plan (`docs/EPISODE_STRUCTURE_PLAN.md`); what its
+discovery phase found is `docs/EPISODE_STRUCTURE_FINDINGS.md`. About half of
+December's 30 closes stopped on a side fact ("Holiday trading is thin."), and
+the writer was doing what it was told: end on "a last concrete detail", and "a
+close that repeats the lede is a recap". The owner: "Build closes and ledes".
+
+Behind `STORY_FRAME`, **off**. Off, 154 rendered prompts and checks hash the same
+as before the change.
+
+- **`frame_rules.py`**: one close for every writer (two sentences, the second a
+  last line of 5 to 12 words about the lede's own subject), a lede of 30 words, an
+  opening and a close for each signed story shape, and the checks. They join
+  `episode_contract`, so the one revision ahead of the tap is asked to fix them;
+  at a tap they are counted.
+- **`frame_phrases.json`**: the plan's phrase lists, once, for prompt and check.
+- **`examples/frame/`**: the ear examples with new openings and closes and no new
+  figure. The first drafts nearly all closed on "So ..."; one does now, because an
+  example's habit becomes every episode's.
+- **Two instructions that argued with it.** The ear rules ask each part for a
+  short sentence "that carries a fact"; the last line has none to carry. And the
+  repeat check held a close against every word already said, which a callback is
+  made of: it is now held against one sentence at a time, so a recap is still caught.
+- A topic's top five keeps its own close, and the playbook's signed shapes are
+  untouched.
+
+**Ten questions, each written both ways from one retrieval** (run 52866014895,
+$0.151 of model calls, web searches not counted):
+
+| | now | new |
+|---|---|---|
+| broke none of the frame's rules | 1 of 10 | 9 of 10 |
+| more than one figure in the lede | 3 | 0 |
+| last line outside 5 to 12 words | 5 | 0 |
+| close never comes back to the lede | 2 | 0 |
+| has a turn | 6 of 10 | 6 of 10 |
+| ear rules broken | 14 | 15 |
+| words, median | 186 | 182 |
+| rewrites asked / kept | 6 / 4 | 7 / 3 |
+
+The counts only say the writer does as asked. Read, by one reader who also wrote
+the rules: seven of the ten new closes land ("There simply were not enough hens.",
+"Philadelphia led with four minutes left and lost it.") and three do not. Oil and
+the Fed say the first closing sentence again ("Oil is still up for 2026."), and
+Nvidia's would close any story ("under pressure from every side right now"). One
+new lede is worse than the old: Apollo 13's crew "came home because their
+spacecraft was never meant to bring them back". The close is now told to go one
+step past its first sentence; **that line was added after the run and has not
+been measured.**
+
+**Found on the way: rewrites are paid for and thrown away.** Six of the 13 asked
+for in this run ended on `max_tokens` with no usable script, two of them in today's
+writing. `_revision_room` gives 6,000 tokens for thinking and script together.
+Production has the same limit; not changed here.
+
+**Not done:** the headline-echo check (the title is written after the script),
+labelled beats, closing types on the quality row, the editor's pass.
+
+**Not verified:** nothing was heard. No sentence was checked against its sources
+beyond the writer's own guards. Ten questions, once.
+
+Tests: `tests/test_frame_rules_1008.py`.

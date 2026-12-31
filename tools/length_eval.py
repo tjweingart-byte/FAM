@@ -246,7 +246,7 @@ def _sections_kept():
 
 async def ear_one(gen, kind: str, question: str) -> dict:
     """One episode written twice from one retrieval (§980): `now`, without
-    the writing for the ear, and `ear`, with it. Neither has §1007's frame."""
+    the writing for the ear, and `ear`, with it. Neither has §1008's frame."""
     import ear_rules
     import frame_rules
 
@@ -257,7 +257,7 @@ async def ear_one(gen, kind: str, question: str) -> dict:
 
 
 async def frame_one(gen, kind: str, question: str) -> dict:
-    """The same for how it opens and lands (§1007): `now`, as production
+    """The same for how it opens and lands (§1008): `now`, as production
     writes it, and `frame`, with `STORY_FRAME` on."""
     import ear_rules
     import frame_rules
@@ -383,12 +383,12 @@ def ear_report(rows: list) -> list:
 
 
 def frame_report(rows: list) -> list:
-    """The frame arm (§1007): what the code can count, then each pair to
+    """The frame arm (§1008): what the code can count, then each pair to
     read. The counts find faults of form; which ending lands is read."""
     import frame_rules
 
     done = [r for r in rows if "frame" in r]
-    out = ["## How an episode opens and lands (§1007)", ""]
+    out = ["## How an episode opens and lands (§1008)", ""]
     if not done:
         return out + [f"Failed: {r['question']}: {r.get('error')}" for r in rows] + [""]
     n = len(done)
@@ -744,7 +744,7 @@ async def main() -> int:
                              "at 1, 1.5 and 3 minutes), names (the hard names), "
                              "or several, comma-separated, or all (§948); or ear, "
                              "ten episodes as now and for the ear (§980); or frame, "
-                             "the same ten as now and with STORY_FRAME (§1007)")
+                             "the same ten as now and with STORY_FRAME (§1008)")
     args = parser.parse_args()
     arms = {"browse", "search", "names"} if args.arms == "all" else \
         {a.strip() for a in args.arms.split(",") if a.strip()}

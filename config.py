@@ -2751,7 +2751,7 @@ class Settings:
     write_for_ear: bool = field(
         default_factory=lambda: os.environ.get("WRITE_FOR_EAR", "1")
         not in ("0", "false", "False", ""))
-    # How an episode opens and lands (§1007, `frame_rules.py`): the lede a
+    # How an episode opens and lands (§1008, `frame_rules.py`): the lede a
     # promise in 30 words, the close two sentences that pay it off, shown by
     # `examples/frame/` and counted by the one contract. Laid over
     # `WRITE_FOR_EAR`, and nothing without it. **Off until the owner has

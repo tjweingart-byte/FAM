@@ -1,4 +1,4 @@
-"""How an episode opens and how it lands (PROBLEMS.md §1007,
+"""How an episode opens and how it lands (PROBLEMS.md §1008,
 `docs/EPISODE_STRUCTURE_PLAN.md`).
 
 The lede makes a promise and the close pays it off. The close used to be told
@@ -111,7 +111,8 @@ def close_what() -> str:
         "it, when the material gives the date. The second is the last line, "
         f"{low} to {high} words: a plain statement about the lede's own subject "
         "that sounds like an ending, with no new fact or figure in it, its "
-        "weight on its last word. Picking up the lede's subject and leaving it "
+        "weight on its last word. It goes one step past the first sentence and "
+        "never says it again in other words. Picking up the lede's subject and leaving it "
         "somewhere new is a callback, and it is wanted; listing the facts "
         "again is a recap, and it is not. Both sentences lean only on the lede "
         "and the nut graf, because the body before them may be cut, and claim no "
