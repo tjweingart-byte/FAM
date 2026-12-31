@@ -1,5 +1,5 @@
 """The middle of an episode: one angle, two or three beats, sentences that
-follow from each other (PROBLEMS.md §1036, `docs/BODY_STORYTELLING_PLAN.md`).
+follow from each other (PROBLEMS.md §1041, `docs/BODY_STORYTELLING_PLAN.md`).
 
 The body was a list. The writer was told each paragraph "stands alone", so
 nothing in one leaned on the one before; and the rhythm (§980) asked the body

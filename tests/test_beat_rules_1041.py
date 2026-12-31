@@ -1,4 +1,4 @@
-"""§1036 (`docs/BODY_STORYTELLING_PLAN.md`): the body in beats - built, off,
+"""§1041 (`docs/BODY_STORYTELLING_PLAN.md`): the body in beats - built, off,
 counted by the one contract, compared before it is adopted."""
 from __future__ import annotations
 

@@ -342,7 +342,7 @@ def test_a_close_edited_away_costs_no_good_edit():
     assert list(kept) == [("NUT", 1)]
 
 
-# --- a cut that strands the next sentence (§1036) ----------------------------------
+# --- a cut that strands the next sentence (§1041) ----------------------------------
 
 def _nvidia():
     import episode_contract as C

@@ -1,4 +1,4 @@
-"""The score check held good sentences (PROBLEMS.md §1037): a count read as a
+"""The score check held good sentences (PROBLEMS.md §1042): a count read as a
 score, "have not lost" read as a loss, a shared record read as a level game.
 Nothing it was built to hold gets through."""
 

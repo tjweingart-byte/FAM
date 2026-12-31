@@ -1099,7 +1099,7 @@ def _rules_for_the_ear(structured: bool = False) -> str:
     text = SYSTEM_PROMPT
     import beat_rules
 
-    # The body in beats (§1036) is the structured writer's alone.
+    # The body in beats (§1041) is the structured writer's alone.
     in_beats = structured and beat_rules.on()
     for old, new in (
             *_frame_in_the_rules(), *(_beats_in_the_rules() if in_beats else ()),
@@ -1127,7 +1127,7 @@ def _frame_in_the_rules() -> tuple:
 
 
 def _beats_in_the_rules() -> tuple:
-    """The body's rules (§1036) where the house rules describe the body."""
+    """The body's rules (§1041) where the house rules describe the body."""
     import beat_rules
 
     (body, beats), (causes, runs) = beat_rules.HOUSE
@@ -1182,7 +1182,7 @@ FRAME_STRUCTURED_EXAMPLES = load_structured_examples("frame/structured")
 
 
 def load_beat_examples(folder: str = "beats") -> dict:
-    """`examples/beats/*.json` (§1036), by question: the planning and the body
+    """`examples/beats/*.json` (§1041), by question: the planning and the body
     of a structured example written in beats, and the close it has while
     `STORY_FRAME` is off."""
     import json
@@ -3787,7 +3787,7 @@ class _ScriptReader:
                       structured_script.prose_stream(
                           getattr(plan, "length_kind", "") or "search"))
         #: Takes planning tags out of any text but the tagged reader's, which
-        #: knows them (§1036).
+        #: knows them (§1041).
         self.planning = (None if getattr(self.structured, "format", "") == "tags"
                          else structured_script.PlanningTags())
         #: What a structured script's reader passed on, after the checks.

@@ -61373,7 +61373,7 @@ column stays: it holds what was spent, and the Google Sheet reads it by position
 Tests: `tests/test_usage_monitors_483.py`, `tests/test_gpu_busy_783.py`,
 `tests/test_admin_keith_494.py` (in a browser).
 
-## 1036. The body of an episode, in beats (2026-12-31)
+## 1041. The body of an episode, in beats (2026-12-31)
 
 The owner sent "FAM: Body Storytelling Plan" (`docs/BODY_STORYTELLING_PLAN.md`): the middle of
 every episode is a list of facts whose sentences do not follow from each other. Its Phase 0 is
@@ -61460,7 +61460,7 @@ fixed and the stranded cut held (Nvidia, BODY 3). What did not move:
   longer sentences share under the 0.75 it asks for. So "broke none" is worth little here.
 - Oil's repeat was reported to the rewrite by the older check, and its answer left it in.
 
-**Found (fixed in §1037): `ScoreGuard` takes counts for scores**, in today's writing too. It removed "roughly
+**Found (fixed in §1042): `ScoreGuard` takes counts for scores**, in today's writing too. It removed "roughly
 three to five laps" (3-5) and "a department of 12 to 15 full-time racing stewards" (12-15) from
 Formula 1, which left "They will work for F1 first" with nobody for "they", and took "The Celtics
 have not lost since Nov. 29" for a claim that they lost.
@@ -61469,13 +61469,13 @@ have not lost since Nov. 29" for a claim that they lost.
 checked against their sources, which the log does not hold. Fixture 1 is the lines the plan
 quotes; the whole Bengals script is not here.
 
-Tests: `tests/test_beat_rules_1036.py`.
+Tests: `tests/test_beat_rules_1041.py`.
 
 ---
 
-## 1037. The score check held good sentences (2026-12-31)
+## 1042. The score check held good sentences (2026-12-31)
 
-**Found** reading §1036's second comparison: Formula 1 promised shorter races and never said how much
+**Found** reading §1041's second comparison: Formula 1 promised shorter races and never said how much
 shorter, and said "They will work for F1 first" with nobody for "they". `ScoreGuard` had removed both
 sentences. The owner: "Fix the score checker".
 
@@ -61511,4 +61511,4 @@ taken for scores: a dash is how a record is written, and "it was 3 to 4" is a sc
 
 **Not verified:** no new episode was written with it.
 
-Tests: `tests/test_score_guard_1037.py`.
+Tests: `tests/test_score_guard_1042.py`.

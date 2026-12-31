@@ -4,7 +4,7 @@
 asks for before anything is changed. No code was changed and nothing was spent.
 
 > **Later the same day:** the owner answered decision 1, "Loosen the body only".
-> Steps 1 to 3 of section 8 are built behind `BODY_BEATS` (off): PROBLEMS.md §1036.
+> Steps 1 to 3 of section 8 are built behind `BODY_BEATS` (off): PROBLEMS.md §1041.
 > Decisions 2 to 5 are open; what was built takes this report's proposal on 4 and 5
 > and changes nothing on 2 and 3.
 

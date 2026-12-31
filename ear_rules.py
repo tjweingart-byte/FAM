@@ -82,7 +82,7 @@ def using(value: bool):
 
 def loose(kind: str = "search") -> bool:
     """Whether the body of `kind` is let off the short sentence and the limit
-    on long ones running (§1036: the owner, 12.31, "Loosen the body only")."""
+    on long ones running (§1041: the owner, 12.31, "Loosen the body only")."""
     import beat_rules
 
     return beat_rules.on() and beat_rules.applies_to(kind)
@@ -97,7 +97,7 @@ def average_limit(kind: str = "search") -> int:
 def note(in_beats: bool = False) -> str:
     """The rules as the writer is told them: fixed text, so the cached block
     is the same from call to call. `in_beats`: for the writer whose body is let
-    off some of them (§1036)."""
+    off some of them (§1041)."""
     text = _note()
     if in_beats:
         import beat_rules
@@ -140,7 +140,7 @@ def reminder(kind: str = "search") -> str:
     tap - 9 words a sentence, and "Vasseur is gone." after a sentence that had
     said so - so the rest of a part's sentences are given a length too. One a
     part stays: the owner, 12.23, "Keep one per part". With `BODY_BEATS` on,
-    the body is let off it (§1036)."""
+    the body is let off it (§1041)."""
     if loose(kind):
         import beat_rules
 
@@ -248,7 +248,7 @@ def average(sentences: list) -> float:
 
 
 def _long_runs_of(script, kind: str) -> list:
-    """The long runs of the whole script; with its body let off (§1036), those
+    """The long runs of the whole script; with its body let off (§1041), those
     of what comes before the body and after it."""
     if not (script.framed and loose(kind)):
         return long_runs(script.sentences())

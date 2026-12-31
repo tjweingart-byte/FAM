@@ -1157,7 +1157,7 @@ not state the conclusion.
 > every writer and every format.
 
 <!-- rule:one-contract -->
-> **Current (PROBLEMS.md §1036):** with `BODY_BEATS` on (**off** until the owner has
+> **Current (PROBLEMS.md §1041):** with `BODY_BEATS` on (**off** until the owner has
 > compared the two) the contract also counts whether the body follows from itself -
 > `beat_rules.CODES` - and never holds a top five to it. The owner, 2026-12-31:
 > "Loosen the body only": there, no short sentence is asked for and long ones may run;
@@ -1245,7 +1245,7 @@ good one, and those have fixes in different files. Read the EI block first.
 twenty-prompt milestone.
 
 <!-- rule:examples-lever -->
-> **Current (PROBLEMS.md §1036):** with `BODY_BEATS` on (off by default) the three
+> **Current (PROBLEMS.md §1041):** with `BODY_BEATS` on (off by default) the three
 > structured examples have their middle told in beats (`examples/beats/`).
 > **Current (PROBLEMS.md §1011):** with `STORY_FRAME` on (off by default) the writer is
 > shown `examples/frame/`, the ear examples with new openings and closes.

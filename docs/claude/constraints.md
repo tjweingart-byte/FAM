@@ -240,7 +240,7 @@
      (`rule:no-filler`): it is the rest of the same piece, from the same
      material, and nothing plays until it is written.
 <!-- rule:structured-scripts -->
-> **Current (PROBLEMS.md §1036):** a planning tag (`<angle>`, `<beats>`, `<points>`) is
+> **Current (PROBLEMS.md §1041):** a planning tag (`<angle>`, `<beats>`, `<points>`) is
 > never speech either: whole blocks are taken out before a script is read, whatever
 > format the writer was asked for, and the last gate refuses a sentence holding one.
 > With `BODY_BEATS` on (off) `body_points` are `beats`, in the same place, and a
@@ -708,7 +708,7 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
-> **Current (PROBLEMS.md §1037):** a rising range joined by "to" and followed by what it counts ("12 to 15 full-time racing stewards") is not a score, known by its shape (`_counts_things`); any result, lead or score word in its clause, or any doubt, leaves it one. "Have not lost" is no loss; a shared record ("tied with Harold Carmichael at 589 catches") is not a level game; a period that began or ended is never cut out of its sentence.
+> **Current (PROBLEMS.md §1042):** a rising range joined by "to" and followed by what it counts ("12 to 15 full-time racing stewards") is not a score, known by its shape (`_counts_things`); any result, lead or score word in its clause, or any doubt, leaves it one. "Have not lost" is no loss; a shared record ("tied with Harold Carmichael at 589 catches") is not a level game; a period that began or ended is never cut out of its sentence.
 
 > **Current (PROBLEMS.md §996):** the day and the time a game started, in the scoreboard's own sentence, vouch for no score.
 

@@ -108,7 +108,7 @@ _SCORE = re.compile(
     rf"(?<![\w.:])({_NUM})(\s*(?:-|–|—|\bto\b)\s*)({_NUM})(?![\w%]|[.:]\d)", re.I)
 
 
-#: A range of things, not a score (§1037): "12 to 15 full-time racing
+#: A range of things, not a score (§1042): "12 to 15 full-time racing
 #: stewards", "20 to 30 employees", "three to five laps". Known by its shape -
 #: rising, joined by "to", then the plural it counts - because a list of nouns
 #: always missed the next one. A score is followed by a stop, a preposition or
@@ -514,7 +514,7 @@ def _result_tonight(text: str) -> bool:
     return False
 
 
-#: A record two people share (§1037): "Zach Ertz is tied with Harold
+#: A record two people share (§1042): "Zach Ertz is tied with Harold
 #: Carmichael at 589 catches". Never what a game is counted in: points, goals,
 #: runs, touchdowns.
 _A_SHARED_RECORD = re.compile(
@@ -1106,7 +1106,7 @@ _COMMA_OR_END_AFTER = re.compile(r"^\s*(?:,|[.!?…]|$)")
 _PERIOD_BELONGS = re.compile(
     r"^\s*(?:of|pick|picks|selection|choice|draft|series|exit|matchup|"
     r"appearance|berth|bye|sweep|upset|loss|win|game|games|leader|leaders|"
-    # What the period did (§1037): "never led after the second half began" was
+    # What the period did (§1042): "never led after the second half began" was
     # spoken as "never led began".
     r"began|begins|starts|started|opened|opens|ended|ends|closed|closes)\b",
     re.I)
@@ -1360,7 +1360,7 @@ _A_STREAK = re.compile(
     r"overall))", re.I)
 
 
-#: Said not to have happened (§1037): "The Celtics have not lost since Nov. 29"
+#: Said not to have happened (§1042): "The Celtics have not lost since Nov. 29"
 #: after a win was removed as saying they lost. Never "not only lost".
 _DENIED = re.compile(
     r"\b(?:(?:has|have|had)(?:\s+(?:not|never|yet to)|n['’]t)|(?:did|do|does)(?:\s+not|n['’]t)"

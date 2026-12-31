@@ -97,7 +97,7 @@ _ONLY_TOP = frozenset(("angle", "lede", "nut_graf", "body_points"))
 #: its value opening - or a name only the script uses. A quotation is none of
 #: these: `its "angle on the war"` and `"a mess": "never again," she said` are
 #: speech, and a kept episode that says them is not retired.
-#: A planning tag is one too (§1036): the gate took the tag off
+#: A planning tag is one too (§1041): the gate took the tag off
 #: `<angle>The lander had to ...` and said the words.
 _LEAK = re.compile(r'[{}]|(?:^|,)\s*"[a-z_]+"\s*:\s*["\[]|\b(?:nut_graf|body_points)\b'
                    r'|</?(?:angle|beats|points|body_points)\b', re.I)
@@ -112,7 +112,7 @@ def leaks_structure(text: str) -> bool:
 
 class PlanningTags:
     """Takes `<angle>`, `<beats>` and `<points>` blocks out of a writer's text
-    before it is read as speech (§1036), whoever wrote them and whatever it was
+    before it is read as speech (§1041), whoever wrote them and whatever it was
     asked for: only the tagged reader knows these tags, and it is off. The gate
     before the voice sees one sentence at a time, so it could drop the one with
     the tag in it and never the next.
@@ -886,7 +886,7 @@ class StructuredStream:
         import beat_rules
 
         if beat_rules.on():
-            # What it planned beside what it wrote (§1036): cut to a length, it
+            # What it planned beside what it wrote (§1041): cut to a length, it
             # is for reading back and never spoken.
             out["plan"] = {"angle": self.angle[:beat_rules.KEPT_CHARACTERS],
                            "beats": [p[:beat_rules.KEPT_CHARACTERS]

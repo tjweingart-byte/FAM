@@ -271,7 +271,7 @@ async def frame_one(gen, kind: str, question: str) -> dict:
 
 
 async def beats_one(gen, kind: str, question: str) -> dict:
-    """The same for its body (§1036): `now`, as production writes it, and
+    """The same for its body (§1041): `now`, as production writes it, and
     `beats`, with `BODY_BEATS` on. Neither has §1011's frame."""
     import beat_rules
     import ear_rules
@@ -611,12 +611,12 @@ def frame_report(rows: list) -> list:
 
 
 def beats_report(rows: list) -> list:
-    """The beats arm (§1036): what the code can count, then each pair to read.
+    """The beats arm (§1041): what the code can count, then each pair to read.
     The counts find a list; whether it is a story is read, and heard."""
     import beat_rules
 
     done = [r for r in rows if "beats" in r]
-    out = ["## The body in beats (§1036)", ""]
+    out = ["## The body in beats (§1041)", ""]
     if not done:
         return out + [f"Failed: {r['question']}: {r.get('error')}" for r in rows] + [""]
     n = len(done)
@@ -985,7 +985,7 @@ async def main() -> int:
                              "or several, comma-separated, or all (§948); or ear, "
                              "ten episodes as now and for the ear (§980); or frame, "
                              "the same ten as now and with STORY_FRAME (§1011); or "
-                             "beats, the seven written ahead as now and with BODY_BEATS (§1036); or "
+                             "beats, the seven written ahead as now and with BODY_BEATS (§1041); or "
                              "rewrites, the one rewrite made four ways (§1012)")
     parser.add_argument("--ways", default="",
                         help="which rewrites the rewrites arm makes: today, edits, "

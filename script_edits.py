@@ -261,7 +261,7 @@ _PEOPLE = {"his": "he", "her": "she", "its": "it", "their": "they"}
 def strands(edits: dict, script) -> list:
     """The cuts that leave the next sentence pointing at nothing. "The company
     would keep its chips" was cut and "That lets it track where they end up" was
-    left pointing at cancelled orders (§1036). A run of sentences about "he"
+    left pointing at cancelled orders (§1041). A run of sentences about "he"
     loses one safely: the one before still says who."""
     out = []
     order = places(script)
