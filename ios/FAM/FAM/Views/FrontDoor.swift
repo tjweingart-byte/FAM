@@ -568,6 +568,8 @@ struct WaitlistStatusPage: View {
     @State private var confirmDelete = false
     @State private var confirmSignOut = false
     @State private var share: [Any]?
+    /// "Who's it for?" (§1010).
+    @State private var inviting = false
     /// "Have a FAM Ambassador code?" (§649): the code, its refusal, and
     /// whether it is being sent.
     @State private var ambassadorCode = ""
@@ -595,7 +597,7 @@ struct WaitlistStatusPage: View {
                     placeOrGranted(page).padding(.top, 18)
                     if page.status != "active" { ambassadorCard.padding(.top, 14) }
                     shareCard.padding(.top, 14)
-                    WaitlistFamSection(page: page, invite: { invite() }, copy: { copyLink() },
+                    WaitlistFamSection(page: page, invite: { inviting = true }, copy: { copyLink() },
                                        reload: { await load() })
                         .padding(.top, 22)
                 }
@@ -637,12 +639,14 @@ struct WaitlistStatusPage: View {
         .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
             ActivityView(items: share ?? []) { share = nil }
         }
+        .inviteSender(model, open: $inviting, sender: page?.name ?? "") { ownItems }
         // A shared link while one of this page's cards is up: the cards go,
         // so the shared screen is not drawn underneath them (audit 4).
         .onChange(of: model.sharedListen?.id) { _, id in
             guard id != nil else { return }
             menu = nil
             share = nil
+            inviting = false
             confirmDelete = false
             confirmSignOut = false
         }
@@ -789,7 +793,7 @@ struct WaitlistStatusPage: View {
                     .buttonStyle(OutlineButtonStyle())
             }
             .padding(.top, 12)
-            Button { invite() } label: {
+            Button { share = ownItems } label: {
                 HStack(spacing: 8) {
                     Text("Share your link")
                     // `.cta svg`: the same arrow as the join's.
@@ -813,12 +817,12 @@ struct WaitlistStatusPage: View {
         model.nowPlaying.say("Invite link copied")
     }
 
-    /// `invite()`: the share sheet with the web's title ("FAM", an email's
-    /// subject), its words and the link.
-    private func invite() {
+    /// `shareLink()`: the web's title ("FAM", an email's subject), its words
+    /// and this member's own link.
+    private var ownItems: [Any] {
         var items: [Any] = [ShareTextItem(text: "Come get early access to FAM with me.", subject: "FAM")]
         if let url = URL(string: link) { items.append(url) }
-        share = items
+        return items
     }
 
     private func load() async {

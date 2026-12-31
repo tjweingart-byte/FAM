@@ -28,7 +28,10 @@ struct FriendsView: View {
     @State private var flipping: Set<String> = []
     /// Unfollowed on the tap, before the server has answered (`Motion.follow`).
     @State private var unflipping: Set<String> = []
-    @State private var invite: [Any]?
+    /// Your profile link, in the phone's share sheet.
+    @State private var sharing: [Any]?
+    /// "Who's it for?" (§1010).
+    @State private var inviting = false
     /// The tab asked for (`friendsTab`); `shownTab` is the one drawn.
     @State private var tab: FriendsTab = .friends
     /// A friend whose Friends pill was tapped: removing asks first (§747).
@@ -110,9 +113,12 @@ struct FriendsView: View {
                 Button("Remove \(displayName(p)) as a friend", role: .destructive) { unfollow(p); removing = nil }
             }
         }
-        .sheet(isPresented: Binding(get: { invite != nil }, set: { if !$0 { invite = nil } })) {
-            ActivityView(items: invite ?? []) { invite = nil }
+        .sheet(isPresented: Binding(get: { sharing != nil }, set: { if !$0 { sharing = nil } })) {
+            ActivityView(items: sharing ?? []) { sharing = nil }
                 .tourCover()
+        }
+        .inviteSender(model, open: $inviting, sender: social.me?.name ?? model.circle?.me?.name ?? "") {
+            model.inviteItems(handle: social.myHandle.isEmpty ? (model.circle?.me?.handle ?? "") : social.myHandle)
         }
     }
 
@@ -164,10 +170,10 @@ struct FriendsView: View {
             if !social.myHandle.isEmpty {
                 ProfileLinkRow(handle: social.myHandle,
                                showQR: { qr = QRSubject(handle: social.myHandle) },
-                               share: { invite = model.profileLinkItems(QRSubject(handle: social.myHandle)) })
+                               share: { sharing = model.profileLinkItems(QRSubject(handle: social.myHandle)) })
                     .padding(.top, 18)
             }
-            Button { inviteNewUsers() } label: {
+            Button { inviting = true } label: {
                 HStack(spacing: 6) {
                     Text("Invite new users").font(FAMFont.body(12.5, .semibold))
                     WebIcon(path: Icons.plus, size: 12, line: 2.6)
@@ -442,14 +448,6 @@ struct FriendsView: View {
     private func displayName(_ p: FollowPerson) -> String {
         let n = p.name ?? ""
         return n.isEmpty ? "@" + (p.handle ?? "") : n
-    }
-
-    /// `inviteFriends`: "Come listen with me on FAM — I'm @handle.", the
-    /// title "FAM" and the referral link (while the waitlist runs) or the
-    /// app's address, as three things - not one string.
-    private func inviteNewUsers() {
-        let handle = social.myHandle.isEmpty ? (model.circle?.me?.handle ?? "") : social.myHandle
-        invite = model.inviteItems(handle: handle)
     }
 }
 

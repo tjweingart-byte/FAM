@@ -1,0 +1,91 @@
+name: iOS recording
+
+# Sending an invite, driven and filmed on an iPhone simulator (§1010): the
+# app's own `InviteSender` on a bare page (ios/FAM/Demo), with a server that
+# answers after 300 ms. It shows what the Swift draws, which no other check
+# here can. A simulator is not a phone: it has no haptics and its frame rate
+# is the runner's, not an iPhone's.
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "ios/FAM/Demo/**"
+      - "ios/FAM/demo.yml"
+      - "ios/FAM/FAM/SealedEnvelope.swift"
+      - "ios/FAM/FAM/Views/InviteSender.swift"
+      - ".github/workflows/ios-recording.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-recording-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate the demo project
+        working-directory: ios/FAM
+        run: |
+          brew install xcodegen
+          sed -i '' 's/^@main$//' FAM/FAMApp.swift
+          xcodegen generate --spec demo.yml
+
+      - name: Build for the simulator
+        working-directory: ios/FAM
+        run: |
+          set -o pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [d for ds in json.load(sys.stdin)['devices'].values() for d in ds
+                   if d['name'].startswith('iPhone') and 'Max' not in d['name'] and 'Plus' not in d['name']]
+          print(found[-1]['udid'])")
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE"
+          xcodebuild build-for-testing -project FAMDemo.xcodeproj -scheme InviteDemo \
+            -destination "id=$DEVICE" -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="" \
+            2>&1 | tee build.log | grep -E "error:|warning: .*(Sealed|InviteS)|BUILD" || true
+          grep -q "TEST BUILD SUCCEEDED" build.log
+
+      - name: Send an invite, filmed
+        working-directory: ios/FAM
+        run: |
+          xcrun simctl bootstatus "$DEVICE"
+          xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force invite.mov &
+          FILM=$!
+          sleep 3
+          set +e
+          xcodebuild test-without-building -project FAMDemo.xcodeproj -scheme InviteDemo \
+            -destination "id=$DEVICE" -derivedDataPath build -resultBundlePath result.xcresult 2>&1 | tail -40
+          RESULT=${PIPESTATUS[0]}
+          kill -INT $FILM; wait $FILM
+          cp "$(xcrun simctl get_app_container "$DEVICE" net.familiarize.fam data)/Documents/stills.jpg" . || true
+          ls -la invite.mov stills.jpg
+          exit $RESULT
+
+      - name: Keep the film and the stills
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: invite-recording
+          path: |
+            ios/FAM/invite.mov
+            ios/FAM/stills.jpg
+
+      # Where a session can read the log but not the artifact store.
+      - name: The film and the stills, as text
+        if: always()
+        working-directory: ios/FAM
+        run: |
+          avconvert --source invite.mov --output small.mov --preset Preset1280x720 --replace || cp invite.mov small.mov
+          for f in stills.jpg small.mov; do
+            [ -f "$f" ] && { echo "BEGIN $f"; base64 -b 4000 -i "$f"; echo "END $f"; }
+          done
+          true

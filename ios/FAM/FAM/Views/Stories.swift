@@ -87,9 +87,8 @@ struct FacesRow: View {
                 .presentationBackground(.clear)
                 .tourCover()
             }
-            .sheet(isPresented: $invite) {
-                ActivityView(items: model.inviteItems(handle: model.circle?.me?.handle ?? "")) { invite = false }
-                    .tourCover()
+            .inviteSender(model, open: $invite, sender: model.circle?.me?.name ?? "") {
+                model.inviteItems(handle: model.circle?.me?.handle ?? "")
             }
         }
     }
