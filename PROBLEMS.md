@@ -60514,3 +60514,31 @@ Mistral's own words for a failure. What it was is **not known**.
 second writer to one store.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1015. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31)
+
+The owner sent a plan for teams that share a name, after "Cal QB Plans Transfer Portal
+Entry" was published over a picture of the Chicago Bears. Its Phase 0 is an audit, then a
+stop for review: `docs/team-identity-audit.md`.
+
+**The cause.** The reviewed tree (§827) loaded `bears -> chicago bears` from its
+`aliases.csv`, with 66 more nicknames that `category_seed.shared_nicknames` says must never
+stand for one team. §895 took such names off the seed's `ALIASES` and refuses them as grown
+nodes, but exempts the owner's, and an owner's alias was never checked. "California Golden
+Bears" therefore matches `chicago bears`, whose picture wins whenever the episode is filed
+broadly (`college sports`), elsewhere in sport (`sports business`) or nowhere.
+
+**Also found.** `category_collisions` has no college reading for any of its 20 names;
+`balldontlie_scores.teams_named` finds the Chicago Bears in "Golden Bears" once a question
+says "NFL"; a rightly filed Cal story still carries the tags `chicago bears` and `nfl`.
+
+**Measured** on the owner's tree rebuilt here (732 nodes, as production reports): 85 of 265
+football schools and 119 of 365 basketball schools reach a pro team's picture when filed
+under nothing, none when filed exactly right. Without the shared aliases: 10 and 15.
+
+**Added:** `tools/team_identity_report.py`, which counts the real episodes. Read-only, free.
+
+**Not verified:** how the incident itself was filed, and the report's numbers on
+production: its database is not reachable from here.
+
+Tests: `tests/test_team_identity_report.py`.
