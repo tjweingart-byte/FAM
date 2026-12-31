@@ -82,7 +82,7 @@
 			</array>
 		</dict>
 		<dict>
-			<!-- vibe captions, notes, attached documents and links -->
+			<!-- vibe captions, notes, attached documents and links, a friend's first name typed for an invitation -->
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>

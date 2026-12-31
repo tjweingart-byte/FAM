@@ -61169,3 +61169,73 @@ server. `python tools/team_pictures.py --sheet out/` is free; `--check` is paid,
 (an estimate).
 
 Tests: `tests/test_team_gate_1030.py`.
+
+## 1031. iOS build 32: the audit of Main since build 31 (2026-12-31)
+
+**Asked.** The owner: "Run a full audit of all the changes since the last build and make
+sure everything is included in the new build." Every merge on `Main` from build 31
+(`df94f92`) to `2eccf27` (#584-#607) was read against the Swift. No pull request was
+open and no other branch held work `Main` lacks.
+
+| Change | On the iPhone |
+|---|---|
+| §1005, §1007, §1009, §1011, §1012: the writing; §1006 the ad agent | Nothing: the server's and /admin's |
+| §1008, §1010, §1014, §1015, §1020: Mistral reads to everybody | Nothing to build. The changed notice and Terms version ask everybody again through the cards the app has |
+| §1013 the ten voices | Nothing to build: Settings' and search's lists draw the server's |
+| §1008, §1016-§1019: the sealed invitation | In the build. **One fault, fixed here** |
+| §1021 no Create playlist on dailyFAM | In the build (`HomePlaylists`) |
+| §1022-§1025, §1028-§1030: which team a name means | Nothing: the server decides, the app draws |
+| §1026 college logos, today's date, one wait for every sport | Logos are the server's; `todayWords` and `play(_:fromMatchup:)` are in the build |
+| §1027 no time in UTC, a tile is its headline | In the build (`TileCard`, `SampleCarousel`); build 31 and earlier get the same lines from the server |
+
+**The fault: half of all invitations were never told to the server.** `stampInvite`
+percent-encoded the token, and `request` encodes the whole path again, so a "-" went out
+as `%252D` and the server answered 404 to a token it did not know. A token is 22
+characters of a 64-letter alphabet with "-" and "_" in it: about half have one. For
+those, the share sheet opening and the sending were not counted, and `seen` was not
+kept, so the sender's envelope opened again, and said its line again, on every launch.
+Nothing showed it because nothing waits on that call. It was found in the filmed runs
+(`ios-recording.yml`): the first passed, and two later ones failed with every tap right
+and `share_opened_at` and `seen_at` missing. `invite(_:)` made the same mistake with a
+member's code; both now pass the words as they are. No build with this in it reached a
+tester. The film's server now puts both characters in every token it makes, so a
+run cannot pass by luck, and it says which step was missing.
+
+The other two failed films, and one failed recording, were the tests' own, going by
+their logs. Both films stopped at "Join the waitlist without one", which was there and
+could be tapped when the test looked and was covered by the time it tapped: most likely
+iOS's "Save password?", which slides up just then. The tap now goes by place and the loop
+puts the sheet away and tries again. The recording waited five seconds for a line on a
+slow simulator; it waits fifteen.
+
+**Out of date, now fixed.** The App Review notes said "our own voice model"; they
+name Mistral, and Parallel and Perplexity, which the app's notice already did. The
+App Privacy table and the manifest's comment cover a friend's first name typed for an
+invitation: "User Content: Other", already declared, so App Store Connect's answers do
+not change. The listing has a line on invitations. The voice row of the review risks says
+what to watch now that no pod stands behind Mistral.
+
+**The contract.** `CURRENT_PROJECT_VERSION` 32, recut: `/api/invite/named` and
+`/api/invite/named/` are new, and nothing is removed.
+
+**Build 31 on phones** (`rule:old-clients`): `invitation` is a field it ignores, and its
+invite button still shares the member's own link.
+
+**Different from the web, and left.** X on the wait from a matchup page returns to the
+matchup page on the web; on the iPhone the page is a sheet that closes on play, so X
+returns to the tab beneath. Settings' line under "Send my questions to AI" names Claude,
+Parallel and Perplexity and not Mistral, on both apps; the notice it opens names all four.
+
+**Order.** Deploy the server first, then upload the build: the invitation calls routes an
+older server does not have.
+
+**Not verified:** nothing ran on a phone. The phone checks are in
+`sealed-invitation-plan.md` 12.12; the date beside Your playlists at the largest text, the
+headline-only cards and the wait from a matchup page are to be looked at too.
+
+**CI, a test's own fault.** One Postgres part failed on two private-search tests of §1010.
+Not the app: earlier files in that part reload `config` and then `app`, so `app` held
+another settings object than the one the tests switched. Which files share a part moves
+with every file added. Repeated here with those files alone; the switch now sets both.
+
+Tests: `tests/test_build32_ios.py`.

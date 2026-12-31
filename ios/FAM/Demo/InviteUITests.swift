@@ -15,7 +15,7 @@ final class InviteUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText("123")
         app.buttons["Invite a friend"].tap()
-        XCTAssertTrue(app.staticTexts["Type their first name, using letters only."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Type their first name, using letters only."].waitForExistence(timeout: 15))
         XCTAssertEqual(field.value as? String, "123")
         app.buttons["Cancel"].tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 5))

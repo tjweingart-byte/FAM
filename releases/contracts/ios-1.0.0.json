@@ -1,6 +1,6 @@
 {
-  "commit": "209dd9ff35a96dcdf0933664fe4704b1317c95ce",
-  "cut": "2026-12-25",
+  "commit": "0e504cc4f1d39d4bfb4a5f4352dbc0d3ef648871",
+  "cut": "2026-12-31",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -71,6 +71,8 @@
     "/api/interest",
     "/api/invite",
     "/api/invite/",
+    "/api/invite/named",
+    "/api/invite/named/",
     "/api/listened",
     "/api/live/matchup",
     "/api/live/now",
@@ -560,6 +562,7 @@
       "max_minutes": "any",
       "memory": "any",
       "min_minutes": "any",
+      "mistral_voice": "any",
       "mix_notifications": "any",
       "mode": "any",
       "model": "any",
