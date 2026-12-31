@@ -493,7 +493,7 @@ class RemoteChatterboxEngine(TTSEngine):
         # is the app's. The recording the worker is built with is listed only
         # while the bank is empty (§703), by the id it has always had.
         voices = []
-        for v in voice_bank.catalogue():
+        for v in voice_bank.own_catalogue():
             if v.default:
                 voices.append(Voice(id=cls.default_voice_id(), label=v.label,
                                     engine=cls.name,
@@ -513,7 +513,7 @@ class RemoteChatterboxEngine(TTSEngine):
         bank is empty."""
         import voice_bank
 
-        house = voice_bank.house_slug()
+        house = voice_bank.own_house_slug()
         if house:
             return f"remote:{house}"
         return f"remote:{cls.config().voice or 'reference_3'}"
@@ -597,7 +597,7 @@ class RemoteChatterboxEngine(TTSEngine):
             fields = ({} if voice_bank.is_default(slug)
                       else voice_bank.wire_fields(slug, with_recording))
             if not fields:
-                slug = voice_bank.house_slug()
+                slug = voice_bank.own_house_slug()
                 fields = (voice_bank.wire_fields(slug, with_recording)
                           if slug else {})
         except Exception as exc:  # noqa: BLE001 - phrased for the listener

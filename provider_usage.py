@@ -49,7 +49,7 @@ PROVIDERS = ("balldontlie", "parallel", "perplexity", "gdelt", "polymarket",
              "gnews", "tiingo", "thesportsdb",
              "wikidata", "wikipedia", "wikimedia_enterprise",
              "nws", "open_meteo", "local_feeds",
-             "reddit", "x", "anthropic", "gemini", "r2")
+             "reddit", "x", "anthropic", "gemini", "mistral", "r2")
 
 LABELS = {
     "balldontlie": "BALLDONTLIE",
@@ -78,6 +78,8 @@ LABELS = {
     "anthropic": "Claude (Anthropic)",
     # §480: the tile pictures' image model (`thumbnails._google_post`).
     "gemini": "Google image model",
+    # §1009: a hosted voice, for admins trying it (`mistral_voice`).
+    "mistral": "Mistral (voice)",
     # §480: the audio and picture bucket (`audio_store.R2AudioStore`), by
     # Cloudflare's operation class.
     "r2": "Cloudflare R2",
@@ -133,6 +135,11 @@ def _plans() -> dict:
         "thesportsdb": (
             "premium: 100 requests/min; FAM asks ~12 lists a week plus new badges",
             "no higher plan needed"),
+        # §1009, §1010: an admin's plays, or everybody's.
+        "mistral": (
+            f"pay-as-you-go, $13 per million characters; FAM stops at "
+            f"${settings.mistral_listener_dollars if settings.mistral_listeners else settings.mistral_daily_dollars:g} a day; 24,000 characters a minute",
+            "a higher usage tier raises it (docs.mistral.ai)"),
         # §278: the reference look. Keyless routes are free; Wikimedia asks
         # identified clients to stay near 200 requests a minute.
         "wikidata": (

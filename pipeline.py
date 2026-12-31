@@ -812,8 +812,8 @@ class PodcastPipeline:
         """How a listener's tap was voiced, by surface (§783): `kept` audio
         (no GPU), a ready `script` voiced on the GPU while they waited, or
         `written` and voiced. Never for voicing ahead, which nobody tapped."""
-        if self.ahead:
-            return
+        if self.ahead or getattr(getattr(self, "engine", None), "hosted", False):
+            return  # nobody tapped, or no GPU of ours voiced it (§1009)
         import gpu_busy
 
         gpu_busy.tap(self.origin or "tap", how)
@@ -1139,7 +1139,7 @@ class PodcastPipeline:
         # (`spoken_text`) and hard names respelled (`pronunciation`, §165);
         # the captions and the cache keep the digits and the real spelling.
         self._may_voice()
-        voiced = _note_voice_residue(speakable(respell(fit.text)), stats)
+        voiced = _note_voice_residue(speakable(self._respelled(fit.text)), stats)
         pcm, matched = await self._matched(voiced, fit.text, wpm, stats, pace)
         synth_seconds = time.perf_counter() - started
         tts_done = stats.marks.mark("first_tts_complete")
@@ -1285,6 +1285,15 @@ class PodcastPipeline:
         finally:
             voice_schedule.CURRENT.reset(token)
             stats.voice_wait += turn.waited
+            # A voice paid for by the word (§1009), in this episode's row.
+            owed = getattr(self.engine, "take_cost", None)
+            if owed is not None:
+                stats.usage.add_voice(owed())
+
+    def _respelled(self, text: str) -> str:
+        """Hard names as Chatterbox needs them written. A voice that says them
+        itself (`respells = False`, §1009) is given the real spelling."""
+        return respell(text) if getattr(self.engine, "respells", True) else text
 
     def _episode_seed(self, stats: "GenerationStats") -> int | None:
         """The one seed every take of this episode is read from (§978), or
@@ -1506,7 +1515,7 @@ class PodcastPipeline:
         """The chunk at the episode's own pace (`pace_level`): only for an
         engine with no rate control (Chatterbox), and before anything is
         measured from it, so the captions and the budget see what is heard."""
-        if not getattr(self.engine, "levels_pace", False):
+        if not getattr(self.engine, "levels_pace", False) or getattr(self.engine, "own_pace", False):
             return pcm
         if stats.pace_leveller is None:
             import pace_level
@@ -1594,7 +1603,7 @@ class PodcastPipeline:
         stats.take_synthesis_mark(stats.marks)
         started = time.perf_counter()
         self._may_voice()
-        voiced = _note_voice_residue(speakable(respell(sentence)), stats)
+        voiced = _note_voice_residue(speakable(self._respelled(sentence)), stats)
         pcm, matched = await self._matched(voiced, sentence, wpm, stats, pace)
         synth_seconds = time.perf_counter() - started
         tts_done = stats.marks.mark("first_tts_complete")
@@ -2003,6 +2012,17 @@ class PodcastPipeline:
         return bool(settings.audio_cache and self.cache is not None
                     and getattr(self.engine, "keeps_audio", False)
                     and hasattr(self.cache, "get_audio"))
+
+    def _settle_voice(self, stats: "GenerationStats") -> None:
+        """About to be voiced, so in a voice of the engine that will speak. A
+        play may name a voice only for the audio kept in it (§1010: an episode
+        read by FAM's own voice before Mistral took over, or the other way):
+        once there is none, the engine's own default speaks, under its name."""
+        engine = getattr(self.engine, "name", "")
+        named = (self.voice or "").split(":", 1)[0] if ":" in (self.voice or "") else ""
+        if named and named != engine and "mistral" in (named, engine) and self._keeps_audio():
+            self.voice = None
+            stats.voice = ""
 
     def _audio_voice(self) -> str:
         """The voice half of an audio row's key. The engine is named even when
@@ -2493,6 +2513,7 @@ class PodcastPipeline:
                     # Not kept yet - a script from before §132, another voice,
                     # or evicted. Synthesised once more, and kept this time.
                     stats.audio_key = key
+                self._settle_voice(stats)
                 self._note_tap("script")
                 # Replaying the same sentences through the same controller
                 # reproduces the episode - the same script, in the same order,
@@ -2536,6 +2557,7 @@ class PodcastPipeline:
 
             plan = await daily_edition.with_earlier_editions(plan, self.cache)
 
+        self._settle_voice(stats)
         self._note_tap("written")
         # --- Generate ------------------------------------------------------
         # Nothing is spoken until the real script arrives. The opener that used

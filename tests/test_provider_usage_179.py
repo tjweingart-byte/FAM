@@ -43,7 +43,9 @@ def test_every_provider_the_owner_named_is_reported_in_order():
         "National Weather Service", "Open-Meteo", "Local news feeds",
         # §480: spent on and not reported until Keith's first fixes. §581:
         # Reddit beside X, /admin/groups' community searches.
-        "Reddit", "X", "Claude (Anthropic)", "Google image model", "Cloudflare R2"]
+        "Reddit", "X", "Claude (Anthropic)", "Google image model",
+        # §1009: a hosted voice, for admins trying it.
+        "Mistral (voice)", "Cloudflare R2"]
     for row in rows:
         assert row["limit"] and row["next"]
 

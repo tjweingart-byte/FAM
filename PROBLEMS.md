@@ -60146,6 +60146,135 @@ whether Safari lets the share sheet open after the link is made (if it refuses, 
 "Share" button is offered). In live mode the inviter is not yet carried through an
 install; that is phase 4. The iPhone app still shares the old link until phase 3.
 
+## 1009. Mistral can read an admin's own episodes, switched off (2026-12-31)
+
+The owner, after the look at each voice (§1007): "Build Fish into FAM, switched off".
+It was built, and before it was merged: "I take it back, we want to go with mistral",
+then "Swap Fish for Mistral". Nothing of the Fish version is left in the app.
+
+**What it does.** With `MISTRAL_VOICE=1` and `MISTRAL_API_KEY` set, /admin/voices has a
+choice: FAM's own voice, Sky or Howard (Voxtral Mini TTS 3.1). Whoever chooses has the
+episodes they play read by it, on the web and the phone, with no change to either app:
+`/api/audio` asks whether the *session* is an admin's and what that account chose. A
+`voice=` in a request cannot reach it. Off, which is how it ships, nothing asks Mistral.
+
+**There is deliberately no setting for listeners.** The direction is chosen; the switch
+is not. Owed first: Mistral's written terms on the text it is sent, a test with real
+listeners, what listeners are told, and what reads an episode when Mistral is down.
+
+**What keeps it apart from everybody else's episodes** (`mistral_voice.py`):
+
+- `keeps_audio` is False. Its audio is never stored or replayed to anybody, and it
+  never becomes the voice an episode is remembered in. The script is kept as usual.
+- Private searches, attachments, review plays and demo accounts are never sent to it.
+- `instead` is the engine the episode would have had. When Mistral refuses, times out or
+  passes `MISTRAL_DAILY_DOLLARS`, that voice reads the rest and /admin says why. The
+  rest, not the one piece: two voices taking turns is worse than one change.
+- The day's dollars are taken before a piece is sent and read back after a restart.
+- `spend_guard` removes the key and holds the switch off on staging.
+
+**How it is read.** FAM's pieces, joins and finish; not FAM's pace levelling, since it
+keeps its own. No respellings: they are written for Chatterbox. Square brackets are
+taken out, because it reads them as directions. Its sound is asked for as WAV: its
+`pcm` is 32-bit floats. `expressiveness` is left alone (§1007: it slurred an ending).
+
+Pieces of 900 characters were tried against FAM's 400 on "Why the Suez Canal matters":
+the same eleven pieces, because FAM's paragraphs are shorter than either. So the setting
+the Fish version had for that is gone. A piece of 800 would take eight seconds to come.
+
+**Cost** goes in the episode's row as its own line (`voice_usd`) with no GPU time beside
+it, and in the day's spend. The Google Sheet's Daily Spend tab does not have the line.
+
+**Measured** through the pipeline with the real service (7 cents in all). 0.4 s of each
+first sound is the stand-in writer:
+
+| | Sky, blue sky | Howard, blue sky | Sky, Suez, twice |
+|---|---|---|---|
+| First sound | 1.8 s | 1.8 s | 2.4 s and 2.1 s |
+| Length | 51 s, 152 words | 51 s, 152 words | 90 s, 276 words |
+| Least audio in hand | 1.6 s | 1.7 s | 4.4 s and 4.1 s |
+| Cost | 1.1 cents | 1.1 cents | 2.0 cents each |
+
+Nobody waited for a next piece, and nothing was cut at the length. About half a second
+slower to start than Fish was. Whisper heard every word of the three recordings it was
+given as written. Whether they sound right nobody has said.
+
+**Before it could read for everybody.** The account may send 24,000 characters a minute
+(its own reply says so), about 24 one-minute stories started in one minute. Its answers
+to an unknown voice are a 404, which is what a retired voice would look like.
+
+**Known.** An episode a device already keeps plays from the device, in the voice it was
+kept in. Two people hearing one episode at once in two voices share one caption track,
+as with FAM's own voices today, so an admin's play can shift another's captions.
+
+**Not verified.** On the live service: the key is not there yet. How it sounds over many
+real episodes, which is what this is for.
+
+Tests: `tests/test_mistral_voice_1009.py` (a stand-in for Mistral, no key). The page was
+driven in Chromium at 390 px: off, on, chosen, refused.
+
+## 1010. Mistral can read to everybody, switched off (2026-12-31)
+
+The owner, asked whether to build the listeners' version of §1009 now: "Build it
+switched off". The aim is to stop paying for RunPod (about $420 a month, always on).
+What to set, in what order, and the wording to approve: `docs/audio/MISTRAL.md`.
+
+**What it does.** `MISTRAL_LISTENERS=1` with a key puts `mistral_voice.ListenerVoice` in
+the one production slot. A switch of its own rather than a third `VOICE_BACKEND`:
+that setting still names FAM's own voice, which is the backup, so everything that
+finds and watches RunPod is unchanged and going back is one setting. The voices
+every surface lists, draws and keeps are then `MISTRAL_VOICES` (`voice_bank.catalogue`);
+/admin's tools for FAM's own voice ask for it by name (`tts.own_engine`,
+`voice_bank.own_catalogue`). Without a key the switch does nothing and says so.
+
+**Audio is kept and replayed**, under `mistral:` ids. **What was made before is still
+played** (`app._kept_before`), both ways: without it every kept episode would have been
+paid for again at its next play, and a guest, who may play only kept audio, would have
+found an empty page. If that audio is gone the episode is voiced again under the new
+name (`pipeline._settle_voice`). An episode given a voice that has left now draws a
+present one; before, `set_voice` kept the old name for good.
+
+**When Mistral fails** it is asked up to three times, then FAM's own voice reads the
+rest, for as long as it is set up; new episodes start there for a minute rather than
+each wait for the same answer. None of that is kept as Mistral's. With no backup the
+episode stops with an error. A voice Mistral no longer has (404) is replaced by the
+next in the list, taken off it for an hour, and reported.
+
+**Money.** `MISTRAL_LISTENER_DOLLARS` (25) a day, per service. A listener's episode is
+voiced just in time (`shares_workers`), so one left part-way is not paid for whole.
+Voicing ahead was free on a card that is always on and is not free here: an allowance
+of its own, `MISTRAL_AHEAD_DOLLARS` (1), about 35 episodes and at most $30 a month,
+and it never falls back to a GPU.
+
+**Private searches and attached files are not sent.** The model is a preview that may
+learn from what it is sent. They keep FAM's own voice and are refused in words once
+it is gone, until the owner decides (`MISTRAL_PRIVATE`). The replay of a private
+search counts as one.
+
+**Listeners are told first.** /privacy promises word in the app before a change in who
+receives what. `MISTRAL_NOTICE=1` adds Mistral to it and to the AI notice, and raises both
+versions, so the cards installed apps already have ask everybody again. If the switch
+goes on without it, the pages say it anyway and /admin says it was not told first.
+
+**/admin/voices** says who reads to listeners, what today cost, what happens on a
+failure and what is wrong: no key, an unknown name, no backup, `fam-worker` still on
+the old voice (its heartbeat now carries it). An admin can try all 14 English voices.
+`/api/health` has the same under `mistral_voice.listeners`.
+
+**Measured** with the real service (1.3 cents): all 14 voices answered. "Why the sky is
+blue" in Howard: first sound 1.3 s with 0.4 s of it the stand-in writer, 51 s long, never
+less than 1.8 s in hand, 1.1 cents; played again from the kept audio for nothing.
+
+**Known.** The ceiling is counted by `FAM` and `fam-worker` separately. Over 24,000
+characters a minute Mistral may answer late or 429. The Google Sheet's Daily Spend
+has no Mistral line. `render-worker.yaml` does not name the settings: a key FAM lacks
+fails that Blueprint. With RunPod asleep, a private search waits about a minute.
+
+**Not verified.** On the live service, or with many listeners at once. Whether
+listeners like it: no test with them has been done. The wording is a draft.
+
+Tests: `tests/test_mistral_listeners_1010.py`. The page was driven in Chromium at 390 px.
+
 ## 1010. A lede that promises, a close that pays it off: built, off, compared twice (2026-12-30)
 
 The owner's episode structure plan (`docs/EPISODE_STRUCTURE_PLAN.md`); what its

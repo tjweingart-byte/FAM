@@ -144,7 +144,25 @@ def is_default(voice: Optional[str]) -> bool:
     return not slug or slug == "default" or slug == default_slug()
 
 
+def _hosted() -> list["BankVoice"]:
+    """Mistral's voices while it reads to everybody (§1010), else []: then
+    the voices every surface lists and draws from are its, and the recordings
+    in the bank wait here for FAM's own voice."""
+    import mistral_voice
+
+    if not mistral_voice.for_listeners():
+        return []
+    return [BankVoice(slug, mistral_voice.VOICES[slug]["name"],
+                      mistral_voice.VOICES[slug]["about"]) for slug in mistral_voice.cast()]
+
+
 def house_slug() -> str:
+    """The voice that speaks when none is named, whoever reads to listeners."""
+    hosted = _hosted()
+    return hosted[0].slug if hosted else own_house_slug()
+
+
+def own_house_slug() -> str:
     """The bank voice that speaks when none is named (§703): the oldest in
     the bank, so it only moves when that voice is removed. "" while the bank
     is empty - then, and only then, the built-in recording speaks. Never
@@ -426,6 +444,13 @@ class VoiceBank:
                        voice   TEXT NOT NULL,
                        updated REAL NOT NULL
                    )""")
+            # The hosted voice an admin asked to be read to by (§1009).
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS hosted_choices (
+                       user_id TEXT PRIMARY KEY,
+                       voice   TEXT NOT NULL,
+                       updated REAL NOT NULL
+                   )""")
             # How the voice says hard names (§165, `pronunciation.py`). Here
             # rather than in a store of its own because it is a fact about the
             # voice, and every worker already opens this database.
@@ -623,7 +648,23 @@ class VoiceBank:
             "INSERT OR REPLACE INTO choices (user_id, voice, updated)"
             " VALUES (?, ?, ?)", (user_id, slug_of(voice)[:40], time.time()))
 
+    def hosted_choice(self, user_id: str) -> str:
+        """The hosted voice this admin asked for (§1009), or "". Whether they
+        may still have it is asked at every play, never here."""
+        row = self._conn().execute(
+            "SELECT voice FROM hosted_choices WHERE user_id = ?", (user_id,)).fetchone()
+        return row[0] if row else ""
+
+    def choose_hosted(self, user_id: str, voice: str) -> None:
+        if user_id and voice:
+            self._conn().execute(
+                "INSERT OR REPLACE INTO hosted_choices (user_id, voice, updated)"
+                " VALUES (?, ?, ?)", (user_id, voice[:40], time.time()))
+        else:
+            self._conn().execute("DELETE FROM hosted_choices WHERE user_id = ?", (user_id,))
+
     def forget(self, user_id: str) -> int:
+        self.choose_hosted(user_id, "")
         cur = self._conn().execute("DELETE FROM choices WHERE user_id = ?",
                                    (user_id,))
         return cur.rowcount or 0
@@ -793,6 +834,11 @@ def reset(store: Optional[VoiceBank] = None) -> None:
 # The catalogue every surface reads
 # ---------------------------------------------------------------------------
 def catalogue() -> list[BankVoice]:
+    """Every voice a listener can hear."""
+    return _hosted() or own_catalogue()
+
+
+def own_catalogue() -> list[BankVoice]:
     """Every voice in the bank, oldest first. Never raises.
 
     The built-in recording is not one of them (§703). It is the whole list
