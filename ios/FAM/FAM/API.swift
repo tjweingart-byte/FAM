@@ -4493,6 +4493,8 @@ struct MyPreferences: Decodable {
     let profileInterests: [String]?
     let interestsAll: [FacetLabel]?
     let topicsChosen: [FacetLabel]?
+    /// Follows that are a name several teams have, not yet asked about.
+    let topicsUnclear: [UnclearFollow]?
     let catalogue: [Subject]?
     let searchesPublic: Bool?
     let privateSearch: Bool?
@@ -4516,6 +4518,18 @@ struct PlaceInfo: Decodable, Equatable {
 /// `/api/places/suggest`.
 struct PlacesPage: Decodable {
     let places: [PlaceInfo]
+}
+
+/// A follow that is only a name several teams share ("Giants"), and the teams
+/// it may be, each with its league (§1032, `topics_unclear`).
+struct UnclearFollow: Decodable {
+    let topic: String
+    let teams: [UnclearTeam]
+}
+
+struct UnclearTeam: Decodable {
+    let name: String
+    let league: String
 }
 
 /// An id and its name: a facet (`interests_all`) or a chosen subject.

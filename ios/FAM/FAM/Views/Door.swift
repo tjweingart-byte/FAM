@@ -283,8 +283,21 @@ final class DoorModel: ObservableObject {
         if picked(label) {
             picks.removeAll { $0.label.lowercased() == label.lowercased() }
         } else {
+            settleUnclear(label)
             picks.append(entry(label, kicker: kicker, world: world))
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+    }
+
+    /// "Giants" followed as words, asked about once and only in Settings'
+    /// Topics you follow (§1032): set by `TopicsEditorView`, else empty.
+    var unclear: [UnclearFollow] = []
+
+    /// Picking one of the teams takes the bare name's place (`settleUnclear`).
+    private func settleUnclear(_ label: String) {
+        let want = label.lowercased()
+        for u in unclear where u.teams.contains(where: { $0.name.lowercased() == want }) {
+            picks.removeAll { $0.label.lowercased() == u.topic.lowercased() }
         }
     }
 
@@ -1051,6 +1064,7 @@ struct TopicsEditorView: View {
         Group {
             if loaded {
                 DoorTopicsStep(door: door, back: { dismiss() }, next: save, editing: true)
+                    .onDisappear { markAsked() }
             } else {
                 VStack(spacing: 14) {
                     if failed {
@@ -1081,6 +1095,7 @@ struct TopicsEditorView: View {
         door.memberRead = true
         let chosen = prefs.topicsChosen ?? []
         door.picks = chosen.map { door.entry($0.label ?? $0.id) }
+        door.unclear = prefs.topicsUnclear ?? []
         // Each saved topic's stored id by its label (review, §747): the
         // label is only for display, and saving it in the id's place would
         // turn a catalogue entry into typed words.
@@ -1090,6 +1105,16 @@ struct TopicsEditorView: View {
             if !key.isEmpty, storedID[key] == nil { storedID[key] = t.id }
         }
         loaded = true
+    }
+
+    /// Asked once, answered or not: a name left as it was goes on being
+    /// followed as its words (the web's `leaveEdit`).
+    private func markAsked() {
+        let asked = door.unclear.map(\.topic)
+        guard !asked.isEmpty else { return }
+        door.unclear = []
+        let api = model.api
+        Task { _ = try? await api.savePreferences(["teams_asked": asked]) }
     }
 
     private func save() {
@@ -1700,6 +1725,12 @@ struct DoorTopicsStep: View {
     }
 
     @ViewBuilder private var forYou: some View {
+        if editing {
+            ForEach(door.unclear, id: \.topic) { u in
+                section("Which \(u.topic) do you follow?")
+                ForEach(u.teams, id: \.name) { t in row(t.name, t.league, "sports") }
+            }
+        }
         if door.flow == .invite, let inviter = door.inviter, !inviter.topics.isEmpty {
             section("From \(inviter.first)", link: ("Keep all", {
                 for t in inviter.topics where !door.picked(t) { door.toggle(t) }

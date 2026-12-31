@@ -1,5 +1,5 @@
 {
-  "commit": "0e504cc4f1d39d4bfb4a5f4352dbc0d3ef648871",
+  "commit": "7ee644835b18cd36da9381207b5de87727e7dd72",
   "cut": "2026-12-31",
   "platform": "ios",
   "routes": [
@@ -899,6 +899,8 @@
       },
       "topics": [],
       "topics_chosen": [],
+      "topics_teams": [],
+      "topics_unclear": [],
       "tour_done": "boolean",
       "weekly_recap": "boolean"
     },
@@ -972,7 +974,10 @@
             "string"
           ],
           "league": "string",
-          "name": "string"
+          "name": "string",
+          "team_ids": [
+            "string"
+          ]
         }
       ]
     },

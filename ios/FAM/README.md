@@ -4,9 +4,26 @@ The native app (`IOS_APP.md` stage 4): a client of the same API the web uses,
 built on the player that passed the lock-screen spike (`ios/FAMSpike`,
 PROBLEMS.md §537).
 
-*As of 2026-12-31 (PROBLEMS.md through §1031): build 32; the last full audit
-of Main is its own (§1031). Deploy the server before this build reaches
-testers: the invitation calls routes an older server does not have.*
+*As of 2026-12-31 (PROBLEMS.md through §1038): build 33, still open (below); the
+last full audit of Main is its own (§1038). Deploy the server before a build
+reaches testers.*
+
+## Build 33, open
+
+Not uploaded. `Main` to `7ee6448` is read against the Swift (PROBLEMS.md §1038);
+other changes are still on their way into it. **To finish it:**
+
+1. Read what `Main` has taken since `7ee6448` against the Swift, as §1038 did:
+   `git diff 7ee6448 origin/Main -- static/index.html app.py ios`.
+2. If a route or a decoded shape changed, recut the contract. The number stays 33
+   until it has been uploaded:
+
+   ```bash
+   python tools/cut_release.py --platform ios --version 1.0.0 --build 33 --source ios/FAM/FAM --force
+   ```
+
+   Then the registry's `notes`, §1038's table, and take this section out.
+3. Deploy the server, then archive and upload (the owner).
 
 **Stage 1 (§538, the first build):** sign in / make an account (terms ticked, §228), the
 waitlist's waiting screen with today's samples, **DailyFAM** (the rails, a
@@ -37,7 +54,7 @@ cd ios/FAM && xcodegen && open FAM.xcodeproj
 
 Signing & Capabilities: Team **Apali, LLC**. Product > Run with the iPhone
 plugged in. The bundle id is `net.familiarize.fam`, the same as the spike,
-so it **replaces the spike** on the phone. Version 1.0.0, build 32
+so it **replaces the spike** on the phone. Version 1.0.0, build 33
 (`CURRENT_PROJECT_VERSION` in `project.yml`); iOS 17.0 and later, iPhone
 only. Raise the build number before every TestFlight upload.
 

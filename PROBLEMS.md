@@ -61470,3 +61470,34 @@ test file had changed which tests ran together. All sixteen now add it last, and
 
 Tests: `tests/test_face_travels_1037.py`, and "A face travels to its profile and home" in
 `tools/smoke_preview.py`.
+
+## 1038. iOS build 33, open: Main since build 32 (2026-12-31)
+
+**Asked.** The owner: "Build what's in this branch now, but more changes are being made that will
+be included in the build". So the number is raised and what is on `Main` is read against the Swift
+now, and the build stays open: `ios/FAM/README.md`, "Build 33, open", says how to finish it. Read:
+every merge from build 32 (`2b4c39a`) to `7ee6448` (#609-#614).
+
+| Change | On the iPhone |
+|---|---|
+| §1032 a followed team answers "Which one do you mean?" | In the build |
+| §1032 Settings asks "Which Giants do you follow?" | **Was missing, added here** |
+| §1033 episodes kept before the team checks; §1035 RunPod off the admin page | Nothing: the server's and /admin's |
+| §1034 the lock screen picture's compiler warning | In the build |
+| §1036 a gold ring is always a story | In the build. The false ring from an unread message is put right on every app by the server |
+| §1037 a face travels to its profile | In the build |
+
+**"Which Giants do you follow?"** (`TopicsEditorView`, as the web's `unclearHTML`): at the top of
+Settings' Topics you follow, each team with its league. Picking one takes the bare name's place in
+the list. It is asked once: leaving the screen, saved or not, sends `teams_asked`.
+
+**The contract.** `CURRENT_PROJECT_VERSION` 33, recut: no route is new and nothing is removed. The
+preferences answer has gained `topics_unclear` and `topics_teams`, and the picker's teams `team_ids`.
+
+**Not in it yet:** what the open branches hold. On this date none of them changed the Swift.
+
+**Not verified:** nothing ran on a phone. To look at: the face landing on the profile's picture and
+back on its row, from dailyFAM and from Messages, with Reduce Motion off; and the question above,
+which needs an account that follows a bare "Giants".
+
+Tests: `tests/test_build33_ios.py`.
