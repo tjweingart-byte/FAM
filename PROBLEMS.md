@@ -60575,7 +60575,10 @@ an empty face.
 
 **Found on the way.** Your FAM is far down the waitlist's page, so an envelope that
 opened as the page loaded was never seen: it now waits to be scrolled to, and the news is
-also said at the top. The app's invite sheet did not know a `/i/` link.
+also said at the top. The app's invite sheet did not know a `/i/` link. And the film of
+the friend's phone showed Safari blank for seconds and then the finished card: the page's
+storyboard began when the page had arrived, not when anybody could see it. It is now held
+at its first moment until a frame has been on the screen (`held`), the button's clock too.
 
 **Checked:** `tests/test_invite_payoff_1016.py`; `tools/smoke_invite.py`, both servers in
 a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simulators.

@@ -135,6 +135,7 @@
   .waits .invite{ visibility:hidden; }
   .part, .mark{ display:none; }
   .opens .part, .opens .mark{ display:block; }
+  .held *{ animation-play-state:paused !important; }
   .part{ position:absolute; left:calc(6.4 * var(--u)); top:calc(22.6 * var(--u));
          width:calc(280 * var(--u)); height:calc(190 * var(--u)); }
   .part.behind{ z-index:1; }
@@ -318,7 +319,18 @@
         var card = document.getElementById("inviteCard"), w = card.offsetWidth, h = card.offsetHeight;
         if (h) card.style.setProperty("--s", Math.min(1 / 1.2, 166 / 292.8 * w / h).toFixed(4));
       } catch (e) {}
-      root.className = "js opens";
+      // Held at its first moment until a frame has really been on the screen
+      // (§1016): a browser still starting up shows nothing for seconds, and
+      // the envelope would open behind a blank page. The second animation
+      // frame is asked for only once the first has been shown.
+      root.className = "js opens held";
+      var go = function () {
+        if (!root.classList.contains("held")) return;
+        root.classList.remove("held");
+        document.dispatchEvent(new Event("fam:opening"));
+      };
+      requestAnimationFrame(function () { requestAnimationFrame(go); });
+      setTimeout(go, 8000);
     })();
     </script>
   </div>
@@ -487,7 +499,7 @@
   var cta = $("cta"), dest = data.destination || "", timer = 0, shown = 0;
   function still() {
     clearTimeout(timer); clearTimeout(shown); timer = shown = 0;
-    root.classList.remove("opens");
+    root.classList.remove("opens", "held");
   }
   function manual() {
     still();
@@ -518,8 +530,12 @@
     }
     if (!root.classList.contains("opens") || document.hidden) { manual(); return; }
     $("ctaLabel").textContent = dest ? "Opening the App Store…" : "Saving your spot…";
-    // The opening began with the first frame, before this script ran, so
-    // what has already gone is asked of the page rather than assumed.
+    if (root.classList.contains("held")) document.addEventListener("fam:opening", fill, { once: true });
+    else fill();
+  }
+  function fill() {
+    // The opening began with the first frame seen, perhaps before this script
+    // ran, so what has already gone is asked of the page rather than assumed.
     var css = getComputedStyle(root);
     var ms = function (name) { return parseFloat(css.getPropertyValue(name)) || 0; };
     var gone = 0;
@@ -539,7 +555,7 @@
     else if (visit && !early) post("/api/invite/visit/" + encodeURIComponent(visit) + "/install").catch(function () {});
     moveOn(early ? "forwarded" : "fallback");
   });
-  document.addEventListener("visibilitychange", function () { if (document.hidden && timer) { keep("moved.", "1"); manual(); } });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && (timer || root.classList.contains("held"))) { keep("moved.", "1"); manual(); } });
   window.addEventListener("pageshow", function (e) { if (e.persisted && !timer) manual(); });
 
   // --- the sample brief --------------------------------------------------

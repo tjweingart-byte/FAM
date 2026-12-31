@@ -619,6 +619,7 @@ Differences from the plan:
 
 - **No push notification yet.** Decision 7: no iPhone build can receive one.
 - **The envelope waits until it is on the screen**, because Your FAM is below the fold on the waitlist page. The sentence is also said at the top.
+- **The landing page's opening now starts with the first frame anybody sees.** The film showed Safari, still starting up, blank for seconds while the envelope opened unseen (Phase 2's page, fixed here).
 - **The words say "joined the list" while the waitlist runs**, because "joined FAM" would not be true yet.
 
 For Brady, in App Store Connect: make the custom product page, with this artwork first and real screenshots of the app after it (Apple asks that screenshots show the app in use), then put its address in `APP_STORE_INVITE_URL`.

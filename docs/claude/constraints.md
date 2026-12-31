@@ -2416,6 +2416,9 @@ friend's first name and sends `/i/<token>`.
   "I Have an Invite": the store hands nothing to the app. Any invite link
   pasted there works too. No code while the waitlist runs, where they claim on
   the page.
+- **The envelope opens in front of somebody** (§1016): the page holds it at its
+  first moment until the browser has shown a frame. A Safari still starting up
+  showed a blank page while it played.
 - **Nothing untrue on the picture**: no badges, countdowns or "expires".
 - **The seal carries the wordmark as it is** (copper, never recoloured) on
   dark wine wax, 72 units of a 280 envelope: the wax changes, not the logo.

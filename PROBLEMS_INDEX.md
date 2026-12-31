@@ -1006,4 +1006,4 @@ and `limit` = Lines.
 | 60460 | 28 | 1013. The app offers the ten Mistral voices the owner chose (2026-12-31) |
 | 60488 | 38 | 1014. The sealed invitation, phase 2: the envelope opens (2026-12-31) |
 | 60526 | 23 | 1015. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31) |
-| 60549 | 38 | 1016. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
+| 60549 | 41 | 1016. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |

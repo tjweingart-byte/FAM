@@ -313,6 +313,23 @@ def main() -> int:
                 took = calm.evaluate("performance.now() - performance.getEntriesByName('first-paint')[0].startTime")
                 check("and it moves on as it would, sooner", 1450 < took < 2500, f"{took:.0f} ms")
 
+                # A browser still starting up shows its first frame late, and
+                # the envelope opened behind a blank page (§1016).
+                late = phone(base)
+                late.add_init_script("""const soon = window.requestAnimationFrame.bind(window); let first = true;
+                    window.requestAnimationFrame = f => { if (!first) return soon(f);
+                        first = false; setTimeout(() => soon(f), 1500); return 0; };""")
+                late.goto(base + invite(base, ["/api/waitlist/join", {"email": "slow@fam.test"}])[1],
+                          wait_until="domcontentloaded")
+                late.wait_for_timeout(1000)
+                at = "Math.max(...document.getAnimations().map(a => a.currentTime))"
+                check("nothing moves until a frame has been shown", late.evaluate(at) == 0, str(late.evaluate(at)))
+                late.wait_for_function(at + " > 0", timeout=3000)
+                late.wait_for_timeout(2600)
+                check("and then it plays whole, the button with it",
+                      late.is_visible("#cta") and not late.is_visible("#email"))
+                late.wait_for_selector("#email", state="visible", timeout=2500)
+
                 # --- a page nobody is looking at --------------------------
                 away = phone(base)
                 away.add_init_script("""window.__hidden = false;

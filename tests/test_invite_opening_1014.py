@@ -79,7 +79,7 @@ def test_the_page_waits_for_no_font_and_no_library():
     assert scripts == [("/fam-audio.js", " defer")]
     # No player is named by the class that opens it (it once was, and the
     # whole page took a 64-pixel button's width).
-    assert 'className = "js opens"' in PAGE and "js play" not in PAGE
+    assert 'className = "js opens held"' in PAGE and "js play" not in PAGE
 
 
 def test_one_storyboard_and_the_plans_numbers():
