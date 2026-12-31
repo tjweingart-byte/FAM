@@ -19,6 +19,9 @@ address, and an invite made for "TJ" on each:
 * scripts off: the card, and a button that is a real link;
 * the payoff (§1018): the sender's envelope opens beside the friend who came,
   once, on the waitlist's page and in the app; the open card carries a code;
+* the plan's own test list (§1019): a slow 3G connection, what a screen reader
+  is told, names that are short, long, accented or in another alphabet, and
+  a page opened inside Instagram;
 * 320 to 430 wide, and type at twice its size: nothing cut off, page scrolls.
 
     python tools/smoke_invite.py [folder for screenshots]
@@ -42,6 +45,10 @@ from smoke_opus import (free_port, launch_browser, server_said,  # noqa: E402
 STORE = "https://apps.apple.com/app/fam/id0000000001"
 IPHONE = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15"
           " (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1")
+#: Instagram opens a link in a browser of its own, which may refuse the App
+#: Store; the plain button is what is left.
+INSTAGRAM = IPHONE.replace(" Version/18.1", "").replace(
+    "Safari/604.1", "Instagram 360.0.0.30.109 (iPhone15,2; iOS 18_1; en_US)")
 DESKTOP = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
            " (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 POST = """async ([path, body]) => {
@@ -59,13 +66,25 @@ FITS = """() => {
             text: Math.min(...[...document.querySelectorAll('.invite-card .k, .invite-card .f, .line, .cta')]
                     .map(e => parseFloat(getComputedStyle(e).fontSize)))}; }"""
 
+#: When the envelope is first on a frame, and whether the finished card was
+#: on one before it.
+ARRIVES = """(() => { window.__early = false;
+    const look = () => { const e = document.querySelector('.part.front'), c = document.querySelector('.invite-card');
+        if (e && e.getBoundingClientRect().width) { window.__came = performance.now(); return; }
+        if (c && getComputedStyle(c).visibility === 'visible') window.__early = true;
+        requestAnimationFrame(look); };
+    requestAnimationFrame(look); })()"""
+#: SMOKE_BROWSER=webkit runs it in Safari's engine, where Playwright's own
+#: download is installed (.github/workflows/ios-recording.yml).
+SAFARI = os.environ.get("SMOKE_BROWSER") == "webkit"
+
 #: The plan's table (sealed-invitation-plan.md 6.1): animation -> its start
 #: and length, in milliseconds from the first frame.
 STORYBOARD = {"env-in": (0, 450), "seal": (500, 400), "ring": (650, 850), "dot": (700, 850),
               "flap": (750, 400), "lining": (750, 400), "card": (1100, 900), "over": (1550, 1),
               "drop": (1500, 500), "rise": (1700, 300), "fill": (2100, 1200)}
 OPENING = """() => {
-    const paint = (performance.getEntriesByName('first-paint')[0] || {}).startTime;
+    const paint = (performance.getEntriesByType('paint')[0] || {}).startTime;
     const all = document.getAnimations();
     const props = new Set();
     all.forEach(a => a.effect.getKeyframes().forEach(k => Object.keys(k).forEach(p => props.add(p))));
@@ -122,7 +141,7 @@ def main() -> int:
                     return 1
 
             with sync_playwright() as pw:
-                browser = launch_browser(pw)
+                browser = pw.webkit.launch() if SAFARI else launch_browser(pw)
                 errors: list[str] = []
 
                 def phone(base, width=390, height=844, agent=IPHONE, **more):
@@ -208,7 +227,7 @@ def main() -> int:
                       page.text_content("#ctaLabel") == "Saving your spot…")
                 check("the email step waits its turn", not page.is_visible("#email"))
                 page.wait_for_selector("#email", state="visible", timeout=6000)
-                took = page.evaluate("performance.now() - performance.getEntriesByName('first-paint')[0].startTime")
+                took = page.evaluate("performance.now() - performance.getEntriesByType('paint')[0].startTime")
                 check("it moves on when the button is full, 3.3 seconds in", 3150 < took < 4100, f"{took:.0f} ms")
                 check("the card gives way to the email step", not page.is_visible(".invite-card"))
                 page.wait_for_timeout(300)
@@ -272,7 +291,7 @@ def main() -> int:
                     return show
 
                 show = opened("o1@fam.test")
-                show.wait_for_function("performance.getEntriesByName('first-paint').length"
+                show.wait_for_function("performance.getEntriesByType('paint').length"
                                        " && document.getAnimations().every(a => a.startTime !== null)")
                 told = show.evaluate(OPENING)
                 late = [row for row in told["rows"]
@@ -310,7 +329,7 @@ def main() -> int:
                       calm.is_visible(".invite-card") and not calm.is_visible(".part.front")
                       and not calm.is_visible(".seal"))
                 calm.wait_for_selector("#email", state="visible", timeout=4000)
-                took = calm.evaluate("performance.now() - performance.getEntriesByName('first-paint')[0].startTime")
+                took = calm.evaluate("performance.now() - performance.getEntriesByType('paint')[0].startTime")
                 check("and it moves on as it would, sooner", 1450 < took < 2500, f"{took:.0f} ms")
 
                 # A browser still starting up shows its first frame late, and
@@ -341,6 +360,32 @@ def main() -> int:
                 late.click("#claimBtn")
                 late.wait_for_selector("#waitTitle", state="visible", timeout=4000)
                 check("and the next tap claims it", "in line" in late.inner_text("#waitTitle"))
+
+                # --- a slow connection, and a screen reader ----------------
+                if not SAFARI:  # both are asked of Chromium's own tools
+                    slow = phone(base)
+                    slow.context.unroute("**/*")
+                    line = slow.context.new_cdp_session(slow)
+                    line.send("Network.enable")
+                    line.send("Network.emulateNetworkConditions", {
+                        "offline": False, "latency": 400,
+                        "downloadThroughput": 50 * 1024, "uploadThroughput": 50 * 1024})
+                    slow.add_init_script(ARRIVES)
+                    slow.goto(base + invite(base, ["/api/waitlist/join", {"email": "s3g@fam.test"}])[1],
+                              wait_until="commit")
+                    slow.wait_for_function("window.__came", timeout=15000)
+                    late_by = slow.evaluate("window.__came - performance.getEntriesByType('paint')[0].startTime")
+                    check("on slow 3G the envelope follows the first painted frame at once",
+                          late_by < 250, f"{late_by:.0f} ms")
+                    check("and the finished card never shows before it", not slow.evaluate("window.__early"))
+                    slow.wait_for_selector("#cta", state="visible", timeout=15000)
+                    heard = [(n["role"]["value"], n["name"]["value"])
+                             for n in line.send("Accessibility.getFullAXTree")["nodes"]
+                             if not n.get("ignored") and n.get("name", {}).get("value")]
+                    # This sender has given no name, so the card has none.
+                    check("a screen reader is told the card in one sentence, and the button",
+                          ("heading", "Invitation for TJ. Your spot is saved.") in heard
+                          and any(role in ("link", "button") for role, _ in heard), str(heard))
 
                 # --- a page nobody is looking at --------------------------
                 away = phone(base)
@@ -385,6 +430,15 @@ def main() -> int:
                           fits["wide"] and fits["reach"] and fits["name"]
                           and fits["button"] >= 60 and fits["text"] >= 16, str(fits))
                     shot(small, f"phone-{width}x{height}")
+                fits = {}
+                for name in ("J", "Jos\u00e9", "D'Angelo", "Nguy\u1ec5n", "\u674e\u96f7", "Mary Kate"):
+                    small.goto(base + invite(base, ["/api/waitlist/join", {
+                        "email": f"n{len(fits)}@fam.test"}], name)[1], wait_until="domcontentloaded")
+                    told = small.evaluate(FITS)
+                    fits[name] = (told["wide"] and told["name"]
+                                  and small.text_content(".invite-card .n").strip(" ,") == name)
+                check("one letter, an accent, an apostrophe, two words: each whole on the card",
+                      all(fits.values()), str(fits))
                 big = phone(base, 375, 667)
                 big.goto(base + long_path, wait_until="domcontentloaded")
                 big.add_style_tag(content=".invite-card .k,.invite-card .f,.line{font-size:32px !important}"
@@ -419,6 +473,14 @@ def main() -> int:
                 page.goto(base + path, wait_until="domcontentloaded")
                 page.wait_for_timeout(3700)
                 check("back again, it does not forward again", left == [STORE], str(left))
+
+                inside = phone(base, agent=INSTAGRAM)
+                inside.goto(base + invite(base, ["/api/auth/signup", {
+                    "email": "ig@fam.test", "password": "correct horse battery",
+                    "accept_terms": True}])[1], wait_until="domcontentloaded")
+                inside.wait_for_timeout(5000)
+                check("inside Instagram, which may refuse the App Store, the plain button is there",
+                      inside.is_visible("#cta") and inside.inner_text("#ctaLabel") == "Open in the App Store")
 
                 # The code on the card, typed in the app, is the same invite.
                 code = page.inner_text(".invite-card .code")

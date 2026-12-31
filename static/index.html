@@ -18817,6 +18817,7 @@
   // See all playlists. The server picks and orders them (`top`, 1 to 4: most
   // played in 30 days, then the newest made), so the phone and the web show
   // the same four. A tile opens the playlist's page; it never starts it.
+  // Fewer than four are drawn alone: no Create playlist beside them (§1021).
   // "wait" until the first answer, "ready", "failed", or "guest".
   var homeMixesState = "wait";
   var homeMixesReq = 0;
@@ -18842,9 +18843,7 @@
     if(!el) return;
     var list = AUTH.authenticated ? homeMixTiles() : [], body;
     if(list.length){
-      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("")
-        + (list.length < 4 ? '<button type="button" class="hm-tile make" onclick="makeHomeMix()">'
-            + yfIcon("plus", 18) + 'Create playlist</button>' : '') + '</div>';
+      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("") + '</div>';
     } else if(AUTH.authenticated && homeMixesState === "wait"){
       body = '<div class="hm-grid" aria-hidden="true">'
         + '<div class="hm-tile wait"></div><div class="hm-tile wait"></div>'

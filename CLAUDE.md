@@ -237,7 +237,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one named an everyday
-  phrase (`LEFT_TO_GROW`); no shared nickname alone or as alias §1020. [taste-tree]
+  phrase (`LEFT_TO_GROW`); shared nicknames name none §1023. [taste-tree]
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
 - **Anything chosen leads** §695; follow §696. [chosen-subjects] [follow-topics]
@@ -301,7 +301,7 @@ Audio and the opening
   on the speaking call; EI on every episode. Only work *before* the tap may be
   spent on latency. [nothing-before-material]
 - **No filler, ever, and no setting for it.** [no-filler]
-- **Slurs are the only words removed** ("a slur", `content_filter.py`; names and messages too);
+- **Slurs are the only words removed**, and lines Mistral refuses §1020 ("a slur", `content_filter.py`; names and messages too);
   swearing stays and puts an E before the title. Whole words only;
   `DELIBERATELY_ABSENT` says why a word is not listed. [slurs-only]
 - **Situate, never orient**, in the first two sentences: who, what, when. [situate]

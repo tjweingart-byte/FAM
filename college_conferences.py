@@ -642,7 +642,7 @@ def mascots() -> dict:
 
 
 # --------------------------------------------------------------------------
-# A school named inside a text (§1020)
+# A school named inside a text (§1023)
 # --------------------------------------------------------------------------
 def words_in(text: str) -> tuple:
     """A text's words as the spans below count them: lower case, accents

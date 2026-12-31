@@ -1,4 +1,4 @@
-"""§1020: a nickname several teams share never stands for one of them, and a
+"""§1023: a nickname several teams share never stands for one of them, and a
 school's name is read before anything inside it.
 
 "Cal QB Plans Transfer Portal Entry" (the California Golden Bears) wore the

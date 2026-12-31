@@ -60646,7 +60646,100 @@ a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simula
 Store Connect. **Not built:** the push. No iPhone build can receive one yet, and the
 owner chose the app first (12.30).
 
-## 1019. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31)
+## 1019. The sealed invitation, phase 5: the test list run, and the three measures (2026-12-31)
+
+The owner: "then start with phase 5". The plan's sections 2 and 9; what each line of the
+test list came to is its section 12.12.
+
+**The measures could not be read.** Every event was recorded (§1008), but `/admin/waitlist`
+showed totals: nothing told the page before the envelope from the page with it, and nothing
+counted invites a sender or a second invite. `InviteVisits.measures` does, drawn at the top
+of the funnel as **Invitations**:
+
+- **Opened, moved on, joined**, for the page before the card, the card standing still
+  (phase 1), and the envelope opening, a member's own link and an invite by name apart. The
+  first two are dated from what the visits recorded; the third from `opening_since`, written
+  once when a deployment first runs this. **Deploy it together with phases 2 to 4**: on its
+  own later, the visits between count as the still card.
+- **A visit joins when its claim made an account.** Signing in to an old one is not a join.
+  Somebody who joined in the app by an invite's code is counted on that invite's last visit.
+- **Invites by name sent a sender**, each of the last four weeks, by what the phone said.
+- **Senders who sent another within a week of their first friend joining**, over those whose
+  week is up; the rest are said to be waiting.
+- **How each phone's browser moved on**, by itself or by a tap: the plan's risk about
+  browsers inside other apps.
+
+The demo accounts' invites are left out. The owner's own tries are not, since nothing tells
+them from real ones.
+
+**What it cannot see**, and says: a member's own link being shared, and somebody who opened
+one and then joined in the app. A visit is an opening, not a person.
+
+**The test list.** Four of its lines had never been run in a browser: slow 3G, a screen
+reader, short, accented and other-alphabet names, and Instagram's own browser. All passed
+as they were, and are now in `tools/smoke_invite.py`. On slow 3G the first painted frame is
+the background and the envelope follows some 70 ms later, which the plan's line does not
+allow by its letter; the finished card never flashes before it. The page is also run in
+Safari's engine on GitHub (`safari-engine` in `ios-recording.yml`), since every browser run
+here is Chromium. Its first run passed all but the names, which ran past their line: web
+fonts are blocked there and Ubuntu's own sans-serif is a fifth wider than an iPhone's
+Helvetica. In Helvetica's widths the widest of 130 common names ("Jacqueline") is 218 units
+of a 223 line. The run is given those widths; nothing on the page was changed.
+
+**Not verified:** everything the plan wants a real phone for. **Not possible yet:** the
+comparison itself, which needs two weeks of use after the envelope is live.
+
+## 1020. Mistral refuses some lines, and the episode goes on without them (2026-12-31)
+
+The 403 of §1014 came back on the live service, after two more tries, as soon as RunPod was
+switched off (§1015). /admin's row now said why: "Request blocked by guardrail policy".
+Mistral runs a filter on the text it is asked to read. Its documentation describes one for
+chat, with thresholds an account can set, and says nothing of one for speech.
+
+**Measured** on 43 short lines (three cents). 25 passed: war, murder, suicide rates,
+Hitler, swearing, every voice. Of 18 more chosen to be harder, 8 were refused: slave
+owners whipping children, the Klan burning a cross, the Rwandan genocide and a pamphlet of
+lies about Jews (hate), a brothel (sexual), a girl who cut herself (self-harm), and two
+lines about a chatbot being tricked (jailbreaking). It is about the words of one line, so
+the same line is refused every time.
+
+The owner was offered RunPod back as the voice behind Mistral, or the lines left out:
+"leave out the refused lines for now".
+
+**What happens.** A refused passage is asked for again a sentence at a time, as written,
+and only a sentence refused on its own is not heard. The line stays in the kept script and
+passes in the captions, so a voice that will read it finds it there. It is not counted as
+Mistral failing, so voicing ahead goes on. /admin/voices counts lines left out, and
+Pipeline errors names each with what the filter took it for; not for a private search or a
+file, where only the kind is noted. A refusal is not retried, as other failures are.
+Nothing is reworded to get past it.
+
+**What it costs.** A story about slavery can lose the line that matters most, and an
+opening line can be the one that goes. An episode refused whole says it has no speech.
+
+**Verified** on the real service, with a refused line in a four-line script: the other
+three were read, the audio kept, and the same script voiced ahead.
+**Not verified:** how often this happens to listeners. On the day, 3 of about 50 episodes
+voiced ahead had been stopped by it.
+
+Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1021. No Create playlist on dailyFAM (2026-12-31)
+
+The owner, with the tile circled: "Remove 'create playlist' from the daily fam page". It
+was the dashed tile after one to three playlists (§998). It is off both clients, and the
+playlists are drawn alone; an odd one leaves its other half of the row empty. The iPhone
+drew a second row for the tile when there were two playlists; that row is gone too.
+
+**Kept:** "Create your first playlist", which only somebody with no playlist (or a guest)
+sees. Without it "Your playlists" would be a heading over nothing. Making another is
+in myFAM, one tap away behind See all playlists.
+
+**Not verified:** the iPhone change was read, not built; it reaches phones with the next build.
+
+Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+
+## 1022. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31)
 
 The owner sent a plan for teams that share a name, after "Cal QB Plans Transfer Portal
 Entry" was published over a picture of the Chicago Bears. Its Phase 0 is an audit, then a
@@ -60674,9 +60767,9 @@ production: its database is not reachable from here.
 
 Tests: `tests/test_team_identity_report.py`.
 
-## 1020. A shared nickname is nobody's other name, and a school is read first (2026-12-31)
+## 1023. A shared nickname is nobody's other name, and a school is read first (2026-12-31)
 
-The owner, on §1019's proposal: "Yes, build Phase 0.5".
+The owner, on §1022's proposal: "Yes, build Phase 0.5".
 
 **1. The nicknames.** 66 of the owner's aliases made a shared nickname stand for one team.
 They stay on disk and are not read (`categories._one_teams_nickname`); `categories_report.py
@@ -60726,4 +60819,4 @@ a category already stored with an episode does not.
 **Not verified:** the deployed service, and how many real episodes were wrong. A script
 already written from the wrong team's facts would not be corrected by this.
 
-Tests: `tests/test_team_names_1020.py`.
+Tests: `tests/test_team_names_1023.py`.
