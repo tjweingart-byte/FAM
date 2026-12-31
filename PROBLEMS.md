@@ -61438,7 +61438,34 @@ plans nothing. What went wrong:
 - Apollo 13 lost its best detail and says the ship came home "without a major burn", which is wrong.
 - Oil's rewrite spent all 6,000 tokens and came back with nothing.
 
-**Not verified:** nothing was listened to; ten pairs cannot show a small gain; the facts were not
+**Fixed, then compared again** (run 53040913058, the owner: "Fix and rerun"). Fixed first: a beat is at
+most three sentences and an episode about 170 words; `beat_again` for a short sentence said twice;
+search and Go Deeper are told what they were before; and `script_edits.strands` keeps a sentence
+the next one points at, **with the switch on or off**. The seven written ahead, $0.105 of model
+calls, web searches not counted. **Again no clear gain; it stays off.**
+
+| | Now | In beats |
+|---|---|---|
+| Body sentences that follow from nothing | 22 of 51 | 16 of 36 |
+| Broke none of the five | 3 of 7 | 6 of 7 |
+| Words, median | 176 | 175 |
+
+Read by one reader (Claude), not heard: beats better on three (Eagles, Nvidia, Celtics), worse on three
+(the world story, Formula 1, oil), one not comparable (space, two stories again). The length is
+fixed and the stranded cut held (Nvidia, BODY 3). What did not move:
+
+- The share of body sentences that follow from nothing is the same, 43% and 44%.
+- **`beat_again` reported none and reading found repeats in five of the seven beats scripts**: "risen
+  nearly 50% since then" twice running, Iran ready for war twice, Pritchard's 27 twice. Reworded or
+  longer sentences share under the 0.75 it asks for. So "broke none" is worth little here.
+- Oil's repeat was reported to the rewrite by the older check, and its answer left it in.
+
+**Found, not fixed: `ScoreGuard` takes counts for scores**, in today's writing too. It removed "roughly
+three to five laps" (3-5) and "a department of 12 to 15 full-time racing stewards" (12-15) from
+Formula 1, which left "They will work for F1 first" with nobody for "they", and took "The Celtics
+have not lost since Nov. 29" for a claim that they lost.
+
+**Not verified:** nothing was listened to; seventeen pairs cannot show a small gain; the facts were not
 checked against their sources, which the log does not hold. Fixture 1 is the lines the plan
 quotes; the whole Bengals script is not here.
 
