@@ -365,6 +365,33 @@ def team_name(team: dict) -> str:
     return ""
 
 
+def shared_short_names(teams: list) -> frozenset:
+    """The folded short names two schools of a catalogue share ("Tigers" in
+    college football), which name neither (§1024). Schools only: the NBA's
+    catalogue keeps teams long gone (the Waterloo Hawks), and "Hawks" there
+    is still Atlanta."""
+    import college_conferences
+
+    held: dict = {}
+    for team in teams or []:
+        full = str(team.get("full_name") or team.get("display_name") or "")
+        school = college_conferences.school_of(full)
+        if school:
+            held.setdefault(_fold(team.get("name") or team.get("short_name")),
+                            set()).add(school)
+    return frozenset(short for short, schools in held.items() if len(schools) > 1)
+
+
+def _a_schools_name(full: str, nick: str, context: str) -> bool:
+    """Whether a professional team's short name is only the end of a school's
+    in this question: "Cardinals" picked out of "Louisville Cardinals NFL
+    draft" is not Arizona (§1024)."""
+    import college_conferences
+
+    return (not college_conferences.school_of(full)
+            and college_conferences.only_a_schools(nick, context))
+
+
 def pick_team(teams: list, entity: str, context: str) -> Optional[dict]:
     """The team the question names: its full name anywhere in the wording,
     or its short name only when that is the whole entity ("Lakers") - a
@@ -375,7 +402,8 @@ def pick_team(teams: list, entity: str, context: str) -> Optional[dict]:
         short = str(team.get("name") or team.get("short_name") or "").strip()
         if full and _names(context, full):
             found[team.get("id")] = team
-        elif short and _fold(short) == _fold(entity):
+        elif (short and _fold(short) == _fold(entity)
+              and not _a_schools_name(full, short, context)):
             found[team.get("id")] = team
     return next(iter(found.values())) if len(found) == 1 else None
 
@@ -387,12 +415,15 @@ def pick_teams(teams: list, entity: str, context: str, short: bool = True) -> li
     with `short` off only full names count."""
     parts = {_fold(p) for p in re.split(r",|\bvs?\.?\b|\band\b|@|\bat\b",
                                         entity or "") if p.strip()}
+    # Two schools of one nickname are not a game between them (§1024).
+    shared = shared_short_names(teams) if short else frozenset()
     found = {}
     for team in teams or []:
         full = str(team.get("full_name") or team.get("display_name") or "").strip()
         nick = str(team.get("name") or team.get("short_name") or "").strip()
         if (full and _names(context, full)) or (
-                short and nick and _fold(nick) in parts):
+                short and nick and _fold(nick) in parts and _fold(nick) not in shared
+                and not _a_schools_name(full, nick, context)):
             found[team.get("id")] = team
     return list(found.values())
 
@@ -1132,12 +1163,31 @@ def _nhl_team_named(entry: dict, name: str) -> bool:
 # --------------------------------------------------------------------------
 # Sentences - one fact each, in words a voice can read
 # --------------------------------------------------------------------------
-def identity_line(league: League, row: dict) -> str:
-    name = full_name(row)
+def current_team(row: dict) -> Optional[dict]:
+    """The team a player's catalogue row says they are on: its `team`, else
+    the latest season of its `teams` (hockey), else None."""
     team = row.get("team") if isinstance(row.get("team"), dict) else None
     if team is None and isinstance(row.get("teams"), list) and row["teams"]:
         team = max((t for t in row["teams"] if isinstance(t, dict)),
                    key=lambda t: t.get("season") or 0, default=None)
+    return team
+
+
+async def team_of(league_key: str, name: str,
+                  reports: Optional["PlayerReports"] = None) -> str:
+    """The team `name` is on in the league's own player list, as it says it,
+    or "" when the list holds no one player of that whole name, or places
+    them nowhere (§1022, the watcher). One request; raises what
+    `Client.get` raises, so a refusal is never read as "not on a team"."""
+    league = LEAGUES[league_key]
+    reports = reports or PlayerReports(shared_client())
+    row, _why = pick_player(await reports.search(league, name), name)
+    return team_name(current_team(row) or {}) if row else ""
+
+
+def identity_line(league: League, row: dict) -> str:
+    name = full_name(row)
+    team = current_team(row)
     position = str(row.get("position") or "").strip()
     position = position if len(position) > 3 else ""
     where = team_name(team) if team else ""

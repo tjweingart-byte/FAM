@@ -1,6 +1,6 @@
 """Mistral as the voice everybody hears (PROBLEMS.md §1010): off by default, kept
-and replayed as any voice is, FAM's own voice when it fails, nothing private
-sent, listeners told first, and a way back. No key and no network."""
+and replayed as any voice is, FAM's own voice when it fails, listeners told first
+(what is private included), and a way back. No key and no network."""
 from __future__ import annotations
 
 import asyncio
@@ -26,6 +26,14 @@ from script_generator import plan_episode
 from tests.test_mistral_voice_1009 import LINES, Fam, Writer, _spoken, run
 
 
+#: What Mistral's filter answers, as it did on 31 December 2026 (§1020).
+FILTERED = {"object": "error", "message": "Request blocked by guardrail policy",
+            "type": "guardrail_violation", "code": "1920", "raw_status_code": 403,
+            "guardrails": [{"moderation_llm_v2": {"action": "block", "categories": {
+                "sexual": {"violated": False}, "hate_and_discrimination": {"violated": True},
+                "selfharm": {"violated": False}, "jailbreaking": {"violated": False}}}}]}
+
+
 def switch(monkeypatch, **values):
     for name, value in values.items():
         monkeypatch.setitem(mistral_voice.settings.__dict__, name, value)
@@ -39,11 +47,13 @@ def mistral(monkeypatch, tmp_path):
 
     class Stand:
         def __init__(self):
-            self.sent, self.fail = [], None
+            self.sent, self.fail, self.refuse = [], None, None
 
         def answer(self, request):
             body = json.loads(request.content)
             self.sent.append(body)
+            if self.refuse and self.refuse in body["input"]:
+                return httpx.Response(403, json=FILTERED)
             status = self.fail(len(self.sent), body) if self.fail else 0
             if status:
                 return httpx.Response(status, json={"message": "no"})
@@ -119,7 +129,10 @@ def test_off_by_default_and_the_voice_is_the_one_it_was(monkeypatch):
     from config import Settings
 
     fresh = Settings()
-    assert (fresh.mistral_listeners, fresh.mistral_notice, fresh.mistral_private) == (False,) * 3
+    assert (fresh.mistral_listeners, fresh.mistral_notice) == (False,) * 2
+    # The owner, 31 December 2026 (§1014).
+    assert fresh.mistral_private is True
+    assert (fresh.mistral_ahead_dollars, fresh.mistral_listener_dollars) == (2, 25)
     monkeypatch.setenv("MISTRAL_API_KEY", "x")
     assert not mistral_voice.for_listeners()
     assert tts.production_engines() == tts.own_engines()
@@ -312,9 +325,33 @@ def test_voicing_ahead_never_falls_back_to_a_gpu(mistral, own):
     assert not own.read
 
 
+def test_fam_and_its_worker_share_one_days_ceiling(mistral, own, cache, monkeypatch):
+    """The owner (§1014): $25 in all, not each. The worker writes the same count."""
+    run(mistral_voice.say("The tide turned at noon.", "sky"))
+    here = mistral_voice.spent_today()
+    provider_usage.store().add({}, {(mistral_voice._day(), "voice", f"mistral:{mistral_voice.MODEL}"):
+                                    (1, 0, 0, 0, 0, 24.99999, 0)})
+    assert mistral_voice.spent_today() == here            # not looked at again yet
+    mistral_voice._READ["at"] = time.monotonic() - mistral_voice.SHARED_SECONDS
+    assert mistral_voice.spent_today() == pytest.approx(here + 24.99999)
+    assert "$25 for Mistral" in mistral_voice.may_voice_ahead()[1]
+    mistral.sent.clear()
+    pcm, _, _ = play(cache)
+    assert len(pcm) > 24000 and own.read and not mistral.sent
+
+
+def test_a_count_that_cannot_be_read_forgets_nothing(mistral, monkeypatch):
+    run(mistral_voice.say("The tide turned at noon.", "sky"))
+    here = mistral_voice.spent_today()
+    mistral_voice._READ["at"] = time.monotonic() - mistral_voice.SHARED_SECONDS
+    monkeypatch.setattr(provider_usage, "store", lambda: 1 / 0)
+    assert here > 0 and mistral_voice.spent_today() == here
+
+
 # --- what is private ----------------------------------------------------------------
 
 def test_a_private_search_keeps_fams_voice_or_is_refused(mistral, own, served, monkeypatch):
+    switch(monkeypatch, mistral_private=False)
     woken = []
     monkeypatch.setattr(appmod, "_wake_remote_voice", lambda **k: woken.append(k))
     client = TestClient(appmod.app)
@@ -338,7 +375,8 @@ def test_a_private_search_keeps_fams_voice_or_is_refused(mistral, own, served, m
     assert ask(q="why is the sea green", private=1).status_code == 200 and mistral.sent
 
 
-def test_the_replay_of_a_private_search_is_private(mistral, own, served):
+def test_the_replay_of_a_private_search_is_private(mistral, own, served, monkeypatch):
+    switch(monkeypatch, mistral_private=False)
     plan = plan_episode("why harbours empty at low tide", 1)
     play(served, engine=own, voice="remote:arthur")
     assert not appmod._not_for_mistral(plan, False)
@@ -369,11 +407,107 @@ def test_the_notice_comes_before_the_switch_and_asks_everybody_again(monkeypatch
     assert page.count("Mistral") == 2 and appmod.MISTRAL_PRIVACY_UPDATED in page
     for text in (page, shown["notice"]["body"]):
         assert ("never sent a private search" in text) is (not private)
+        assert ("private searches and attached files included" in text) is private
         assert "{" not in text.split("<main>")[-1]
 
 
 def test_switched_on_without_the_notice_the_policy_is_true_anyway(mistral):
-    assert "Mistral" in appmod.legal_page("privacy", "") and consent.told_of_mistral() == 1
+    assert "Mistral" in appmod.legal_page("privacy", "") and consent.told_of_mistral() == 2
+
+
+# --- RunPod gone (§1015) ---------------------------------------------------------------
+
+def test_with_no_voice_of_its_own_fam_asks_runpod_for_nothing(mistral, monkeypatch):
+    """Its settings still there, as they are after the endpoint is deleted."""
+    switch(monkeypatch, voice_backend="none", runpod_endpoint_id="gone", mistral_private=True)
+    for settings in (tts.settings, appmod.settings):
+        monkeypatch.setitem(settings.__dict__, "voice_backend", "none")
+    assert tts.own_engines() == () and mistral_voice.spare() == (None, None)
+    assert tts.production_engines() == (mistral_voice.ListenerVoice,)
+    assert "remote" not in tts.engine_report()
+    listeners = mistral_voice.status()["listeners"]
+    assert listeners["spare"] is False and listeners["spare_wanted"] is False
+    page = appmod.legal_page("privacy", "")
+    assert "RunPod" not in page and page.count("<tr>") == page.count("</tr>") and "Mistral" in page
+    switch(monkeypatch, mistral_listeners=False)
+    assert tts.production_engine() is None and tts.engine_report()["interim"]
+
+
+def test_one_refusal_does_not_stop_a_listener_with_nothing_behind(mistral, alone, cache):
+    mistral.fail = lambda n, body: 403 if n == 2 else 0
+    assert play(cache)[1].audio == "kept"
+
+
+# --- Mistral's filter (§1020) ----------------------------------------------------------
+
+REFUSED = LINES[1]
+
+
+@pytest.fixture
+def noted(monkeypatch):
+    import pipeline_errors
+
+    rows = []
+    monkeypatch.setattr(pipeline_errors, "record", lambda *a, **k: rows.append(a))
+    return rows
+
+
+@pytest.mark.parametrize("lines", (LINES, [LINES[0], f"{LINES[1]}", LINES[2], "And that was that."]))
+def test_only_the_refused_line_is_left_out(mistral, alone, cache, noted, lines):
+    mistral.refuse = "settled on the mud"
+    pcm, stats, _ = play(cache, lines=lines)
+    assert pcm and stats.audio == "kept"
+    answered = " ".join(b["input"] for b in mistral.sent if mistral.refuse not in b["input"])
+    for line in lines:
+        assert (line in answered) == (line != REFUSED)
+    # The kept script is whole, and each line has its place in the audio.
+    assert stats.script == lines and len(stats.starts) == len(lines)
+    assert stats.starts == sorted(stats.starts)
+    assert stats.starts[1] == pytest.approx(stats.starts[2], abs=0.7)
+    said = [r for r in noted if r[1] == "a line was left out of an episode"]
+    assert len(said) == 1 and "hate and discrimination" in said[0][2] and "mud" in said[0][2]
+    listeners = mistral_voice.status()["listeners"]
+    assert listeners["left_out"] == 1 and listeners["failed"] == 0
+    # Mistral is well: voicing ahead is not made to wait.
+    assert mistral_voice.may_voice_ahead()[0]
+    before = len(mistral.sent)
+    assert play(cache, lines=lines)[1].audio == "stored" and len(mistral.sent) == before
+
+
+def test_the_same_words_are_not_asked_twice(mistral, alone):
+    mistral.refuse = "mud"
+    with pytest.raises(mistral_voice.MistralError) as told:
+        run(mistral_voice.say(REFUSED, "sky", (0.0, 0.0)))
+    assert told.value.refused == "hate and discrimination" and len(mistral.sent) == 1
+
+
+def test_with_a_voice_behind_it_that_voice_reads_the_line(mistral, own, cache):
+    mistral.refuse = "mud"
+    stats = play(cache)[1]
+    assert any("mud" in text for text, _ in own.read) and stats.audio != "kept"
+    assert mistral_voice.status()["listeners"]["left_out"] == 0
+
+
+def test_an_episode_all_refused_has_no_speech(mistral, alone, cache, noted):
+    mistral.refuse = " "
+    pcm, stats, _ = play(cache)
+    assert not pcm and stats.sentences == 0 and stats.audio != "kept"
+
+
+def test_a_private_searchs_words_are_not_noted(mistral, alone, noted):
+    import cache as cache_mod_
+
+    mistral.refuse = "mud"
+    pipe = PodcastPipeline(generator=Writer(LINES), cache=None, voice="mistral:sky",
+                           engine=mistral_voice.ListenerVoice())
+    pipe.origin = cache_mod_.PRIVATE_ORIGIN
+
+    async def go():
+        return [c async for c in pipe.stream_pcm(plan_episode("my own question", 1), GenerationStats())]
+
+    assert run(go())
+    said = [r for r in noted if r[1] == "a line was left out of an episode"]
+    assert said and "mud" not in str(said) and "my own question" not in str(said)
 
 
 # --- /admin and health ------------------------------------------------------------------
@@ -383,7 +517,7 @@ def test_the_page_says_who_reads_and_what_is_wrong(mistral, alone, monkeypatch):
     monkeypatch.setattr(worker_role, "report", lambda: {"worker": {"alive": True, "voice": "remote"}})
     said = TestClient(appmod.app).get("/api/admin/voice/hosted").json()["listeners"]
     assert said["on"] and said["voices"] == ["Sky", "Howard"] and said["worker_differs"]
-    assert said["spare"] is False and said["private"] is False and said["notice"] is False
+    assert said["spare"] is False and said["private"] is True and said["notice"] is False
 
 
 def test_the_worker_says_which_voice_it_speaks_with(monkeypatch, tmp_path):

@@ -357,6 +357,46 @@ def _silenced(phrase: str, source: str) -> bool:
     return source not in (SOURCE_SEED, SOURCE_OWNER) and phrase not in _seed_phrases()
 
 
+def _one_teams_nickname(phrase: str, target: str) -> bool:
+    """Whether an alias would make a nickname several teams share stand for
+    one of them (§1024): "bears" for `chicago bears`. Whoever loaded it - the
+    owner's reviewed table held 66, and "California Golden Bears" wore the
+    Chicago Bears' picture. "magic" for `hobbies games` is not one."""
+    return target.endswith(" " + phrase) and phrase in _shared_nicknames()
+
+
+def _school_spans(words: tuple) -> list:
+    """`college_conferences.school_spans`; nothing found is the old answer."""
+    try:
+        import college_conferences
+        return college_conferences.school_spans(words)
+    except Exception:  # noqa: BLE001
+        log.exception("could not read the schools in a text")
+        return []
+
+
+def _school_nodes(nodes: dict, aliases: dict) -> dict[str, str]:
+    """`{school: node}` for every school the tree holds as its own node,
+    under any of its names ("California Golden Bears" is `cal golden bears`)."""
+    try:
+        import college_conferences as cc
+
+        out = {}
+        for full, school in cc.mascots().items():
+            name = normalise(full)
+            node = name if name in nodes else aliases.get(name, "")
+            if node:
+                out[school] = node
+        return out
+    except Exception:  # noqa: BLE001 - `college sports` is still the answer
+        log.exception("could not read the schools the tree holds")
+        return {}
+
+
+#: The heading a school named in full is under when it has no node (§1024).
+SCHOOLS_UNDER = "college sports"
+
+
 #: Letters NFKD does not take apart (§834): "Ørsted" is `orsted`, never `rsted`.
 _FOLD_LETTERS = str.maketrans({
     "\u00f8": "o", "\u00d8": "O", "\u00e6": "ae", "\u00c6": "AE", "\u0153": "oe",
@@ -430,6 +470,21 @@ def _runs_in(phrase: tuple[str, ...], sequence: tuple[str, ...]) -> bool:
         if sequence[i] == first and sequence[i:i + size] == phrase:
             return True
     return False
+
+
+def _only_in_schools(phrase: tuple[str, ...], every: tuple[str, ...],
+                     spans: list) -> bool:
+    """Whether every place `phrase` stands in the text is inside a school's
+    name and shorter than it (§1024). False when it is nowhere: `match` says
+    so by its own rule."""
+    size, found = len(phrase), False
+    for i in range(len(every) - size + 1):
+        if every[i:i + size] != phrase:
+            continue
+        found = True
+        if not any(s <= i and i + size <= e and size < e - s for s, e, _school in spans):
+            return False
+    return found
 
 
 @dataclass(frozen=True)
@@ -565,6 +620,7 @@ class CategoryStore:
         self._variants: dict[tuple, frozenset] = {}
         self._surface: Optional[tuple] = None
         self._context: dict[str, tuple] = {}
+        self._schools: dict[str, str] = {}
         self._loaded_at = 0.0
         with self._conn() as conn:
             conn.execute(
@@ -868,6 +924,7 @@ class CategoryStore:
         # answered as the node they name with its ancestry. Never a node
         # themselves, so nothing else in the tree ever sees one.
         aliases: dict[str, str] = {}
+        unread: dict[str, str] = {}
         # A phrase the owner merged into another node (§585) reads as that
         # node, exactly like a seed alias: episodes that named it still land.
         merged = {phrase: target for phrase, (action, target) in owner.items()
@@ -877,6 +934,10 @@ class CategoryStore:
             alias_words = words_of(phrase)
             if (not phrase or phrase in nodes or target not in nodes
                     or not alias_words):
+                continue
+            if _one_teams_nickname(phrase, target):
+                # §1024: kept on disk, so nothing grows it back, and not read.
+                unread[phrase] = target
                 continue
             aliases[phrase] = target
             words[phrase] = alias_words
@@ -950,9 +1011,12 @@ class CategoryStore:
         except Exception:  # noqa: BLE001 - exact matching still works
             log.exception("could not index the tree's name variants")
 
+        schools = _school_nodes(nodes, aliases)
         (self._nodes, self._index, self._words, self._ancestry, self._aliases,
-         self._variants, self._surface, self._context) = (
-            nodes, index, words, ancestry, aliases, variants, surface, context)
+         self._variants, self._surface, self._context, self._schools) = (
+            nodes, index, words, ancestry, aliases, variants, surface, context,
+            schools)
+        self._unread_aliases = unread
         self._silenced = silenced
         self._owner = owner
         self._declined = declined
@@ -979,6 +1043,11 @@ class CategoryStore:
 
     def aliases(self) -> dict[str, str]:
         return dict(self._aliases)
+
+    def unread_aliases(self) -> dict[str, str]:
+        """Aliases on disk the tree does not read (§1024): a nickname several
+        teams share, set to stand for one. For the report, never a reader."""
+        return dict(getattr(self, "_unread_aliases", {}))
 
     def variants_of(self, text: str, loose: bool = False) -> list[str]:
         """The nodes whose name, or an alias of which, is the same subject as
@@ -1036,6 +1105,12 @@ class CategoryStore:
         digits are skipped when looking for the run (a node never has one),
         so "Bank of England" still reads as a run of its two real words.
 
+        **A school's side is read before anything inside its name** (§1024).
+        "California Golden Bears" is a college side: the "bears" and the
+        "california" in it name nothing of their own. It answers as the
+        school's node where the tree has one, else as `SCHOOLS_UNDER`. A
+        team or a place also named elsewhere in the text still matches.
+
         The index it walks is keyed on each node's smallest word, which is
         what keeps this cheap enough to run per event inside `taste`. See
         `reload`.
@@ -1046,9 +1121,9 @@ class CategoryStore:
         # and taking `self._index` here and `self._words` three lines later
         # would be reading two different trees - the assignment in `reload` is
         # atomic, but two reads of it are not one read.
-        index, words, ancestry, aliases, surface, context = (
+        index, words, ancestry, aliases, surface, context, schools = (
             self._index, self._words, self._ancestry, self._aliases,
-            self._surface, self._context)
+            self._surface, self._context, self._schools)
         hit: set[str] = set()
         if surface is not None:
             # §834: names of short words only, read as written ("BP", "AT&T").
@@ -1064,10 +1139,21 @@ class CategoryStore:
         for word in text_words:
             candidates |= index.get(word, set())
         sequences = None
+        every = tuple(_WORD.findall(fold(text).lower()))
+        spans = _school_spans(every)
+        for _start, _end, school in spans:
+            node_id = schools.get(school) or SCHOOLS_UNDER
+            if school and node_id in ancestry:
+                hit.add(node_id)
+                hit.update(ancestry[node_id])
         for node_id in candidates:
             if not words.get(node_id, _NO_WORDS) <= text_words:
                 continue
             phrase = tuple(node_id.split())
+            if spans and _only_in_schools(phrase, every, spans):
+                named = aliases.get(node_id, node_id)
+                if SCHOOLS_UNDER not in (named, *ancestry.get(named, ())):
+                    continue
             if len(phrase) > 1:
                 # Only a node that passed the cheap set test pays for this,
                 # and only a multi-word one: a single word is its own run.
@@ -1455,6 +1541,9 @@ class CategoryStore:
             raise ValueError("an alias needs a phrase other than its category")
         if phrase in self._nodes:
             raise ValueError(f"'{phrase}' is a category itself - merge it instead")
+        if _one_teams_nickname(phrase, target):
+            raise ValueError(f"'{phrase}' is a nickname several teams share, so it "
+                             f"cannot stand for '{target}' alone")
         self._record(phrase, "merged", target, reason)
         self.reload()
 

@@ -1004,3 +1004,15 @@ and `limit` = Lines.
 | 60278 | 81 | 1011. A lede that promises, a close that pays it off: built, off, compared twice (2026-12-30) |
 | 60359 | 101 | 1012. A rewrite that sends back only what it changes: on, measured twice (2026-12-31) |
 | 60460 | 28 | 1013. The app offers the ten Mistral voices the owner chose (2026-12-31) |
+| 60488 | 30 | 1014. One day's ceiling for both services, and private searches go to Mistral (2026-12-31) |
+| 60518 | 27 | 1015. FAM without a voice of its own, so RunPod can be deleted (2026-12-31) |
+| 60545 | 38 | 1016. The sealed invitation, phase 2: the envelope opens (2026-12-31) |
+| 60583 | 23 | 1017. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31) |
+| 60606 | 43 | 1018. The sealed invitation, phase 4: the sender hears who came (2026-12-31) |
+| 60649 | 43 | 1019. The sealed invitation, phase 5: the test list run, and the three measures (2026-12-31) |
+| 60692 | 35 | 1020. Mistral refuses some lines, and the episode goes on without them (2026-12-31) |
+| 60727 | 15 | 1021. No Create playlist on dailyFAM (2026-12-31) |
+| 60742 | 63 | 1022. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31) |
+| 60805 | 28 | 1023. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31) |
+| 60833 | 57 | 1024. A shared nickname is nobody's other name, and a school is read first (2026-12-31) |
+| 60890 | 35 | 1025. Every team once, by id: the registry (2026-12-31) |

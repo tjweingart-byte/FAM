@@ -202,6 +202,12 @@ def alone_rows(store) -> list[dict]:
 
 def alone(store, as_json: bool = False) -> int:
     rows = alone_rows(store)
+    unread = store.unread_aliases()
+    if unread and not as_json:
+        # §1024: on disk and not read - said here, so nobody wonders why.
+        print(f"  {len(unread)} other names not read, because several teams share")
+        print("  the nickname: " + ", ".join(sorted(unread)))
+        print()
     if as_json:
         print(json.dumps(rows, indent=2))
         return 0

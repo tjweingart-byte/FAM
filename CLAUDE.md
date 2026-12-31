@@ -2,8 +2,8 @@
 
 ## How this file works
 
-The **core**: every rule in a line or two, loaded every session.
-Reasoning, history and wording live in `docs/claude/*.md` (§168);
+The **core**: every rule in a line or two.
+Reasoning and history live in `docs/claude/*.md` (§168);
 superseded wording has a `> **Current:**` note. Lines end in an ID;
 `grep -n 'rule:ID' docs/claude/*.md` finds the full text.
 
@@ -13,7 +13,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   new `<!-- rule:ID -->` marker, one line here citing `[ID]`.
   `tests/test_claude_md.py` checks IDs and budget.
 - **History:** `PROBLEMS_INDEX.md` lists each PROBLEMS.md section and line
-  (`tools/problems_index.py`; tested). Read by offset.
+  (`tools/problems_index.py`). Read by offset.
 - "CLAUDE.md" cited elsewhere means this core plus `docs/claude/`.
 
 | Topic file | Holds |
@@ -164,8 +164,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 
 ## Open problems (`open-problems.md`)
 
-- **Voice**: Chatterbox is the only voice: it speaks, or a
-  placeholder **tone** plays and all say so. Mistral: admins §1009, all §1010; off. The owner hears it (§635, §678); a recorded
+- **Voice**: Mistral reads to all (§1010), no spare (§1015), or a
+  placeholder **tone** plays and all say so. The owner hears it (§635, §678); a recorded
   listening test is still owed (`verify_voice.py`). Hard names are
   respelled: EI's brief, the writer's `<<SAY:>>` lines,
   Wikipedia (§289, over both) and seeded famous names (Iran, §663) feed a lexicon (rules: `pronunciation` skill); an
@@ -227,17 +227,18 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **Made for you ranks on chosen topics alone** (§705): no listening,
   place, crowd, learned order; none: Start here; a past open's
   unplayed drop §894. [mfy-chosen-only]
-- **The watcher** (`watch.py`, §706, §712-6): followed subjects' headlines from
-  the GDELT copy, GNews, web search (daily ceilings); one judge call;
-  no = nothing; events lead Made for you, play in mixes; quiet says so
-  while alive. [watcher]
+- **The watcher** (`watch.py`, §706, §1022): followed subjects' headlines from
+  GDELT, GNews, web search; a remembered name proves nothing;
+  tiles name only teams headlines do; events
+  lead Made for you, play in mixes; quiet says so. [watcher]
 - **Made for you stays in chosen topics** (§713): the subject one step up
   (`chosen_kin`), ≤2, last; no other sport §886, level §895; no
   "Because you follow"; no new rails, ever (§734); no "Follow X?" anywhere. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one named an everyday
-  phrase (`LEFT_TO_GROW`); no shared nickname alone §895. [taste-tree]
+  phrase (`LEFT_TO_GROW`); shared nicknames name none §1024. [taste-tree]
+  One team list. [team-registry]
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
 - **Anything chosen leads** §695; follow §696. [chosen-subjects] [follow-topics]
@@ -301,7 +302,7 @@ Audio and the opening
   on the speaking call; EI on every episode. Only work *before* the tap may be
   spent on latency. [nothing-before-material]
 - **No filler, ever, and no setting for it.** [no-filler]
-- **Slurs are the only words removed** ("a slur", `content_filter.py`; names and messages too);
+- **Slurs are the only words removed**, and lines Mistral refuses §1020 ("a slur", `content_filter.py`; names and messages too);
   swearing stays and puts an E before the title. Whole words only;
   `DELIBERATELY_ABSENT` says why a word is not listed. [slurs-only]
 - **Situate, never orient**, in the first two sentences: who, what, when. [situate]

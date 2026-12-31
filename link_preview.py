@@ -787,6 +787,49 @@ def _drawable(font, text: str) -> bool:
         return False
 
 
+def _address(name: str, u: float) -> tuple[str, int]:
+    """What the envelope is addressed to and the size it is written at, in
+    pixels, at `u` pixels a unit: as large as the room below the seal and the
+    envelope's width allow. A name the handwriting cannot spell leaves "for
+    you"."""
+    size = round(35 * u)
+    words = f"for {name}" if name else "for you"
+    if name and not _drawable(_font(WRITING_FACE, size), words):
+        words = "for you"
+    while size > 18 * u and _font(WRITING_FACE, size).getlength(words) > 236 * u:
+        size -= 2
+    return words, size
+
+
+def handwriting(name: str = "") -> Optional[tuple[bytes, int, int]]:
+    """The envelope's address on its own, for the page's envelope: a clear
+    PNG, and its width and height in the envelope's units. The page draws it
+    as a picture so the handwriting is there in the first frame, the same as
+    the message's preview, whatever fonts have arrived. `None` if Pillow
+    fails: an envelope with no address is still an envelope."""
+    from PIL import Image, ImageDraw
+
+    try:
+        u = 3.4                                 # three pixels a point, and a little
+        words, size = _address(name, u)
+        font = _font(WRITING_FACE, size)
+        wide = round((font.getlength(words) + 0.5 * size) / u) + 1
+        high = 44
+        ink = Image.new("L", (round(wide * u), round(high * u)), 0)
+        ImageDraw.Draw(ink).text((ink.width / 2, ink.height / 2), words,
+                                 font=font, fill=255, anchor="mm")
+        # Sixteen strengths of one ink: a tenth of the size of full colour.
+        levels = ink.point(lambda v: v // 17).convert("P")
+        levels.putpalette(list(WRITING) * 16 + [0] * (768 - 48))
+        out = io.BytesIO()
+        levels.save(out, "PNG", optimize=True, bits=4,
+                    transparency=bytes(i * 17 for i in range(16)))
+        return out.getvalue(), wide, high
+    except Exception:  # noqa: BLE001
+        log.exception("link preview: could not write an envelope's address")
+        return None
+
+
 def _radial(size: int, lit, deep):
     """A disc's ground, lit from the upper left: `lit` there, `deep` away."""
     from PIL import Image
@@ -860,14 +903,7 @@ def _envelope(im, left: int, top: int, width: int, name: str) -> None:
     im.paste(art, (left, top), mask)
 
     d = ImageDraw.Draw(im)
-    # Below the seal, as large as the room there and the envelope's width
-    # allow; a name the handwriting cannot spell leaves "for you".
-    size = round(35 * u)
-    words = f"for {name}" if name else "for you"
-    if name and not _drawable(_font(WRITING_FACE, size), words):
-        words = "for you"
-    while size > 18 * u and d.textlength(words, font=_font(WRITING_FACE, size)) > 236 * u:
-        size -= 2
+    words, size = _address(name, u)
     d.text((left + width / 2, top + 168 * u), words,
            font=_font(WRITING_FACE, size), fill=WRITING, anchor="mm")
     _seal(im, left + SEAL_AT[0] * u, top + SEAL_AT[1] * u, round(SEAL * u))

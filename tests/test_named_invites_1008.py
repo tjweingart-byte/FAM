@@ -130,6 +130,12 @@ def _make(c, name="TJ"):
     return r.json()
 
 
+def _words(page):
+    """The page without its drawn handwriting: a picture's letters spell
+    anything sooner or later."""
+    return re.sub(r"data:image/png;base64,[A-Za-z0-9+/=]+", "", page)
+
+
 def _friend(agent=IPHONE):
     return TestClient(appmod.app, base_url="https://fam.test", headers={"User-Agent": agent})
 
@@ -220,7 +226,7 @@ def test_a_joined_invite_is_nameless_to_the_next_reader(world):
     assert row["opened_at"] <= row["forwarded_at"] <= row["joined_at"]
     assert "Invitation for TJ" in c.get(made["link"]).text          # still theirs
     other = _friend().get(made["link"])
-    assert other.status_code == 200 and "TJ" not in other.text.replace(made["token"], "")
+    assert other.status_code == 200 and "TJ" not in _words(other.text).replace(made["token"], "")
     assert "from Sarah" in other.text
 
 
@@ -325,7 +331,7 @@ def test_deleting_the_account_takes_the_names_off_the_page(world):
     link = _make(_signed_in())["link"]
     world.INVITES.forget(uid)
     r = _friend().get(link)
-    assert r.status_code == 404 and "TJ" not in r.text.replace(link.rsplit("/", 1)[1], "")
+    assert r.status_code == 404 and "TJ" not in _words(r.text).replace(link.rsplit("/", 1)[1], "")
 
 
 def test_the_admin_funnel_counts_them(world, monkeypatch):

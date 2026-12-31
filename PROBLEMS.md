@@ -24085,7 +24085,7 @@ View more, and the mix row's play button (`playPersonMix`) - a friend's mix
 opens, and its own page plays it as a queue. The CSS only those rows used
 went with them.
 
-Tests: `tests/test_friend_profile_345.py`; `test_implementations_1016` and
+Tests: `tests/test_friend_profile_345.py`; `test_implementations_1021` and
 `_134` follow the rows' removal; the smoke run checks the hero, the three
 numbers and the grid on a friend's page, and the (+) on a mix tile.
 
@@ -60484,3 +60484,440 @@ read in the code (it scrolls), not run; and how a mood sounds on a story it does
 suit, since each of the four reads every kind.
 
 Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1014. One day's ceiling for both services, and private searches go to Mistral (2026-12-31)
+
+The owner switched Mistral on for everybody today (§1010) and RunPod's always-on worker
+off. Then: "The limit should be $5 a day for made ahead and $25 total", and, asked what
+happens to them once RunPod is gone, "Private searches and attached files should go to
+it too".
+
+**The ceilings.** Told that $5 a day ahead could be $150 a month, the owner said $1,
+and told that is about 40 episodes, "raise it to $2 a day": about 80, or $60 a month.
+On the day of the switch $1 made 40, in a quarter of an hour. Past it an episode is made when it is tapped. The $25 was counted by `FAM` and `fam-worker` each for itself, so it could have
+been $50. Both already wrote one count (`provider_usage`); it is now read again every 15
+seconds, so one $25 holds for both, and the $2 is inside it. What the other service sent
+is seen within about half a minute, so a day can end some cents over. Voicing ahead also
+stops at the $25, rather than starting an episode that would be refused.
+
+**What is private.** `MISTRAL_PRIVATE` is now on unless set to 0. Listeners were told the
+opposite ("never sent a private search or a file") for a few hours, so the notice and
+/privacy do not just drop those words: they say "private searches and attached files
+included". It is a new version, so everybody is asked again, and no search is sent
+from anyone until they have said yes to it. Terms and /privacy ask again too.
+
+**A 403.** One piece of the first 256 on the live service was answered 403, with a key
+that worked before and after. Nothing said why. /admin's provider row now carries
+Mistral's own words for a failure. What it was is **not known**.
+
+**Not verified:** the shared count with two real services on Postgres; it was tested as a
+second writer to one store.
+
+Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1015. FAM without a voice of its own, so RunPod can be deleted (2026-12-31)
+
+The owner, having heard Mistral on the live app: "It sounds way better, I am going to
+remove chatterbox now."
+
+Deleting the endpoint alone would have left FAM counting on it: a backup that is not
+there, failed calls to RunPod, and a RunPod line in /admin's costs and in /privacy.
+There was no way to say "no voice of FAM's own"; an unknown `VOICE_BACKEND` stops the app
+from starting. `VOICE_BACKEND=none` now says it. RunPod's other settings may still be there
+and are not used. /privacy stops naming RunPod, /admin's costs show Mistral instead, and
+/admin/voices does not call the missing backup a fault. `render-worker.yaml` no longer
+reads RunPod's key and endpoint from `FAM`, so they can be deleted there.
+
+**What is lost.** When Mistral fails, or $25 is spent, an episode stops and says so. A
+403 is now asked again like a 429 or a 5xx, because the one seen live (§1014) came on a key
+that worked before and after. /admin's tools that make FAM's own voice speak say that
+nothing speaks here.
+
+**Kept.** Chatterbox's code, so going back is a setting and a new endpoint, if the
+recording was saved. The order is in `docs/audio/MISTRAL.md`.
+
+**Verified:** the app started with `none` and RunPod's settings naming an endpoint that
+does not exist; health was ok and a private search played, read by Mistral.
+**Not verified:** the real endpoint deleted.
+
+Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1016. The sealed invitation, phase 2: the envelope opens (2026-12-31)
+
+The owner's plan, section 6.1, on phase 1's page: the envelope arrives, the seal is
+pressed and bursts, the flap opens, the card slides out and comes forward, the envelope
+falls away, and the button fills and moves the person on, 3.3 seconds from the first
+frame. The rule is `sealed-invite`; what differs from the plan is its section 12.9.
+
+**How it is built.**
+
+- **It is hung on the finished card.** The card lies where it will end, and the opening
+  is transforms away from there and back to none. Take the `opens` class off at any
+  moment and the page is phase 1's, so coming back, leaving part way, a computer and
+  scripts off need nothing of their own.
+- **One clock.** The times are custom properties at the top of the page, and the script
+  asks the button's own animation how much has gone rather than assuming none has.
+- **The server says who it opens for, the tab says whether it has.** Both are read by a
+  script in the head, before anything is drawn.
+
+**Found on the way, by looking at frames:**
+
+- The class was first called `play`, which is also the sample's play button. The whole
+  page took its 64-pixel width.
+- The envelope and the card each turned 3 degrees about a different point, so the card
+  came to rest 6 pixels to the left of the button under it.
+- On a slow connection each piece began as it arrived, up to 80 ms apart. Nothing now
+  starts until all of it is there.
+- The fonts' stylesheet held back the first frame. It is fetched beside the page.
+- Three phase 1 tests looked for "TJ" anywhere in a page, and the handwriting's encoded
+  letters hold every pair sooner or later.
+
+**Checked:** `tests/test_invite_opening_1016.py`; `tools/smoke_invite.py` holds the
+opening still and checks each start and length against the plan's table, that nothing
+but position, scale, rotation and opacity moves, that the card starts inside its
+envelope and lands exactly on the finished one, and motion switched off. Measured at
+real speed in Chromium with the processor slowed 4 times: 60 frames a second.
+
+**Not verified:** any real phone, and Safari at all: only Chromium runs here.
+
+## 1017. The sealed invitation, phase 3: sending one from the iPhone (2026-12-31)
+
+The owner's plan, sections 4.1 and 6.2, in the app. "Who's it for?" takes a first name;
+the envelope takes its card, closes, is sealed and flies off, 1.1 seconds, and the
+phone's share sheet opens with the link alone. The rule is `sealed-invite`; what differs
+from the plan is its section 12.10.
+
+**How it is built.** `SealedEnvelope` is one view worked out from one number, the
+milliseconds since the name was confirmed, so a single linear animation drives every
+part and any moment can be drawn still. `InviteSender` asks for the link as the envelope
+rises; the sealed envelope waits for it, and a refusal returns to the question with the
+name still typed. `tests/test_invite_sender_1017.py` holds papers, wax, sizes and times
+to the picture's and the page's.
+
+**Filmed, because nothing here can compile Swift or see it.**
+`.github/workflows/ios-recording.yml` drives the sheet on a simulator and draws eleven
+moments for four names. The first film found what no test had: iOS cuts a line of text
+at the edge of its own box, and the handwriting leans out of it, so the envelope said
+"for Tj". A hard space each side is the room it needs.
+
+**Not verified:** a real phone, the tap of the seal (a simulator has no haptics), and
+Messages itself.
+
+## 1018. The sealed invitation, phase 4: the sender hears who came (2026-12-31)
+
+The owner's plan, sections 7.6, 7.7 and 7.9. The rule is `sealed-invite`; what differs
+from the plan is its section 12.11.
+
+**What was wrong before it.** A friend who joined by an invite follows its sender and is
+followed back, so the app told the sender "TJ accepted your friend request", which nobody
+had sent. And a friend who joined with an email alone has no name yet, so Your FAM showed
+an empty face.
+
+**What happens now.**
+
+- **The sentence.** Until it has been seen, a friend's row carries `invitation`: a token
+  and a line, "TJ opened your invitation and joined the list." (or "FAM"). The app's
+  popup and banner, the Friends page and the waitlist's page say it; the name the sender
+  typed stands in for a missing one, for that sender only.
+- **The envelope opens beside them, once.** It waits sealed over their face until it is
+  on the screen, opens, and falls away. The page stamps `seen` as it starts and the
+  server never sends it again. On the web it is `envelopeMini`, the same in both pages;
+  on the iPhone, `InviteArrival`, the sender's own envelope run backwards. Motion off:
+  the sentence, and no envelope.
+- **A code past the App Store.** The store hands nothing to the app, so a card that leads
+  there carries six letters, and "I Have an Invite" takes them, or any FAM invite link
+  pasted whole. While the waitlist runs there is no code: they claim on the page.
+- **The store's artwork** is `tools/invite_store_art.py`, drawn from the invite page
+  itself. The address the page leaves for is `APP_STORE_INVITE_URL`.
+
+**Found on the way.** Your FAM is far down the waitlist's page, so an envelope that
+opened as the page loaded was never seen: it now waits to be scrolled to, and the news is
+also said at the top. The app's invite sheet did not know a `/i/` link. And the film of
+the friend's phone showed Safari blank for seconds and then the finished card: the page's
+storyboard began when the page had arrived, not when anybody could see it. It is now held
+at its first moment until a frame has been on the screen (`held`), the button's clock too.
+The same film's claim answered "Load failed": an iPhone fails a post sent on a connection
+the server has just closed. It is sent once more, then said in plain words (`claim`).
+
+**Checked:** `tests/test_invite_payoff_1018.py`; `tools/smoke_invite.py`, both servers in
+a real browser; `ios/FAM/Demo/film_loop.py`, the whole loop filmed on two simulators.
+
+**Not verified:** two real phones; the custom product page, which a person makes in App
+Store Connect. **Not built:** the push. No iPhone build can receive one yet, and the
+owner chose the app first (12.30).
+
+## 1019. The sealed invitation, phase 5: the test list run, and the three measures (2026-12-31)
+
+The owner: "then start with phase 5". The plan's sections 2 and 9; what each line of the
+test list came to is its section 12.12.
+
+**The measures could not be read.** Every event was recorded (§1008), but `/admin/waitlist`
+showed totals: nothing told the page before the envelope from the page with it, and nothing
+counted invites a sender or a second invite. `InviteVisits.measures` does, drawn at the top
+of the funnel as **Invitations**:
+
+- **Opened, moved on, joined**, for the page before the card, the card standing still
+  (phase 1), and the envelope opening, a member's own link and an invite by name apart. The
+  first two are dated from what the visits recorded; the third from `opening_since`, written
+  once when a deployment first runs this. **Deploy it together with phases 2 to 4**: on its
+  own later, the visits between count as the still card.
+- **A visit joins when its claim made an account.** Signing in to an old one is not a join.
+  Somebody who joined in the app by an invite's code is counted on that invite's last visit.
+- **Invites by name sent a sender**, each of the last four weeks, by what the phone said.
+- **Senders who sent another within a week of their first friend joining**, over those whose
+  week is up; the rest are said to be waiting.
+- **How each phone's browser moved on**, by itself or by a tap: the plan's risk about
+  browsers inside other apps.
+
+The demo accounts' invites are left out. The owner's own tries are not, since nothing tells
+them from real ones.
+
+**What it cannot see**, and says: a member's own link being shared, and somebody who opened
+one and then joined in the app. A visit is an opening, not a person.
+
+**The test list.** Four of its lines had never been run in a browser: slow 3G, a screen
+reader, short, accented and other-alphabet names, and Instagram's own browser. All passed
+as they were, and are now in `tools/smoke_invite.py`. On slow 3G the first painted frame is
+the background and the envelope follows some 70 ms later, which the plan's line does not
+allow by its letter; the finished card never flashes before it. The page is also run in
+Safari's engine on GitHub (`safari-engine` in `ios-recording.yml`), since every browser run
+here is Chromium. Its first run passed all but the names, which ran past their line: web
+fonts are blocked there and Ubuntu's own sans-serif is a fifth wider than an iPhone's
+Helvetica. In Helvetica's widths the widest of 130 common names ("Jacqueline") is 218 units
+of a 223 line. The run is given those widths; nothing on the page was changed.
+
+**Not verified:** everything the plan wants a real phone for. **Not possible yet:** the
+comparison itself, which needs two weeks of use after the envelope is live.
+
+## 1020. Mistral refuses some lines, and the episode goes on without them (2026-12-31)
+
+The 403 of §1014 came back on the live service, after two more tries, as soon as RunPod was
+switched off (§1015). /admin's row now said why: "Request blocked by guardrail policy".
+Mistral runs a filter on the text it is asked to read. Its documentation describes one for
+chat, with thresholds an account can set, and says nothing of one for speech.
+
+**Measured** on 43 short lines (three cents). 25 passed: war, murder, suicide rates,
+Hitler, swearing, every voice. Of 18 more chosen to be harder, 8 were refused: slave
+owners whipping children, the Klan burning a cross, the Rwandan genocide and a pamphlet of
+lies about Jews (hate), a brothel (sexual), a girl who cut herself (self-harm), and two
+lines about a chatbot being tricked (jailbreaking). It is about the words of one line, so
+the same line is refused every time.
+
+The owner was offered RunPod back as the voice behind Mistral, or the lines left out:
+"leave out the refused lines for now".
+
+**What happens.** A refused passage is asked for again a sentence at a time, as written,
+and only a sentence refused on its own is not heard. The line stays in the kept script and
+passes in the captions, so a voice that will read it finds it there. It is not counted as
+Mistral failing, so voicing ahead goes on. /admin/voices counts lines left out, and
+Pipeline errors names each with what the filter took it for; not for a private search or a
+file, where only the kind is noted. A refusal is not retried, as other failures are.
+Nothing is reworded to get past it.
+
+**What it costs.** A story about slavery can lose the line that matters most, and an
+opening line can be the one that goes. An episode refused whole says it has no speech.
+
+**Verified** on the real service, with a refused line in a four-line script: the other
+three were read, the audio kept, and the same script voiced ahead.
+**Not verified:** how often this happens to listeners. On the day, 3 of about 50 episodes
+voiced ahead had been stopped by it.
+
+Tests: `tests/test_mistral_listeners_1010.py`.
+
+## 1021. No Create playlist on dailyFAM (2026-12-31)
+
+The owner, with the tile circled: "Remove 'create playlist' from the daily fam page". It
+was the dashed tile after one to three playlists (§998). It is off both clients, and the
+playlists are drawn alone; an odd one leaves its other half of the row empty. The iPhone
+drew a second row for the tile when there were two playlists; that row is gone too.
+
+**Kept:** "Create your first playlist", which only somebody with no playlist (or a guest)
+sees. Without it "Your playlists" would be a heading over nothing. Making another is
+in myFAM, one tap away behind See all playlists.
+
+**Not verified:** the iPhone change was read, not built; it reaches phones with the next build.
+
+Tests: `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.
+
+## 1022. The Lakers did not trade Anthony Davis: a remembered name no longer makes a story a team's (2026-12-31)
+
+A tile of 12.29 read "Anthony Davis traded to Warriors", and under it "Why the Lakers
+traded Anthony Davis to Warriors", with the Lakers' logo and picture. Washington traded
+him. The owner's plan is "FAM: factual grounding plan"; the trace is
+`docs/grounding-phase0-report.md`; the owner then: "Build team matching fix".
+
+**The cause.** The watcher (§706) asks a small model once for the people each followed
+subject turns on, and kept the answer for ever. Davis was on the Lakers' list. His name
+in a headline was enough to make the trade Lakers news, the judge was then told the
+subject was the Lakers, and it supplied the seller nobody had named. The category, logo
+and picture followed the subject. The mechanism is reproduced; production's own row for
+that tile has not been read.
+
+**What changed** (`watch.py`, `episode_logos.py`, `balldontlie.py`, `stories.py`):
+
+1. A listed person finds a story and proves nothing. Something current has to tie it to
+   the subject (`_prove`): headlines from two outlets naming the subject; else BALLDONTLIE
+   having the player on that team; else a headline or an article's own description naming
+   it. A player listed on another team that the coverage names is not theirs, whatever one
+   "former Lakers star" headline says. The descriptions GNews and the web search already sent were thrown away;
+   they are kept, and the judge reads them.
+2. A tile names only the teams its headlines name (`episode_logos.unsupported_teams`, in
+   code). A direction that names another is dropped, a question that does is asked in the
+   leading headline's words, a title that does makes no tile. The Trending composer's
+   tiles are held to the same.
+3. So the logos and picture are right without a change of their own: a story that is not
+   theirs makes no tile, and one that is wears the teams it names.
+4. An event keeps the headlines it was judged on and what tied it. The list is made again
+   every 30 days. The model is told the date and that its memory is out of date, and a
+   subject there only as the past ("former") is a no.
+
+No new model call, except the list again once a month a subject. BALLDONTLIE is asked at
+most 20 names a pass, each once a day, on the flat plan.
+
+**Found on the way.** "Warriors" is on the list of everyday words a team is never searched
+by, so "Shams: Warriors acquire Anthony Davis" did not count as naming the Warriors. The
+tie reads teams the way the logos do, which knows it with a capital.
+
+**Found on review.** The first version let any other team on the player list settle it.
+BALLDONTLIE's list runs from 1946 and marks nobody as retired, so a coach who once played
+would have been somebody else's, and their firing lost. The other team now has to be in the
+coverage. And "Houston" in a tile was refused when the headlines said "Rockets".
+
+**What it costs.** A true story whose coverage never names the team, about somebody the
+player list does not hold (a coach, an executive), is not told. Every one is counted
+(`untied` in the pass's report), so the size of that is there to read.
+
+**Not verified:** no live model and no live BALLDONTLIE answered here; the judge is a
+stand-in that says yes to everything, which is the worst case for the code. What a real
+judge does with `former` is unmeasured. For a followed
+person whose headlines name no team at all, there is no league to check a tile against, and
+nothing is. Only teams are checked: an invented company,
+person or role in a tile is still possible, and so is a wrong team inside a script. Those
+are the plan's fact sheet.
+
+The preview was not republished: nothing drawn changed, and the live page holds lines
+neither `Main` nor this branch builds, which publishing from here would have undone.
+
+Tests: `tests/test_team_matching_1022.py`, on the outlets' own headlines
+(`tests/fixtures/davis_trade_2026_12_29.json`). Each part was taken out in turn and a test
+failed each time.
+
+## 1023. A Cal story wore the Chicago Bears: the audit, nothing changed yet (2026-12-31)
+
+The owner sent a plan for teams that share a name, after "Cal QB Plans Transfer Portal
+Entry" was published over a picture of the Chicago Bears. Its Phase 0 is an audit, then a
+stop for review: `docs/team-identity-audit.md`.
+
+**The cause.** The reviewed tree (§827) loaded `bears -> chicago bears` from its
+`aliases.csv`, with 66 more nicknames that `category_seed.shared_nicknames` says must never
+stand for one team. §895 took such names off the seed's `ALIASES` and refuses them as grown
+nodes, but exempts the owner's, and an owner's alias was never checked. "California Golden
+Bears" therefore matches `chicago bears`, whose picture wins whenever the episode is filed
+broadly (`college sports`), elsewhere in sport (`sports business`) or nowhere.
+
+**Also found.** `category_collisions` has no college reading for any of its 20 names;
+`balldontlie_scores.teams_named` finds the Chicago Bears in "Golden Bears" once a question
+says "NFL"; a rightly filed Cal story still carries the tags `chicago bears` and `nfl`.
+
+**Measured** on the owner's tree rebuilt here (732 nodes, as production reports): 85 of 265
+football schools and 119 of 365 basketball schools reach a pro team's picture when filed
+under nothing, none when filed exactly right. Without the shared aliases: 10 and 15.
+
+**Added:** `tools/team_identity_report.py`, which counts the real episodes. Read-only, free.
+
+**Not verified:** how the incident itself was filed, and the report's numbers on
+production: its database is not reachable from here.
+
+Tests: `tests/test_team_identity_report.py`.
+
+## 1024. A shared nickname is nobody's other name, and a school is read first (2026-12-31)
+
+The owner, on §1023's proposal: "Yes, build Phase 0.5".
+
+**1. The nicknames.** 66 of the owner's aliases made a shared nickname stand for one team.
+They stay on disk and are not read (`categories._one_teams_nickname`); `categories_report.py
+--alone` lists them, and setting one in /admin is refused with the reason. "magic" for hobbies
+and games is not a team's and stays. The reviewed node `athletics` had the same fault without
+being an alias ("Alabama Athletics names a director" was the A's), so it now needs a cue
+(`category_context.json`).
+
+**2. The school first.** `college_conferences.school_spans` finds a school's side in a text:
+with its nickname, with the last word of it ("Cal Bears"), or a two-word nickname alone when
+it ends in a pro team's ("Red Raiders"). Nothing inside one is matched on its own, unless it
+is also said elsewhere. The side reads as its own node, else `college sports`. A bare school
+name is never one: Miami and California are places first.
+
+**3. The clash table.** Eight names a college plays under have a college reading, and a school
+named in full decides. "Quarterback" and four more words of the game count for both sides, so
+"Bears quarterback" is a tie; "Bears quarterback out for Chicago" is the NFL.
+
+**4. The scoreboard.** `teams_named` looks for a nickname only outside a school's name, and a
+nickname two schools of a league share names neither: "college football Tigers" used to return
+two of them, and `pick_teams` could make a game of the two. Schools only, because the
+provider's NBA list holds teams long gone (the Waterloo Hawks).
+
+**A fourth copy, not in the audit.** `category_vocabulary` derived "tigers" -> Detroit in any
+sports question. It is a tie with college sports now. The first version dropped the nickname
+instead, and a test caught what that lost: "Eagles (NFL)" in a daily mix is Philadelphia. The
+second lost the Lakers to Mercyhurst; a tie needs the nickname on the shared list too.
+
+**The review before the pull request found one more.** "Montana grizzlies lose endangered
+species protection" and "Golden eagles return to Ireland" became college sports. A text about
+animals or a storm now names no school (`_NATURE`), and a two-word nickname with no school
+decides only beside a word about sport. It also found the scoreboard's other door: a brief that
+named the entity "Cardinals" for "Louisville Cardinals NFL draft" was given Arizona's facts.
+A nickname that is only the end of a school's name is no longer a professional team there, nor
+in the watcher's new check (§1022), which tied "Louisville Cardinals hire new coach" to Arizona.
+
+| Read as a pro team, unfiled | Before | After |
+|---|---|---|
+| Football schools, of 265 | 85 | 0 |
+| Basketball schools, of 365 | 119 | 0 |
+
+Made-up headlines on the owner's tree rebuilt here. Tagged as a pro team's story: the same
+numbers. Every pro team in that tree is still found by its full name. Matching a text costs
+about 4 microseconds more (7 to 10).
+
+**What it costs.** "Lions game tonight" with nothing else to go on files under sports, not
+Detroit. Pictures are chosen when drawn, so episodes already published change with the deploy;
+a category already stored with an episode does not.
+
+**Not verified:** the deployed service, and how many real episodes were wrong. A script
+already written from the wrong team's facts would not be corrected by this.
+
+Tests: `tests/test_team_names_1024.py`.
+
+## 1025. Every team once, by id: the registry (2026-12-31)
+
+Phase 1 of the team identity plan (§1023). Nothing a listener sees or hears changes: this is
+the list the later phases read. `team_registry.py` holds 1,288 teams under 1,923 names, each
+with a `team_id` ("ncaaf-california", "nfl-chicago-bears") that says its league.
+
+**A merge, not an eleventh list.** §1023 counted ten places that hold teams. The registry is
+read from the tables those are built on (`category_seed`, `college_conferences`,
+`followable_teams`), and `episode_logos.our_teams`, the nearest thing to it before, is now a
+reading of the registry: its 1,258 rows and every name on them came out identical.
+
+**The shared names are found by the code.** 141 names mean more than one club: "Bears" is ten,
+"Bulldogs" fifteen. `docs/team-names-shared.md` is generated and a test compares it with the
+code. All 21 of the plan's appendix are on it. A school's three sides are three teams and one
+club, so "Gonzaga" is not listed as confusing.
+
+**An id is for good.** `team_ids.json` holds every id given; a test fails if one goes, and
+`tools/team_registry_report.py --write` refuses to drop one.
+
+**Where it differs from the plan, and why:**
+
+| The plan | Built | Why |
+|---|---|---|
+| Seed from BALLDONTLIE | Seeded from the tables, the feed's ids joined on the server | It answers with no key, and the same everywhere; a feed team with no match is logged, never guessed |
+| Team colours | Left out | They were for an image prompt, and FAM paints no picture per episode (§1023); no source of ours holds them |
+| `institution` | The school's name as `college_conferences` keys it | No table holds "University of California, Berkeley" and nothing reads it |
+| "Cal" said aloud first | The short name only where it is no other club's and no place's | "Michigan" and "Miami" say the nickname the first time |
+
+**Not verified:** the join against the real feed. There is no BALLDONTLIE key here and its host
+is not allowed, so only made-up rows in the feed's shape were matched. Before Phase 2 reads a
+feed id, run `python tools/team_registry_report.py --feed` where the key is; it prints what
+each league matched and missed.
+
+Tests: `tests/test_team_registry_1025.py`.

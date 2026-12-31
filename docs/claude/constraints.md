@@ -385,6 +385,14 @@
   been waiting; a wait you were warned about is a different experience from the
   same wait unexplained.
 <!-- rule:slurs-only -->
+> **Current (PROBLEMS.md §1020):** the owner, 31 December 2026: "leave out the
+> refused lines for now". Mistral's own filter will not read some factual lines
+> (slavery, genocide, self-harm). With no voice behind it, that one line is not
+> heard and the episode goes on; FAM removes nothing itself, the kept script and
+> the captions still hold the line, and /admin counts each one. "For now": the
+> owner has asked Mistral to change the filter for this account. Never reword a
+> line to get it past the filter.
+>
 > **Current:** since §224 (the owner's decision for App Store 1.2) the same
 > rule covers everything one listener writes for another to read - display
 > names, group and mix names, messages, comments, captions - and a handle
@@ -1358,6 +1366,8 @@
   *columns* stay, read by nothing, on the same reasoning as the language field
   - they are what a scheduled digest would read on the day there is one.
 <!-- rule:trending-category-pin -->
+> **Current (PROBLEMS.md §1022):** a composed tile is also held to **the teams its signal names** (`stories._teams_added`, `episode_logos.unsupported_teams`): an angle naming another is replaced by the signal's own line, a title or a question that does is templated. Sport only, in code, and it leans towards silence: a team counts as named by any of its names, its nickname with a capital, what the press shortens it to, or its place when one team in the league has it.
+
 - **A composed story names its category and its anchors.** *(PROBLEMS.md
   §188, `stories.resolve_category`, `stories.pin_query`,
   `trending_bank.anchors_of`.)* The composer chooses the most specific
@@ -2384,6 +2394,16 @@ friend's first name and sends `/i/<token>`.
   you"; one too long for the card at its smallest is the nameless card.
 - **Never an error page.** An unknown token, a deleted sender, or an invite
   somebody else has joined by is the nameless card.
+- **The envelope opens by itself, once** (§1016): 3.3 seconds from the first
+  frame to moving on, which is the plan's ceiling; to shorten it, shorten the
+  button's fill first, and never add a step. One storyboard of times at the
+  top of `static/invite.html`, which the script reads. It ends exactly on the
+  finished card, so taking the `opens` class away at any moment is that card:
+  coming back, leaving part way, a computer and scripts off all show it.
+  With motion switched off the card fades in and the button fills as before.
+- **Only position, scale, rotation and opacity move, with no library, and the
+  page waits for no font**: the address is a small picture of the preview's
+  own handwriting, carried in the page.
 - **The page moves on once per tab.** The button fills for 1.2 s, then goes to
   the App Store (an iPhone, once FAM is open) or gives way to the claim step
   on the same page (while the waitlist runs). Back, a reload, or leaving
@@ -2391,6 +2411,28 @@ friend's first name and sends `/i/<token>`.
   never sent on. With scripts off the button is a real link.
 - **The share sheet carries the link alone**: words beside it split the
   picture off it in Messages.
+- **On the iPhone the envelope seals before the share sheet** (§1017): 1.1
+  seconds, the plan's figure and the owner's exception to `motion`. The link
+  is asked for the moment the name is confirmed, and the sealed envelope
+  leaves only once it is in, so a slow server is seen waiting rather than
+  hidden. A refusal goes back to the question with the name still typed.
+- **The sender hears who came, once** (§1018): "TJ opened your invitation and
+  joined the list." (or "FAM"), never "accepted your friend request", and the
+  small envelope opens beside them in Your FAM when it is scrolled to. The
+  server sends it until the page says `seen`. A friend with no name yet shows
+  the one the sender typed, to that sender alone. In the app only until the
+  iPhone app can receive a push (the owner 12.30).
+- **A card that leads to the App Store carries a code**, six letters, typed at
+  "I Have an Invite": the store hands nothing to the app. Any invite link
+  pasted there works too. No code while the waitlist runs, where they claim on
+  the page.
+- **The envelope opens in front of somebody** (§1018): the page holds it at its
+  first moment until the browser has shown a frame. A Safari still starting up
+  showed a blank page while it played.
+- **Its three measures are read before and after the envelope opened**
+  (§1019, `InviteVisits.measures`, `/admin/waitlist`): a visit joins only when
+  its claim made an account, a percentage always shows its count, and what FAM
+  cannot see is said on the page.
 - **Nothing untrue on the picture**: no badges, countdowns or "expires".
 - **The seal carries the wordmark as it is** (copper, never recoloured) on
   dark wine wax, 72 units of a 280 envelope: the wax changes, not the logo.

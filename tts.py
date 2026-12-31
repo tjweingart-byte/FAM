@@ -1000,6 +1000,8 @@ def own_engines() -> tuple:
     """FAM's own voice, wherever its card is: what `VOICE_BACKEND` names."""
     if settings.voice_backend == "remote":
         return (_remote_engine(),)
+    if settings.voice_backend == "none":
+        return ()
     return PRODUCTION_ENGINES
 
 

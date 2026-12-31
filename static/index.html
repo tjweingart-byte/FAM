@@ -1072,6 +1072,31 @@
   .ff-invite{ margin-top:22px; }
   .ff-again{ display:block; margin:6px auto 0; }
   .fr-from{ font-size:11px; color:var(--text-muted); margin-top:3px; }
+  /* A friend who came by an invitation made for them (§1018): beside their
+     name in Your FAM the small envelope opens, once, and falls away from
+     their face. The object is the invite page's, in its units (280 by 190,
+     with room above for the card). `tests/test_invite_payoff_1018.py` keeps
+     this the same in static/index.html and static/waitlist.html. */
+  .env-mini{ position:absolute; pointer-events:none; animation:em-go 300ms ease-in both;
+    animation-delay:calc(1700ms + var(--i, 0) * 250ms); }
+  .env-mini g, .env-mini path{ transform-box:view-box; transform-origin:140px 150px; }
+  .env-mini .em-seal{ transform-origin:140px 264px; animation:em-seal 250ms ease-in both;
+    animation-delay:calc(400ms + var(--i, 0) * 250ms); }
+  .env-mini .em-flap{ animation:em-fold 150ms ease-in both; animation-delay:calc(600ms + var(--i, 0) * 250ms); }
+  .env-mini .em-lining{ animation:em-unfold 150ms ease-out both; animation-delay:calc(750ms + var(--i, 0) * 250ms); }
+  .env-mini .em-card{ animation:em-rise 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay:calc(900ms + var(--i, 0) * 250ms); }
+  .em-face{ animation:em-face 250ms ease-out both; animation-delay:calc(1750ms + var(--i, 0) * 250ms); }
+  .em-shut .em-face, .em-shut .env-mini, .em-shut .env-mini *{ animation-play-state:paused; }
+  @keyframes em-seal{ from{ transform:none; opacity:1; } to{ transform:scale(1.75); opacity:0; } }
+  @keyframes em-fold{ from{ transform:none; } to{ transform:scaleY(0); } }
+  @keyframes em-unfold{ from{ transform:scaleY(0); } to{ transform:none; } }
+  @keyframes em-rise{ from{ transform:none; } to{ transform:translateY(-142px); } }
+  @keyframes em-go{ from{ transform:none; opacity:1; } to{ transform:translateY(10px); opacity:0; } }
+  @keyframes em-face{ from{ opacity:0; } to{ opacity:1; } }
+  @media (prefers-reduced-motion: reduce){ .env-mini{ display:none; } .em-face{ animation:none; } }
+  .fr-row .env-mini{ left:0; bottom:9px; width:44px; height:auto; }
+  .fr-row:has(.env-mini){ position:relative; }
   /* A friend request waiting on you (§747): Confirm and Delete. */
   .fr-answer{ display:flex; gap:6px; flex:none; }
   .fr-answer .pf-btn{ min-height:34px; padding:0 12px; }
@@ -18792,6 +18817,7 @@
   // See all playlists. The server picks and orders them (`top`, 1 to 4: most
   // played in 30 days, then the newest made), so the phone and the web show
   // the same four. A tile opens the playlist's page; it never starts it.
+  // Fewer than four are drawn alone: no Create playlist beside them (§1021).
   // "wait" until the first answer, "ready", "failed", or "guest".
   var homeMixesState = "wait";
   var homeMixesReq = 0;
@@ -18817,9 +18843,7 @@
     if(!el) return;
     var list = AUTH.authenticated ? homeMixTiles() : [], body;
     if(list.length){
-      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("")
-        + (list.length < 4 ? '<button type="button" class="hm-tile make" onclick="makeHomeMix()">'
-            + yfIcon("plus", 18) + 'Create playlist</button>' : '') + '</div>';
+      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("") + '</div>';
     } else if(AUTH.authenticated && homeMixesState === "wait"){
       body = '<div class="hm-grid" aria-hidden="true">'
         + '<div class="hm-tile wait"></div><div class="hm-tile wait"></div>'
@@ -29203,8 +29227,9 @@
     followerJoined = false;
     document.getElementById("nfBack").textContent = "Confirm";
     // A follow is a friend request (§747); one followed back is an answer.
-    document.getElementById("nfName").innerHTML =
-      "<b>" + escapeHtml(person.name || ("@" + (person.handle || "someone")))
+    // By an invitation made for them it is neither: they came (§1018).
+    document.getElementById("nfName").innerHTML = person.invitation ? escapeHtml(person.invitation.line)
+      : "<b>" + escapeHtml(person.name || ("@" + (person.handle || "someone")))
       + (person.follows_back ? "</b> accepted your friend request" : "</b> sent you a friend request");
     document.getElementById("nfHandle").textContent =
       person.handle ? "@" + person.handle : "";
@@ -29301,15 +29326,56 @@
     }).catch(function(e){ Motion.follow(who.user_id, false); toast(e.message); });
   }
 
+  // The small envelope (§1018), the same in static/index.html and
+  // static/waitlist.html.
+  function envelopeMini(){
+    var g = function(x, w, box, paths){
+      return '<svg x="' + x + '" y="256.3" width="' + w + '" height="15.4" viewBox="' + box + '" fill="none" stroke="#E0B563"'
+        + ' stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>'; };
+    return '<svg class="env-mini" viewBox="0 0 280 340" aria-hidden="true">'
+      + '<rect y="150" width="280" height="190" rx="8" fill="#D8C6A2"/>'
+      + '<path class="em-lining" d="M4 150H276L140 36z" fill="#E0D0B0"/>'
+      + '<g class="em-card"><rect x="18" y="162" width="244" height="166" rx="9" fill="#FFFDF7"/>'
+      + '<rect x="70" y="190" width="140" height="12" rx="6" fill="#7D2A3A"/>'
+      + '<rect x="50" y="220" width="180" height="26" rx="8" fill="#18151F"/></g>'
+      + '<path d="M0 150L140 256L0 340z" fill="#EEE1C4"/><path d="M280 150L140 256L280 340z" fill="#E9DBBC"/>'
+      + '<path d="M0 340L140 245L280 340z" fill="#F5EBD5"/>'
+      + '<path class="em-flap" d="M0 150H280L140 264z" fill="#F8F0DF" stroke="#D8C6A2" stroke-width="2"/>'
+      + '<g class="em-seal"><circle cx="140" cy="264" r="36" fill="#541424"/><circle cx="136" cy="260" r="30" fill="#7A2536"/>'
+      + g(116.96, 11.75, "4.55 4.55 12.9 16.9", '<path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/>')
+      + g(130.71, 15.39, "3.55 4.55 16.9 16.9", '<path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/>')
+      + g(149.48, 13.57, "4.55 4.55 14.9 16.9", '<path d="M6 20V6l6 9 6-9v14"/>')
+      + '</g></svg>';
+  }
+  // Each envelope waits, sealed, until it is on the screen, and then opens;
+  // `seen` tells the server, so it is only ever opened once.
+  function openEnvelopes(box, seen){
+    var open = function(el, i){
+      if(!el.classList.contains("em-shut")) return;
+      el.style.setProperty("--i", i);
+      el.classList.remove("em-shut");
+      seen(el.getAttribute("data-came"));
+    };
+    var shut = Array.prototype.slice.call(box.querySelectorAll(".em-shut"));
+    if(!window.IntersectionObserver){ shut.forEach(open); return; }
+    var io = new IntersectionObserver(function(all){
+      var turn = 0;
+      all.forEach(function(e){ if(e.isIntersecting){ io.unobserve(e.target); open(e.target, turn++); } });
+    }, { threshold: 0.9 });
+    shut.forEach(function(el){ io.observe(el); });
+  }
   function personRow(person, action, label, note, after){
-    return '<div class="fr-row"' + (person.user_id ? ' data-k="u:' + escapeHtml(person.user_id) + '"' : '')
+    var came = person.invitation, opens = came && !invitesOpened[came.token];
+    if(came && !note) note = came.line;
+    return '<div class="fr-row' + (opens ? ' em-shut" data-came="' + escapeHtml(came.token) : '') + '"' + (person.user_id ? ' data-k="u:' + escapeHtml(person.user_id) + '"' : '')
       + ' onclick="openPersonProfile(\''
       + escapeHtml(person.handle || "") + '\')">'
-      + '<div class="fr-av">' + avatarHTML(person, 40) + '</div>'
+      + '<div class="fr-av' + (opens ? ' em-face' : '') + '">' + avatarHTML(person, 40) + '</div>'
+      + (opens ? envelopeMini() : '')
       // The E beside a name that swears (§224), the same mark as an episode's.
       + '<div class="fr-body"><div class="fr-name' + (person.explicit ? ' is-explicit' : '') + '">'
       + escapeHtml(person.name || "Someone") + '</div>'
-      + '<div class="fr-at">@' + escapeHtml(person.handle || "") + '</div>'
+      + (person.handle ? '<div class="fr-at">@' + escapeHtml(person.handle) + '</div>' : '')
       // Friends from the waitlist show on both sides before they are let in
       // (WAITLIST.md §4); this says why they cannot be messaged yet.
       + (person.waitlisted ? '<div class="fr-wait">Still on the waitlist</div>' : '')
@@ -29328,6 +29394,10 @@
       + (after || '')
       + '</div>';
   }
+
+  // The invitations whose envelope has opened on this page: the sentence
+  // stays for the visit, and nothing opens twice.
+  var invitesOpened = {};
 
   function renderFriends(opts){
     var el = document.getElementById("friendsBody");
@@ -29382,6 +29452,10 @@
       }
     }
     drawFriends(el, html, friendsTab, opts);
+    openEnvelopes(el, function(token){
+      invitesOpened[token] = true;
+      namedInviteStep({ token: token }, "seen");
+    });
   }
   // The Friends list reconciled (friends-regroup: A, §645). When the server
   // answers a follow, every row that is still there keeps its element - so
@@ -38720,7 +38794,7 @@
       });
     }
     function inviteSheet(){
-      openSheet('<h3>Have an invite?</h3><p class="ob-sub">Type the code from your invite link.</p>'
+      openSheet('<h3>Have an invite?</h3><p class="ob-sub">Type the code from your invite, or paste the link.</p>'
         + '<input class="modal-input" id="obInviteCode" autocomplete="off" autocapitalize="off" spellcheck="false"'
         + ' placeholder="Invite code" onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.useInvite();}">'
         + '<p class="auth-error" id="obInviteErr" role="alert" hidden></p>'
@@ -38729,7 +38803,7 @@
     function useInvite(){
       var raw = (($("obInviteCode") || {}).value || "").trim();
       // A whole link pasted in works as well as the code.
-      var m = raw.match(/[?&](?:invite|referralCode)=([A-Za-z0-9_-]+)/);
+      var m = raw.match(/(?:\/i\/|\/invite\/|[?&](?:invite|referralCode)=)([A-Za-z0-9_-]+)/);
       var code = (m ? m[1] : raw).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
       var err = $("obInviteErr");
       if(!code){ err.textContent = "Type the code from your invite."; err.hidden = false; return; }
@@ -39914,7 +39988,7 @@
             who: person,
             // A follow is a friend request (§747): one waiting on you, or
             // yours answered.
-            title: (person.name || "Someone") + (person.follows_back
+            title: person.invitation ? person.invitation.line : (person.name || "Someone") + (person.follows_back
               ? " accepted your friend request" : " sent you a friend request"),
             text: person.handle ? "@" + person.handle : (person.follows_back ? "You're friends now" : "Tap to answer"),
             answered: !!person.follows_back

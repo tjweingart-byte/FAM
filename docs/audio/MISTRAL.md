@@ -20,43 +20,60 @@ settings. /admin/voices says in words when something here is missing.
 **Back again:** `MISTRAL_LISTENERS=0` on both, while RunPod is still set up. What
 was made meanwhile still plays.
 
-**Leaving RunPod:** first its always-on worker to 0 (in RunPod, and
-`REMOTE_VOICE_ACTIVE_WORKERS=0` here), so it costs only when it is used; it then takes
-about a minute to wake. Later copy `reference_3.wav` and `reference_3.rights.json` off
-its volume, take RunPod out of the code and both blueprints, deploy, and only then
-delete the endpoint and the volume. Do not delete `RUNPOD_ENDPOINT_ID` in Render by
-hand first: `fam-worker`'s blueprint takes it from `FAM` and fails without it, and while
-it names a deleted endpoint FAM still counts on a backup it no longer has. From then
-there is no backup: when Mistral fails, an episode stops and says so.
+**Leaving RunPod (§1015), in this order:**
+
+1. Deploy a build that knows `VOICE_BACKEND=none`. An older one will not start on it.
+2. Set `VOICE_BACKEND=none` on `FAM` and on `fam-worker`. Nothing asks RunPod from then.
+3. Save `reference_3.wav` and `reference_3.rights.json` from its volume. Without them
+   Chatterbox can never sound as it did.
+4. Delete the endpoint, then the volume, and turn off RunPod's auto-pay.
+5. Then `RUNPOD_API_KEY` and `RUNPOD_ENDPOINT_ID` can go from `FAM`: `fam-worker`'s
+   blueprint no longer names them.
+
+From step 2 there is no backup: when Mistral fails, an episode stops and says so.
+
+## What Mistral will not read (§1020)
+
+Mistral checks all the text it is sent and answers 403, "Request blocked by guardrail
+policy", for what its filter takes to be hate, sexual content, self-harm or
+"jailbreaking". It does this to factual news and history too, and there is no setting
+for speech in its documentation. FAM asks again for each sentence of that passage alone
+and leaves out only what is refused. The line stays in the script and the captions.
+/admin/voices counts them, and Pipeline errors says which line and what for.
+
+With `VOICE_BACKEND=remote` FAM's own voice reads the rest of such an episode instead.
+The owner wrote to support@mistral.ai on 31 December 2026 to ask for the filter to be
+changed for this account.
 
 ## The limits
 
 | Setting | Unset | |
 |---|---|---|
-| `MISTRAL_LISTENER_DOLLARS` | 25 | A day's reading, counted by each service for itself. Past it, FAM's own voice reads. |
-| `MISTRAL_AHEAD_DOLLARS` | 1 | A day's episodes voiced before anyone asks, heard or not: about 35. 0 voices none. |
-| `MISTRAL_PRIVATE` | 0 | 1 also sends private searches and attached files. |
+| `MISTRAL_LISTENER_DOLLARS` | 25 | A day's reading, `FAM`'s and `fam-worker`'s together. Past it, FAM's own voice reads. |
+| `MISTRAL_AHEAD_DOLLARS` | 2 | Of that, a day's episodes voiced before anyone asks, heard or not: about 80. 0 voices none. |
+| `MISTRAL_PRIVATE` | 1 | 0 keeps private searches and attached files from Mistral. |
 | `MISTRAL_CONCURRENCY` | 8 | Pieces asked for at once. |
 
 ## Private searches and attached files
 
 Mistral's 3.1 voice is a public preview: what it is sent may be kept and learnt
-from, and there is no way to opt out. So these two keep FAM's own voice. Once
-RunPod is gone they are refused, in words, until the owner chooses: send them too
-(`MISTRAL_PRIVATE=1`, which changes the wording below and asks everybody again), or
-Mistral agrees in writing not to keep them.
+from, and there is no way to opt out. The owner decided on 31 December 2026 that
+these go to it too (§1014), and the wording below says so. With `MISTRAL_PRIVATE=0`
+they keep FAM's own voice, are refused in words once RunPod is gone, and the wording
+says "but is never sent a private search or a file". Either change asks everybody again,
+and nobody's search is sent until they have said yes to the new wording.
 
-## The wording, for the owner to approve
+## The wording
 
 It is in `consent.py` (`MISTRAL_SENTENCE`) and `app.py` (`MISTRAL_PRIVACY`), and nobody
 sees it before `MISTRAL_NOTICE=1`.
 
 - **Before a first search, added to what FAM asks now:** "Mistral reads the finished
-  episode aloud, and may keep its words and use them to improve its services, but
-  is never sent a private search or a file."
+  episode aloud, and may keep its words and use them to improve its services, private
+  searches and attached files included."
 - **Privacy policy, in the short version:** "The finished episode is read aloud by
-  Mistral, which may keep its words and use them to improve its services, but is
-  never sent a private search or a file."
+  Mistral, which may keep its words and use them to improve its services, private
+  searches and attached files included."
 - **Privacy policy, in the table of companies:** "Mistral: The words of an episode, to
-  turn into speech. It may keep them and use them to improve its services, but is
-  never sent a private search or a file. Never your name or account."
+  turn into speech. It may keep them and use them to improve its services, private
+  searches and attached files included. Never your name or account."
