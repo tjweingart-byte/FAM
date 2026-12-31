@@ -2508,7 +2508,7 @@ def build_outline_note(brief: "Brief") -> str:
 # --------------------------------------------------------------------------
 # What the writer is told
 # --------------------------------------------------------------------------
-def build_structure_note(brief: Brief) -> str:
+def build_structure_note(brief: Brief, kind: str = "search") -> str:
     """The story shape, phrased so it cannot become a template to fill.
 
     The wording is the whole of it. PROBLEMS.md records that the previous
@@ -2519,13 +2519,15 @@ def build_structure_note(brief: Brief) -> str:
     shape = structure_for(brief.structure, brief)
     if not shape:
         return ""
+    import frame_rules
+
     note = (
         f"\nA {brief.structure.replace('_', ' ')} story usually goes: {shape}.\n"
         "That is the shape it takes when the material supports it, not a set of "
         "boxes. Drop any part you have nothing real for and spend the time on "
         "the parts you do - a beat filled with something invented to occupy it "
         "is the worst thing in the episode.\n"
-    )
+    ) + frame_rules.shape_note(brief.structure, kind)
     # The one beat that cannot simply be dropped, because dropping it leaves
     # the shape with nothing in it - which is why "drop what you have nothing
     # for" was not enough on its own, and why the alternative has to be named
@@ -2573,7 +2575,7 @@ READING_NOTE = (
     "leave out evidence about the others.")
 
 
-def build_brief_block(brief: Brief, minutes: int) -> str:
+def build_brief_block(brief: Brief, minutes: int, kind: str = "search") -> str:
     """Everything EI worked out, as the writer needs to read it.
 
     Empty when EI degraded: a fallback brief knows nothing the writer does not
@@ -2645,7 +2647,7 @@ def build_brief_block(brief: Brief, minutes: int) -> str:
                      "own recollection every time: "
                      + "; ".join(brief.cautions) + ".")
 
-    return ("\n".join(lines) + "\n" + build_structure_note(brief)
+    return ("\n".join(lines) + "\n" + build_structure_note(brief, kind)
             + build_outline_note(brief))
 
 

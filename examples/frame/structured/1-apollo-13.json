@@ -1,0 +1,19 @@
+{
+ "query": "how did apollo 13 get home",
+ "script": {
+  "angle": "A lander built for two on the Moon had to carry three men home.",
+  "lede": "Apollo 13's crew got home from space by living in a lander built for two. There were three of them.",
+  "nut_graf": "In April 1970, 55 hours into a flight to the Moon, an oxygen tank blew apart. It fed the command module, the only part with a heat shield. That had to last. So they shut it down and climbed into the lunar module, but it was built to keep two people alive for two days.",
+  "body_points": [
+   "the carbon dioxide filters",
+   "the fix built in Houston",
+   "the swing around the Moon"
+  ],
+  "body": [
+   "The lander now had to keep three alive for four. The air filled with carbon dioxide, and the filters were nearly spent. There were spares. But they were square, and the lander's slots were round.",
+   "Engineers in Houston built a fix from plastic bags, cardboard, spacesuit hoses and duct tape, and read the steps up over the radio. The carbon dioxide started to fall.",
+   "They didn't turn around. They swung behind the Moon and let its gravity throw them back toward Earth. To save power they rode most of the way in the dark, near freezing."
+  ],
+  "close": "On April 17 they let the lander go and came down in the Pacific in the part they had saved. All three of them were home."
+ }
+}
