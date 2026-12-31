@@ -111,56 +111,92 @@ _SCORE = re.compile(
 #: A range of things, not a score (§1042): "12 to 15 full-time racing
 #: stewards", "20 to 30 employees", "three to five laps". Known by its shape -
 #: rising, joined by "to", then the plural it counts - because a list of nouns
-#: always missed the next one. A score is followed by a stop, a preposition or
-#: a verb, never by what it counts.
+#: always missed the next one. A wrong score is the one thing never said, so
+#: everything below only ever refuses the reading.
 _RANGE_WORD = r"[a-z][a-z'’]*(?:-[a-z]+)*"
 _RANGE_OF = re.compile(
-    rf"^(?:-(?P<unit>[a-z]+)\b|\s+(?:of (?:the|its|his|her|their|our|those|these) )?"
+    rf"^\s+(?:of (?:the|its|his|her|their|our|those|these) )?"
     rf"(?P<first>(?:{_RANGE_WORD}\s+){{0,3}}?)(?P<noun>people|men|women|children|"
-    r"[a-z][a-z'’-]*[^\Wsiu]s)\b)")
+    r"[a-z][a-z'’-]*[^\Wsiu]s)\b")
 #: Words that end the phrase: after a real score, the sentence goes on with one.
 _NOT_COUNTED = frozenset(
     "a an the and or but nor so yet as at by for from in into of off on onto out over "
-    "per than through to under until up upon with without about above across after "
-    "against along among around before behind below beneath beside besides between "
-    "beyond despite down during inside near outside past since toward towards versus "
-    "while when where which who whose that this these those there here then now if "
-    "because though although unless once again also too just even still only already "
-    "always perhaps sometimes afterwards thanks plus today tonight yesterday tomorrow "
-    "early late last next is was are were be been has have had does do did it its he "
-    "she his her they their we our you your i my winners losers victors hosts visitors "
-    "favorites favourites underdogs means shows makes leaves puts gives keeps sends "
-    "moves drops says comes goes gets takes lifts sees ends wins loses leads trails "
-    "entering heading going following".split())
-#: Said before a pair, in its own clause, it makes the pair a score.
+    "per than through to under until till up upon with within without about above across "
+    "after against along alongside amid amidst among amongst around atop before behind "
+    "below beneath beside besides between beyond by despite down during except following "
+    "given inside like minus near notwithstanding opposite outside past plus round since "
+    "throughout toward towards underneath unlike versus via vs while whilst "
+    "when where which who whose that this these those there here then now if because "
+    "though although unless whereas once twice again also too just even still only "
+    "already always perhaps sometimes afterwards afterward thanks today tonight yesterday "
+    "tomorrow early late last next is was are were be been has have had does do did it its "
+    "he she his her they their we our you your i my no not all both each every some any "
+    "another other others courtesy "
+    # What a side is, and what is said of a score.
+    "winners losers victors hosts visitors favorites favourites underdogs champions "
+    "leaders starters means shows makes leaves puts gives keeps sends moves drops says "
+    "comes goes gets takes lifts sees ends wins loses leads trails hurts tells stands "
+    "sits remains separates reads feels looks seems flatters matters settles seals "
+    "entering heading going".split()) | frozenset(_UNITS) | frozenset(_TENS)
+#: What a game is scored or settled in: "2 to 3 goals" may be the score.
+_SCORED_IN = frozenset(
+    "goals points runs tries touchdowns kicks penalties baskets buckets frames sets legs "
+    "games holes strokes shots rounds ends matches innings overtimes tiebreaks tiebreakers "
+    "sixes wickets falls maps tests heats bouts victories defeats wins losses draws ties "
+    "overs hits aces breaks rubbers innings chukkas tricks majors spares strikes".split())
+#: Said anywhere in the sentence, it is about a contest and the pair a score.
 _SCORE_SAID = re.compile(
-    r"\b(?:won|wins?|winning|beat\w*|defeat\w*|topp\w+|edg\w+|outlast\w*|rout\w*|blank\w*|"
-    r"down\w*|stunn\w+|lost|los\w+|fell|falls?|lead\w*|led|trail\w*|tied|tie|level|drew|"
-    r"draws?|drawn|up|ahead|behind|scor\w+|outscor\w+|final|finish\w*|ended|record|result|"
-    r"went|goes|stands?|stood|sits?|sat|made it|makes it|"
-    r"victory|upset|decision|game|match|half|quarter|period|inning)\b"
-    # "It's 3 to 4", "at 3 to 4"; not "it is roughly three to five laps".
-    r"|\b(?:is|are|was|were|be|been|at)\s*$|['’](?:s|re)\s*$", re.I)
-_CLAUSE_START = re.compile(r"[,;:—–]|\b(?:and|but|while|after|before|so|or|because|as|when)\b", re.I)
+    r"\b(?:w[io]n|wins|winn\w+|unbeaten|beat\w*|defeat\w*|topp\w+|edg(?:e|ed|es|ing)|"
+    r"outlast\w*|rout\w*|blank\w*|down(?:ed|s|ing)|stunn?\w*|lost|los(?:e|es|er|ers|ing|s|ses)|"
+    r"fell|falls?|fallen|lead(?!er)\w*|led|trail\w*|tied|ties?|level\w*|drew|draws?|drawn|"
+    r"ahead|behind|scor\w+|outscor\w+|unscor\w+|final\w*|semi-?final\w*|quarter-?final\w*|"
+    r"record|results?|victor\w*|upsets?|decision|games?|match\w*|half|halftime|halves|"
+    r"quarters?|periods?|innings?|overtime|shoot-?outs?|penalt\w+|gap|margin|deficit|"
+    r"advantage|cushion|prevail\w*|surviv\w*|crush\w*|hammer\w*|swe(?:pt|ep\w*)|eliminat\w*|"
+    r"succumb\w*|thrash\w*|thump\w*|trounc\w*|maul\w*|whipp\w*|humbl\w*|humiliat\w*|"
+    r"outplay\w*|outclass\w*|outpoint\w*|overcame|overcome\w*|overpower\w*|overwhelm\w*|"
+    r"dominat\w*|dismantl\w*|demolish\w*|destroy\w*|dispatch\w*|knock\w*|"
+    r"went through|go(?:es)? through|went under|went out|took (?:it|the|game|set|both)|"
+    r"come-?back\w*|came (?:back|from|out|up)|ralli\w+|rally\w*|held (?:on|off)|hung on|"
+    r"squeak\w*|slipp\w*|stumbl\w*|collaps\w*|cruis\w*|roll(?:ed|s)|romp\w*|coast(?:ed|s)|"
+    r"triumph\w*|conquer\w*|vanquish\w*|bested|clipp?ed|nipp?ed|pipp?ed|stopped|"
+    r"suffer\w*|conced\w*|allow\w*|opener|series|play-?offs?|kick-?off|"
+    r"tip-?off|buzzer|whistle|visitors?|hosts?|hosted|opponents?|rivals?)\b", re.I)
+#: What asks for a quantity, right before one: "roughly three to five", "a
+#: department of 12 to 15", "is cutting 20 to 30". Without it, or the start of
+#: a sentence, the pair stays a score: "bowed out 3 to 4 ...", "a 98 to 101 gap".
+_ASKS_HOW_MANY = re.compile(
+    r"\b(?:roughly|about|around|approximately|nearly|almost|some|maybe|perhaps|probably|"
+    r"typically|usually|estimated|up to|at least|at most|as many as|every|another|or|of|for|"
+    r"within|says?|said|"
+    r"(?:cut|add|hire|employ|bring|need|want|require|include|send|us|test|sign|buy|sell|build|"
+    r"creat|cost|last|expect|carr|produc|invit|recruit|replac|plan|visit|"
+    r"train|publish|releas|launch|offer|fund|pay|spend)(?:s|es|ed|d|e|y|ies|ied|ing|ting)?|"
+    r"brought|sent|bought|sold|built|has|have|had|having|takes?|taking|took)\s*$", re.I)
 
 
-def _counts_things(before: str, joined: str, after: str, a: int, b: int) -> bool:
-    """Whether a pair is a range of things. Every doubt leaves it a score."""
-    if a >= b or joined.strip().lower() != "to":
+def _counts_things(text: str, match: "re.Match", a: int, b: int) -> bool:
+    """Whether the pair at `match` is a range of things. Refused for a word
+    about a contest anywhere in the sentence, a side named, a unit games are
+    scored in, or no word before it that asks for a quantity."""
+    if a >= b or match.group(2).strip().lower() != "to":
         return False
+    before, after = text[:match.start()], text[match.end():]
     found = _RANGE_OF.match(after)
     if not found:
         return False
-    words = (found["first"] or "").split() + ([found["noun"]] if found["noun"] else [])
-    if any(w in _NOT_COUNTED or w.endswith("ly") for w in words):
+    words = found["first"].split() + [found["noun"]]
+    if any(w in _NOT_COUNTED or w in _SCORED_IN or w.endswith("ly") for w in words):
         return False
     if len(words) > 1 and re.search(r"(?:ing|ed)$", words[0]):
         return False                # "3 to 4 giving visitors ..."
-    clause = _CLAUSE_START.split(before)[-1]
-    # A side said right before it: "Boston 3 to 4".
-    if re.search(r"\b[A-Z][\w'’.-]*\s*$", clause):
+    # This sentence only: evidence is read in longer pieces.
+    before = re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", before)[-1]
+    after = re.split(r"(?<=[.!?])\s", after, maxsplit=1)[0]
+    if before.strip() and not _ASKS_HOW_MANY.search(before):
         return False
-    return not _SCORE_SAID.search(clause)
+    said = before + " " + after
+    return not (_SCORE_SAID.search(said) or _ROSTER_RE.search(said))
 
 
 def _value(token: str) -> Optional[int]:
@@ -206,7 +242,7 @@ def scores_at(text: str) -> list:
             continue
         if _NOT_A_SCORE_AFTER.match(text[match.end():]):
             continue
-        if _counts_things(text[:match.start()], match.group(2), text[match.end():], a, b):
+        if _counts_things(text, match, a, b):
             continue
         before = text[:match.start()].rstrip().lower()
         if re.search(rf"\b(?:{_MONTHS})\.?$", before):
@@ -515,13 +551,20 @@ def _result_tonight(text: str) -> bool:
 
 
 #: A record two people share (§1042): "Zach Ertz is tied with Harold
-#: Carmichael at 589 catches". Never what a game is counted in: points, goals,
-#: runs, touchdowns.
+#: Carmichael at 589 catches". Career counts only, never what a box score or a
+#: scoreboard is kept in.
 _A_SHARED_RECORD = re.compile(
-    rf"^\s+(?:with\s+[^,.;:?!]{{2,60}}?\s+)?(?:at|on)\s+(?:\d{{1,5}}|{_NUM})\s+"
-    r"(?:(?:career|all-time|straight|total)\s+)?(?:catches|receptions|sacks|interceptions|"
-    r"titles|championships|majors|medals|poles|podiums|strikeouts|saves|steals|rebounds|"
-    r"assists|home runs|homers|appearances|caps)\b", re.I)
+    rf"^(?P<other>\s+with\s+[^,.;:?!]{{2,60}}?)?\s+(?:at|on)\s+(?:\d{{1,5}}|{_NUM})\s+"
+    r"(?:(?:career|all-time|straight|total)\s+)?(?:catches|receptions|sacks|titles|"
+    r"championships|majors|medals|poles|podiums|caps)\b", re.I)
+_THE_GAME = re.compile(r"\b(?:games?|match(?:es)?|contest|it|score\w*|series|sides|teams|clubs)\b",
+                       re.I)
+
+
+def _shares_a_record(text: str, after: str) -> bool:
+    found = _A_SHARED_RECORD.match(after)
+    return bool(found) and not (_TONIGHT.search(text) or _THE_GAME.search(text)
+                                or _ROSTER_RE.search(found["other"] or ""))
 
 
 def _standing_in(text: str) -> bool:
@@ -540,9 +583,8 @@ def _standing_in(text: str) -> bool:
             continue
         if word.startswith("lead") and _LEADS_A_SEASON.match(after):
             continue
-        if (re.search(r"\btied\b", word) and not _TONIGHT.search(text)
-                and _A_SHARED_RECORD.match(
-                    after if word.endswith("tied") else text[m.start() + 4:])):
+        if re.search(r"\btied\b", word) and _shares_a_record(
+                text, after if word.endswith("tied") else text[m.start() + 4:]):
             continue
         # A table's record (§941): "In the East, Boston leads at eighteen and
         # eight, with Miami second" - never said as now or of a part.
@@ -1360,17 +1402,24 @@ _A_STREAK = re.compile(
     r"overall))", re.I)
 
 
-#: Said not to have happened (§1042): "The Celtics have not lost since Nov. 29"
-#: after a win was removed as saying they lost. Never "not only lost".
+#: A side said not to have lost, or won, and nothing else (§1042): "The Celtics
+#: have not lost since Nov. 29", after a win, was removed as saying they lost.
+#: The present perfect alone, to the end of its sentence: "had not lost all
+#: month, until tonight" says that they have now.
 _DENIED = re.compile(
-    r"\b(?:(?:has|have|had)(?:\s+(?:not|never|yet to)|n['’]t)|(?:did|do|does)(?:\s+not|n['’]t)"
-    r"|never)(?:\s+(?:yet|even|ever))?\s*$", re.I)
+    r"^[^,;:—–]*\b(?:has|have)(?:\s+(?:still\s+|yet\s+)?not(?:\s+yet)?|n['’]t)\s+"
+    r"(?:won|lost)(?:\s+(?:a (?:single )?game|at home|on the road|there|here))?"
+    r"(?:\s+(?:since|in|all|this)\b(?P<when>[^,;:—–?!]{0,60}))?[.!]?[\"'”’)]*$", re.I)
+_DENIED_NO_MORE = re.compile(
+    r"\b(?:until|till|before|but|now|and|or|end\w*|over|snapp\w*|br[oe]\w+|stopp?\w*|"
+    r"halt\w*|tonight|today|this (?:badly|way|much|heavily|big)|like|by|so|except|unless|"
+    r"when|while|if|because|that|which|who|did|does|do)\b", re.I)
 
 
-def _only_denied(verb: "re.Pattern", text: str) -> bool:
-    """Whether every use of `verb` in `text` is denied. "Had not lost in
-    December, but they lost to Chicago" is held as it always was."""
-    return all(_DENIED.search(text[:m.start()]) for m in verb.finditer(text))
+def _only_denied(text: str) -> bool:
+    """Whether the sentence says a side has not lost, or not won, and no more."""
+    found = _DENIED.match(text.strip())
+    return bool(found) and not _DENIED_NO_MORE.search(found["when"] or "")
 
 
 def _governs_a_game(after: str, verb: str) -> bool:
@@ -1814,11 +1863,11 @@ class ScoreGuard:
         names = self._named(text)
         if not any(x[2] is not None for x in names):
             return ""
+        if _only_denied(text):
+            return ""
         won = "says the losing side won; the scoreboard says they lost"
         lost = "says the winning side lost; the scoreboard says they won"
         for m in _WIN_VERB.finditer(text):
-            if _only_denied(_WIN_VERB, text):
-                break
             if m.group(0).lower() in ("won", "wins") and not _governs_a_game(
                     text[m.end():], m.group(0)):
                 continue
@@ -1830,15 +1879,11 @@ class ScoreGuard:
             if self._subject(text, names, m.start(), adjacent=True) == 1:
                 return won
         for m in _BEAT_SAID.finditer(text):
-            if _only_denied(_BEAT_SAID, text):
-                break
             after = [x for x in names if x[0] >= m.end()
                      and x[0] - m.end() <= 12]
             if after and after[0][2] == 0:
                 return won
         for m in _LOSS_VERB.finditer(text):
-            if _only_denied(_LOSS_VERB, text):
-                break
             if not _governs_a_game(text[m.end():], m.group(0)):
                 continue
             if self._subject(text, names, m.start()) == 0:

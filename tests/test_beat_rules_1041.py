@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+import time
 import pathlib
 import os
 import re
@@ -185,6 +186,58 @@ def test_a_planning_tag_never_reaches_the_voice(beats, planning, step, structure
         assert word not in heard, heard
     for sentence in SAID:
         assert sentence in heard
+
+
+@pytest.mark.parametrize("step", [1, 7, 10_000])
+@pytest.mark.parametrize("text", [
+    "<angle>Can the Bengals hold on?\n" + "\n".join(SAID),
+    "<angle>Can the Bengals hold on? " + " ".join(SAID),
+    "<points>\n- home form\n- the injury\n" + "\n".join(SAID),
+    f"<beats>\n{PLAN}\nCAUSE: he is hurt.\n" + "\n".join(SAID),
+    "<angle>Can the Bengals hold on? " + " ".join(SAID) + " It is loud there tonight." * 80,
+])
+def test_a_tag_nobody_closed_never_costs_the_episode(text, step):
+    """An outside review's: each of these came out empty."""
+    heard = _read(text, None, step)
+    assert "hold on" not in heard and "home form" not in heard and "hurt" not in heard, heard
+    for sentence in SAID:
+        assert sentence in heard, heard
+
+
+@pytest.mark.parametrize("step", [1, 7, 10_000])
+def test_a_tag_inside_the_json_answer_costs_its_own_sentence_at_most(step):
+    doc = {"angle": "Can they?", "lede": "<angle>Can they hold on? " + SAID[0], "nut_graf": SAID[1] + " They need 1.",
+           "body_points": ["home form"], "body": ["<points>It is loud. " + SAID[2]], "close": SAID[3]}
+    for before in ("", "<angle>Can they hold on?\n", "<angle>Can they hold on?\n\n"):
+        heard = _read(before + json.dumps(doc), _plan(), step)
+        assert "hold on" not in heard and "<" not in heard
+        for sentence in SAID:
+            assert sentence in heard, heard
+
+
+def test_a_tag_in_the_middle_of_a_sentence_is_text():
+    text = "The team scores <points> on every drive tonight. They have won 3 in a row."
+    tags = S.PlanningTags()
+    assert "".join(tags.feed(c) for c in text) + tags.finish() == text
+
+
+def test_a_quotation_after_a_name_is_still_speech():
+    assert not S.leaks_structure('Three songs lead the chart, "Golden": "it is loud," said one fan.')
+    assert S.leaks_structure("<ANGLE>Can they hold on?")
+
+
+def test_a_list_of_capitals_is_read_at_once():
+    began = time.perf_counter()
+    B.surnames(["The bill funds " + ", ".join(["FEMAFEMAFEMAFEMAFEMA"] * 40) + "."])
+    assert time.perf_counter() - began < 1
+
+
+@pytest.mark.parametrize("limits", [None, [], 3, {"beats": 3}, {"beats": [1]}, {"beats": ["a", "b"]},
+                                    {"average_words": "17"}, {"unlinked_run": True}])
+def test_a_slip_in_the_file_costs_a_limit_and_never_the_app(limits):
+    shipped = {"beats": [2, 3], "average_words": 17, "unlinked_run": 3}
+    assert B._limits(shipped, limits) == shipped
+    assert B._limits(shipped, {"beats": [1, 2]})["beats"] == [1, 2]
 
 
 def test_the_last_gate_refuses_a_planning_tag():

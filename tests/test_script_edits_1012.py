@@ -383,3 +383,22 @@ def test_a_run_about_one_person_can_lose_a_sentence():
     assert X.strands({("LEDE", 1): ""}, script) == []         # a new part's own subject
     script.body[0][0] = "Colette Kress stepped in."
     assert X.strands({("BODY", 1): ""}, script) == [("BODY", 1)]
+
+
+def test_a_sentence_put_back_may_point_at_the_cut_before_it():
+    import episode_contract as C
+    import script_edits as X
+
+    script = C.Script(lede=["It rained."], close=["It stopped."],
+                      body=[["He signed the lease.", "That upset fans.", "That was in June.", "Kress moved."]])
+    kept, _out = X.allowed({("BODY", 1): "", ("BODY", 2): "", ("BODY", 4): ""}, script, "")
+    assert X.strands(kept, script) == [] and ("BODY", 4) in kept and ("BODY", 1) not in kept
+
+
+@pytest.mark.parametrize("sentence", ["This week the court sits.", "So far nobody has resigned."])
+def test_the_calendar_is_not_the_sentence_before(sentence):
+    import episode_contract as C
+    import script_edits as X
+
+    script = C.Script(lede=["It rained."], body=[["The mayor spoke.", sentence]], close=["It stopped."])
+    assert X.strands({("BODY", 1): ""}, script) == []

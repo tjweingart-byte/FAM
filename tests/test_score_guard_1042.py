@@ -1,6 +1,7 @@
 """The score check held good sentences (PROBLEMS.md §1042): a count read as a
 score, "have not lost" read as a loss, a shared record read as a level game.
-Nothing it was built to hold gets through."""
+The rest are sentences an outside review got a wrong score through with, in the
+first version of this, and the shapes they came from."""
 
 from __future__ import annotations
 
@@ -66,6 +67,38 @@ def test_every_way_of_saying_a_rising_score_is_held(verb, after):
     assert G.scores_in(sentence) == [(3, 4)], sentence
 
 
+@pytest.mark.parametrize("sentence", [
+    "With two minutes left, a 98 to 101 gap separates them.",
+    "At the break a 48 to 51 gap separates them.",
+    "Tonight a 40 to 48 deficit remains.",
+    "For Chicago the 100 to 115 scoreline hurts.",
+    "It was over quickly, and the 100 to 115 margin tells you why.",
+    "Chicago lost at home, 100 to 115 amid boos.",
+    "The Bulls lost again, 100 to 115 minus three starters.",
+    "The Reds were eliminated 3 to 4 amid boos.",
+    "Liverpool went through, 2 to 3 goals.",
+    "The Reds took the opener three to four runs.",
+    "The shootout: 3 to 4 penalties.",
+    "Ajax bowed out 2 to 3 home fans.",
+    "The champions signed off 17 to 20 wild celebrations.",
+])
+def test_the_scores_a_review_got_through_are_held(sentence):
+    for live in (failed(), None):
+        assert guard(live).mend(sentence) != sentence
+
+
+def test_no_verb_and_no_ending_makes_a_score_a_count():
+    """None of these verbs is in the guard's lists: a score needs none to be
+    held, a count needs a word that asks for one."""
+    for verb in ("bowed out", "fizzled out", "advanced", "folded", "came undone", "got through",
+                 "were sent packing", "closed it out", "capitulated", "went missing"):
+        for after in ("amid boos", "home fans", "wild celebrations", "via late chances", "boos",
+                      "over rivals", "extra minutes", "to loud cheers"):
+            for pair in ("3 to 4", "three to four", "100 to 115"):
+                sentence = f"Ajax {verb} {pair} {after}."
+                assert G.scores_in(sentence), sentence
+
+
 def test_a_count_in_a_report_vouches_for_no_score():
     assert not G._report_pairs(["Ferrari will bring 3 to 4 new parts."])
 
@@ -75,13 +108,23 @@ def test_a_count_in_a_report_vouches_for_no_score():
     ("Boston has not lost since.", True),
     ("Boston hasn't lost in a month.", True),
     ("The Bulls have not won in Boston since 2022.", True),
-    ("The Bulls did not beat the Celtics all year.", True),
+    ("The Bulls did not beat the Celtics by much.", False),
     ("The Celtics lost.", False),
     ("The Celtics have lost.", False),
     ("The Celtics not only lost, they were booed.", False),
     ("The Bulls won.", False),
     ("The Bulls beat the Celtics.", False),
     ("The Celtics had not lost in December, but they lost to Chicago.", False),
+    # Each of these says who won.
+    ("The Celtics had not lost all month, until tonight.", False),
+    ("Boston had not lost at home since March, and now it has.", False),
+    ("The Celtics hadn't lost since Nov. 29 until the Bulls ended the run.", False),
+    ("The Bulls had not won in Boston since 2022, and that ended tonight.", False),
+    ("Chicago had never won in Boston before Monday.", False),
+    ("Boston hadn't lost to Chicago in five years, but that streak is over.", False),
+    ("The Celtics had never lost this badly at home.", False),
+    ("The Celtics have not lost like this in years.", False),
+    ("The Celtics have not lost all month until now.", False),
 ])
 def test_not_losing_is_not_a_loss(sentence, kept):
     assert (guard(BOSTON_WON).why_not(sentence) == "") is kept, guard(BOSTON_WON).why_not(sentence)
@@ -95,6 +138,9 @@ def test_not_losing_is_not_a_loss(sentence, kept):
     ("The Bills are tied with the Rams at two touchdowns.", False),
     ("The game is tied at 14.", False),
     ("The Reds are tied with the Cubs at 3 runs.", False),
+    ("The game is tied at 3 home runs.", False),
+    ("The Celtics are tied with the Bulls at 48 rebounds.", False),
+    ("The Bears are tied with the Packers at 3 sacks.", False),
 ])
 def test_a_shared_record_is_not_a_level_game(sentence, kept):
     assert (guard(failed()).why_not(sentence) == "") is kept

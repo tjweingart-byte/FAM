@@ -100,7 +100,7 @@ _ONLY_TOP = frozenset(("angle", "lede", "nut_graf", "body_points"))
 #: A planning tag is one too (§1041): the gate took the tag off
 #: `<angle>The lander had to ...` and said the words.
 _LEAK = re.compile(r'[{}]|(?:^|,)\s*"[a-z_]+"\s*:\s*["\[]|\b(?:nut_graf|body_points)\b'
-                   r'|</?(?:angle|beats|points|body_points)\b', re.I)
+                   r'|</?(?i:angle|beats|points|body_points)(?![a-z])')
 
 
 def leaks_structure(text: str) -> bool:
@@ -117,32 +117,96 @@ class PlanningTags:
     before the voice sees one sentence at a time, so it could drop the one with
     the tag in it and never the next.
 
-    A block left open ends at the next section's tag, or at a blank line unless
-    another beat follows, so a forgotten closing tag never costs the episode.
-    Text with no such tag passes as it came, held only while a "<" could still
-    be the start of one."""
+    A block begins where a line or a sentence does: "scores <points> on every
+    drive" is text. One left open ends at the next section's tag, at a blank
+    line unless another beat follows, or after `MOST` characters; then only what
+    reads as planning goes (`_left_open`) and the rest is given back, so a
+    forgotten closing tag never costs the episode. The JSON answer is passed as
+    it came, and what it says is read by a filter of its own (`decoded`). Text
+    with no such tag passes too, held only while a "<" could still be the start
+    of one."""
 
     NAMES = ("angle", "beats", "points", "body_points")
+    #: More than any plan runs to: an angle, or three beats.
+    MOST = 1500
     _LABEL = re.compile(r"(?:[-*\d.)\s]*)(?:STAKES|CAUSE|EVIDENCE|COMPLICATION)\b")
     _LABEL_MOST = 18
+    _LISTED = re.compile(r"\s*(?:[-*•]|\d{1,2}[.)]\s)")
+    _FIRST = re.compile(r"\s*.*?(?:\n|[.!?][\"'”’)]*(?:\s+|$)|$)", re.S)
 
-    def __init__(self) -> None:
-        self.inside = False
+    def __init__(self, decoded: bool = False) -> None:
+        #: Reading what a JSON answer's fields say: a blank line is where the
+        #: next field begins, and a tag in one may cost it a sentence only.
+        self.decoded = decoded
+        self.inside = ""            # the block being read
         self.tag = ""               # a "<..." that may be one of ours
+        self.held = ""              # the block so far, in case it is left open
         self.gap = ""               # what follows a blank line inside a block
         self.newlines = 0
         self.dropped = 0
+        self.before = "\n"          # the end of what was passed on
+        self.json = False
 
     def feed(self, text: str) -> str:
-        if not (self.inside or self.tag or "<" in text):
+        if self.json:
             return text
-        return "".join(self._char(ch) for ch in text)
+        if not (self.inside or self.tag or "<" in text or "{" in text):
+            self._passed(text)
+            return text
+        out = []
+        for i, ch in enumerate(text):
+            if ch == "{" and not (self.decoded or self.tag) and (
+                    re.search(r"\n\s*$", self.held or "\n") if self.inside
+                    else self._line_starts()):
+                self._close()                     # the answer itself begins
+                self.json = True
+                return "".join(out) + text[i:]
+            said = self._char(ch)
+            self._passed(said)
+            out.append(said)
+        return "".join(out)
 
     def finish(self) -> str:
-        tag, gap = self.tag, self.gap
-        self.tag = self.gap = ""
-        inside, self.inside = self.inside, False
-        return ("" if self._LABEL.match(gap) else gap) if inside else tag
+        tag, self.tag = self.tag, ""
+        if not self.inside:
+            return tag
+        gap = "" if self._LABEL.match(self.gap) else self.gap
+        if gap and not self.decoded:
+            self._close()
+            return gap
+        return self._left_open() + gap
+
+    def _passed(self, text: str) -> None:
+        self.before = (self.before + text)[-8:]
+
+    def _line_starts(self) -> bool:
+        return self.before.rstrip(" \t")[-1:] in ("", "\n")
+
+    def _may_open(self) -> bool:
+        return self._line_starts() or bool(re.search(r"[.!?>:][\"'”’)]*\s*$", self.before))
+
+    def _close(self) -> None:
+        self.inside = self.held = self.gap = ""
+        self.newlines = 0
+
+    def _left_open(self) -> str:
+        """What a block nobody closed held that is not planning: past an angle's
+        one sentence, or a list's own lines."""
+        held, name = self.held, self.inside
+        self._close()
+        first = True
+        while held.strip():
+            if name != "angle" and (self._LABEL.match(held) or self._LISTED.match(held)):
+                end = held.find("\n", len(held) - len(held.lstrip()))
+                held = held[end + 1:] if end >= 0 else ""
+            elif first:
+                held = held[self._FIRST.match(held).end():]
+                if name == "angle":
+                    break
+            else:
+                break
+            first = False
+        return held.lstrip()
 
     def _char(self, ch: str) -> str:
         if self.tag:
@@ -156,7 +220,7 @@ class PlanningTags:
                 self.tag = held
                 return ""
             self.tag = ""
-            return "" if self.inside else held
+            return self._kept(held) if self.inside else held
         if ch == "<":
             self.tag = ch
             return ""
@@ -165,24 +229,40 @@ class PlanningTags:
     def _whole(self, tag: str) -> str:
         name = tag.strip("</>").lower()
         if name in self.NAMES:
-            self.inside = not tag.startswith("</")
-            self.dropped += self.inside
-            self.gap, self.newlines = "", 0
+            if tag.startswith("</"):
+                self._close()
+                return ""
+            if not self.inside and not self._may_open():
+                return tag
+            self._close()
+            self.inside = name
+            self.dropped += 1
             return ""
         if self.inside and canonical_key(name) in _KNOWN:
-            self.inside, self.gap = False, ""     # left open: a section begins
-        return "" if self.inside else tag
+            self._close()                         # left open: a section begins
+        return self._kept(tag) if self.inside else tag
+
+    def _kept(self, text: str) -> str:
+        """`text` read inside a block: "" until the block proves left open."""
+        self.held += text
+        return self._left_open() if len(self.held) > self.MOST else ""
 
     def _inner(self, ch: str) -> str:
         if self.newlines < 2:
-            self.newlines = (self.newlines + (ch == "\n")) if ch.isspace() else 0
-            return ""
+            if not ch.isspace():
+                self.newlines = 0
+            elif self.held.strip():               # "<angle>" on a line of its own
+                self.newlines += ch == "\n"
+            return self._kept(ch)
         self.gap += ch
         if self._LABEL.match(self.gap):
+            self.held += self.gap
             self.gap, self.newlines = "", 0       # another beat
         elif len(self.gap.lstrip()) > self._LABEL_MOST:
-            self.inside, gap, self.gap, self.newlines = False, self.gap, "", 0
-            return gap
+            gap = self.gap
+            kept = self._left_open() if self.decoded else ""
+            self._close()
+            return f"{kept}\n\n{gap}" if kept else gap
         return ""
 
 

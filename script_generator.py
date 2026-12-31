@@ -3798,6 +3798,8 @@ class _ScriptReader:
         #: knows them (§1041).
         self.planning = (None if getattr(self.structured, "format", "") == "tags"
                          else structured_script.PlanningTags())
+        #: ... and out of what a JSON answer's fields say, once decoded.
+        self.fields = structured_script.PlanningTags(decoded=True)
         #: What a structured script's reader passed on, after the checks.
         self.heard: list = []
         # The close is kept (§929, rule:close-is-kept): for a prose script
@@ -3919,6 +3921,8 @@ class _ScriptReader:
     def _read(self, text: str) -> list[str]:
         if self.structured is not None:
             text = self.structured.feed(text)
+            if self.planning is not None:
+                text = self.fields.feed(text)
             if not text:
                 return []
             out = self._feed_text(text)
@@ -3938,7 +3942,7 @@ class _ScriptReader:
                              and "{" not in text):
             return text
         if plain.mode != "prose":
-            return plain.feed(text)
+            return self.fields.feed(plain.feed(text))
         out = ""
         for at, ch in enumerate(text):
             out += plain.feed(ch)
@@ -3953,7 +3957,7 @@ class _ScriptReader:
             pipeline_errors.record(
                 "writer", "a plain script came back as JSON", "read as JSON",
                 getattr(self.plan, "query", ""), pipeline_errors.NOTICE)
-            return plain.feed(text[at + 1:])
+            return self.fields.feed(plain.feed(text[at + 1:]))
         return out
 
     def new_call(self) -> tuple:
@@ -3964,7 +3968,7 @@ class _ScriptReader:
         kept = self.buffer
         self.buffer = ""
         if self.planning is not None:
-            kept += self.planning.finish()
+            kept += self.planning.finish() + self.fields.finish()
         self.repeats.new_call()
         before = None
         if self.structured is not None:
@@ -4142,9 +4146,13 @@ class _ScriptReader:
         if self.structured is not None:
             # What the JSON still owed (a section cut off mid-way), read as
             # sentences before the tail; then the structure's record.
-            out.extend(self._feed_text(self.structured.finish()))
+            owed = self.structured.finish()
+            if self.planning is not None:
+                owed = self.fields.feed(owed) + self.fields.finish()
+            out.extend(self._feed_text(owed))
         elif self.plain is not None:
-            out.extend(self._feed_text(self.plain.finish()))
+            owed = self.plain.finish()
+            out.extend(self._feed_text(self.fields.feed(owed) + self.fields.finish()))
         self.buffer = _take_pronunciations(self.buffer, self.notes, self.shared,
                                            final=True)
         tail = clean_for_speech(self.buffer)

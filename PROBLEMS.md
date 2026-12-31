@@ -61692,6 +61692,13 @@ have not lost since Nov. 29" for a claim that they lost.
 checked against their sources, which the log does not hold. Fixture 1 is the lines the plan
 quotes; the whole Bengals script is not here.
 
+**An outside review** of the branch found four more faults, fixed: a planning tag nobody closed emptied the
+whole episode, though nothing asks for one with the switch off (`PlanningTags` now gives back all but the plan,
+and a JSON answer's fields have a filter of their own); a list of names in capitals took seconds to read
+(`_LISTED`); a slip in `beat_rules.json` could stop the app starting (`_limits`); a sentence put back by
+`strands` could itself point at a cut. With the switch off it compared 2,296 prompts, notes and checks with
+`Main`'s and found no difference.
+
 Tests: `tests/test_beat_rules_1041.py`.
 
 ---
@@ -61716,21 +61723,29 @@ for. Four kinds seen in the last runs are plain misreadings, and only those chan
 **Fixed** in `score_guard.py`:
 
 - `_counts_things`: a range is known by its shape, not by another noun in `_NOT_A_SCORE_AFTER`, which had
-  missed the next one each time (§933, §857). It rises, is joined by "to", and is followed by the plural it
-  counts. A result, lead or score word in its clause, a name right before it, a dash, or any doubt leaves it
-  a score. A range in a report no longer vouches for a score either.
-- `_only_denied`: "have not lost" is no loss, unless the sentence says a loss as well. "Not only lost" is one.
-- `_A_SHARED_RECORD`: tied at catches, sacks, titles and the like; never points, goals, runs or touchdowns.
+  missed the next one each time (§933, §857). It rises, is joined by "to", is followed by the plural it counts,
+  and has a word before it that asks for a quantity ("roughly", "of", "cutting") or opens its sentence. A word
+  about a contest anywhere in the sentence, a major-league team, or a unit games are scored in ("goals",
+  "runs") and it is a score. A range in a report no longer vouches for one either.
+- `_only_denied`: "have not lost since Nov. 29" is no loss. The present perfect alone, and nothing after it that
+  could say the run ended.
+- `_shares_a_record`: tied at catches, sacks, titles and the like, never about "the game" or a team.
 - A period that began or ended is not cut out of its sentence: the sentence goes, as for any other.
 
-**Measured.** Of the 270, the 8 misread as above now stand and the other 262 are decided as before, word for
-word. Every pair in those logs that is newly a range is one (20 of 20). Rising scores are held in 96 ways of
-saying them.
+**The first version let scores through.** It was looser: any rising "to" pair before a word ending in -s, unless
+a listed word said otherwise. An outside review (the owner: "Double check all changes made in this branch with
+an outside agent") got past it with "a 98 to 101 gap separates them" ("separates" read as what was counted),
+"lost at home, 100 to 115 amid boos", "2 to 3 goals", and "had not lost all month, until tonight". It was on
+this branch only and never deployed. The lists cannot be complete, which is why a word asking for a quantity is
+now needed as well: what no list knows stays a score.
+
+**Measured, against `Main`'s own check.** Of the 270, the 8 misread as above now stand and the other 262 are
+decided as before. The review's sentences, its grid of 23,650 and its 46,080 ordinary scores on five boards:
+none newly let through, none newly held. 12,000 more built from verbs and endings in no list: none.
 
 **Left as they are:** what earlier sections decided to hold - a quarter, a lead or a record with no scoreboard
-(§936, §944) - though some read well ("Software still trails human drivers", "Now Purdy leads by a healthy
-margin", about the MVP race). "3-5 new parts" said with a dash, and "it was 12 to 15 laps", are still
-taken for scores: a dash is how a record is written, and "it was 3 to 4" is a score.
+(§936, §944) - though some read well ("Software still trails human drivers"). "3-5 new parts" with a dash,
+"it was 12 to 15 laps" and "the Bulls will cut 12 to 15 jobs" are still taken for scores.
 
 **Not verified:** no new episode was written with it.
 

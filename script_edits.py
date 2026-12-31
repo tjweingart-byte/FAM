@@ -253,7 +253,10 @@ def _miscounts(old: str, new: str) -> str:
 
 #: A sentence that opens by pointing at the one before it: "That lets it track
 #: them", "So they turned back". "It" and "they" too, but see `strands`.
-_POINTS = re.compile(r"^[\"'“‘]?(?P<at>that|this|these|those|so|such|he|she|it|they|his|her|its|"
+#: "This week" and "so far" point at the calendar, not at a sentence.
+_POINTS = re.compile(r"^[\"'“‘]?(?!(?:this|that) (?:week|weekend|month|year|season|morning|"
+                     r"afternoon|evening|time|spring|summer|autumn|fall|winter)\b|so far\b|"
+                     r"such is\b)(?P<at>that|this|these|those|so|such|he|she|it|they|his|her|its|"
                      r"their)(?:['’](?:s|re|d|ll|ve))?\b", re.I)
 _PEOPLE = {"his": "he", "her": "she", "its": "it", "their": "they"}
 
@@ -322,9 +325,11 @@ def allowed(edits: dict, script, material: str) -> tuple:
             out.append(f"{name}: a figure nothing holds")
         else:
             keep[(tag, n)] = words
-    for key in strands(keep, script):
-        del keep[key]
-        out.append(f"{key[0]} {key[1]}: the next sentence points at it")
+    # Again until none is left: a sentence put back may point at the cut before it.
+    while left := strands(keep, script):
+        for key in left:
+            del keep[key]
+            out.append(f"{key[0]} {key[1]}: the next sentence points at it")
     return keep, out
 
 

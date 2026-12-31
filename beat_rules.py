@@ -43,18 +43,40 @@ log = logging.getLogger(__name__)
 def _config() -> dict:
     try:
         path = pathlib.Path(__file__).resolve().parent / "beat_rules.json"
-        return json.loads(path.read_text(encoding="utf-8"))
+        rules = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(rules, dict):
+            raise ValueError("beat_rules.json is not an object")
+        return rules
     except (OSError, ValueError):
         log.warning("could not read beat_rules.json; the shipped limits stand and "
                     "no phrase is checked", exc_info=True)
         return {}
 
 
+def _limits(shipped: dict, given) -> dict:
+    """`shipped` with every limit of the same shape `given` holds. The checks
+    are imported on every episode, switch or no switch, so a slip in the file
+    may cost a limit and never the app."""
+    def number(x) -> bool:
+        return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+    out = dict(shipped)
+    for name, value in (given.items() if isinstance(given, dict) else ()):
+        was = shipped.get(name)
+        if number(was) and number(value) or (
+                isinstance(was, list) and isinstance(value, list)
+                and len(was) == len(value) and all(map(number, value))):
+            out[name] = value
+        elif name in shipped:
+            log.warning("beat_rules.json: %s is not like %r; that stands", name, was)
+    return out
+
+
 PHRASES = _config()
-_LIMITS = {"beats": [2, 3], "beat_sentences": 3, "body_words": [80, 120],
+_LIMITS = _limits({"beats": [2, 3], "beat_sentences": 3, "body_words": [80, 120],
            "episode_words": 170,
            "average_words": 17, "unlinked_run": 3, "said_again": [3, 0.75],
-           "same_shape_run": 3, "extra_switches": 1, **(PHRASES.get("limits") or {})}
+           "same_shape_run": 3, "extra_switches": 1}, PHRASES.get("limits"))
 BEATS = tuple(_LIMITS["beats"])
 #: The plan's three. At five, the first comparison's bodies ran to 105 words
 #: beside today's 74, and what they had room for was saying things again.
@@ -396,7 +418,8 @@ def held(sentence: str) -> str:
     """The first listed phrase `sentence` says, or ""."""
     said = " ".join(str(sentence).replace("’", "'").lower().split())
     for name in ("vague", "meta"):
-        for phrase in PHRASES.get(name) or ():
+        phrases = PHRASES.get(name)
+        for phrase in phrases if isinstance(phrases, list) else ():
             if re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", said):
                 return phrase
     return ""
@@ -474,8 +497,8 @@ def same_shape(sentences: list) -> bool:
     return False
 
 
-_LISTED = re.compile(r"((?:[A-Z][\w'’.-]*\s*){1,3}(?:,\s*(?:[A-Z][\w'’.-]*\s*){1,3})+"
-                     r",?\s+and\s+(?:[A-Z][\w'’.-]*\s*){1,3})")
+_NAMED = r"[A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*){0,2}"
+_LISTED = re.compile(rf"({_NAMED}(?:\s*,\s*{_NAMED})+,?\s+and\s+{_NAMED})")
 
 
 def surnames(sentences: list) -> list:
