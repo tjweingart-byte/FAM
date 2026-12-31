@@ -4653,42 +4653,45 @@
   /* The same row at the top of the rails screen (10.2 packet #1). */
   .myfam-circle{ margin:2px 0 16px; }
   .myfam-circle[hidden]{ display:none; }
-  /* "Your playlists" sits close under the faces, as the first rail did
-     (the owner, after the Saturday screenshot). */
+  /* The chips sit close under the faces, as the first rail did (the owner,
+     after the Saturday screenshot): their own 12 is the whole gap. */
   .myfam-circle:not([hidden]){ margin-bottom:0; }
-  /* **Your playlists** (§998): the listener's four, two by two, under the
-     faces. Heights are floors and a name takes two lines (`large-text`). */
-  .hm-head{ display:flex; flex-wrap:wrap; align-items:center;
-    column-gap:8px; margin:8px 0 6px; }
-  .hm-head h3{ flex:0 1 auto; min-width:0; margin:0; font-family:'Bricolage Grotesque', sans-serif;
-    font-weight:400; font-size:20px; line-height:1.25; color:var(--text); }
-  /* Today's date, beside the heading (§1026). Where one line does not fit it
-     breaks before the month, never inside "September 30"; then See all
-     playlists goes under it. */
-  .hm-date{ flex:1 1 0; min-width:min-content; font-family:'Geist', sans-serif; font-size:11px;
-    line-height:1.3; color:var(--text-muted); }
-  .hm-all{ flex:none; margin-left:auto; min-height:44px; padding:0; border:0; background:none; cursor:pointer;
-    font-family:'Geist', sans-serif; font-size:12.5px; font-weight:600; color:var(--copper); }
-  .hm-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:11px; }
-  .hm-tile{ display:flex; flex-direction:column; min-width:0; min-height:44px; padding:0; overflow:hidden;
-    text-align:left; background:var(--surface); border:1px solid var(--border);
-    border-radius:16px; color:var(--text); cursor:pointer; }
-  .hm-tile:active{ background:rgba(var(--fg-rgb),0.06); }
-  .hm-art{ width:100%; aspect-ratio:3 / 2; display:flex; align-items:center;
+  /* **The shortcut grid** (§1037, docs/dailyfam-landing-plan.md): chips with
+     today's date at their right, then small tiles two by two. Every height is
+     a floor and a name takes two lines (`large-text`). */
+  .hg-chips{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0; }
+  /* A pill 30 tall whose tap area is 44, reaching into the space around it. */
+  .hg-chip{ position:relative; flex:none; min-height:30px; padding:5px 13px; border-radius:999px;
+    border:1px solid var(--border-strong); background:none; color:var(--text); cursor:pointer;
+    font-family:'Geist', sans-serif; font-size:12.5px; font-weight:600; line-height:1.3; }
+  .hg-chip::after{ content:""; position:absolute; inset:-8px -4px; }
+  .hg-chip[aria-pressed="true"]{ background:var(--text); border-color:var(--text); color:var(--bg); }
+  /* Today's date (§1026). Where the row has no room for it it goes under the
+     chips; the month and the day never part. */
+  .hm-date{ flex:0 1 auto; min-width:0; margin-left:auto; font-family:'Geist', sans-serif; font-size:11px;
+    line-height:1.3; text-align:right; color:var(--text-muted); }
+  .hg-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:8px; }
+  .hg-tile{ display:flex; align-items:center; gap:10px; min-width:0; min-height:52px; padding:0; border:0;
+    overflow:hidden; border-radius:8px; background:var(--surface); color:var(--text); text-align:left;
+    cursor:pointer; }
+  .hg-tile:active{ background:rgba(var(--fg-rgb),0.06); }
+  .hg-art{ flex:none; width:52px; min-height:52px; align-self:stretch; display:flex; align-items:center;
     justify-content:center; color:#18151F;
     background:var(--mix-hue, var(--surface-2)) center / cover no-repeat; }
-  .hm-art svg{ width:28px; height:28px; opacity:0.6; }
-  .hm-name{ margin:9px 11px 11px; font-family:'Bricolage Grotesque', sans-serif;
-    font-weight:600; font-size:14.5px; line-height:1.25; overflow-wrap:anywhere;
+  .hg-art svg{ width:22px; height:22px; opacity:0.6; }
+  .hg-name{ flex:1 1 0; min-width:0; margin:6px 10px 6px 0; font-family:'Bricolage Grotesque', sans-serif;
+    font-weight:600; font-size:13px; line-height:1.2; overflow-wrap:anywhere;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .hm-tile.make{ align-items:center; justify-content:center; gap:8px; padding:16px 10px;
-    text-align:center; background:none; border-style:dashed; border-color:var(--border-strong);
-    font-family:'Geist', sans-serif; font-size:13.5px; font-weight:600; }
-  .hm-tile.make.first{ width:100%; min-height:96px; }
-  .hm-tile.wait{ aspect-ratio:1 / 1; opacity:0.55; cursor:default; }
-  .hm-err{ width:100%; padding:14px 13px; border:1px dashed var(--border-strong); border-radius:12px;
-    background:none; text-align:left; font-family:'Geist', sans-serif; font-size:12px;
-    line-height:1.45; color:var(--text-muted); cursor:pointer; min-height:44px; }
+  .hg-tile.wait{ opacity:0.55; cursor:default; }
+  /* A row of its own across both columns: the first playlist, the way to
+     the rest of them, and what could not load. */
+  .hg-wide{ grid-column:1 / -1; min-height:52px; padding:8px 13px; border-radius:8px; cursor:pointer;
+    font-family:'Geist', sans-serif; font-size:13px; font-weight:600; line-height:1.4; }
+  .hg-wide.make{ display:flex; align-items:center; justify-content:center; gap:8px; text-align:center;
+    border:1px dashed var(--border-strong); background:none; color:var(--text); }
+  .hg-wide.all{ min-height:44px; border:0; background:none; color:var(--copper); text-align:center; }
+  .hg-wide.err{ border:1px dashed var(--border-strong); background:none; text-align:left; font-size:12px;
+    font-weight:400; color:var(--text-muted); }
   /* 6 of the page's margin on the left, so the first name may run past its
      face without the row cutting it. */
   .myfam-circle .yf-friends{ margin:4px 0 0 -6px; padding-left:8px; gap:14px; }
@@ -6812,9 +6815,9 @@
           </div>
           <div class="fm-card" id="freeMonthCard" hidden></div>
           <div class="myfam-circle" id="myfamCircle" hidden></div>
-          <!-- The listener's own four playlists (§998), where "Pick up where
-               you left off" was. An unfinished episode is carried on from
-               yourFAM's Recently listened. -->
+          <!-- The shortcut grid (§1037): the listener's own playlists (§998),
+               where "Pick up where you left off" was. An unfinished episode
+               is carried on from yourFAM's Recently listened. -->
           <div id="homeMixes"></div>
           <div id="myfamFeed"></div>
           <!-- "Different picks" used to sit here and reload the page for a
@@ -18834,37 +18837,40 @@
     if(JSON.stringify(mixes).length <= MIXES_KEEP_MAX) rememberLateRow("famLastMixes", mixes);
   }
 
-  // ---- dailyFAM's **Your playlists** (§998, the owner's screen
-  // reorganization) ----
+  // ---- dailyFAM's shortcut grid (§1037; the playlists §998) ----
   //
-  // The listener's four, two by two, under the faces; the rest are behind
-  // See all playlists. The server picks and orders them (`top`, 1 to 4: most
-  // played in 30 days, then the newest made), so the phone and the web show
-  // the same four. A tile opens the playlist's page; it never starts it.
-  // Fewer than four are drawn alone: no Create playlist beside them (§1021).
+  // Small tiles under the faces, two by two, and chips that change what they
+  // hold in place. **All** is the listener's four playlists; **Playlists** is
+  // up to eight, then the way to the rest. The server picks and orders the
+  // four (`top`, 1 to 4: most played in 30 days, then the newest made), so
+  // the phone and the web show the same four. A tile opens the playlist's
+  // page; it never starts it. Fewer than four are drawn alone: no Create
+  // playlist beside them (§1021).
   // "wait" until the first answer, "ready", "failed", or "guest".
   var homeMixesState = "wait";
   var homeMixesReq = 0;
-  function homeMixTiles(){
+  // The chip that is on. Held in the page and never kept: All on every open.
+  var HOME_CHIPS = [["all", "All"], ["mixes", "Playlists"]];
+  var homeGridShows = "all";
+  function homeMixTiles(limit){
     var top = mixes.filter(function(m){ return m.top > 0; })
       .sort(function(a, b){ return a.top - b.top; });
     // One made since the last answer has no place yet: the newest first,
     // which is where the server would put it.
     var rest = mixes.filter(function(m){ return !(m.top > 0); })
       .sort(function(a, b){ return (b.created_at || 0) - (a.created_at || 0); });
-    return top.concat(rest).slice(0, 4);
+    return top.concat(rest).slice(0, limit || 4);
   }
   function homeMixTileHTML(m){
     var pic = coverOf(m);
-    return '<button type="button" class="hm-tile" data-mix="' + escapeHtml(String(m.id)) + '"'
-      + ' onclick="openMix(this.dataset.mix)">'
-      + '<span class="hm-art" style="--mix-hue:' + mixHue(m.id)
+    return '<button type="button" class="hg-tile" data-mix="' + escapeHtml(String(m.id)) + '"'
+      + ' aria-label="Open playlist ' + escapeHtml(m.name) + '" onclick="openMix(this.dataset.mix)">'
+      + '<span class="hg-art" style="--mix-hue:' + mixHue(m.id)
       + (pic ? '; background-image:url(' + pic + ')' : '') + '">' + (pic ? '' : folderSVG()) + '</span>'
-      + '<span class="hm-name">' + escapeHtml(m.name) + '</span></button>';
+      + '<span class="hg-name">' + escapeHtml(m.name) + '</span></button>';
   }
-  // **Today, beside "Your playlists"** (§1026, the owner: "Tuesday December
-  // 29", "just to the right of 'playlists'"). This device's own day; the
-  // month and the day never part.
+  // **Today** (§1026, the owner: "Tuesday December 29"), at the right of the
+  // chips (§1037). This device's own day; the month and the day never part.
   function todayWords(now){
     now = now || new Date();
     return now.toLocaleDateString("en-US", { weekday: "long" }) + " "
@@ -18881,27 +18887,44 @@
   function paintHomeMixes(){
     var el = document.getElementById("homeMixes");
     if(!el) return;
-    var list = AUTH.authenticated ? homeMixTiles() : [], body;
+    if(!el.firstChild){
+      el.innerHTML = '<div class="hg-chips" role="group" aria-label="Show">'
+        + HOME_CHIPS.map(function(c){
+            return '<button type="button" class="hg-chip" data-show="' + c[0] + '"'
+              + ' onclick="showHomeGrid(this.dataset.show)">' + c[1] + '</button>'; }).join("")
+        + '<span class="hm-date"></span></div>'
+        + '<div class="hg-grid" role="group" aria-label="Your playlists"></div>';
+    }
+    // The chips and the date are changed where they stand, so a pressed chip
+    // keeps its press and its focus.
+    el.querySelectorAll(".hg-chip").forEach(function(c){
+      c.setAttribute("aria-pressed", c.dataset.show === homeGridShows ? "true" : "false"); });
+    var date = el.querySelector(".hm-date"), today = todayWords();
+    if(date.textContent !== today) date.textContent = today;
+
+    var all = homeGridShows === "all";
+    var list = AUTH.authenticated ? homeMixTiles(all ? 4 : 8) : [], html;
     if(list.length){
-      body = '<div class="hm-grid">' + list.map(homeMixTileHTML).join("") + '</div>';
+      html = list.map(homeMixTileHTML).join("");
     } else if(AUTH.authenticated && homeMixesState === "wait"){
-      body = '<div class="hm-grid" aria-hidden="true">'
-        + '<div class="hm-tile wait"></div><div class="hm-tile wait"></div>'
-        + '<div class="hm-tile wait"></div><div class="hm-tile wait"></div></div>';
+      html = new Array(5).join('<div class="hg-tile wait" aria-hidden="true"></div>');
     } else if(AUTH.authenticated && homeMixesState === "failed"){
-      body = '<button type="button" class="hm-err" onclick="loadHomeMixes()">'
+      html = '<button type="button" class="hg-wide err" onclick="loadHomeMixes()">'
         + 'Your playlists could not load. They\u2019re safe \u2014 tap to try again.</button>';
     } else {
-      body = '<button type="button" class="hm-tile make first" onclick="makeHomeMix()">'
+      html = '<button type="button" class="hg-wide make" onclick="makeHomeMix()">'
         + yfIcon("plus", 18) + 'Create your first playlist</button>';
     }
-    var html = '<div class="hm-head"><h3>Your playlists</h3><span class="hm-date">' + todayWords() + '</span>'
-      + '<button type="button" class="hm-all" onclick="openPlayFAM()">See all playlists</button></div>'
-      + body;
+    if(!all) html += '<button type="button" class="hg-wide all" onclick="openPlayFAM()">See all playlists</button>';
     // The same tiles as are drawn: nothing to do, nothing moves.
-    if(el._drawn === html && el.firstChild) return;
-    el._drawn = html;
-    el.innerHTML = html;
+    var grid = el.querySelector(".hg-grid");
+    if(grid._drawn === html) return;
+    grid._drawn = html;
+    grid.innerHTML = html;
+  }
+  function showHomeGrid(show){
+    homeGridShows = show;
+    paintHomeMixes();
   }
   function makeHomeMix(){
     if(!AUTH.authenticated){
@@ -25752,6 +25775,7 @@
         // redrawn when the next feed load succeeds.
         homeMixesReq++;
         homeMixesState = "wait";
+        homeGridShows = "all";
         // Nor their list in Explore, or which one they had picked (§1001).
         catReq++;
         catPage = { root: "", node: "", episodes: [], empty: "" };

@@ -61417,3 +61417,36 @@ measures the gaps in a browser.
 phone, and the page with real pictures and playlists.
 
 Tests: `tests/test_implementations_833.py`, `tools/smoke_preview.py`.
+
+## 1037. DailyFAM's shortcut grid, playlists only: the landing page's Phase 2 (2026-12-31)
+
+The owner: "double check phase one with an outside agent then start phase 2". The check is in §1036.
+Phase 2 of `docs/dailyfam-landing-plan.md`, on the web only: the 2 x 2 of large playlist tiles is now
+a grid of small ones, under chips.
+
+| Part | Now |
+|---|---|
+| Chips | **All** and **Playlists**; 30 tall, tap area 46. All on every open; the choice is never kept, and signing out resets it |
+| Today's date (§1026) | At the right of the chips. With larger text it goes under them; the month and day never part |
+| A tile | Floor 52, its picture 52 square at the left, its name beside it, two lines at most, 8 between tiles |
+| All | The same four as before, in the same order (`top` from `/api/mixes`) |
+| Playlists | Up to eight: the four, then the newest made. Then "See all playlists", which has left the page's top |
+| None, a guest, waiting, could not load | "Create your first playlist" across both columns; four waiting tiles; the message and retry |
+
+Measured in Chromium at 402 x 874, four playlists, a game and a stock, a two-line heading: the first
+Made for you card starts at **479**, where it was 700 after §1036 and 752 before it. The whole card
+and Trending's heading are now above the tab bar (806). Categories (Phase 3) and the search bar
+(Phase 4) will use most of that room.
+
+**The chips and the date are changed where they stand** and only the tiles are redrawn, and only
+when they differ, so a pressed chip keeps its press and the keyboard's place.
+
+The `.hm-*` rules are deleted but `.hm-date`: nothing used them. The heading "Your playlists" is the
+grid's label for a screen reader now.
+
+**Looked at:** 0, 1, 3, 4 and 9 playlists, a guest, waiting, a failure, dark, every font on the page at
+1.7 times, and 320, 390 and 402 wide with the longest date of the year.
+
+**Not verified:** a real phone, a phone's own text-size setting, and real playlists' pictures.
+
+Tests: `tests/test_december_packet_1026.py`, `tests/test_screen_reorg_998.py`, `tools/smoke_preview.py`.

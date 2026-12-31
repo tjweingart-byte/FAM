@@ -245,8 +245,8 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
 - **"Not interested" only in a tile's ⋯** (§499):
   `not_interested` (-1.5) keeps that tile off every rail, Trending and the
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
-- **Your playlists** lead DailyFAM under the faces (§998): four, most played
-  in 30 days, then newest made; a tile opens, never plays. [home-playlists]
+- **Your playlists** lead DailyFAM, small tiles, chips §1037: four, most played
+  in 30 days, then newest; a tile opens, never plays. [home-playlists]
 - **Pick up is off DailyFAM** (§998): under 85% heard carries on from
   yourFAM's Recently listened, Explore's too; old apps keep it. [pick-up-rail]
 - Unreturned follow = friend request (§747); friend = mutual, derived,

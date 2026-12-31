@@ -402,34 +402,43 @@ def main() -> int:
                 assert "Made for you" in heading, heading
 
         def your_playlists_lead_dailyfam():
-            """The four playlists at the top of dailyFAM (§998), and every
-            state the section has: loading, some, none, failed, a guest. A
-            tile opens its playlist and plays nothing."""
+            """The shortcut grid at the top of dailyFAM (§998, §1037), its
+            chips and every state it has: loading, some, none, failed, a
+            guest. A tile opens its playlist and plays nothing."""
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(900)
             order = page.evaluate("""() => ['myfamCircle', 'homeMixes', 'myfamFeed'].map(
                 id => document.getElementById(id).getBoundingClientRect().top)""")
             assert order == sorted(order), f"the page is out of order: {order}"
             assert not page.query_selector("#goDeeperBlock"), "Pick up is back on dailyFAM"
+            pressed = """() => Array.from(document.querySelectorAll('#homeMixes .hg-chip'))
+                .map(c => c.textContent + ':' + c.getAttribute('aria-pressed'))"""
+            assert page.evaluate(pressed) == ["All:true", "Playlists:false"], page.evaluate(pressed)
             page.evaluate("""() => {
                 window.__hm = { mixes: mixes, state: homeMixesState, auth: AUTH.authenticated };
                 AUTH.authenticated = true; homeMixesReq++;
                 homeMixesState = 'ready';
-                mixes = [5,2,1,4,3].map(n => ({ id: 'hm' + n, items: [], top: n > 4 ? 0 : n, created_at: n,
-                    name: n === 1 ? 'A playlist whose name is a great deal longer than two lines of its tile will hold' : 'Mix ' + n }));
+                mixes = [5,2,1,4,3,6,7,8,9,10].map(n => ({ id: 'hm' + n, items: [], top: n > 4 ? 0 : n, created_at: n,
+                    name: n === 1 ? 'A playlist whose name is a great deal longer than two lines of its tile will hold, whatever it is called' : 'Mix ' + n }));
                 paintHomeMixes(); }""")
-            shown = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.dataset.mix || '')")
-            assert shown == ["hm1", "hm2", "hm3", "hm4"], shown
-            box = page.evaluate("""() => { var e = document.querySelectorAll('#homeMixes .hm-tile');
-                var r = Array.from(e).map(x => x.getBoundingClientRect()), n = e[0].querySelector('.hm-name');
+            tiles = lambda: page.eval_on_selector_all(  # noqa: E731
+                "#homeMixes .hg-tile", "e => e.map(x => x.dataset.mix || '')")
+            assert tiles() == ["hm1", "hm2", "hm3", "hm4"], tiles()
+            assert not page.query_selector("#homeMixes .hg-wide"), "All holds more than its tiles"
+            box = page.evaluate("""() => { var e = document.querySelectorAll('#homeMixes .hg-tile');
+                var r = Array.from(e).map(x => x.getBoundingClientRect()), n = e[0].querySelector('.hg-name');
+                var chip = document.querySelector('#homeMixes .hg-chip'), c = chip.getBoundingClientRect();
+                var mid = c.left + c.width / 2, at = y => document.elementFromPoint(mid, y);
                 return { square: r[0].top === r[1].top && r[2].top === r[3].top && r[2].top > r[0].bottom,
-                         small: r.some(x => x.width < 44 || x.height < 44),
+                         gap: [r[1].left - r[0].right, r[2].top - r[0].bottom].map(Math.round),
+                         low: r.some(x => x.height < 52),
                          lines: Math.round(n.clientHeight / parseFloat(getComputedStyle(n).lineHeight)),
-                         all: document.querySelector('#homeMixes .hm-all').getBoundingClientRect().height,
+                         chip: at(c.top - 6) === chip && at(c.bottom + 6) === chip && c.height + 12 >= 42,
+                         under: Math.round(r[0].top - c.bottom),
                          wide: document.documentElement.scrollWidth > innerWidth }; }""")
-            assert box["square"] and not box["small"] and box["lines"] == 2, box
-            assert box["all"] >= 44 and not box["wide"], box
-            # Today's date (§1026) just right of the heading, on no tile; the
+            assert box["square"] and box["gap"] == [8, 8] and not box["low"] and box["lines"] == 2, box
+            assert box["chip"] and box["under"] == 8 and not box["wide"], box
+            # Today's date (§1026) at the right of the chips, on no tile; the
             # longest day of the year is never cut, nor the page widened.
             said = page.evaluate("""() => { var d = new Date();
                 var all = document.querySelectorAll('#homeMixes .hm-date'), x = all[0];
@@ -437,37 +446,45 @@ def main() -> int:
                 var want = ['weekday', 'month', 'day'].map(k => d.toLocaleDateString('en-US',
                     { [k]: k === 'day' ? 'numeric' : 'long' })).join(' ');
                 x.textContent = todayWords(new Date(2026, 8, 30, 12));
-                var h = document.querySelector('#homeMixes h3').getBoundingClientRect(), r = x.getBoundingClientRect();
+                var row = document.querySelector('#homeMixes .hg-chips').getBoundingClientRect(), r = x.getBoundingClientRect();
                 return { count: all.length, same: words === want, words: words, cut: x.scrollWidth > x.clientWidth,
-                         beside: r.left >= h.right && r.left - h.right <= 12 && r.top < h.bottom && r.bottom > h.top,
+                         right: Math.abs(r.right - row.right) < 1,
                          wide: document.documentElement.scrollWidth > innerWidth }; }""")
-            assert said["count"] == 1 and said["same"] and said["beside"], said
+            assert said["count"] == 1 and said["same"] and said["right"], said
             assert not said["cut"] and not said["wide"], said
-            page.evaluate("document.getElementById('homeMixes')._drawn = ''; paintHomeMixes()")
+            page.evaluate("paintHomeMixes()")
+            # Playlists: up to eight, the rest of them newest first, then the
+            # way to them all. The chip keeps the keyboard, and All is a tap back.
+            page.focus('#homeMixes .hg-chip[data-show="mixes"]')
+            page.keyboard.press("Enter")
+            assert tiles() == ["hm1", "hm2", "hm3", "hm4", "hm10", "hm9", "hm8", "hm7"], tiles()
+            assert page.evaluate(pressed) == ["All:false", "Playlists:true"]
+            assert page.evaluate("document.activeElement.dataset.show") == "mixes", "the chip lost the keyboard"
+            assert page.eval_on_selector("#homeMixes .hg-wide.all", "e => e.getBoundingClientRect().height") >= 44
             page.evaluate("mixes = mixes.filter(m => m.top === 1 || m.top === 2); paintHomeMixes()")
-            words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
-            assert len(words) == 2 and "Mix 2" in words[1], words
-            page.evaluate("mixes = []; paintHomeMixes()")
-            words = page.eval_on_selector_all("#homeMixes .hm-tile", "e => e.map(x => x.textContent.trim())")
+            assert tiles() == ["hm1", "hm2"], tiles()
+            page.evaluate("homeMixesState = 'failed'; mixes = []; paintHomeMixes()")
+            assert page.is_visible("#homeMixes .hg-wide.all"), "See all playlists went with the failure"
+            page.click('#homeMixes .hg-chip[data-show="all"]')
+            assert not page.query_selector("#homeMixes .hg-tile"), "tiles are drawn over a failure"
+            assert "could not load" in page.text_content("#homeMixes .hg-wide.err")
+            page.evaluate("homeMixesState = 'ready'; paintHomeMixes()")
+            words = page.eval_on_selector_all("#homeMixes .hg-grid button", "e => e.map(x => x.textContent.trim())")
             assert words == ["Create your first playlist"], words
             page.evaluate("homeMixesState = 'wait'; paintHomeMixes()")
-            assert page.eval_on_selector_all("#homeMixes .hm-tile.wait", "e => e.length") == 4
-            page.evaluate("homeMixesState = 'failed'; paintHomeMixes()")
-            assert not page.query_selector("#homeMixes .hm-tile"), "tiles are drawn over a failure"
-            assert "could not load" in page.text_content("#homeMixes .hm-err")
-            assert page.is_visible("#homeMixes .hm-all"), "See all playlists went with the failure"
+            assert page.eval_on_selector_all("#homeMixes .hg-tile.wait", "e => e.length") == 4
             page.evaluate("AUTH.authenticated = false; homeMixesState = 'guest'; paintHomeMixes()")
-            page.click("#homeMixes .hm-tile.make")
+            page.click("#homeMixes .hg-wide.make")
             page.wait_for_timeout(200)
             assert page.query_selector("#guestGateOverlay.active"), "a guest's Create your first playlist opens nothing"
             page.evaluate("closeGuestGate()")
             page.evaluate("""() => { AUTH.authenticated = window.__hm.auth; mixes = window.__hm.mixes;
-                homeMixesState = window.__hm.state; paintHomeMixes(); }""")
-            page.click("#homeMixes .hm-all")
+                homeMixesState = window.__hm.state; showHomeGrid('mixes'); }""")
+            page.click("#homeMixes .hg-wide.all")
             page.wait_for_timeout(500)
             assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-playfam", "See all opened something else"
             assert page.evaluate("playfamTab") == "mixes", "See all playlists did not open Playlists"
-            page.evaluate("openMyFamTab()")
+            page.evaluate("showHomeGrid('all'); openMyFamTab()")
             page.wait_for_timeout(400)
 
         def dailyfam_keeps_its_spacing():

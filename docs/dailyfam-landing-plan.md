@@ -2,9 +2,9 @@
 
 Implementation plan for Claude Code
 
-**Version:** 1.2, 2026-12-31
+**Version:** 1.3, 2026-12-31
 **Owner:** Brady
-**Status:** Direction and preview approved by Brady, 2026-12-31. Phase 1 built (web), 2026-12-31; Phases 2 to 6 not started.
+**Status:** Direction and preview approved by Brady, 2026-12-31. Phases 1 and 2 built (web), 2026-12-31; Phases 3 to 6 not started.
 **Mockup:** `dailyfam-landing-preview.png`, approved by Brady ("Looks perfect"); upload it with this file (two phones: the first screen, then scrolled). Sample names, scores and headlines; the fourth playlist, "Sunday reset", is a placeholder.
 
 ---
@@ -488,6 +488,7 @@ Three of the seven cards show DailyFAM: the welcome (no target), "Today's storie
 - 1.0, 2026-12-31: first version, written from Brady's choice of Option 01 with his two changes, after he approved the preview.
 - 1.1, 2026-12-31: Phase 0 findings added (section 13). Section 12's open list gains the three questions they raise. No decision was changed.
 - 1.2, 2026-12-31: Phase 1 built on the web. Brady settled section 12's three questions from Phase 0; `friends-vibes-first` joins section 8. The loading row, the "could not load" line and a guest's sample note, which section 6 does not list, take the strip's 16 above them.
+- 1.3, 2026-12-31: Phase 1 checked by a second reader and four small things put right. Phase 2 built on the web. Choices the plan left open: playlists five to eight are newest made first (13.3); "See all playlists" stays under the Playlists chip when there are none or they could not load; four waiting tiles, not eight, until categories join in Phase 3.
 
 ---
 
