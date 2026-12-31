@@ -61333,3 +61333,14 @@ Old packets keep their headlines and not their articles' words, so more names st
 new episode, and "a guess the material never names" (§1030) is not checked.
 
 Tests: `tests/test_team_backfill_1033.py`, each against both stores.
+
+## 1034. The iPhone app's one compiler warning (2026-12-31)
+
+The owner sent Xcode's warning, "Reference to captured var 'self' in concurrently-executing code",
+then: "Yes, fix the warning and open the PR". It is `Player.loadArtwork` (the lock screen picture): the
+block that runs on the main thread read the task's own weak `self`, a variable, from another
+thread. It now takes its own weak copy (`[weak self] in`), as the task does. Nothing a listener
+sees changes: a newer picture or a closed player still drops the old one.
+
+The compile of Main (`ios.yml`) had it as the only warning in our code. This was written without a
+compiler; the same workflow on the pull request says whether it is gone.
