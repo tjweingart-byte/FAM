@@ -5161,7 +5161,7 @@
   .yf-stat b{ font-family:'Bricolage Grotesque', sans-serif; font-size:21px; font-weight:600;
     color:var(--text); }
   .yf-acts.yf-acts-centre{ justify-content:center; }
-  .yf-acts-centre .yf-btn.cream, .yf-acts-centre .yf-btn.gold{ flex:none; }
+  .yf-acts-centre .yf-btn.gold{ flex:none; }
   /* Vibes and Mixes: two tabs over one grid of picture tiles. */
   .yf-tabs{ display:flex; margin-top:20px; border-bottom:1px solid var(--border); }
   .yf-tab{ flex:1; background:none; border:none; border-bottom:2px solid transparent;
@@ -27148,12 +27148,12 @@
       + (mixCount === 1 ? "playlist" : "playlists") + '</button>'
       + '</div>';
 
-    // Saved for Later is the strongest button because it is the most-used
-    // personal shortcut; Edit profile is where every change is made.
+    // Edit profile and Saved for Later are drawn alike, outlined: the owner's
+    // call (§1053) that Saved for Later is not filled white.
     html += '<div class="yf-acts yf-acts-centre" data-part="acts">'
       + '<button class="yf-btn" onclick="editIdentity()">'
       + (p.name ? "Edit profile" : "Set up profile") + '</button>'
-      + '<button class="yf-btn cream" onclick="openSavedAll()">'
+      + '<button class="yf-btn" data-act="saved" onclick="openSavedAll()">'
       + yfIcon("bookmark", 14) + 'Saved for Later</button>'
       // Find friends (§665): the Friends page was behind the friends count
       // alone, which nobody reads as a button. Instagram's add-person

@@ -62126,3 +62126,18 @@ and back in its row, from dailyFAM and from Messages, with Reduce Motion off; th
 playlists; and the search bar's mic.
 
 Tests: `tests/test_build33_ios.py`.
+
+## 1053. Saved for Later is not white on yourFAM (2027-01-01)
+
+**Asked.** The owner, with a screenshot of the iPhone's yourFAM: "Saved for later shouldn't be white".
+
+It was filled paper with dark, bold words, as the page's strongest button. It is now outlined with
+light, medium words like Edit profile beside it, on the web (`renderProfile`) and the iPhone
+(`YouView.buttons`). The bookmark stays. "Find from contacts" on the Friends page keeps its white fill:
+it was not what was asked about.
+
+The build number was left at 33. If build 33 is already uploaded, the next upload needs its own number.
+
+**Not verified:** the Swift was not run on a phone.
+
+Tests: `tools/smoke_preview.py` compares the two buttons' colours and weight.

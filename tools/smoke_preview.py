@@ -1017,12 +1017,19 @@ def main() -> int:
             # not a check that can be run as a guest - the shelf is behind it.
             ensure_account()
             page.evaluate("openProfile()")
-            page.wait_for_selector("#screen-profile.active .yf-btn.cream",
+            page.wait_for_selector("#screen-profile.active [data-act=saved]",
                                    timeout=10000, state="attached")
             # Clicked in the page rather than by the mouse: the new-follower
             # popup can be over the hub, and what is under test is where the
             # button goes, not the popup.
-            page.evaluate("document.querySelector('#screen-profile .yf-btn.cream').click()")
+            look = page.evaluate("""() => {
+                const of = sel => { const c = getComputedStyle(document.querySelector(
+                    '#screen-profile .yf-acts ' + sel));
+                  return [c.backgroundColor, c.color, c.borderTopColor, c.fontWeight]; };
+                return [of('[data-act=saved]'), of('[onclick="editIdentity()"]')]; }""")
+            assert look[0] == look[1], \
+                f"Saved for Later is not drawn like Edit profile: {look}"
+            page.evaluate("document.querySelector('#screen-profile [data-act=saved]').click()")
             page.wait_for_timeout(700)
             assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-saved"
             page.evaluate("goBack()")

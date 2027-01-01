@@ -376,12 +376,13 @@ struct YouView: View {
             Button { model.youPath.append(.saved) } label: {
                 HStack(spacing: 7) {
                     WebIcon(path: YouIcons.bookmark, size: 14)
-                    Text("Saved for Later").font(FAMFont.body(12, .bold))
+                    Text("Saved for Later").font(FAMFont.body(12, .medium))
                 }
-                .foregroundStyle(FAMColor.ink)
+                // Outlined like Edit profile, never filled white (§1053).
+                .foregroundStyle(FAMColor.text)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 34)
-                .background(FAMColor.paper, in: Capsule())
+                .overlay(Capsule().stroke(FAMColor.borderStrong))
                 .contentShape(Capsule())
             }
             .buttonStyle(.press)
