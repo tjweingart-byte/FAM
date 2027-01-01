@@ -14,6 +14,7 @@ on:
       - "ios/FAM/Demo/HomeUITests.swift"
       - "ios/FAM/home.yml"
       - "ios/FAM/FAM/Views/HomeGrid.swift"
+      - "ios/FAM/FAM/FaceFlight.swift"
       - ".github/workflows/ios-home.yml"
   workflow_dispatch:
 

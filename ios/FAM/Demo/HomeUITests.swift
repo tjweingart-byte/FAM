@@ -107,8 +107,8 @@ final class HomeUITests: XCTestCase {
     }
 
     /// A face in the row travels to its profile and home (§1037), from the
-    /// smaller faces and over the grid (§1052). The film shows the movement;
-    /// this holds that the profile opens, Back lands on dailyFAM with the
+    /// smaller faces and over the grid (§1052). `film_home.py` counts the
+    /// flights the app says it made; this holds that the profile opens, Back lands on dailyFAM with the
     /// face still in its row, and it can be done again at once.
     func testFace() throws {
         open()
@@ -116,8 +116,10 @@ final class HomeUITests: XCTestCase {
         found(face, within: 60)
         sleep(4)
         let at = face.frame
-        for turn in 1...2 {
-            face.tap()
+        // Two quick taps and a slower press: a quick one runs the button's
+        // action before it has been drawn pressed (§1053).
+        for turn in 1...3 {
+            if turn < 3 { face.tap() } else { face.press(forDuration: 0.4) }
             found(app.staticTexts["Christopher Day"], within: 10)
             sleep(1)
             shoot("profile-\(turn)")

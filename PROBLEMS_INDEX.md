@@ -1043,3 +1043,4 @@ and `limit` = Lines.
 | 62046 | 13 | 1050. No magnifier at the top of DailyFAM (2026-12-31) |
 | 62059 | 24 | 1051. The landing page, audited whole (2026-12-31) |
 | 62083 | 47 | 1052. iOS build 33: the audit of Main since build 32 (2026-12-31) |
+| 62130 | 33 | 1053. iOS build 34: a quick tap on a face flies too (2026-12-31) |

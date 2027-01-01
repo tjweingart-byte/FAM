@@ -101,6 +101,21 @@ def drive(device: str, test: str, **env) -> bool:
     return run.returncode == 0
 
 
+def flew(device: str, times: int) -> bool:
+    """Whether the face travelled there and back each time (§1053). The
+    profile opens with or without it, so the walk alone passed on a build
+    where it never moved."""
+    log = subprocess.run(
+        [*SIMCTL, "spawn", device, "log", "show", "--last", "10m", "--style", "compact",
+         "--predicate", 'subsystem == "net.familiarize.fam" AND category == "face"'],
+        stdout=subprocess.PIPE, text=True).stdout
+    said = [line.split("face flight: ", 1)[1] for line in log.splitlines() if "face flight: " in line]
+    print("\n".join("FLIGHT " + line for line in said), flush=True)
+    there, back = said.count("landed on the profile"), said.count("landed at home")
+    print(f"the face travelled there {there} and back {back} of {times} times", flush=True)
+    return there == back == times
+
+
 def film(device: str) -> bool:
     shots = pathlib.Path("shots").resolve()
     shots.mkdir(exist_ok=True)
@@ -117,7 +132,7 @@ def film(device: str) -> bool:
     for line in camera.stderr:
         if "Recording started" in line:
             break
-    face = drive(device, "testFace", OUT=str(shots))
+    face = drive(device, "testFace", OUT=str(shots)) and flew(device, 3)
     ok = drive(device, "testWalk", OUT=str(shots)) and face
     camera.send_signal(signal.SIGINT)
     camera.wait(timeout=60)

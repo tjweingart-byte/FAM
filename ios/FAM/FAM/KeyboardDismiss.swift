@@ -91,6 +91,9 @@ final class KeyboardDismisser: NSObject, UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldReceive touch: UITouch) -> Bool {
+        // Every touch is offered here the moment it lands: which face was
+        // under it is what may travel (§1053).
+        if let window = touch.window { FaceFlight.shared.touched(touch.location(in: window)) }
         guard let top = keyboardTop else { return false }
         // A tap on (or inside) a field keeps the keyboard: it is moving the
         // caret or choosing another field.

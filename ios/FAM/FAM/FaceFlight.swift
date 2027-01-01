@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 import UIKit
 
@@ -138,7 +139,8 @@ struct FaceSpotReader: ViewModifier {
         }
     }
 
-    private func note(_ frame: CGRect, in slot: PressSlot) {
+    @MainActor private func note(_ frame: CGRect, in slot: PressSlot) {
+        FaceFlight.shared.know(slot)
         spot.present = true
         spot.handle = handle
         spot.size = size
@@ -158,6 +160,13 @@ final class FaceFlight {
 
     /// What was last pressed: the faces in it, and the button round them.
     private var press: (faces: [FaceSpot], button: CGRect, at: Date)?
+    /// Where a finger last came down, in the window, told by the window
+    /// itself (`KeyboardDismisser`). A quick tap in a row that scrolls runs
+    /// the button's action before SwiftUI has redrawn it pressed, so
+    /// `press` was still empty and nothing ever flew (§1053).
+    private var touch: (at: CGPoint, when: Date)?
+    /// Every button with a face in it, for the touch to be looked up in.
+    private let slots = NSHashTable<PressSlot>.weakObjects()
     /// Where each open profile came from, by `PersonOpen.flight`.
     private var legs: [Int: (spot: FaceSpot, rest: CGRect)] = [:]
     private var last = 0
@@ -191,12 +200,48 @@ final class FaceFlight {
     }
 
     func pressed(_ slot: PressSlot) {
+        know(slot)
         press = (Array(slot.faces.values), slot.frame, Date())
     }
 
+    func touched(_ at: CGPoint) { touch = (at, Date()) }
+
+    func know(_ slot: PressSlot) { slots.add(slot) }
+
     /// The press was on something that has gone since (a sheet, a story):
     /// nothing may fly from it.
-    func forget() { press = nil }
+    func forget() {
+        press = nil
+        touch = nil
+    }
+
+    /// Their face in the button pressed just now, and that button: what the
+    /// button said of itself, else the one the finger came down on.
+    private func pressedFace(of handle: String) -> (spot: FaceSpot, button: CGRect)? {
+        func theirs(_ faces: [FaceSpot]) -> FaceSpot? {
+            faces.first { Self.same($0.handle, handle) && $0.frame.width > 4 && $0.size > 4 }
+        }
+        if let press, Date().timeIntervalSince(press.at) < 1.5, let spot = theirs(press.faces) {
+            return (spot, press.button)
+        }
+        guard let touch, Date().timeIntervalSince(touch.when) < 1.5 else { return nil }
+        // The smallest button there: a row may hold another.
+        let under = slots.allObjects
+            .filter { $0.frame.insetBy(dx: -4, dy: -4).contains(touch.at) }
+            .sorted { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
+        for slot in under {
+            if let spot = theirs(slot.faces.values.filter(\.present)) { return (spot, slot.frame) }
+        }
+        return nil
+    }
+
+    /// What a flight did, for the simulator's walk to hold it to
+    /// (`Demo/film_home.py`). Nothing in the app that ships.
+    private static func said(_ words: String) {
+        #if DEBUG
+        Logger(subsystem: "net.familiarize.fam", category: "face").notice("face flight: \(words, privacy: .public)")
+        #endif
+    }
 
     // MARK: Out
 
@@ -205,21 +250,23 @@ final class FaceFlight {
     /// the profile at once, without a movement, and the profile says where
     /// its picture is (`arrive`). 0: opened as any other screen.
     func leave(for person: PersonOpen, picture url: URL?) -> Int {
-        let recorded = press
-        press = nil
-        guard !Motion.reduced, let pressed = recorded, Date().timeIntervalSince(pressed.at) < 1.5,
-              let spot = pressed.faces.first(where: { Self.same($0.handle, person.handle) }),
-              spot.frame.width > 4, spot.size > 4,
+        let found = pressedFace(of: person.handle)
+        Self.said("open, from \(press == nil ? "the touch" : "the press"), face \(found == nil ? "not found" : "found")")
+        forget()
+        guard !Motion.reduced, let spot = found?.spot, let button = found?.button,
               let window = Self.appWindow,
               window.bounds.contains(CGPoint(x: spot.frame.midX, y: spot.frame.midY)),
-              let still = window.snapshotView(afterScreenUpdates: false) else { return 0 }
+              let still = window.snapshotView(afterScreenUpdates: false) else {
+            Self.said("none: reduced \(Motion.reduced), window \(Self.appWindow != nil)")
+            return 0
+        }
         let mid = turn(for: person.handle)
         last += 1
         let id = last
         // Its place at rest: the press had squeezed the button about its
         // middle.
         let squeeze = spot.frame.width / spot.size
-        let c = CGPoint(x: pressed.button.midX, y: pressed.button.midY)
+        let c = CGPoint(x: button.midX, y: button.midY)
         let x = c.x + (spot.frame.midX - c.x) / squeeze
         let y = c.y + (spot.frame.midY - c.y) / squeeze
         let rest = CGRect(x: x - spot.size / 2, y: y - spot.size / 2, width: spot.size, height: spot.size)
@@ -447,6 +494,7 @@ final class FaceFlight {
             try? await Task.sleep(nanoseconds: UInt64(time * 1_000_000_000))
             guard let self, self.flying === f else { return }
             // The real picture is there, under the copy, before it goes.
+            Self.said(f.opening ? "landed on the profile" : "landed at home")
             f.spot?.away = false
             f.landed?()
             f.landed = nil

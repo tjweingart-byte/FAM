@@ -62126,3 +62126,36 @@ and back in its row, from dailyFAM and from Messages, with Reduce Motion off; th
 playlists; and the search bar's mic.
 
 Tests: `tests/test_build33_ios.py`.
+
+## 1053. iOS build 34: a quick tap on a face flies too (2026-12-31)
+
+**What was wrong.** Build 33 was merged (#616) before its walk on a simulator had run. The walk passed,
+and its film showed the ordinary slide: the face never travelled (§1037), either way. The walk only
+held that the profile opened and the face was back in its row, which is true with or without it. The
+owner had been told to build, and was told to stop.
+
+**Why.** `FaceFlight.leave` runs inside the button's action and read the face out of the last press,
+which `PressRecording` notes when SwiftUI redraws the button pressed. On a quick tap in a row that
+scrolls the action runs first, so there was no press to read. The log of the fixed build says so: the
+first tap was "from the touch", nothing having been pressed.
+
+**Fixed.** The window says where a finger came down the moment it lands (`KeyboardDismisser`'s
+recogniser, which every window already has and which never cancels a touch). The face is the one in
+the smallest button there, if it is the person being opened; a press noted in time still comes first.
+
+**Seen on an iPhone simulator** (run 53064512163): two quick taps and a slower one, there and
+back 3 of 3 times. Frame by frame the picture lifts off its row, grows over its shadow into the
+profile's place while the page fades in, and lands back in its slot.
+
+**The walk now fails without it.** A Debug build logs each flight, and `film_home.py` counts them. It
+also runs when `FaceFlight.swift` changes.
+
+**Seen and left.** The same late press is read by three older movements: a story opened from a face
+outside dailyFAM (`presentGrowing`), the story editor (`GrowsFromPress`) and the voice sheet's circle.
+On a quick tap they may open with iOS's own movement instead. Not watched, and nothing is lost by it.
+On a profile opened a second time the three numbers may be there a frame before the name.
+
+**Not verified:** a real phone; a friend with a photograph (the simulator's friends have initials); the
+flight from Messages and from the Friends page, which share the code.
+
+Tests: `tests/test_face_travels_1037.py`, `tests/test_build33_ios.py`.
