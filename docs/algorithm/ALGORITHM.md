@@ -13,7 +13,7 @@ The first rail on myFAM, chosen for one listener from two inventories: today's l
 
 ## 1. The taste profile
 
-Made for you reads one thing: the topics chosen at sign-up and in Settings. Each is held at a constant weight.
+Made for you reads one thing: the topics chosen at sign-up, in Settings and in Edit profile. Each is held at a constant weight.
 
 - Each chosen topic counts 2, constant: never decayed, never outvoted, never lowered by a skip.
 - Every action is still logged with a weight (the table below) and halves every 14 days - that listening profile orders What you missed, Explore, the post-episode grid and the profile's interests, and never Made for you.
@@ -186,4 +186,4 @@ How six tiles score (affinity, before the multipliers):
 | `READY_REACH` | 48 | How deep the rail looks for already-written episodes |
 | `STARTUP_PRIOR_STEP` | 0.08 | Cold start: drop per rank of a heading's popularity |
 
-Fingerprint `9ae07a5eb3e4a511`.
+Fingerprint `1f85b811a4e473ec`.

@@ -313,8 +313,8 @@ def outline(f: dict) -> list[tuple[str, str, list[str]]]:
           "Nothing on the page generates an episode: tiles are a title and "
           "an angle, written on tap."]),
         ("1. The taste profile",
-         "Made for you reads one thing: the topics chosen at sign-up and "
-         "in Settings. Each is held at a constant weight.",
+         "Made for you reads one thing: the topics chosen at sign-up, "
+         "in Settings and in Edit profile. Each is held at a constant weight.",
          [f"Each chosen topic counts {c['INTEREST_WEIGHT']:g}, constant: "
           "never decayed, never outvoted, never lowered by a skip.",
           "Every action is still logged with a weight (the table below) "
