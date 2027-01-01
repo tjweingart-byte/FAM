@@ -2959,7 +2959,7 @@ struct ProfileSummary: Decodable {
     /// The interests pills (`profile_interests`): a subject (`kind`
     /// "topic") or a facet.
     let interestsShown: [ProfileInterest]?
-    /// Every interest they chose, up to twelve (§1053); absent from an
+    /// Every interest they chose, up to twelve (§1055); absent from an
     /// older server.
     let interestsChosen: [ProfileInterest]?
     /// Your own vibes, newest first (a chat's (+) offers them).
@@ -4292,7 +4292,7 @@ struct MyProfile: Decodable {
     /// How many the profile draws, five.
     let interestsMax: Int?
     /// Everything chosen in Edit profile, in the order chosen, and how many
-    /// may be (twelve, §1053). Absent from an older server.
+    /// may be (twelve, §1055). Absent from an older server.
     let interestsChosen: [ProfileInterest]?
     let interestsLimit: Int?
     /// Your own story: your vibes and notes of the last 24 hours.

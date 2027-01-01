@@ -2256,7 +2256,7 @@ def main() -> int:
 
         def edit_profile_chooses_up_to_twelve_interests():
             """Up to twelve, and the first five chosen are the ones on the
-            profile (§1053). Those five are solid copper and the rest a tint;
+            profile (§1055). Those five are solid copper and the rest a tint;
             at twelve the others dim and a tap on one does nothing; a typed
             topic becomes a chip and is chosen if there is room; and after
             Save the profile shares five and keeps them all."""

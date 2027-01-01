@@ -209,7 +209,7 @@ def clean_topics(values: Iterable[str]) -> tuple[str, ...]:
 #: touched. Three or four is the claim; the rest is the ranker's business.
 PROFILE_INTERESTS_MAX = 5
 
-#: How many interests somebody may choose in Edit profile (§1053, the owner:
+#: How many interests somebody may choose in Edit profile (§1055, the owner:
 #: "A person should be able to have up to 12 interests and only 5 should show
 #: on their profile"). They are kept in the order chosen, and the profile
 #: draws the first `PROFILE_INTERESTS_MAX` of them.
@@ -241,7 +241,7 @@ def clean_profile_interests(values: Iterable[str]) -> tuple[str, ...]:
 
 def with_unseen_interests(shown: Iterable[str],
                           chosen: Iterable[str]) -> tuple[str, ...]:
-    """An older app's save, with the interests it was never told about (§1053).
+    """An older app's save, with the interests it was never told about (§1055).
 
     An app from before the twelve is sent five interests and sends five back,
     as the whole set. Taken at its word it would delete the sixth onwards,
@@ -422,7 +422,7 @@ class Preferences:
     #: meant to be a reflection of what somebody chose to draw from.
     topics: tuple[str, ...] = ()
     #: The interests this listener chose in Edit profile, at most twelve, in
-    #: the order chosen; the profile draws the first five (§1053).
+    #: the order chosen; the profile draws the first five (§1055).
     #:
     #: Empty means the profile picks its own - the top few by what they
     #: actually listen to, recomputed on every read - which is the default

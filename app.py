@@ -5558,7 +5558,7 @@ async def person_profile(request: Request,
     prefs = PREFS.get(target)
     # What they pinned, if they pinned anything, and otherwise what they
     # declared minus what they hid. Capped at the same five their own page
-    # draws: the sixth to twelfth they chose are theirs alone (§1053).
+    # draws: the sixth to twelfth they chose are theirs alone (§1055).
     #
     # **Deliberately not the ranked list their own profile now shows.** That
     # ranking is read off what they have listened to, and the rule this whole
@@ -13485,7 +13485,7 @@ class PreferenceRequest(BaseModel):
     #: The unclear follows this listener has been asked about (§1032).
     teams_asked: Optional[list[str]] = Field(None, max_length=prefs_mod.MAX_TOPICS)
     #: The interests they chose in Edit profile, at most twelve, in order;
-    #: the profile draws the first five (§1053). An empty list is a real
+    #: the profile draws the first five (§1055). An empty list is a real
     #: answer and means "choose for me" - see
     #: `preferences.clean_profile_interests` - so this is `None` when the
     #: caller is not writing it and `[]` when they are clearing it.
@@ -18354,7 +18354,7 @@ def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
     # pinned or top. Both come back: the pills are `interests_shown` and the
     # editor offers `interests_ranked`, so the client draws and never decides.
     # The editor ticks `interests_chosen`, up to `interests_limit` of them, in
-    # the order chosen (§1053). `interests_max` stays the five drawn: an app
+    # the order chosen (§1055). `interests_max` stays the five drawn: an app
     # from before the twelve reads it as its editor's cap too, and told twelve
     # it would save the five it was sent as the whole set.
     #

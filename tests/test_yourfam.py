@@ -47,7 +47,7 @@ def _chosen(client):
 
 
 def test_twelve_interests_are_kept_and_five_are_shown(client):
-    """§1053, the owner: "up to 12 interests and only 5 should show on their
+    """§1055, the owner: "up to 12 interests and only 5 should show on their
     profile" - on their own page and on a friend's view of it."""
     me = signed_in(client, "ian@b.com", "Ian", "ian")
     r = client.post("/api/preferences", json={"chosen_interests": TWELVE})

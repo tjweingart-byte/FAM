@@ -9733,7 +9733,7 @@ def profile_interests(
     """The five pills a profile actually draws, and who decided them.
 
     `pinned` is up to twelve, in the order chosen, and the first five are
-    drawn (§1053). It wins outright when there is one: a listener who opened the editor
+    drawn (§1055). It wins outright when there is one: a listener who opened the editor
     said what they wanted there, and a list that kept re-sorting itself
     underneath them would make the editor look broken. Anything pinned that
     is no longer in `ranked` is still drawn - they chose it, and dropping it

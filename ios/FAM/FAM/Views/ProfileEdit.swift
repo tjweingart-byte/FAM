@@ -385,7 +385,7 @@ struct IdentityView: View {
     static let handleHelp = "Letters, numbers and underscores. This is what people search for."
 
     private var editing: Bool { mode == .edit }
-    /// How many the profile draws: the first five chosen (§1053).
+    /// How many the profile draws: the first five chosen (§1055).
     private var shownInterests: Int { max(1, you.profile?.interestsMax ?? 5) }
     /// How many may be chosen: twelve. A server from before the twelve sends
     /// no limit and takes five.
@@ -733,7 +733,7 @@ struct IdentityView: View {
 
     /// `.yf-int`: copper with a tick when chosen; with twelve chosen the rest
     /// are dim and do nothing. Solid for the five the profile draws, a tint
-    /// for the ones chosen past them (§1053, `.extra`).
+    /// for the ones chosen past them (§1055, `.extra`).
     /// One width whatever its state (round three, §645 `interest-picker`
     /// B): a 14 pt slot holds a faint + while it is off and the tick, drawn
     /// in (200 ms after 80 ms), while it is on; the weight never changes.

@@ -808,7 +808,7 @@ __MIX_ITEMS__
 
   //: Mirrors `topics.PROFILE_INTEREST_SLOTS` / `preferences.PROFILE_INTERESTS_MAX`.
   var PROFILE_INTEREST_SLOTS = 5;
-  //: Mirrors `preferences.INTERESTS_CHOSEN_MAX` (§1053).
+  //: Mirrors `preferences.INTERESTS_CHOSEN_MAX` (§1055).
   var INTERESTS_CHOSEN_MAX = 12;
 
   // Every interest this listener could put on their profile, best match

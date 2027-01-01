@@ -590,7 +590,7 @@ owner.
 | Chat didn't update | Polling by row id; optimistic send | 107 | Current `[op-social-live]`. |
 | Share link was relative; stories didn't post | Host from the request; story cards are PNG files | 114 | Current. |
 | Faces, typing dots, banner | Built | 127 | Current. |
-| YourFAM design packet | Hub, messages, chats, friend profiles, Topic screen; interest cap **5** (was 4) | 133 | Changed: twelve interests, the first five on the profile (§1053); hero and grid (§341) → **Listening / Rankings** (§727); interest pills open nothing (§662) `[op-profile-hub]`. |
+| YourFAM design packet | Hub, messages, chats, friend profiles, Topic screen; interest cap **5** (was 4) | 133 | Changed: twelve interests, the first five on the profile (§1055); hero and grid (§341) → **Listening / Rankings** (§727); interest pills open nothing (§662) `[op-profile-hub]`. |
 | 9.23 second packet | Inbox refresh; return makes a newline; **Delete chat** (one side); share sheet selects then confirms; follower popup once ever | 142 | Current, except Return: it sends since §590. |
 | VIBE as a story for 24 hours (27/09) | Rings and a story viewer | 161 | Current; **§162** keeps vibes on the profile for good; a story editor since §213; vibes as posts since §547 `[vibe-posts]`. |
 | Folders | On Save for Later and My Vibes, made only by the listener | 162 | Current `[save-pointer]`. |
