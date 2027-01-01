@@ -5329,6 +5329,10 @@
   .yf-int-fill{ position:absolute; inset:-1px; z-index:-1; background:var(--copper); pointer-events:none;
     clip-path:circle(0px at 50% 50%); }
   .yf-int.on .yf-int-fill{ clip-path:none; }
+  /* Chosen, past the five the profile draws (§1053): the copper is a tint. */
+  .yf-int-fill{ transition:opacity var(--dur-colour) var(--ease-out); }
+  .yf-int-chips .yf-int.extra{ color:var(--text); }
+  .yf-int.extra .yf-int-fill{ opacity:.18; }
   .yf-int-ic{ position:relative; flex:none; width:14px; height:14px; display:grid; }
   .yf-int-ic svg{ grid-area:1 / 1; transition:opacity var(--dur-colour) var(--ease-out); }
   .yf-int-plus{ opacity:.6; }
@@ -5337,7 +5341,7 @@
   .yf-int-n{ display:inline-block; font-variant-numeric:tabular-nums; }
   .yf-stat b, .fr-tabs em, .pf-rail em, .shelf-chip span{ font-variant-numeric:tabular-nums; }
   @media (prefers-reduced-motion: reduce){
-    .yf-tabs::after, .yf-int-room, .follow-btn, .yf-int, .yf-int-ic svg{ transition:none; }
+    .yf-tabs::after, .yf-int-room, .follow-btn, .yf-int, .yf-int-fill, .yf-int-ic svg{ transition:none; }
   }
   /* A friend's mix tile carries the (+) that adds it to your own. */
   .yf-pic-wrap{ position:relative; display:flex; }
@@ -6494,7 +6498,8 @@
 
             <!-- What they are into, on the Edit profile side only. Picked
                  from what they listen to (`interests_ranked`), toggled, and
-                 extended with anything they type - up to five. It sits beside
+                 extended with anything they type - up to twelve, and the
+                 first five are on their profile (§1053). It sits beside
                  the other public fields because it is on their profile; the
                  location and the account below are private. -->
             <div class="auth-field" id="identityInterests" hidden>
@@ -6502,7 +6507,7 @@
                 <span class="yf-label">Your interests</span>
                 <span class="yf-int-count" id="identityIntCount"></span>
               </div>
-              <div class="yf-int-note">Shown on your profile. Tap one to remove it, or add your own &mdash; up to <span id="identityIntMax">5</span>.</div>
+              <div class="yf-int-note">Choose up to <span id="identityIntMax">12</span>, or add your own. The first <span id="identityIntShown">5</span> you choose show on your profile.</div>
               <div class="yf-int-chips" id="identityIntChips"></div>
               <div class="yf-int-add">
                 <input id="identityIntAdd" type="text" autocomplete="off" autocorrect="off"
@@ -22585,8 +22590,8 @@
   // The listener's interests as rows, or the broad categories when they have
   // chosen none - what `followRanked` orders the catalogue by.
   function pickerInterests(){
-    var rows = (profileNow && profileNow.interests_shown) || [];
-    if(rows.length) return rows.slice(0, 8);
+    var rows = (profileNow && (profileNow.interests_chosen || profileNow.interests_shown)) || [];
+    if(rows.length) return rows;
     // No interests yet: the broad categories, so the row is never empty.
     var labels = famTagLabels();
     return Object.keys(labels).map(function(g){ return { id: g, label: labels[g], kind: "facet" }; });
@@ -31522,7 +31527,10 @@
 
   // ---------------- Edit profile: your interests ----------------
   //
-  // Up to five, chosen from what they listen to (`interests_ranked`, the
+  // Up to twelve (`interests_limit`), and the first five chosen are the ones
+  // the profile draws (`interests_max`, §1053): those are solid copper, the
+  // rest a tint, and taking one of the five off makes the next one solid.
+  // Chosen from what they listen to (`interests_ranked`, the
   // same taste-ordered list the hub's chips are cut from) and extended with
   // anything they type. Selecting pins the profile's chips; a typed subject
   // is also kept as an interest in its own right (`topics`), because the
@@ -31536,7 +31544,14 @@
   var identityIntDirty = false;
 
   function identityIntMax(){
+    return (profileNow && profileNow.interests_limit) || 12;
+  }
+  function identityIntShown(){
     return (profileNow && profileNow.interests_max) || 5;
+  }
+  // Chosen, but past the ones the profile draws.
+  function identityIntExtra(id){
+    return identityIntPick.indexOf(id) >= identityIntShown();
   }
 
   function prepareIdentityInterests(editing){
@@ -31552,26 +31567,28 @@
       seen[row.id] = true;
       identityIntOptions.push({ id: row.id, label: row.label || row.id });
     }
-    (p.interests_shown || []).forEach(offer);
+    var chosen = p.interests_chosen || p.interests_shown || [];
+    chosen.forEach(offer);
     (p.interests_ranked || []).forEach(offer);
     // The eight facets as a floor, so somebody with no listening yet still
     // has something to choose from.
     ((PREF_CHOICES && PREF_CHOICES.interests_all) || []).forEach(offer);
-    identityIntPick = (p.interests_shown || []).map(function(r){ return r.id; })
+    identityIntPick = chosen.map(function(r){ return r.id; })
                         .slice(0, identityIntMax());
     identityIntTyped = [];
     identityIntDirty = false;
     document.getElementById("identityIntAdd").value = "";
     document.getElementById("identityIntMax").textContent = identityIntMax();
+    document.getElementById("identityIntShown").textContent = identityIntShown();
     renderIdentityInterests();
   }
 
-  // **Choosing your five** (interest-picker: B, §645). Every chip keeps one
+  // **Choosing your interests** (interest-picker: B, §645). Every chip keeps one
   // slot for its icon - a faint + until chosen, a tick after - and the same
   // weight, so choosing never changes its width or moves a chip. A tap
   // changes that chip in place: copper floods it from where the finger was
   // and the tick draws itself; unchosen, the copper drains back to the
-  // tap. "3 OF 5" rolls its digit. The list is drawn whole only when it
+  // tap. "3 OF 12" rolls its digit. The list is drawn whole only when it
   // opens, or a typed interest joins it.
   var INT_PLUS = '<svg class="yf-int-plus" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
     + ' stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
@@ -31579,7 +31596,8 @@
     + ' stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     + '<path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>';
   function identityIntChipHTML(row, i, on, full){
-    return '<button class="yf-int' + (on ? " on" : (full ? " dim" : "")) + '" '
+    return '<button class="yf-int' + (on ? " on" : (full ? " dim" : ""))
+      + (identityIntExtra(row.id) ? " extra" : "") + '" '
       + 'aria-pressed="' + on + '" onclick="toggleIdentityInterest(' + i + ', event)">'
       + '<span class="yf-int-fill" aria-hidden="true"></span>'
       + '<span class="yf-int-ic">' + INT_PLUS + INT_CHECK + '</span>'
@@ -31626,8 +31644,10 @@
     chip.classList.toggle("on", on);
     chip.classList.remove("dim");
     chip.setAttribute("aria-pressed", on ? "true" : "false");
-    Array.prototype.forEach.call(chips, function(c){
+    Array.prototype.forEach.call(chips, function(c, n){
       if(!c.classList.contains("on")) c.classList.toggle("dim", full);
+      // A tinted chip taken off keeps its tint while it drains.
+      if(c !== chip || on) c.classList.toggle("extra", identityIntExtra(identityIntOptions[n].id));
     });
     var pointer = ev && ev.detail ? ev : null;
     Motion.flood(chip, pointer ? pointer.clientX : null, pointer ? pointer.clientY : null, on);
@@ -31659,7 +31679,7 @@
   // profile's chips at whatever they were on the day somebody fixed a typo.
   function saveIdentityInterests(){
     if(!identityIntDirty || !AUTH.authenticated) return Promise.resolve();
-    var body = { profile_interests: identityIntPick.slice() };
+    var body = { chosen_interests: identityIntPick.slice() };
     var typed = identityIntTyped.slice();
     // `topics` is replaced wholesale by the server, so the typed ones are
     // added to the stored list - which has to be the *stored* list. If

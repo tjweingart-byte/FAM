@@ -270,7 +270,7 @@ def test_an_impression_still_never_becomes_taste(store):
 # --------------------------------------------------------------------------
 # The profile's interests row
 # --------------------------------------------------------------------------
-def test_the_profile_shows_at_most_four_interests(store):
+def test_the_profile_shows_at_most_five_interests(store):
     for topic_id, text, tags in (
             ("a", "nvidia chips", ("tech", "chips")),
             ("b", "the fed", ("money", "macro")),
@@ -342,11 +342,11 @@ def test_a_named_subject_can_be_pinned_beside_a_facet(store):
     assert shown[0]["label"] == "Formula 1"
 
 
-def test_the_store_refuses_a_sixth_pinned_interest(tmp_path):
+def test_the_store_refuses_a_thirteenth_chosen_interest(tmp_path):
     store = prefs_mod.PreferenceStore(str(tmp_path / "p.db"))
-    saved = store.save("u", profile_interests=["tech", "money", "sports",
-                                               "health", "culture", "world"])
-    assert len(saved.profile_interests) == prefs_mod.PROFILE_INTERESTS_MAX
+    saved = store.save("u", profile_interests=[f"Hobby {n}" for n in range(14)])
+    assert saved.profile_interests == tuple(
+        f"Hobby {n}" for n in range(prefs_mod.INTERESTS_CHOSEN_MAX))
 
 
 def test_an_empty_pin_means_choose_for_me(tmp_path):

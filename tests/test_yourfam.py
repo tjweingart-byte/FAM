@@ -38,6 +38,65 @@ def test_a_profile_shows_up_to_five_interests():
     assert topics_mod.PROFILE_INTEREST_SLOTS == 5
 
 
+TWELVE = ["tech", "money", "sports", "health", "culture", "world",
+          "Surfing", "jazz", "Chess", "Sailing", "Ceramics", "Origami"]
+
+
+def _chosen(client):
+    return [r["id"] for r in client.get("/api/profile").json()["interests_chosen"]]
+
+
+def test_twelve_interests_are_kept_and_five_are_shown(client):
+    """§1053, the owner: "up to 12 interests and only 5 should show on their
+    profile" - on their own page and on a friend's view of it."""
+    me = signed_in(client, "ian@b.com", "Ian", "ian")
+    r = client.post("/api/preferences", json={"chosen_interests": TWELVE})
+    assert r.status_code == 200, r.text
+    body = client.get("/api/profile").json()
+    assert body["interests_limit"] == prefs_mod.INTERESTS_CHOSEN_MAX == 12
+    assert _chosen(client) == TWELVE, "a chosen interest was dropped or moved"
+    assert [i["id"] for i in body["interests_shown"]] == TWELVE[:5]
+    assert client.post("/api/preferences",
+                       json={"chosen_interests": TWELVE + ["Gardening"]}).status_code == 422
+
+    beth = TestClient(appmod.app)
+    with beth:
+        her = signed_in(beth, "beth@b.com", "Beth", "beth")
+        beth.post("/api/friends/follow", json={"user_id": me})
+        client.post("/api/friends/follow", json={"user_id": her})
+        seen = beth.get("/api/person", params={"handle": "ian"})
+    assert seen.json()["interests"] == TWELVE[:5]
+    assert not [t for t in TWELVE[6:] if t in seen.text], \
+        "a friend's page carries interests that are not on the profile"
+
+
+def test_an_older_app_never_loses_the_interests_it_was_not_sent(client):
+    """An app from before the twelve is sent five and saves five as the whole
+    set; the rest were chosen elsewhere and are not its to delete."""
+    signed_in(client, "ian@b.com", "Ian", "ian")
+    client.post("/api/preferences", json={"chosen_interests": TWELVE})
+    assert client.get("/api/profile").json()["interests_max"] == 5, \
+        "an old editor would offer twelve and save the five it was sent"
+    swapped = TWELVE[1:5] + ["Gardening"]
+    client.post("/api/preferences", json={"profile_interests": swapped})
+    assert _chosen(client) == swapped + TWELVE[5:]
+    # An empty list is still "choose for me", and clears them all.
+    client.post("/api/preferences", json={"profile_interests": []})
+    assert client.get("/api/profile").json()["interests_source"] == "top"
+
+
+def test_the_editors_mark_the_five_that_show():
+    page = _interface()
+    assert "chosen_interests: identityIntPick.slice()" in page
+    assert ".yf-int.extra .yf-int-fill{" in page
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(here, "ios/FAM/FAM/Views/ProfileEdit.swift"),
+              encoding="utf-8") as fh:
+        swift = fh.read()
+    assert "interestsLimit ?? shownInterests" in swift
+    assert '"chosen_interests"' in swift and "extra ? 0.18 : 1" in swift
+
+
 # --- the hub's avatar row -------------------------------------------------
 
 def test_the_circle_is_friends_first_and_lit_only_by_what_is_stored(client):

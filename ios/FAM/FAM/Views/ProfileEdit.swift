@@ -385,7 +385,11 @@ struct IdentityView: View {
     static let handleHelp = "Letters, numbers and underscores. This is what people search for."
 
     private var editing: Bool { mode == .edit }
-    private var maxInterests: Int { max(1, you.profile?.interestsMax ?? 5) }
+    /// How many the profile draws: the first five chosen (§1053).
+    private var shownInterests: Int { max(1, you.profile?.interestsMax ?? 5) }
+    /// How many may be chosen: twelve. A server from before the twelve sends
+    /// no limit and takes five.
+    private var maxInterests: Int { max(1, you.profile?.interestsLimit ?? shownInterests) }
 
     var body: some View {
         screen
@@ -691,7 +695,7 @@ struct IdentityView: View {
                 Spacer()
                 Text("\(picked.count) of \(maxInterests)").monoLabel(10, color: FAMColor.textMuted, tracking: 1)
             }
-            Text("Shown on your profile. Tap one to remove it, or add your own \u{2014} up to \(maxInterests).")
+            Text("Choose up to \(maxInterests), or add your own. The first \(shownInterests) you choose show on your profile.")
                 .font(FAMFont.body(11))
                 .foregroundStyle(FAMColor.textMuted)
                 .lineSpacing(3)
@@ -727,8 +731,9 @@ struct IdentityView: View {
         .padding(.bottom, 16)
     }
 
-    /// `.yf-int`: copper with a tick when chosen; with five chosen the rest
-    /// are dim and do nothing.
+    /// `.yf-int`: copper with a tick when chosen; with twelve chosen the rest
+    /// are dim and do nothing. Solid for the five the profile draws, a tint
+    /// for the ones chosen past them (§1053, `.extra`).
     /// One width whatever its state (round three, §645 `interest-picker`
     /// B): a 14 pt slot holds a faint + while it is off and the tick, drawn
     /// in (200 ms after 80 ms), while it is on; the weight never changes.
@@ -737,6 +742,7 @@ struct IdentityView: View {
     /// colour change.
     private func interestChip(_ row: InterestOption, full: Bool) -> some View {
         let on = picked.contains(row.id)
+        let extra = (picked.firstIndex(of: row.id) ?? 0) >= shownInterests
         let dim = !on && full
         let still = Motion.reduced
         return Button { toggle(row) } label: {
@@ -756,7 +762,7 @@ struct IdentityView: View {
                     .font(FAMFont.body(12, .medium))
                     .lineLimit(1)
             }
-            .foregroundStyle(on ? FAMColor.ink : (dim ? Color(hex: 0x77718A) : FAMColor.textMuted))
+            .foregroundStyle(extra ? FAMColor.text : on ? FAMColor.ink : (dim ? Color(hex: 0x77718A) : FAMColor.textMuted))
             .animation(still ? nil : .easeInOut(duration: 0.15), value: on)
             .padding(.horizontal, 12)
             .frame(minHeight: 30)
@@ -765,6 +771,10 @@ struct IdentityView: View {
                     let d = (geo.size.width * geo.size.width + geo.size.height * geo.size.height).squareRoot()
                     Circle()
                         .fill(FAMColor.copper)
+                        .opacity(extra ? 0.18 : 1)
+                        // A tinted chip taken off keeps its tint while it drains.
+                        .animation(still ? nil : (on ? .easeInOut(duration: 0.15)
+                                                     : .linear(duration: 0.01).delay(0.18)), value: extra)
                         .frame(width: d, height: d)
                         .scaleEffect(on ? 1 : 0.001)
                         .position(x: geo.size.width / 2, y: geo.size.height / 2)
@@ -777,6 +787,7 @@ struct IdentityView: View {
         }
         .buttonStyle(.press)
         .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityValue(on && !extra ? "On your profile" : "")
     }
 
     private func toggle(_ row: InterestOption) {
@@ -1053,7 +1064,7 @@ struct IdentityView: View {
         }
         var seen: Set<String> = []
         var rows: [InterestOption] = []
-        let shown = p?.interestsShown ?? []
+        let shown = p?.interestsChosen ?? p?.interestsShown ?? []
         let ranked = p?.interestsRanked ?? []
         for i in shown + ranked where !seen.contains(i.id) {
             seen.insert(i.id)
@@ -1149,7 +1160,9 @@ struct IdentityView: View {
     /// the stored list cannot be read, typed ones are shown but not added.
     private func saveInterests() async {
         guard dirty else { return }
-        var body: [String: Any] = ["profile_interests": picked]
+        // An older server knows the five only, by their older name.
+        let key = you.profile?.interestsLimit == nil ? "profile_interests" : "chosen_interests"
+        var body: [String: Any] = [key: picked]
         if !typed.isEmpty {
             var kept = you.prefs?.topics
             if kept == nil { kept = (try? await model.api.preferences())?.topics }

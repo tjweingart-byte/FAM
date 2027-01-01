@@ -2254,11 +2254,12 @@ def main() -> int:
             page.wait_for_selector("#screen-profile.active", timeout=10000)
             signed_back_in()
 
-        def edit_profile_chooses_up_to_five_interests():
-            """"Tap to swap, or add your own - up to 5." Selected chips are
-            gold; at five the rest dim and a tap on one does nothing; a typed
-            topic becomes a chip and is chosen if there is room; and what was
-            chosen is what the profile shares after Save."""
+        def edit_profile_chooses_up_to_twelve_interests():
+            """Up to twelve, and the first five chosen are the ones on the
+            profile (§1053). Those five are solid copper and the rest a tint;
+            at twelve the others dim and a tap on one does nothing; a typed
+            topic becomes a chip and is chosen if there is room; and after
+            Save the profile shares five and keeps them all."""
             ensure_account()
             page.evaluate("""() => fetch('/api/me', { method: 'POST',
               headers: {'Content-Type': 'application/json'},
@@ -2275,19 +2276,32 @@ def main() -> int:
                                    timeout=10000)
             # Clear, then choose until full.
             page.evaluate("""() => { identityIntPick = []; renderIdentityInterests(); }""")
+            # Enough on offer to go past the limit, typed where the list is short.
+            page.evaluate("""() => { for(var i = identityIntOptions.length; i < 14; i++)
+                identityIntOptions.push({ id: 'Filler ' + i, label: 'Filler ' + i });
+                renderIdentityInterests(); }""")
             n = page.eval_on_selector_all("#identityIntChips .yf-int", "e => e.length")
-            for i in range(min(n, 6)):
+            for i in range(13):
                 page.eval_on_selector_all("#identityIntChips .yf-int",
                                           "(e, i) => e[i] && e[i].click()", i)
                 page.wait_for_timeout(60)
             on = page.eval_on_selector_all("#identityIntChips .yf-int.on", "e => e.length")
-            assert on <= 5, f"the editor let {on} interests be chosen"
-            if n > 5:
-                assert page.eval_on_selector_all("#identityIntChips .yf-int.dim",
-                                                 "e => e.length") >= 1, \
-                    "a full set did not dim the rest"
+            assert on == 12, f"the editor let {on} interests be chosen"
+            assert page.eval_on_selector_all("#identityIntChips .yf-int.dim",
+                                             "e => e.length") == n - 12, \
+                "a full set did not dim the rest"
+            tint = ("e => e.map((c, i) => c.classList.contains('extra') ? i : -1)"
+                    ".filter(i => i >= 0)")
+            assert page.eval_on_selector_all("#identityIntChips .yf-int", tint) \
+                == list(range(5, 12)), "the chips do not say which five show"
             page.wait_for_timeout(400)  # the count's digit rolls (§645)
-            assert page.text_content("#identityIntCount").strip() == f"{on} OF 5"
+            assert page.text_content("#identityIntCount").strip() == "12 OF 12"
+            # Take one of the five off and the sixth takes its place.
+            page.eval_on_selector_all("#identityIntChips .yf-int", "e => e[1].click()")
+            assert page.eval_on_selector_all("#identityIntChips .yf-int", tint) \
+                == list(range(6, 12)), "the sixth did not move up"
+            page.evaluate("""() => { identityIntPick = identityIntPick.slice(0, 5); renderIdentityInterests(); }""")
+            page.wait_for_timeout(100)
             # Room for a typed one: take one off, then add it.
             page.eval_on_selector_all("#identityIntChips .yf-int.on",
                                       "e => e[0] && e[0].click()")
@@ -2298,6 +2312,9 @@ def main() -> int:
                 "#identityIntChips .yf-int.on",
                 "e => e.map(x => x.textContent.trim())")
             assert "Surfing" in typed, f"a typed topic was not chosen: {typed}"
+            page.fill("#identityIntAdd", "Chess")
+            page.evaluate("addIdentityInterest()")
+            page.wait_for_timeout(200)
             page.evaluate("saveIdentity()")
             page.wait_for_selector("#screen-profile.active .yf-stats", timeout=10000)
             page.wait_for_timeout(900)
@@ -2305,10 +2322,13 @@ def main() -> int:
             # profile shares - what a friend's view of it shows.
             hub = page.evaluate("(profileNow.interests_shown || []).map(r => r.label)")
             assert "Surfing" in hub, f"the profile did not share what was chosen: {hub}"
+            # The sixth is kept, and is not on the profile.
+            kept = page.evaluate("(profileNow.interests_chosen || []).map(r => r.label)")
+            assert len(hub) == 5 and "Chess" not in hub and kept == hub + ["Chess"], (hub, kept)
             # Put it back: a typed topic is a real interest (it joins
             # `topics`), and a check further down asserts the catalogue starts
             # with nothing chosen.
-            page.evaluate("""() => savePreferences({ topics: [], profile_interests: [] })
+            page.evaluate("""() => savePreferences({ topics: [], chosen_interests: [] })
                 .then(function(){ return loadPrefChoices(); })""")
             page.wait_for_timeout(500)
             page.evaluate("openMyFamTab()")
@@ -6262,8 +6282,8 @@ def main() -> int:
               the_profile_tab_is_a_door_until_there_is_an_account)
         check("An account gate opens the real sign-up screen",
               an_account_gate_opens_the_real_sign_up_screen)
-        check("Edit profile chooses up to five interests",
-              edit_profile_chooses_up_to_five_interests)
+        check("Edit profile chooses up to twelve interests, and five show",
+              edit_profile_chooses_up_to_twelve_interests)
         check("DailyFAM lists mixes", dailyfam)
         check("A playlist plays through, then stops", a_playlist_plays_through_and_then_stops)
         check("A playlist goes past an episode that fails", a_playlist_goes_past_an_episode_that_fails)

@@ -5557,8 +5557,8 @@ async def person_profile(request: Request,
     person = SOCIAL.person(target)
     prefs = PREFS.get(target)
     # What they pinned, if they pinned anything, and otherwise what they
-    # declared minus what they hid. Capped at the same four their own page
-    # draws.
+    # declared minus what they hid. Capped at the same five their own page
+    # draws: the sixth to twelfth they chose are theirs alone (§1053).
     #
     # **Deliberately not the ranked list their own profile now shows.** That
     # ranking is read off what they have listened to, and the rule this whole
@@ -13484,10 +13484,15 @@ class PreferenceRequest(BaseModel):
     topics: Optional[list[str]] = Field(None, max_length=prefs_mod.MAX_TOPICS)
     #: The unclear follows this listener has been asked about (§1032).
     teams_asked: Optional[list[str]] = Field(None, max_length=prefs_mod.MAX_TOPICS)
-    #: Which interests to draw on their profile, at most four. An empty list
-    #: is a real answer and means "choose for me" - see
+    #: The interests they chose in Edit profile, at most twelve, in order;
+    #: the profile draws the first five (§1053). An empty list is a real
+    #: answer and means "choose for me" - see
     #: `preferences.clean_profile_interests` - so this is `None` when the
     #: caller is not writing it and `[]` when they are clearing it.
+    chosen_interests: Optional[list[str]] = Field(
+        None, max_length=prefs_mod.INTERESTS_CHOSEN_MAX)
+    #: The same from an app that knows only the five: what it was never sent
+    #: is kept (`preferences.with_unseen_interests`).
     profile_interests: Optional[list[str]] = Field(
         None, max_length=prefs_mod.PROFILE_INTERESTS_MAX)
     #: Where they say they are. Three fields rather than one string, because
@@ -13852,11 +13857,15 @@ async def write_preferences(req: PreferenceRequest, request: Request):
     """Store the intro's answers. Account only - see ACCOUNT_REQUIRED."""
     _read_limit(request)
     user = _require_account(request)
+    chosen = req.chosen_interests
+    if chosen is None and req.profile_interests is not None:
+        chosen = prefs_mod.with_unseen_interests(
+            req.profile_interests, PREFS.get(user).profile_interests)
     try:
         prefs = PREFS.save(user, interests=req.interests, language=req.language,
                            hidden_interests=req.hidden_interests,
                            topics=req.topics,
-                           profile_interests=req.profile_interests,
+                           profile_interests=chosen,
                            city=req.city, region=req.region,
                            country=req.country,
                            weekly_recap=req.weekly_recap, intro_done=req.intro_done,
@@ -18341,9 +18350,13 @@ def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
     # every episode until it was a list of everything somebody had touched.
     #
     # `ranked_interests` is the ranking (by the same taste profile myFAM uses,
-    # so it moves as they listen) and `profile_interests` is the cut - four,
+    # so it moves as they listen) and `profile_interests` is the cut - five,
     # pinned or top. Both come back: the pills are `interests_shown` and the
     # editor offers `interests_ranked`, so the client draws and never decides.
+    # The editor ticks `interests_chosen`, up to `interests_limit` of them, in
+    # the order chosen (§1053). `interests_max` stays the five drawn: an app
+    # from before the twelve reads it as its editor's cap too, and told twelve
+    # it would save the five it was sent as the whole set.
     #
     # This is **their own** profile, which is why it may be read off their
     # listening at all. `/api/person` deliberately does not do the same - see
@@ -18360,6 +18373,10 @@ def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
     body["interests_pinned"] = list(prefs.profile_interests)
     body["interests_source"] = source
     body["interests_max"] = topics_mod.PROFILE_INTEREST_SLOTS
+    body["interests_chosen"] = topics_mod.profile_interests(
+        ranked, pinned=prefs.profile_interests,
+        limit=prefs_mod.INTERESTS_CHOSEN_MAX)[0] if prefs.profile_interests else shown
+    body["interests_limit"] = prefs_mod.INTERESTS_CHOSEN_MAX
     # Shown under their name (10.7 packet): the place as they wrote it.
     body["location"] = prefs.location.label
     body["circle"] = _circle_row(user, notes=bool(notes))

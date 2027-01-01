@@ -755,10 +755,10 @@ final class MixesModel: ObservableObject {
 
     /// The catalogue in interest order (`followRanked`): a chosen subject
     /// first, then subjects under a chosen facet. Interests are your
-    /// profile's (`interests_shown`, first eight), else every facet.
+    /// profile's (`interests_chosen`, up to twelve), else every facet.
     private func followRanked() -> [Subject] {
         var want: [String: Int] = [:]
-        let shown = Array((me?.interestsShown ?? []).prefix(8))
+        let shown = me?.interestsChosen ?? me?.interestsShown ?? []
         if shown.isEmpty {
             for facet in tagLabels.keys { want[facet] = 2 }
         } else {

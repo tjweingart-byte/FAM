@@ -2959,6 +2959,9 @@ struct ProfileSummary: Decodable {
     /// The interests pills (`profile_interests`): a subject (`kind`
     /// "topic") or a facet.
     let interestsShown: [ProfileInterest]?
+    /// Every interest they chose, up to twelve (§1053); absent from an
+    /// older server.
+    let interestsChosen: [ProfileInterest]?
     /// Your own vibes, newest first (a chat's (+) offers them).
     let echoes: [ProfileEcho]?
 }
@@ -4063,7 +4066,7 @@ extension FAMAPI {
         try await get("api/v1/preferences", [], as: MyPreferences.self)
     }
 
-    /// Any of: city, region, country, profile_interests, topics, interests,
+    /// Any of: city, region, country, chosen_interests, topics, interests,
     /// searches_public, private_search, intro_done, tour_done.
     @discardableResult
     func savePreferences(_ body: [String: Any]) async throws -> MyPreferences {
@@ -4286,7 +4289,12 @@ struct MyProfile: Decodable {
     let interestsShown: [ProfileInterest]?
     let interestsRanked: [ProfileInterest]?
     let interestsPinned: [String]?
+    /// How many the profile draws, five.
     let interestsMax: Int?
+    /// Everything chosen in Edit profile, in the order chosen, and how many
+    /// may be (twelve, §1053). Absent from an older server.
+    let interestsChosen: [ProfileInterest]?
+    let interestsLimit: Int?
     /// Your own story: your vibes and notes of the last 24 hours.
     let stories: [Story]?
 }

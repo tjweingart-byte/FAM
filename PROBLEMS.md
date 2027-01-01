@@ -62126,3 +62126,31 @@ and back in its row, from dailyFAM and from Messages, with Reduce Motion off; th
 playlists; and the search bar's mic.
 
 Tests: `tests/test_build33_ios.py`.
+
+## 1053. Twelve interests, five on the profile (2027-01-01)
+
+**Asked.** The owner: "Right now you can only have 5 interests. A person should be able to have up to
+12 interests and only 5 should show on their profile."
+
+**The cause.** One number did two jobs: `PROFILE_INTERESTS_MAX` (5) was both what a profile draws and
+what Edit profile would take.
+
+**Built**, web and iPhone:
+- Edit profile takes twelve ("N of 12"), kept in the order chosen. The **first five** are on the
+  profile, yours and what a friend sees; the other seven are in no answer but your own.
+- The editor says which five: solid copper for those, a tint for the rest. Take one of the five off and
+  the sixth moves up and turns solid.
+- New mix's topic list is ordered by all of them, not the five shown.
+
+**Installed apps.** They read `interests_max` as their editor's cap and save what they were sent as the
+whole set. So it stays 5, the new numbers are new fields (`interests_chosen`, `interests_limit`,
+`chosen_interests` on the way in), and an old app's save keeps the interests past the fifth, which it
+was never shown (`preferences.with_unseen_interests`). Nothing stored changes shape.
+
+**Left as it is:** showing is not liking (`op-profile-hub`, §114). Ticking a suggestion changes no
+ranking, so a sixth to twelfth interest that was ticked and not typed orders the mix picker and nothing
+else. Whether it should steer Made for you is the owner's to say.
+
+**Not verified:** the Swift was not compiled here, and nothing ran on a phone.
+
+Tests: `tests/test_yourfam.py`, `tests/test_relevance_and_profile_interests.py`, `tools/smoke_preview.py`.

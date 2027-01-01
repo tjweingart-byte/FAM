@@ -722,6 +722,8 @@ __MIX_ITEMS__
       // page draws and never decides, so the preview has to answer the same
       // question the server does or the row it shows is not the row.
       interests_max: PROFILE_INTEREST_SLOTS,
+      interests_limit: INTERESTS_CHOSEN_MAX,
+      interests_chosen: profileInterests(INTERESTS_CHOSEN_MAX).shown,
       interests_ranked: rankedInterests(),
       interests_pinned: (myPrefs().profile_interests || []).slice(),
       interests_shown: profileInterests().shown,
@@ -806,6 +808,8 @@ __MIX_ITEMS__
 
   //: Mirrors `topics.PROFILE_INTEREST_SLOTS` / `preferences.PROFILE_INTERESTS_MAX`.
   var PROFILE_INTEREST_SLOTS = 5;
+  //: Mirrors `preferences.INTERESTS_CHOSEN_MAX` (§1053).
+  var INTERESTS_CHOSEN_MAX = 12;
 
   // Every interest this listener could put on their profile, best match
   // first. Facets scored against the family they head - a listener whose
@@ -848,13 +852,13 @@ __MIX_ITEMS__
     return rows_.map(function (r) { return r.row; });
   }
 
-  function profileInterests() {
+  function profileInterests(limit) {
     var ranked = rankedInterests();
     var pinned = (myPrefs().profile_interests || []);
     if (pinned.length) {
       var by = {};
       ranked.forEach(function (r) { by[r.id] = r; });
-      return { shown: pinned.slice(0, PROFILE_INTEREST_SLOTS).map(function (id) {
+      return { shown: pinned.slice(0, limit || PROFILE_INTEREST_SLOTS).map(function (id) {
         return by[id] || { id: id,
                            label: (CATALOGUE.filter(function (c) { return c.id === id; })[0] || {}).label
                                   || TAG_LABELS[id] || id,
@@ -2308,10 +2312,10 @@ __FOLLOW_JS__
         seenTopic[k] = true;
         return true;
       });
-      var pinned = (body.profile_interests !== undefined
-                    && body.profile_interests !== null)
-        ? body.profile_interests.map(function (t) { return String(t || "").trim(); })
-            .filter(Boolean).slice(0, PROFILE_INTEREST_SLOTS)
+      var pinned = (body.chosen_interests !== undefined
+                    && body.chosen_interests !== null)
+        ? body.chosen_interests.map(function (t) { return String(t || "").trim(); })
+            .filter(Boolean).slice(0, INTERESTS_CHOSEN_MAX)
         : was.profile_interests;
       // Each part merged on its own, like `PreferenceStore.save`: the Where
       // you are editor sends a corrected city without resending a country

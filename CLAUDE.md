@@ -272,7 +272,7 @@ superseded wording has a `> **Current:**` note. Lines end in an ID;
   X, button label and return target; a settings row is an editor, never the
   first run again; interests are **one sideways-scrolling line** under Edit
   profile / Saved for Later on yours and a friend's page, labels that open nothing - Edit profile
-  holds the five, ranked by `taste`; showing ≠ liking; yours has
+  takes 12, first 5 show (§1053); showing ≠ liking; yours has
   Listening/Rankings tabs (§727);
   `/api/person` shows pinned or declared-minus-hidden, never history. [op-profile-hub]
 - Attachments: extracted at attach time, never on the generation path; failures

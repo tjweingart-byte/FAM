@@ -788,11 +788,12 @@ def load_fixtures() -> dict:
             "searched": 12, "open_threads": 2,
             "subjects": ["tech", "money", "science", "health"],
             # The interests row, decided by the server and drawn by the page.
-            # Four, ranked by what they listen to - `interests_ranked` is the
+            # Up to five, ranked by what they listen to - `interests_ranked` is the
             # whole list the editor offers and `interests_source` says whether
-            # the four were pinned or chosen, because those look identical on
+            # they were pinned or chosen, because those look identical on
             # screen and the copy under them is only true of one.
             "interests_max": 5,
+            "interests_limit": 12,
             # Under the name (10.7).
             "location": "San Francisco, CA, USA",
             "interests_shown": [
@@ -1966,7 +1967,7 @@ __PREVIEW_PICTURE__
       var chosen = JSON.parse((init && init.body) || "{}");
       var stored = FIXTURES["/api/preferences"];
       ["interests", "hidden_interests", "topics", "language", "weekly_recap",
-       "intro_done", "profile_interests"].forEach(function (k) {
+       "intro_done"].forEach(function (k) {
         if (chosen[k] !== undefined && chosen[k] !== null) stored[k] = chosen[k];
       });
       // Where they say they are. Each part merged on its own, like
@@ -1988,19 +1989,22 @@ __PREVIEW_PICTURE__
       // redraw. The real server recomputes the whole row from it; the fixture
       // only has to agree about what a pin does, which is that it wins and
       // says so.
-      if (chosen.profile_interests !== undefined
-          && chosen.profile_interests !== null) {
+      if (chosen.chosen_interests !== undefined
+          && chosen.chosen_interests !== null) {
         var mine = FIXTURES["/api/profile"];
         var by = {};
         (mine.interests_ranked || []).forEach(function (r) { by[r.id] = r; });
-        mine.interests_pinned = chosen.profile_interests.slice(0, 5);
+        mine.interests_pinned = chosen.chosen_interests.slice(0, 12);
+        stored.profile_interests = mine.interests_pinned;
         mine.interests_source = mine.interests_pinned.length ? "pinned" : "top";
         if (mine.interests_pinned.length) {
-          mine.interests_shown = mine.interests_pinned.map(function (id) {
+          mine.interests_chosen = mine.interests_pinned.map(function (id) {
             return by[id] || { id: id, label: id, kind: "topic" };
           });
+          mine.interests_shown = mine.interests_chosen.slice(0, 5);
         } else {
           mine.interests_shown = (mine.interests_ranked || []).slice(0, 5);
+          mine.interests_chosen = mine.interests_shown;
         }
       }
       // `topics_chosen` is the resolved form the interface draws, and the
