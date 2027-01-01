@@ -4,9 +4,10 @@ The native app (`IOS_APP.md` stage 4): a client of the same API the web uses,
 built on the player that passed the lock-screen spike (`ios/FAMSpike`,
 PROBLEMS.md §537).
 
-*As of 2026-12-31 (PROBLEMS.md through §1031): build 32; the last full audit
-of Main is its own (§1031). Deploy the server before this build reaches
-testers: the invitation calls routes an older server does not have.*
+*As of 2026-12-31 (PROBLEMS.md through §1052): build 33; the last full audit
+of Main is its own (§1052). Deploy the server before this build reaches
+testers: the ring on a profile, the categories' drawings and which Giants
+you follow are read from fields an older server does not send.*
 
 **Stage 1 (§538, the first build):** sign in / make an account (terms ticked, §228), the
 waitlist's waiting screen with today's samples, **DailyFAM** (the rails, a
@@ -37,7 +38,7 @@ cd ios/FAM && xcodegen && open FAM.xcodeproj
 
 Signing & Capabilities: Team **Apali, LLC**. Product > Run with the iPhone
 plugged in. The bundle id is `net.familiarize.fam`, the same as the spike,
-so it **replaces the spike** on the phone. Version 1.0.0, build 32
+so it **replaces the spike** on the phone. Version 1.0.0, build 33
 (`CURRENT_PROJECT_VERSION` in `project.yml`); iOS 17.0 and later, iPhone
 only. Raise the build number before every TestFlight upload.
 

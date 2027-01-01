@@ -1042,3 +1042,4 @@ and `limit` = Lines.
 | 62021 | 25 | 1049. The landing page, closed out: the plan's Phase 6 (2026-12-31) |
 | 62046 | 13 | 1050. No magnifier at the top of DailyFAM (2026-12-31) |
 | 62059 | 24 | 1051. The landing page, audited whole (2026-12-31) |
+| 62083 | 47 | 1052. iOS build 33: the audit of Main since build 32 (2026-12-31) |
