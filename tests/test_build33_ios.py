@@ -1,4 +1,4 @@
-"""iOS build 33 (PROBLEMS.md §1052): what Main gained since build 32 is in it.
+"""iOS builds 33 and 34 (PROBLEMS.md §1052, §1053): what Main gained since build 32 is in it.
 The Swift is read as text: the iOS build on CI compiles it."""
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def test_build_33_is_numbered_with_its_contract():
     registry = json.loads((ROOT / "releases/registry.json").read_text())
     cut = [r for r in registry["releases"] if r["platform"] == "ios"][0]
     assert int(cut["build"]) == number >= 33
-    assert "Recut for build 33" in cut["notes"]
+    assert "Recut for build 33" in cut["notes"] and "Recut for build 34" in cut["notes"]
 
 
 def test_the_contract_holds_the_teams_a_follow_may_be():
