@@ -13857,14 +13857,25 @@ async def write_preferences(req: PreferenceRequest, request: Request):
     """Store the intro's answers. Account only - see ACCOUNT_REQUIRED."""
     _read_limit(request)
     user = _require_account(request)
-    chosen = req.chosen_interests
+    chosen, interests, topics = req.chosen_interests, req.interests, req.topics
+    current = PREFS.get(user)
     if chosen is None and req.profile_interests is not None:
         chosen = prefs_mod.with_unseen_interests(
-            req.profile_interests, PREFS.get(user).profile_interests)
+            req.profile_interests, current.profile_interests)
     try:
-        prefs = PREFS.save(user, interests=req.interests, language=req.language,
+        if req.chosen_interests is not None:
+            # A ticked interest is a chosen one (§1055): Made for you reads
+            # `interests` and `topics`, so it goes in whichever holds it. An
+            # older app's save is not read this way - its editor said the
+            # ticks were only what the profile shows.
+            interests, topics = prefs_mod.with_ticked(
+                chosen, [row["id"] for row in _ticked_interests(user, current)],
+                current.interests if interests is None
+                else prefs_mod.clean_interests(interests),
+                current.topics if topics is None else topics)
+        prefs = PREFS.save(user, interests=interests, language=req.language,
                            hidden_interests=req.hidden_interests,
-                           topics=req.topics,
+                           topics=topics,
                            profile_interests=chosen,
                            city=req.city, region=req.region,
                            country=req.country,
@@ -13884,8 +13895,9 @@ async def write_preferences(req: PreferenceRequest, request: Request):
     # behaviour, and `topics.py` is deliberately a pure query over behaviour.
     # Recording only the list would leave the ranker exactly as ignorant as it
     # was before anybody chose anything.
-    if req.topics is not None:
-        for topic in prefs.topics:
+    if topics is not None:
+        for topic in (prefs.topics if req.topics is not None else
+                      [t for t in prefs.topics if t not in current.topics]):
             EVENTS.record(topics_mod.Event(
                 user, "pick", topic, "",
                 topics_mod.tags_for_id(topic, topic)))
@@ -13893,9 +13905,31 @@ async def write_preferences(req: PreferenceRequest, request: Request):
         # with something in it, or ends its run (`intro_done`) with the
         # list it has, even none - the topics step passed, from any client.
         # Set once; Settings' editor later moves nothing.
-        if prefs.topics or req.intro_done:
+        if req.topics is not None and (prefs.topics or req.intro_done):
             _first_run(user, "topics_saved")
     return prefs.as_dict()
+
+
+def _ticked_interests(user: str, prefs, ranked: Optional[list] = None) -> list[dict]:
+    """The interests Edit profile opens with ticked, in order (§1055).
+
+    What they ticked before; and until they have, the first five of what
+    they *chose* - never a subject only read off their listening, though
+    their own page may draw one. A tick steers Made for you, which nothing
+    they played may do (§705), so adding one interest must not carry the
+    app's guesses in with it. The guesses are still on offer, unticked.
+    """
+    if ranked is None:
+        ranked = topics_mod.ranked_interests(
+            EVENTS, user, chosen=prefs.interests, chosen_topics=prefs.topics)
+    if prefs.profile_interests:
+        return topics_mod.profile_interests(
+            ranked, pinned=prefs.profile_interests,
+            limit=prefs_mod.INTERESTS_CHOSEN_MAX)[0]
+    own = set(prefs.interests) | set(prefs.topics)
+    return topics_mod.profile_interests(
+        [row for row in ranked if row["id"] in own],
+        hidden=prefs.hidden_interests)[0]
 
 
 class FollowPreviewRequest(BaseModel):
@@ -18373,9 +18407,7 @@ def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
     body["interests_pinned"] = list(prefs.profile_interests)
     body["interests_source"] = source
     body["interests_max"] = topics_mod.PROFILE_INTEREST_SLOTS
-    body["interests_chosen"] = topics_mod.profile_interests(
-        ranked, pinned=prefs.profile_interests,
-        limit=prefs_mod.INTERESTS_CHOSEN_MAX)[0] if prefs.profile_interests else shown
+    body["interests_chosen"] = _ticked_interests(user, prefs, ranked)
     body["interests_limit"] = prefs_mod.INTERESTS_CHOSEN_MAX
     # Shown under their name (10.7 packet): the place as they wrote it.
     body["location"] = prefs.location.label

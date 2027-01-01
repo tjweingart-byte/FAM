@@ -758,7 +758,8 @@ final class MixesModel: ObservableObject {
     /// profile's (`interests_chosen`, up to twelve), else every facet.
     private func followRanked() -> [Subject] {
         var want: [String: Int] = [:]
-        let shown = me?.interestsChosen ?? me?.interestsShown ?? []
+        let chosen = me?.interestsChosen ?? []
+        let shown = chosen.isEmpty ? (me?.interestsShown ?? []) : chosen
         if shown.isEmpty {
             for facet in tagLabels.keys { want[facet] = 2 }
         } else {

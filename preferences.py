@@ -256,6 +256,29 @@ def with_unseen_interests(shown: Iterable[str],
         shown + list(chosen or ())[PROFILE_INTERESTS_MAX:])
 
 
+def with_ticked(chosen: Iterable[str], before: Iterable[str],
+                interests: Iterable[str],
+                followed: Iterable[str]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """`(interests, topics)` once the ticks in Edit profile count as chosen
+    (§1055, the owner: "Steer Made for you"). Made for you reads those two
+    lists and nothing else, so a tick has to be in one of them to steer.
+
+    `before` is what the editor opened with ticked. A heading ("Sport") is
+    chosen while it is ticked and stops when it is unticked: the editor is
+    the one screen that holds it. A named subject newly ticked is followed;
+    unticking one leaves the follow, which Topics you follow holds.
+    """
+    chosen = clean_profile_interests(chosen)
+    before = tuple(before or ())
+    heads = [t for t in interests if t in chosen or t not in before]
+    heads += [t for t in chosen if t in topics.TAG_LABELS and t not in heads]
+    had = {t.lower() for t in before}
+    return (clean_interests(heads),
+            clean_topics(list(followed) + [
+                t for t in chosen
+                if t not in topics.TAG_LABELS and t.lower() not in had]))
+
+
 #: How many categories one listener may follow on myFAM's "Your categories"
 #: (§229). A list to scroll, not a second interest picker; enough for every
 #: facet and a dozen subjects under them.
@@ -783,6 +806,14 @@ class PreferenceStore:
         if not user_id:
             raise PreferenceError("There is no listener to save this for.")
         current = self.get(user_id)
+        if topics is not None and profile_interests is None:
+            # What is unfollowed is no longer one of their interests (§1055):
+            # a ticked interest steers Made for you, so one that stopped
+            # steering may not stay ticked.
+            kept = {t.lower() for t in clean_topics(topics)}
+            gone = {t.lower() for t in current.topics} - kept
+            profile_interests = [t for t in current.profile_interests
+                                 if t.lower() not in gone]
         merged = Preferences(
             user_id=user_id,
             interests=(clean_interests(interests) if interests is not None

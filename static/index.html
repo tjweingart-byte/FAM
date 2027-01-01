@@ -6507,7 +6507,7 @@
                 <span class="yf-label">Your interests</span>
                 <span class="yf-int-count" id="identityIntCount"></span>
               </div>
-              <div class="yf-int-note">Choose up to <span id="identityIntMax">12</span>, or add your own. The first <span id="identityIntShown">5</span> you choose show on your profile.</div>
+              <div class="yf-int-note">Choose up to <span id="identityIntMax">12</span>, or add your own. They all shape Made for you, and the first <span id="identityIntShown">5</span> show on your profile.</div>
               <div class="yf-int-chips" id="identityIntChips"></div>
               <div class="yf-int-add">
                 <input id="identityIntAdd" type="text" autocomplete="off" autocorrect="off"
@@ -22590,7 +22590,8 @@
   // The listener's interests as rows, or the broad categories when they have
   // chosen none - what `followRanked` orders the catalogue by.
   function pickerInterests(){
-    var rows = (profileNow && (profileNow.interests_chosen || profileNow.interests_shown)) || [];
+    var p = profileNow || {};
+    var rows = (p.interests_chosen || []).length ? p.interests_chosen : p.interests_shown || [];
     if(rows.length) return rows;
     // No interests yet: the broad categories, so the row is never empty.
     var labels = famTagLabels();
@@ -31532,12 +31533,10 @@
   // rest a tint, and taking one of the five off makes the next one solid.
   // Chosen from what they listen to (`interests_ranked`, the
   // same taste-ordered list the hub's chips are cut from) and extended with
-  // anything they type. Selecting pins the profile's chips; a typed subject
-  // is also kept as an interest in its own right (`topics`), because the
-  // handoff's point is that interests drive what episodes you get, so
-  // somebody has to be able to go beyond the suggested list. Toggling a
-  // suggestion off changes what is shown and never what is played - the
-  // ranker keeps listening to what they listen to.
+  // anything they type. Every one chosen steers Made for you (the owner,
+  // §1055): the server puts a ticked heading in `interests` and a ticked or
+  // typed subject in `topics`. Taking a heading off stops it steering;
+  // taking a followed subject off leaves the follow, which Settings holds.
   var identityIntOptions = [];   // { id, label }
   var identityIntPick = [];      // ids
   var identityIntTyped = [];     // labels they typed this time

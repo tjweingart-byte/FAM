@@ -85,6 +85,75 @@ def test_an_older_app_never_loses_the_interests_it_was_not_sent(client):
     assert client.get("/api/profile").json()["interests_source"] == "top"
 
 
+def _stored(client):
+    body = client.get("/api/preferences").json()
+    return body["interests"], body["topics"]
+
+
+def _made_for_you(client):
+    body = client.get("/api/myfam").json()
+    rail = next(r for r in body["sections"] if r["key"] == "from_history")
+    return body["taste_source"], rail["topics"][0]["tags"]
+
+
+def test_a_ticked_interest_steers_made_for_you(client):
+    """§1055, the owner: "Steer Made for you". Every one of them, not only
+    the five on the profile - a heading, a listed subject and a typed one."""
+    signed_in(client, "ian@b.com", "Ian", "ian")
+    assert _made_for_you(client)[0] == "startup"
+    client.post("/api/preferences", json={"chosen_interests": TWELVE})
+    interests, topics = _stored(client)
+    assert sorted(interests) == sorted(TWELVE[:6]) and topics == TWELVE[6:]
+
+    # The sixth, which the profile does not draw, leads the rail.
+    client.post("/api/preferences", json={"chosen_interests": TWELVE[6:11] + ["health"]})
+    shown = [r["id"] for r in client.get("/api/profile").json()["interests_shown"]]
+    assert "health" not in shown
+    source, first = _made_for_you(client)
+    assert source == "taste" and "health" in first, (source, first)
+
+
+def test_unticking_a_heading_stops_it_and_leaves_a_follow(client):
+    """The editor is the only screen that holds a heading, so it is where one
+    is turned off; a followed subject is turned off where it is followed."""
+    signed_in(client, "ian@b.com", "Ian", "ian")
+    client.post("/api/preferences", json={"chosen_interests": ["tech", "money", "jazz"]})
+    client.post("/api/preferences", json={"chosen_interests": ["money"]})
+    assert _stored(client) == (["money"], ["jazz"])
+
+
+def test_what_was_only_listened_to_is_offered_and_never_ticked(client):
+    """§705: nothing they played may reach Made for you. The editor saves
+    every tick, so it may not open with a guess ticked."""
+    me = signed_in(client, "ian@b.com", "Ian", "ian")
+    for n in range(4):
+        appmod.EVENTS.record(topics_mod.Event(
+            me, "complete", f"t{n}", "nvidia chips and ai models", ("tech", "chips")))
+    client.post("/api/preferences", json={"topics": ["jazz"]})
+    body = client.get("/api/profile").json()
+    assert "tech" in [r["id"] for r in body["interests_shown"]], "the page lost its row"
+    assert "tech" in [r["id"] for r in body["interests_ranked"]], "it is not on offer"
+    assert _chosen(client) == ["jazz"], "a guess was ticked for them"
+
+
+def test_unfollowing_a_topic_unticks_it(client):
+    """A ticked interest steers, so one that stopped may not stay ticked -
+    nor be followed again by the next save of the editor."""
+    signed_in(client, "ian@b.com", "Ian", "ian")
+    client.post("/api/preferences", json={"chosen_interests": ["tech", "jazz", "Surfing"]})
+    client.post("/api/preferences", json={"topics": ["Surfing"]})
+    assert _chosen(client) == ["tech", "Surfing"]
+    client.post("/api/preferences", json={"chosen_interests": ["tech", "Surfing", "Chess"]})
+    assert _stored(client) == (["tech"], ["Surfing", "Chess"])
+
+
+def test_an_older_apps_ticks_still_only_show(client):
+    """Its editor says the ticks are what the profile shows, and no more."""
+    signed_in(client, "ian@b.com", "Ian", "ian")
+    client.post("/api/preferences", json={"profile_interests": ["tech", "money"]})
+    assert _stored(client) == ([], [])
+
+
 def test_the_editors_mark_the_five_that_show():
     page = _interface()
     assert "chosen_interests: identityIntPick.slice()" in page

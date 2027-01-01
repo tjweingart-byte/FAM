@@ -695,7 +695,7 @@ struct IdentityView: View {
                 Spacer()
                 Text("\(picked.count) of \(maxInterests)").monoLabel(10, color: FAMColor.textMuted, tracking: 1)
             }
-            Text("Choose up to \(maxInterests), or add your own. The first \(shownInterests) you choose show on your profile.")
+            Text("Choose up to \(maxInterests), or add your own. They all shape Made for you, and the first \(shownInterests) show on your profile.")
                 .font(FAMFont.body(11))
                 .foregroundStyle(FAMColor.textMuted)
                 .lineSpacing(3)

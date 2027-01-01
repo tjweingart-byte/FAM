@@ -62147,9 +62147,17 @@ whole set. So it stays 5, the new numbers are new fields (`interests_chosen`, `i
 `chosen_interests` on the way in), and an old app's save keeps the interests past the fifth, which it
 was never shown (`preferences.with_unseen_interests`). Nothing stored changes shape.
 
-**Left as it is:** showing is not liking (`op-profile-hub`, §114). Ticking a suggestion changes no
-ranking, so a sixth to twelfth interest that was ticked and not typed orders the mix picker and nothing
-else. Whether it should steer Made for you is the owner's to say.
+**Then steered.** Ticking a suggestion used to change no ranking, so a sixth to twelfth interest would
+have done almost nothing. Asked, the owner chose "Steer Made for you":
+- Every ticked interest counts, on the profile or not. A heading ("Sport") counts while it is ticked; a
+  named subject is followed, and unticking it leaves the follow, which Settings holds.
+- Unfollowing a topic unticks it, so nothing stays ticked that no longer counts.
+- The editor no longer opens with guesses ticked. It used to tick the profile's own row, which may hold
+  subjects read off listening; saving that would have let listening into Made for you, against §705.
+  Those are still on offer, unticked.
+- Ticks saved before this count from the next time that person changes their interests and saves, not
+  by themselves: the editor then said they were only what the profile shows. An installed iPhone's save
+  still only shows, for the same reason.
 
 **Not verified:** the Swift was not compiled here, and nothing ran on a phone.
 

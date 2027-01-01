@@ -723,7 +723,7 @@ __MIX_ITEMS__
       // question the server does or the row it shows is not the row.
       interests_max: PROFILE_INTEREST_SLOTS,
       interests_limit: INTERESTS_CHOSEN_MAX,
-      interests_chosen: profileInterests(INTERESTS_CHOSEN_MAX).shown,
+      interests_chosen: tickedInterests(),
       interests_ranked: rankedInterests(),
       interests_pinned: (myPrefs().profile_interests || []).slice(),
       interests_shown: profileInterests().shown,
@@ -850,6 +850,16 @@ __MIX_ITEMS__
              || a.label.toLowerCase().localeCompare(b.label.toLowerCase());
     });
     return rows_.map(function (r) { return r.row; });
+  }
+
+  // What Edit profile opens with ticked: `app._ticked_interests` (§1055).
+  function tickedInterests() {
+    var mine = myPrefs(), row = profileInterests(INTERESTS_CHOSEN_MAX);
+    if (row.source === "pinned") return row.shown;
+    var own = (mine.interests || []).concat(mine.topics || []);
+    return rankedInterests().filter(function (r) {
+      return own.indexOf(r.id) !== -1 && (mine.hidden_interests || []).indexOf(r.id) === -1;
+    }).slice(0, PROFILE_INTEREST_SLOTS);
   }
 
   function profileInterests(limit) {
@@ -2316,7 +2326,18 @@ __FOLLOW_JS__
                     && body.chosen_interests !== null)
         ? body.chosen_interests.map(function (t) { return String(t || "").trim(); })
             .filter(Boolean).slice(0, INTERESTS_CHOSEN_MAX)
-        : was.profile_interests;
+        : was.profile_interests.filter(function (t) {
+            return was.topics.indexOf(t) === -1 || subjects.indexOf(t) !== -1; });
+      // A ticked interest is a chosen one: `preferences.with_ticked`.
+      if (body.chosen_interests) {
+        var before = tickedInterests().map(function (r) { return r.id; });
+        chosen = chosen.filter(function (g) {
+          return pinned.indexOf(g) !== -1 || before.indexOf(g) === -1; });
+        pinned.forEach(function (t) {
+          if (TAG_LABELS[t]) { if (chosen.indexOf(t) === -1) chosen.push(t); }
+          else if (before.indexOf(t) === -1 && !seenTopic[t.toLowerCase()]) subjects.push(t);
+        });
+      }
       // Each part merged on its own, like `PreferenceStore.save`: the Where
       // you are editor sends a corrected city without resending a country
       // that has not changed.
