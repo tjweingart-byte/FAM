@@ -121,3 +121,18 @@ def test_iphone_the_profile_is_whole_when_no_face_brought_it():
     assert "_risen = State(initialValue: open.flight == 0)" in PERSON
     assert "_landed = State(initialValue: open.flight == 0)" in PERSON
     assert "SocialBackButton { goBack() }" in PERSON
+
+
+def test_iphone_a_quick_tap_flies_too():
+    """§1053: a quick tap in a scrolling row runs the button's action before
+    SwiftUI has redrawn it pressed, so the press was empty and the profile
+    slid in like any other screen. The window says where the finger landed."""
+    dismiss = (IOS / "KeyboardDismiss.swift").read_text()
+    offered = dismiss[dismiss.index("shouldReceive touch: UITouch"):]
+    assert offered.index("FaceFlight.shared.touched(") < offered.index("guard let top = keyboardTop")
+    found = FLIGHT[FLIGHT.index("private func pressedFace(of"):FLIGHT.index("private static func said(")]
+    assert "contains(touch.at)" in found and "touch.when) < 1.5" in found
+    assert "touch = nil" in FLIGHT[FLIGHT.index("func forget()"):][:80]
+    # The walk on the simulator fails when the face did not move.
+    film = (ROOT / "ios" / "FAM" / "Demo" / "film_home.py").read_text()
+    assert "flew(device, 3)" in film
