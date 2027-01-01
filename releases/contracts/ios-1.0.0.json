@@ -1,6 +1,6 @@
 {
-  "commit": "8716c52b72effba70853b23136f55ba68d36cbea",
-  "cut": "2026-12-31",
+  "commit": "5f8feb2e2d458744e63e9206dd1a0b716e7f4aee",
+  "cut": "2027-01-01",
   "platform": "ios",
   "routes": [
     "/api/account",
